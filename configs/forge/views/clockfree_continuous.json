@@ -11,7 +11,7 @@
       "order": 0
     },
     {
-      "task": "ring16_acquisition",
+      "task": "ring16_acquisition_v2",
       "qualification_tier": 1,
       "importance": "required",
       "order": 1
@@ -23,7 +23,7 @@
       "order": 2
     },
     {
-      "task": "gaussian1d_smoke",
+      "task": "gaussian1d_smoke_v2",
       "qualification_tier": 1,
       "importance": "required",
       "order": 3
@@ -53,7 +53,7 @@
       "order": 2
     },
     {
-      "task": "vector_unequal_mass",
+      "task": "vector_unequal_mass_v2",
       "qualification_tier": 2,
       "importance": "required",
       "order": 3
@@ -101,36 +101,16 @@
       "order": 10
     },
     {
-      "task": "mode_hold",
-      "qualification_tier": 2,
-      "importance": "required",
-      "order": 11
-    },
-    {
-      "task": "ring_hold",
-      "qualification_tier": 3,
-      "importance": "diagnostic",
-      "order": 0,
-      "removal": {
-        "schema": "forge_count_removal_v1",
-        "previous_importance": "required",
-        "reason": "phase",
-        "counted_by": "ring_extension",
-        "summary": "Same uninterrupted ring run as ring_extension, whose counted verdict already replays this acquisition and 1,200-check hold. Kept temporarily in Wave 1 pending standalone ring_extension_v2 integration.",
-        "explanation": "reports/forge/test-dispositions-20261015/README.md#ring_hold"
-      }
-    },
-    {
-      "task": "ring_extension",
+      "task": "ring_extension_v2",
       "qualification_tier": 3,
       "importance": "required",
-      "order": 1
+      "order": 0
     },
     {
       "task": "grid100_14k",
       "qualification_tier": 3,
       "importance": "required",
-      "order": 2
+      "order": 1
     }
   ],
   "eligibility": {
@@ -152,7 +132,7 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review (Wave 1): archive rev 5 byte-for-byte; retire mid-run shift target_shift_recovery, legacy conceptmod fixtures, vector_two_broad, duplicate clockfree_audit (using canonical Tier 1 clockfree_audit_measurement_v1), and redundant 14k clones (rotated100_14k, staggered100_14k); un-hold all 7 solved Tier 2 vector/image tests. Retains mode_hold/ring_hold temporarily until Wave 2 switches to standalone ring_extension_v2.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 5 byte-for-byte; retire mid-run shifts and legacy conceptmod/phase stubs; un-hold solved Tier 2 vector/image tests; swap calibrated stationary v2 cards (ring16_acquisition_v2, gaussian1d_smoke_v2, vector_unequal_mass_v2, ring_extension_v2).",
   "previous_revision": {
     "revision": 5,
     "archive": "configs/forge/view-history/clockfree_continuous-v5.json",

@@ -35,7 +35,7 @@
       "order": 4
     },
     {
-      "task": "ring16_acquisition",
+      "task": "ring16_acquisition_v2",
       "qualification_tier": 1,
       "importance": "required",
       "order": 5
@@ -59,7 +59,7 @@
       "order": 8
     },
     {
-      "task": "gaussian1d_smoke",
+      "task": "gaussian1d_smoke_v2",
       "qualification_tier": 1,
       "importance": "required",
       "order": 9
@@ -69,6 +69,17 @@
       "qualification_tier": 1,
       "importance": "required",
       "order": 10
+    },
+    {
+      "task": "t3_iso_beyond_horizon_init",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "order": 11,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1."
+      }
     },
     {
       "task": "vector_unequal_width",
@@ -89,7 +100,7 @@
       "order": 2
     },
     {
-      "task": "vector_unequal_mass",
+      "task": "vector_unequal_mass_v2",
       "qualification_tier": 2,
       "importance": "required",
       "order": 3
@@ -173,46 +184,40 @@
       "order": 16
     },
     {
-      "task": "five_word_joint_smoke_1800s",
+      "task": "bn_dcgan_rgb32_b256_diagnostic",
       "qualification_tier": 2,
       "importance": "required",
       "order": 17
     },
     {
-      "task": "ddgan_gaussian_chain_v2",
+      "task": "five_word_joint_smoke_1800s",
       "qualification_tier": 2,
       "importance": "required",
       "order": 18
     },
     {
-      "task": "ddgan_bimodal_chain_v2",
+      "task": "ddgan_gaussian_chain_v2",
       "qualification_tier": 2,
       "importance": "required",
       "order": 19
     },
     {
-      "task": "ae_ddgan_gaussian_chain_v2",
+      "task": "ddgan_bimodal_chain_v2",
       "qualification_tier": 2,
       "importance": "required",
       "order": 20
     },
     {
-      "task": "mode_hold",
+      "task": "ae_ddgan_gaussian_chain_v2",
       "qualification_tier": 2,
       "importance": "required",
       "order": 21
     },
     {
-      "task": "five_word_joint_smoke",
-      "qualification_tier": 2,
-      "importance": "required",
-      "order": 22
-    },
-    {
       "task": "ae_ddgan_bimodal_chain_v2",
       "qualification_tier": 2,
       "importance": "stretch",
-      "order": 100,
+      "order": 22,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -221,36 +226,22 @@
       }
     },
     {
-      "task": "ring_hold",
+      "task": "ring_extension_v2",
       "qualification_tier": 3,
-      "importance": "diagnostic",
-      "order": 0,
-      "removal": {
-        "schema": "forge_count_removal_v1",
-        "previous_importance": "required",
-        "reason": "phase",
-        "counted_by": "ring_extension",
-        "summary": "Same uninterrupted ring run as ring_extension, whose counted verdict already replays this acquisition and 1,200-check hold. Kept temporarily in Wave 1 pending standalone ring_extension_v2 integration.",
-        "explanation": "reports/forge/test-dispositions-20261015/README.md#ring_hold"
-      }
+      "importance": "required",
+      "order": 0
     },
     {
-      "task": "ring_extension",
+      "task": "five_word_joint_hold_v2",
       "qualification_tier": 3,
       "importance": "required",
       "order": 1
     },
     {
-      "task": "five_word_joint_hold",
-      "qualification_tier": 3,
-      "importance": "required",
-      "order": 2
-    },
-    {
       "task": "grid100_14k",
       "qualification_tier": 3,
       "importance": "required",
-      "order": 3
+      "order": 2
     },
     {
       "task": "fl_law41_trust_rare1pct_tanh",
@@ -431,7 +422,7 @@
       }
     },
     {
-      "task": "img_bars4_residual16",
+      "task": "img_bars4_residual16_v2",
       "qualification_tier": 4,
       "importance": "stretch",
       "order": 16,
@@ -475,6 +466,17 @@
         "summary": "Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction.",
         "explanation": "reports/forge/test-dispositions-20261015/README.md#unresolved"
       }
+    },
+    {
+      "task": "fl_law44_two_scale_stationary",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 20,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary Law 4.4 two-scale equivariance probe: two independent 2D 4-mode stationary runs at s_low=1e-5 and s_high=1e4 (1e9x span, zero mid-run shocks) under one unchanged global recipe."
+      }
     }
   ],
   "eligibility": {},
@@ -487,7 +489,7 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review (Wave 1): archive rev 20 byte-for-byte; retire all mid-run distribution shifts, legacy conceptmod fixtures, tainted v1 DDGANs, retracted res16_scaled_tanh v1, 7k mlp16, and 10 dead Tier-4 backlog placeholders; un-hold all 7 solved Tier 2 vector/image tests; align Tier 1 (11 required), Tier 2 (un-held core + clean v2 DDGANs + 1800s five_word + Nash + codim1 + ByteGAN + interp), Tier 3 (pure stationary endurance: ring_extension, five_word_joint_hold, grid100_14k), and Tier 4 (stationary Four-Laws probes, deep 16L grids, precision trio, residual16 transfer sentinel, and 3 roadmap formulations). Retains mode_hold/ring_hold/five_word_joint_smoke temporarily until Wave 2 integration wires scorer-fixes v2 cards, bn_dcgan T2 promotion, and stationary-replacements tasks.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 20 byte-for-byte; retire all mid-run distribution shifts, legacy conceptmod fixtures, tainted v1 DDGANs, retracted res16_scaled_tanh v1, 7k mlp16, redundant duplicates/stubs (mode_hold, ring_hold, five_word_joint_smoke), and 10 dead Tier-4 backlog placeholders; un-hold all 7 solved Tier 2 vector/image tests; promote bn_dcgan_rgb32_b256_diagnostic (telemetry-decoupled latency) to Tier 2 Required; upgrade ring16_acquisition_v2, gaussian1d_smoke_v2, vector_unequal_mass_v2, ring_extension_v2, five_word_joint_hold_v2, and img_bars4_residual16_v2; add stationary replacements t3_iso_beyond_horizon_init (Tier 1 Stretch) and fl_law44_two_scale_stationary (Tier 4 Stretch); activate all 3 retained Tier-4 roadmap formulations (cgan_overlapping_classes, model_misgan_four_mode, ring16_bigan_continuous).",
   "previous_revision": {
     "revision": 20,
     "archive": "configs/forge/view-history/discriminator_stability-v20.json",

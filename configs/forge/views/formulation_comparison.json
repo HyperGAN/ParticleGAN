@@ -4,7 +4,7 @@
       "importance": "required",
       "order": 0,
       "qualification_tier": 1,
-      "task": "ring16_acquisition"
+      "task": "ring16_acquisition_v2"
     },
     {
       "importance": "required",
@@ -16,7 +16,7 @@
       "importance": "required",
       "order": 2,
       "qualification_tier": 1,
-      "task": "gaussian1d_smoke"
+      "task": "gaussian1d_smoke_v2"
     },
     {
       "importance": "required",
@@ -46,7 +46,7 @@
       "importance": "required",
       "order": 3,
       "qualification_tier": 2,
-      "task": "vector_unequal_mass"
+      "task": "vector_unequal_mass_v2"
     },
     {
       "importance": "required",
@@ -91,36 +91,16 @@
       "task": "staggered100"
     },
     {
-      "importance": "required",
+      "importance": "diagnostic",
       "order": 11,
       "qualification_tier": 2,
-      "task": "mode_hold"
-    },
-    {
-      "importance": "diagnostic",
-      "order": 12,
-      "qualification_tier": 2,
-      "task": "img_bars4_residual16"
-    },
-    {
-      "importance": "diagnostic",
-      "order": 0,
-      "qualification_tier": 3,
-      "removal": {
-        "counted_by": "ring_extension",
-        "explanation": "reports/forge/test-dispositions-20261015/README.md#ring_hold",
-        "previous_importance": "required",
-        "reason": "phase",
-        "schema": "forge_count_removal_v1",
-        "summary": "Same uninterrupted ring run as ring_extension, whose counted verdict already replays this acquisition and 1,200-check hold. Kept temporarily in Wave 1 pending standalone ring_extension_v2 integration."
-      },
-      "task": "ring_hold"
+      "task": "img_bars4_residual16_v2"
     },
     {
       "importance": "required",
-      "order": 1,
+      "order": 0,
       "qualification_tier": 3,
-      "task": "ring_extension"
+      "task": "ring_extension_v2"
     }
   ],
   "calibration": {
@@ -130,7 +110,7 @@
   "eligibility": {},
   "goal": "host_profile_transfer",
   "id": "formulation_comparison",
-  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review (Wave 1): archive rev 3 byte-for-byte; retire legacy conceptmod fixtures, vector_two_broad, and redundant historical published-D/affine/residual16 clones; retain sole Conv2d architecture-transfer sentinel img_bars4_residual16 and un-hold all 7 solved Tier 2 vector/image tests.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 3 byte-for-byte; retire mid-run shifts and legacy conceptmod/phase stubs; un-hold solved Tier 2 vector/image tests; swap calibrated stationary v2 cards (ring16_acquisition_v2, gaussian1d_smoke_v2, vector_unequal_mass_v2, img_bars4_residual16_v2, ring_extension_v2).",
   "previous_revision": {
     "archive": "configs/forge/view-history/formulation_comparison-v3.json",
     "policy_fingerprint": "a998e32771d436954a1365e10aa7496228437e7ffdc8d0516686c0738b685bd3",

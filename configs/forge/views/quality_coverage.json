@@ -5,7 +5,7 @@
   "goal": "quality_coverage",
   "assignments": [
     {
-      "task": "ring16_acquisition",
+      "task": "ring16_acquisition_v2",
       "qualification_tier": 1,
       "importance": "required",
       "order": 0
@@ -17,7 +17,7 @@
       "order": 1
     },
     {
-      "task": "gaussian1d_smoke",
+      "task": "gaussian1d_smoke_v2",
       "qualification_tier": 1,
       "importance": "required",
       "order": 2
@@ -47,7 +47,7 @@
       "order": 2
     },
     {
-      "task": "vector_unequal_mass",
+      "task": "vector_unequal_mass_v2",
       "qualification_tier": 2,
       "importance": "required",
       "order": 3
@@ -105,7 +105,7 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review (Wave 1): archive rev 4 byte-for-byte; retire legacy conceptmod fixtures, mode_hold, and vector_two_broad; align Tier 1 smoke and un-hold all 7 solved Tier 2 vector/image tests.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 4 byte-for-byte; retire mid-run shifts and legacy conceptmod/duplicates; un-hold solved Tier 2 vector/image tests; swap calibrated stationary v2 cards (ring16_acquisition_v2, gaussian1d_smoke_v2, vector_unequal_mass_v2).",
   "previous_revision": {
     "revision": 4,
     "archive": "configs/forge/view-history/quality_coverage-v4.json",
