@@ -2678,12 +2678,11 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     zero-Jensen EMA-gated Lipschitz hinge, and zero-mean logit gauge),
     ``AxiomPriorRegularizer`` + ``PrototypeAtlas`` (anisotropic LTC atlas,
     continuous ``rho_atom``, GPU commitment ledger, and Whitened Burg Log-Det
-    pullback), and ``AxiomOptimizer`` (Glorot-scaled Per-Step Unit-RMS Adam with
-    isotropic ``v_unit`` prior, ``4 B/param`` ``v_unit``-only fast path at
-    ``betas=(0.0, 0.999)``, scalar Tikhonov equilibrium settling, single
-    ``fork_rng`` verified batch-RMS trust, and single-backward zero-``pinv``
+    pullback), and ``AxiomOptimizer`` (``0.0 B/param`` 4D Conv2d state,
+    compound-pathology 2D NS + Schatten-6 ceiling, single ``fork_rng``
+    verified batch-RMS trust, and single-backward zero-``pinv``
     ``direction_blend``) plus ``bf16_channels_last`` conv training at constant
-    learning rates (``lr=0.014``, ``d_lr_mult=1.4``, ``prior_lr_mult=3.1``,
+    learning rates (``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``,
     ``prior_reg=0.02``, ``optimizer_smoothing=0.05``).
     ``"unified_v15"`` selects the explicit Unified-v15 Four-Laws preset
     (matching ``unified-v15``).
@@ -3111,11 +3110,11 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
         "optimizer_family": "axiom",
         "constraint_geometry_mode": "direction_blend",
         "optimizer_smoothing": 0.05,
-        "lr": 0.014,
-        "d_lr_mult": 1.4,
-        "prior_lr_mult": 3.1,
-        "betas": (0.0, 0.999),
-        "d_betas": (0.0, 0.999),
+        "lr": 0.0002,
+        "d_lr_mult": 1.0,
+        "prior_lr_mult": 200.0,
+        "betas": (0.5, 0.999),
+        "d_betas": (0.5, 0.999),
         "prior_betas": (0.0, 0.999),
         "lr_schedule": "cosine",
         "lr_floor": 1.0,
