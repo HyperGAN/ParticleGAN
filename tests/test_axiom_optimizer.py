@@ -196,7 +196,7 @@ def test_bn_weight_norm_invariance_and_zero_byte_conv2d_state() -> None:
                 abs_tol=1e-4,
             )
 
-    # Architecture-agnostic FP32 m_unit + v_unit (8 B/param, zero m_u) on Conv2d + BatchNorm2d stack.
+    # Architecture-agnostic FP32 v_unit-only (4 B/param at default beta1=0.0, 8 B/param at beta1=0.5; zero m_u).
     conv_net = nn.Sequential(
         nn.Conv2d(3, 16, 4, 2, 1, bias=False),
         nn.BatchNorm2d(16),
@@ -215,13 +215,32 @@ def test_bn_weight_norm_invariance_and_zero_byte_conv2d_state() -> None:
         for p in conv_net.parameters():
             p.grad = torch.randn(p.shape, generator=gen)
         opt_c.step()
-    expected_bytes = sum(2 * p.numel() * 4 for p in conv_net.parameters())
+    expected_bytes = sum(p.numel() * 4 for p in conv_net.parameters())
     tensor_bytes = sum(
         v.numel() * v.element_size() for st in opt_c.state.values() for v in st.values() if isinstance(v, torch.Tensor)
     )
-    assert tensor_bytes == expected_bytes, f"Expected {expected_bytes} B FP32 ME-Adam state, got {tensor_bytes} B"
-    assert all("m_u" not in st for st in opt_c.state.values())
+    assert tensor_bytes == expected_bytes, f"Expected {expected_bytes} B FP32 v_unit state, got {tensor_bytes} B"
+    assert all("m_u" not in st and "m_unit" not in st and "v_unit" in st for st in opt_c.state.values())
     assert opt_c.ns_2d_activations == 0 and opt_c.fast_path_steps == 5
+
+    conv_mom = deepcopy(conv_net)
+    opt_m = AxiomOptimizer(
+        conv_mom.parameters(),
+        lr=0.02,
+        betas=(0.5, 0.999),
+        critic=conv_mom,
+        conv_layouts=collect_conv_layouts((conv_mom,)),
+    )
+    for _ in range(3):
+        for p in conv_mom.parameters():
+            p.grad = torch.randn(p.shape, generator=gen)
+        opt_m.step()
+    expected_mom_bytes = sum(2 * p.numel() * 4 for p in conv_mom.parameters())
+    mom_bytes = sum(
+        v.numel() * v.element_size() for st in opt_m.state.values() for v in st.values() if isinstance(v, torch.Tensor)
+    )
+    assert mom_bytes == expected_mom_bytes
+    assert all("m_unit" in st and "v_unit" in st and "m_u" not in st for st in opt_m.state.values())
 
 
 def test_conv1x1_linear_parity_and_spectral_bounded_critic_vs_deep16_pathology() -> None:
@@ -249,17 +268,24 @@ def test_conv1x1_linear_parity_and_spectral_bounded_critic_vs_deep16_pathology()
         opt_c.step()
         assert torch.allclose(m_lin.weight, m_c1.weight.view(32, 32), rtol=1e-5, atol=1e-6)
 
-    # Coordinate-wise ME-Adam takes bounded per-entry steps (<= lr) across arbitrary scale & rank on G and D.
+    # Glorot-scaled Per-Step Unit-RMS takes scale-invariant, RMS-bounded steps across arbitrary scale & rank on G and D.
     lr = 0.01
+    g_rank1 = torch.randn(32, 1, generator=gen) @ torch.randn(1, 32, generator=gen)
+    ref_step = None
     for scale in (1e-12, 1e-6, 1.0, 1e12):
         c_mod = nn.Linear(32, 32, bias=False)
         with torch.no_grad():
             c_mod.weight.zero_()
         opt_d = AxiomOptimizer(c_mod.parameters(), lr=lr, critic=c_mod)
-        c_mod.weight.grad = (torch.randn(32, 1, generator=gen) @ torch.randn(1, 32, generator=gen)) * scale
+        c_mod.weight.grad = g_rank1 * scale
         opt_d.step()
         assert opt_d.ns_2d_activations == 0 and opt_d.fast_path_steps == 1
-        assert float(c_mod.weight.detach().abs().max().item()) <= lr * 1.01
+        step_rms = float(c_mod.weight.detach().square().mean().sqrt().item())
+        assert step_rms <= (lr / math.sqrt(32.0)) * 1.01
+        if ref_step is None:
+            ref_step = c_mod.weight.detach().clone()
+        else:
+            assert torch.allclose(c_mod.weight.detach(), ref_step, rtol=1e-5, atol=1e-6)
 
     # Deep 16L G and D share identical role-agnostic ME-Adam updates without extra NS overhead.
     g16 = nn.Sequential(*[nn.Linear(16, 16, bias=False) for _ in range(16)])
@@ -559,6 +585,78 @@ def test_fast_path_batched_momentum_parity_and_period2_cancellation() -> None:
     assert float(opt_z.state[w0]["m_unit"].norm().item()) == 0.0
 
 
+def test_glorot_dim_scale_symmetry_nonfreezing_and_beta0_parity() -> None:
+    torch.manual_seed(41)
+
+    # 1) Exact Conv2d <-> ConvTranspose2d Glorot symmetry under swapped (in_c, out_c).
+    c_fwd = nn.Conv2d(3, 64, 4, 2, 1, bias=False)
+    c_trn = nn.ConvTranspose2d(64, 3, 4, 2, 1, bias=False)
+    opt_s = AxiomOptimizer(
+        list(c_fwd.parameters()) + list(c_trn.parameters()),
+        conv_layouts=collect_conv_layouts((c_fwd, c_trn)),
+    )
+    assert math.isclose(opt_s._dim_scale(c_fwd.weight), opt_s._dim_scale(c_trn.weight), rel_tol=1e-12)
+    assert math.isclose(opt_s._dim_scale(c_fwd.weight), 1.0 / math.sqrt(0.5 * (3 * 16 + 64 * 16)), rel_tol=1e-12)
+
+    # 2) Non-freezing under a sudden 100x coherent gradient drop (per-step unit-RMS stays responsive).
+    w_drop = nn.Parameter(torch.zeros(8, 8))
+    opt_drop = AxiomOptimizer([w_drop], lr=0.014, betas=(0.0, 0.999))
+    for _ in range(15):
+        w_drop.grad = torch.ones_like(w_drop)
+        opt_drop.step()
+    pre_drop = w_drop.detach().clone()
+    w_drop.grad = torch.ones_like(w_drop) * 0.01
+    opt_drop.step()
+    step_after_drop = float((w_drop - pre_drop).abs().mean().item())
+    expected_step = 0.014 / math.sqrt(8.0)
+    assert math.isclose(step_after_drop, expected_step, rel_tol=1e-2)
+
+    # 3) No step-1 cold-coordinate spike: coordinates silent at step 1 stay bounded on step 2.
+    w_cold = nn.Parameter(torch.zeros(16))
+    opt_cold = AxiomOptimizer([w_cold], lr=0.05, betas=(0.0, 0.999))
+    g1 = torch.zeros(16)
+    g1[0] = 4.0
+    w_cold.grad = g1
+    opt_cold.step()
+    pre_cold = w_cold.detach().clone()
+    g2 = torch.zeros(16)
+    g2[1] = 4.0
+    w_cold.grad = g2
+    opt_cold.step()
+    cold_delta = float((w_cold[1] - pre_cold[1]).abs().item())
+    base_rate = 0.05 / math.sqrt(16.0)
+    assert cold_delta <= 4.1 * base_rate, f"Cold coordinate spiked: {cold_delta} vs {base_rate}"
+
+    # 4) Exact beta1=0.0 FP32 fast-path vs FP64 slow-path parity + schema-2 roundtrip continuation.
+    conv_f = nn.Sequential(nn.Conv2d(3, 8, 3, padding=1), nn.BatchNorm2d(8))
+    conv_s = deepcopy(conv_f).double()
+    opt_f = AxiomOptimizer(conv_f.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_f,)))
+    opt_sl = AxiomOptimizer(conv_s.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_s,)))
+    for _ in range(4):
+        grads = [torch.randn_like(p) for p in conv_f.parameters()]
+        for pf, ps, g in zip(conv_f.parameters(), conv_s.parameters(), grads):
+            pf.grad, ps.grad = g.clone(), g.double()
+        opt_f.step()
+        opt_sl.step()
+    assert opt_f.fast_path_steps == 4 and opt_sl.fast_path_steps == 0
+    for pf, ps in zip(conv_f.parameters(), conv_s.parameters()):
+        assert torch.allclose(pf.float(), ps.float(), rtol=1e-4, atol=1e-4)
+        assert "v_unit" in opt_f.state[pf] and "m_unit" not in opt_f.state[pf]
+
+    conv_res = deepcopy(conv_f)
+    opt_res = AxiomOptimizer(
+        conv_res.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_res,))
+    )
+    opt_res.load_state_dict(deepcopy(opt_f.state_dict()))
+    grads_next = [torch.randn_like(p) for p in conv_f.parameters()]
+    for pf, pr, g in zip(conv_f.parameters(), conv_res.parameters(), grads_next):
+        pf.grad, pr.grad = g.clone(), g.clone()
+    opt_f.step()
+    opt_res.step()
+    for pf, pr in zip(conv_f.parameters(), conv_res.parameters()):
+        assert torch.equal(pf, pr)
+
+
 @pytest.mark.cuda
 def test_cuda_conv2d_fast_path_and_zero_byte_state() -> None:
     if not torch.cuda.is_available():
@@ -579,7 +677,7 @@ def test_cuda_conv2d_fast_path_and_zero_byte_state() -> None:
             p.grad = torch.randn(p.shape, device=dev, generator=gen)
         opt.step()
     assert opt.ns_2d_activations == 0 and opt.fast_path_steps == 4
-    expected_bytes = sum(2 * p.numel() * 4 for p in net.parameters())
+    expected_bytes = sum(p.numel() * 4 for p in net.parameters())
     tensor_bytes = sum(
         v.numel() * v.element_size() for st in opt.state.values() for v in st.values() if isinstance(v, torch.Tensor)
     )
