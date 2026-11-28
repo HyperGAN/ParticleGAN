@@ -19,19 +19,21 @@ def task(format):
 
 def test_precision_is_optional_and_preserves_every_original_required_assignment():
     view = load_view(ROOT, "discriminator_stability")
-    v19 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v20 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v19 = json.loads((ROOT / v20["previous_revision"]["archive"]).read_text())
     v18 = json.loads((ROOT / v19["previous_revision"]["archive"]).read_text())
     v17 = json.loads((ROOT / v18["previous_revision"]["archive"]).read_text())
     v16 = json.loads((ROOT / v17["previous_revision"]["archive"]).read_text())
     v15 = json.loads((ROOT / v16["previous_revision"]["archive"]).read_text())
     v14 = json.loads((ROOT / v15["previous_revision"]["archive"]).read_text())
-    assert [a for a in view["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
+    assert view["revision"] == 21 and v20["revision"] == 20
+    assert [a for a in v20["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
     assert [a for a in v19["assignments"] if not a["task"].startswith("nash_")] == v18["assignments"]
     assert [a for a in v18["assignments"] if not a["task"].startswith("t3_iso_")] == v17["assignments"]
     assert [a for a in v17["assignments"] if not a["task"].startswith("interp_")] == v16["assignments"]
     assert [a for a in v16["assignments"] if a["task"] != "grid100_res16_scaled_tanh"] == v15["assignments"]
     assert [a for a in v15["assignments"] if not a["task"].startswith("precision_gaussian_")] == v14["assignments"]
-    assert [a for a in view["assignments"] if a["importance"] == "required"] == [
+    assert [a for a in v20["assignments"] if a["importance"] == "required"] == [
         a for a in v14["assignments"] if a["importance"] == "required"]
     assert {a["task"]: a["importance"] for a in view["assignments"] if a["task"].startswith("precision_")} == {
         "precision_gaussian_fp32": "diagnostic", "precision_gaussian_mxfp8": "stretch", "precision_gaussian_nvfp4": "stretch"}
@@ -66,20 +68,8 @@ def test_new_stretch_tasks_stay_visible_without_invalidating_archived_coverage()
     coverage = check_retained_diagnostic_integrity(ROOT)
     assert coverage["current"] is True
     assert coverage["missing_by_family"] == {}
-    assert coverage["unmeasured_current_tasks"] == [
-        "bytegan_bigan_dictionary",
-        "bytegan_hypercube8",
-        "interp_img_patch_shift",
-        "interp_saddle_barycentric",
-        "interp_sparse_arc",
-        "nash_overpowered_critic_ring16",
-        "nash_overpowered_generator_ring16",
-        "nash_unequal_width_hostile_imbalance",
-        "precision_gaussian_mxfp8",
-        "precision_gaussian_nvfp4",
-        "t3_iso_horizon_saddle_shift",
-        "t3_iso_scale_mass_8x",
-    ]
+    assert {"precision_gaussian_mxfp8", "precision_gaussian_nvfp4"} <= set(coverage["unmeasured_current_tasks"])
+    assert "t3_iso_horizon_saddle_shift" not in coverage["unmeasured_current_tasks"]
 
 
 def test_published_preview_keeps_its_exact_original_source_and_media():

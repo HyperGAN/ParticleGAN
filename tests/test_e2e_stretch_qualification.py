@@ -1232,19 +1232,19 @@ def test_tier4_e2e_bigan_declared_defaults_block_unsupported_noise_and_explicit_
 
 @pytest.mark.tier4
 def test_tier4_e2e_grid100_res16_scaled_tanh_paired_task():
-    """Verify paired grid100_res16_scaled_tanh task card, deterministic_orthogonal_ hook, and multi-step execution."""
+    """Verify paired grid100_res16_scaled_tanh_v2 task card, deterministic_orthogonal_ hook, and multi-step execution."""
     import json
     from pathlib import Path
     from particlegan.init import deterministic_orthogonal_
 
     root = Path(__file__).resolve().parents[1]
-    card = json.loads((root / "configs/forge/tasks/grid100_res16_scaled_tanh.json").read_text())
-    assert card["id"] == "grid100_res16_scaled_tanh"
+    card = json.loads((root / "configs/forge/tasks/grid100_res16_scaled_tanh_v2.json").read_text())
+    assert card["id"] == "grid100_res16_scaled_tanh_v2"
     assert card["execution"]["model"]["architecture"] == "scaled_residual_mlp"
     assert card["execution"]["model"]["output_activation"] == "tanh_rail_guard"
 
     view = json.loads((root / "configs/forge/views/discriminator_stability.json").read_text())
-    scaled_assign = next(a for a in view["assignments"] if a["task"] == "grid100_res16_scaled_tanh")
+    scaled_assign = next(a for a in view["assignments"] if a["task"] == "grid100_res16_scaled_tanh_v2")
     assert scaled_assign["importance"] == "stretch"
     assert scaled_assign["qualification_tier"] == 4
 

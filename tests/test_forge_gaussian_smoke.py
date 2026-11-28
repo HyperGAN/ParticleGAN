@@ -22,7 +22,8 @@ GOOD = dict(sample_count=4096, finite_fraction=1., mean_error_sigma=0., std_rati
 
 
 def task(name='gaussian1d_smoke'):
-    value = json.loads((ROOT / 'configs/forge/tasks' / (name+'.json')).read_text())
+    from tests.retired_forge_fixtures import load_task_or_retired
+    value = load_task_or_retired(name, ROOT)
     # Synthetic numerical reducer fixture under the explicit legacy contract.
     value["execution"].pop("prior_contract", None)
     value["execution"]["prior"]["learnable"] = True
@@ -86,14 +87,15 @@ def test_stability_requires_every_hold_and_five_terminal_reacquisition():
 
 
 def test_new_task_placement_preserves_archived_task():
-    tasks=load_tasks(ROOT);view=load_view(ROOT,'discriminator_stability')
-    assert tasks['gaussian1d_acquisition']['execution']['prior']['sigma']==.025
-    assert tasks['gaussian1d_acquisition']['evaluation']['minimum_stable_checks']==5
-    assert next(a for a in view['assignments'] if a['task']=='gaussian1d_smoke')['qualification_tier']==1
-    assert next(a for a in view['assignments'] if a['task']=='gaussian1d_stability')['qualification_tier']==2
-    assert stability_task(tasks['gaussian1d_smoke'])['execution']==tasks['gaussian1d_stability']['execution']
-    changed=deepcopy(tasks['gaussian1d_smoke']);changed['evaluation']['thresholds'][5][2]=.1
-    with pytest.raises(ValueError,match='fixed'):validate_task(changed)
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    tasks = load_tasks_with_retired(ROOT)
+    view = load_view(ROOT, 'discriminator_stability')
+    assert tasks['gaussian1d_acquisition']['execution']['prior']['sigma'] == .025
+    assert tasks['gaussian1d_acquisition']['evaluation']['minimum_stable_checks'] == 5
+    assert next(a for a in view['assignments'] if a['task'] == 'gaussian1d_smoke')['qualification_tier'] == 1
+    assert stability_task(tasks['gaussian1d_smoke'])['execution'] == tasks['gaussian1d_stability']['execution']
+    changed = deepcopy(tasks['gaussian1d_smoke']); changed['evaluation']['thresholds'][5][2] = .1
+    with pytest.raises(ValueError, match='fixed'): validate_task(changed)
 
 
 @pytest.mark.cuda

@@ -25,7 +25,7 @@ from experiments.forge.views import grade_result, load_tasks, load_view
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE = {"recipe_preset": "rgdt", "claim_contract": {"sampling_law": "task_declared"}}
-ISO_TASKS = ("t3_iso_scale_mass_8x", "t3_iso_horizon_saddle_shift")
+ISO_TASKS = ("t3_iso_scale_mass_8x",)
 
 
 def _load_task(name: str) -> dict:
@@ -37,10 +37,12 @@ def test_t3_isolation_view_and_tasks_preserve_discriminator_stability_v17():
     v18 = main_view
     while v18["revision"] > 18:
         v18 = json.loads((ROOT / v18["previous_revision"]["archive"]).read_text())
-    assert main_view["revision"] >= 18
+    assert main_view["revision"] >= 21
     assert v18["revision"] == 18 and v18["previous_revision"]["revision"] == 17
-    stretch_map = {a["task"]: a["importance"] for a in main_view["assignments"] if a["task"] in ISO_TASKS}
-    assert stretch_map == {name: "stretch" for name in ISO_TASKS}
+    v18_stretch = {a["task"]: a["importance"] for a in v18["assignments"] if a["task"].startswith("t3_iso_")}
+    assert v18_stretch == {"t3_iso_scale_mass_8x": "stretch", "t3_iso_horizon_saddle_shift": "stretch"}
+    role_map = {a["task"]: (a["qualification_tier"], a["importance"]) for a in main_view["assignments"] if a["task"] in ISO_TASKS}
+    assert role_map == {"t3_iso_scale_mass_8x": (1, "required")}
 
     iso_view = load_view(ROOT, "t3_causal_isolation_stretch")
     assert iso_view["evidence_scope"] == "research_diagnostic"

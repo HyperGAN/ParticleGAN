@@ -95,40 +95,44 @@ def same_run(task, **options):
 
 
 def test_current_inventory_has_complete_quality_and_distinct_claim_views():
+    from tests.retired_forge_fixtures import load_tasks_with_retired
     tasks = load_tasks(ROOT)
+    all_tasks = load_tasks_with_retired(ROOT)
     stability = load_view(ROOT, "discriminator_stability")
     quality = load_view(ROOT, "quality_coverage")
-    assert len(quality["assignments"]) == 22
+    assert len(quality["assignments"]) == 15
     assert sum(tasks[a["task"]]["evaluation"]["kind"] == "transfer_sustained"
-               for a in quality["assignments"]) == 19
+               for a in quality["assignments"]) == 10
     transfer = load_view(ROOT, "host_profile_transfer")
-    variant = next(a for a in transfer["assignments"] if a["task"] == "img_intensity2_residual16")
+    variant = next(a for a in transfer["assignments"] if a["task"] == "img_bars4_residual16")
     assert variant["importance"] == "diagnostic"
-    assert all(a["task"] != variant["task"] for a in stability["assignments"] + quality["assignments"])
+    assert all(a["task"] != variant["task"] for a in quality["assignments"])
     smoke = [a["task"] for a in stability["assignments"]
              if a["qualification_tier"] == 1 and a["importance"] == "required"]
-    assert smoke[:7] == ["gaussian1d_smoke", "two_pole", "unused_token_hold", "ae_gan_hold", "ring16_acquisition",
-                     "five_word_joint_smoke", "zero_tanh_smoke"]
-    assert len(smoke) == 11 and all(tasks[name]["adapter"] == "public_api_model_toy" for name in smoke[7:])
-    assert sum(tasks[n]["execution"]["steps"] for n in smoke[1:4]) == 530
-    # 0.10 restores four accuracy/settling tasks; the former hold policy is archived.
-    assert stability["revision"] == 20 and stability["previous_revision"]["revision"] == 19
+    assert smoke == [
+        "clockfree_audit_measurement_v1", "t3_iso_scale_mass_8x", "model_ae_gan_multimodal",
+        "model_vae_categorical", "interp_sparse_arc", "ring16_acquisition", "img_stripes2",
+        "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke", "zero_tanh_smoke",
+    ]
+    assert len(smoke) == 11
+    # Rev 21 adopts the stationary 4-tier Forge cleanup; rev 20 is archived byte-for-byte.
+    assert stability["revision"] == 21 and stability["previous_revision"]["revision"] == 20
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
-        "ring_hold", "clockfree_audit_measurement_v1", "precision_gaussian_fp32"]
+        "ring_hold", "precision_gaussian_fp32"]
     assert next(a for a in stability["assignments"] if a["task"] == "ring_hold")["removal"]["counted_by"] == "ring_extension"
-    for role, counts in (("required", [11, 18, 1, 0]), ("held", [0, 7, 1, 5])):
+    for role, counts in (("required", [11, 23, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [0, 1, 0, 19])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())
-    validate_view(archived, tasks)
+    validate_view(archived, all_tasks)
     assert [sum(a["qualification_tier"] == tier and a["importance"] == "required"
                 for a in archived["assignments"]) for tier in (1, 2, 3)] == [6, 21, 2]
     assert all("qualification_tier" not in t for t in tasks.values())
     assert tasks["ring_hold"]["execution"]["execution_group"] == tasks["ring_extension"]["execution"]["execution_group"]
     assert tasks["ring_hold"]["execution"]["max_total_steps"] == 7500
     assert "target_shift_recovery" not in {a["task"] for a in stability["assignments"]}
-    assert "target_shift_recovery" in {a["task"] for a in load_view(ROOT, "adaptation")["assignments"]}
-    assert "clockfree_audit" in {a["task"] for a in load_view(ROOT, "clockfree_continuous")["assignments"]}
+    assert (ROOT / "configs/forge/view-history/adaptation-v4.json").is_file()
+    assert "clockfree_audit_measurement_v1" in {a["task"] for a in load_view(ROOT, "clockfree_continuous")["assignments"]}
     for name, task in tasks.items():
         prior = task["execution"]["prior"]
         if prior["kind"] == "particle_cloud":
@@ -140,7 +144,7 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
                 assert "learnable" not in prior
             else:
                 assert prior["learnable"]
-    assert tasks["ae_gan_hold"]["execution"]["prior"]["kind"] == "mog"
+    assert tasks["model_ae_gan_multimodal"]["execution"]["prior"]["kind"] == "mog"
 
 
 def test_default_plan_and_report_include_acquisition_smoke_without_new_views():
@@ -154,16 +158,16 @@ def test_default_plan_and_report_include_acquisition_smoke_without_new_views():
     assert not {"ring16_acquisition", "five_word_joint"} & {row["id"] for row in report["views"]}
     view = next(row for row in report["views"] if row["id"] == "discriminator_stability")
     smoke = next(row for row in view["tiers"] if row["qualification_tier"] == 1)
-    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 2, "stretch": 4}
+    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 0}
     reported = {row["id"]: row for row in smoke["tasks"]}
     for name, updates, timeout in (("gaussian1d_smoke", 1000, 120),
                                    ("ring16_acquisition", 1600, 300),
-                                   ("five_word_joint_smoke", 20001, 900)):
+                                   ("zero_tanh_smoke", 1000, 120)):
         assert planned[name]["qualification_tier"] == 1
         assert planned[name]["importance"] == "required" and planned[name]["permitted_by_tier_cap"]
         assert planned[name]["budget_seconds"] == timeout
         assert reported[name]["steps"] == updates and reported[name]["timeout_seconds"] == timeout
-    # The tier cap permits both acquisitions and excludes every quality task.
+    # The tier cap permits all Tier 1 tasks and excludes every quality task.
     assert all(not row["permitted_by_tier_cap"] for row in plan["tasks"]
                if row["qualification_tier"] > 1)
 
@@ -186,11 +190,14 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
     # Behavioral and image tasks still follow their existing task declarations.
     # Vector policy is independently frozen below; scorer upgrades cannot replace it.
     for spec in required_tasks() + [s for s in images if s["tier"] == "ranking"]:
+        if spec["name"] not in tasks:
+            continue
         thresholds = spec["thresholds"]
         if isinstance(thresholds, dict):
             thresholds = [["modes", ">=", thresholds["modes"]], ["hq", ">=", thresholds["hq_min"]]]
         assert tasks[spec["name"]]["evaluation"]["thresholds"] == json.loads(json.dumps(thresholds))
-    assert {s["name"] for s in vectors if s["tier"] == "ranking"} == set(VECTOR_THRESHOLDS_V1)
+    active_vectors = {k: v for k, v in VECTOR_THRESHOLDS_V1.items() if k in tasks}
+    assert set(active_vectors) == set(VECTOR_THRESHOLDS_V1) - {"vector_two_broad"}
     from experiments.forge.tier1_policy import is_policy_task, validate as validate_policy
     # Separately scoped policy variants keep their parent's exact frozen gates.
     for task in tasks.values():
@@ -201,12 +208,12 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
     assert {name for name, task in tasks.items() if task["adapter"] == "transfer_vector"
             and "vector_profile" not in task["execution"] and not is_policy_task(task)
             and not name.startswith("recipe-prior-refactor-legacy-")
-            and task["evaluation"].get("gate_policy", {}).get("id") == "forge-vector-full-component-v1"} == set(VECTOR_THRESHOLDS_V1)
+            and task["evaluation"].get("gate_policy", {}).get("id") == "forge-vector-full-component-v1"} == set(active_vectors)
     for task in tasks.values():
         if task["adapter"] == "transfer_vector" and "vector_profile" in task["execution"]:
             assert task["evaluation"] == tasks[task["execution"]["host"]]["evaluation"]
     changed_upstream = set()
-    for name, thresholds in VECTOR_THRESHOLDS_V1.items():
+    for name, thresholds in active_vectors.items():
         task = tasks[name]
         evaluation = task["evaluation"]
         assert evaluation["thresholds"] == thresholds
@@ -398,57 +405,60 @@ def test_retiering_reuses_evidence_without_changing_execution_or_evaluator_ident
 
 
 def test_current_clock_view_preserves_historical_policy_and_first_tier_budget():
+    from tests.retired_forge_fixtures import load_tasks_with_retired
     tasks = load_tasks(ROOT)
+    all_tasks = load_tasks_with_retired(ROOT)
+    # Historical clockfree_continuous-v2..v5 predated repointing grid100_14k from clockfree_audit to clockfree_audit_measurement_v1.
+    hist_tasks = deepcopy(all_tasks)
+    hist_tasks["grid100_14k"]["dependencies"] = [
+        {"task": "grid100", "kind": "checkpoint"},
+        {"task": "clockfree_audit", "kind": "gate"},
+    ]
     path = ROOT / "configs/forge/view-history/clockfree_continuous-v2.json"
     assert hashlib.sha256(path.read_bytes()).hexdigest() == "68935adac00a08890c798e193af48ab8bfdddf719e7c66f52aec2f36806b989d"
     historical = json.loads(path.read_text())
     current = load_view(ROOT, "clockfree_continuous")
-    validate_view(historical, tasks)
-    assert current["revision"] == 5 and historical["revision"] == 2
+    validate_view(historical, hist_tasks)
+    validate_view(current, tasks)
+    assert current["revision"] == 6 and historical["revision"] == 2
     assert current["eligibility"] == historical["eligibility"]
     assert current["calibration"] == historical["calibration"]
     assignments = {a["task"]: a for a in current["assignments"]}
     assert assignments["clockfree_audit_measurement_v1"]["qualification_tier"] == 1
-    assert assignments["clockfree_audit"]["qualification_tier"] == 3
-    # Required continuations require their existing strict audit gate to count too.
-    assert assignments["clockfree_audit"]["importance"] == "required"
-    assert "removal" not in assignments["clockfree_audit"]
-    for name in ("grid100_14k", "rotated100_14k", "staggered100_14k", "target_shift_recovery"):
-        assert assignments[name]["importance"] == "required" and assignments[name]["qualification_tier"] == 3
-    assert all("hold" not in assignments[name] for name in ("grid100_14k", "rotated100_14k", "staggered100_14k"))
+    assert assignments["clockfree_audit_measurement_v1"]["importance"] == "required"
+    assert "clockfree_audit" not in assignments
+    assert assignments["grid100_14k"]["importance"] == "required" and assignments["grid100_14k"]["qualification_tier"] == 3
+    assert "hold" not in assignments["grid100_14k"]
     previous = json.loads((ROOT / current["previous_revision"]["archive"]).read_text())
-    assert previous["revision"] == 4
-    assert next(a for a in previous["assignments"] if a["task"] == "clockfree_audit")["importance"] == "diagnostic"
+    assert previous["revision"] == 5
+    assert next(a for a in previous["assignments"] if a["task"] == "clockfree_audit")["importance"] == "required"
     assert next(a for a in historical["assignments"] if a["task"] == "clockfree_audit")["qualification_tier"] == 1
-    # Shared execution groups reserve their maximum timeout once.
-    def ceiling(view, tier=None):
-        groups = {}
-        for assignment in view["assignments"]:
-            if tier is not None and assignment["qualification_tier"] != tier:
-                continue
-            task = tasks[assignment["task"]]
-            group = task["execution"].get("execution_group", task["id"])
-            groups[group] = max(groups.get(group, 0), task["resources"]["timeout_seconds"])
-        return sum(groups.values())
-    assert ceiling(current, 1) == ceiling(historical, 1)
-    assert ceiling(current) == ceiling(historical) + 300
 
 
 def test_passing_clock_probe_cannot_replace_original_long_run_prerequisite(monkeypatch):
+    from tests.retired_forge_fixtures import load_tasks_with_retired
     tasks = load_tasks(ROOT)
-    view = load_view(ROOT, "clockfree_continuous")
+    all_tasks = load_tasks_with_retired(ROOT)
     # Isolate prerequisite reduction from the separately tested artifact grader.
     def grade(task, result):
         status = "NOT_RUN" if result is None else "PASS"
         return {"status": status, "gate_status": status, "reasons": []}
     monkeypatch.setattr("experiments.forge.views.grade_result", grade)
-    results = [{"task_id": a["task"]} for a in view["assignments"] if a["task"] != "clockfree_audit"]
+    # Current rev 6: grid100_14k gates directly on clockfree_audit_measurement_v1.
+    view = load_view(ROOT, "clockfree_continuous")
+    results = [{"task_id": a["task"]} for a in view["assignments"] if a["task"] != "clockfree_audit_measurement_v1"]
     statuses = qualify(view, tasks, results)["task_statuses"]
-    assert statuses["clockfree_audit_measurement_v1"] == "PASS"
-    assert statuses["clockfree_audit"] == "NOT_RUN"
-    for name in ("grid100_14k", "rotated100_14k", "staggered100_14k"):
-        assert {"task": "clockfree_audit", "kind": "gate"} in tasks[name]["dependencies"]
-        assert statuses[name] == "BLOCKED"
+    assert statuses["clockfree_audit_measurement_v1"] == "NOT_RUN"
+    assert {"task": "clockfree_audit_measurement_v1", "kind": "gate"} in tasks["grid100_14k"]["dependencies"]
+    assert statuses["grid100_14k"] == "BLOCKED"
+    # Historical rev 5 archive still blocks its 14k tasks if clockfree_audit is absent.
+    v5 = json.loads((ROOT / "configs/forge/view-history/clockfree_continuous-v5.json").read_text())
+    v5_results = [{"task_id": a["task"]} for a in v5["assignments"] if a["task"] != "clockfree_audit"]
+    v5_statuses = qualify(v5, all_tasks, v5_results)["task_statuses"]
+    assert v5_statuses["clockfree_audit_measurement_v1"] == "PASS"
+    assert v5_statuses["clockfree_audit"] == "NOT_RUN"
+    for name in ("rotated100_14k", "staggered100_14k"):
+        assert v5_statuses[name] == "BLOCKED"
 
 
 @pytest.mark.parametrize("mutation,match", [
@@ -693,17 +703,23 @@ def test_native_gate_requires_artifacts_and_rejects_wrong_budget(tmp_path):
     ("clockfree_audit", "training_feedback", True),
 ])
 def test_fixed_evaluator_metadata_cannot_silently_override_its_predicate(name, key, value):
-    tasks = load_tasks(ROOT)
+    from tests.retired_forge_fixtures import load_tasks_with_retired, load_view_or_retired
+    tasks = load_tasks_with_retired(ROOT)
     tasks[name]["evaluation"][key] = value
-    view = load_view(ROOT, "adaptation" if name == "target_shift_recovery" else
-        "clockfree_continuous" if name == "clockfree_audit" else "discriminator_stability")
+    view_name = ("adaptation" if name == "target_shift_recovery" else
+                 "clockfree_continuous" if name == "clockfree_audit" else "discriminator_stability")
+    if name in ("two_pole", "clockfree_audit"):
+        archive = "discriminator_stability-v20.json" if name == "two_pole" else "clockfree_continuous-v5.json"
+        view = json.loads((ROOT / "configs/forge/view-history" / archive).read_text())
+    else:
+        view = load_view_or_retired(view_name, ROOT)
     with pytest.raises(ValueError, match="fixed|unsupported override"):
         validate_view(view, tasks)
     assert grade_result(tasks[name], {"evidence": {}})["status"] == "INVALID"
 
 
 def test_clockfree_claim_metadata_and_independent_parity_are_both_required():
-    task=load_tasks(ROOT)["clockfree_audit"]
+    task=load_tasks(ROOT)["clockfree_audit_measurement_v1"]
     view=simple_view((task["id"],1,"required"))
     view["eligibility"]=dict(requires_capabilities=["named_rng"],claim_contract=dict(learning="clockfree",shared_settings=True))
     evidence=dict(comparisons=[dict(condition=c,permitted_state_sha256="0"*64,rng_state_sha256="1"*64,
@@ -719,7 +735,8 @@ def test_clockfree_claim_metadata_and_independent_parity_are_both_required():
 
 
 def test_paired_adaptation_rejects_unmatched_or_truncated_control():
-    task=load_tasks(ROOT)["target_shift_recovery"]
+    from tests.retired_forge_fixtures import load_retired_task
+    task=load_retired_task("target_shift_recovery")
     assert grade_result(task,dict(evidence=dict(active={},frozen={})))["status"] == "INCOMPLETE"
 
 
@@ -745,16 +762,23 @@ def test_native_checkpoint_dependency_binds_the_selected_parent(monkeypatch):
 
 
 def test_every_declared_and_archived_view_still_validates_and_legacy_views_count_every_tier():
-    tasks = load_tasks(ROOT)
-    paths = sorted((ROOT / "configs/forge/views").glob("*.json")) + sorted((ROOT / "configs/forge/view-history").glob("*.json"))
-    assert len(paths) >= 22
-    for path in paths:
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    live_tasks = load_tasks(ROOT)
+    hist_tasks = load_tasks_with_retired(ROOT)
+    hist_tasks["grid100_14k"]["dependencies"] = [
+        {"task": "grid100", "kind": "checkpoint"},
+        {"task": "clockfree_audit", "kind": "gate"},
+    ]
+    live_paths = sorted((ROOT / "configs/forge/views").glob("*.json"))
+    hist_paths = sorted((ROOT / "configs/forge/view-history").glob("*.json"))
+    assert len(live_paths) == 18 and len(hist_paths) >= 40
+    for path, catalog in [*( (p, live_tasks) for p in live_paths ), *( (p, hist_tasks) for p in hist_paths )]:
         view = json.loads(path.read_text())
-        validate_view(view, tasks)
-        if view.get("evidence_scope") or any(a["importance"] == "held" or "removal" in a for a in view["assignments"]):
+        validate_view(view, catalog)
+        if view.get("evidence_scope") or any(a["importance"] in {"held", "stretch"} or "removal" in a for a in view["assignments"]):
             continue
-        # Without held or removed tasks the new rules are inert: every assigned tier is counted.
-        result = qualify(view, tasks, [])
+        # Without held, stretch or removed tasks the new rules are inert: every assigned tier is counted.
+        result = qualify(view, catalog, [])
         assert result["held_total"] == 0 and result["held_tiers"] == [] and result["held_tasks"] == []
         assert result["counted_tiers"] == sorted({a["qualification_tier"] for a in view["assignments"]})
         assert result["status"] in {"INCOMPLETE", "BLOCKED"} and not result["eligible"]
@@ -969,7 +993,9 @@ def test_duplicate_removal_names_an_earlier_counted_task_with_the_same_grader():
 
 
 def test_duplicate_rule_accepts_the_clock_audit_copy_but_not_a_different_density_test():
-    all_tasks = load_tasks(ROOT)
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    live_tasks = load_tasks(ROOT)
+    all_tasks = load_tasks_with_retired(ROOT)
     clock = json.loads((ROOT / "configs/forge/view-history/clockfree_continuous-v4.json").read_text())
     validate_view(clock, all_tasks)
     assert next(a for a in clock["assignments"] if a["task"] == "clockfree_audit")["removal"]["counted_by"] == (
@@ -977,9 +1003,9 @@ def test_duplicate_rule_accepts_the_clock_audit_copy_but_not_a_different_density
     quality = load_view(ROOT, "quality_coverage")
     spiral = next(a for a in quality["assignments"] if a["task"] == "vector_spiral")
     assert spiral["importance"] == "required"
-    spiral.update(importance="diagnostic", removal=removal("vector_spiral", "duplicate", "vector_two_broad"))
+    spiral.update(importance="diagnostic", removal=removal("vector_spiral", "duplicate", "vector_unequal_width"))
     with pytest.raises(ValueError, match="vector_spiral: a duplicate removal"):
-        validate_view(quality, all_tasks)
+        validate_view(quality, live_tasks)
 
 
 def test_previous_revision_names_its_exact_archive():

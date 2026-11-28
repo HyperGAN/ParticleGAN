@@ -18,9 +18,15 @@ from experiments.forge.tier_report import tier_name
 from experiments.forge.views import load_tasks, load_view, validate_view
 
 VIEW = "discriminator_stability"
-SMOKE, RAIL = "zero_tanh_smoke", "zero_tanh_rail_escape"
-TIER4_HELD = ("grid100_mlp16", "grid100_res16_tanh", "misgan_block_recovery",
-              "misgan_block_neural_imputer", "ring16_bigan_continuous")
+SMOKE, HOLD_PARENT, HOLD_CHILD = "zero_tanh_smoke", "five_word_joint_smoke", "five_word_joint_hold"
+TIER4_STRETCH = (
+    "grid100_mlp16_10k",
+    "grid100_res16_tanh",
+    "grid100_res16_scaled_tanh_v2",
+    "model_misgan_four_mode",
+    "cgan_overlapping_classes",
+    "ring16_bigan_continuous",
+)
 HOLD = {
     "schema": "forge_hold_v1",
     "previous_importance": "required",
@@ -50,14 +56,15 @@ def _assignment(view, name):
 def test_live_view_validates_and_declares_the_ntier_target_tasks(live):
     tasks, view = live
     validate_view(view, tasks)
-    smoke, rail = _assignment(view, SMOKE), _assignment(view, RAIL)
+    smoke = _assignment(view, SMOKE)
     assert (smoke["qualification_tier"], smoke["importance"]) == (1, "required")
-    assert (rail["qualification_tier"], rail["importance"], rail["hold"]["reason"]) == (3, "held", "unsolved")
-    assert tasks[RAIL]["dependencies"] == [{"task": SMOKE, "kind": "gate"}]
-    for name in TIER4_HELD:
+    word_hold = _assignment(view, HOLD_CHILD)
+    assert (word_hold["qualification_tier"], word_hold["importance"]) == (3, "required")
+    assert tasks[HOLD_CHILD]["dependencies"] == [{"task": HOLD_PARENT, "kind": "checkpoint"}]
+    for name in TIER4_STRETCH:
         assignment = _assignment(view, name)
-        assert (assignment["qualification_tier"], assignment["importance"]) == (4, "held"), name
-    for name in ("grid100_mlp16", "grid100_res16_tanh"):
+        assert (assignment["qualification_tier"], assignment["importance"]) == (4, "stretch"), name
+    for name in ("grid100_mlp16_10k", "grid100_res16_tanh", "grid100_res16_scaled_tanh_v2"):
         assert tasks[name]["dependencies"] == [{"task": "grid100", "kind": "gate"}]
     highest = max(a["qualification_tier"] for a in view["assignments"])
     assert (highest, tier_name(highest)) == (4, "stress_and_formulations")
@@ -87,11 +94,13 @@ def _optional(view):
 
 
 def _held_without_metadata(view):
-    del _assignment(view, RAIL)["hold"]
+    _assignment(view, HOLD_CHILD)["importance"] = "held"
 
 
 def _unknown_hold_reason(view):
-    _assignment(view, RAIL)["hold"]["reason"] = "invalid_random_reason"
+    held = _assignment(view, HOLD_CHILD)
+    held["importance"] = "held"
+    held["hold"] = {**deepcopy(HOLD), "reason": "invalid_random_reason"}
 
 
 def _hold_on_required(view):
@@ -119,23 +128,25 @@ def _empty(view):
 
 
 def _tier_gap(view):
-    # Every Tier 3 assignment moves to Tier 4: counted tiers become {1, 2, 4}.
+    # Every Tier 3 assignment moves to Tier 4 (with required importance): counted tiers become {1, 2, 4}.
     for assignment in view["assignments"]:
         if assignment["qualification_tier"] == 3:
             assignment["qualification_tier"] = 4
 
 
 def _dependency_in_later_tier(view):
-    _assignment(view, SMOKE)["qualification_tier"] = 4
+    _assignment(view, HOLD_PARENT)["qualification_tier"] = 4
 
 
 def _missing_dependency(view):
-    view["assignments"].remove(_assignment(view, SMOKE))
+    view["assignments"].remove(_assignment(view, HOLD_PARENT))
 
 
 def _held_prerequisite_not_listed(view):
-    smoke = _assignment(view, SMOKE)
-    smoke.update(importance="held", hold=deepcopy(HOLD))
+    parent = _assignment(view, HOLD_PARENT)
+    parent.update(importance="held", hold=deepcopy(HOLD))
+    child = _assignment(view, HOLD_CHILD)
+    child.update(importance="held", hold=deepcopy(HOLD))
 
 
 @pytest.mark.parametrize("mutate,match", [
@@ -149,9 +160,9 @@ def _held_prerequisite_not_listed(view):
     (_string_revision, "view revision must be an integer >= 1"),
     (_empty, "view needs nonempty assignments"),
     (_tier_gap, "qualification tiers must be contiguous from Tier 1"),
-    (_dependency_in_later_tier, f"{RAIL}: dependency {SMOKE} is in a later tier"),
-    (_missing_dependency, f"dependency {SMOKE} missing from view"),
-    (_held_prerequisite_not_listed, f"{RAIL}: hold blocked_by must list exactly its held prerequisites"),
+    (_dependency_in_later_tier, f"{HOLD_CHILD}: dependency {HOLD_PARENT} is in a later tier"),
+    (_missing_dependency, f"dependency {HOLD_PARENT} missing from view"),
+    (_held_prerequisite_not_listed, f"{HOLD_CHILD}: hold blocked_by must list exactly its held prerequisites"),
 ], ids=lambda value: getattr(value, "__name__", "")[1:] or None)
 def test_rejects_view_defect(live, mutate, match):
     tasks, view = live
@@ -162,10 +173,10 @@ def test_rejects_view_defect(live, mutate, match):
 
 def test_rejects_gate_dependency_cycle(live):
     tasks, view = live
-    rail = _assignment(view, RAIL)
-    del rail["hold"]
-    rail.update(importance="required", qualification_tier=1)
-    tasks[SMOKE]["dependencies"] = [{"task": RAIL, "kind": "gate"}]
+    deep = _assignment(view, "grid100_mlp16_10k")
+    deep.pop("stretch", None)
+    deep.update(importance="required", qualification_tier=2)
+    tasks["grid100"]["dependencies"] = [{"task": "grid100_mlp16_10k", "kind": "gate"}]
     with pytest.raises(ValueError, match="dependency cycle involving"):
         validate_view(view, tasks)
 
@@ -194,7 +205,7 @@ def _missing_capabilities(task):
 ], ids=lambda value: getattr(value, "__name__", "")[1:] or None)
 def test_rejects_task_declaration_defect(live, mutate, match):
     tasks, view = live
-    mutate(tasks[RAIL])
+    mutate(tasks[HOLD_CHILD])
     with pytest.raises(ValueError, match=match):
         validate_view(view, tasks)
 

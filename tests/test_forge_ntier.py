@@ -551,11 +551,10 @@ def test_task_recipe_resources_defensive_particle_fallback():
 
 
 def test_misgan_tasks_host_definition_particles_declared():
-    """Verify misgan tasks explicitly declare particles: 256 in host_definition."""
-    from pathlib import Path
-    from experiments.forge.planning import load_tasks
+    """Verify historical misgan tasks explicitly declare particles: 256 in host_definition."""
+    from tests.retired_forge_fixtures import load_tasks_with_retired
 
-    tasks = load_tasks(Path("."))
+    tasks = load_tasks_with_retired(ROOT)
     for task_id in (
         "misgan_block_recovery",
         "misgan_block_neural_imputer",
@@ -588,8 +587,9 @@ def test_stretch_formulation_tasks_graders_and_preflight():
     from experiments.forge.vectorprofiles import STRETCH_VECTOR_HOSTS
     from experiments.forge.views import STRETCH_EVALUATOR_KINDS, grade_result
     from ops.formulaic_coverage import STRETCH_FIXTURE_TASKS, adapt_candidate_for_task, load_candidate_card
+    from tests.retired_forge_fixtures import load_tasks_with_retired
 
-    tasks = load_tasks(ROOT)
+    tasks = load_tasks_with_retired(ROOT)
     assert STRETCH_VECTOR_HOSTS == STRETCH_FIXTURE_TASKS
     assert (
         STRETCH_EVALUATOR_KINDS

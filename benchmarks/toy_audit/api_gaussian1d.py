@@ -13,8 +13,39 @@ TASK_PATH = Path(__file__).resolve().parents[2] / "configs/forge/tasks/gaussian1
 CASE_ID = "api-gaussian1d-acquisition"
 
 
+_FALLBACK_TASK = {
+    "description": "Can the public ParticleGAN trainer acquire the scalar law N(2, 0.5^2) from random initialization within 1,000 updates, with correct location, width and CDF shape at five terminal checks?",
+    "execution": {
+        "steps": 1000,
+        "prior": {"kind": "mog", "sigma": 0.025, "standardize": False},
+        "host_definition": {
+            "hidden": 32, "layers": 2, "fourier": 2, "z_dim": 2, "particles": 256,
+            "batch": 128, "steps": 1000, "lr": 0.00425, "d_lr_mult": 1.0,
+            "prior_lr_mult": 2.0, "prior_reg": 0.0, "betas": [0.0, 0.999],
+            "ema_decay": 0.995, "reg_arm": "k3p", "reg_coeff": 1.0, "reg_kappa": 1.0,
+            "d_every": 1, "g_every": 1, "family": "gaussian1d_acquisition",
+            "split": "development", "kind": "gaussian_mixture", "means": [[2.0]],
+            "covariances": [[[0.25]]], "masses": [1.0], "identifiable": True,
+        },
+    },
+    "evaluation": {
+        "thresholds": [
+            ["sample_count", ">=", 4096], ["finite_fraction", "==", 1.0],
+            ["mean_error_sigma", "<=", 0.2], ["std_ratio", ">=", 0.8],
+            ["std_ratio", "<=", 1.2], ["cdf_ks", "<=", 0.05],
+        ],
+    },
+}
+_FALLBACK_TASK_SHA256 = "e40c9b88694a110cf63453cd27b252fd7ea7c04bed08b7834479eb19332848b9"
+
+
 def list_cases():
-    task = json.loads(TASK_PATH.read_text())
+    if TASK_PATH.is_file():
+        task = json.loads(TASK_PATH.read_text())
+        task_sha256 = hashlib.sha256(TASK_PATH.read_bytes()).hexdigest()
+    else:
+        task = deepcopy(_FALLBACK_TASK)
+        task_sha256 = _FALLBACK_TASK_SHA256
     spec = deepcopy(task["execution"]["host_definition"])
     spec["thresholds"] = deepcopy(task["evaluation"]["thresholds"])
     prior = task["execution"]["prior"]
@@ -25,7 +56,7 @@ def list_cases():
         default_recipe="k3p", particles=spec["particles"], z_dim=spec["z_dim"],
         metric_family="gaussian1d_acquisition", spec=spec, thresholds=spec["thresholds"],
         sample_evaluator=gaussian1d_quality.__name__ + ":score_samples",
-        task_sha256=hashlib.sha256(TASK_PATH.read_bytes()).hexdigest(),
+        task_sha256=task_sha256,
         law=law, law_sha256=_digest(law), protocol_seed=0,
         evaluation_observations=24, terminal_observations=5,
         prior_options=dict(prior_kind=prior["kind"], sigma=prior["sigma"],

@@ -262,11 +262,12 @@ def test_model_toy_v2_adapter_honors_terminal_observations_1_and_calibrated_time
         assert tasks[tid]["resources"]["timeout_seconds"] == timeout
         assert adapter_preflight(tasks[tid], CANDIDATE_BISPF, root=ROOT) == []
 
-    # Legacy v1 pinned cards remain untouched; grid100_mlp16_10k coexists with 7k grid100_mlp16.
-    assert tasks["model_ae_ddgan_gaussian_chain"]["resources"]["timeout_seconds"] == 180
-    assert tasks["model_ae_ddgan_bimodal_chain"]["resources"]["timeout_seconds"] == 300
+    # Legacy v1 pinned cards remain preserved in retired fixtures; grid100_mlp16_10k is active.
+    from tests.retired_forge_fixtures import load_retired_task
+    assert load_retired_task("model_ae_ddgan_gaussian_chain")["resources"]["timeout_seconds"] == 180
+    assert load_retired_task("model_ae_ddgan_bimodal_chain")["resources"]["timeout_seconds"] == 300
     assert tasks["five_word_joint_smoke"]["resources"]["timeout_seconds"] == 900
-    assert tasks["grid100_mlp16"]["execution"]["steps"] == 7000
+    assert load_retired_task("grid100_mlp16")["execution"]["steps"] == 7000
     assert tasks["grid100_mlp16_10k"]["execution"]["steps"] == 10000
     assert adapter_preflight(tasks["grid100_mlp16_10k"], CANDIDATE_V14, root=ROOT) == []
 
@@ -380,10 +381,12 @@ def test_t3_isolation_binds_axiom_unified_v11_and_minimal_without_ema(preset):
 
 
 def test_four_laws_adherence_v2_view_and_probes_preserve_v1_untouched():
+    from tests.retired_forge_fixtures import load_tasks_with_retired
     tasks = load_tasks(ROOT)
-    v1 = load_view(ROOT, "four-laws-adherence-v1")
+    all_tasks = load_tasks_with_retired(ROOT)
+    v1 = json.loads((ROOT / "configs/forge/view-history/four-laws-adherence-v1-v1.json").read_text())
     v2 = load_view(ROOT, "four-laws-adherence-v2")
-    validate_view(v1, tasks)
+    validate_view(v1, all_tasks)
     validate_view(v2, tasks)
 
     v1_tasks = {a["task"] for a in v1["assignments"]}
@@ -391,6 +394,7 @@ def test_four_laws_adherence_v2_view_and_probes_preserve_v1_untouched():
     assert len(v1["assignments"]) == 33
     assert "fl_law44_highd_sparse_prior_and_shock" in v1_tasks
     assert "fl_law44_highd_sparse_prior_and_shock" not in v2_tasks
+    assert "fl_law44_scale_shock" not in v2_tasks
     assert v2["evidence_scope"] == "research_diagnostic"
 
     expected_v2_probes = {
@@ -403,7 +407,6 @@ def test_four_laws_adherence_v2_view_and_probes_preserve_v1_untouched():
         "fl_law41_trust_rare1pct_tanh",
         "fl_law42_swap_deep_critic_16l",
         "fl_law42_deep_resbn_and_conv1x1_v2",
-        "fl_law44_scale_shock",
     }
     v2_probes = {a["task"] for a in v2["assignments"] if a["role"] == "four_laws_probe"}
     assert v2_probes == expected_v2_probes
@@ -416,8 +419,6 @@ def test_four_laws_adherence_v2_view_and_probes_preserve_v1_untouched():
     assert tasks["fl_law1_noisy_atomic_codebook_v2"]["execution"]["host_definition"]["resources"]["num_particles"] == 160
     assert tasks["fl_law1_highd_rank_d32_v2"]["execution"]["host_definition"]["resources"]["num_particles"] == 512
     assert tasks["fl_law2_groupnorm_and_vit_sprites_v2"]["execution"]["steps"] == 1600
-    assert tasks["fl_law44_scale_shock"]["execution"]["steps"] == 1000
-    assert tasks["fl_law44_scale_shock"]["execution"]["host_definition"]["model"]["shock_step"] == 300
 
     # Conv1x1 v2 uses absolute parity <= 0.015 instead of inverse-quality ratio <= 1.05:
     conv_thresh = {name: (op, bound) for name, op, bound in tasks["fl_law42_deep_resbn_and_conv1x1_v2"]["evaluation"]["thresholds"]}
@@ -426,7 +427,8 @@ def test_four_laws_adherence_v2_view_and_probes_preserve_v1_untouched():
 
 
 def test_four_laws_v2_oracle_controls_preflight_grading_and_shock_continuation():
-    tasks = load_tasks(ROOT)
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    tasks = load_tasks_with_retired(ROOT)
     # Run all v2 oracle controls across both modules.
     for mod in (fl123, fl4):
         controls = mod.oracle_controls_v2()

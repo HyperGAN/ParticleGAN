@@ -994,8 +994,20 @@ class PacGAN8Grid100Fixture(_PacGANBaseFixture):
         )
 
 
+_UNEQUAL_FALLBACK_TASK = {
+    "description": "PacGAN m=4 packed discriminator on 5-mode 2D Gaussian ring (R=2.0, sigma=0.08) with unequal mode weights (0.40, 0.30, 0.20, 0.08, 0.02) testing rare 2% mode survival without within-mode covariance collapse.",
+    "execution": {"steps": 3000, "host_definition": {"batch": 256}},
+    "evaluation": {"eval_samples": 4096},
+}
+_GRID100_FALLBACK_TASK = {
+    "description": "PacGAN m=8 packed discriminator on 100-mode 10x10 2D Gaussian grid (centers in {-9,-7,...,7,9}^2, sigma=0.05) testing high-order product-measure mode coverage and within-mode covariance preservation.",
+    "execution": {"steps": 4000, "host_definition": {"batch": 512}},
+    "evaluation": {"eval_samples": 4096},
+}
+
+
 def _unequal_case() -> dict[str, Any]:
-    task = json.loads(UNEQUAL_TASK_PATH.read_text(encoding="utf-8"))
+    task = json.loads(UNEQUAL_TASK_PATH.read_text(encoding="utf-8")) if UNEQUAL_TASK_PATH.is_file() else _UNEQUAL_FALLBACK_TASK
     return {
         "id": UNEQUAL_CASE_ID,
         "legacy_ids": ["develop-pacgan-unequal-mass"],
@@ -1025,7 +1037,7 @@ def _unequal_case() -> dict[str, Any]:
 
 
 def _grid100_case() -> dict[str, Any]:
-    task = json.loads(GRID100_TASK_PATH.read_text(encoding="utf-8"))
+    task = json.loads(GRID100_TASK_PATH.read_text(encoding="utf-8")) if GRID100_TASK_PATH.is_file() else _GRID100_FALLBACK_TASK
     return {
         "id": GRID100_CASE_ID,
         "legacy_ids": ["develop-pacgan8-grid100"],

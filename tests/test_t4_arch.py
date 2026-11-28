@@ -272,9 +272,9 @@ def test_t4_arch_clockfree_and_deep_native_routing(tmp_path):
 
     # Verify all 3 deep native100 cards pass preflight and construct their declared architectures
     for name, expected_cls in (
-        ("grid100_mlp16", "SimpleMLPGenerator"),
+        ("grid100_mlp16_10k", "SimpleMLPGenerator"),
         ("grid100_res16_tanh", "ResidualMLPGenerator"),
-        ("grid100_res16_scaled_tanh", "ScaledResidualMLPGenerator"),
+        ("grid100_res16_scaled_tanh_v2", "ScaledResidualMLPGenerator"),
     ):
         t_card = json.loads((ROOT / f"configs/forge/tasks/{name}.json").read_text())
         assert adapters.adapter_preflight(t_card, cand) == []

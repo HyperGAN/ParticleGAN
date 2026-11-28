@@ -498,14 +498,18 @@ def test_short_software_prefixes_render_gifs_isolate_rng_and_grade_fail_closed(t
 
 def test_view_chain_bytegan_stretch_and_adapters_dispatch(tmp_path):
     view = load_view(ROOT, "discriminator_stability")
-    assert view["revision"] == 20
-    prev = view["previous_revision"]
-    assert prev["revision"] == 19
-    assert prev["archive"] == "configs/forge/view-history/discriminator_stability-v19.json"
-    v19 = json.loads((ROOT / prev["archive"]).read_text())
-    assert view_fingerprint(v19) == prev["policy_fingerprint"]
-    assert [a for a in view["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
-    assert [a for a in view["assignments"] if a["importance"] == "required"] == [
+    assert view["revision"] == 21
+    prev20 = view["previous_revision"]
+    assert prev20["revision"] == 20
+    assert prev20["archive"] == "configs/forge/view-history/discriminator_stability-v20.json"
+    v20 = json.loads((ROOT / prev20["archive"]).read_text())
+    assert view_fingerprint(v20) == prev20["policy_fingerprint"]
+    prev19 = v20["previous_revision"]
+    assert prev19["revision"] == 19
+    v19 = json.loads((ROOT / prev19["archive"]).read_text())
+    assert view_fingerprint(v19) == prev19["policy_fingerprint"]
+    assert [a for a in v20["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
+    assert [a for a in v20["assignments"] if a["importance"] == "required"] == [
         a for a in v19["assignments"] if a["importance"] == "required"
     ]
 
@@ -513,14 +517,12 @@ def test_view_chain_bytegan_stretch_and_adapters_dispatch(tmp_path):
     assert set(bytegan_assignments) == {"bytegan_hypercube8", "bytegan_bigan_dictionary"}
     assert (
         bytegan_assignments["bytegan_hypercube8"]["qualification_tier"],
-        bytegan_assignments["bytegan_hypercube8"]["order"],
         bytegan_assignments["bytegan_hypercube8"]["importance"],
-    ) == (2, 107, "stretch")
+    ) == (2, "required")
     assert (
         bytegan_assignments["bytegan_bigan_dictionary"]["qualification_tier"],
-        bytegan_assignments["bytegan_bigan_dictionary"]["order"],
         bytegan_assignments["bytegan_bigan_dictionary"]["importance"],
-    ) == (4, 15, "stretch")
+    ) == (4, "stretch")
 
     diag_view = load_view(ROOT, "bytegan_stretch")
     assert diag_view["evidence_scope"] == "research_diagnostic"

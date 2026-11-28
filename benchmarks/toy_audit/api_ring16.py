@@ -95,8 +95,15 @@ def _bigan_case():
     }
 
 
+_ALICE_SPIRAL_FALLBACK_TASK = {
+    "description": "Continuous 2D Archimedes spiral joint (G(z), E(x), D(x, z)) with ALICE cycle-consistency regularization and MoGParticlePrior(sigma=0.06).",
+    "execution": {"steps": 4000, "host_definition": {"batch": 256}},
+    "evaluation": {"eval_samples": 4096},
+}
+
+
 def _alice_spiral_case():
-    task = json.loads(ALICE_SPIRAL_TASK_PATH.read_text())
+    task = json.loads(ALICE_SPIRAL_TASK_PATH.read_text()) if ALICE_SPIRAL_TASK_PATH.is_file() else _ALICE_SPIRAL_FALLBACK_TASK
     return {
         "id": ALICE_SPIRAL_CASE_ID,
         "legacy_ids": ["develop-alice-spiral-bigan"],
