@@ -1659,7 +1659,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
             view_table_header = (
                 "| View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |"
             )
-            current_bench = fam_md.split(view_table_header, 1)[1].split("\n## adaptation\n", 1)[0]
+            current_bench = fam_md.split(view_table_header, 1)[1].split("\n## ", 1)[0]
             seen = set()
             status_index = None
             raw_status_table = False
@@ -1696,7 +1696,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
                     assert original_cohort["tasks"][task_id]["status"] in {"PASS", "FAIL"}
                 assert task_id in seen
             if family_id == "empf":
-                for task_id in ("model_ddgan_bimodal_chain", "model_ae_ddgan_bimodal_chain"):
+                for task_id in ("ddgan_bimodal_chain_v2", "ae_ddgan_bimodal_chain_v2"):
                     assert original_cohort["tasks"][task_id]["status"] == "UNKNOWN"
                     assert task_id in seen
 
@@ -1913,7 +1913,7 @@ def test_republish_registered_inventory_end_to_end_recovers_missing_and_unverifi
         # detected and repaired without inventing a new-source measurement.
         orig_md = md_path.read_text()
         stale_md, mutations = re.subn(
-            r"(\*\*\[)(\d+)(/\d+\]\(families/atlas\.md#[^)]+-tier-1\)\*\*)",
+            r"(\*\*\[)(\d+)(/\d+[^]]*\]\(families/atlas\.md#[^)]+-tier-1\)\*\*)",
             lambda match: f"{match[1]}{int(match[2]) + 1}{match[3]} (7 not run)",
             orig_md,
             count=1,

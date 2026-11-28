@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def saved_group(tmp_path):
-    cards = {name: read_json(ROOT / "configs/forge/tasks" / (name + ".json"))
+    from tests.retired_forge_fixtures import load_retired_task
+    cards = {name: load_retired_task(name)
              for name in ("ring_hold", "ring_extension")}
     for card in cards.values():
         card["execution"].pop("prior_contract")  # Explicit legacy numerical fixture.

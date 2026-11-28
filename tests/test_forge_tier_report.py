@@ -344,12 +344,11 @@ def test_current_catalog_coverage_and_uninterrupted_extension_are_explicit():
     assert {item["id"] for item in result["views"]} == declared_views
     assert result["view_count"] == len(declared_views)
     extension = next(item for item in tier(result, "discriminator_stability", 3)["tasks"]
-                     if item["id"] == "ring_extension")
+                     if item["id"] == "ring_extension_v2")
     assert extension["steps"] == extension["max_total_steps"] == 7500
     assert extension["incremental_steps"] is None and extension["extension_steps"] == 300
     assert extension["uninterrupted"] is True
-    assert extension["execution_group"] == "ring_endurance"
-    assert extension["dependencies"] == [{"task": "ring_hold", "kind": "checkpoint"}]
+    assert extension["dependencies"] == []
 
 
 def test_prior_inventory_includes_unassigned_and_nonsampled_tasks(inventory):

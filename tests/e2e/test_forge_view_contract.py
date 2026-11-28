@@ -18,7 +18,7 @@ from experiments.forge.tier_report import tier_name
 from experiments.forge.views import load_tasks, load_view, validate_view
 
 VIEW = "discriminator_stability"
-SMOKE, HOLD_PARENT, HOLD_CHILD = "zero_tanh_smoke", "five_word_joint_smoke", "five_word_joint_hold"
+SMOKE, HOLD_PARENT, HOLD_CHILD = "zero_tanh_smoke", "five_word_joint_smoke_1800s", "five_word_joint_hold_v2"
 TIER4_STRETCH = (
     "grid100_mlp16_10k",
     "grid100_res16_tanh",

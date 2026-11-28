@@ -551,7 +551,7 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
     assert prev_1125["dated"] == "2026-11-25" and len(prev_1125["tests"]) == 59 and len(prev_1125["unimplemented_backlog"]) == 12
     assert set(prev_1125["tests"]) | set(prev_1125["unimplemented_backlog"]) == set(prev_1123["tests"])
     assert fixed["dated"] == "2026-11-28"
-    assert len(fixed["tests"]) == 57
+    assert len(fixed["tests"]) == 58
     assert fixed["unimplemented_backlog"] == []
     assert set(fixed["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
     assert not (set(fixed["tests"]) & set(fixed["unimplemented_backlog"]))
@@ -570,9 +570,9 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
 
     exports = _live_inventory_exports
     lb = exports["leaderboard_json"]
-    assert lb["summary"]["full_suite_tests"] == 57
+    assert lb["summary"]["full_suite_tests"] == 58
     assert lb["summary"]["unimplemented_backlog_tests"] == 0
-    assert lb["full_suite_list"]["count"] == 57
+    assert lb["full_suite_list"]["count"] == 58
     assert lb["full_suite_list"]["unimplemented_backlog_count"] == 0
     assert set(lb["full_suite_list"]["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
 
@@ -595,7 +595,7 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     # Strict qualification & full-suite pass counts are NEVER inflated by diagnostic passes!
     assert axiom_fam["candidate_id"] == "axiom-v5"
     assert axiom_fam["qualified_tier"] == 2
-    assert axiom_fam["full_suite"]["pass"] == 32
+    assert axiom_fam["full_suite"]["pass"] == 27
 
     axiom_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "axiom"}
     assert axiom_tasks["grid100_14k"]["status"] == "DIAG_PASS"
@@ -606,7 +606,7 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
 
     # Unified-v15 Tier-3/4 multi-view passes also surface as non-qualifying DIAG_PASS.
     unified_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "unified"}
-    for tid in ("ring_extension", "bytegan_bigan_dictionary", "grid100_res16_tanh"):
+    for tid in ("bytegan_bigan_dictionary", "grid100_res16_tanh"):
         cell = unified_tasks[tid]
         assert cell["status"] == "DIAG_PASS", tid
         assert cell["recorded_status"] == "UNKNOWN", tid

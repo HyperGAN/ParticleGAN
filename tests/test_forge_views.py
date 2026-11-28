@@ -102,25 +102,24 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
     quality = load_view(ROOT, "quality_coverage")
     assert len(quality["assignments"]) == 15
     assert sum(tasks[a["task"]]["evaluation"]["kind"] == "transfer_sustained"
-               for a in quality["assignments"]) == 10
+               for a in quality["assignments"]) == 11
     transfer = load_view(ROOT, "host_profile_transfer")
-    variant = next(a for a in transfer["assignments"] if a["task"] == "img_bars4_residual16")
+    variant = next(a for a in transfer["assignments"] if a["task"] == "img_bars4_residual16_v2")
     assert variant["importance"] == "diagnostic"
     assert all(a["task"] != variant["task"] for a in quality["assignments"])
     smoke = [a["task"] for a in stability["assignments"]
              if a["qualification_tier"] == 1 and a["importance"] == "required"]
     assert smoke == [
         "clockfree_audit_measurement_v1", "t3_iso_scale_mass_8x", "model_ae_gan_multimodal",
-        "model_vae_categorical", "interp_sparse_arc", "ring16_acquisition", "img_stripes2",
-        "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke", "zero_tanh_smoke",
+        "model_vae_categorical", "interp_sparse_arc", "ring16_acquisition_v2", "img_stripes2",
+        "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
     ]
     assert len(smoke) == 11
     # Rev 21 adopts the stationary 4-tier Forge cleanup; rev 20 is archived byte-for-byte.
     assert stability["revision"] == 21 and stability["previous_revision"]["revision"] == 20
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
-        "ring_hold", "precision_gaussian_fp32"]
-    assert next(a for a in stability["assignments"] if a["task"] == "ring_hold")["removal"]["counted_by"] == "ring_extension"
-    for role, counts in (("required", [11, 23, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [0, 1, 0, 19])):
+        "precision_gaussian_fp32"]
+    for role, counts in (("required", [11, 22, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [1, 1, 0, 20])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())
@@ -128,8 +127,8 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
     assert [sum(a["qualification_tier"] == tier and a["importance"] == "required"
                 for a in archived["assignments"]) for tier in (1, 2, 3)] == [6, 21, 2]
     assert all("qualification_tier" not in t for t in tasks.values())
-    assert tasks["ring_hold"]["execution"]["execution_group"] == tasks["ring_extension"]["execution"]["execution_group"]
-    assert tasks["ring_hold"]["execution"]["max_total_steps"] == 7500
+    assert all_tasks["ring_hold"]["execution"]["execution_group"] == all_tasks["ring_extension"]["execution"]["execution_group"]
+    assert all_tasks["ring_hold"]["execution"]["max_total_steps"] == 7500
     assert "target_shift_recovery" not in {a["task"] for a in stability["assignments"]}
     assert (ROOT / "configs/forge/view-history/adaptation-v4.json").is_file()
     assert "clockfree_audit_measurement_v1" in {a["task"] for a in load_view(ROOT, "clockfree_continuous")["assignments"]}
@@ -158,10 +157,10 @@ def test_default_plan_and_report_include_acquisition_smoke_without_new_views():
     assert not {"ring16_acquisition", "five_word_joint"} & {row["id"] for row in report["views"]}
     view = next(row for row in report["views"] if row["id"] == "discriminator_stability")
     smoke = next(row for row in view["tiers"] if row["qualification_tier"] == 1)
-    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 0}
+    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 0, "stretch": 1}
     reported = {row["id"]: row for row in smoke["tasks"]}
-    for name, updates, timeout in (("gaussian1d_smoke", 1000, 120),
-                                   ("ring16_acquisition", 1600, 300),
+    for name, updates, timeout in (("gaussian1d_smoke_v2", 1000, 180),
+                                   ("ring16_acquisition_v2", 1600, 600),
                                    ("zero_tanh_smoke", 1000, 120)):
         assert planned[name]["qualification_tier"] == 1
         assert planned[name]["importance"] == "required" and planned[name]["permitted_by_tier_cap"]
@@ -173,11 +172,12 @@ def test_default_plan_and_report_include_acquisition_smoke_without_new_views():
 
 
 def test_uninterrupted_execution_group_cannot_cross_tier_caps():
-    tasks=load_tasks(ROOT)
-    view=load_view(ROOT,"discriminator_stability")
-    next(a for a in view["assignments"] if a["task"]=="ring_hold")["qualification_tier"]=2
-    with pytest.raises(ValueError,match="uninterrupted execution group"):
-        validate_view(view,tasks)
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    tasks = load_tasks_with_retired(ROOT)
+    view = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v20.json").read_text())
+    next(a for a in view["assignments"] if a["task"] == "ring_hold")["qualification_tier"] = 2
+    with pytest.raises(ValueError, match="uninterrupted execution group"):
+        validate_view(view, tasks)
 
 
 def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer():
@@ -197,7 +197,7 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
             thresholds = [["modes", ">=", thresholds["modes"]], ["hq", ">=", thresholds["hq_min"]]]
         assert tasks[spec["name"]]["evaluation"]["thresholds"] == json.loads(json.dumps(thresholds))
     active_vectors = {k: v for k, v in VECTOR_THRESHOLDS_V1.items() if k in tasks}
-    assert set(active_vectors) == set(VECTOR_THRESHOLDS_V1) - {"vector_two_broad"}
+    assert set(active_vectors) == set(VECTOR_THRESHOLDS_V1) - {"vector_two_broad", "vector_unequal_mass"}
     from experiments.forge.tier1_policy import is_policy_task, validate as validate_policy
     # Separately scoped policy variants keep their parent's exact frozen gates.
     for task in tasks.values():
@@ -226,7 +226,7 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
         upstream = next(s for s in vectors if s["name"] == name)
         if upstream["thresholds"] != thresholds:
             changed_upstream.add(name)
-    assert changed_upstream == {"vector_anisotropic", "vector_unequal_width", "vector_unequal_mass"}
+    assert changed_upstream == {"vector_anisotropic", "vector_unequal_width"}
     missing_history = set()
     for task in tasks.values():
         if task["id"].startswith("recipe-prior-refactor-legacy-"):
@@ -347,7 +347,8 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
 
 def test_forge_retains_rare_component_shape_failure_despite_upstream_finite_atom_exemption():
     from benchmarks.transfer_suite.vector_tasks import TASKS, component_resolved
-    task = load_tasks(ROOT)["vector_unequal_mass"]
+    from tests.retired_forge_fixtures import load_retired_task
+    task = load_retired_task("vector_unequal_mass")
     upstream = next(s for s in TASKS if s["name"] == task["id"])
     assert component_resolved(upstream) == [True, True, True, False]
     # Explicit legacy numerical fixture; this does not attest a trained recipe.
@@ -373,7 +374,8 @@ def test_forge_retains_rare_component_shape_failure_despite_upstream_finite_atom
 @pytest.mark.parametrize("field,value", [("gate_policy", {"id": "uncalibrated-v5"}),
                                          ("sampling_law", "public_prior_with_output_noise")])
 def test_vector_gate_and_sampling_declarations_are_bound_in_evaluator_identity(field, value):
-    task = load_tasks(ROOT)["vector_unequal_mass"]
+    from tests.retired_forge_fixtures import load_retired_task
+    task = load_retired_task("vector_unequal_mass")
     changed = deepcopy(task)
     changed["evaluation"][field] = value
     assert task_evaluation_fingerprint(changed) != task_evaluation_fingerprint(task)
@@ -631,7 +633,8 @@ def ring_evidence(*,bad_step=None,truncate=0,run_id="one"):
 
 
 def test_ring_first_convergence_and_immediate_extension_are_separate_verdicts():
-    tasks=load_tasks(ROOT)
+    from tests.retired_forge_fixtures import load_retired_task
+    tasks = {name: load_retired_task(name) for name in ("ring_hold", "ring_extension")}
     for name in ("ring_hold", "ring_extension"):
         tasks[name]["execution"].pop("prior_contract", None)  # Legacy numerical reducer fixture.
         tasks[name]["execution"]["prior"]["learnable"] = True
@@ -644,7 +647,8 @@ def test_ring_first_convergence_and_immediate_extension_are_separate_verdicts():
 
 
 def test_ring_missing_dense_check_and_restarted_state_are_rejected():
-    tasks=load_tasks(ROOT)
+    from tests.retired_forge_fixtures import load_retired_task
+    tasks = {name: load_retired_task(name) for name in ("ring_hold", "ring_extension")}
     for name in ("ring_hold", "ring_extension"):
         tasks[name]["execution"].pop("prior_contract", None)  # Legacy numerical reducer fixture.
         tasks[name]["execution"]["prior"]["learnable"] = True
@@ -708,8 +712,8 @@ def test_fixed_evaluator_metadata_cannot_silently_override_its_predicate(name, k
     tasks[name]["evaluation"][key] = value
     view_name = ("adaptation" if name == "target_shift_recovery" else
                  "clockfree_continuous" if name == "clockfree_audit" else "discriminator_stability")
-    if name in ("two_pole", "clockfree_audit"):
-        archive = "discriminator_stability-v20.json" if name == "two_pole" else "clockfree_continuous-v5.json"
+    if name in ("two_pole", "clockfree_audit", "ring_hold"):
+        archive = "clockfree_continuous-v5.json" if name == "clockfree_audit" else "discriminator_stability-v20.json"
         view = json.loads((ROOT / "configs/forge/view-history" / archive).read_text())
     else:
         view = load_view_or_retired(view_name, ROOT)
@@ -953,8 +957,10 @@ def test_removed_phase_prerequisites_must_be_counted_like_its_counted_verdict():
     probed["assignments"].append(dict(task="probe", qualification_tier=1, importance="diagnostic", order=3))
     with pytest.raises(ValueError, match="nonrequired task \\(its removed phase phase depends on probe\\)"):
         validate_view(probed, probed_tasks)
-    # The same holds for the real ring group: mode_hold gates ring_hold, which ring_extension replays.
-    stability, all_tasks = load_view(ROOT, "discriminator_stability"), load_tasks(ROOT)
+    # The same holds for the archived rev-20 ring group: mode_hold gates ring_hold, which ring_extension replays.
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    stability = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v20.json").read_text())
+    all_tasks = load_tasks_with_retired(ROOT)
     gate = next(a for a in stability["assignments"] if a["task"] == "mode_hold")
     gate.update(importance="held", hold=hold("mode_hold"))
     with pytest.raises(ValueError, match="ring_extension: its removed phase ring_hold depends on held task mode_hold"):

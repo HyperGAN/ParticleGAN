@@ -22,7 +22,7 @@ COVERAGE = Path("reports/forge/attempt-coverage.json")
 
 @pytest.fixture
 def current_cell(tmp_path, monkeypatch):
-    task = read_json(ROOT / "configs/forge/tasks/gaussian1d_smoke.json")
+    task = load_task_or_retired("gaussian1d_smoke", ROOT)
     recipe = get_recipe().to_dict()
     runtime = {"python": "test-python", "packages": {"torch": "test-torch"}}
     compute = {"backend": "cpu", "threads": 1, "model": "test-cpu"}
