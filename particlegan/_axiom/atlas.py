@@ -244,16 +244,16 @@ def cov_shrink_mp(cov, n_eff):
 
 
 @no_grad()
-def batch_annular_gap_ratio(y_real):
+def batch_annular_gap_ratio(y_real, *, dist_yy=None):
     """Continuous sorted-distance max log-gap ratio in ``[0, 1]``."""
     x = _flatten_batch(y_real)
     batch_n = len(x)
     if batch_n < 4:
         return x.new_ones(())
     if batch_n > 256:
-        x, batch_n = x[(arange(256, device=x.device) * batch_n) // 256], 256
+        x, batch_n, dist_yy = x[(arange(256, device=x.device) * batch_n) // 256], 256, None
     tri_i, tri_j = torch.triu_indices(batch_n, batch_n, offset=1, device=x.device)
-    dists = safe_cdist(x)[tri_i, tri_j].sort().values
+    dists = (dist_yy if dist_yy is not None else safe_cdist(x))[tri_i, tri_j].sort().values
     max_d = dists[-1]
     safe_d = dists.clamp_min(1e-7 * max_d.clamp_min(_VAR_FLOOR))
     half_n = max(2, dists.numel() // 2)
@@ -267,7 +267,7 @@ def batch_annular_gap_ratio(y_real):
 
 
 @no_grad()
-def manifold_connectivity_stats(y_real):
+def manifold_connectivity_stats(y_real, *, dist_yy=None):
     """Minimax ultrametric connectivity gate and scale statistics for ``y_real``."""
     x = _flatten_batch(y_real)
     batch_n = len(x)
@@ -277,22 +277,26 @@ def manifold_connectivity_stats(y_real):
         zero = x.new_zeros(())
         return zero, zero, x.new_full((), 0.1), scale
     y_sub = (x / scale)[:: max(1, batch_n // 256)] if batch_n > 512 else (x / scale)
-    dist = safe_cdist(y_sub)
+    dist = (dist_yy / scale) if (dist_yy is not None and batch_n <= 512) else safe_cdist(y_sub)
     off_diag = ~eye(len(y_sub), dtype=torch.bool, device=y_sub.device)
     nn_q90 = quantile(dist.masked_fill(~off_diag, _INF).amin(-1), 0.90).clamp_min(1e-8)
     diam_ratio = quantile(dist[off_diag], 0.90) / nn_q90
-    ultra = dist.clone()
-    for _ in range(min(8, max(1, (len(y_sub) - 1).bit_length()))):
-        ultra = minimum(ultra, maximum(ultra.unsqueeze(2), ultra.unsqueeze(0)).amin(1))
-    g_conn = smoothstep01((10.0 - ultra.amax() / nn_q90) / 3.0) * smoothstep01((diam_ratio - 1.15) / 0.25)
+    if y_sub.shape[1] == 1 and len(y_sub) <= 257:
+        ultra_max = y_sub[:, 0].sort().values.diff().amax()
+    else:
+        ultra = dist.clone()
+        for _ in range(min(8, max(1, (len(y_sub) - 1).bit_length()))):
+            ultra = minimum(ultra, maximum(ultra.unsqueeze(2), ultra.unsqueeze(0)).amin(1))
+        ultra_max = ultra.amax()
+    g_conn = smoothstep01((10.0 - ultra_max / nn_q90) / 3.0) * smoothstep01((diam_ratio - 1.15) / 0.25)
     return g_conn, g_conn * smoothstep01((diam_ratio - 3.80) / 1.00), nn_q90.clamp_min(1e-4), scale
 
 
 @no_grad()
-def compute_rho_atom(comp_c, comp_cov, comp_n_eff, y_real=None):
+def compute_rho_atom(comp_c, comp_cov, comp_n_eff, y_real=None, *, dist_yy=None):
     """Continuous annular-gap ratio blended with warmup batch ratio."""
     num_comp, dim = comp_c.shape
-    rho_batch = batch_annular_gap_ratio(y_real) if y_real is not None else comp_c.new_ones(())
+    rho_batch = batch_annular_gap_ratio(y_real, dist_yy=dist_yy) if y_real is not None else comp_c.new_ones(())
     if num_comp < 2:
         conf = smoothstep01((comp_n_eff.median() - 2.0) / 6.0) if num_comp == 1 else comp_c.new_zeros(())
         return maximum(rho_batch, conf).clamp(0.0, 1.0)
@@ -307,12 +311,12 @@ def compute_rho_atom(comp_c, comp_cov, comp_n_eff, y_real=None):
 
 
 @no_grad()
-def compute_connectivity_gate(y_real, *, rho_atom=None):
+def compute_connectivity_gate(y_real, *, rho_atom=None, g_raw=None, dist_yy=None):
     """Continuous connectivity gate in ``[0, 1]``."""
-    g_raw = manifold_connectivity_stats(y_real)[0]
+    g_val = manifold_connectivity_stats(y_real, dist_yy=dist_yy)[0] if g_raw is None else g_raw
     if rho_atom is None:
-        return g_raw.clamp(0.0, 1.0)
-    return (g_raw * smoothstep01((rho_atom - 0.15) / 0.20)).clamp(0.0, 1.0)
+        return g_val.clamp(0.0, 1.0)
+    return (g_val * smoothstep01((rho_atom - 0.15) / 0.20)).clamp(0.0, 1.0)
 
 
 def _ltc_coalesce_pass(centers, cov, weights, adj, eye_k):
@@ -754,7 +758,7 @@ class PrototypeAtlas:
         for tensor in (w, wf, psi):
             tensor[parent] = tensor[dst] = 0.5 * (tensor[parent] + tensor[dst])
 
-    def _init_from_batch(self, x):
+    def _init_from_batch(self, x, g_conn_raw=None, dist_yy=None):
         batch_n, dim, dev = x.shape[0], x.shape[1], x.device
         var_x = x.var(0, unbiased=False)
         raw_sp = 2.0 * var_x.sum()
@@ -802,8 +806,9 @@ class PrototypeAtlas:
         self.psi = zeros(num_k, device=dev)
         self.v_push = v_init.clone()
         self.ledger.reset()
-        rho0 = batch_annular_gap_ratio(x)
-        self._rho_atom_t, self._g_conn_t = rho0, compute_connectivity_gate(x, rho_atom=rho0)
+        rho0 = batch_annular_gap_ratio(x, dist_yy=dist_yy)
+        self._rho_atom_t = rho0
+        self._g_conn_t = compute_connectivity_gate(x, rho_atom=rho0, g_raw=g_conn_raw, dist_yy=dist_yy)
 
     def _stream_update(self, x):
         c, cov, pw, _, pn, _, v_push_prev = self._slots()
@@ -993,7 +998,7 @@ class PrototypeAtlas:
         self._rho_below_conn = bool(rho_z_flag)
 
     @no_grad()
-    def update(self, y_real):
+    def update(self, y_real, *, g_conn_raw=None, dist_yy=None):
         """Streaming prototype, hit-confidence, covariance, and maintenance update."""
         _require(y_real.ndim >= 2 and len(y_real) >= 1)
         x = _flatten_batch(y_real)
@@ -1004,18 +1009,19 @@ class PrototypeAtlas:
             if isinstance(tensor, Tensor) and tensor.device != x.device:
                 setattr(self, attr, tensor.to(x.device))
         if not self.initialized or self.proto_c is None or self.dim != x.shape[1]:
-            self._init_from_batch(x)
+            self._init_from_batch(x, g_conn_raw=g_conn_raw, dist_yy=dist_yy)
             return
         self._maintain(x, *self._stream_update(x))
 
     @no_grad()
-    def coalesce(self, y_real=None):
+    def coalesce(self, y_real=None, *, g_conn_raw=None, dist_yy=None):
         """Coalesce prototypes via directional LTC and update ``rho_atom`` / ``g_conn`` EMAs."""
         if not self.initialized or self.proto_c is None:
             raise RuntimeError("atlas not initialized")
         coal = coalesce_directional_ltc(self.proto_c, self.proto_cov, self.proto_w, self.proto_n)
         y_rho = y_real if (self._warm_rho_batch or len(coal.comp_c) < 2) else None
-        rho_cur = compute_rho_atom(coal.comp_c, coal.comp_cov, coal.comp_n_eff, y_real=y_rho)
+        d_rho = dist_yy if y_rho is not None else None
+        rho_cur = compute_rho_atom(coal.comp_c, coal.comp_cov, coal.comp_n_eff, y_real=y_rho, dist_yy=d_rho)
         rho_prev = self._rho_atom_t if self._rho_atom_t is not None else rho_cur.new_full((), self._rho_atom_f)
         self._rho_atom_t = 0.85 * rho_prev + 0.15 * rho_cur
         if y_real is not None:
@@ -1024,17 +1030,20 @@ class PrototypeAtlas:
                 self._rho_below_conn = False
                 self._g_conn_t = 0.85 * g_prev
             else:
-                g_cur = compute_connectivity_gate(y_real, rho_atom=self._rho_atom_t)
+                g_cur = compute_connectivity_gate(
+                    y_real, rho_atom=self._rho_atom_t, g_raw=g_conn_raw, dist_yy=dist_yy
+                )
                 self._g_conn_t = 0.85 * g_prev + 0.15 * g_cur
         return coal
 
     @no_grad()
-    def commit_particles(self, x_fake, rows, num_particles, *, coalesced=None, allow_update=True):
+    def commit_particles(self, x_fake, rows, num_particles, *, coalesced=None, allow_update=True, all_iso=None):
         """Commit particle rows to isolated components on GPU when ``all_iso`` and ``K_C >= 2``."""
         if not self.initialized or not (1 <= int(num_particles) <= MAX_LEDGER_PARTICLES):
             return None
         coal = self.coalesce() if coalesced is None else coalesced
-        if len(coal.comp_c) < 2 or not bool(coal.all_iso):
+        iso_ok = bool(coal.all_iso) if all_iso is None else bool(all_iso)
+        if len(coal.comp_c) < 2 or not iso_ok:
             return None
         return self.ledger.update(
             x_fake, rows, coal.comp_c, coal.comp_w, int(num_particles), allow_update=allow_update, allow_sync=True

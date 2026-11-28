@@ -172,17 +172,24 @@ def compute_contrast_confidence(y_feat: Tensor, *, max_b: int = 64) -> Tensor:
     if batch_n < 4:
         return z.new_ones(())
     if batch_n > max_b:
-        z, batch_n = z.index_select(0, (arange(max_b, device=z.device) * batch_n) // max_b), max_b
+        if batch_n % max_b == 0:
+            z = z[:: batch_n // max_b]
+        else:
+            z = z.index_select(0, (arange(max_b, device=z.device) * batch_n) // max_b)
+        batch_n = max_b
     dist = safe_cdist(z)
-    sorted_all, n_off = dist.reshape(-1).sort().values, batch_n * (batch_n - 1)
-    sorted_nn = dist.clone().fill_diagonal_(_INF).amin(1).sort().values
-    med_all = (0.5 * (sorted_all[batch_n + (n_off - 1) // 2] + sorted_all[batch_n + n_off // 2])).clamp_min(1e-30)
+    flat, n_off = dist.reshape(-1), batch_n * (batch_n - 1)
+    d_max = flat.amax()
+    k_lo, k_hi = batch_n + (n_off - 1) // 2 + 1, batch_n + n_off // 2 + 1
+    v_lo = flat.kthvalue(k_lo).values
+    med_all = (v_lo if ((n_off // 2) & 1) else 0.5 * (v_lo + flat.kthvalue(k_hi).values)).clamp_min(1e-30)
+    sorted_nn = dist.fill_diagonal_(_INF).amin(1).sort().values
     med_nn = 0.5 * (sorted_nn[(batch_n - 1) // 2] + sorted_nn[batch_n // 2])
     k_bulk = smoothstep01((0.50 - med_nn / med_all) / 0.30)
     if batch_n >= 8:
         q_lo = sorted_nn[max(2, batch_n // 12)]
         k_bulk = k_bulk.maximum(smoothstep01((0.25 - q_lo / med_nn.clamp_min(1e-30)) / 0.20))
-    return where(sorted_all[-1] <= 1e-24, 1.0, k_bulk)
+    return where(d_max <= 1e-24, 1.0, k_bulk)
 
 
 @no_grad()
@@ -215,17 +222,18 @@ def compute_discrete_atomic_gate(
 
 
 @no_grad()
-def _batch_ell(y, q: float = 0.25):
+def _batch_ell(y, q: float = 0.25, *, d_yy=None):
     batch_n = y.shape[0]
     if batch_n <= 1:
         return y.new_ones((), dtype=_F32)
     a_exp = max(0.0, 1 / max(1, y.shape[-1]) - 0.5)
     a_fac = ((2 * math.e * batch_n) / max(1e-6, -math.log(max(1e-6, 1 - q)))) ** a_exp if a_exp > 0 else 1.0
-    dist = safe_cdist(y)
+    dist = d_yy if d_yy is not None else safe_cdist(y)
     d_max = dist.amax()
     tol = 1e-5 * d_max
     pos_min = where(dist > tol, dist, _INF).amin()
-    raw_q = quantile(dist.fill_diagonal_(_INF).amin(-1), q)
+    nn_mat = dist.clone() if d_yy is not None else dist
+    raw_q = quantile(nn_mat.fill_diagonal_(_INF).amin(-1), q)
     val = where(raw_q <= tol, where(pos_min.isfinite(), 0.15 * pos_min, 0.05 * d_max), raw_q * a_fac)
     return where(d_max <= 0, 1e-3, val.clamp_min(tol))
 
@@ -240,11 +248,11 @@ def _valley_radius(y, d_yy):
 
 
 @no_grad()
-def _conformal_horizon(x, y, ell, g_conn: float, has_cond: bool):
+def _conformal_horizon(x, y, ell, g_conn: float, has_cond: bool, *, d_yy=None):
     if g_conn > 0.5 or has_cond or x.shape[0] < 12 or y.shape[0] < 12:
-        return ell, ell, None, None, None
+        return ell, ell, None, None, d_yy
     ell_f = ell.float().clamp_min(1e-30)
-    floor, d_yy = 1e-6 * ell_f, safe_cdist(y)
+    floor, d_yy = 1e-6 * ell_f, (d_yy if d_yy is not None else safe_cdist(y))
     nn1, nn2, nn3 = d_yy.clone().fill_diagonal_(_INF).topk(3, 1, largest=False).values.clamp_min(floor).unbind(1)
     r_loc = where((nn2 <= 2.8 * nn1) & (nn3 <= 2.8 * nn2), nn2, nn1)
     k_dist, k_idx = d_yy.topk(8, 1, largest=False)
@@ -268,7 +276,7 @@ def _conformal_horizon(x, y, ell, g_conn: float, has_cond: bool):
 
 @no_grad()
 def _hetero_horizon(x, y, ell, ell_x_c, ell_y_c, d_yy_cache, w_cluster, g_conn: float, record):
-    d_yy = d_yy_cache.clone() if d_yy_cache is not None else safe_cdist(y)
+    d_yy = d_yy_cache if d_yy_cache is not None else safe_cdist(y)
     d_zero, ell_b = d_yy.clone().fill_diagonal_(0), ell.float().clamp_min(1e-30)
     valley_w = smoothstep01((_valley_radius(y.float(), d_zero) / (2 * ell_b) - 2.55) / 1.5) * (1 - g_conn)
     w_sep, pos_mask = w_cluster.maximum(valley_w), d_zero > 0
@@ -284,7 +292,7 @@ def _hetero_horizon(x, y, ell, ell_x_c, ell_y_c, d_yy_cache, w_cluster, g_conn: 
     sparse_g = g_het * smoothstep01((nn2 / ell_b - 2.8) / 1.4)
     ell_y_0 = ell_y_c if ell_y_c is not None else ell_b.expand(y.shape[0])
     ell_y = ell_y_0.maximum(ell_b + sparse_g * (0.64 * nn2 - ell_b).clamp(0, 3.4 * ell_b))
-    nn_dist, nn_idx = safe_cdist(x, y).min(1)
+    nn_dist, nn_idx = (d_xy := safe_cdist(x, y)).min(1)
     nn_ell = ell_y[nn_idx]
     sparse_near = sparse_g[nn_idx] * smoothstep01((2.8 * nn_ell - nn_dist) / (1.2 * nn_ell).clamp_min(1e-30))
     ell_x_0 = ell_x_c if ell_x_c is not None else ell_b.expand(x.shape[0])
@@ -299,6 +307,7 @@ def _hetero_horizon(x, y, ell, ell_x_c, ell_y_c, d_yy_cache, w_cluster, g_conn: 
         w_sep,
         het_val,
         d_yy,
+        d_xy,
     )
 
 
@@ -317,27 +326,30 @@ def _outlier_pull_loss(cost_xy, c_hat_xy, ell_y, nn1, d_fake, slack_frac, g_het,
     return 2.2 * ((out_w.to(cost_xy.dtype) / cost_xy.shape[0])[:, None] * soft_w * cost_xy).sum()
 
 
-def _orphan_macro_loss(x, y, c_hat_xy, p_row_slack, p_col_slack, *, rho: float, g_conn: float):
+def _orphan_macro_loss(x, y, c_hat_xy, p_row_slack, p_col_slack, *, rho: float, g_conn: float, d_yy=None, d_xy=None):
     n_fake, n_real = x.shape[0], y.shape[0]
     if n_fake < 2 or n_real < 2 or g_conn > 0.05:
         return x[:0].sum()
     with no_grad():
         orphan_g = smoothstep01((c_hat_xy.float().amin(0) - 2.8 * rho) / max(1.2 * rho, 1e-6))
-        d_xy, y_f = safe_cdist(x, y), y.float()
+        col_slack = (n_real * p_col_slack.float()).clamp(0, 1)
+        if (col_slack * orphan_g).mean().item() <= 1e-4:
+            return x[:0].sum()
+        d_xy, y_f = (d_xy if d_xy is not None else safe_cdist(x, y)), y.float()
         if n_real >= 8 and n_fake >= 8:
-            d_yy = safe_cdist(y_f)
-            d_yy_inf, k_nn = d_yy.clone().fill_diagonal_(_INF), min(4, n_real - 1, n_fake)
+            d_yy_f = d_yy if d_yy is not None else safe_cdist(y_f)
+            d_yy_inf, k_nn = d_yy_f.clone().fill_diagonal_(_INF), min(4, n_real - 1, n_fake)
             d_fk = d_xy.topk(k_nn, 0, largest=False).values[-1]
             d_rk = d_yy_inf.topk(k_nn, 1, largest=False).values[:, -1].clamp_min(1e-30)
             orphan_g = orphan_g * smoothstep01((d_fk / d_rk - 3.52) / 1.3)
-            valley = _valley_radius(y_f, d_yy)
+            valley = _valley_radius(y_f, d_yy_f)
             val_w = smoothstep01((valley / quantile(d_yy_inf.amin(1), 0.5).clamp_min(1e-30) - 3.2) / 1.8)
             kde_h = (0.38 * valley).clamp_min(1e-30)
-            p_y = (-0.5 * (d_yy / kde_h).square()).exp().mean(1).clamp(1e-4, 1)
+            p_y = (-0.5 * (d_yy_f / kde_h).square()).exp().mean(1).clamp(1e-4, 1)
             p_x = (-0.5 * (d_xy / kde_h).square()).exp().mean(0)
             g_kde = smoothstep01((n_fake * p_y - 4.2) / 2.3) * smoothstep01((0.45 - p_x / p_y) / 0.2)
             orphan_g = orphan_g * ((1 - val_w) + val_w * g_kde)
-        q_mass = (n_real * p_col_slack.float()).clamp(0, 1) * orphan_g
+        q_mass = col_slack * orphan_g
         mean_q = q_mass.mean().item()
         k_sel = n_fake if mean_q >= 0.85 else min(n_fake - 1, int(round(n_fake * mean_q)))
         if mean_q <= 1e-4 or k_sel < 1:
@@ -367,10 +379,12 @@ def _orphan_macro_loss(x, y, c_hat_xy, p_row_slack, p_col_slack, *, rho: float, 
 
 
 @no_grad()
-def _batch_residuals(x, y, ell, cap_gain: float = 0.58):
+def _batch_residuals(x, y, ell, cap_gain: float = 0.58, *, d_yy=None, d_xy=None):
     x_f, y_f = x.reshape(x.shape[0], -1).float(), y.reshape(y.shape[0], -1).float()
     n_x, n_y = x_f.shape[0], y_f.shape[0]
-    d_xy, d_xx, d_yy = safe_cdist(x_f, y_f), safe_cdist(x_f), safe_cdist(y_f)
+    d_xy = d_xy if d_xy is not None else safe_cdist(x_f, y_f)
+    d_xx = safe_cdist(x_f)
+    d_yy = d_yy if d_yy is not None else safe_cdist(y_f)
     m_xy, m_xx, m_yy = d_xy.mean(), d_xx.sum() / max(1, n_x * (n_x - 1)), d_yy.sum() / max(1, n_y * (n_y - 1))
     denom = (0.5 * (m_xy + 0.5 * (m_xx + m_yy))).clamp_min(1e-30)
     r_energy, r_spread, n_min = (2 * m_xy - m_xx - m_yy) / denom, (m_xx - m_yy) / denom, min(n_x, n_y)
@@ -454,7 +468,19 @@ def _gpu_quota_assign(scores, quotas):
 
 @no_grad()
 def _continuous_quota_route(
-    x_proj, atlas, coal, r_halo, nn_dist, batch_hits, ell_c, w_cluster, halo_mult, s_th, mutate
+    x_proj,
+    atlas,
+    coal,
+    r_halo,
+    nn_dist,
+    batch_hits,
+    ell_c,
+    w_cluster,
+    halo_mult,
+    s_th,
+    mutate,
+    *,
+    w_cluster_active: bool | None = None,
 ):
     bf, k_c = x_proj.shape[0], coal.comp_c.shape[0]
     wr = coal.comp_w.float()
@@ -480,7 +506,7 @@ def _continuous_quota_route(
         if k_c > 4
         else x_proj.new_zeros(bf, dtype=_F32)
     )
-    if k_c < 3:
+    if k_c < 3 or w_cluster_active is False:
         return None, None, None, ab_sh
     wt = wr + 2.0 * def_k
     wt = wt / wt.sum().clamp_min(1e-8)
@@ -501,12 +527,12 @@ def _continuous_quota_route(
 
 
 @no_grad()
-def _curve_gate(y, g_conn: float) -> float:
+def _curve_gate(y, g_conn: float, *, d_yy=None) -> float:
     if g_conn <= 1e-4 or y.shape[0] < 12:
         return 0.0
     if y.shape[1] < 2:
         return g_conn
-    nb_idx = safe_cdist(y).topk(min(9, y.shape[0]), -1, largest=False).indices
+    nb_idx = (d_yy if d_yy is not None else safe_cdist(y)).topk(min(9, y.shape[0]), -1, largest=False).indices
     cent = y.float()[nb_idx].double()
     cent = cent - cent.mean(1, keepdim=True)
     gram = (cent.mT @ cent) if cent.shape[2] < cent.shape[1] else (cent @ cent.mT)
@@ -520,10 +546,11 @@ def _curve_gate(y, g_conn: float) -> float:
 def _simplicial_gates(y, chart_weight: float):
     if chart_weight <= 0 or y.shape[0] < 4:
         return 0.0, 0.0, 0.1, y.float().abs().amax().clamp_min(1e-12), 0.0
-    g_raw, m_raw, q90_t, y_scale = manifold_connectivity_stats(y)
-    ann = smoothstep01((batch_annular_gap_ratio(y) - 0.15) / 0.2)
+    d_yy = safe_cdist(y) if y.shape[0] <= 256 else None
+    g_raw, m_raw, q90_t, y_scale = manifold_connectivity_stats(y, dist_yy=d_yy)
+    ann = smoothstep01((batch_annular_gap_ratio(y, dist_yy=d_yy) - 0.15) / 0.2)
     g_conn, g_man, q90 = stack((g_raw * ann, m_raw * ann, q90_t)).tolist()
-    return g_conn, g_man, q90, y_scale, _curve_gate(y, g_conn)
+    return g_conn, g_man, q90, y_scale, _curve_gate(y, g_conn, d_yy=d_yy)
 
 
 @no_grad()
@@ -643,15 +670,16 @@ def _simplicial_chart_loss(
 
 
 def _observe_transport_thermal(x_proj, y_proj, ell, aux, disc: bool, simp: bool, has_cond: bool, record) -> None:
-    w_sep, het_val, d_yy, r_tail, has_ledger = aux
+    w_sep, het_val, d_yy, r_tail, has_ledger, d_xy = aux
     sim_on = simp or bool(getattr(record, "_simplicial_step", False))
     min_b, has_het = min(x_proj.shape[0], y_proj.shape[0]), het_val is not None and hasattr(record, "het_initialized")
     if not sim_on and not has_cond and min_b >= 4 and hasattr(record, "observe_thermal"):
         with no_grad():
-            r5 = _batch_residuals(x_proj, y_proj, ell, cap_gain=0.58)
+            d_xy_u = d_xy if d_xy is not None else safe_cdist(x_proj.detach(), y_proj)
+            r5 = _batch_residuals(x_proj, y_proj, ell, cap_gain=0.58, d_yy=d_yy, d_xy=d_xy_u)
             if not disc and not has_ledger and min_b >= 8 and d_yy is not None:
                 off = ~eye(y_proj.shape[0], dtype=_BOOL, device=y_proj.device)
-                q_x = quantile(safe_cdist(x_proj, y_proj).amin(1), 0.96)
+                q_x = quantile(d_xy_u.amin(1), 0.96)
                 q_y = quantile(d_yy.masked_fill(~off, _INF).amin(1), 0.96)
                 r_tail = r_tail.maximum(w_sep * 1.2 * (q_x - q_y) / d_yy[off].mean().clamp_min(1e-30))
             packed = stack([*r5, r_tail, het_val] if has_het else [*r5, r_tail]).tolist()
@@ -697,9 +725,8 @@ class AxiomTransportLoss(nn.Module):
     def bind_discrete_prior_step(self, active: bool, *, simplicial_active: bool = False) -> None:
         self._discrete_step, self._simplicial_step = bool(active), bool(simplicial_active)
 
-    @no_grad()
-    def _cached_contrast(self, y_raw: Tensor) -> tuple[Tensor, Tensor]:
-        key = (
+    def _contrast_key(self, y_raw: Tensor) -> tuple[Any, ...]:
+        return (
             y_raw.untyped_storage().data_ptr(),
             y_raw.storage_offset(),
             y_raw.shape,
@@ -710,6 +737,10 @@ class AxiomTransportLoss(nn.Module):
             self.max_spatial,
             self.max_flat_dim,
         )
+
+    @no_grad()
+    def _cached_contrast(self, y_raw: Tensor) -> tuple[Tensor, Tensor]:
+        key = self._contrast_key(y_raw)
         cached = self._contrast_cache
         if cached is not None:
             prev = cached[0]()
@@ -720,12 +751,34 @@ class AxiomTransportLoss(nn.Module):
         self._contrast_cache = (weakref.ref(y_raw), key, y_proj, kappa)
         return y_proj, kappa
 
+    @no_grad()
+    def _fast_contrast(self, y_raw: Tensor) -> tuple[Tensor | None, Tensor]:
+        key = self._contrast_key(y_raw)
+        cached = self._contrast_cache
+        if cached is not None:
+            prev = cached[0]()
+            if prev is not None and cached[1] == key and prev._version == key[6]:
+                return cached[2], cached[3]
+        batch_n = y_raw.shape[0]
+        if batch_n > 64:
+            y_det = y_raw.detach()
+            y_sub = (
+                y_det[:: batch_n // 64]
+                if batch_n % 64 == 0
+                else y_det.index_select(0, (arange(64, device=y_raw.device) * batch_n) // 64)
+            )
+            return None, compute_contrast_confidence(project_features(y_sub, self.max_spatial, self.max_flat_dim))
+        y_proj = project_features(y_raw.detach(), self.max_spatial, self.max_flat_dim)
+        kappa = compute_contrast_confidence(y_proj)
+        self._contrast_cache = (weakref.ref(y_raw), key, y_proj, kappa)
+        return y_proj, kappa
+
     def _sinkhorn_slack(self, cost: Tensor, df: Tensor, dr: Tensor, mask: Tensor | None) -> Tensor:
         return sinkhorn_with_slack(cost, df, dr, rho=self.rho, tau=self.tau, eps=self.eps, iters=self.iters, mask=mask)
 
-    def _update_ell(self, y_proj, record, mutate: bool):
+    def _update_ell(self, y_proj, record, mutate: bool, *, d_yy=None):
         with no_grad():
-            ell_b = _batch_ell(y_proj, q=0.25)
+            ell_b = _batch_ell(y_proj, q=0.25, d_yy=d_yy)
             if hasattr(record, "ell_initialized"):
                 has_t = hasattr(record, "dev_ema") and hasattr(record, "_ema_t")
                 prev = (
@@ -748,7 +801,7 @@ class AxiomTransportLoss(nn.Module):
                 )
             return (self._ell_local.to(y_proj.device) if self._ell_local is not None else ell_b).to(y_proj.dtype)
 
-    def _resolve_atlas(self, y_proj: Tensor, record: Any, mutate: bool):
+    def _resolve_atlas(self, y_proj: Tensor, record: Any, mutate: bool, *, g_conn_raw=None, dist_yy=None):
         dev = y_proj.device
         if record is None:
             atlas = self._atlas_local = self._atlas_local or PrototypeAtlas(
@@ -771,26 +824,10 @@ class AxiomTransportLoss(nn.Module):
                     atlas.load_state_dict({**saved, **scalars}, device=dev)
                 self._rec_atlases[record] = (atlas, saved)
         if mutate or not atlas.initialized:
-            atlas.update(y_proj)
-        return atlas, atlas.coalesce(y_proj if mutate else None)
+            atlas.update(y_proj, g_conn_raw=g_conn_raw, dist_yy=dist_yy)
+        return atlas, atlas.coalesce(y_proj if mutate else None, g_conn_raw=g_conn_raw, dist_yy=dist_yy)
 
-    def _commit_atlas(self, x_proj, y_proj, prior_table, batch_rows, min_k: int, record: Any, mutate: bool):
-        atlas, coal = self._resolve_atlas(y_proj, record, mutate)
-        r_halo = nn_dist = assign = None
-        k_c, dim = coal.comp_c.shape
-        if k_c >= min_k:
-            nn_dist = (
-                safe_cdist(coal.comp_c, diag_inf=True).amin(1).clamp_min(1e-30)
-                if k_c >= 2
-                else coal.comp_c.new_ones(k_c)
-            )
-            r_halo = (self.halo_mult * (dim * cov_trace_mean(coal.comp_cov)).clamp_min(0).sqrt()).minimum(
-                0.35 * nn_dist
-            )
-            if _valid_prior_binding(prior_table, batch_rows, x_proj.shape[0]):
-                assign = atlas.commit_particles(
-                    x_proj, batch_rows, prior_table.shape[0], coalesced=coal, allow_update=mutate
-                )
+    def _export_atlas_state(self, atlas: PrototypeAtlas, record: Any, mutate: bool) -> None:
         if mutate and hasattr(record, "chart_state"):
             led = atlas.ledger
             led_d = (
@@ -811,23 +848,65 @@ class AxiomTransportLoss(nn.Module):
             if hasattr(record, "atomic_ledger"):
                 record.atomic_ledger = led_d
             self._rec_atlases[record] = (atlas, state)
+
+    def _commit_atlas(self, x_proj, y_proj, prior_table, batch_rows, min_k: int, record: Any, mutate: bool):
+        atlas, coal = self._resolve_atlas(y_proj, record, mutate)
+        r_halo = nn_dist = assign = None
+        k_c, dim = coal.comp_c.shape
+        if k_c >= min_k:
+            nn_dist = (
+                safe_cdist(coal.comp_c, diag_inf=True).amin(1).clamp_min(1e-30)
+                if k_c >= 2
+                else coal.comp_c.new_ones(k_c)
+            )
+            r_halo = (self.halo_mult * (dim * cov_trace_mean(coal.comp_cov)).clamp_min(0).sqrt()).minimum(
+                0.35 * nn_dist
+            )
+            if _valid_prior_binding(prior_table, batch_rows, x_proj.shape[0]):
+                assign = atlas.commit_particles(
+                    x_proj, batch_rows, prior_table.shape[0], coalesced=coal, allow_update=mutate
+                )
+        self._export_atlas_state(atlas, record, mutate)
         return atlas, coal, assign, r_halo, nn_dist
 
-    def _route_charts(self, x_proj, y_proj, x_fake, ell, g_conn: float, record, mutate: bool):
+    def _maybe_commit_particles(self, atlas, coal, x_proj, prior_table, batch_rows, w_cluster, mutate: bool):
+        if not _valid_prior_binding(prior_table, batch_rows, x_proj.shape[0]):
+            return None, None
+        iso_flag, wc_flag = stack((coal.all_iso, w_cluster > 1e-4)).tolist()
+        assign = (
+            atlas.commit_particles(
+                x_proj, batch_rows, prior_table.shape[0], coalesced=coal, allow_update=mutate, all_iso=True
+            )
+            if iso_flag
+            else None
+        )
+        return assign, bool(wc_flag)
+
+    def _route_charts(
+        self, x_proj, y_proj, x_fake, ell, g_conn: float, record, mutate: bool, *, g_conn_t=None, d_yy=None
+    ):
         zero = ell.new_zeros((), dtype=_F32)
         prior_table, batch_rows = recover_active_prior_rows(x_fake, record)
-        atlas, coal, assign, r_halo, nn_dist = self._commit_atlas(
-            x_proj, y_proj, prior_table, batch_rows, 2, record, mutate
-        )
-        if r_halo is None:
+        atlas, coal = self._resolve_atlas(y_proj, record, mutate, g_conn_raw=g_conn_t, dist_yy=d_yy)
+        k_c, dim = coal.comp_c.shape
+        if k_c < 2:
+            self._export_atlas_state(atlas, record, mutate)
             return None, None, zero, zero, None
         with no_grad():
+            nn_dist = safe_cdist(coal.comp_c, diag_inf=True).amin(1).clamp_min(1e-30)
+            r_halo = (self.halo_mult * (dim * cov_trace_mean(coal.comp_cov)).clamp_min(0).sqrt()).minimum(
+                0.35 * nn_dist
+            )
             ell_c = ell.float().clamp_min(1e-30)
             d_yc_min, d_yc_arg = safe_cdist(y_proj, coal.comp_c).min(1)
             q_mid = quantile(safe_cdist(0.5 * (y_proj + y_proj.roll(1, 0)), coal.comp_c).amin(1), 0.75)
             q_real = quantile(d_yc_min, 0.75).maximum(ell_c)
             w_cluster = smoothstep01((q_mid / q_real - 0.85 * self.rho) / 1.5) * (1 - g_conn)
-            batch_hits = bincount(d_yc_arg, minlength=coal.comp_c.shape[0])
+            batch_hits = bincount(d_yc_arg, minlength=k_c)
+        assign, wc_active = self._maybe_commit_particles(
+            atlas, coal, x_proj, prior_table, batch_rows, w_cluster, mutate
+        )
+        self._export_atlas_state(atlas, record, mutate)
         if assign is not None:
             comp_i = assign.batch_comp
             rho_t = atlas._rho_atom_t if atlas._rho_atom_t is not None else zero.new_full((), atlas._rho_atom_f)
@@ -844,7 +923,18 @@ class AxiomTransportLoss(nn.Module):
             return None, None, zero, w_cluster, None
         s_th = float(getattr(record, "thermal_scale", 1.0)) if record is not None else 1.0
         tgt_c, tgt_r, route_w, ab_sh = _continuous_quota_route(
-            x_proj, atlas, coal, r_halo, nn_dist, batch_hits, ell_c, w_cluster, self.halo_mult, s_th, mutate
+            x_proj,
+            atlas,
+            coal,
+            r_halo,
+            nn_dist,
+            batch_hits,
+            ell_c,
+            w_cluster,
+            self.halo_mult,
+            s_th,
+            mutate,
+            w_cluster_active=wc_active,
         )
         if tgt_c is None:
             return None, ab_sh, zero, w_cluster, None
@@ -878,24 +968,25 @@ class AxiomTransportLoss(nn.Module):
         )
 
     def _assemble_transport(
-        self, x_proj, y_proj, x_fake, df, dr, ell, g_conn, cond_fake, cond_real, disc, mutate, record
+        self, x_proj, y_proj, x_fake, df, dr, ell, g_conn, cond_fake, cond_real, disc, mutate, record,
+        *, g_conn_t=None, d_yy=None
     ):
         n_f, n_r, has_cond = x_proj.shape[0], y_proj.shape[0], (cond_fake is not None or cond_real is not None)
         zero = ell.new_zeros((), dtype=_F32)
-        ell_xy, ell_xx, ell_x_c, ell_y_c, d_yy = _conformal_horizon(x_proj, y_proj, ell, g_conn, has_cond)
+        ell_xy, ell_xx, ell_x_c, ell_y_c, d_yy = _conformal_horizon(x_proj, y_proj, ell, g_conn, has_cond, d_yy=d_yy)
         if not has_cond and self.chart_weight > 0 and n_r >= 4 and n_f >= 2:
             route_loss, absent, r_tail, w_cluster, assign = self._route_charts(
-                x_proj, y_proj, x_fake, ell, g_conn, record, mutate
+                x_proj, y_proj, x_fake, ell, g_conn, record, mutate, g_conn_t=g_conn_t, d_yy=d_yy
             )
         else:
             route_loss, absent, r_tail, w_cluster, assign = None, None, zero, zero, None
         if not has_cond and assign is None and n_f >= 8 and n_r >= 8:
-            ell_xy, ell_xx, ell_y, g_het, nn1, sparse_near, w_sep, het_val, d_yy = _hetero_horizon(
+            ell_xy, ell_xx, ell_y, g_het, nn1, sparse_near, w_sep, het_val, d_yy, d_xy = _hetero_horizon(
                 x_proj, y_proj, ell, ell_x_c, ell_y_c, d_yy, w_cluster, g_conn, record
             )
         else:
             ell_y = ell_y_c.to(ell.dtype) if ell_y_c is not None else ell
-            g_het, nn1, sparse_near, w_sep, het_val = zero, None, None, w_cluster, None
+            g_het, nn1, sparse_near, w_sep, het_val, d_xy = zero, None, None, w_cluster, None, None
         (cost_xy, c_hat_xy), (cost_xx, c_hat_xx) = (
             born_infeld_cost(x_proj, y_proj, ell_xy),
             born_infeld_cost(x_proj, x_proj, ell_xx),
@@ -910,9 +1001,9 @@ class AxiomTransportLoss(nn.Module):
             coord = coord + _outlier_pull_loss(cost_xy, c_hat_xy, ell_y, nn1, df, slack_f, g_het, p_align, self.rho)
         if not has_cond:
             coord = coord + _orphan_macro_loss(
-                x_proj, y_proj, c_hat_xy, p_r_slack, p_c_slack, rho=self.rho, g_conn=g_conn
+                x_proj, y_proj, c_hat_xy, p_r_slack, p_c_slack, rho=self.rho, g_conn=g_conn, d_yy=d_yy, d_xy=d_xy
             )
-        return coord, p_align, p_slack_w, (w_sep, het_val, d_yy, r_tail, assign is not None)
+        return coord, p_align, p_slack_w, (w_sep, het_val, d_yy, r_tail, assign is not None, d_xy)
 
     def forward(
         self,
@@ -934,7 +1025,7 @@ class AxiomTransportLoss(nn.Module):
         self._discrete_step = self._simplicial_step = False
         n_f, n_r, mutate = x_fake.shape[0], y_real.shape[0], _can_mutate_state(record, allow_state_update)
         has_cond = cond_fake is not None or cond_real is not None
-        y_proj, kappa_t = self._cached_contrast(y_real)
+        y_proj, kappa_t = self._fast_contrast(y_real)
         df, dr = _compute_log_odds(d_fake, d_real)
         kappa = kappa_t.item()
         rel_diff = (dr - df) if n_f == n_r else (dr[None] - df[:, None])
@@ -943,12 +1034,18 @@ class AxiomTransportLoss(nn.Module):
             if hasattr(record, "_disc_gate"):
                 record._disc_gate = 0.0
             return self.weight * c_rel
+        if y_proj is None:
+            y_proj = project_features(y_real.detach(), self.max_spatial, self.max_flat_dim)
         x_proj = project_features(x_fake, self.max_spatial, self.max_flat_dim)
-        ell, g_conn = self._update_ell(y_proj, record, mutate), manifold_connectivity_stats(y_proj)[0].item()
+        d_yy = safe_cdist(y_proj) if n_r > 1 else None
+        ell = self._update_ell(y_proj, record, mutate, d_yy=d_yy)
+        g_conn_t = manifold_connectivity_stats(y_proj, dist_yy=d_yy)[0]
+        g_conn = g_conn_t.item()
         if hasattr(record, "_disc_gate"):
             record._disc_gate = 1 - g_conn
         coord, p_align, p_slack_w, aux = self._assemble_transport(
-            x_proj, y_proj, x_fake, df, dr, ell, g_conn, cond_fake, cond_real, disc, mutate, record
+            x_proj, y_proj, x_fake, df, dr, ell, g_conn, cond_fake, cond_real, disc, mutate, record,
+            g_conn_t=g_conn_t, d_yy=d_yy,
         )
         if aux[4]:
             kappa = 1.0

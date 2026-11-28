@@ -1093,3 +1093,74 @@ def test_submedian_atomic_contrast_activation_and_continuous_rgb32_suppression()
     y_t3 = torch.randn(64, 32, generator=g) / chi2.sqrt().clamp_min(1e-4)
     assert float(T.compute_contrast_confidence(y_t3).item()) <= 1e-4
 
+
+def test_fast_path_bit_exact_parity_ultrametric_contrast_quota_and_orphan():
+    g = torch.Generator(device="cpu").manual_seed(505)
+
+    # 1. Exact 1D sorted-gap ultrametric & dist_yy reuse parity in manifold_connectivity_stats / batch_annular_gap_ratio
+    for y in (
+        torch.randn(128, 1, generator=g) * 0.5 + 2.0,
+        torch.randn(64, 1, generator=g) * 1e-5,
+        torch.full((32, 1), 3.0),
+        _make_disconnected_modes(64),
+    ):
+        d_yy = T.safe_cdist(y)
+        out_raw = A.manifold_connectivity_stats(y)
+        out_dyy = A.manifold_connectivity_stats(y, dist_yy=d_yy)
+        for a, b in zip(out_raw, out_dyy):
+            assert torch.allclose(a, b, rtol=1e-6, atol=1e-7)
+        assert torch.equal(A.batch_annular_gap_ratio(y), A.batch_annular_gap_ratio(y, dist_yy=d_yy))
+        if y.shape[1] == 1:
+            scale = out_raw[3]
+            y_sub = y.float() / scale
+            ultra = T.safe_cdist(y_sub)
+            for _ in range(min(8, max(1, (len(y_sub) - 1).bit_length()))):
+                ultra = torch.minimum(ultra, torch.maximum(ultra.unsqueeze(2), ultra.unsqueeze(0)).amin(1))
+            assert torch.equal(y_sub[:, 0].sort().values.diff().amax(), ultra.amax())
+
+    # 2. kthvalue & strided subsampling parity in compute_contrast_confidence across odd/even pair counts + _fast_contrast
+    fn = T.AxiomTransportLoss()
+    for n, d in ((6, 4), (7, 4), (8, 8), (63, 16), (64, 16), (128, 8), (256, 32)):
+        y = torch.randn(n, d, generator=g)
+        k_fast = T.compute_contrast_confidence(y)
+        z = y.index_select(0, (torch.arange(64) * n) // 64) if n > 64 else y
+        bn = z.shape[0]
+        dist = T.safe_cdist(z)
+        sa, noff = dist.reshape(-1).sort().values, bn * (bn - 1)
+        snn = dist.clone().fill_diagonal_(float("inf")).amin(1).sort().values
+        med_all = (0.5 * (sa[bn + (noff - 1) // 2] + sa[bn + noff // 2])).clamp_min(1e-30)
+        med_nn = 0.5 * (snn[(bn - 1) // 2] + snn[bn // 2])
+        kb = T.smoothstep01((0.50 - med_nn / med_all) / 0.30)
+        if bn >= 8:
+            kb = kb.maximum(T.smoothstep01((0.25 - snn[max(2, bn // 12)] / med_nn.clamp_min(1e-30)) / 0.20))
+        k_ref = torch.where(sa[-1] <= 1e-24, 1.0, kb)
+        assert torch.equal(k_fast, k_ref)
+    img256 = torch.randn(256, 3, 32, 32, generator=g)
+    fn._contrast_cache = None
+    _, k_fc = fn._fast_contrast(img256)
+    fn._contrast_cache = None
+    _, k_cc = fn._cached_contrast(img256)
+    assert torch.equal(k_fc, k_cc)
+
+    # 3. _continuous_quota_route(w_cluster_active=False) preserves w_fake_ema & ab_sh bit-for-bit when w_cluster == 0
+    centers = torch.tensor([[-5.0, -5.0], [-5.0, 5.0], [5.0, -5.0], [5.0, 5.0]], dtype=torch.float32)
+    at_a, at_b = A.PrototypeAtlas(max_prototypes=16), A.PrototypeAtlas(max_prototypes=16)
+    for at in (at_a, at_b):
+        at.initialized, at.dim = True, 2
+        at.proto_c, at.proto_cov = centers.clone(), A.cov_from_scalar(torch.full((4,), 0.04), 2)
+        at.proto_w, at.w_fake_ema = torch.full((4,), 0.25), torch.tensor([0.4, 0.3, 0.2, 0.1])
+        at.proto_n, at.psi, at.v_push = torch.full((4,), 32.0), torch.zeros(4), torch.full((4,), 0.04)
+        at._rho_atom_f, at._g_conn_f = 0.5, 0.0
+    coal_a, coal_b = at_a.coalesce(), at_b.coalesce()
+    nn_d = T.safe_cdist(coal_a.comp_c, diag_inf=True).amin(1)
+    r_halo = (2.1 * (2.0 * A.cov_trace_mean(coal_a.comp_cov)).sqrt()).minimum(0.35 * nn_d)
+    x_q = centers.repeat_interleave(16, dim=0) + 0.1 * torch.randn(64, 2, generator=g)
+    hits, ell_c, w_zero = torch.full((4,), 16), torch.tensor(0.2), torch.tensor(0.0)
+    _, _, rw_a, ab_a = T._continuous_quota_route(x_q, at_a, coal_a, r_halo, nn_d, hits, ell_c, w_zero, 2.1, 1.0, True)
+    tgt_b, _, _, ab_b = T._continuous_quota_route(
+        x_q, at_b, coal_b, r_halo, nn_d, hits, ell_c, w_zero, 2.1, 1.0, True, w_cluster_active=False
+    )
+    assert tgt_b is None and float(rw_a.abs().max()) == 0.0
+    assert torch.equal(at_a.w_fake_ema, at_b.w_fake_ema) and torch.equal(ab_a, ab_b)
+
+
