@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 4.3](../LAWS_HUB.md#law4_3) · [Law 4.5](../LAWS_HUB.md#law4_5) |
 | **Edge Cases** | `hostile-nash-imbalance` `kreiss-blowup` `ring-mixture` |
-| **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
+| **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `imbalance_nash` / `nash_overpowered_generator_ring16` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `1600` steps |
@@ -62,7 +62,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `discriminator_stability` (T2 stretch), `r4-occam-ablation-v1` (T1 diagnostic), `t4_imbalance_nash_stretch` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T2 required), `r4-occam-ablation-v1` (T1 diagnostic), `t4_imbalance_nash_stretch` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

@@ -254,13 +254,23 @@ def test_candidate_episode_rejects_a_missing_noise_receipt(tmp_path, monkeypatch
     assert "noise receipt is absent" in grade["reason"]
 
 
-def test_repaired_hosts_and_replay_declarations_pin_current_sources():
+def test_repaired_hosts_and_replay_declarations_pin_current_sources(tmp_path):
     import hashlib
     import json
     from pathlib import Path
+    import shutil
     from pr_integration_compat import before_pr_integration
+    from tests.retired_forge_fixtures import restore_retired_configs
 
-    root = Path(__file__).resolve().parents[1]
+    repo_root = Path(__file__).resolve().parents[1]
+    root = tmp_path / "repo"
+    root.mkdir()
+    for item in repo_root.iterdir():
+        if item.name == "configs":
+            continue
+        (root / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    shutil.copytree(repo_root / "configs", root / "configs")
+    restore_retired_configs(root, tasks=True, variants=True, views=False, overwrite=False)
     cards = [*root.glob("configs/forge/tasks/*.json"),
              *root.glob("configs/forge/task-variants/*/*.json")]
     checked = inherited = 0

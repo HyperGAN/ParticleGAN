@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 2](../LAWS_HUB.md#law2) |
 | **Edge Cases** | `discrete-images-8x8` `conv2d-critic` `cross-valley-averaging` |
-| **Primary View (`discriminator_stability`)** | Tier 2 (held) |
-| **Four Laws Adherence Role** | law2 (anchor) |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Primary View (`discriminator_stability`)** | Tier 2 (required) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `transfer_image` / `transfer_sustained` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `600` steps |
@@ -65,7 +65,7 @@ flowchart LR
 | Sampling Law | `enumerated_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Assigned Views | `adaptation` (T2 held), `bcap-develop-integration-deeper-diagnostic-v1` (T1 diagnostic), `bcap_convolution_images` (T1 diagnostic), `bispf_throughput_small` (T1 diagnostic), `clockfree_continuous` (T2 held), `discriminator_stability` (T2 held), `formulation_comparison` (T2 held), `four-laws-adherence-v1` (T1 diagnostic) (+10 more) |
+| Assigned Views | `bcap_convolution_images` (T1 diagnostic), `bispf_throughput_small` (T1 diagnostic), `clockfree_continuous` (T2 required), `discriminator_stability` (T2 required), `formulation_comparison` (T2 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T2 required), `quality_coverage` (T2 required) (+1 more) |
 
 ### Numerical Pass/Fail Thresholds
 

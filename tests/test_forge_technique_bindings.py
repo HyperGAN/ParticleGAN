@@ -58,10 +58,13 @@ def test_ka2_reference_remains_the_current_public_formulation():
 
 @pytest.mark.parametrize("name", ["e22", "atlas"])
 def test_policy_techniques_cannot_inherit_clean_live_qualification(name):
-    task = json.loads((ROOT / "configs/forge/tasks/mode_hold.json").read_text())
+    from tests.retired_forge_fixtures import load_retired_task
+    live_task = json.loads((ROOT / "configs/forge/tasks/ring_extension_v2.json").read_text())
+    retired_task = load_retired_task("mode_hold")
     card = idea(name)
     recipe = resolve_public_recipe(card)
     assert recipe.total_steps is None and recipe.serve_average == 4.0
     assert card["prior"]["kind"] == "particle_cloud"
     assert card["claim_contract"]["scoring_weights"] == "state_selected"
-    assert any("policy-aware task" in blocker for blocker in task_policy_blockers(task, card))
+    assert any("policy-aware task" in blocker for blocker in task_policy_blockers(live_task, card))
+    assert any("policy-aware task" in blocker for blocker in task_policy_blockers(retired_task, card))

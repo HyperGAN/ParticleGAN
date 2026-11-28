@@ -710,7 +710,9 @@ def build_progress(root: Path, publication: dict, *, selection_card: dict | None
         task_support = support_rows[0]["tasks"] if support_rows else {}
         if support_rows and support_rows[0]["recipe_sha256"] != selected.get("bindings", {}).get("recipe_sha256"):
             raise ValueError("coverage preflight changed the selected recipe")
+        scoped_view_ids = {view["id"] for view in scoped}
         separate = [item for item in scoped_publications if item["family"] == family_id
+                    and item["view"] in scoped_view_ids
                     and item["row"]["candidate_id"] == selected["candidate_id"]
                     and item["row"].get("candidate_revision") == selected.get("candidate_revision")
                     and _same_active_runtime(item["row"].get("runtime_cohort", {}), selected.get("runtime_cohort", {}))

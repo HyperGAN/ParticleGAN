@@ -631,7 +631,7 @@ def test_check_selected_family_readouts_handles_cohort_dedup_unknown_boards_and_
     assert measured["current"] is True
 
     # 3. An '| unknown |' status on one goal leaderboard flags stale_leaderboards.
-    (lb_dir / "adaptation.md").write_text(
+    (lb_dir / "clockfree_continuous.md").write_text(
         f"| bcap-prior-coulomb-control-v1 / {rev[:12]} / cuda (NVIDIA RTX A6000) | current | concluded | unknown | Tier 0 |\n"
     )
     stale_lb = rfr.check_selected_family_readouts(tmp_path, cuda_model="NVIDIA RTX A6000")
@@ -640,7 +640,7 @@ def test_check_selected_family_readouts_handles_cohort_dedup_unknown_boards_and_
         {
             "family": "bcap-pure",
             "candidate_id": "recipe-prior-refactor-bcap-pure-v1",
-            "view": "adaptation",
+            "view": "clockfree_continuous",
         }
     ]
 
@@ -742,7 +742,7 @@ def test_live_repository_forge_readouts_are_current_and_source_clean():
     measured = _assert_current_source_scope(report, ROOT)
     assert report["stages"]["published_scaling_performance"]["complete_cells"] == 60
     assert report["stages"]["published_scaling_performance"]["published_missing_cells"] == 0
-    assert report["stages"]["published_scaling_performance"]["missing_cells"] == 12
+    assert report["stages"]["published_scaling_performance"]["missing_cells"] == 8
     assert report["stages"]["published_scaling_performance"]["unmeasured_new_families"] == ["axiom", "unified"]
     assert report["stages"]["published_scaling_performance"]["unavailable_cells"] == 0
     assert report["stages"]["published_scaling_performance"]["table_cohorts"] == 1
@@ -1659,7 +1659,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
             view_table_header = (
                 "| View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |"
             )
-            current_bench = fam_md.split(view_table_header, 1)[1].split("\n## adaptation\n", 1)[0]
+            current_bench = fam_md.split(view_table_header, 1)[1].split("\n## ", 1)[0]
             seen = set()
             status_index = None
             raw_status_table = False
@@ -1696,7 +1696,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
                     assert original_cohort["tasks"][task_id]["status"] in {"PASS", "FAIL"}
                 assert task_id in seen
             if family_id == "empf":
-                for task_id in ("model_ddgan_bimodal_chain", "model_ae_ddgan_bimodal_chain"):
+                for task_id in ("ddgan_bimodal_chain_v2", "ae_ddgan_bimodal_chain_v2"):
                     assert original_cohort["tasks"][task_id]["status"] == "UNKNOWN"
                     assert task_id in seen
 
@@ -1756,6 +1756,8 @@ def test_evict_superseded_scaling_queue_jobs_matches_real_queue_schema_and_prune
     )
     repo = tmp_path / "repo"
     _copy_minimal_repo(ROOT, repo)
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(repo, tasks=True, variants=False, views=False, overwrite=False)
     (repo / "reports/forge/attempts/att-gpu0-contended").mkdir(parents=True)
     (repo / "reports/forge/attempts/att-gpu0-contended/result.json").write_text("{}\n")
 
@@ -1911,7 +1913,7 @@ def test_republish_registered_inventory_end_to_end_recovers_missing_and_unverifi
         # detected and repaired without inventing a new-source measurement.
         orig_md = md_path.read_text()
         stale_md, mutations = re.subn(
-            r"(\*\*\[)(\d+)(/\d+\]\(families/atlas\.md#[^)]+-tier-1\)\*\*)",
+            r"(\*\*\[)(\d+)(/\d+[^]]*\]\(families/atlas\.md#[^)]+-tier-1\)\*\*)",
             lambda match: f"{match[1]}{int(match[2]) + 1}{match[3]} (7 not run)",
             orig_md,
             count=1,
@@ -2021,7 +2023,7 @@ def _restore_recorded_source_cohort(root: Path) -> str:
     current = set(rfr.catalog_source_manifest(root)["files"])
     names = subprocess.check_output(
         ["git", "ls-tree", "-r", "--name-only", revision], cwd=ROOT, text=True).splitlines()
-    desired = {name for name in names if name in current or name.startswith("configs/forge/tasks/") or (
+    desired = {name for name in names if name in current or name.startswith(("configs/forge/tasks/", "configs/forge/task-variants/")) or (
         Path(name).suffix in SOURCE_SUFFIXES and (
             Path(name).parts[0] in SOURCE_DIRS
             or name.startswith("configs/") and "forge" not in Path(name).parts))}
@@ -2047,6 +2049,8 @@ def _restore_recorded_source_cohort(root: Path) -> str:
         archive.extractall(root, filter="data")
     (root / "configs/forge/views/discriminator_stability.json").write_bytes(
         (ROOT / "configs/forge/view-history/discriminator_stability-v14.json").read_bytes())
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(root, tasks=True, variants=False, views=False, overwrite=False)
     manifest = rfr.catalog_source_manifest(root)
     assert manifest["digest"] == "2e8a97a0aa845c961de00d403fdcd1673b34b33626e4546c3138882a40e7bacf"
     _bind_readout_software_fixture(root, manifest["digest"])

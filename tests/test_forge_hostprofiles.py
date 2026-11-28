@@ -12,13 +12,14 @@ from experiments.forge.queue import Queue
 from experiments.forge.sources import inspect_source, snapshot_source
 from experiments.forge.views import task_execution_fingerprint, task_evaluation_fingerprint
 from test_forge_queue import request, campaign, grade
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 PRIOR = {"kind": "mog", "sigma": .025, "standardize": False, "learnable": True}
 
 
 def task(name):
-    return read_json(ROOT / "configs/forge/tasks" / f"{name}.json")
+    return load_task_or_retired(name, ROOT)
 
 
 def native_tasks(continuation=False):

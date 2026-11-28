@@ -3,26 +3,37 @@ from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
 
 from pr_integration_compat import COMBINED_INTEGRATION, before_pr_integration
+from tests.retired_forge_fixtures import restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 MISGAN_V2_SOURCE = "ea75964cd20ed87e6f7a798e694205594b7e65a9"
 COMBINED_RECEIPT = "reports/forge/reviewed-pr-integration-20261109/source-binding.json"
 
 
-def test_every_integration_binding_preserves_the_exact_parent_contract():
+def test_every_integration_binding_preserves_the_exact_parent_contract(tmp_path):
+    mirror = tmp_path / "repo"
+    mirror.mkdir()
+    for item in ROOT.iterdir():
+        if item.name == "configs":
+            continue
+        (mirror / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    shutil.copytree(ROOT / "configs", mirror / "configs")
+    restore_retired_configs(mirror, tasks=True, variants=True, views=False, overwrite=False)
+
     receipts = list((ROOT / "reports/forge").glob("pr-integration-202611*/pr-*.json"))
     assert receipts
     for path in receipts:
         receipt = json.loads(path.read_text())
         for row in receipt["tasks"]:
             relative = row["previous_task_path"]
-            current = json.loads((ROOT / relative).read_text())
-            assert before_pr_integration(ROOT, current, relative) != current
+            current = json.loads((mirror / relative).read_text())
+            assert before_pr_integration(mirror, current, relative) != current
 
 
 def test_misgan_v2_keeps_coupled_evidence_separate_and_unmeasured():

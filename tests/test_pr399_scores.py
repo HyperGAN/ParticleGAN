@@ -1,6 +1,7 @@
 """Original source identities and full gates survive PR399's retirement."""
 import json
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -8,6 +9,7 @@ from pr_integration_compat import before_pr_integration
 from experiments.forge.pr399_scores import PINS, publications, tier_rows, family_lines
 from experiments.forge.source_bound_board import BOARD_SOURCE, validate_board
 from experiments.forge.test_performance import SUPPLEMENTAL, build_report
+from tests.retired_forge_fixtures import restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -47,15 +49,24 @@ def test_tier_rows_keep_whole_recipe_source_and_gate_incompleteness():
     assert '[11/29 (2 blocked, 1 timeout)]' in history
 
 
-def test_successor_and_paired_task_semantics_match_the_recorded_ordinary_questions():
+def test_successor_and_paired_task_semantics_match_the_recorded_ordinary_questions(tmp_path):
+    mirror = tmp_path / "repo"
+    mirror.mkdir()
+    for item in ROOT.iterdir():
+        if item.name == "configs":
+            continue
+        (mirror / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    shutil.copytree(ROOT / "configs", mirror / "configs")
+    restore_retired_configs(mirror, tasks=True, variants=True, views=False, overwrite=False)
+
     for path, document in publications(ROOT):
         if '-atlas-' in path:
             continue
         for condition in document['condition_contracts'].values():
             original = condition['task']
-            declared = json.loads((ROOT / 'configs/forge/tasks' / (original['id'] + '.json')).read_text())
+            declared = json.loads((mirror / 'configs/forge/tasks' / (original['id'] + '.json')).read_text())
             declared = before_pr_integration(
-                ROOT, declared, "configs/forge/tasks/" + original["id"] + ".json")
+                mirror, declared, "configs/forge/tasks/" + original["id"] + ".json")
             assert original['execution'] == declared['execution']
             # Preserve original source and evaluator identities separately;
             # only source hashes and their revision explanations differ.

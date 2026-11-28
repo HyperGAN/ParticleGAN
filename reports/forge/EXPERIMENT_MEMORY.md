@@ -6,15 +6,11 @@ Records: 1266. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
-- [adaptation](leaderboards/adaptation.md)
 - [clockfree_continuous](leaderboards/clockfree_continuous.md)
 - [discriminator_stability](technique-inventory.md)
 - [formulation_comparison](leaderboards/formulation_comparison.md)
 - [host_profile_transfer](leaderboards/host_profile_transfer.md)
-- [policy_cloud_coverage](technique-inventory.md)
-- [policy_cloud_coverage_as_served](technique-inventory.md)
 - [quality_coverage](leaderboards/quality_coverage.md)
-- [tier1_policy_coverage](technique-inventory.md)
 
 [Measured automation costs, reuse, and avoided work](automation.json). Run `python -m experiments.forge stats` for current accounting; unavailable measurements remain explicit.
 
@@ -12406,4 +12402,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `440aac607fa7653e78a1e28a8212917fa72bd4cf5f0f84b345e59df7f15970a6`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `d80013c411c953529f1f9a1364c4c4e0516eb7c10a9f29b26a5ef8a1712131a0`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

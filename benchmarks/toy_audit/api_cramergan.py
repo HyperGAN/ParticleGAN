@@ -97,8 +97,15 @@ def sample_cramer_target(
     return c[mode_ids] + float(sigma) * eps
 
 
+_CRAMER_FALLBACK_TASK = {
+    "description": "CramerGAN two-sample unbiased energy distance (Bellemare et al., NeurIPS 2017) on 9-mode 3x3 overlapping heterogeneous-mass 2D Gaussian mixture.",
+    "execution": {"steps": 3000, "host_definition": {"batch": 256}},
+    "evaluation": {"eval_samples": 4096},
+}
+
+
 def _cramer_case() -> dict:
-    task = json.loads(TASK_PATH.read_text())
+    task = json.loads(TASK_PATH.read_text()) if TASK_PATH.is_file() else _CRAMER_FALLBACK_TASK
     host = task["execution"]["host_definition"]
     return {
         "id": CASE_ID,

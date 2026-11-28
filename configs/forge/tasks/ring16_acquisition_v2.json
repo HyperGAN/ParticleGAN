@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "id": "ring16_acquisition_v2",
+  "description": "Acquire all 16 equally weighted 2D Gaussian clusters on a radius-3 ring (sigma=0.1) within 1,600 updates using Protocol v4 4-sigma core covariance + 3-sigma component spill gates (component_core_covariance_error <= 0.5, component_core_min_eigen_ratio >= 0.15, max_component_spill <= 0.05), standard 24-observation cadence, and 600s wall-clock cap.",
+  "adapter": "transfer_vector",
+  "retained_question_ids": [
+    "ring16_acquisition",
+    "api-ring16-acquisition-v2"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "ring16_acquisition",
+    "steps": 1600,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "host_source": "benchmarks/transfer_suite/vector_tasks.py",
+    "host_definition": {
+      "hidden": 64,
+      "layers": 2,
+      "fourier": 2,
+      "z_dim": 4,
+      "particles": 256,
+      "batch": 128,
+      "steps": 1600,
+      "lr": 0.00425,
+      "d_lr_mult": 1.0,
+      "prior_lr_mult": 2.0,
+      "prior_reg": 0.0,
+      "betas": [
+        0.0,
+        0.999
+      ],
+      "ema_decay": 0.995,
+      "reg_arm": "k3p",
+      "reg_coeff": 1.0,
+      "reg_kappa": 1.0,
+      "d_every": 1,
+      "g_every": 1,
+      "family": "ring16_acquisition",
+      "split": "development",
+      "kind": "gaussian_mixture",
+      "means": [
+        [
+          3.0,
+          0.0
+        ],
+        [
+          2.77163859753386,
+          1.1480502970952693
+        ],
+        [
+          2.121320343559643,
+          2.1213203435596424
+        ],
+        [
+          1.1480502970952695,
+          2.77163859753386
+        ],
+        [
+          1.8369701987210297e-16,
+          3.0
+        ],
+        [
+          -1.1480502970952693,
+          2.77163859753386
+        ],
+        [
+          -2.1213203435596424,
+          2.121320343559643
+        ],
+        [
+          -2.77163859753386,
+          1.1480502970952697
+        ],
+        [
+          -3.0,
+          3.6739403974420594e-16
+        ],
+        [
+          -2.7716385975338604,
+          -1.148050297095269
+        ],
+        [
+          -2.121320343559643,
+          -2.1213203435596424
+        ],
+        [
+          -1.148050297095271,
+          -2.7716385975338595
+        ],
+        [
+          -5.51091059616309e-16,
+          -3.0
+        ],
+        [
+          1.14805029709527,
+          -2.77163859753386
+        ],
+        [
+          2.121320343559642,
+          -2.121320343559643
+        ],
+        [
+          2.7716385975338595,
+          -1.148050297095271
+        ]
+      ],
+      "covariances": [
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ],
+        [
+          [
+            0.01,
+            0.0
+          ],
+          [
+            0.0,
+            0.01
+          ]
+        ]
+      ],
+      "masses": [
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625,
+        0.0625
+      ],
+      "identifiable": true
+    },
+    "original_schedule_horizon": 400,
+    "prior_contract": "recipe_owned_v1"
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "eval_output_noise": "clean",
+    "kind": "transfer_sustained",
+    "evaluator": "benchmarks.transfer_suite.protocol:test_verdict",
+    "gate_policy": {
+      "id": "ring16-acquisition-core-spill-v4",
+      "finite_atom_exemptions": false,
+      "rationale": "Upgrades ring16_acquisition to Protocol v4 4-sigma core covariance + 3-sigma component spill gates (component_core_covariance_error <= 0.5, component_core_min_eigen_ratio >= 0.15, max_component_spill <= 0.05) and standard 24-observation cadence (600s cap), eliminating unclipped single-outlier Frobenius explosion and 4x redundant evaluation overhead while preserving all 16-mode occupancy, balance, quality, and non-collapse requirements."
+    },
+    "sampling_law": "public_prior_without_output_noise",
+    "thresholds": [
+      [
+        "sample_count",
+        ">=",
+        4096
+      ],
+      [
+        "modes",
+        ">=",
+        16
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "hq",
+        ">=",
+        0.85
+      ],
+      [
+        "component_core_covariance_error",
+        "<=",
+        0.5
+      ],
+      [
+        "component_core_min_eigen_ratio",
+        ">=",
+        0.15
+      ],
+      [
+        "max_component_spill",
+        "<=",
+        0.05
+      ]
+    ],
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/transfer_suite/protocol.py": "99469b022b790a18a74021a6fe49424d95f535afaa220643688a1ddd7a70ab89",
+      "benchmarks/locked_shared/observation.py": "bd6f9845b44f1ec2a58d445727990ba5068c7aca3b6f981cf38d738a37c4513b",
+      "benchmarks/transfer_suite/vector_tasks.py": "3ee4eb27759f61a430029c80b7772cac3dca2fb2ac84919ace0db94efca1e0b0",
+      "benchmarks/toy_audit/ring16_quality.py": "c666909ee8ed22ecb7a72f4185556f82b0b6d4ebd8aac871d58ed75b7ebf9db6"
+    },
+    "sample_evaluator": "benchmarks.toy_audit.ring16_quality:score_samples"
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

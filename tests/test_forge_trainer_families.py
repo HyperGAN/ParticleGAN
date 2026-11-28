@@ -213,7 +213,9 @@ def test_v1_authored_protocol_hash_remains_authoritative(study):
 
 
 def test_explicit_recorded_policy_preserves_selection_after_current_view_changes(study):
+    from tests.retired_forge_fixtures import restore_retired_configs
     root = study[0]
+    restore_retired_configs(root, tasks=True, variants=False, only=["img_intensity2_residual16"])
     path = root / "configs/forge/views/discriminator_stability.json"
     recorded = read_json(path)
     current = deepcopy(recorded)

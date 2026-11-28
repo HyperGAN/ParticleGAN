@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from experiments.forge.behavior_adapters import BehaviorComponents
-from experiments.forge.views import load_tasks
 from particlegan.recipe_compat import without_default_additions
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +27,7 @@ def test_component_applied_packet_omits_only_later_inactive_defaults(profile):
     request = dict(protocol=dict(seed=0), candidate=dict(recipe_preset="bcap", recipe_overrides=dict(
         optimizer_family="dualnorm", optimizer_smoothing=.001, optimizer_momentum=0.,
         optimizer_svd_backend="native", optimizer_dense_profile=profile)))
-    components = BehaviorComponents(request, load_tasks(ROOT)["two_pole"], device="cpu")
+    components = BehaviorComponents(request, load_task_or_retired("two_pole", ROOT), device="cpu")
     expected = asdict(components.recipe)
     for name in ("masked_mixture_weight", "masked_transport_weight", "imputer_component_weight"):
         assert expected.pop(name) == 0.

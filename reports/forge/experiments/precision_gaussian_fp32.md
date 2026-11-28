@@ -8,7 +8,7 @@
 | --- | --- |
 | **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.4](../LAWS_HUB.md#law4_4) |
 | **Edge Cases** | `precision-control` `scalar-1d` `fp32-baseline` |
-| **Primary View (`discriminator_stability`)** | Tier 1 (diagnostic) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (diagnostic) |
 | **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `transfer_vector` / `transfer_sustained` |
@@ -62,7 +62,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `discriminator_stability` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

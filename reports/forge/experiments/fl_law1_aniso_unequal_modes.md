@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) |
 | **Edge Cases** | `anisotropic-10to1` `small-batch-starvation` `unequal-mass` `disconnected-support` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
-| **Four Laws Adherence Role** | law1 (four_laws_probe) |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law1_aniso_unequal_modes` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1500` steps |
@@ -62,7 +62,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=simple_mlp, hidden=128, layers=3, out_dim=2, in_dim=2, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 stretch), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -125,7 +125,7 @@ flowchart LR
 ```bash
 # Validate this task declaration and inspect planned dependencies
 python -m experiments.forge validate
-python -m experiments.forge plan --view four-laws-adherence-v1 --candidate unified-v12 --tasks fl_law1_aniso_unequal_modes
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law1_aniso_unequal_modes
 ```
 
 **Declaration & Source Files:**

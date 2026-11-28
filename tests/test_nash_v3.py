@@ -400,7 +400,7 @@ def test_clockfree_step_label_invariance_and_preflight():
 
         tasks = load_tasks(ROOT)
         cand = {"recipe_preset": "t4_nash_v3", "claim_contract": {"sampling_law": "task_declared"}}
-        for tid in (*IMBALANCE_TASKS, "gaussian1d_smoke", "ring16_acquisition", "dcgan_performance_r256"):
+        for tid in (*IMBALANCE_TASKS, "gaussian1d_smoke_v2", "ring16_acquisition_v2", "dcgan_performance_r256"):
             assert not adapter_preflight(tasks[tid], cand, root=ROOT), f"Preflight failed on {tid}"
     finally:
         torch.set_num_threads(old)

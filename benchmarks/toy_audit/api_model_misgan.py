@@ -1,4 +1,4 @@
-"""BISPF MisGAN with genuinely incomplete training and a neural amortized imputer.
+"""Public-API MisGAN with genuinely incomplete training and a neural amortized imputer.
 
 Explicit four-mode architecture/target variant; never qualifies the historical
 100-mode MLP recovery or imputer tasks. Complete examples are evaluation-only.
@@ -12,7 +12,7 @@ from pathlib import Path
 import torch
 from torch import nn
 from torch.nn import functional as F
-from particlegan import Recipe, UpdatePolicy, init
+from particlegan import Recipe, UpdatePolicy, bind_formulation_records, critic_g_step_mode, init
 from particlegan.masked_mixture import NeuralComponentImputer, masked_mixture_nll, masked_quantile_transport_loss
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
 from .reproducibility import construction_rng
@@ -20,12 +20,31 @@ from .api_sources.misgan import BLOCK_PATTERNS, sample_masks, pattern_index, pat
 
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "misgan-four-mode-independent-games-v2"
+CHECKPOINT_VERSION = "misgan-four-mode-independent-games-v3"
 DEFAULT_RECIPE = "bispf-optimized-quintic-v1"
 CASE_ID = "api-model-misgan-four-mode"
 TASK_ID = "model_misgan_four_mode"
 RESOURCES = dict(num_particles=64, z_dim=2, batch_size=256)
 CENTERS = ((-1., -1.), (-1., 1.), (1., -1.), (1., 1.))
 SIGMA = .08
+_NO_EMA_FORMULATIONS = frozenset({
+    "bispf",
+    "empf",
+    "rhbi",
+    "t1_coupling",
+    "t2_secant",
+    "rgdt",
+    "t4_nash",
+    "t4_nash_v3",
+    "unified",
+    "unified_v4",
+    "unified_v11",
+    "unified_v15",
+    "r4_autograd_critic",
+    "cond_fiber",
+    "axiom",
+    "minimal",
+})
 BOUNDS = (("modes", ">=", 4), ("hq", ">=", .90), ("mass_tv", "<=", .10),
           ("off_plane", "<=", .04), ("mask_tv", "<=", .05),
           ("imputer_observed_error", "<=", 1e-6), ("imputer_accuracy", ">=", .94),
@@ -81,6 +100,12 @@ class Problem:
         self.patterns = torch.zeros(4, 8, device=device)
         for row, (sensors, _) in enumerate(BLOCK_PATTERNS):
             self.patterns[row, list(sensors)] = 1
+        self.block_pattern_probs = pattern_probs("block").to(self.device)
+        raw_ambig = torch.zeros(16, 8, device=self.device)
+        raw_ambig[:, 7] = torch.linspace(-.03, .03, 16, device=self.device)
+        self._ambig_masks = torch.zeros_like(raw_ambig)
+        self._ambig_masks[:, 7] = 1
+        self._ambig_x = self.standardize(raw_ambig) * self._ambig_masks
 
     def standardize(self, x):
         return (x-self.mean)/self.std
@@ -95,10 +120,7 @@ class Problem:
     def ambiguous_queries(self):
         # Sixteen held-out noisy sums, all overwhelmingly identify the two
         # mixed-sign modes; each conditional retains equiprobable branches.
-        raw = torch.zeros(16, 8, device=self.device)
-        raw[:, 7] = torch.linspace(-.03, .03, 16, device=self.device)
-        masks = torch.zeros_like(raw); masks[:, 7] = 1
-        return self.standardize(raw) * masks, masks
+        return self._ambig_x, self._ambig_masks
 
 
 class Generators(nn.Module):
@@ -136,7 +158,7 @@ def task_recipe(case, recipe_name=None, recipe=None):
                     "serve_average", "kinetic_transport_weight", "kinetic_transport_local_weight",
                     "row_evidence_gate", "particle_birth_death", "latent_damping_max_rate")
                    if getattr(recipe, name)]
-    if recipe.training_precision != "float32":
+    if recipe.training_precision not in ("float32", "bf16_channels_last"):
         unsupported.append("training_precision")
     if recipe.kappa_radial != 1.:
         unsupported.append("kappa_radial")
@@ -150,8 +172,6 @@ def task_recipe(case, recipe_name=None, recipe=None):
         unsupported.append("row_policy")
     if recipe.prior_code_law != "table":
         unsupported.append("prior_code_law")
-    if recipe.effective_critic_formulation != "bispf":
-        unsupported.append("critic_formulation")
     if unsupported:
         from .api_contract import UnsupportedRecipeOverrides
         raise UnsupportedRecipeOverrides("four-mode MisGAN cannot execute the intact recipe mechanisms: "
@@ -175,19 +195,28 @@ def score(problem, generated, masks, predictions, ambiguous):
     mass1 = (aid == 1).float().mean(0)
     mass2 = (aid == 2).float().mean(0)
     observed_error = ((predictions - problem.x_test) * problem.m_test).abs().max()
-    amask = torch.zeros(16, 8, device=generated.device); amask[:, 7] = 1
-    ax, _ = problem.ambiguous_queries()
+    ax, amask = problem.ambiguous_queries()
     observed_error = torch.maximum(observed_error, ((ambiguous - ax) * amask).abs().max())
     coordinate = (ax2[..., 0] - ax2[..., 1])/math.sqrt(2)
-    metrics = dict(modes=int((quality_counts >= 10).sum()), hq=float((nearest <= 3*SIGMA).float().mean()),
-                   mass_tv=float((counts-.25).abs().sum()/2), off_plane=float(residual.square().mean().sqrt()),
-                   mask_tv=float((empiric-pattern_probs("block").to(empiric)).abs().sum()/2),
-                   imputer_observed_error=float(observed_error),
-                   imputer_accuracy=float((pred_ids == problem.y_test).float().mean()),
-                   ambiguous_hq=float((adist <= 3*SIGMA).float().mean()),
-                   ambiguous_mass_tv=float(((mass1-.5).abs()+(mass2-.5).abs()+1-mass1-mass2).mean()/2),
-                   ambiguous_query_coverage=float(((mass1 >= .15) & (mass2 >= .15)).float().mean()),
-                   ambiguous_std_ratio=float(coordinate.std(0).mean()/math.sqrt(2+SIGMA**2)))
+    scalar_vals = torch.stack((
+        (quality_counts >= 10).sum().float(),
+        (nearest <= 3*SIGMA).float().mean(),
+        (counts-.25).abs().sum()/2,
+        residual.square().mean().sqrt(),
+        (empiric-problem.block_pattern_probs.to(empiric)).abs().sum()/2,
+        observed_error.float(),
+        (pred_ids == problem.y_test).float().mean(),
+        (adist <= 3*SIGMA).float().mean(),
+        ((mass1-.5).abs()+(mass2-.5).abs()+1-mass1-mass2).mean()/2,
+        ((mass1 >= .15) & (mass2 >= .15)).float().mean(),
+        coordinate.std(0).mean()/math.sqrt(2+SIGMA**2),
+    )).detach().tolist()
+    metrics = dict(modes=int(round(scalar_vals[0])), hq=float(scalar_vals[1]),
+                   mass_tv=float(scalar_vals[2]), off_plane=float(scalar_vals[3]),
+                   mask_tv=float(scalar_vals[4]), imputer_observed_error=float(scalar_vals[5]),
+                   imputer_accuracy=float(scalar_vals[6]), ambiguous_hq=float(scalar_vals[7]),
+                   ambiguous_mass_tv=float(scalar_vals[8]), ambiguous_query_coverage=float(scalar_vals[9]),
+                   ambiguous_std_ratio=float(scalar_vals[10]))
     failures = [f"{name}={metrics[name]:.6g} {op} {bound} failed" for name, op, bound in BOUNDS
                 if not (math.isfinite(metrics[name]) and (metrics[name] >= bound if op == ">=" else metrics[name] <= bound))]
     return dict(metrics=metrics, passed=not failures, failed_bounds=failures,
@@ -197,7 +226,8 @@ def score(problem, generated, masks, predictions, ambiguous):
 
 class MisGANFixture:
     api_components = ("particlegan.Recipe", "Recipe.make_prior", "Recipe.make_optimizers", "Recipe.make_critic_penalty",
-                      "Recipe.prior_regularization", "particlegan.UpdatePolicy", "particlegan.init",
+                      "Recipe.prior_regularization", "particlegan.bind_formulation_records",
+                      "particlegan.UpdatePolicy", "particlegan.init",
                       "particlegan.masked_mixture.masked_mixture_nll", "particlegan.masked_mixture.NeuralComponentImputer")
 
     def __init__(self, case, *, device="cpu", seed=0, recipe_name=None, max_steps=None, recipe=None):
@@ -218,20 +248,26 @@ class MisGANFixture:
                 init.deterministic_orthogonal_(model, seed=index)
         # The shared generator/prior update retains its original ordering.
         # Each distinct adversarial game owns its complete critic history.
+        needs_ema = self.recipe.effective_critic_formulation not in _NO_EMA_FORMULATIONS
+        self.ema_critics = {role: (deepcopy(self.D[role]) if needs_ema else None) for role in self.D}
         self.opt_g, self.opt_d = self.recipe.make_optimizers(
-            self.G, self.D["data"], self.prior, foreach=False, fused=False)
+            self.G, self.D["data"], self.prior, ema_critic=self.ema_critics["data"])
         self.critic_optimizers = {"data": self.opt_d}
         for role in ("mask", "imputer"):
             self.critic_optimizers[role] = self.recipe.make_critic_optimizer(
-                self.D[role], foreach=False, fused=False)
+                self.D[role], ema_critic=self.ema_critics[role])
         self.losses = {role: self.recipe.make_loss() for role in self.D}
         self.penalties = {role: self.recipe.make_critic_penalty(optimizer, collect_stats=True)
                           for role, optimizer in self.critic_optimizers.items()}
-        self.regularizer = self.recipe.make_prior_regularizer(prior=self.prior)
-        from particlegan.bispf import bind_thermal_source
+        self.regularizer = self.recipe.make_prior_regularizer(prior=self.prior, reference=self.prior)
         for role, optimizer in self.critic_optimizers.items():
-            bind_thermal_source(optimizer.record, self.losses[role],
-                                self.regularizer if role == "data" else None)
+            bind_formulation_records(
+                self.recipe,
+                optimizer,
+                self.losses[role],
+                self.regularizer if role == "data" else None,
+                generator=self.G if role == "data" else None,
+            )
         self.penalty = self.penalties["data"]
         # V2 explicitly anchors the single generator policy to the data game.
         # Unsupported multi-game controllers are rejected in task_recipe.
@@ -243,6 +279,8 @@ class MisGANFixture:
         self.stream_names = ("data_rng", "generator_data_rng", "prior_noise_rng", "mask_rng", "imputer_rng", "model_rng")
         for index, name in enumerate(self.stream_names):
             setattr(self, name, torch.Generator(device=self.device).manual_seed(101+index))
+        self._ones_batch = torch.ones(self.recipe.batch_size, 1, device=self.device)
+        self._all_particle_ids = torch.arange(self.recipe.num_particles, device=self.device)
         self.batch_sequence_sha256 = hashlib.sha256(b"misgan-four-mode-batches-v1").hexdigest()
         self._checkpoint_ready = True
 
@@ -254,7 +292,8 @@ class MisGANFixture:
         return self.prior.sample(self.recipe.batch_size, generator=self.policy.latent_generator, noise_generator=self.prior_noise_rng)
 
     def _mask(self, n, rng):
-        logits = self.G.mask(torch.ones(n, 1, device=self.device))
+        ones = self._ones_batch if n == self.recipe.batch_size else torch.ones(n, 1, device=self.device)
+        logits = self.G.mask(ones)
         u = torch.rand(logits.shape, device=self.device, generator=rng).clamp(1e-6,1-1e-6)
         soft = ((logits - torch.log(-torch.log(u)))/.5).softmax(-1)
         hard = F.one_hot(soft.argmax(-1),4).to(soft)
@@ -292,7 +331,7 @@ class MisGANFixture:
         x_g,m_g = self.problem.batch(self.recipe.batch_size,self.generator_data_rng)
         digest = _digest(dict(x_d=x_d,m_d=m_d,x_g=x_g,m_g=m_g))
         self.batch_sequence_sha256 = hashlib.sha256(bytes.fromhex(self.batch_sequence_sha256)+bytes.fromhex(digest)).hexdigest()
-        self.policy.begin_step(x_d,game_record=self.penalty.regularizer.record,execution_limit=self.execution_steps)
+        self.policy.begin_step(x_d,game_record=self.opt_d.record,execution_limit=self.execution_steps)
         from particlegan.recipes import scale_learning_rates
         from particlegan.recipe_schedules import apply_penalty_schedule
         for role in ("mask", "imputer"):
@@ -307,6 +346,7 @@ class MisGANFixture:
         self.policy.observe_support(z)
         real = (torch.cat((x_d,m_d),1), m_d, torch.cat((fake,m_d),1))
         fakes = (torch.cat((fake*mf,mf),1), mf, torch.cat((complete,m_d),1))
+        self.policy.observe_critic_pair(real[0], fakes[0])
         dl = x_d.new_zeros(())
         critic_adversarial = x_d.new_zeros(())
         for (role, model), r, f in zip(self.D.items(), real, fakes):
@@ -315,13 +355,19 @@ class MisGANFixture:
             dl = dl + adversarial_d + self.penalties[role](model, r, f)
         for optimizer in self.critic_optimizers.values():
             optimizer.zero_grad(set_to_none=True)
+        self.policy.before_critic_backward()
         dl.backward()
         for optimizer in self.critic_optimizers.values():
             optimizer.step()
         self.policy.after_critic_step()
-        self.D.eval(); self.G.train(); self.D.requires_grad_(False)
-        try:
+        self.D.eval(); self.G.train()
+        use_imp = bool(self.recipe.imputer_component_weight)
+        use_mix = bool(self.recipe.masked_mixture_weight)
+        use_tr = bool(self.recipe.masked_transport_weight)
+        with critic_g_step_mode(self.D):
             z,rows = self._draw(); fake = self.policy.generate(z,rows=rows)
+            if hasattr(self.opt_g, "bind_origin_sample"):
+                self.opt_g.bind_origin_sample(fake)
             mf,logits = self._mask(len(x_g),self.mask_rng)
             # The categorical imputer's GAN gradient uses a straight-through
             # Gumbel draw, while serving uses its actual categorical law.
@@ -329,7 +375,6 @@ class MisGANFixture:
             u = torch.rand(ilogits.shape,generator=self.imputer_rng,device=self.device).clamp(1e-6,1-1e-6)
             soft = ((ilogits-torch.log(-torch.log(u)))/.5).softmax(-1)
             hard = F.one_hot(soft.argmax(-1),64).to(soft)
-            table = self.G.data(self.prior.z)
             component_codes = ((hard-soft).detach()+soft) @ self.prior.z.detach()
             imputer_noise = torch.randn(component_codes.shape,generator=self.imputer_rng,device=self.device)
             # Gradients reach the conditional logits through a frozen affine
@@ -345,26 +390,30 @@ class MisGANFixture:
             # the later prior/noise/data sequence relative to the baseline.
             teacher_z,teacher_ids = self._draw()
             synthetic = self.G.data(teacher_z).detach()
-            categorical = self.G.imputer.synthetic_loss(synthetic,m_g,teacher_ids)
-            mixture = masked_mixture_nll(x_g,m_g,table,sigma=self.recipe.observation_sigma)
-            mask_ids = torch.cdist(m_g,self.problem.patterns).argmin(1)
-            mask_nll = F.cross_entropy(logits,mask_ids)
+            with torch.set_grad_enabled(use_imp):
+                categorical = self.G.imputer.synthetic_loss(synthetic,m_g,teacher_ids)
+            with torch.set_grad_enabled(use_mix):
+                table = self.G.data(self.prior.z)
+                mixture = masked_mixture_nll(x_g,m_g,table,sigma=self.recipe.observation_sigma)
+            with torch.set_grad_enabled(use_mix or use_tr):
+                mask_ids = torch.cdist(m_g,self.problem.patterns).argmin(1)
+                mask_nll = F.cross_entropy(logits,mask_ids)
             transport = (masked_quantile_transport_loss(fake,x_g,m_g,projections=self.recipe.kinetic_transport_projections)
-                         if self.recipe.masked_transport_weight else fake.new_zeros(()))
+                         if use_tr else fake.new_zeros(()))
             auxiliary = (self.recipe.masked_mixture_weight*mixture + self.recipe.masked_transport_weight*transport
                          + (self.recipe.masked_mixture_weight+self.recipe.masked_transport_weight)*mask_nll
                          + self.recipe.imputer_component_weight*categorical)
             regularization = self.recipe.prior_regularization(self.prior.z,regularizer=self.regularizer)
-            self.policy.observe_sampled_rows(torch.arange(64,device=self.device))
+            self.policy.observe_sampled_rows(self._all_particle_ids)
             self.opt_g.zero_grad(set_to_none=True)
-            protected = (adversarial,auxiliary) if auxiliary.requires_grad and (self.recipe.masked_mixture_weight or self.recipe.masked_transport_weight or self.recipe.imputer_component_weight) else (adversarial,)
+            self.policy.before_generator_backward()
+            protected = (adversarial,auxiliary) if auxiliary.requires_grad and (use_mix or use_tr or use_imp) else (adversarial,)
             constraint_geometry_backward(adversarial+auxiliary+regularization,self.opt_g,protected)
             self.policy.after_generator_backward(loss_gan=adversarial.detach(),loss_critic=critic_adversarial.detach())
             self.opt_g.step(); self.policy.after_generator_step()
-        finally:
-            self.D.requires_grad_(True)
         self.policy.finish_step()
-        return dict(step=self.completed_steps,loss_d=float(dl.detach()),loss_g=float(adversarial.detach()),masked_nll=float(mixture.detach()),masked_transport=float(transport.detach()),synthetic_ce=float(categorical.detach()))
+        loss_d_v, loss_g_v, mix_v, tr_v, cat_v = torch.stack((dl, adversarial, mixture, transport, categorical)).detach().tolist()
+        return dict(step=self.completed_steps,loss_d=float(loss_d_v),loss_g=float(loss_g_v),masked_nll=float(mix_v),masked_transport=float(tr_v),synthetic_ce=float(cat_v))
 
     @torch.no_grad()
     def observe(self,n=4096,seed=10000):
@@ -389,15 +438,17 @@ class MisGANFixture:
         owners = {"G": self.G, "D": self.D, "prior": self.prior, "regularizer": self.regularizer}
         penalties = {}
         for role, penalty in self.penalties.items():
+            cooler = getattr(penalty.regularizer, "cooler", None)
             penalties[role] = dict(record=penalty.optimizer.record.state_dict(),
-                                   cooler=penalty.regularizer.cooler.state_dict(),
+                                   cooler=None if cooler is None else cooler.state_dict(),
                                    coeff=penalty.regularizer.coeff, last_stats=penalty.last_stats)
         return deepcopy(dict(
-            version=VERSION, metadata_sha256=_digest(self.metadata), recipe=self.recipe.to_dict(),
-            execution_steps=self.execution_steps, policy=policy.state_dict(),
+            version=CHECKPOINT_VERSION, execution_contract=VERSION, metadata_sha256=_digest(self.metadata),
+            recipe=self.recipe.to_dict(), execution_steps=self.execution_steps, policy=policy.state_dict(),
             models={role: model.state_dict() for role, model in owners.items()},
             critic_optimizers={role: optimizer.state_dict() for role, optimizer in self.critic_optimizers.items()},
             critic_initial_lrs=self.critic_initial_lrs, penalties=penalties,
+            **self.recipe.prior_regularizer_checkpoint(self.regularizer),
             streams={name: getattr(self, name).get_state() for name in (*self.stream_names, "prior_constructor_rng")},
             constructor_rng=self.constructor_rng, constructor_cuda_rng=self.constructor_cuda_rng,
             batch_sequence_sha256=self.batch_sequence_sha256, data_law_rng=self.problem.data_law_rng,
@@ -413,14 +464,14 @@ class MisGANFixture:
     def load_state_dict(self, state):
         from particlegan.policy import _validate_optimizer_state
         from particlegan.recipe_schedules import cosine_value
-        if not isinstance(state, dict) or state.get("version") != VERSION:
+        if not isinstance(state, dict) or state.get("version") != CHECKPOINT_VERSION:
             raise ValueError("incompatible historical MisGAN checkpoint; resume with its original source")
         # Loaders may retain moment tensors: never alias the caller's snapshot.
         state = deepcopy(state)
         expected = self._checkpoint_state(allow_interrupted=True)
         if state.keys() != expected.keys():
             raise ValueError("invalid complete MisGAN checkpoint fields")
-        for name in ("metadata_sha256", "recipe", "execution_steps", "critic_initial_lrs", "requires_grad"):
+        for name in ("execution_contract", "metadata_sha256", "recipe", "execution_steps", "critic_initial_lrs", "requires_grad"):
             if state[name] != expected[name]:
                 raise ValueError(f"incompatible MisGAN checkpoint {name}")
         owners = {"G": self.G, "D": self.D, "prior": self.prior, "regularizer": self.regularizer}
@@ -446,10 +497,14 @@ class MisGANFixture:
                 raise ValueError("contradictory data critic optimizer")
             for role, model in owners.items():
                 saved = state["models"][role]
-                UpdatePolicy._check_tensors(saved, expected["models"][role], f"MisGAN/{role}")
+                if role == "regularizer" and "prior_regularizer" in expected:
+                    if _digest(saved) != _digest(state["prior_regularizer"]):
+                        raise ValueError("contradictory regularizer model and checkpoint state")
+                else:
+                    UpdatePolicy._check_tensors(saved, expected["models"][role], f"MisGAN/{role}")
+                    deepcopy(model).load_state_dict(saved)
                 if any(not torch.isfinite(value).all() for value in saved.values() if isinstance(value, torch.Tensor)):
                     raise ValueError("nonfinite model state")
-                deepcopy(model).load_state_dict(saved)
                 modes = state["modes"][role]
                 if (not isinstance(modes, dict) or modes.keys() != expected["modes"][role].keys()
                         or any(type(flag) is not bool for flag in modes.values())):
@@ -464,6 +519,8 @@ class MisGANFixture:
                             or value.shape != parameter.shape or value.dtype != parameter.dtype
                             or not torch.isfinite(value).all()):
                         raise ValueError("invalid saved gradient")
+            if "prior_regularizer" in expected:
+                self.recipe.restore_prior_regularizer(self.regularizer, state.get("prior_regularizer"), validate_only=True)
             for role, optimizer in self.critic_optimizers.items():
                 saved = state["critic_optimizers"][role]
                 _validate_optimizer_state(optimizer, saved)
@@ -479,15 +536,19 @@ class MisGANFixture:
                 deepcopy(optimizer.record).load_state_dict(values["record"])
                 cooler = values["cooler"]
                 declaration = expected["penalties"][role]["cooler"]
-                if not isinstance(cooler, dict) or cooler.keys() != declaration.keys():
-                    raise ValueError("incomplete cooler state")
-                if any(cooler[k] != declaration[k] for k in declaration.keys() - {"ema_residual", "initialized"}):
-                    raise ValueError("changed cooler declaration")
-                if (type(cooler["initialized"]) is not bool or type(cooler["ema_residual"]) not in (int, float)
-                        or not math.isfinite(cooler["ema_residual"]) or cooler["ema_residual"] < 0):
-                    raise ValueError("invalid cooler history")
-                deepcopy(penalty.regularizer.cooler).load_state_dict(cooler)
-                coefficient = penalty.initial_coeff
+                if declaration is None:
+                    if cooler is not None:
+                        raise ValueError("unexpected cooler state for non-cooler penalty")
+                else:
+                    if not isinstance(cooler, dict) or cooler.keys() != declaration.keys():
+                        raise ValueError("incomplete cooler state")
+                    if any(cooler[k] != declaration[k] for k in declaration.keys() - {"ema_residual", "initialized"}):
+                        raise ValueError("changed cooler declaration")
+                    if (type(cooler["initialized"]) is not bool or type(cooler["ema_residual"]) not in (int, float)
+                            or not math.isfinite(cooler["ema_residual"]) or cooler["ema_residual"] < 0):
+                        raise ValueError("invalid cooler history")
+                    deepcopy(penalty.regularizer.cooler).load_state_dict(cooler)
+                coefficient = getattr(penalty, "initial_coeff", penalty.regularizer.coeff)
                 if self.recipe.reg_coeff_end is not None:
                     coefficient = cosine_value(max(0, steps - 1), coefficient, self.recipe.reg_coeff_end,
                                                self.recipe.reg_coeff_anneal_end, self.recipe.total_steps)
@@ -510,11 +571,16 @@ class MisGANFixture:
         self.policy._phase = "ready"
         self.policy.load_state_dict(state["policy"])
         for role, model in owners.items():
+            if role == "regularizer" and "prior_regularizer" in expected:
+                continue
             model.load_state_dict(state["models"][role])
+        if "prior_regularizer" in expected:
+            self.recipe.restore_prior_regularizer(self.regularizer, state.get("prior_regularizer"))
         for role, optimizer in self.critic_optimizers.items():
             optimizer.load_state_dict(state["critic_optimizers"][role])
             penalty = self.penalties[role]
-            penalty.regularizer.cooler.load_state_dict(state["penalties"][role]["cooler"])
+            if getattr(penalty.regularizer, "cooler", None) is not None:
+                penalty.regularizer.cooler.load_state_dict(state["penalties"][role]["cooler"])
             penalty.regularizer.coeff = state["penalties"][role]["coeff"]
             penalty.last_stats = deepcopy(state["penalties"][role]["last_stats"])
         for name, value in state["streams"].items():

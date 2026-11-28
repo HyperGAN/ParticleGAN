@@ -1,4 +1,3 @@
-from copy import deepcopy
 from pathlib import Path
 
 import pytest
@@ -195,12 +194,13 @@ def test_another_view_reuses_identical_task_evidence_with_extra_evaluators(check
 def test_published_host_sources_are_frozen_independently_of_selected_view(checkout):
     from experiments.forge.sources import snapshot_source
     from experiments.forge.vectorprofiles import PROFILE_SOURCES, LEADING_SOURCE, resolve_vector_spec
+    from tests.retired_forge_fixtures import load_task_or_retired
     root = Path(__file__).resolve().parents[1]
     for relative in PROFILE_SOURCES:
         target = checkout / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes((root / relative).read_bytes())
-    task = read_json(root / "configs/forge/tasks/vector_unequal_mass_published.json")
+    task = load_task_or_retired("vector_unequal_mass_published", root)
     for relative in task["evaluation"]["sources"]:
         target = checkout / relative
         target.parent.mkdir(parents=True, exist_ok=True)

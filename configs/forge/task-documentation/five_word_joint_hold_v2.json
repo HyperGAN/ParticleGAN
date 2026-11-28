@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "task_id": "five_word_joint_hold_v2",
+  "title": "Five-Word Joint BiGAN 4k Retention Hold (v2, 600s Cap)",
+  "laws": [
+    "law1",
+    "law3b",
+    "law4_5"
+  ],
+  "edge_cases": [
+    "discrete-vocabulary",
+    "bidirectional-encoder",
+    "checkpoint-continuation"
+  ],
+  "intuition": "Continues the candidate's earliest confirmed passing `five_word_joint_smoke_1800s` checkpoint for 4,000 updates, requiring all 25 checks (exact restored state plus 24 scheduled continuation checks) and their independent confirmations to pass without drift.",
+  "failure_mode": "Even after clean acquisition, coupled BiGAN minimax dynamics gradually rotate or collapse latent word codes, causing late-window reconstruction drop or mode loss.",
+  "protocol_notes": "Tier-3 continuation of `five_word_joint_smoke_1800s` (4,000 updates; 600s calibrated wall cap; strict every-check retention with verified own-checkpoint continuity).",
+  "diagram_kind": "latent_loop",
+  "custom_mermaid": null
+}

@@ -1,0 +1,121 @@
+<!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
+
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+
+# Unequal-Mass 4-Corner Mixture (2% Rare Mode, P=512, Core+Spill v4) (`vector_unequal_mass_v2`)
+
+| Field | Value |
+| --- | --- |
+| **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 3A](../LAWS_HUB.md#law3a) |
+| **Edge Cases** | `rare-mode` `unequal-mass` `disconnected-support` `core-spill-v4` |
+| **Primary View (`discriminator_stability`)** | Tier 2 (required) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Adapter / Domain** | `transfer_vector` / `transfer_sustained` |
+| **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
+| **Update Budget** | `1200` steps |
+
+## What This Experiment Tests
+
+Four corner Gaussians with highly skewed weights [55%, 30%, 13%, 2%], upgraded to P=512 prior particles (10.24 expected on the rare 2% cluster) and Protocol v4 4-sigma core covariance + 3-sigma spill bounds so single stray tail outliers cannot spuriously explode Frobenius covariance error while all four components remain strictly gated.
+
+> [!NOTE]
+> **Protocol notes:** Tier-2 transfer-vector task (v2) with P=512, Protocol v4 core+spill gates (component_core_covariance_error <= 0.5, component_core_min_eigen_ratio >= 0.15, max_component_spill <= 0.05), min_mass_ratio >= 0.25, 24 observations, 5-check terminal sustain, and recipe_owned_v1 prior contract.
+
+## Laws & Edge Cases Targeted
+
+- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
+- **[Law 3A: Unconditional W1 Ray-Length & Feature-Space Screening Identifiability](../LAWS_HUB.md#law3a)** ([Law 3A theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
+- **Edge-case tags:** `rare-mode`, `unequal-mass`, `disconnected-support`, `core-spill-v4`
+
+## Common Failure Mode
+
+Rare clusters receive sparse minibatch signal and get absorbed into major modes (failing min_mass_ratio), over-equalized (failing mass_tv), collapsed into degenerate lines (failing component_core_min_eigen_ratio), or bridged across quadrants (failing max_component_spill).
+
+## Visual Schematic
+
+![Target and protocol schematic for vector_unequal_mass_v2](assets/vector_unequal_mass_v2.svg)
+
+*Target & Protocol Schematic · not training output — generated deterministically from the declared task contract.*
+
+## Protocol & Architecture Diagram
+
+```mermaid
+flowchart LR
+    P["Prior: mog (sigma=0.025, P=512, z=4)"] --> G["Generator G(z)"]
+    G --> D["Critic D(x)"]
+    D --> Gate["Gate: transfer_sustained (1200 steps, 5 sustained)"]
+```
+
+## Task Contract & Numerical Gates
+
+### Execution & Sampling Contract
+
+| Contract Field | Declared Value |
+| --- | --- |
+| Initializer | `deterministic_orthogonal` |
+| Prior | `mog` (sigma=`0.025`, standardize=`False`) |
+| Update Budget | `1200` steps |
+| Batch Size | `128` |
+| Particles / Latent Dim | `P=512` / `z_dim=4` |
+| Sampling Law | `public_prior_without_output_noise` |
+| Evaluation Output Noise | `clean` |
+| Scoring Weights | `live` |
+| Assigned Views | `clockfree_continuous` (T2 required), `discriminator_stability` (T2 required), `formulation_comparison` (T2 required), `host_profile_transfer` (T2 required), `quality_coverage` (T2 required), `r4-occam-ablation-v1` (T1 diagnostic) |
+
+### Numerical Pass/Fail Thresholds
+
+| Metric | Operator | Threshold |
+| --- | :---: | ---: |
+| `sw1_normalized` | `<=` | `0.18` |
+| `mass_tv` | `<=` | `0.15` |
+| `hq` | `>=` | `0.85` |
+| `component_core_covariance_error` | `<=` | `0.5` |
+| `component_core_min_eigen_ratio` | `>=` | `0.15` |
+| `max_component_spill` | `<=` | `0.05` |
+| `min_mass_ratio` | `>=` | `0.25` |
+
+## Recorded Family Results
+
+> [!IMPORTANT]
+> Screening outcomes below come from recorded single-seed (`seed = 0`) Forge evidence. `NOT MEASURED`, `BLOCKED`, and `INCOMPATIBLE` are non-numerical states — not scientific failures — and confer no pass or qualification credit.
+
+| Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
+| --- | --- | :---: | --- | --- | --- |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
+| **Axiom** | `axiom-v5` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
+| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | — |
+| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | — |
+
+## Reproduce This Experiment
+
+```bash
+# Validate this task declaration and inspect planned dependencies
+python -m experiments.forge validate
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks vector_unequal_mass_v2
+```
+
+**Declaration & Source Files:**
+
+- Task contract: [configs/forge/tasks/vector_unequal_mass_v2.json](../../../configs/forge/tasks/vector_unequal_mass_v2.json)
+- Source code: [benchmarks/transfer_suite/vector_tasks.py](../../../benchmarks/transfer_suite/vector_tasks.py)
+- Source code: [benchmarks/locked_shared/observation.py](../../../benchmarks/locked_shared/observation.py)
+- Source code: [benchmarks/transfer_suite/protocol.py](../../../benchmarks/transfer_suite/protocol.py)
+
+## Annotation Provenance
+
+This page was assembled read-only from the following versioned inputs without altering any task execution/evaluation fingerprint:
+
+- **Task contract JSON:** [configs/forge/tasks/vector_unequal_mass_v2.json](../../../configs/forge/tasks/vector_unequal_mass_v2.json)
+- **Editorial task documentation sidecar:** [configs/forge/task-documentation/vector_unequal_mass_v2.json](../../../configs/forge/task-documentation/vector_unequal_mass_v2.json)
+- **Read-only Python AST source:** [benchmarks/transfer_suite/vector_tasks.py](../../../benchmarks/transfer_suite/vector_tasks.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [benchmarks/locked_shared/observation.py](../../../benchmarks/locked_shared/observation.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [benchmarks/transfer_suite/protocol.py](../../../benchmarks/transfer_suite/protocol.py) (AST symbols: `__doc__`)

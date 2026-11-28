@@ -10,10 +10,11 @@ from experiments.forge.rng import NamedStreams
 from experiments.forge.state import state_digest
 from benchmarks.toy_audit.api_contract import validate_case, validate_observation
 from benchmarks.toy_audit.api_model_ddgan import (
-    ALPHA_BAR, BASELINE, CASES, ROOT, MixtureTarget, build_case,
+    ALPHA_BAR, BASELINE, ROOT, MixtureTarget, build_case,
     distribution_failures, distribution_metrics, final_metrics, list_cases,
     sample_chain,
 )
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 @pytest.fixture(autouse=True)
@@ -118,7 +119,7 @@ def test_full_chain_redraws_latent_kernel_and_reverse_noise_at_each_step():
 @pytest.mark.parametrize("case", list_cases(), ids=lambda case: case["id"])
 def test_declarations_match_forge_and_selected_global_recipe(case):
     validate_case(case)
-    task = json.loads((ROOT / "configs/forge/tasks" / ("model_ddgan_" + case["target"] + "_chain.json")).read_text())
+    task = load_task_or_retired("model_ddgan_" + case["target"] + "_chain", ROOT)
     assert task["evaluation"]["thresholds"] == case["forge_thresholds"]
     assert task["execution"]["steps"] == case["default_steps"]
     fixture = build_case(case["id"], max_steps=2)

@@ -91,7 +91,16 @@ def load_publications(root, load=None):
             raise ValueError("scoped publication cannot grant parent qualification")
         if entry["view"] != document["view"]:
             raise ValueError("scoped publication view differs from its registry entry")
-        view = load_view(root, document["view"])
+        live_view_path = root / "configs/forge/views" / f"{document['view']}.json"
+        if live_view_path.is_file():
+            view = load_view(root, document["view"])
+        else:
+            archived_views = sorted((root / "configs/forge/view-history").glob(f"{document['view']}-v*.json"))
+            matched = [read_json(p) for p in archived_views if stable_hash(read_json(p)) == document["policy_fingerprint"]]
+            if not matched:
+                view = load_view(root, document["view"])
+            else:
+                view = matched[-1]
         if view.get("reporting", {}).get("family_totals") is not False:
             raise ValueError("scoped publication requires a separate reporting cohort")
         if stable_hash(view) != document["policy_fingerprint"]:

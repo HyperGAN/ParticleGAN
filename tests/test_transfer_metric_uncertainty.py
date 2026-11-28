@@ -23,7 +23,7 @@ def _shifted(spec, n=4096, seed=993, shift=0.):
 
 def test_frozen_evaluator_sources_are_byte_identical_to_forge_pins():
     # Floors must not revise the evaluator bytes that Forge task cards pin.
-    card = json.loads((ROOT / "configs/forge/tasks/vector_two_broad.json").read_text())
+    card = json.loads((ROOT / "configs/forge/tasks/vector_anisotropic.json").read_text())
     for path, digest in card["evaluation"]["sources"].items():
         assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest
 
@@ -167,7 +167,7 @@ def test_forge_vector_observations_carry_floors_over_frozen_metrics(tmp_path, ca
     from experiments.forge import adapters
     from tests.test_forge_adapters import request, task
     torch.set_num_threads(1)
-    value = task("vector_two_broad")
+    value = task("vector_anisotropic")
     global_rng = torch.get_rng_state().clone()
     raw = adapters._vector(request(value), value, tmp_path, "cpu")
     assert torch.equal(global_rng, torch.get_rng_state())
@@ -195,7 +195,7 @@ def test_forge_vector_observations_carry_floors_over_frozen_metrics(tmp_path, ca
 def test_forge_vector_rejects_undeclared_draw_contracts(tmp_path):
     from experiments.forge import adapters
     from tests.test_forge_adapters import request, task
-    value = task("vector_two_broad")
+    value = task("vector_anisotropic")
     value["evaluation"]["eval_draw_contract"] = "silent_v3"
     with pytest.raises(ValueError, match="eval_draw_contract"):
         adapters._vector(request(value), value, tmp_path, "cpu")

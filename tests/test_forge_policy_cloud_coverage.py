@@ -26,28 +26,54 @@ from experiments.forge.policy_coverage import (BLOCKED_HOSTS, COHORT, COVERAGE, 
 from experiments.forge.tier1_policy import (TIER1, is_policy_task, materialize, schedule_free_policy, validate,
                                             validate_evidence)
 from experiments.forge.views import grade_result, load_tasks, task_evaluation_fingerprint, task_execution_fingerprint
+from tests.retired_forge_fixtures import restore_retired_configs
 
-ROOT = Path(__file__).resolve().parents[1]
+LIVE_ROOT = Path(__file__).resolve().parents[1]
+ROOT = LIVE_ROOT
 FAMILIES = ("atlas", "e22")
 COMPATIBLE = tuple(name for name in PARENTS if name not in BLOCKED_HOSTS)
 
 
-def parent(name):
-    return json.loads((ROOT / "configs/forge/tasks" / (name + ".json")).read_text())
+@pytest.fixture(scope="module")
+def policy_cloud_checkout(tmp_path_factory):
+    root = tmp_path_factory.mktemp("policy-cloud-checkout")
+    for name in ("particlegan", "experiments", "benchmarks", "lib", "configs"):
+        shutil.copytree(LIVE_ROOT / name, root / name,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for source in list((LIVE_ROOT / "reports").rglob("*.py")) + [
+        LIVE_ROOT / "reports/transfer_suite/unadjusted/leading_profile.json",
+    ]:
+        destination = root / source.relative_to(LIVE_ROOT)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    restore_retired_configs(root, tasks=True, variants=True, views=True, overwrite=False)
+    return root
 
 
-def candidate(name):
-    return json.loads((ROOT / "configs/forge/ideas" / (name + ".json")).read_text())
+@pytest.fixture(autouse=True)
+def bind_policy_cloud_root(policy_cloud_checkout, monkeypatch):
+    import sys
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", policy_cloud_checkout)
+
+
+def parent(name, root=None):
+    base = ROOT if root is None else root
+    return json.loads((base / "configs/forge/tasks" / (name + ".json")).read_text())
+
+
+def candidate(name, root=None):
+    base = ROOT if root is None else root
+    return json.loads((base / "configs/forge/ideas" / (name + ".json")).read_text())
 
 
 @pytest.fixture(scope="module")
-def variants():
-    return {name: materialize(parent(name), ROOT, COVERAGE) for name in PARENTS}
+def variants(policy_cloud_checkout):
+    return {name: materialize(parent(name, policy_cloud_checkout), policy_cloud_checkout, COVERAGE) for name in PARENTS}
 
 
 @pytest.fixture(scope="module")
-def served():
-    return {name: materialize(parent(name), ROOT, SERVED) for name in SERVED_PARENTS}
+def served(policy_cloud_checkout):
+    return {name: materialize(parent(name, policy_cloud_checkout), policy_cloud_checkout, SERVED) for name in SERVED_PARENTS}
 
 
 def _undo(variant, original):
@@ -156,13 +182,19 @@ def test_committed_declarations_view_and_tiers_cover_all_selected_tests():
     for tier, names in TIERS.items():
         assert {rows[served_row_task(name)]["qualification_tier"] for name in names} == {tier}
     assert {name for name in rows if tasks[name]["task_cohort"] == COHORT} == {variant_id(n) for n in LAW_INDEPENDENT}
-    # Every selected-view test keeps its recorded tier. Held and removed-from-count
-    # tests still run (attempt_coverage.selected_tasks), so the cohort covers them too.
-    publication = read_json(ROOT / "reports/forge/technique-inventory.json")
+    # Every selected-view test keeps its recorded tier under the archived pre-2026-11-28
+    # views where the frozen policy-cloud cohort was constructed. Held and removed-from-count
+    # tests still run (attempt_coverage.selected_tasks), so the cohort covers them too, and
+    # advancing live views to rev 21 does not mutate the frozen cohort implicitly.
+    publication = read_json(LIVE_ROOT / "reports/forge/technique-inventory.json")
     views = {v["id"]: v for v in publication["family_progress"]["views"]}
     family = next(f for f in publication["family_progress"]["families"] if f["id"] == "atlas")
     cohort = next(c for c in family["cohorts"] if c["anchor"] == family["current_cohort_anchor"])
-    selected = {(a["task"], a["qualification_tier"]) for v in cohort["views"] for a in views[v["id"]]["assignments"]
+    archived_views = [
+        read_json(LIVE_ROOT / views[v["id"]]["previous_revision"]["archive"])
+        for v in cohort["views"]
+    ]
+    selected = {(a["task"], a["qualification_tier"]) for v in archived_views for a in v["assignments"]
                 if a["importance"] in {"required", "held"} or "removal" in a}
     revision_13_new_tasks = {
         ("zero_tanh_smoke", 1),
@@ -1269,8 +1301,8 @@ def test_publication_writes_records_results_and_readme_deterministically(tmp_pat
 def test_recipe_identity_maps_each_frozen_recipe_onto_its_selected_row(tmp_path):
     from experiments.forge.policy_cloud_publication import recipe_identity
     from particlegan.recipe_compat import SEARCH_RECIPE_DEFAULTS
-    current = read_json(ROOT / "reports/forge/technique-inventory.json")
-    archived = read_json(ROOT / "configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json")
+    current = read_json(LIVE_ROOT / "reports/forge/technique-inventory.json")
+    archived = read_json(LIVE_ROOT / "configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json")
     rows, fixture_rows, snapshots = {}, [], {}
     for family in FAMILIES:
         pin = next(item for item in archived["selections"] if item["trainer_family"] == family)
@@ -1297,7 +1329,7 @@ def test_recipe_identity_maps_each_frozen_recipe_onto_its_selected_row(tmp_path)
     for pointer in snapshots.values():
         target = repo / pointer["snapshot"]
         target.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / pointer["snapshot"], target)
+        shutil.copyfile(LIVE_ROOT / pointer["snapshot"], target)
     recipes = {}
     for family in FAMILIES:
         row = rows[family]

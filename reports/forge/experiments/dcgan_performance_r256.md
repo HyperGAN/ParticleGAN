@@ -9,7 +9,7 @@
 | **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.2](../LAWS_HUB.md#law4_2) |
 | **Edge Cases** | `throughput-scaling` `dcgan-conv2d` `high-res-conv` `energy-telemetry` `mock-data-only` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
-| **Four Laws Adherence Role** | law2 (anchor) |
+| **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `dcgan_performance_v1` / `image_training_performance` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
@@ -62,7 +62,7 @@ flowchart LR
 | Sampling Law | `training_update_measurement` |
 | Evaluation Output Noise | `not_applied_to_measurement` |
 | Scoring Weights | `live` |
-| Assigned Views | `dcgan_performance` (T1 diagnostic), `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `dcgan_performance` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

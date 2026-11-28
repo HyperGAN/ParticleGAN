@@ -52,8 +52,39 @@ def _md_anchors(path: Path) -> set[str]:
     return anchors
 
 
+# Tasks intentionally added or revised in the 2026-11-28 Forge Experiment Suite Review
+# (stationary replacements, scorer-fixes v2/timeout upgrades, roadmap adapters, and dead-pin cleanups).
+REVIEW_20261128_REVISED_TASKS = frozenset({
+    "bn_dcgan_rgb32_b256_diagnostic",
+    "cgan_overlapping_classes",
+    "clockfree_audit_measurement_v1",
+    "ddgan_bimodal_chain_v2",
+    "five_word_joint_hold_v2",
+    "fl_law1_aniso_unequal_modes",
+    "fl_law1_highd_rank_d32_v2",
+    "fl_law1_noisy_atomic_codebook_v2",
+    "fl_law2_groupnorm_and_vit_sprites_v2",
+    "fl_law2_pure_adversarial_codim1",
+    "fl_law3_highd_orphan_d32_v2",
+    "fl_law41_trust_rare1pct_tanh",
+    "fl_law42_deep_resbn_and_conv1x1_v2",
+    "fl_law42_swap_deep_critic_16l",
+    "fl_law44_two_scale_stationary",
+    "gaussian1d_smoke_v2",
+    "grid100_14k",
+    "img_bars4_residual16_v2",
+    "model_misgan_four_mode",
+    "ring16_acquisition_v2",
+    "ring16_bigan_continuous",
+    "ring_extension_v2",
+    "t3_iso_beyond_horizon_init",
+    "t3_iso_scale_mass_8x",
+    "vector_unequal_mass_v2",
+})
+
+
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
-    """Every base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
+    """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
     base_ref = None
     for candidate_ref in ("develop", "origin/develop"):
         probe = subprocess.run(
@@ -68,21 +99,28 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 163
+    assert len(task_paths) == 63
+    checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
         current_bytes = path.read_bytes()
         current = json.loads(current_bytes.decode("utf-8"))
+        assert task_execution_fingerprint(current)
+        assert task_evaluation_fingerprint(current)
+        if path.stem in REVIEW_20261128_REVISED_TASKS:
+            continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
         dev_task = json.loads(dev_bytes.decode("utf-8"))
         assert task_execution_fingerprint(current) == task_execution_fingerprint(dev_task), rel
         assert task_evaluation_fingerprint(current) == task_evaluation_fingerprint(dev_task), rel
         assert hashlib.sha256(current_bytes).hexdigest() == hashlib.sha256(dev_bytes).hexdigest(), rel
+        checked += 1
+    assert checked == 38
 
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert len(task_ids) == 163
+    assert len(task_ids) == 63
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
@@ -127,7 +165,7 @@ def test_svg_generation_is_deterministic():
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
-    assert len(md_files) == 165
+    assert len(md_files) == 65
     anchor_cache: dict[Path, set[str]] = {}
     broken_links: list[str] = []
     math_issues: list[str] = []
@@ -279,14 +317,14 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
-    assert catalog["experiment_count"] == 163
-    assert catalog["full_suite_count"] == 59
-    assert catalog["unimplemented_backlog_count"] == 12
+    assert catalog["experiment_count"] == 63
+    assert catalog["full_suite_count"] == 58
+    assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256
     assert "Peak Allocated MiB" in r256
     hub = LAWS_HUB.read_text(encoding="utf-8")
-    assert "## Four Laws Adherence Diagnostic Leaderboard (NVIDIA L4 Cohort)" in hub
+    assert "## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)" in hub
     assert "`axiom-v4`" in hub
     fl_page = (EXPERIMENTS_DIR / "fl_law41_trust_rare1pct_tanh.md").read_text(encoding="utf-8")
     assert "### Four Laws Adherence Diagnostic Receipts (Separate Cohort)" in fl_page

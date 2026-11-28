@@ -7,7 +7,7 @@ import torch
 
 from experiments.forge.behavior_adapters import BehaviorComponents
 from experiments.forge.techniques import recipe_field_active
-from experiments.forge.views import load_tasks
+from tests.retired_forge_fixtures import load_task_or_retired, load_tasks_with_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,7 +22,7 @@ def components(host, optimizer_family="formulation"):
                          latent_damping_max_rate=0., direct_particle_gain=False,
                          d_guard_ratio=0., beta2_end=.99)
     return BehaviorComponents({"candidate": {"recipe_overrides": overrides},
-                               "protocol": {"seed": 0}}, load_tasks(ROOT)[host])
+                               "protocol": {"seed": 0}}, load_task_or_retired(host, ROOT))
 
 
 @pytest.mark.parametrize("optimizer_family", ["formulation", "adam"])
@@ -99,7 +99,7 @@ def test_nonsampled_parameter_host_does_not_claim_latent_prior_controls():
 
 @pytest.mark.parametrize("field", ["prior_lr_mult", "prior_betas"])
 def test_search_axes_share_direct_coordinate_applicability(field):
-    tasks = load_tasks(ROOT)
+    tasks = load_tasks_with_retired(ROOT)
     recipe = components("two_pole").recipe
     assert not recipe_field_active(field, recipe, task=tasks["two_pole"])
     assert not recipe_field_active(field, recipe, task=tasks["unused_token_hold"])
@@ -113,6 +113,7 @@ def test_two_pole_only_search_rejects_unused_prior_axes(monkeypatch, field, tria
     from experiments.forge.configuration_search import _validate_tuning_axes
 
     recipe = components("two_pole").recipe
+    monkeypatch.setattr(views, "load_tasks", lambda *_: load_tasks_with_retired(ROOT))
     monkeypatch.setattr(views, "load_view", lambda *_: {"assignments": [
         {"task": "two_pole", "qualification_tier": 1}]})
     trial_recipe = recipe.replace(**{field: trial}).to_dict()

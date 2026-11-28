@@ -13,6 +13,7 @@ from experiments.forge.vectorprofiles import (
     build_vector_models, profile_declaration, profile_source_files,
     resolve_vector_spec, task_from_profile, vector_profile_blockers,
 )
+from tests.retired_forge_fixtures import load_task_or_retired, restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 NAMES = ("vector_two_broad", "vector_unequal_mass", "vector_unequal_width",
@@ -20,7 +21,7 @@ NAMES = ("vector_two_broad", "vector_unequal_mass", "vector_unequal_width",
 
 
 def read_task(name):
-    return json.loads((ROOT / "configs/forge/tasks" / f"{name}.json").read_text())
+    return load_task_or_retired(name, ROOT)
 
 
 def context(task):
@@ -37,8 +38,11 @@ def same_state(left, right):
 
 
 @pytest.mark.parametrize("name", NAMES)
-def test_materialization_preserves_current_prior_gates_data_resources_and_base(name):
+def test_materialization_preserves_current_prior_gates_data_resources_and_base(name, tmp_path):
     path = ROOT / "configs/forge/tasks" / f"{name}.json"
+    if not path.is_file():
+        restore_retired_configs(tmp_path, tasks=True, variants=False, only=[name])
+        path = tmp_path / "configs/forge/tasks" / f"{name}.json"
     original = path.read_bytes()
     raw = json.loads(original)
     before = deepcopy(raw)

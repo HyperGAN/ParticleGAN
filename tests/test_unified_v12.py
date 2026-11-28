@@ -668,7 +668,7 @@ def test_unified_v12_clockfree_audit(tmp_path: Path) -> None:
     from experiments.forge.clockfree import run_clockfree, verify_probe
 
     repo_p = Path(__file__).resolve().parents[1]
-    task = json.loads((repo_p / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((repo_p / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     cand = json.loads((repo_p / "configs/forge/ideas/unified-v12.json").read_text())
     audit_res = run_clockfree(
         {"candidate": cand, "protocol": {"seed": 0}},

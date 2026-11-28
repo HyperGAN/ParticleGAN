@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_2) · [Law 2](../LAWS_HUB.md#law2) |
 | **Edge Cases** | `deep-critic-16l` `deep-spectral-contraction` `ring-mixture` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
-| **Four Laws Adherence Role** | law4 (four_laws_probe) |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law42_swap_deep_critic_16l` |
 | **Prior** | `mog` (sigma=`0.08`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -63,7 +63,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `generator_family=simple_mlp, g_hidden=64, g_layers=3, out_dim=2, discriminator_family=deep_skipfree_mlp, d_hidden=64, d_layers=16, fourier=0` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 stretch), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -125,7 +125,7 @@ flowchart LR
 ```bash
 # Validate this task declaration and inspect planned dependencies
 python -m experiments.forge validate
-python -m experiments.forge plan --view four-laws-adherence-v1 --candidate unified-v12 --tasks fl_law42_swap_deep_critic_16l
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law42_swap_deep_critic_16l
 ```
 
 **Declaration & Source Files:**

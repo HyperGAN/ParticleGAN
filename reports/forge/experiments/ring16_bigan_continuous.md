@@ -8,10 +8,10 @@
 | --- | --- |
 | **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 3B](../LAWS_HUB.md#law3b) |
 | **Edge Cases** | `bidirectional-encoder` `ring-mixture` `mode-consistency` |
-| **Primary View (`discriminator_stability`)** | Tier 4 (held) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Unimplemented Tier-4 adapter backlog (planned; excluded from active runnable denominator) |
-| **Adapter / Domain** | `transfer_vector` / `ring16_bigan_continuous` |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Adapter / Domain** | `bigan_continuous` / `ring16_bigan_continuous` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `4000` steps |
 
@@ -51,7 +51,7 @@ flowchart LR
     G --> D["Joint Critic D(x, z)"]
     E --> D
     X --> D
-    D --> Gate["Gate: ring16_bigan_continuous (4000 steps, clean)"]
+    D --> Gate["Gate: ring16_bigan_continuous (4000 steps, 5 sustained)"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -65,10 +65,12 @@ flowchart LR
 | Update Budget | `4000` steps |
 | Batch Size | `128` |
 | Particles / Latent Dim | `P=256` / `z_dim=2` |
-| Sampling Law | `public_prior_without_output_noise` |
+| Sampling Law | `generated_and_paired_reconstructed_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Assigned Views | `discriminator_stability` (T4 held), `prior-ablation-full-suite-v1` (T1 diagnostic), `r3-tier4-frontier-holdout-v1` (T1 diagnostic) |
+| Architecture | `family=continuous_joint_bigan, generator=mlp_2_128_128_128_2, encoder=fourier3_mlp_14_128_128_128_2, discriminator=fourier3_joint_mlp_16_128_128_128_1, fourier=3, hidden=128, layers=3` |
+| Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
+| Assigned Views | `discriminator_stability` (T4 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -89,9 +91,9 @@ flowchart LR
 | --- | --- | :---: | --- | --- | --- |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | ring16_bigan_continuous: no registered public Forge adapter for this stretch host; declare | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
 | **Axiom** | `axiom-v5` | `BLOCKED` | ring16_bigan_continuous: no registered public Forge adapter for this stretch host; declare | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
-| **E22** | `e22` | **FAIL** | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
+| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
 | **EMPF** | `empf-v8` | `BLOCKED` | ring16_bigan_continuous: no registered public Forge adapter for this stretch host; declare | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `BLOCKED` | ring16_bigan_continuous: no registered public Forge adapter for this stretch host; declare | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
 | **K3P** | `recipe-prior-refactor-k3p-v1` | `BLOCKED` | ring16_bigan_continuous: no registered public Forge adapter for this stretch host; declare | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
@@ -111,6 +113,8 @@ python -m experiments.forge plan --view discriminator_stability --candidate unif
 **Declaration & Source Files:**
 
 - Task contract: [configs/forge/tasks/ring16_bigan_continuous.json](../../../configs/forge/tasks/ring16_bigan_continuous.json)
+- Source code: [benchmarks/toy_audit/api_bigan_continuous.py](../../../benchmarks/toy_audit/api_bigan_continuous.py)
+- Source code: [experiments/forge/bigan_continuous.py](../../../experiments/forge/bigan_continuous.py)
 
 ## Annotation Provenance
 
@@ -118,3 +122,5 @@ This page was assembled read-only from the following versioned inputs without al
 
 - **Task contract JSON:** [configs/forge/tasks/ring16_bigan_continuous.json](../../../configs/forge/tasks/ring16_bigan_continuous.json)
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/ring16_bigan_continuous.json](../../../configs/forge/task-documentation/ring16_bigan_continuous.json)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_bigan_continuous.py](../../../benchmarks/toy_audit/api_bigan_continuous.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [experiments/forge/bigan_continuous.py](../../../experiments/forge/bigan_continuous.py) (AST symbols: `__doc__`)

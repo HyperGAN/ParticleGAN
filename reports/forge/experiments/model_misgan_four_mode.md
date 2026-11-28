@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 3B](../LAWS_HUB.md#law3b) |
 | **Edge Cases** | `masked-observation` `neural-imputer` `8d-subspace` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `public_api_model_toy` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
@@ -67,7 +67,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `misgan-bispf-research-v1` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 stretch), `misgan-bispf-research-v1` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -111,7 +111,7 @@ flowchart LR
 ```bash
 # Validate this task declaration and inspect planned dependencies
 python -m experiments.forge validate
-python -m experiments.forge plan --view misgan-bispf-research-v1 --candidate unified-v12 --tasks model_misgan_four_mode
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_misgan_four_mode
 ```
 
 **Declaration & Source Files:**

@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from collections import Counter
-import json
 import math
 from pathlib import Path
+import shutil
 
 from experiments.forge import knowledge
 from experiments.forge.api import task_formulation_context
@@ -12,6 +12,11 @@ from experiments.forge.contracts import read_json, validate_idea
 from experiments.forge.planning import candidate_revision_for, load_idea, resolve_idea
 from experiments.forge.studies import load_study
 from particlegan.continuous import LossSurprise, SettledReopenGuard
+from tests.retired_forge_fixtures import (
+    load_task_or_retired,
+    load_view_or_retired,
+    restore_retired_configs,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -141,12 +146,12 @@ def test_atlas_particle_normal_v4_idea_and_study_contracts():
     assert study["scope"]["through_tier"] == 1
 
 
-def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressions():
+def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressions(tmp_path):
     idea = load_idea(ROOT, "atlas-particle-normal-v4")
-    view = json.loads((ROOT / "configs/forge/views/prior-ablation-full-suite-v1.json").read_text())
+    view = load_view_or_retired("prior-ablation-full-suite-v1", ROOT)
     assert len(view["assignments"]) == 48
     for assignment in view["assignments"]:
-        task = json.loads((ROOT / f"configs/forge/tasks/{assignment['task']}.json").read_text())
+        task = load_task_or_retired(assignment["task"], ROOT)
         ctx = task_formulation_context(idea, task)
         assert ctx.recipe is not None
         assert ctx.prior_config is not None
@@ -228,6 +233,7 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
     )
     # The overview projects the certified base source cohort; the later
     # source-specific readout above retains its own unchanged measurements.
+    from experiments.forge.family_reports import score as family_score
     from reports.forge import regenerate_technique_inventory as rti
     display = rti._formulaic_display_payload(inventory, ROOT)
     assert display is not None
@@ -235,7 +241,7 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
     atlas_cohort = next(c for c in atlas_fam["cohorts"] if c["anchor"] == atlas_fam["current_cohort_anchor"])
     tier1_counts = atlas_cohort["tiers"]["1"]
     expected = (
-        f"[{tier1_counts['passed']}/{tier1_counts['total']}]"
+        f"[{family_score(tier1_counts)}]"
         if display["scope"] == "recorded_source_formulaic_display"
         else f"[{tier1_counts['total']}/{tier1_counts['total']}]"
     )
@@ -251,8 +257,24 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
     assert v4_readout["study_id"] == "atlas-particle-normal-replication-study-v4-reverified"
     assert all(item["valid_receipt"] for item in v4_readout["provenance"]["attempts"])
 
+    mirror = tmp_path / "repo"
+    mirror.mkdir()
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
+    for rel in ("particlegan", "experiments", "benchmarks", "lib", "configs"):
+        if (ROOT / rel).is_dir():
+            shutil.copytree(ROOT / rel, mirror / rel, ignore=ignore)
+    for rel in ("pyproject.toml", ".git"):
+        src = ROOT / rel
+        if src.exists():
+            (mirror / rel).symlink_to(src, target_is_directory=src.is_dir())
+    for src in (ROOT / "reports").rglob("*.py"):
+        dst = mirror / src.relative_to(ROOT)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
+    restore_retired_configs(mirror, tasks=True, variants=True, views=True, overwrite=False)
+
     resolved = resolve_idea(
-        ROOT,
+        mirror,
         "atlas-particle-normal-v4",
         study="atlas-particle-normal-replication-study-v4-reverified",
     )

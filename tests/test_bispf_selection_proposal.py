@@ -8,6 +8,7 @@ import pytest
 from experiments.forge.contracts import atomic_json, file_hash, read_json, stable_hash
 from experiments.forge import scaling_publication
 from test_forge_scaling_publication import receipt, write_receipt
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('bispf_selection_proposal', ROOT / 'reports/forge/bispf-optimized/propose_selection.py')
@@ -294,7 +295,7 @@ def wide(tmp_path, monkeypatch):
                    native_recipe_comparison_sha256=selection.recipe_comparison_hash(native_recipe))
     for candidate in ('optimized', selection.NATIVE):
         for task in selection.WIDE:
-            definition = read_json(ROOT / 'configs/forge/tasks' / (task + '.json'))
+            definition = load_task_or_retired(task, ROOT)
             atomic_json(tmp_path / 'configs/forge/tasks' / (task + '.json'), definition)
             attempt = candidate + '-' + ('stripes' if 'stripes' in task else 'bars')
             directory = tmp_path / 'reports/forge/attempts' / attempt

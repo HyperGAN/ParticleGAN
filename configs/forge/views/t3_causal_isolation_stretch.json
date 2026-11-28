@@ -10,7 +10,7 @@
       "importance": "diagnostic",
       "order": 1,
       "qualification_tier": 1,
-      "task": "t3_iso_horizon_saddle_shift"
+      "task": "t3_iso_beyond_horizon_init"
     }
   ],
   "calibration": {
@@ -21,11 +21,16 @@
   "evidence_scope": "research_diagnostic",
   "goal": "discriminator_stability",
   "id": "t3_causal_isolation_stretch",
-  "policy_change_reason": "Matched CUDA causal isolation comparison of unchanged global trainer recipes on two generator-free (G=nn.Identity(), zero-sigma ParticlePrior) and smooth-critic-verified (critic_grad_med <= 1.0) Theory-3 stretch tasks testing 8x scale-mass gauge non-identifiability and 42.4-sigma equidistant orthogonal saddle shift. No ordinary qualification credit.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 1 byte-for-byte; replace mid-run shift t3_iso_horizon_saddle_shift with stationary companion t3_iso_beyond_horizon_init.",
+  "previous_revision": {
+    "archive": "configs/forge/view-history/t3_causal_isolation_stretch-v1.json",
+    "policy_fingerprint": "812af2163d70bd8af1ac8c17c43488639022701405caaa6b05c954fdc0b484c5",
+    "revision": 1
+  },
   "ranking": {
     "cost_separate": true,
     "policy": "diagnostic_outcomes_only"
   },
-  "revision": 1,
+  "revision": 2,
   "schema_version": 1
 }

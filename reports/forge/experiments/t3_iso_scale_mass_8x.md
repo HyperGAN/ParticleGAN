@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 3A](../LAWS_HUB.md#law3a) |
 | **Edge Cases** | `theory-isolation` `multi-scale-width` `ray-length-ambiguity` |
-| **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
-| **Four Laws Adherence Role** | law3 (anchor) |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Primary View (`discriminator_stability`)** | Tier 1 (required) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `t3_isolation` / `t3_iso_scale_mass_8x` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -66,7 +66,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `generator=nn.Identity (0 trainable parameters; direct data-space ParticlePrior), discriminator_family=smooth_silu_mlp, hidden=64, layers=2, in_dim=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `discriminator_stability` (T1 stretch), `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic), `r4-occam-ablation-v1` (T1 diagnostic), `t3_causal_isolation_stretch` (T1 diagnostic), `t3_factorial_ablation` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `r4-occam-ablation-v1` (T1 diagnostic), `t3_causal_isolation_stretch` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

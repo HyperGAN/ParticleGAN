@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law44_two_scale_stationary",
+  "title": "Law 4.4 Probe (Stationary): Two-Scale (1e-5x & 1e4x) Scale-Equivariant Convergence",
+  "laws": [
+    "law4_4"
+  ],
+  "edge_cases": [
+    "extreme-scale-1e-5x",
+    "extreme-scale-1e4x",
+    "scale-equivariance"
+  ],
+  "intuition": "Stationary Law 4.4 scale-equivariance probe replacing mid-run shock probes fl_law44_scale_shock and fl_law44_highd_sparse_prior_and_shock: executes two completely independent stationary 2D 4-mode GAN runs at fixed coordinate scales s = 1e-5 and s = 1e4 (1e9x ratio) under one unchanged global recipe with zero shocks or rotations.",
+  "failure_mode": "Absolute step-size or gradient-penalty floors freeze training at s = 1e-5, while unnormalized Lipschitz penalties or unscaled critic logits blow up or saturate at s = 1e4.",
+  "protocol_notes": "Tier-4 stretch & Four Laws Adherence Law 4 probe (800 stationary updates per independent scale arm, zero mid-run shifts).",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

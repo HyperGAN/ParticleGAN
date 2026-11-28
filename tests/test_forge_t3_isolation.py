@@ -25,7 +25,7 @@ from experiments.forge.views import grade_result, load_tasks, load_view
 
 ROOT = Path(__file__).resolve().parents[1]
 CANDIDATE = {"recipe_preset": "rgdt", "claim_contract": {"sampling_law": "task_declared"}}
-ISO_TASKS = ("t3_iso_scale_mass_8x", "t3_iso_horizon_saddle_shift")
+ISO_TASKS = ("t3_iso_scale_mass_8x", "t3_iso_beyond_horizon_init")
 
 
 def _load_task(name: str) -> dict:
@@ -37,10 +37,15 @@ def test_t3_isolation_view_and_tasks_preserve_discriminator_stability_v17():
     v18 = main_view
     while v18["revision"] > 18:
         v18 = json.loads((ROOT / v18["previous_revision"]["archive"]).read_text())
-    assert main_view["revision"] >= 18
+    assert main_view["revision"] >= 21
     assert v18["revision"] == 18 and v18["previous_revision"]["revision"] == 17
-    stretch_map = {a["task"]: a["importance"] for a in main_view["assignments"] if a["task"] in ISO_TASKS}
-    assert stretch_map == {name: "stretch" for name in ISO_TASKS}
+    v18_stretch = {a["task"]: a["importance"] for a in v18["assignments"] if a["task"].startswith("t3_iso_")}
+    assert v18_stretch == {"t3_iso_scale_mass_8x": "stretch", "t3_iso_horizon_saddle_shift": "stretch"}
+    role_map = {a["task"]: (a["qualification_tier"], a["importance"]) for a in main_view["assignments"] if a["task"] in ISO_TASKS}
+    assert role_map == {
+        "t3_iso_scale_mass_8x": (1, "required"),
+        "t3_iso_beyond_horizon_init": (1, "stretch"),
+    }
 
     iso_view = load_view(ROOT, "t3_causal_isolation_stretch")
     assert iso_view["evidence_scope"] == "research_diagnostic"
@@ -63,6 +68,11 @@ def test_oracle_positive_destructive_negative_and_deliberate_damage_controls():
         "scale_mass_uniform_impostor_fail",
         "scale_mass_sharp_critic_fail",
         "scale_mass_collapsed_narrow_fail",
+        "beyond_horizon_oracle_pass",
+        "beyond_horizon_trapped_2mode_fail",
+        "beyond_horizon_sharp_critic_fail",
+        "beyond_horizon_bad_init_4mode_fail",
+        "beyond_horizon_nan_fail",
         "saddle_shift_oracle_pass",
         "saddle_shift_trapped_2mode_fail",
         "saddle_shift_nan_fail",
@@ -73,6 +83,10 @@ def test_oracle_positive_destructive_negative_and_deliberate_damage_controls():
     assert "mass_tv <= 0.1" in controls["scale_mass_uniform_impostor_fail"]["failed_bounds"]
     assert "critic_grad_med <= 1.0" in controls["scale_mass_sharp_critic_fail"]["failed_bounds"]
     assert any("eigen_ratio" in b or "covariance_error" in b for b in controls["scale_mass_collapsed_narrow_fail"]["failed_bounds"])
+    assert "modes == 4" in controls["beyond_horizon_trapped_2mode_fail"]["failed_bounds"]
+    assert "critic_grad_med <= 1.0" in controls["beyond_horizon_sharp_critic_fail"]["failed_bounds"]
+    assert "init_control_modes == 2" in controls["beyond_horizon_bad_init_4mode_fail"]["failed_bounds"]
+    assert "finite_fraction == 1.0" in controls["beyond_horizon_nan_fail"]["failed_bounds"]
     assert "modes == 4" in controls["saddle_shift_trapped_2mode_fail"]["failed_bounds"]
     assert "finite_fraction == 1.0" in controls["saddle_shift_nan_fail"]["failed_bounds"]
 

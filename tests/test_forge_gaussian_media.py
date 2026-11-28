@@ -1,6 +1,5 @@
 """Saved-array media contracts; no networks, training or model sampling."""
 from copy import deepcopy
-import json
 from pathlib import Path
 
 import pytest
@@ -10,13 +9,14 @@ from experiments.forge.artifacts import manifest_artifacts
 from experiments.forge.contracts import file_hash
 from experiments.forge.gaussian_tasks import schedule
 from experiments.forge.tier1_media import _scored_outputs, render
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT=Path(__file__).resolve().parents[1]
 METRICS=dict(sample_count=4096,finite_fraction=1.,mean_error_sigma=.01,std_ratio=1.,cdf_ks=.01)
 
 
 def fixture(tmp_path,phase='smoke'):
-    task=json.loads((ROOT/'configs/forge/tasks'/('gaussian1d_'+phase+'.json')).read_text())
+    task=load_task_or_retired('gaussian1d_'+phase, ROOT)
     root=tmp_path/'evaluator';root.mkdir()
     steps=schedule(0,1000) if phase=='smoke' else schedule(1000,4000)+schedule(4000,6000)
     observations=[dict(step=step,**METRICS) for step in steps]

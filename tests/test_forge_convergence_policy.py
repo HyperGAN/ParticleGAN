@@ -8,15 +8,15 @@ from test_forge_views import receipt, simple_task, simple_view
 
 ROOT = Path(__file__).resolve().parents[1]
 CASES = [
-    ('discriminator_stability', 'gaussian1d_stability'),
     ('discriminator_stability', 'grid100'),
+    ('discriminator_stability', 'vector_unequal_mass_v2'),
+    ('discriminator_stability', 'img_bars4'),
+    ('discriminator_stability', 'ring_extension_v2'),
+    ('discriminator_stability', 'five_word_joint_hold_v2'),
     ('quality_coverage', 'rotated100'),
     ('quality_coverage', 'staggered100'),
     ('clockfree_continuous', 'grid100_14k'),
-    ('clockfree_continuous', 'rotated100_14k'),
-    ('clockfree_continuous', 'staggered100_14k'),
-    ('adaptation', 'target_shift_recovery'),
-    ('clockfree_continuous', 'clockfree_audit'),
+    ('clockfree_continuous', 'clockfree_audit_measurement_v1'),
 ]
 
 

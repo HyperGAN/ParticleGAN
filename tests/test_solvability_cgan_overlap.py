@@ -324,7 +324,8 @@ def test_forge_task_json_contract():
     assert task_path.is_file()
     task = json.loads(task_path.read_text())
     assert task["id"] == "cgan_overlapping_classes"
-    assert task["adapter"] == "transfer_vector"
+    assert task["adapter"] == "cgan_overlap"
+    assert task["execution"]["execution_path"] == "public_components"
     assert task["execution"]["prior_contract"] == "recipe_owned_v1"
     assert task["execution"]["steps"] == 3000
     assert task["evaluation"]["eval_samples"] == 4096

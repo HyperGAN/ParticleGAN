@@ -16,42 +16,41 @@
       "importance": "diagnostic",
       "order": 2,
       "qualification_tier": 1,
-      "task": "zero_tanh_rail_escape"
+      "task": "grid100"
     },
     {
       "importance": "diagnostic",
       "order": 3,
       "qualification_tier": 1,
-      "task": "grid100"
+      "task": "grid100_mlp16_10k"
     },
     {
       "importance": "diagnostic",
       "order": 4,
       "qualification_tier": 1,
-      "task": "grid100_mlp16"
+      "task": "grid100_res16_tanh"
     },
     {
       "importance": "diagnostic",
       "order": 5,
       "qualification_tier": 1,
-      "task": "grid100_res16_tanh"
-    },
-    {
-      "importance": "diagnostic",
-      "order": 6,
-      "qualification_tier": 1,
-      "task": "grid100_res16_scaled_tanh"
+      "task": "grid100_res16_scaled_tanh_v2"
     }
   ],
   "eligibility": {},
   "evidence_scope": "research_diagnostic",
   "goal": "discriminator_stability",
   "id": "t4-strange-architectures-v1",
-  "policy_change_reason": "Focused Theory 4B diagnostic suite evaluating deep unnormalized MLP16, unscaled 16-layer residual tanh, scaled residual tanh, and dynamic tanh rail escape under unchanged frozen task gates. No ordinary qualification credit.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review (Wave 1): archive rev 1 byte-for-byte; remove mid-run shift zero_tanh_rail_escape and upgrade grid100_mlp16 -> grid100_mlp16_10k and retracted grid100_res16_scaled_tanh -> grid100_res16_scaled_tanh_v2.",
+  "previous_revision": {
+    "archive": "configs/forge/view-history/t4-strange-architectures-v1-v1.json",
+    "policy_fingerprint": "c02e192d3434ebb7e656f5131e9a3d7703e521401b84296abc2963343006b5b9",
+    "revision": 1
+  },
   "ranking": {
     "cost_separate": true,
     "policy": "diagnostic_outcomes_only"
   },
-  "revision": 1,
+  "revision": 2,
   "schema_version": 1
 }

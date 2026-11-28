@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "task_id": "img_bars4_residual16_v2",
+  "title": "8x8 Procedural Images: Four Bar Positions (Residual-Upsample Width-16, recipe_owned_v1)",
+  "laws": [
+    "law1",
+    "law2"
+  ],
+  "edge_cases": [
+    "discrete-images-8x8",
+    "conv2d-critic",
+    "cross-valley-averaging",
+    "residual-upsample-conv"
+  ],
+  "intuition": "Recipe-owned prior (recipe_owned_v1) architectural transfer variant of `img_bars4` replacing transposed convolutions with nearest-neighbor upsampling + width-16 residual Conv2d blocks on four discrete spatial bar locations on 8x8 grayscale images.",
+  "failure_mode": "Exposes cross-valley barycentric mode collapse on residual-upsample convolutional generators when batch/particle coupling is soft, while removing the legacy hardcoded learnable-prior contract.",
+  "protocol_notes": "Tier-4 architectural transfer cohort (v2) migrated to prior_contract='recipe_owned_v1' under published_residual16 profile.",
+  "diagram_kind": "image_grid_8x8",
+  "custom_mermaid": null
+}

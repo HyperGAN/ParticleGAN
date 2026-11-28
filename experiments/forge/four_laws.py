@@ -46,6 +46,7 @@ FOUR_LAWS_123_V2_KINDS = frozenset({
 FOUR_LAWS_4_V2_KINDS = frozenset({
     "fl_law42_deep_resbn_and_conv1x1_v2",
     "fl_law44_scale_shock",
+    "fl_law44_two_scale_stationary",
 })
 
 FOUR_LAWS_V2_KINDS = FOUR_LAWS_123_V2_KINDS | FOUR_LAWS_4_V2_KINDS

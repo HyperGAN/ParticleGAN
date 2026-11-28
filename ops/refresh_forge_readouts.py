@@ -59,7 +59,6 @@ CODE_CHANGE_EXIT = 2
 
 DEFAULT_CUDA_MODEL = "NVIDIA RTX A6000"
 ORDINARY_LEADERBOARD_VIEWS = (
-    "adaptation",
     "clockfree_continuous",
     "formulation_comparison",
     "host_profile_transfer",

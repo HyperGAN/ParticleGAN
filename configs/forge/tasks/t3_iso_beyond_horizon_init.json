@@ -1,0 +1,127 @@
+{
+  "schema_version": 1,
+  "id": "t3_iso_beyond_horizon_init",
+  "description": "Eliminate Theory-1 continuous generator topology (G=nn.Identity(), direct 128-particle zero-sigma cloud) and verify Theory-2 critic smoothness (critic_grad_med <= 1.0) on a stationary 4-mode orthogonal R^4 target (+-1.5 e_1, +-1.5 e_2, sigma=0.05, 42.4-sigma valley) from step 1 with step-0 particles initialized strictly on +-1.5 e_1 via init.KEEP.",
+  "adapter": "t3_isolation",
+  "retained_question_ids": [
+    "stretch-t3-iso-beyond-horizon-init"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "t3_iso_beyond_horizon_init",
+    "steps": 800,
+    "execution_path": "public_components",
+    "prior_applicability": "not_sampled",
+    "prior": {
+      "kind": "particle_cloud",
+      "sigma": 0.0,
+      "standardize": false,
+      "exception_reason": "Direct data-space zero-sigma ParticlePrior with parameterless G = nn.Identity() required to eliminate Theory-1 continuous generator topology completely while isolating Theory-3 dynamics."
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "prior_contract": "recipe_owned_v1",
+    "host_definition": {
+      "case_id": "api-t3-iso-beyond-horizon-init",
+      "kind": "t3_iso_beyond_horizon_init",
+      "target": "Stationary R^4 4-mode orthogonal Gaussian mixture (+-1.5 e_1, +-1.5 e_2, sigma=0.05, 42.4-sigma valley) from step 1 with step-0 particles initialized on +-1.5 e_1 via init.KEEP",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "model": {
+        "generator": "nn.Identity (0 trainable parameters; direct data-space ParticlePrior)",
+        "discriminator_family": "smooth_silu_mlp",
+        "hidden": 64,
+        "layers": 2,
+        "in_dim": 4
+      },
+      "initial_prior_modes": [
+        [
+          1.5,
+          0.0,
+          0.0,
+          0.0
+        ],
+        [
+          -1.5,
+          0.0,
+          0.0,
+          0.0
+        ]
+      ],
+      "initial_prior_sigma": 0.05,
+      "steps": 800
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "learned_particles_and_critic_gradient",
+    "eval_output_noise": "not_applied_to_measurement",
+    "scoring_weights": "live",
+    "kind": "t3_iso_beyond_horizon_init",
+    "eval_samples": 2048,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "discriminator"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "critic_grad_med",
+        "<=",
+        1.0
+      ],
+      [
+        "init_control_modes",
+        "==",
+        2
+      ],
+      [
+        "modes",
+        "==",
+        4
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.12
+      ],
+      [
+        "hq",
+        ">=",
+        0.92
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_t3_isolation.py": "90fac477872fff8c2677b5b5f74648b9d35ee3644446d4ddb6cf7e5c269ef661",
+      "experiments/forge/t3_isolation.py": "ac8f90c8a4770447b806841c3c4363e8e52820b42cae81d19b4b02864b04643a"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300
+  },
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "particle_cloud"
+  ],
+  "dependencies": []
+}

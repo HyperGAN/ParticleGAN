@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 3A](../LAWS_HUB.md#law3a) · [Law 4.3](../LAWS_HUB.md#law4_3) · [Law 4.5](../LAWS_HUB.md#law4_5) |
 | **Edge Cases** | `hostile-nash-imbalance` `multi-scale-width` `off-manifold-init` |
-| **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `imbalance_nash` / `nash_unequal_width_hostile_imbalance` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1100` steps |
@@ -64,7 +64,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `discriminator_stability` (T2 stretch), `t4_imbalance_nash_stretch` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 stretch), `t4_imbalance_nash_stretch` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

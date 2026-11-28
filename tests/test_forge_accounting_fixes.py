@@ -236,7 +236,8 @@ def test_completed_steps_extraction_preserves_behavior_adapters_pin():
     mon = energy.EnergyMonitor(0, lib_loader=lambda: fake, clock=lambda: next(times))
     mon.start()
     mon.stop()
-    task = read_json(ROOT / "configs/forge/tasks/two_pole.json")
+    from tests.retired_forge_fixtures import load_retired_task
+    task = load_retired_task("two_pole")
     adapters._attach_energy_summary(behavior_raw, {"two_pole": task}, "two_pole", mon, "cpu")
     mon.shutdown()
 
@@ -331,17 +332,17 @@ def test_run_task_records_live_checkpoint_joules_via_event_and_stdout_hooks(tmp_
 
 
 def test_real_vector_adapter_run_task_records_non_null_checkpoint_joules(tmp_path, monkeypatch):
-    """Run an actual real PyTorch Forge adapter (vector_two_broad, 4-step software run) through run_task()."""
+    """Run an actual real PyTorch Forge adapter (vector_unequal_width, 4-step software run) through run_task()."""
     from experiments.forge.planning import resolve_idea
 
-    task = read_json(ROOT / "configs/forge/tasks/vector_two_broad.json")
+    task = read_json(ROOT / "configs/forge/tasks/vector_unequal_width.json")
     task = json.loads(json.dumps(task))
     task["execution"]["steps"] = 4
     task["evaluation"]["observations"] = 2
 
     # Build minimal resolved candidate via public planner
     req = resolve_idea(ROOT, "axiom-v5", view_id="discriminator_stability", through_tier=1, execution_backend="cpu")
-    req["tasks"]["vector_two_broad"] = task
+    req["tasks"]["vector_unequal_width"] = task
 
     # Stepwise fake NVML counter: start=1000J, checkpoint@step2=1120J (+120J), checkpoint@step4=1260J (+260J), stop=1300J (+300J)
     fake_nvml = _SteppedNVML([1_000_000, 1_120_000, 1_260_000, 1_300_000])
@@ -352,7 +353,7 @@ def test_real_vector_adapter_run_task_records_non_null_checkpoint_joules(tmp_pat
         classmethod(lambda cls, dev, **kw: energy.EnergyMonitor(0, lib_loader=lambda: fake_nvml, clock=lambda: next(times))),
     )
 
-    out = adapters.run_task(req, {"task_id": "vector_two_broad"}, tmp_path / "real_vec", "cpu")
+    out = adapters.run_task(req, {"task_id": "vector_unequal_width"}, tmp_path / "real_vec", "cpu")
     en = out["cost"]["energy"]
     assert out["cost"]["completed_steps"] == 4
     assert en["checkpoint_joules"] == {"2": 120.0, "4": 260.0}
@@ -540,23 +541,27 @@ def test_pareto_occam_excludes_incomplete_timeouts_with_transparent_count(tmp_pa
 
 def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inventory_exports):
     fixed = leaderboard_contract.load_fixed_test_list(ROOT)
-    prev = leaderboard_contract.load_fixed_test_list(
+    prev_1125 = leaderboard_contract.load_fixed_test_list(
+        ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-25.json"
+    )
+    prev_1123 = leaderboard_contract.load_fixed_test_list(
         ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-23.json"
     )
-    assert fixed is not None and prev is not None
-    assert fixed["dated"] == "2026-11-25"
-    assert len(fixed["tests"]) == 59
-    assert len(fixed["unimplemented_backlog"]) == 12
+    assert fixed is not None and prev_1125 is not None and prev_1123 is not None
+    assert prev_1125["dated"] == "2026-11-25" and len(prev_1125["tests"]) == 59 and len(prev_1125["unimplemented_backlog"]) == 12
+    assert set(prev_1125["tests"]) | set(prev_1125["unimplemented_backlog"]) == set(prev_1123["tests"])
+    assert fixed["dated"] == "2026-11-28"
+    assert len(fixed["tests"]) == 58
+    assert fixed["unimplemented_backlog"] == []
     assert set(fixed["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
     assert not (set(fixed["tests"]) & set(fixed["unimplemented_backlog"]))
-    assert set(fixed["tests"]) | set(fixed["unimplemented_backlog"]) == set(prev["tests"])
 
     # Semantic guard: overlapping tests & unimplemented_backlog must be rejected.
     bad_rel = Path("configs/forge/leaderboards/bad.json")
     (tmp_path / bad_rel).parent.mkdir(parents=True)
     (tmp_path / bad_rel).write_text(json.dumps({
         "schema": leaderboard_contract.FIXED_TEST_LIST_SCHEMA,
-        "dated": "2026-11-25",
+        "dated": "2026-11-28",
         "tests": ["a", "b"],
         "unimplemented_backlog": ["b", "c"],
     }))
@@ -565,10 +570,10 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
 
     exports = _live_inventory_exports
     lb = exports["leaderboard_json"]
-    assert lb["summary"]["full_suite_tests"] == 59
-    assert lb["summary"]["unimplemented_backlog_tests"] == 12
-    assert lb["full_suite_list"]["count"] == 59
-    assert lb["full_suite_list"]["unimplemented_backlog_count"] == 12
+    assert lb["summary"]["full_suite_tests"] == 58
+    assert lb["summary"]["unimplemented_backlog_tests"] == 0
+    assert lb["full_suite_list"]["count"] == 58
+    assert lb["full_suite_list"]["unimplemented_backlog_count"] == 0
     assert set(lb["full_suite_list"]["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
 
 
@@ -590,33 +595,25 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     # Strict qualification & full-suite pass counts are NEVER inflated by diagnostic passes!
     assert axiom_fam["candidate_id"] == "axiom-v5"
     assert axiom_fam["qualified_tier"] == 2
-    assert axiom_fam["full_suite"]["pass"] == 45
+    assert axiom_fam["full_suite"]["pass"] == 27
 
     axiom_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "axiom"}
-    for tid in (
-        "grid100_14k",
-        "rotated100_14k",
-        "staggered100_14k",
-        "grid100_mlp16",
-        "grid100_res16_scaled_tanh",
-    ):
-        cell = axiom_tasks[tid]
-        assert cell["status"] == "DIAG_PASS", tid
-        assert cell["recorded_status"] == "UNKNOWN", tid
-        assert cell["diagnostic_pass"]["qualification_input"] is False
-        assert cell["diagnostic_pass"]["qualification_reuse"] is False
-        assert cell["diagnostic_pass"]["gate_status"] == "PASS"
+    assert axiom_tasks["grid100_14k"]["status"] == "DIAG_PASS"
+    assert axiom_tasks["grid100_14k"]["recorded_status"] == "UNKNOWN"
+    assert axiom_tasks["grid100_14k"]["diagnostic_pass"]["qualification_input"] is False
+    assert axiom_tasks["grid100_14k"]["diagnostic_pass"]["qualification_reuse"] is False
+    assert axiom_tasks["grid100_14k"]["diagnostic_pass"]["gate_status"] == "PASS"
 
     # Unified-v15 Tier-3/4 multi-view passes also surface as non-qualifying DIAG_PASS.
     unified_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "unified"}
-    for tid in ("ring_extension", "zero_tanh_rail_escape", "bytegan_bigan_dictionary", "grid100_res16_tanh"):
+    for tid in ("bytegan_bigan_dictionary", "grid100_res16_tanh"):
         cell = unified_tasks[tid]
         assert cell["status"] == "DIAG_PASS", tid
         assert cell["recorded_status"] == "UNKNOWN", tid
         assert cell["diagnostic_pass"]["qualification_input"] is False
 
     # Truly unmeasured tasks with no passing diagnostic receipt stay NOT_RUN/not_run.
-    assert axiom_tasks["pacgan8_grid100"]["status"] != "DIAG_PASS"
+    assert axiom_tasks["cgan_overlapping_classes"]["status"] != "DIAG_PASS"
 
 
 # ---------------------------------------------------------------------------

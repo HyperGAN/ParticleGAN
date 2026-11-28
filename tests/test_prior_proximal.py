@@ -17,6 +17,7 @@ from experiments.forge.behavior_adapters import BehaviorComponents
 from experiments.forge.boundaries import recipe_field_owner, validate_registry
 from experiments.forge.priors import prior_policy_receipt, validate_prior_policy
 from experiments.forge.techniques import recipe_field_active, validate_same_technique
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -257,8 +258,8 @@ def test_forge_search_ownership_activation_and_receipt_match():
     validate_same_technique(recipe(.1), recipe(10))
     with pytest.raises(ValueError, match="prior_proximal"):
         validate_same_technique(recipe(.1), recipe(0))
-    target = json.loads((ROOT / "configs/forge/tasks/vector_two_broad.json").read_text())
-    direct = json.loads((ROOT / "configs/forge/tasks/two_pole.json").read_text())
+    target = load_task_or_retired("vector_unequal_width", ROOT)
+    direct = load_task_or_retired("two_pole", ROOT)
     assert recipe_field_active("prior_proximal_strength", recipe(), task=target)
     assert not recipe_field_active("prior_proximal_strength", recipe(), task=direct)
     assert not recipe_field_active("prior_proximal_strength", recipe(prior_update="frozen"), task=target)
@@ -273,7 +274,7 @@ def test_forge_search_ownership_activation_and_receipt_match():
 
 @pytest.mark.parametrize("host", ["ae_gan_hold", "trajectory", "cover_leftover"])
 def test_behavioral_hosts_bind_the_same_global_spring_after_initializer(host):
-    target = json.loads((ROOT / "configs/forge/tasks" / (host + ".json")).read_text())
+    target = load_task_or_retired(host, ROOT)
     components = BehaviorComponents(dict(candidate=leader_candidate(), protocol=dict(seed=0)), target)
     components.recipe = components.recipe.replace(num_particles=12, z_dim=2 if host == "ae_gan_hold" else 4)
     options = {"sigma": components.context.prior_config["sigma"]} if components.recipe.prior_kind == "mog" else {}

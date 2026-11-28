@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import pathlib
+import shutil
 import sys
 from unittest import mock
 
@@ -22,6 +23,23 @@ from scripts.four_laws_audit.p9_verify_receipts import (  # noqa: E402
     audit_progression_table,
     audit_unified_v12_receipts,
 )
+from tests.retired_forge_fixtures import restore_retired_configs  # noqa: E402
+
+
+def _p8_historical_views_mirror(tmp_path: pathlib.Path) -> pathlib.Path:
+    """Private mirror restoring the exact pre-cleanup screening/holdout views audited by P8."""
+    mirror = tmp_path / "p8_repo"
+    mirror.mkdir()
+    for item in ROOT.iterdir():
+        if item.name == "configs":
+            continue
+        (mirror / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    shutil.copytree(ROOT / "configs", mirror / "configs")
+    restore_retired_configs(mirror, tasks=False, variants=False, views=True, overwrite=False)
+    for view_id in ("t4-strange-architectures-v1", "r4-occam-ablation-v1"):
+        archived = ROOT / "configs/forge/view-history" / f"{view_id}-v1.json"
+        shutil.copyfile(archived, mirror / "configs/forge/views" / f"{view_id}.json")
+    return mirror
 
 
 def test_four_laws_links_and_missing_receipts_repaired() -> None:
@@ -241,7 +259,7 @@ def test_code_complexity_and_surviving_occam_epicycles() -> None:
     assert len((ROOT / "particlegan/_unified_v11/bank.py").read_text().splitlines()) == 745
 
 
-def test_non_progression_readout_metrics_and_tier3_holdout_overlap() -> None:
+def test_non_progression_readout_metrics_and_tier3_holdout_overlap(tmp_path: pathlib.Path) -> None:
     """Programmatically verify key cited non-progression readout metrics and exact Tier-3 holdout overlap."""
     np_m = audit_non_progression_readout_metrics(ROOT)
     assert (np_m["t1-prior-v2"]["pass_count"], np_m["t1-prior-v2"]["total_count"]) == (29, 42)
@@ -275,7 +293,7 @@ def test_non_progression_readout_metrics_and_tier3_holdout_overlap() -> None:
     assert s100["metrics"]["center_rms_sigma"] == pytest.approx(0.0618, abs=1e-3)
 
     # Exact Tier-3 holdout overlap with active screening views (13/18 core, 14/18 incl. shift)
-    ov = audit_p8_tuning_and_unseen(ROOT)["tier3_holdout_overlap"]
+    ov = audit_p8_tuning_and_unseen(_p8_historical_views_mirror(tmp_path))["tier3_holdout_overlap"]
     assert ov["total_tasks"] == 18
     assert ov["overlap_core_screening_count"] == 13
     assert ov["overlap_core_screening_tasks"] == [
@@ -302,12 +320,12 @@ def test_non_progression_readout_metrics_and_tier3_holdout_overlap() -> None:
     ]
 
 
-def test_p8_governance_calibration_and_unseen_failures() -> None:
+def test_p8_governance_calibration_and_unseen_failures(tmp_path: pathlib.Path) -> None:
     """Verify calibration BLOCKED status, governance drift, unseen ByteGAN failure, and L4 transfer failures."""
     import particlegan
 
     v12 = audit_unified_v12_receipts(ROOT)
-    p8 = audit_p8_tuning_and_unseen(ROOT)
+    p8 = audit_p8_tuning_and_unseen(_p8_historical_views_mirror(tmp_path))
 
     # Governance gap: DEFAULT_RECIPE promoted to axiom while calibration is BLOCKED & pin points to unified-v15
     assert particlegan.DEFAULT_RECIPE == "axiom"

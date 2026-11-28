@@ -147,6 +147,9 @@ def _validate_measurement_contract(task):
     elif kind in {"word_smoke", "word_hold"}:
         from .word_adapter import validate_word_task
         validate_word_task(measured)
+    elif kind == "word_hold_v2":
+        from .word_hold_v2 import validate_task as validate_word_hold_v2_task
+        validate_word_hold_v2_task(measured)
     elif kind == "transfer_sustained":
         from benchmarks.locked_shared.observation import OBSERVATIONS, MIN_STABLE_CHECKS
         declared = evaluation.get("evaluator") == "experiments.forge.transfer_cadence:test_verdict"
@@ -224,7 +227,7 @@ def _validate_measurement_contract(task):
         from .bn_dcgan_guard import validate_task
         with torch.random.fork_rng(devices=[]):
             validate_task(task)
-        fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade", qualification_input=False)
+        fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
     elif kind == "zero_tanh_smoke":
         # The implemented point-mass adapter draws 4,096 clean live samples.
         # This task has final bounds, without a sustained-suffix requirement.
@@ -485,7 +488,11 @@ def validate_view(view: dict, tasks: dict) -> None:
     diagnostic = view.get("evidence_scope") in DIAGNOSTIC_SCOPES
     if any(tasks[name]["adapter"] == "dcgan_performance_v1" for name in index) and view.get("evidence_scope") != "research_diagnostic":
         raise ValueError("image performance tasks require a separate research_diagnostic view and cannot grant qualification")
-    if any(tasks[name]["adapter"] == "bn_dcgan_guard" for name in index) and view.get("evidence_scope") != "research_diagnostic":
+    if any(
+        tasks[name]["adapter"] == "bn_dcgan_guard"
+        and tasks[name].get("evaluation", {}).get("qualification_input") is False
+        for name in index
+    ) and view.get("evidence_scope") != "research_diagnostic":
         raise ValueError("bn_dcgan_guard tasks require a separate research_diagnostic view and cannot grant qualification")
     if diagnostic and any(a["importance"] != "diagnostic" or a["qualification_tier"] != 1 for a in assignments):
         raise ValueError("diagnostic views require only diagnostic tasks in Tier 1")
@@ -999,6 +1006,7 @@ STRETCH_EVALUATOR_KINDS = frozenset({
     "interp_img_patch_shift",
     "interp_saddle_barycentric",
     "t3_iso_scale_mass_8x",
+    "t3_iso_beyond_horizon_init",
     "t3_iso_horizon_saddle_shift",
     "nash_overpowered_critic_ring16",
     "nash_overpowered_generator_ring16",
@@ -1023,6 +1031,7 @@ FOUR_LAWS_EVALUATOR_KINDS = frozenset({
     "fl_law3_highd_orphan_d32_v2",
     "fl_law42_deep_resbn_and_conv1x1_v2",
     "fl_law44_scale_shock",
+    "fl_law44_two_scale_stationary",
 })
 
 
@@ -1152,6 +1161,16 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         bytegan_check = bytegan_grade(task, evidence)
         if bytegan_check is not None:
             return _verdict(*bytegan_check)
+    if task.get("adapter") == "cgan_overlap":
+        from .cgan_overlap import grade as cgan_overlap_grade
+        cgan_check = cgan_overlap_grade(task, evidence)
+        if cgan_check is not None:
+            return _verdict(*cgan_check)
+    if task.get("adapter") == "bigan_continuous":
+        from .bigan_continuous import grade as bigan_continuous_grade
+        bigan_check = bigan_continuous_grade(task, evidence)
+        if bigan_check is not None:
+            return _verdict(*bigan_check)
     if task.get("adapter") == "four_laws":
         from .four_laws import grade as four_laws_grade
         four_laws_check = four_laws_grade(task, evidence)
@@ -1171,10 +1190,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     else:
         from .gaussian_tasks import grade as gaussian_grade
     from .word_tasks import grade as word_grade
+    from .word_hold_v2 import grade as word_hold_v2_grade
     from .scaling_adapter import grade as performance_grade
     from .bn_dcgan_guard import grade as bn_dcgan_guard_grade
     graders = {"gaussian_smoke": gaussian_grade, "gaussian_stability": gaussian_grade,
-               "word_smoke": word_grade, "word_hold": word_grade,
+               "word_smoke": word_grade, "word_hold": word_grade, "word_hold_v2": word_hold_v2_grade,
                "transfer_sustained": _transfer, "native_accuracy": _native,
                "ring_hold": _ring, "ring_extension": _ring,
                "paired_adaptation": _adaptation, "clockfree_parity": _clockfree,
@@ -1345,7 +1365,24 @@ def qualify(view: dict, tasks: dict, results: list[dict], *, candidate: dict | N
                         proof.get("artifact_manifest") == parent.get("artifact_manifest") and
                         prerequisite.get("compatibility_key") == producer.get("compatibility_key") and
                         (not producer.get("_attempt_id") or prerequisite.get("attempt_id") == producer["_attempt_id"]))
-                if not uninterrupted and not native_resume:
+                word_resume = False
+                if tasks[name]["adapter"] == "word_joint" and tasks[name]["evaluation"].get("kind") == "word_hold_v2":
+                    parent_ckpt = parent.get("checkpoint") or {}
+                    producer = selected.get(dep["task"], {})
+                    word_resume = bool(
+                        a.get("restored_exactly") is True
+                        and a.get("history_reset") is False
+                        and a.get("parent_smoke_status") == "PASS"
+                        and a.get("same_recipe_prior_architecture") is True
+                        and parent_ckpt.get("sha256")
+                        and a.get("parent_checkpoint_sha256") == parent_ckpt.get("sha256")
+                        and parent_ckpt.get("state_sha256")
+                        and a.get("parent_state_sha256") == parent_ckpt.get("state_sha256")
+                        and a.get("parent_confirmed_step") == parent_ckpt.get("completed_steps")
+                        and producer.get("compatibility_key")
+                        and a.get("parent_compatibility_key") == producer.get("compatibility_key")
+                    )
+                if not uninterrupted and not native_resume and not word_resume:
                     reason = ("fresh-process checkpoint restoration has no supported proof contract; uninterrupted continuation required"
                               if a.get("mode") == "verified_checkpoint" else
                               "checkpoint continuation is not bound to the producer's own state")

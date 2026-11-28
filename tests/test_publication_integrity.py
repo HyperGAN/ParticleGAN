@@ -174,11 +174,14 @@ def test_current_readout_never_extrapolates_diagnostic_coverage_to_higher_tiers(
 
 def test_problem_summary_follows_actual_selected_table_not_stale_historical_claims():
     publication = read_json(ROOT / "reports/forge/technique-inventory.json")
-    task = "ring_extension"
-    passers = [family["label"] for family, cohort in _selected_cohorts(publication["family_progress"])
-               if cohort["tasks"][task]["status"] == "PASS"]
     text = render_problem_list(ROOT, publication, ROOT / "reports/forge/problems.md")
-    line = next(line for line in text.splitlines() if line.startswith("| [Keep a learned ring"))
-    expected = ("Selected recorded PASS: " + ", ".join(passers) if passers else "No selected recorded PASS")
-    assert expected in line
+    for task, prefix in (
+        ("grid100", "| [A grid of 100 clusters"),
+        ("grid100_14k", "| [Keep the 100-cluster grid correct for longer"),
+    ):
+        passers = [family["label"] for family, cohort in _selected_cohorts(publication["family_progress"])
+                   if cohort["tasks"][task]["status"] == "PASS"]
+        line = next(line for line in text.splitlines() if line.startswith(prefix))
+        expected = ("Selected recorded PASS: " + ", ".join(passers) if passers else "No selected recorded PASS")
+        assert expected in line
     assert "Historical diagnosis (2026-10-15)" in text
