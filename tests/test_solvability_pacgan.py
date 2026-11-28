@@ -13,7 +13,6 @@ Levels:
 
 from __future__ import annotations
 
-import json
 import math
 from pathlib import Path
 
@@ -43,7 +42,8 @@ GRID100_TASK_PATH = REPO_ROOT / "configs" / "forge" / "tasks" / "pacgan8_grid100
 
 
 def _load_thresholds(path: Path) -> list[tuple[str, str, float]]:
-    cfg = json.loads(path.read_text(encoding="utf-8"))
+    from tests.retired_forge_fixtures import load_task_or_retired
+    cfg = load_task_or_retired(path.stem, REPO_ROOT)
     assert cfg["adapter"] == "transfer_vector"
     assert cfg["execution"]["prior_contract"] == "recipe_owned_v1"
     return [(str(m), str(op), float(val)) for m, op, val in cfg["evaluation"]["thresholds"]]
