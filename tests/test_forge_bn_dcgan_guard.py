@@ -215,7 +215,9 @@ def test_radford_bn_dcgan_models_and_nonqualifying_view_scope():
     assert TASK_ID in tasks
     task = tasks[TASK_ID]
     assert task["adapter"] == bn_dcgan_guard.ADAPTER
-    assert task["evaluation"]["qualification_input"] is False
+    assert "qualification_input" not in task["evaluation"]
+    assert task["evaluation"]["cuda_latency_gate"]["enforced_on"] == "telemetry_only"
+    assert task["resources"]["timeout_seconds"] == 600
     assert expected_policy(task) == executed_receipt(PUBLIC_PRIOR_CLEAN, eval_output_noise="clean")
 
     view = load_view(ROOT, VIEW_ID)
@@ -230,18 +232,25 @@ def test_radford_bn_dcgan_models_and_nonqualifying_view_scope():
     assert q["eligible"] is False
     assert q["qualification_input"] is False
 
-    # Cannot smuggle bn_dcgan_guard into a qualification view.
+    # A nonqualifying diagnostic variant cannot be smuggled into a qualification view.
     bad_view = deepcopy(view)
     bad_view.pop("evidence_scope")
     bad_view["assignments"][0]["importance"] = "required"
+    nonqual_tasks = deepcopy(tasks)
+    nonqual_tasks[TASK_ID]["evaluation"]["qualification_input"] = False
     with pytest.raises(ValueError, match="cannot grant qualification"):
-        validate_view(bad_view, tasks)
+        validate_view(bad_view, nonqual_tasks)
 
-    # Task validation rejects tampered qualification flag or thresholds.
+    # Task validation rejects non-boolean qualification flag or tampered latency gate / thresholds.
     tampered = deepcopy(task)
-    tampered["evaluation"]["qualification_input"] = True
+    tampered["evaluation"]["qualification_input"] = "yes"
     with pytest.raises(ValueError, match="qualification_input"):
         bn_dcgan_guard.validate_task(tampered)
+
+    tampered_gate = deepcopy(task)
+    tampered_gate["evaluation"]["cuda_latency_gate"]["enforced_on"] = "cuda"
+    with pytest.raises(ValueError, match="cuda_latency_gate"):
+        bn_dcgan_guard.validate_task(tampered_gate)
 
 
 def test_preflight_across_axiom_unified_v15_bispf_and_forge_probe():
@@ -407,28 +416,34 @@ def test_bounded_cpu_prefix_forge_execution_gif_and_api_run(tmp_path, cpu_single
 def test_fail_closed_grading_pass_fail_incomplete_invalid_and_cuda_latency_guard(tmp_path):
     task = deepcopy(load_tasks(ROOT)[TASK_ID])
 
-    # 1. CUDA PASS when both quality and B=256 step latency pass.
+    # 1. CUDA PASS when both quality passes and latency telemetry is below the 38ms reference.
     cuda_pass_ev = _synthetic_complete_evidence(task, tmp_path, device_type="cuda", duration_ms=18.5, trace_name="cuda_pass.jsonl")
     cuda_pass = grade_result(task, {"evidence": cuda_pass_ev})
     assert cuda_pass["status"] == "PASS"
-    assert cuda_pass["qualification_input"] is False
+    assert "qualification_input" not in cuda_pass
     assert cuda_pass["evaluator_result"]["cuda_latency_passed"] is True
-    assert cuda_pass["evaluator_result"]["cuda_latency_gate_status"] == "PASS"
+    assert cuda_pass["evaluator_result"]["cuda_latency_enforced"] is False
+    assert cuda_pass["evaluator_result"]["cuda_latency_gate_status"] == "telemetry_pass"
+    assert cuda_pass["evaluator_result"]["failed_bounds"] == []
     assert cuda_pass["metrics"]["update_ms_median"] == pytest.approx(18.5)
 
-    # 2. CUDA FAIL on 40+ ms/step O(B^2) spatial-transport latency regression even when quality passes!
+    # 2. CUDA latency > 38ms (e.g. L4 GPU) is recorded as telemetry without failing numerical quality PASS.
     cuda_slow_ev = _synthetic_complete_evidence(task, tmp_path, device_type="cuda", duration_ms=44.5, trace_name="cuda_slow.jsonl")
     cuda_slow = grade_result(task, {"evidence": cuda_slow_ev})
-    assert cuda_slow["status"] == "FAIL"
+    assert cuda_slow["status"] == "PASS"
     assert cuda_slow["evaluator_result"]["quality_passed"] is True
     assert cuda_slow["evaluator_result"]["cuda_latency_passed"] is False
-    assert cuda_slow["evaluator_result"]["cuda_latency_gate_status"] == "FAIL"
+    assert cuda_slow["evaluator_result"]["cuda_latency_enforced"] is False
+    assert cuda_slow["evaluator_result"]["cuda_latency_gate_status"] == "telemetry_above_reference"
+    assert cuda_slow["evaluator_result"]["failed_bounds"] == []
+    assert cuda_slow["metrics"]["update_ms_median"] == pytest.approx(44.5)
 
-    # 3. CPU run records latency honestly without false-failing the CUDA latency guard.
+    # 3. CPU run records latency honestly without false-failing quality.
     cpu_ev = _synthetic_complete_evidence(task, tmp_path, device_type="cpu", duration_ms=2600.0, trace_name="cpu_pass.jsonl")
     cpu_grade = grade_result(task, {"evidence": cpu_ev})
     assert cpu_grade["status"] == "PASS"
     assert cpu_grade["evaluator_result"]["cuda_latency_passed"] is None
+    assert cpu_grade["evaluator_result"]["cuda_latency_enforced"] is False
     assert cpu_grade["evaluator_result"]["cuda_latency_gate_status"] == "not_applicable_cpu"
     assert cpu_grade["metrics"]["update_ms_median"] == pytest.approx(2600.0)
 

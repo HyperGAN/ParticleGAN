@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "id": "gaussian1d_smoke_v2",
+  "description": "Sustained 1D Gaussian acquisition and settling on N(2, 0.5^2) over 1,000 updates (MoG prior sigma=0.1): require the final 5 consecutive scheduled observations (out of 24) and live endpoint to satisfy full location, width, and CDF bounds (mean_error_sigma <= 0.2, 0.8 <= std_ratio <= 1.2, cdf_ks <= 0.05), eliminating transient single-check passes and 48x training_digest overhead.",
+  "adapter": "transfer_vector",
+  "retained_question_ids": [
+    "gaussian1d_smoke",
+    "develop-gaussian1d_acquisition"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "gaussian1d_acquisition",
+    "steps": 1000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "host_source": "benchmarks/toy_audit/gaussian1d_quality.py",
+    "host_definition": {
+      "hidden": 32,
+      "layers": 2,
+      "fourier": 2,
+      "z_dim": 2,
+      "particles": 256,
+      "batch": 128,
+      "steps": 1000,
+      "lr": 0.00425,
+      "d_lr_mult": 1.0,
+      "prior_lr_mult": 2.0,
+      "prior_reg": 0.0,
+      "betas": [
+        0.0,
+        0.999
+      ],
+      "ema_decay": 0.995,
+      "reg_arm": "k3p",
+      "reg_coeff": 1.0,
+      "reg_kappa": 1.0,
+      "d_every": 1,
+      "g_every": 1,
+      "family": "gaussian1d_acquisition",
+      "split": "development",
+      "kind": "gaussian_mixture",
+      "means": [
+        [
+          2.0
+        ]
+      ],
+      "covariances": [
+        [
+          [
+            0.25
+          ]
+        ]
+      ],
+      "masses": [
+        1.0
+      ],
+      "identifiable": true
+    },
+    "original_schedule_horizon": 1000,
+    "prior_contract": "recipe_owned_v1"
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "eval_output_noise": "clean",
+    "kind": "transfer_sustained",
+    "evaluator": "benchmarks.transfer_suite.protocol:test_verdict",
+    "gate_policy": {
+      "id": "gaussian1d-sustained-v2",
+      "finite_atom_exemptions": false,
+      "rationale": "Replaces the overly lenient 'any 1 of 24 checks' smoke rule (and retired gaussian1d_stability continuation) with a 5-check sustained terminal KS/location/width gate over 24 scheduled observations, run through the shared transfer_vector adapter without per-check training_digest serialization overhead."
+    },
+    "sampling_law": "public_prior_without_output_noise",
+    "thresholds": [
+      [
+        "sample_count",
+        ">=",
+        4096
+      ],
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "mean_error_sigma",
+        "<=",
+        0.2
+      ],
+      [
+        "std_ratio",
+        ">=",
+        0.8
+      ],
+      [
+        "std_ratio",
+        "<=",
+        1.2
+      ],
+      [
+        "cdf_ks",
+        "<=",
+        0.05
+      ]
+    ],
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/transfer_suite/protocol.py": "99469b022b790a18a74021a6fe49424d95f535afaa220643688a1ddd7a70ab89",
+      "benchmarks/locked_shared/observation.py": "bd6f9845b44f1ec2a58d445727990ba5068c7aca3b6f981cf38d738a37c4513b",
+      "benchmarks/toy_audit/gaussian1d_quality.py": "7ec72e07c1aea87e77c85401b7e822f23d5a248ba45d718180045a1ad64ccd8b"
+    },
+    "sample_evaluator": "benchmarks.toy_audit.gaussian1d_quality:score_samples",
+    "eval_samples": 4096,
+    "guards": {
+      "finite_state": true,
+      "rng_isolation": true,
+      "mechanism_exercised": true,
+      "exact_optimizer_updates": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ]
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 180
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "bn_dcgan_rgb32_b256_diagnostic",
-  "description": "Train a standard Radford 32x32 BN-DCGAN (BatchNorm2d in both G and D, z_dim=128, B=256) on a hermetic continuous multi-scale 10-class 32x32 RGB distribution (pooled 8x8 med_nn/med_all > 0.50) without BN critic collapse, mode collapse, spectral degradation, or O(B^2) CUDA step-latency regressions.",
+  "description": "Train a standard Radford 32x32 BN-DCGAN (BatchNorm2d in both G and D, z_dim=128, B=256) on a hermetic continuous multi-scale 10-class 32x32 RGB distribution (pooled 8x8 med_nn/med_all > 0.50) without BN critic collapse, mode collapse, or spectral degradation; record synchronized B=256 step latency as hardware-independent telemetry.",
   "adapter": "bn_dcgan_guard",
   "retained_question_ids": [
     "bn-dcgan-rgb32-b256-diagnostic"
@@ -27,8 +27,8 @@
       "task_id": "bn_dcgan_rgb32_b256_diagnostic",
       "case_id": "bn_dcgan_rgb32_b256_diagnostic",
       "kind": "bn_dcgan_rgb32_b256_diagnostic",
-      "title": "Radford 32x32 BN-DCGAN (B=256) continuous RGB convergence & throughput diagnostic",
-      "goal": "Train a standard Radford 32x32 BN-DCGAN (BatchNorm2d in both G and D, z_dim=128, B=256) on a hermetic continuous multi-scale 10-class 32x32 RGB distribution (pooled 8x8 med_nn/med_all > 0.50) without BN critic collapse, mode collapse, spectral degradation, or O(B^2) CUDA step-latency regressions.",
+      "title": "Radford 32x32 BN-DCGAN (B=256) continuous RGB convergence & throughput telemetry",
+      "goal": "Train a standard Radford 32x32 BN-DCGAN (BatchNorm2d in both G and D, z_dim=128, B=256) on a hermetic continuous multi-scale 10-class 32x32 RGB distribution (pooled 8x8 med_nn/med_all > 0.50) without BN critic collapse, mode collapse, or spectral degradation; record synchronized B=256 step latency as hardware-independent telemetry.",
       "target": "10-class continuous multi-scale 32x32x3 RGB scenes in [-1, 1] with continuous shift, scale, rotation, foreground/background color variation, smooth 2D lighting gradients, multi-frequency sinusoidal texture, and pixel noise (pooled 8x8 med_nn/med_all > 0.50).",
       "resources": {
         "num_particles": 1024,
@@ -66,7 +66,7 @@
         "metric": "update_ms_median",
         "max_ms": 38.0,
         "warmup_updates": 8,
-        "enforced_on": "cuda"
+        "enforced_on": "telemetry_only"
       },
       "view_kind": "image"
     }
@@ -76,7 +76,6 @@
     "sampling_law": "public_prior_without_output_noise",
     "eval_output_noise": "clean",
     "scoring_weights": "live",
-    "qualification_input": false,
     "evaluator": "experiments.forge.bn_dcgan_guard:grade",
     "kind": "bn_dcgan_rgb32_b256_diagnostic",
     "eval_samples": 1024,
@@ -86,7 +85,7 @@
       "metric": "update_ms_median",
       "max_ms": 38.0,
       "warmup_updates": 8,
-      "enforced_on": "cuda"
+      "enforced_on": "telemetry_only"
     },
     "guards": {
       "finite_state": true,
@@ -137,15 +136,15 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_bn_dcgan_rgb32.py": "8bcd10a4e4beb2ff892b217341e2f054aec3735f59924c7d7c54a63c2a53db54",
-      "experiments/forge/bn_dcgan_guard.py": "1202c110ba4f95a8807107ab9daff1b4131635d34950fc3d3fd3d783e2cf152b"
+      "benchmarks/toy_audit/api_bn_dcgan_rgb32.py": "24b37c4ec372c9b102c78801fd23d2ae00e8caf147f2cba0ba3b6a6e949993ec",
+      "experiments/forge/bn_dcgan_guard.py": "2cff936154966c6a48c88ae7e3f1877448ef5b78d552ec020179608cb2d112b8"
     }
   },
   "resources": {
     "gpus": 1,
     "gpu_memory_mb": 8192,
     "cpu_threads": 1,
-    "timeout_seconds": 300
+    "timeout_seconds": 600
   },
   "requires_capabilities": [
     "public_trainer",

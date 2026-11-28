@@ -303,6 +303,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
             return error.blockers if isinstance(error, CapabilityError) else [str(error)]
         return []
     if adapter == "word_joint":
+        if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+            from .word_hold_v2 import preflight
+            return preflight(task, candidate, root=root)
         from .word_adapter import word_preflight
         return word_preflight(task, candidate, root=root)
     if adapter == "dcgan_performance_v1":
@@ -1092,6 +1095,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         # Explicit ownership boundary: refuse before any host-specific setup.
         raise CapabilityError(task_policy_blockers(task, bind_task_candidate(request["candidate"], task)))
     if adapter == "word_joint":
+        if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+            from .word_hold_v2 import run_word_hold_v2
+            return run_word_hold_v2(request, task, output_dir, device, prerequisites=job.get("prerequisites"))
         from .word_adapter import run_word
         return run_word(request, task, output_dir, device, prerequisites=job.get("prerequisites"))
     if adapter == "dcgan_performance_v1":

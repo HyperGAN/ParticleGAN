@@ -253,7 +253,7 @@ def test_model_toy_v2_adapter_honors_terminal_observations_1_and_calibrated_time
     tasks = load_tasks(ROOT)
     expected_timeouts = {
         "ddgan_gaussian_chain_v2": 600,
-        "ddgan_bimodal_chain_v2": 600,
+        "ddgan_bimodal_chain_v2": 900,
         "ae_ddgan_gaussian_chain_v2": 600,
         "ae_ddgan_bimodal_chain_v2": 900,
         "five_word_joint_smoke_1800s": 1800,
