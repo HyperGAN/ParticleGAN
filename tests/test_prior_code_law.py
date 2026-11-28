@@ -125,9 +125,10 @@ def test_forge_context_builds_a_fresh_gaussian_prior_for_a_vector_task():
     import json
     from pathlib import Path
     from experiments.forge.api import task_formulation_context
+    from tests.retired_forge_fixtures import load_task_or_retired
     root = Path(__file__).resolve().parents[1]
     candidate = json.loads((root / "configs/forge/ideas/bispf-prior-fresh-gaussian-v1.json").read_text())
-    task = json.loads((root / "configs/forge/tasks/gaussian1d_smoke.json").read_text())
+    task = load_task_or_retired("gaussian1d_smoke", root)
     context = task_formulation_context(candidate, task, {"seed": 0}, root=root)
     prior = context.build_prior()
     assert prior.code_law == "fresh_gaussian" and not prior.z.requires_grad

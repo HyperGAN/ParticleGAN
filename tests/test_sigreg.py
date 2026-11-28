@@ -184,7 +184,7 @@ def test_sigreg_fields_have_explicit_ownership_and_coefficient_search_preserves_
 def test_word_public_component_checkpoint_replays_regularizer_and_named_streams():
     from benchmarks.toy_audit.api_images import WordFixture
     from experiments.forge.word_adapter import word_context
-    task = json.loads((ROOT / "configs/forge/tasks/five_word_joint_smoke.json").read_text())
+    task = load_task_or_retired("five_word_joint_smoke", ROOT)
     candidate = json.loads((ROOT / "configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json").read_text())
     candidate["recipe_overrides"].update(prior_regularizer="sigreg", prior_reg=.001)
     request = {"candidate": candidate, "protocol": {"seed": 0}}

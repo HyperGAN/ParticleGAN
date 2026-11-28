@@ -279,7 +279,7 @@ def test_native_profile_and_deterministic_init_unwrap_manipulated_prior():
     assert state_digest(ctx_grid_2.state_dict()) == state_digest(state)
 
     # 2. Deterministic orthogonal parameter seed parity ("z" vs plain ParticlePrior)
-    g1d_task = tasks["gaussian1d_smoke"]
+    g1d_task = tasks["gaussian1d_smoke_v2"]
     ctx_manip = task_formulation_context(candidate, g1d_task, protocol, device="cpu", root=ROOT)
     p_manip = ctx_manip.build_prior()
 

@@ -59,7 +59,7 @@ def test_continuation_rejects_raw_parent_before_constructing_models(tmp_path, mo
 
 
 def test_all_declared_profile_hosts_plan_without_changing_default_view(tmp_path):
-    # Live host_profile_transfer retains only img_bars4_residual16 as a profiled
+    # Live host_profile_transfer retains only img_bars4_residual16_v2 as a profiled
     # diagnostic sentinel while keeping candidate_revision identical to default.
     live_req = resolve_idea(ROOT, "k3p", view_id="host_profile_transfer", through_tier=3,
                             execution_backend="cpu")
@@ -67,7 +67,7 @@ def test_all_declared_profile_hosts_plan_without_changing_default_view(tmp_path)
     assert all(not t["preflight_blockers"] for t in live_req["tasks"].values())
     live_profiled = {name for name, t in live_req["tasks"].items()
                      if any(k.endswith("_profile") for k in t["execution"])}
-    assert live_profiled == {"img_bars4_residual16"}
+    assert live_profiled == {"img_bars4_residual16_v2"}
     assert not any(name.endswith("_affine_square_named_v1_14k") for name in live_req["tasks"])
     assert all(a["importance"] == "diagnostic" for a in live_req["view"]["assignments"] if a["task"] in live_profiled)
     live_default = resolve_idea(ROOT, "k3p", through_tier=3, execution_backend="cpu")

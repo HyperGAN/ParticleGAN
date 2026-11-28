@@ -289,8 +289,8 @@ def test_retry_lineage_is_frozen_before_launch_and_preserved_in_durable_evidence
 
 def test_ring_group_job_is_scheduled_through_a_removed_phase(tmp_path):
     # ring_hold leaves the count as a phase of ring_extension; both stay in one uninterrupted job.
-    from experiments.forge.views import load_tasks
-    declared = load_tasks(Path(__file__).resolve().parents[1])
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    declared = load_tasks_with_retired(Path(__file__).resolve().parents[1])
     tasks = {name: {"id": name, "dependencies": declared[name]["dependencies"]}
              for name in ("mode_hold", "ring_hold", "ring_extension")}
     assert declared["ring_hold"]["execution"]["execution_group"] == declared["ring_extension"]["execution"]["execution_group"]

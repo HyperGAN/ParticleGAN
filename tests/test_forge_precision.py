@@ -140,9 +140,15 @@ def test_adding_unmeasured_stretch_tasks_preserves_source_bound_display_records(
     assert display["qualification_input"] is False
     assert display["qualification_reuse"] is False
     from experiments.forge.family_reports import _selected_cohorts
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    live_tasks = set(load_tasks(ROOT))
+    retired_tasks = set(load_tasks_with_retired(ROOT)) - live_tasks
     cohorts = {family["id"]: cohort for family, cohort in _selected_cohorts(publication["family_progress"])}
     for family, observed in display["families"].items():
-        for name in observed["records"]:
+        live_records = [name for name in observed["records"] if name in live_tasks]
+        assert live_records
+        assert set(observed["records"]) - set(live_records) <= retired_tasks
+        for name in live_records:
             assert statuses[family][name] == cohorts[family]["tasks"][name]["status"]
         for name in ("precision_gaussian_nvfp4", "precision_gaussian_mxfp8"):
             assert name not in observed["records"]

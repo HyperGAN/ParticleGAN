@@ -25,7 +25,7 @@ def request(task):
 
 
 @pytest.mark.parametrize("name,adapter,module", [
-    ("ring16_acquisition", adapters._vector, "experiments.forge.vectorprofiles.build_vector_models"),
+    ("ring16_acquisition_v2", adapters._vector, "experiments.forge.vectorprofiles.build_vector_models"),
     ("img_bars4", adapters._image, "experiments.forge.imageprofiles.build_image_models"),
 ])
 def test_metadata_passes_task_budget_1600_without_changing_schedule_400(tmp_path, monkeypatch, name, adapter, module):

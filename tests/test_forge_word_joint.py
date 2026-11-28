@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 import torch
 
-from benchmarks.toy_audit.api_images import WordFixture, word_bank, score_words, word_oracle_controls
+from benchmarks.toy_audit.api_images import WordFixture, word_oracle_controls
 from experiments.forge.adapters import adapter_preflight
 from experiments.forge.contracts import read_json
 from experiments.forge.views import grade_result, load_view
@@ -240,7 +240,7 @@ def test_joint_acquisition_is_required_smoke_after_existing_prerequisites():
     from tests.retired_forge_fixtures import load_retired_task
     view = load_view(ROOT, "discriminator_stability")
     tier1 = [row["task"] for row in view["assignments"] if row["qualification_tier"] == 1 and row["importance"] == "required"]
-    assert "gaussian1d_smoke" in tier1 and "zero_tanh_smoke" in tier1
+    assert "gaussian1d_smoke_v2" in tier1 and "zero_tanh_smoke" in tier1
     smoke_assign = next(row for row in view["assignments"] if row["task"] == "five_word_joint_smoke_1800s")
     assert smoke_assign["qualification_tier"] == 2 and smoke_assign["importance"] == "required"
     task = load_retired_task("five_word_joint_acquisition")
@@ -260,7 +260,6 @@ def test_report_joins_word_example_through_its_explicit_retained_question():
 
 def test_failed_renderer_preserves_source_observations_and_state_without_training(tmp_path, monkeypatch):
     import importlib.util
-    from types import SimpleNamespace
     import numpy as np
     import signal
     import sys

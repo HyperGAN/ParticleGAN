@@ -5,10 +5,10 @@ from pathlib import Path
 import pytest
 
 from experiments.forge.sampling import (
-    ADAPTER_POLICIES, BEHAVIOR_POLICIES, CONDITIONAL_CENTERS, ENUMERATED_PRIOR_CLEAN,
+    ADAPTER_POLICIES, CONDITIONAL_CENTERS, ENUMERATED_PRIOR_CLEAN,
     FIELDS, GENERATED_AND_RECONSTRUCTED, PARAMETER_MEASUREMENT, PARTICLES_AND_GRADIENT,
     PUBLIC_PRIOR_CLEAN, candidate_blockers, executed_receipt, expected_policy,
-    grade_sampling, task_blockers, validate_declaration,
+    task_blockers, validate_declaration,
 )
 from experiments.forge.views import grade_result, load_tasks, task_evaluation_fingerprint
 from tests.retired_forge_fixtures import load_tasks_with_retired
@@ -111,8 +111,9 @@ def test_all_current_tasks_opt_in_without_erasing_host_exceptions():
         assert validate_declaration(spec, required=True) == expected_policy(spec)
         assert not task_blockers(spec)
     assert expected_policy(tasks["img_intensity2"])["sampling_law"] == ENUMERATED_PRIOR_CLEAN
-    assert expected_policy(tasks["mode_hold"])["sampling_law"] == PUBLIC_PRIOR_CLEAN
+    assert expected_policy(tasks["ring_extension_v2"])["sampling_law"] == PUBLIC_PRIOR_CLEAN
     all_tasks = load_tasks_with_retired(ROOT)
+    assert expected_policy(all_tasks["mode_hold"])["sampling_law"] == PUBLIC_PRIOR_CLEAN
     for name in ("trajectory", "residual_student"):
         assert expected_policy(all_tasks[name])["sampling_law"] == CONDITIONAL_CENTERS
     assert expected_policy(all_tasks["ae_gan_hold"])["sampling_law"] == GENERATED_AND_RECONSTRUCTED
@@ -122,7 +123,8 @@ def test_all_current_tasks_opt_in_without_erasing_host_exceptions():
         assert expected_policy(all_tasks[name])["eval_output_noise"] == "not_applied_to_measurement"
     # This contract controls output measurement; it never changes the prior law.
     assert all_tasks["ae_gan_hold"]["execution"]["prior"]["sigma"] == .025
-    assert tasks["mode_hold"]["execution"]["prior"]["sigma"] == .025
+    assert all_tasks["mode_hold"]["execution"]["prior"]["sigma"] == .025
+    assert tasks["ring_extension_v2"]["execution"]["prior"]["sigma"] == .025
     assert tasks["img_intensity2"]["execution"]["prior"]["sigma"] == 0
 
 
