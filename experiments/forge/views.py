@@ -999,6 +999,7 @@ STRETCH_EVALUATOR_KINDS = frozenset({
     "interp_img_patch_shift",
     "interp_saddle_barycentric",
     "t3_iso_scale_mass_8x",
+    "t3_iso_beyond_horizon_init",
     "t3_iso_horizon_saddle_shift",
     "nash_overpowered_critic_ring16",
     "nash_overpowered_generator_ring16",
@@ -1023,6 +1024,7 @@ FOUR_LAWS_EVALUATOR_KINDS = frozenset({
     "fl_law3_highd_orphan_d32_v2",
     "fl_law42_deep_resbn_and_conv1x1_v2",
     "fl_law44_scale_shock",
+    "fl_law44_two_scale_stationary",
 })
 
 
