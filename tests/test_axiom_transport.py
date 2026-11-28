@@ -1021,3 +1021,75 @@ def test_contrast_cache_reuse_invalidation_and_simplicial_barycenter_pull():
     )
     loss_s.backward()
     assert z_off.grad is not None and float(z_off.grad.item()) > 0.05
+
+
+def test_submedian_atomic_contrast_activation_and_continuous_rgb32_suppression():
+    from benchmarks.toy_audit.api_bn_dcgan_rgb32 import sample_continuous_rgb32
+    from benchmarks.toy_audit.api_bytegan import sample_byte_target
+
+    g = torch.Generator(device="cpu").manual_seed(404)
+
+    # 1. Cold-start bytegan_hypercube8 ({-1,+1}^8, K=256, B=128): med_nn/med_all == 0.50,
+    #    yet sub-median atomic bimodality activates kappa -> 1.0, initializes atomic_ledger,
+    #    drives transport gradients on x_fake (with constant critic logits), and observes thermal.
+    y_byte = sample_byte_target(128, g)
+    k_byte = T.compute_contrast_confidence(y_byte)
+    assert isinstance(k_byte, torch.Tensor) and k_byte.ndim == 0 and float(k_byte.item()) > 0.95
+
+    rec_byte = S.AxiomStepRecord()
+    fn_byte = T.AxiomTransportLoss()
+    z_tab = torch.randn(256, 8, generator=g)
+    rows = torch.randint(0, 256, (128,), generator=g)
+    T.prepare_axiom_transport_step(
+        fn_byte, rec_byte, y_byte, prior_table=z_tab, batch_rows=rows, is_discrete_prior=True, use_simplex=True
+    )
+    x_byte = (y_byte + 0.5 * torch.randn(128, 8, generator=g)).requires_grad_(True)
+    df_byte = torch.zeros(128, requires_grad=True)
+    dr_byte = torch.zeros(128)
+    l_byte = fn_byte(x_byte, y_byte, df_byte, dr_byte, record=rec_byte)
+    l_byte.backward()
+    assert torch.isfinite(l_byte) and x_byte.grad is not None and float(x_byte.grad.norm().item()) > 0.02
+    assert rec_byte.chart_state is not None and rec_byte.chart_state["schema"] == 2
+    assert rec_byte.atomic_ledger is not None and rec_byte.atomic_ledger["schema"] == 2
+    assert rec_byte.thermal_initialized
+
+    # High-D discrete codebook (K=256 in R^32 where med_nn/med_all > 0.7) & noisy hypercube also activate
+    atoms_32 = torch.randn(256, 32, generator=g)
+    y_code32 = atoms_32[torch.randint(0, 256, (128,), generator=g)]
+    assert float(T.compute_contrast_confidence(y_code32).item()) > 0.95
+    y_byte_noisy = y_byte + 0.02 * torch.randn(128, 8, generator=g)
+    assert float(T.compute_contrast_confidence(y_byte_noisy).item()) > 0.90
+
+    # 2. Exact scale, shift, orthogonal, and permutation invariance on a 64-sample atomic batch
+    y64 = sample_byte_target(64, g)
+    k_ref = float(T.compute_contrast_confidence(y64).item())
+    assert k_ref > 0.95
+    q_orth, _ = torch.linalg.qr(torch.randn(8, 8, generator=g))
+    perm = torch.randperm(64, generator=g)
+    for y_tf in (y64 * 1e-5, y64 * 1e5, y64 + 37.5, y64 @ q_orth, y64[perm]):
+        assert math.isclose(float(T.compute_contrast_confidence(y_tf).item()), k_ref, abs_tol=1e-5)
+
+    # 3. Continuous 32x32 RGB BN-DCGAN suppression: kappa stays 0.0 and fast path skips pixel OT
+    fn_rgb = T.AxiomTransportLoss()
+    rec_rgb = S.AxiomStepRecord()
+    for _ in range(4):
+        y_rgb = sample_continuous_rgb32(256, g)
+        assert float(T.compute_contrast_confidence(T.project_features(y_rgb)).item()) <= 1e-4
+    x_rgb = torch.randn(256, 3, 32, 32, generator=g, requires_grad=True)
+    df_rgb = torch.randn(256, generator=g, requires_grad=True)
+    dr_rgb = torch.randn(256, generator=g)
+    l_rgb = fn_rgb(x_rgb, y_rgb, df_rgb, dr_rgb, record=rec_rgb)
+    l_rgb.backward()
+    assert torch.isfinite(l_rgb) and x_rgb.grad is None and df_rgb.grad is not None
+    assert float(df_rgb.grad.abs().sum().item()) > 0.0
+    assert rec_rgb.chart_state is None and rec_rgb.atomic_ledger is None
+    assert not rec_rgb.thermal_initialized and rec_rgb._disc_gate == 0.0
+
+    # Negative controls: 2 accidental duplicate pairs in continuous RGB32 & heavy-tailed Student-t stay 0.0
+    y_rgb_dup = sample_continuous_rgb32(64, g)
+    y_rgb_dup[1], y_rgb_dup[3] = y_rgb_dup[0], y_rgb_dup[2]
+    assert float(T.compute_contrast_confidence(T.project_features(y_rgb_dup)).item()) <= 1e-4
+    chi2 = torch.randn(64, 3, generator=g).square().sum(1, keepdim=True) / 3.0
+    y_t3 = torch.randn(64, 32, generator=g) / chi2.sqrt().clamp_min(1e-4)
+    assert float(T.compute_contrast_confidence(y_t3).item()) <= 1e-4
+

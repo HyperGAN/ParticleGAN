@@ -178,7 +178,11 @@ def compute_contrast_confidence(y_feat: Tensor, *, max_b: int = 64) -> Tensor:
     sorted_nn = dist.clone().fill_diagonal_(_INF).amin(1).sort().values
     med_all = (0.5 * (sorted_all[batch_n + (n_off - 1) // 2] + sorted_all[batch_n + n_off // 2])).clamp_min(1e-30)
     med_nn = 0.5 * (sorted_nn[(batch_n - 1) // 2] + sorted_nn[batch_n // 2])
-    return where(sorted_all[-1] <= 1e-24, 1.0, smoothstep01((0.50 - med_nn / med_all) / 0.30))
+    k_bulk = smoothstep01((0.50 - med_nn / med_all) / 0.30)
+    if batch_n >= 8:
+        q_lo = sorted_nn[max(2, batch_n // 12)]
+        k_bulk = k_bulk.maximum(smoothstep01((0.25 - q_lo / med_nn.clamp_min(1e-30)) / 0.20))
+    return where(sorted_all[-1] <= 1e-24, 1.0, k_bulk)
 
 
 @no_grad()
