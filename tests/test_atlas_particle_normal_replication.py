@@ -631,18 +631,17 @@ def test_generator_jacobian_expansion_invariant():
 def test_tier_b_all_48_tasks_unblocked():
     """Verify all 48 tasks in prior-ablation-full-suite-v1 construct formulation context without CapabilityError."""
     from experiments.forge.api import task_formulation_context, CapabilityError
+    from tests.retired_forge_fixtures import load_task_or_retired, load_view_or_retired
 
     candidate = json.loads((ROOT / "configs/forge/ideas/atlas-particle-normal-v1.json").read_text())
-    view = json.loads((ROOT / "configs/forge/views/prior-ablation-full-suite-v1.json").read_text())
+    view = load_view_or_retired("prior-ablation-full-suite-v1", ROOT)
 
     assert len(view["assignments"]) == 48, f"Expected 48 tasks in view, found {len(view['assignments'])}"
 
     failures = {}
     for a in view["assignments"]:
         task_id = a["task"]
-        task_path = ROOT / f"configs/forge/tasks/{task_id}.json"
-        assert task_path.exists(), f"Task config missing: {task_id}"
-        task = json.loads(task_path.read_text())
+        task = load_task_or_retired(task_id, ROOT)
         try:
             ctx = task_formulation_context(candidate, task)
             assert ctx.recipe is not None, f"Recipe is None for task {task_id}"
@@ -660,9 +659,9 @@ def test_tier_b_all_48_tasks_unblocked():
 
 def test_tier_b_residual16_image_task_bindings():
     """Verify published_residual16 profile binding for image tasks in prior-ablation-full-suite-v1."""
-    from experiments.forge.views import load_view
+    from tests.retired_forge_fixtures import load_view_or_retired
 
-    view = load_view(ROOT, "prior-ablation-full-suite-v1")
+    view = load_view_or_retired("prior-ablation-full-suite-v1", ROOT)
     assigned = {a["task"] for a in view["assignments"]}
 
     expected_residual = {

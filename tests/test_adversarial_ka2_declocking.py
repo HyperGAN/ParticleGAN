@@ -24,6 +24,7 @@ from particlegan.ka2 import (
     READINESS_THRESHOLD,
     _optimizer_moment_readiness,
 )
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -61,7 +62,7 @@ def _clockfree_request():
 @pytest.mark.parametrize("offset", [1, 13, 256, 1024, 8192, 65536, 1_000_000])
 def test_clockfree_varying_step_label_offsets(offset, tmp_path):
     """Verify state hash invariance across varying step_label offsets."""
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     task["execution"]["step_label_offset"] = offset
     task["execution"]["warmup_steps"] = 4
     task["execution"]["probe_steps"] = 4
@@ -81,7 +82,7 @@ def test_clockfree_varying_step_label_offsets(offset, tmp_path):
 @pytest.mark.parametrize("horizon", [16, 128, 512, 4096, 100_000])
 def test_clockfree_varying_horizons(horizon, tmp_path):
     """Verify state hash invariance across varying perturbed horizons."""
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     task["execution"]["perturbed_horizon"] = horizon
     task["execution"]["warmup_steps"] = 4
     task["execution"]["probe_steps"] = 4
@@ -101,7 +102,7 @@ def test_clockfree_varying_horizons(horizon, tmp_path):
 @pytest.mark.parametrize("samples", [1, 16, 64, 256])
 def test_clockfree_varying_evaluation_cadences(samples, tmp_path):
     """Verify state hash invariance when evaluation sample counts vary."""
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     task["execution"]["evaluation_samples"] = samples
     task["execution"]["warmup_steps"] = 4
     task["execution"]["probe_steps"] = 4
@@ -121,7 +122,7 @@ def test_clockfree_varying_evaluation_cadences(samples, tmp_path):
 @pytest.mark.parametrize("warmup", [1, 2, 4, 8, 16])
 def test_clockfree_split_resumption_restarts(warmup, tmp_path):
     """Verify state hash invariance under multiple split resumption restart points."""
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     task["execution"]["warmup_steps"] = warmup
     task["execution"]["probe_steps"] = 4
     task["execution"]["steps"] = warmup + 4
@@ -139,7 +140,7 @@ def test_clockfree_split_resumption_restarts(warmup, tmp_path):
 
 def test_clockfree_boundary_spanning_probe(tmp_path):
     """Probe spanning update 798 to 806 (across boundary at step 800)."""
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     task["execution"]["warmup_steps"] = 798
     task["execution"]["probe_steps"] = 8
     task["execution"]["steps"] = 798 + 8
@@ -160,7 +161,7 @@ def test_official_audit_tasks_pass(tmp_path):
     """Execute official clockfree_audit and clockfree_audit_measurement_v1."""
     request = _clockfree_request()
     for task_name in ["clockfree_audit", "clockfree_audit_measurement_v1"]:
-        task = json.loads((ROOT / f"configs/forge/tasks/{task_name}.json").read_text())
+        task = load_task_or_retired(task_name, ROOT)
         raw = run_clockfree(request, task, tmp_path / task_name, "cpu")
         grade = grade_result(task, raw)
         assert grade["status"] == "PASS", f"{task_name} status != PASS: {grade}"

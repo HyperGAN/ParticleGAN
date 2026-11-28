@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
+import shutil
 import subprocess
 
 import pytest
@@ -117,8 +118,27 @@ def test_energy_refuses_busy_gpu_and_enriches_clean_run(tmp_path):
         }
         raw_path.write_text(json.dumps(raw_payload), encoding="utf-8")
 
+    # Historical axiom-v5 Occam cohort receipts were recorded on rev-1 (16 tasks);
+    # mirror ROOT with the archived rev-1 view so enrichment exercises the full
+    # receipt matching path without touching the live repository.
+    energy_root = tmp_path / "energy_repo"
+    energy_root.mkdir()
+    for item in ROOT.iterdir():
+        if item.name in ("configs", "runs"):
+            continue
+        (energy_root / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    (energy_root / "configs/forge/views").mkdir(parents=True)
+    shutil.copyfile(
+        ROOT / "configs/forge/trainer-families.json",
+        energy_root / "configs/forge/trainer-families.json",
+    )
+    shutil.copyfile(
+        ROOT / "configs/forge/view-history/r4-occam-ablation-v1-v1.json",
+        energy_root / "configs/forge/views/r4-occam-ablation-v1.json",
+    )
+
     result = rl.run_energy_benchmark(
-        ROOT,
+        energy_root,
         ideas=["axiom-v5"],
         output=out_file,
         gpu_query_fn=lambda: idle_gpus,

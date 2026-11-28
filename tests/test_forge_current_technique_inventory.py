@@ -1950,7 +1950,7 @@ def test_half_base_metadata_is_byte_inert_for_older_render_scopes(scope):
     assert result == before
 
 
-def test_original_completion_cohorts_rebuild_every_scientific_row_without_raw_logs(tmp_path):
+def test_original_completion_cohorts_rebuild_every_scientific_row_without_raw_logs(tmp_path, monkeypatch):
     for relative in (publication.EVIDENCE_MANIFEST.parent, Path("reports/forge/technique-receipts"),
                      Path("configs/forge/ideas"), Path("configs/forge/configurations"),
                      Path("configs/forge/searches"), Path("configs/forge/views"),
@@ -1965,6 +1965,8 @@ def test_original_completion_cohorts_rebuild_every_scientific_row_without_raw_lo
         shutil.copytree(ROOT / relative, tmp_path / relative)
     shutil.copyfile(ROOT / "configs/forge/trainer-families.json", tmp_path / "configs/forge/trainer-families.json")
     shutil.copyfile(ROOT / "configs/forge/defaults.json", tmp_path / "configs/forge/defaults.json")
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(tmp_path, tasks=True, variants=True, views=True, overwrite=False)
     original = read_json(ROOT / "reports/forge/tier1-completion/publication.json")
     scoped_registry = Path("reports/forge/scoped-publications.json")
     if (ROOT / scoped_registry).is_file():
@@ -1979,11 +1981,15 @@ def test_original_completion_cohorts_rebuild_every_scientific_row_without_raw_lo
                              "sha256": file_hash(tmp_path / original_media)}
         atomic_json(tmp_path / scoped_registry, registry)
         assert file_hash(tmp_path / scoped_registry) == original["scoped_registry_sha256"]
+        from experiments.forge import scoped_publications
         from experiments.forge.scoped_publications import HF_MEDIA_MANIFEST, load_publications
+        from tests.retired_forge_fixtures import load_view_or_retired
         if (ROOT / HF_MEDIA_MANIFEST).is_file():
             shutil.copyfile(ROOT / HF_MEDIA_MANIFEST, tmp_path / HF_MEDIA_MANIFEST)
-        assert load_publications(tmp_path) == load_publications(
-            ROOT, load=lambda path: registry if path == scoped_registry else read_json(ROOT / path))
+        with monkeypatch.context() as mp:
+            mp.setattr(scoped_publications, "load_view", lambda r, vid: load_view_or_retired(vid, r))
+            assert load_publications(tmp_path) == load_publications(
+                ROOT, load=lambda path: registry if path == scoped_registry else read_json(ROOT / path))
     # This private checkout reconstructs the original completed publication.
     # Later source cohorts need their own task bindings, which the pure BCAP
     # composition controls exercise separately; no live admission guard changes.

@@ -14,6 +14,7 @@ from experiments.forge.publication_integrity import (
 from experiments.forge.sampling import validate_declaration
 from ops import refresh_forge_readouts as refresh
 from particlegan import get_recipe
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 COVERAGE = Path("reports/forge/attempt-coverage.json")
@@ -244,7 +245,7 @@ def test_scope_corrected_archived_pass_does_not_satisfy_measurement_completion(c
         errors = refresh._coverage_observation_errors(root, record,
             {"candidate": {"id": record["candidate_id"]}, "candidate_revision": record["candidate_revision"],
              "source": {"digest": record["source_digest"]}},
-            read_json(ROOT / "configs/forge/tasks" / (record["task"] + ".json")), {})
+            load_task_or_retired(record["task"], ROOT), {})
         assert "corrected_archived_diagnostic" in errors
         assert record["status"] == "PASS"
 

@@ -9,10 +9,11 @@ from torch import nn
 
 from particlegan import Recipe, SIGReg, get_recipe, init
 from particlegan.sigreg import sigreg_statistic
-from experiments.forge.api import FormulationContext, task_formulation_context
+from experiments.forge.api import FormulationContext
 from experiments.forge.behavior_adapters import run_behavior
 from experiments.forge.boundaries import recipe_field_owner
 from experiments.forge.techniques import recipe_field_active, validate_same_technique
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -153,7 +154,7 @@ def test_active_sigreg_respects_existing_regularization_row_law(particles, expec
 @pytest.mark.parametrize("host", ["trajectory", "residual_student", "cover_leftover", "ae_gan_hold"])
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda:0", marks=[pytest.mark.cuda, pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")])])
 def test_behavior_hosts_apply_sigreg_and_archive_projection_state(tmp_path, monkeypatch, host, device):
-    task = json.loads((ROOT / "configs/forge/tasks" / (host + ".json")).read_text())
+    task = load_task_or_retired(host, ROOT)
     task["execution"]["steps"] = 2
     calls = []
     original = SIGReg.forward

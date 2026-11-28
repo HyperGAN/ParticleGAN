@@ -362,8 +362,9 @@ def test_grid100_res16_scaled_tanh_v2_unneutered_generator_and_non_identity_cont
     # Forge nativeprofiles routing honors explicit preserve_latent_norm=False on v2
     # while preserving legacy preserve_latent_norm=True when omitted on v1.
     cand = {"recipe_preset": "k3p", "recipe_overrides": {}}
+    from tests.retired_forge_fixtures import load_task_or_retired
     v2_card = json.loads((root / "configs/forge/tasks/grid100_res16_scaled_tanh_v2.json").read_text())
-    v1_card = json.loads((root / "configs/forge/tasks/grid100_res16_scaled_tanh.json").read_text())
+    v1_card = load_task_or_retired("grid100_res16_scaled_tanh", root)
     assert v2_card["execution"]["model"]["preserve_latent_norm"] is False
     assert adapters.adapter_preflight(v2_card, cand) == []
     ctx_v2 = adapters._context({"candidate": cand, "protocol": {"seed": 0}}, v2_card, "cpu", v2_card["execution"]["resources"])

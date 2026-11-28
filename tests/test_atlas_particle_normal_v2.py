@@ -4,6 +4,7 @@ from __future__ import annotations
 from copy import deepcopy
 import json
 from pathlib import Path
+import shutil
 
 import torch
 
@@ -16,6 +17,11 @@ from experiments.forge.planning import load_idea
 from experiments.forge.sources import snapshot_source, source_files
 from experiments.forge.studies import load_study
 from experiments.forge.views import _adaptation, grade_result
+from tests.retired_forge_fixtures import (
+    load_task_or_retired,
+    load_view_or_retired,
+    restore_retired_configs,
+)
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,19 +71,31 @@ def test_worker_snapshot_includes_frozen_ae_task_configs_without_polluting_sourc
         "configs/forge/tasks/model_ae_gan_multimodal.json",
     }
 
+    mirror = tmp_path / "repo"
+    mirror.mkdir()
+    ignore = shutil.ignore_patterns("__pycache__", "*.pyc")
+    for rel in ("particlegan", "experiments", "benchmarks", "lib", "configs"):
+        if (ROOT / rel).is_dir():
+            shutil.copytree(ROOT / rel, mirror / rel, ignore=ignore)
+    for rel in ("pyproject.toml", ".git"):
+        src = ROOT / rel
+        if src.exists():
+            (mirror / rel).symlink_to(src, target_is_directory=src.is_dir())
+    restore_retired_configs(mirror, tasks=True, variants=True, views=True, overwrite=False)
+
     req = resolve_idea(
-        ROOT,
+        mirror,
         "atlas-particle-normal-v2",
         study="atlas-particle-normal-replication-study-v2",
         freeze_source=False,
     )
-    snap = snapshot_source(ROOT, tmp_path / "queue", req["source"])
+    snap = snapshot_source(mirror, tmp_path / "queue", req["source"])
     assert (snap / "configs/forge/tasks/model_ae_reconstruction.json").is_file()
     assert (snap / "configs/forge/tasks/model_ae_gan_multimodal.json").is_file()
     unselected_tasks = [
-        p.relative_to(ROOT)
-        for p in sorted((ROOT / "configs/forge/tasks").glob("*.json"))
-        if str(p.relative_to(ROOT)) not in set(req["source"]["files"])
+        p.relative_to(mirror)
+        for p in sorted((mirror / "configs/forge/tasks").glob("*.json"))
+        if str(p.relative_to(mirror)) not in set(req["source"]["files"])
     ]
     assert unselected_tasks, "expected unselected task declarations outside extra_paths"
     assert not (snap / unselected_tasks[0]).exists()
@@ -111,7 +129,7 @@ def test_word_joint_and_behavior_clean_live_public_components_binding():
     live_policy_candidate = deepcopy(idea)
     live_policy_candidate["requires_capabilities"] = ["particle_cloud", "a2", "named_rng", "policy_controls"]
     for task_id in ("two_pole", "unused_token_hold", "ae_gan_hold"):
-        task = json.loads((ROOT / f"configs/forge/tasks/{task_id}.json").read_text())
+        task = load_task_or_retired(task_id, ROOT)
         overrides = task_recipe_overrides(live_policy_candidate, task)
         assert overrides["serve_average"] == 0.0
         assert overrides["continuous_policy"] is None
@@ -124,7 +142,7 @@ def test_dv12_clockfree_audit_passes_including_settle_and_feature_cells_and_bloc
     torch.set_num_threads(1)
     try:
         idea = load_idea(ROOT, "atlas-particle-normal-v2")
-        task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+        task = load_task_or_retired("clockfree_audit", ROOT)
         request = {"candidate": idea, "protocol": {"seed": 0}}
         raw = run_clockfree(request, task, tmp_path / "pass", "cpu")
         grade = grade_result(task, raw)
@@ -242,7 +260,7 @@ def test_paired_adaptation_allows_none_noise_horizon_only_for_schedule_free_reci
     import experiments.forge.adaptation as adaptation
 
     monkeypatch.setattr(adaptation, "verify_pair_artifacts", lambda evidence: None)
-    task = json.loads((ROOT / "configs/forge/tasks/target_shift_recovery.json").read_text())
+    task = load_task_or_retired("target_shift_recovery", ROOT)
     steps = task["evaluation"]["steps"]
     shift_step = task["evaluation"]["shift_step"]
     curve = [{"step": s, "modes": 8, "hq": 1.0} for s in range(10, steps + 1, 10)]
@@ -292,10 +310,10 @@ def test_atlas_particle_normal_v2_all_48_tasks_unblocked_and_readout_beats_bispf
     from collections import Counter
 
     idea = load_idea(ROOT, "atlas-particle-normal-v2")
-    view = json.loads((ROOT / "configs/forge/views/prior-ablation-full-suite-v1.json").read_text())
+    view = load_view_or_retired("prior-ablation-full-suite-v1", ROOT)
     assert len(view["assignments"]) == 48
     for assignment in view["assignments"]:
-        task = json.loads((ROOT / f"configs/forge/tasks/{assignment['task']}.json").read_text())
+        task = load_task_or_retired(assignment["task"], ROOT)
         ctx = task_formulation_context(idea, task)
         assert ctx.recipe is not None
         assert ctx.prior_config is not None

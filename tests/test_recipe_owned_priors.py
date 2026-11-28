@@ -17,13 +17,14 @@ from experiments.forge.priors import (expected_prior_updates, prior_policy_recei
                                      task_prior, validate_prior_policy)
 from experiments.forge.taskrecipes import bind_task_candidate
 from experiments.forge.views import _guards
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def task(name="vector_two_broad"):
-    return json.loads((ROOT / "configs/forge/tasks" / (name + ".json")).read_text())
+    return load_task_or_retired(name, ROOT)
 
 
 def context(policy="learned", **settings):
