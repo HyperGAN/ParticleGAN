@@ -2,10 +2,10 @@
   "campaign": {
     "budget_seconds": 172800,
     "candidate_budget_seconds": 172800,
-    "id": "empf-v8-rev21-a100"
+    "id": "ka2-v1-rev21-l4"
   },
-  "candidate": "empf-v8",
-  "competing_explanation": "If empf-v8 fails any numerical gate on discriminator_stability rev-21 under the matched NVIDIA A100-SXM4-40GB cohort, the affected task records a faithful numerical FAIL.",
+  "candidate": "recipe-prior-refactor-ka2-v1",
+  "competing_explanation": "If recipe-prior-refactor-ka2-v1 fails any numerical gate on discriminator_stability rev-21 under the matched NVIDIA L4 cohort, the affected task records a faithful numerical FAIL.",
   "control": {
     "candidate_id": "unified-v15",
     "task_map": {}
@@ -17,8 +17,8 @@
     "task_id": "ring16_acquisition_v2",
     "threshold": 16
   },
-  "hypothesis": "Unchanged global empf-v8: ordinary discriminator_stability rev-21 screening through Tier 4 on Colab NVIDIA A100-SXM4-40GB (protocol seed 0).",
-  "id": "empf-v8-rev21-a100",
+  "hypothesis": "Unchanged global recipe-prior-refactor-ka2-v1: ordinary discriminator_stability rev-21 screening through Tier 4 on Colab NVIDIA L4 (protocol seed 0).",
+  "id": "ka2-v1-rev21-l4",
   "max_rounds": 1,
   "prediction": {
     "metric": "modes",
@@ -40,7 +40,7 @@
   ],
   "schema_version": 1,
   "scope": {
-    "cuda_model": "NVIDIA A100-SXM4-40GB",
+    "cuda_model": "NVIDIA L4",
     "execution_backend": "cuda",
     "through_tier": 4,
     "view": "discriminator_stability"

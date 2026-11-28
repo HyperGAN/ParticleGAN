@@ -2,10 +2,10 @@
   "campaign": {
     "budget_seconds": 172800,
     "candidate_budget_seconds": 172800,
-    "id": "axiom-v6-rev21-a100"
+    "id": "atlas-v4-rev21-l4"
   },
-  "candidate": "axiom-v6",
-  "competing_explanation": "If axiom-v6 fails any numerical gate on discriminator_stability rev-21 under the matched NVIDIA A100-SXM4-40GB cohort, the affected task records a faithful numerical FAIL.",
+  "candidate": "atlas-particle-normal-v4",
+  "competing_explanation": "If atlas-particle-normal-v4 fails any numerical gate on discriminator_stability rev-21 under the matched NVIDIA L4 cohort, the affected task records a faithful numerical FAIL.",
   "control": {
     "candidate_id": "unified-v15",
     "task_map": {}
@@ -17,8 +17,8 @@
     "task_id": "ring16_acquisition_v2",
     "threshold": 16
   },
-  "hypothesis": "Unchanged global axiom-v6 (ME-Adam restored at d8a3ca9e1): ordinary discriminator_stability rev-21 screening through Tier 4 on Colab NVIDIA A100-SXM4-40GB (protocol seed 0).",
-  "id": "axiom-v6-rev21-a100",
+  "hypothesis": "Unchanged global atlas-particle-normal-v4: ordinary discriminator_stability rev-21 screening through Tier 4 on Colab NVIDIA L4 (protocol seed 0).",
+  "id": "atlas-v4-rev21-l4",
   "max_rounds": 1,
   "prediction": {
     "metric": "modes",
@@ -40,7 +40,7 @@
   ],
   "schema_version": 1,
   "scope": {
-    "cuda_model": "NVIDIA A100-SXM4-40GB",
+    "cuda_model": "NVIDIA L4",
     "execution_backend": "cuda",
     "through_tier": 4,
     "view": "discriminator_stability"

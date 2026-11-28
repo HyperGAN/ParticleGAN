@@ -1,31 +1,31 @@
 {
   "campaign": {
-    "budget_seconds": 3600,
-    "candidate_budget_seconds": 3600,
-    "id": "unified-v15-dcgan-a100"
+    "budget_seconds": 172800,
+    "candidate_budget_seconds": 172800,
+    "id": "unified-v15-rev21-l4"
   },
   "candidate": "unified-v15",
-  "competing_explanation": "If unified-v15 exceeds latency or memory bounds on dcgan_performance under NVIDIA A100-SXM4-40GB, telemetry records exact measured values.",
+  "competing_explanation": "If unified-v15 fails any numerical gate on discriminator_stability rev-21 under the matched NVIDIA L4 cohort, the affected task records a faithful numerical FAIL.",
   "control": {
     "candidate_id": "axiom-v6",
     "task_map": {}
   },
   "falsifier": {
-    "metric": "update_ms_median",
-    "op": ">",
+    "metric": "modes",
+    "op": "<",
     "phase": "final",
-    "task_id": "dcgan_performance_r256",
-    "threshold": 500.0
+    "task_id": "ring16_acquisition_v2",
+    "threshold": 16
   },
-  "hypothesis": "Unchanged global unified-v15: measure DCGAN scaling speed, VRAM, and hardware NVML energy on Colab NVIDIA A100-SXM4-40GB (protocol seed 0).",
-  "id": "unified-v15-dcgan-a100",
+  "hypothesis": "Unchanged global unified-v15: ordinary discriminator_stability rev-21 screening through Tier 4 on Colab NVIDIA L4 (protocol seed 0).",
+  "id": "unified-v15-rev21-l4",
   "max_rounds": 1,
   "prediction": {
-    "metric": "update_ms_median",
-    "op": "<=",
+    "metric": "modes",
+    "op": ">=",
     "phase": "final",
-    "task_id": "dcgan_performance_r256",
-    "threshold": 500.0
+    "task_id": "ring16_acquisition_v2",
+    "threshold": 16
   },
   "prior_evidence": [
     {
@@ -40,10 +40,10 @@
   ],
   "schema_version": 1,
   "scope": {
-    "cuda_model": "NVIDIA A100-SXM4-40GB",
+    "cuda_model": "NVIDIA L4",
     "execution_backend": "cuda",
-    "through_tier": 1,
-    "view": "dcgan_performance"
+    "through_tier": 4,
+    "view": "discriminator_stability"
   },
   "status": "ready",
   "terminal_rules": {
