@@ -222,3 +222,23 @@ def test_recorded_scope_retains_published_pin_across_additive_live_tier1_tasks(r
         with pytest.raises(ValueError, match="every required Tier 1"):
             families._current_pin(root, "r1r2", [row], unrecorded_pin, view_id="discriminator_stability", catalogs=catalogs)
 
+
+def test_recorded_scope_records_retired_tier1_task_as_explicit_drift(retained):
+    root, row, pin, catalogs, _, reports = retained
+    # Retire gaussian1d_smoke from the live catalog and live view; historical pin still records it.
+    (root / "configs/forge/tasks/gaussian1d_smoke.json").unlink()
+    live_view_path = root / "configs/forge/views/discriminator_stability.json"
+    live_view = read_json(live_view_path)
+    live_view["revision"] += 1
+    live_view["assignments"] = [a for a in live_view["assignments"] if a["task"] != "gaussian1d_smoke"]
+    atomic_json(live_view_path, live_view)
+
+    _, meta, proof = call(retained)
+    assert meta["selection_kind"] == "recorded_source_measurement" and meta["freshness"] == "stale"
+    assert not meta["qualified"] and not meta["measurement_complete"] and meta["recorded_measurement_complete"]
+    assert proof["contract_drift"] == [{
+        "task": "gaussian1d_smoke",
+        "fields": {"view_requirement": {"recorded": "required_tier_1", "live": "retired"}},
+    }]
+
+

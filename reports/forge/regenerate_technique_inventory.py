@@ -4486,6 +4486,7 @@ def _recorded_measurement_pin(root, family_id, rows, pin, *, view_id, catalogs, 
                     if assignment["importance"] == "required" and assignment["qualification_tier"] == 1}
         required.update(pin.get("measurement_tasks", []))
         live_required = {assignment["task"] for name in pin["measurement_views"]
+                         if (Path(root) / "configs/forge/views" / f"{name}.json").is_file()
                          for assignment in load_view(root, name)["assignments"]
                          if assignment["importance"] == "required" and assignment["qualification_tier"] == 1}
         live_required.update(pin.get("measurement_tasks", []))
@@ -4497,7 +4498,13 @@ def _recorded_measurement_pin(root, family_id, rows, pin, *, view_id, catalogs, 
             if (not isinstance(contract, dict) or stable_hash(contract) != digest
                     or report.get("task_contracts", {}).get(digest) != contract):
                 raise ValueError("stale measurement task catalog changed")
-            task, original = live_tasks[name], frozen_tasks[name]
+            original = frozen_tasks[name]
+            task = live_tasks.get(name)
+            if task is None:
+                drift.append({"task": name, "fields": {"view_requirement": {
+                    "recorded": "required_tier_1", "live": "retired"}}})
+                contracts[name] = digest
+                continue
             if (task["resources"] != original["resources"]
                     or task["execution"].get("steps") != original["execution"].get("steps")):
                 raise ValueError("stale measurement cannot retain a changed live budget")

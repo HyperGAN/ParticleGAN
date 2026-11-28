@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from experiments.forge.views import (
-    qualify, validate_view, load_tasks, load_view, IMPORTANCES
+    qualify, validate_view, load_view, IMPORTANCES
 )
 from experiments.forge.contracts import atomic_json, read_json
 from experiments.forge.tier_report import (

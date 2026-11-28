@@ -11,7 +11,7 @@ import torch
 from benchmarks.toy_audit.api_images import WordFixture, word_bank, score_words, word_oracle_controls
 from experiments.forge.adapters import adapter_preflight
 from experiments.forge.contracts import read_json
-from experiments.forge.views import grade_result, load_tasks, load_view
+from experiments.forge.views import grade_result, load_view
 from experiments.forge.word_adapter import run_word, word_context
 
 

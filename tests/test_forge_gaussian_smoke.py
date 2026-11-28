@@ -7,7 +7,7 @@ import pytest
 import torch
 
 from experiments.forge.gaussian_tasks import (build, bounds, grade, schedule, training_digest, validate_task)
-from experiments.forge.views import load_tasks, load_view, grade_result
+from experiments.forge.views import load_view, grade_result
 from benchmarks.toy_audit.gaussian_smoke_study import stability_task
 
 ROOT = Path(__file__).resolve().parents[1]
