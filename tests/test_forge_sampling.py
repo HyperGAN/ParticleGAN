@@ -11,6 +11,7 @@ from experiments.forge.sampling import (
     grade_sampling, task_blockers, validate_declaration,
 )
 from experiments.forge.views import grade_result, load_tasks, task_evaluation_fingerprint
+from tests.retired_forge_fixtures import load_tasks_with_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -111,15 +112,16 @@ def test_all_current_tasks_opt_in_without_erasing_host_exceptions():
         assert not task_blockers(spec)
     assert expected_policy(tasks["img_intensity2"])["sampling_law"] == ENUMERATED_PRIOR_CLEAN
     assert expected_policy(tasks["mode_hold"])["sampling_law"] == PUBLIC_PRIOR_CLEAN
+    all_tasks = load_tasks_with_retired(ROOT)
     for name in ("trajectory", "residual_student"):
-        assert expected_policy(tasks[name])["sampling_law"] == CONDITIONAL_CENTERS
-    assert expected_policy(tasks["ae_gan_hold"])["sampling_law"] == GENERATED_AND_RECONSTRUCTED
-    assert expected_policy(tasks["two_pole"])["sampling_law"] == PARTICLES_AND_GRADIENT
+        assert expected_policy(all_tasks[name])["sampling_law"] == CONDITIONAL_CENTERS
+    assert expected_policy(all_tasks["ae_gan_hold"])["sampling_law"] == GENERATED_AND_RECONSTRUCTED
+    assert expected_policy(all_tasks["two_pole"])["sampling_law"] == PARTICLES_AND_GRADIENT
     for name in ("unipolar", "unused_token_hold", "cover_leftover", "mid_scale_identity"):
-        assert expected_policy(tasks[name])["sampling_law"] == PARAMETER_MEASUREMENT
-        assert expected_policy(tasks[name])["eval_output_noise"] == "not_applied_to_measurement"
+        assert expected_policy(all_tasks[name])["sampling_law"] == PARAMETER_MEASUREMENT
+        assert expected_policy(all_tasks[name])["eval_output_noise"] == "not_applied_to_measurement"
     # This contract controls output measurement; it never changes the prior law.
-    assert tasks["ae_gan_hold"]["execution"]["prior"]["sigma"] == .025
+    assert all_tasks["ae_gan_hold"]["execution"]["prior"]["sigma"] == .025
     assert tasks["mode_hold"]["execution"]["prior"]["sigma"] == .025
     assert tasks["img_intensity2"]["execution"]["prior"]["sigma"] == 0
 

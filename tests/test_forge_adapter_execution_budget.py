@@ -51,7 +51,7 @@ def test_metadata_passes_task_budget_1600_without_changing_schedule_400(tmp_path
 
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="neural execution-budget fixtures require CUDA")
-@pytest.mark.parametrize("name", ["vector_two_broad", "img_bars4"])
+@pytest.mark.parametrize("name", ["vector_unequal_width", "img_bars4"])
 @pytest.mark.parametrize("produces_state", [False, True])
 def test_cuda_adapter_finishes_four_updates_and_certifies_all_streams(tmp_path, name, produces_state):
     device = os.environ.get("PARTICLEGAN_TEST_CUDA_DEVICE", "cuda:0")
@@ -59,7 +59,7 @@ def test_cuda_adapter_finishes_four_updates_and_certifies_all_streams(tmp_path, 
     task = read_json(ROOT / "configs/forge/tasks" / f"{name}.json")
     task["execution"].update(steps=4, original_schedule_horizon=2, produces_state=produces_state)
     task["execution"]["host_definition"].update(steps=4, particles=8)
-    if name == "vector_two_broad":
+    if name == "vector_unequal_width":
         task["execution"]["host_definition"].update(hidden=4, layers=1, batch=4, fourier=0)
     else:
         task["execution"]["host_definition"].update(width=2, batch_size=4)
@@ -110,7 +110,7 @@ def test_cuda_adapter_finishes_four_updates_and_certifies_all_streams(tmp_path, 
     # Data and latent draws survive as consumed states. Image evaluation
     # enumerates finite centers, so its bound eval generator is unconsumed;
     # vector evaluation consumes its separately bound sample generator.
-    for family in ("data", "prior", *(("eval",) if name == "vector_two_broad" else ())):
+    for family in ("data", "prior", *(("eval",) if name == "vector_unequal_width" else ())):
         assert any(binding["family"] == family and
             hashlib.sha256(streams[key].cpu().numpy().tobytes()).hexdigest() != binding["initial_state_sha256"]
             for key, binding in bindings.items())
@@ -157,6 +157,6 @@ def _assert_no_continuation_eligibility(task):
 
 
 def test_metadata_provenance_does_not_grant_checkpoint_dependency():
-    task = read_json(ROOT / "configs/forge/tasks/vector_two_broad.json")
+    task = read_json(ROOT / "configs/forge/tasks/vector_unequal_width.json")
     assert task["execution"]["produces_state"] is False
     _assert_no_continuation_eligibility(task)

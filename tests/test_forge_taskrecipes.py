@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -12,6 +13,7 @@ from experiments.forge.hostprofiles import _validate_candidate_identity, _valida
 from experiments.forge.planning import candidate_revision_for, resolve_idea
 from experiments.forge.taskrecipes import (adaptation_receipt, bind_task_candidate,
                                           delegated_fields)
+from tests.retired_forge_fixtures import load_task_or_retired, restore_retired_configs
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,16 +25,34 @@ def card():
 
 
 def task(name):
-    value = json.loads((ROOT / f"configs/forge/tasks/{name}.json").read_text())
+    value = load_task_or_retired(name, ROOT)
     # Explicit legacy cohort: archived task-owned policy and host penalties.
     value["execution"].pop("prior_contract", None)
     value["execution"]["prior"]["learnable"] = True
     return value
 
 
-def test_original_24_task_adaptations_stay_ready_and_original_reference_stays_blocked():
-    original = resolve_idea(ROOT, "release07-gan-v3-mog-v1", through_tier=3)
-    adapted = resolve_idea(ROOT, NAME, through_tier=3)
+def test_original_24_task_adaptations_stay_ready_and_original_reference_stays_blocked(tmp_path):
+    repo = tmp_path / "repo"
+    for name in ("configs", "particlegan", "experiments", "benchmarks", "lib"):
+        shutil.copytree(ROOT / name, repo / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for rel in (
+        "reports/forge/precision-stretch/initial-view-v14.json",
+        "reports/transfer_suite/unadjusted/leading_profile.json",
+        "reports/toy100/gap-fill-20260925/sources/k3p/convergence_gate.py",
+    ):
+        src = ROOT / rel
+        if src.is_file():
+            dst = repo / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+    restore_retired_configs(repo, tasks=True, variants=True, views=False, overwrite=False)
+    shutil.copyfile(
+        ROOT / "configs/forge/view-history/discriminator_stability-v20.json",
+        repo / "configs/forge/views/discriminator_stability.json",
+    )
+    original = resolve_idea(repo, "release07-gan-v3-mog-v1", through_tier=3)
+    adapted = resolve_idea(repo, NAME, through_tier=3)
     assert not adapted["preflight_blockers"]
     # The recorded integration covered these 24 hosts. New required smoke hosts
     # retain their own compatibility checks; they do not inherit that readiness.
@@ -40,7 +60,7 @@ def test_original_24_task_adaptations_stay_ready_and_original_reference_stays_bl
                  "five_word_joint_hold", "clockfree_audit_measurement_v1", "zero_tanh_smoke",
                  "zero_tanh_rail_escape", "grid100_mlp16", "grid100_res16_tanh", "misgan_block_recovery",
                  "misgan_block_neural_imputer", "ring16_bigan_continuous"}
-    original_view = json.loads((ROOT / "reports/forge/precision-stretch/initial-view-v14.json").read_text())
+    original_view = json.loads((repo / "reports/forge/precision-stretch/initial-view-v14.json").read_text())
     original_hosts = set(adapted["tasks"]) & {a["task"] for a in original_view["assignments"]}
     original_hosts -= additions
     original_hosts -= {name for name, task in adapted["tasks"].items() if task["adapter"] == "public_api_model_toy"}
@@ -52,7 +72,7 @@ def test_original_24_task_adaptations_stay_ready_and_original_reference_stays_bl
     assert card()["recipe_overrides"] == original["candidate"]["recipe_overrides"]
     # Reservation/dispatch validation must accept exactly the same bindings.
     for name in original_hosts:
-        _validate_task(adapted["tasks"][name], adapted["candidate"], ROOT)
+        _validate_task(adapted["tasks"][name], adapted["candidate"], repo)
 
 
 def test_behavior_binding_preserves_release_training_knobs_and_records_objective_scope():

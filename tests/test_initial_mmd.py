@@ -12,6 +12,7 @@ from particlegan.initial_mmd import _panel
 from experiments.forge.api import FormulationContext
 from experiments.forge.behavior_adapters import run_behavior
 from experiments.forge.techniques import recipe_field_active
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,7 +174,7 @@ def test_dualnorm_large_table_keeps_unsampled_rows_fixed():
 
 @pytest.mark.parametrize("name", ["trajectory", "cover_leftover", "ae_gan_hold", "residual_student"])
 def test_behavior_hosts_capture_after_public_initialization_and_call_once(name, tmp_path, monkeypatch):
-    task = json.loads((ROOT / "configs/forge/tasks" / f"{name}.json").read_text())
+    task = load_task_or_retired(name, ROOT)
     task["execution"]["steps"] = 2
     calls = []
     original = InitialMMDRegularizer.forward
@@ -221,7 +222,7 @@ def test_word_prefix_restore_keeps_original_reference_and_exact_next_update():
 
 
 def test_direct_coordinate_host_remains_explicitly_not_sampled(tmp_path):
-    task = json.loads((ROOT / "configs/forge/tasks/two_pole.json").read_text())
+    task = load_task_or_retired("two_pole", ROOT)
     task["execution"]["steps"] = 2
     result = run_behavior(dict(candidate=dict(recipe_preset="bcap", recipe_overrides=dict(
         prior_regularizer="initial_mmd", prior_reg=.1)), protocol=dict(seed=0)), task, tmp_path)

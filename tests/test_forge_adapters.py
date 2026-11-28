@@ -13,6 +13,7 @@ from experiments.forge.contracts import file_hash
 from experiments.forge.sampling import FIELDS, expected_policy
 from experiments.forge.views import grade_result
 from particlegan import GANTrainer
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +28,7 @@ def one_cpu_thread():
 
 
 def task(name, steps=2):
-    value = json.loads((ROOT / "configs/forge/tasks" / f"{name}.json").read_text())
+    value = load_task_or_retired(name, ROOT)
     value["execution"]["steps"] = steps
     return value
 
@@ -46,7 +47,7 @@ def execute(value, directory):
 
 
 def test_vector_uses_public_mog_and_real_evaluator_with_isolated_rng(tmp_path):
-    value = task("vector_two_broad")
+    value = task("vector_unequal_width")
     value["execution"]["host_definition"].update(hidden=8, layers=1, batch=4, particles=12)
     global_rng = torch.get_rng_state().clone()
     raw = execute(value, tmp_path)
@@ -71,7 +72,7 @@ def test_vector_uses_public_mog_and_real_evaluator_with_isolated_rng(tmp_path):
     assert not (tmp_path / "state.pt").exists()
 
 
-@pytest.mark.parametrize("name", ["vector_two_broad", "ring16_acquisition"])
+@pytest.mark.parametrize("name", ["vector_unequal_width", "ring16_acquisition"])
 def test_saved_vector_outputs_are_scored_draws_without_changing_state_or_rng(tmp_path, monkeypatch, name):
     from experiments.forge.contracts import file_hash
     from experiments.forge.state import state_digest
@@ -166,7 +167,7 @@ def test_common_sampling_preserves_prior_kernel_and_isolates_training_streams(tm
     generator = context.construct(lambda: torch.nn.Linear(2, 2), component="generator")
     discriminator = context.construct(lambda: torch.nn.Linear(2, 1), component="discriminator")
     trainer = context.build_trainer(generator, discriminator)
-    run = adapters._Run(context, trainer, tmp_path, task("vector_two_broad"))
+    run = adapters._Run(context, trainer, tmp_path, task("vector_unequal_width"))
     expected_stream = torch.Generator().manual_seed(77)
     with torch.no_grad():
         latent, _ = trainer.prior.sample(12, fixed_first_n=True, generator=expected_stream)
@@ -272,7 +273,7 @@ def test_native_writes_auditable_clean_live_ema_and_holdout_draws(tmp_path, monk
 
 
 def test_unknown_adapter_blocks_before_constructing_or_updating(tmp_path):
-    value = task("clockfree_audit")
+    value = task("clockfree_audit_measurement_v1")
     value["adapter"] = "not_implemented"
     with pytest.raises(CapabilityError, match="no public adapter"):
         execute(value, tmp_path)
@@ -465,7 +466,7 @@ def test_zero_tanh_rail_escape_routes_and_unregistered_tanh_host_is_refused(tmp_
     """zero_tanh_rail_escape routes through its shift law; unregistered tanh hosts still raise CapabilityError."""
     from experiments.forge.vectorprofiles import resolve_vector_spec
 
-    card = json.loads((ROOT / "configs/forge/tasks/zero_tanh_rail_escape.json").read_text())
+    card = load_task_or_retired("zero_tanh_rail_escape", ROOT)
     assert card["adapter"] == "transfer_vector"
     assert card["id"] == "zero_tanh_rail_escape"
     assert card["evaluation"]["kind"] == "zero_tanh_rail_escape"

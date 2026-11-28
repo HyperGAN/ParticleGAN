@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from experiments.forge.api import task_policy_blockers
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -43,7 +44,7 @@ def test_original_full_suite_conditions_preserved(tmp_path):
 
 @pytest.mark.parametrize('preset', ['bcap', 'k3p', 'ka2', 'r1r2', 'release07_gan_v3'])
 def test_disabled_techniques_do_not_require_optional_consumers(preset):
-    task = read('configs/forge/tasks/trajectory.json')
+    task = load_task_or_retired('trajectory', ROOT)
     task['execution'].pop('transport_consumer', None)
     task['execution'].pop('transport_contract', None)
     blockers = task_policy_blockers(task, dict(recipe_preset=preset, recipe_overrides={}))
@@ -51,13 +52,13 @@ def test_disabled_techniques_do_not_require_optional_consumers(preset):
 
 
 def test_active_transport_rejects_missing_hook():
-    task = read('configs/forge/tasks/trajectory.json')
+    task = load_task_or_retired('trajectory', ROOT)
     task['execution'].pop('transport_consumer', None)
     blockers = task_policy_blockers(task, dict(recipe_preset='bcap', recipe_overrides={'kinetic_transport_weight':1.}))
     assert any('does not consume' in reason for reason in blockers)
 
 
 def test_unrecognized_consumer_is_explicit_blocker():
-    task = read('configs/forge/tasks/trajectory.json')
+    task = load_task_or_retired('trajectory', ROOT)
     task['execution']['transport_consumer'] = 'unknown'
     assert task_policy_blockers(task, dict(recipe_preset='bcap', recipe_overrides={}))

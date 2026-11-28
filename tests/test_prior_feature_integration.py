@@ -220,11 +220,11 @@ def test_frozen_positive_selector_and_spring_do_no_prior_work(selector):
     equal(plain.streams.state_dict(), alternative.streams.state_dict())
 
 
-@pytest.mark.parametrize('task_id,policy', [('vector_two_broad', 'frozen'), ('two_pole', 'learned')])
+@pytest.mark.parametrize('task_id,policy', [('vector_unequal_width', 'frozen'), ('two_pole', 'learned')])
 def test_coulomb_knob_receipts_are_inactive_for_frozen_or_non_sampled_recipe_owned_prior(task_id, policy):
     from experiments.forge.api import task_formulation_context
-    from json import loads
-    task = loads((ROOT / 'configs/forge/tasks' / (task_id + '.json')).read_text())
+    from tests.retired_forge_fixtures import load_task_or_retired
+    task = load_task_or_retired(task_id, ROOT)
     knobs = {'prior_coulomb_softening': .2, 'prior_coulomb_confinement': .4,
              'prior_coulomb_neighbors': 4}
     candidate = {'recipe_preset': 'bcap', 'recipe_overrides': {

@@ -1,6 +1,5 @@
 """Six-update public-trainer fixtures prove plumbing, never full adaptation quality."""
 from copy import deepcopy
-import json
 from pathlib import Path
 
 import pytest
@@ -13,6 +12,7 @@ from experiments.forge.contracts import atomic_json
 from experiments.forge.state import state_digest
 from experiments.forge.sampling import FIELDS, expected_policy
 from experiments.forge.views import grade_result
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -26,7 +26,7 @@ def cpu_threads():
 
 
 def setup():
-    task = json.loads((ROOT / "configs/forge/tasks/target_shift_recovery.json").read_text())
+    task = load_task_or_retired("target_shift_recovery", ROOT)
     task["execution"].update(steps=6, control_steps=6, shift_step=4, diagnostic_every=2)
     task["execution"]["host_definition"].update(hidden=8, layers=1, batch=4, eval_samples=64)
     request = {"candidate": {"recipe_overrides": {"lr": .0001, "input_noise_std": .01, "output_noise_std": .02},
