@@ -110,8 +110,12 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
     if adapter not in SUPPORTED_ADAPTERS:
         if explicit_initializer and adapter in BOUNDARY_ADAPTERS:
             if adapter == "word_joint":
-                from .word_adapter import word_context
-                word_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
+                if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+                    from .word_hold_v2 import word_hold_v2_context
+                    word_hold_v2_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
+                else:
+                    from .word_adapter import word_context
+                    word_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
             elif adapter == "particle_interpolation":
                 from .interpolation import interpolation_context
                 interpolation_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
