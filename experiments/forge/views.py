@@ -224,7 +224,7 @@ def _validate_measurement_contract(task):
         from .bn_dcgan_guard import validate_task
         with torch.random.fork_rng(devices=[]):
             validate_task(task)
-        fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade", qualification_input=False)
+        fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
     elif kind == "zero_tanh_smoke":
         # The implemented point-mass adapter draws 4,096 clean live samples.
         # This task has final bounds, without a sustained-suffix requirement.
@@ -485,7 +485,11 @@ def validate_view(view: dict, tasks: dict) -> None:
     diagnostic = view.get("evidence_scope") in DIAGNOSTIC_SCOPES
     if any(tasks[name]["adapter"] == "dcgan_performance_v1" for name in index) and view.get("evidence_scope") != "research_diagnostic":
         raise ValueError("image performance tasks require a separate research_diagnostic view and cannot grant qualification")
-    if any(tasks[name]["adapter"] == "bn_dcgan_guard" for name in index) and view.get("evidence_scope") != "research_diagnostic":
+    if any(
+        tasks[name]["adapter"] == "bn_dcgan_guard"
+        and tasks[name].get("evaluation", {}).get("qualification_input") is False
+        for name in index
+    ) and view.get("evidence_scope") != "research_diagnostic":
         raise ValueError("bn_dcgan_guard tasks require a separate research_diagnostic view and cannot grant qualification")
     if diagnostic and any(a["importance"] != "diagnostic" or a["qualification_tier"] != 1 for a in assignments):
         raise ValueError("diagnostic views require only diagnostic tasks in Tier 1")

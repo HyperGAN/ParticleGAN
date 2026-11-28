@@ -23,22 +23,9 @@ from pathlib import Path
 
 from .contracts import file_hash, read_json
 
-FIXED_TEST_LIST = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-11-25.json")
+FIXED_TEST_LIST = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-11-28.json")
 FIXED_TEST_LIST_SCHEMA = "forge_fixed_test_list_v1"
-UNIMPLEMENTED_TIER4_BACKLOG = (
-    "alice_spiral_bigan",
-    "cgan_overlapping_classes",
-    "cramer_energy_overlap",
-    "cyclegan_unpaired_constellation",
-    "infogan_anisotropic_modes",
-    "misgan_block_neural_imputer",
-    "misgan_block_recovery",
-    "misgan_mcar_p50_recovery",
-    "misgan_mcar_p80_anchored",
-    "pacgan8_grid100",
-    "pacgan_unequal_mass",
-    "ring16_bigan_continuous",
-)
+UNIMPLEMENTED_TIER4_BACKLOG: tuple[str, ...] = ()
 NOT_MEASURED = frozenset({"UNKNOWN", "NOT_RUN"})
 # Only a recorded FAIL is a scientific failure, matching ``fixed_outcomes``
 # (INVALID and other non-PASS outcomes are "other": no pass credit, not a failure).

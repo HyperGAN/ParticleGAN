@@ -22,79 +22,61 @@
       "importance": "diagnostic",
       "order": 3,
       "qualification_tier": 1,
-      "task": "gaussian1d_stability"
+      "task": "vector_unequal_width"
     },
     {
       "importance": "diagnostic",
       "order": 4,
       "qualification_tier": 1,
-      "task": "vector_unequal_width"
+      "task": "vector_unequal_mass"
     },
     {
       "importance": "diagnostic",
       "order": 5,
       "qualification_tier": 1,
-      "task": "vector_unequal_mass"
+      "task": "img_bars4"
     },
     {
       "importance": "diagnostic",
       "order": 6,
       "qualification_tier": 1,
-      "task": "img_bars4"
+      "task": "grid100"
     },
     {
       "importance": "diagnostic",
       "order": 7,
       "qualification_tier": 1,
-      "task": "grid100"
+      "task": "ddgan_gaussian_chain_v2"
     },
     {
       "importance": "diagnostic",
       "order": 8,
       "qualification_tier": 1,
-      "task": "model_ddgan_gaussian_chain"
+      "task": "five_word_joint_smoke_1800s"
     },
     {
       "importance": "diagnostic",
       "order": 9,
       "qualification_tier": 1,
-      "task": "five_word_joint_smoke"
+      "task": "grid100_mlp16_10k"
     },
     {
       "importance": "diagnostic",
       "order": 10,
       "qualification_tier": 1,
-      "task": "zero_tanh_rail_escape"
+      "task": "nash_overpowered_critic_ring16"
     },
     {
       "importance": "diagnostic",
       "order": 11,
       "qualification_tier": 1,
-      "task": "grid100_mlp16"
+      "task": "nash_overpowered_generator_ring16"
     },
     {
       "importance": "diagnostic",
       "order": 12,
       "qualification_tier": 1,
-      "task": "nash_overpowered_critic_ring16"
-    },
-    {
-      "importance": "diagnostic",
-      "order": 13,
-      "qualification_tier": 1,
-      "task": "nash_overpowered_generator_ring16"
-    },
-    {
-      "importance": "diagnostic",
-      "order": 14,
-      "qualification_tier": 1,
       "task": "t3_iso_scale_mass_8x"
-    },
-    {
-      "importance": "diagnostic",
-      "order": 15,
-      "qualification_tier": 1,
-      "task": "t3_iso_horizon_saddle_shift"
     }
   ],
   "calibration": {
@@ -105,11 +87,16 @@
   "evidence_scope": "research_diagnostic",
   "goal": "discriminator_stability",
   "id": "r4-occam-ablation-v1",
-  "policy_change_reason": "Matched protocol-seed-0 Round-4 Occam's Razor systematic single-factor knockout view spanning 14 surgical probes (+ 2 required smoke dependencies: gaussian1d_smoke, zero_tanh_smoke) across every regime (ring, 1D, unequal width/mass, discrete image, 100-mode lattice, conditional DDGAN, 5-word BiGAN, tanh rail escape, 16-layer MLP, >500x D>>G and G>>D Nash imbalance, 8x scale-mass and 42.4-sigma horizon saddle shift). Retains every frozen task gate, architecture, initialization, budget, and clean live sampling law. No ordinary qualification credit.",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review (Wave 1): archive rev 1 byte-for-byte; remove mid-run shifts (gaussian1d_stability, zero_tanh_rail_escape, t3_iso_horizon_saddle_shift) and upgrade tainted/timeout-broken cards to clean stationary successors (ddgan_gaussian_chain_v2, five_word_joint_smoke_1800s, grid100_mlp16_10k). Wave 2 adds t3_iso_beyond_horizon_init.",
+  "previous_revision": {
+    "archive": "configs/forge/view-history/r4-occam-ablation-v1-v1.json",
+    "policy_fingerprint": "6085a56de65cf46cd1ceea0f2e3f1d5c3af1118cf059725b5a5289f1c1136f24",
+    "revision": 1
+  },
   "ranking": {
     "cost_separate": true,
     "policy": "diagnostic_outcomes_only"
   },
-  "revision": 1,
+  "revision": 2,
   "schema_version": 1
 }

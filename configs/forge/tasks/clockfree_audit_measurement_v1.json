@@ -15,9 +15,7 @@
     "sampling_contract_version": 1,
     "sampling_law": "public_prior_without_output_noise",
     "scoring_weights": "live",
-    "sources": {
-      "configs/forge/tasks/clockfree_audit.json": "70bcc2939bb83d299e1396cb4c9cb43fa43e5c233e80ecd5412abadab2393f3f"
-    },
+    "sources": {},
     "training_feedback": false
   },
   "execution": {
