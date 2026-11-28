@@ -1,44 +1,101 @@
 {
   "schema_version": 1,
   "id": "ring16_bigan_continuous",
-  "description": "Continuous 2D multimodal joint (G(z), E(x), D(x, z)) on 16-Gaussian ring with MoGParticlePrior(sigma=0.1).",
-  "adapter": "transfer_vector",
+  "description": "Unassisted continuous 2D multimodal joint BiGAN (G(z), E(x), D(x, z)) on the 16-Gaussian ring (R=3.0, sigma=0.10) with MoGParticlePrior(sigma=0.10) executed through public components without host-added ALICE cycle-loss hacks.",
+  "adapter": "bigan_continuous",
   "execution": {
     "initializer": "deterministic_orthogonal",
     "host": "ring16_bigan_continuous",
+    "execution_path": "public_components",
     "steps": 4000,
     "prior": {
       "kind": "mog",
       "sigma": 0.1,
       "standardize": false
     },
+    "prior_contract": "recipe_owned_v1",
     "protocol": "screening",
     "produces_state": true,
+    "host_source": "benchmarks/toy_audit/api_bigan_continuous.py",
     "host_definition": {
+      "case_id": "api-ring16-bigan-continuous-v2",
       "target": "16-Gaussian ring",
       "radius": 3.0,
       "sigma": 0.1,
       "modes": 16,
-      "steps": 4000,
       "batch": 128,
       "z_dim": 2,
-      "particles": 256
-    },
-    "prior_contract": "recipe_owned_v1"
+      "particles": 256,
+      "resources": {
+        "num_particles": 256,
+        "z_dim": 2,
+        "batch_size": 128
+      },
+      "model": {
+        "family": "continuous_joint_bigan",
+        "generator": "mlp_2_128_128_128_2",
+        "encoder": "fourier3_mlp_14_128_128_128_2",
+        "discriminator": "fourier3_joint_mlp_16_128_128_128_1",
+        "fourier": 3,
+        "hidden": 128,
+        "layers": 3
+      },
+      "steps": 4000,
+      "eval_samples": 4096
+    }
   },
   "evaluation": {
     "sampling_contract_version": 1,
-    "sampling_law": "public_prior_without_output_noise",
+    "sampling_law": "generated_and_paired_reconstructed_prior_without_output_noise",
     "eval_output_noise": "clean",
     "kind": "ring16_bigan_continuous",
     "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "scoring_weights": "live",
     "thresholds": [
-      ["modes", ">=", 16],
-      ["hq", ">=", 0.85],
-      ["mass_tv", "<=", 0.15],
-      ["recon_rmse", "<=", 0.12],
-      ["mode_consistency", ">=", 0.98]
-    ]
+      [
+        "modes",
+        ">=",
+        16
+      ],
+      [
+        "hq",
+        ">=",
+        0.85
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "recon_rmse",
+        "<=",
+        0.12
+      ],
+      [
+        "mode_consistency",
+        ">=",
+        0.98
+      ]
+    ],
+    "guards": {
+      "finite_state": true,
+      "rng_isolation": true,
+      "optimizer_roles": [
+        "generator",
+        "encoder",
+        "prior",
+        "discriminator"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true
+    },
+    "sources": {
+      "benchmarks/toy_audit/api_bigan_continuous.py": "0d878fcc7a42c5595f8540eff643649e23e53af7585350b223a60c423f1024a2",
+      "experiments/forge/bigan_continuous.py": "5edfd66feddce73007d68121db2ef21b3ee3bf1ff0e762840b905592633dd1b9"
+    }
   },
   "resources": {
     "gpus": 1,
@@ -50,7 +107,8 @@
     "checkpoint",
     "named_rng",
     "live_sampling",
-    "mog_prior"
+    "mog_prior",
+    "public_components"
   ],
   "dependencies": []
 }

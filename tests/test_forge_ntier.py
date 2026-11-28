@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 
 from experiments.forge.views import (
-    qualify, validate_view, load_view, IMPORTANCES
+    qualify, validate_view, load_tasks
 )
-from experiments.forge.contracts import atomic_json, read_json
+from experiments.forge.contracts import atomic_json
 from experiments.forge.tier_report import (
-    build_report, render_markdown, tier_name, TIER_NAMES
+    build_report, render_markdown, tier_name
 )
 from experiments.forge.family_reports import _table_header
 from experiments.forge.__main__ import parser
@@ -583,6 +583,14 @@ def test_stretch_formulation_tasks_graders_and_preflight():
         PUBLIC_PRIOR_CLEAN,
         executed_receipt,
     )
+    from experiments.forge.bigan_continuous import (
+        BIGAN_CONTINUOUS_KINDS,
+        _contract_payload as _bigan_cont_contract_payload,
+    )
+    from experiments.forge.cgan_overlap import (
+        CGAN_OVERLAP_KINDS,
+        _contract_payload as _cgan_overlap_contract_payload,
+    )
     from experiments.forge.t3_isolation import T3_ISOLATION_KINDS
     from experiments.forge.vectorprofiles import STRETCH_VECTOR_HOSTS
     from experiments.forge.views import STRETCH_EVALUATOR_KINDS, grade_result
@@ -599,6 +607,8 @@ def test_stretch_formulation_tasks_graders_and_preflight():
         | T3_ISOLATION_KINDS
         | IMBALANCE_NASH_KINDS
         | BYTEGAN_KINDS
+        | CGAN_OVERLAP_KINDS
+        | BIGAN_CONTINUOUS_KINDS
     )
     for tid in sorted(STRETCH_FIXTURE_TASKS):
         t = deepcopy(tasks[tid])
@@ -630,7 +640,7 @@ def test_stretch_formulation_tasks_graders_and_preflight():
         if tid in INTERPOLATION_KINDS or tid == "bytegan_hypercube8":
             sampling_law = ENUMERATED_PRIOR_CLEAN
             noise_mode = "clean"
-        elif tid == "bytegan_bigan_dictionary":
+        elif tid in {"bytegan_bigan_dictionary", "ring16_bigan_continuous"}:
             sampling_law = JOINT_WORDS_CLEAN
             noise_mode = "clean"
         elif tid in T3_ISOLATION_KINDS:
@@ -644,7 +654,7 @@ def test_stretch_formulation_tasks_graders_and_preflight():
             "discriminator": steps,
             "prior": steps,
         }
-        if tid == "bytegan_bigan_dictionary":
+        if tid in {"bytegan_bigan_dictionary", "ring16_bigan_continuous"}:
             optimizer_updates["encoder"] = steps
         base_ev = {
             **executed_receipt(sampling_law, eval_output_noise=noise_mode),
@@ -702,9 +712,22 @@ def test_stretch_formulation_tasks_graders_and_preflight():
                 d_params=sum(p.numel() for p in d_ref.parameters()),
             )
             base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in CGAN_OVERLAP_KINDS:
+            base_ev["cgan_overlap_contract"] = _cgan_overlap_contract_payload(t["execution"]["host_definition"])
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in BIGAN_CONTINUOUS_KINDS:
+            base_ev["bigan_continuous_contract"] = _bigan_cont_contract_payload(t["execution"]["host_definition"])
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
         obs_pass = [{"step": s, **passing_metrics} for s in ckpts]
         obs_fail = [{"step": s, **failing_metrics} for s in ckpts]
-        has_step_live = tid in (INTERPOLATION_KINDS | T3_ISOLATION_KINDS | IMBALANCE_NASH_KINDS | BYTEGAN_KINDS)
+        has_step_live = tid in (
+            INTERPOLATION_KINDS
+            | T3_ISOLATION_KINDS
+            | IMBALANCE_NASH_KINDS
+            | BYTEGAN_KINDS
+            | CGAN_OVERLAP_KINDS
+            | BIGAN_CONTINUOUS_KINDS
+        )
         live_pass = {"step": steps, **passing_metrics} if has_step_live else passing_metrics
         live_fail = {"step": steps, **failing_metrics} if has_step_live else failing_metrics
         assert grade_result(t, {"evidence": {**base_ev, "observations": obs_pass, "live": live_pass}})["status"] == "PASS"

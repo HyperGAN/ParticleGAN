@@ -1161,6 +1161,16 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         bytegan_check = bytegan_grade(task, evidence)
         if bytegan_check is not None:
             return _verdict(*bytegan_check)
+    if task.get("adapter") == "cgan_overlap":
+        from .cgan_overlap import grade as cgan_overlap_grade
+        cgan_check = cgan_overlap_grade(task, evidence)
+        if cgan_check is not None:
+            return _verdict(*cgan_check)
+    if task.get("adapter") == "bigan_continuous":
+        from .bigan_continuous import grade as bigan_continuous_grade
+        bigan_check = bigan_continuous_grade(task, evidence)
+        if bigan_check is not None:
+            return _verdict(*bigan_check)
     if task.get("adapter") == "four_laws":
         from .four_laws import grade as four_laws_grade
         four_laws_check = four_laws_grade(task, evidence)
