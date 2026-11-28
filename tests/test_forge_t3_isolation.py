@@ -65,6 +65,11 @@ def test_oracle_positive_destructive_negative_and_deliberate_damage_controls():
         "scale_mass_uniform_impostor_fail",
         "scale_mass_sharp_critic_fail",
         "scale_mass_collapsed_narrow_fail",
+        "beyond_horizon_oracle_pass",
+        "beyond_horizon_trapped_2mode_fail",
+        "beyond_horizon_sharp_critic_fail",
+        "beyond_horizon_bad_init_4mode_fail",
+        "beyond_horizon_nan_fail",
         "saddle_shift_oracle_pass",
         "saddle_shift_trapped_2mode_fail",
         "saddle_shift_nan_fail",
@@ -75,6 +80,10 @@ def test_oracle_positive_destructive_negative_and_deliberate_damage_controls():
     assert "mass_tv <= 0.1" in controls["scale_mass_uniform_impostor_fail"]["failed_bounds"]
     assert "critic_grad_med <= 1.0" in controls["scale_mass_sharp_critic_fail"]["failed_bounds"]
     assert any("eigen_ratio" in b or "covariance_error" in b for b in controls["scale_mass_collapsed_narrow_fail"]["failed_bounds"])
+    assert "modes == 4" in controls["beyond_horizon_trapped_2mode_fail"]["failed_bounds"]
+    assert "critic_grad_med <= 1.0" in controls["beyond_horizon_sharp_critic_fail"]["failed_bounds"]
+    assert "init_control_modes == 2" in controls["beyond_horizon_bad_init_4mode_fail"]["failed_bounds"]
+    assert "finite_fraction == 1.0" in controls["beyond_horizon_nan_fail"]["failed_bounds"]
     assert "modes == 4" in controls["saddle_shift_trapped_2mode_fail"]["failed_bounds"]
     assert "finite_fraction == 1.0" in controls["saddle_shift_nan_fail"]["failed_bounds"]
 
