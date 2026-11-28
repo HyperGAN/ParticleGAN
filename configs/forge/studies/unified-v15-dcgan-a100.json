@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 3600,
+    "candidate_budget_seconds": 3600,
+    "id": "unified-v15-dcgan-a100"
+  },
+  "candidate": "unified-v15",
+  "competing_explanation": "If unified-v15 exceeds latency or memory bounds on dcgan_performance under NVIDIA A100-SXM4-40GB, telemetry records exact measured values.",
+  "control": {
+    "candidate_id": "axiom-v6",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "update_ms_median",
+    "op": ">",
+    "phase": "final",
+    "task_id": "dcgan_performance_r256",
+    "threshold": 500.0
+  },
+  "hypothesis": "Unchanged global unified-v15: measure DCGAN scaling speed, VRAM, and hardware NVML energy on Colab NVIDIA A100-SXM4-40GB (protocol seed 0).",
+  "id": "unified-v15-dcgan-a100",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "update_ms_median",
+    "op": "<=",
+    "phase": "final",
+    "task_id": "dcgan_performance_r256",
+    "threshold": 500.0
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA A100-SXM4-40GB",
+    "execution_backend": "cuda",
+    "through_tier": 1,
+    "view": "dcgan_performance"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}
