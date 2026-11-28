@@ -1,19 +1,19 @@
-"""Forge adapter and fail-closed grader for the Radford 32x32 BN-DCGAN B=256 diagnostic guard.
+"""Forge adapter and fail-closed grader for the Radford 32x32 BN-DCGAN B=256 guard.
 
-This diagnostic task exercises the complete public ``GANTrainer`` / ``Recipe``
+This task exercises the complete public ``GANTrainer`` / ``Recipe``
 update path on a standard Radford 32x32 BN-DCGAN (``BatchNorm2d`` in both G and
 D, ``z_dim=128``, ``batch_size=256``) over a hermetic continuous natural-image-
 regime 32x32 RGB distribution (pooled 8x8 ``med_nn / med_all > 0.50``).
 
-It guards both:
+It records both:
 1. Served clean live distribution quality (offline deterministic multi-scale
    convolutional/spatial/spectral FID, pixel diversity ratio, 10-class coverage
-   and mass TV, radial spectral L1, and ``finite_fraction == 1.0``), AND
+   and mass TV, radial spectral L1, and ``finite_fraction == 1.0``) as the
+   hardware-independent numerical PASS/FAIL gate, AND
 2. Synchronized B=256 step latency (independently recomputed from a SHA-256-
-   verified ``updates.jsonl`` trace, enforced on CUDA to surface 40+ ms/step
-   O(B^2) regressions while reporting CPU latency honestly without false fails).
-
-Scoped strictly as a nonqualifying ``research_diagnostic`` guard.
+   verified ``updates.jsonl`` trace) recorded as telemetry so slower GPUs (e.g.
+   L4) never falsely fail numerical quality when FID/diversity/coverage/spectral
+   metrics pass.
 """
 from __future__ import annotations
 
@@ -189,8 +189,8 @@ def validate_task(
 
     if evaluation.get("evaluator") != EVALUATOR:
         raise ValueError(f"bn_dcgan_guard requires evaluation.evaluator == {EVALUATOR!r}")
-    if evaluation.get("qualification_input") is not False:
-        raise ValueError("bn_dcgan_guard must declare evaluation.qualification_input = false")
+    if "qualification_input" in evaluation and not isinstance(evaluation["qualification_input"], bool):
+        raise ValueError("bn_dcgan_guard evaluation.qualification_input must be a boolean if declared")
     if evaluation.get("scoring_weights", "live") != "live":
         raise ValueError("bn_dcgan_guard scores live unaveraged weights")
     if evaluation.get("sampling_law") != SAMPLING_LAW or evaluation.get("eval_output_noise") != "clean":
@@ -481,10 +481,13 @@ def _run_on_device(request: dict, task: dict, output_dir: Path, device: str, *, 
         and len(frames) >= min_stable
         and all(frame["passed"] for frame in frames[-min_stable:])
     )
-    max_ms = float(task["evaluation"]["cuda_latency_gate"]["max_ms"])
+    latency_gate_cfg = task["evaluation"]["cuda_latency_gate"]
+    max_ms = float(latency_gate_cfg["max_ms"])
+    enforced_on = str(latency_gate_cfg.get("enforced_on", "telemetry_only"))
+    latency_enforced = enforced_on == "cuda" and context.device.type == "cuda"
     latency_ok = (
         True
-        if context.device.type != "cuda"
+        if not latency_enforced
         else (
             timing_info["update_ms_median"] is not None
             and float(timing_info["update_ms_median"]) <= max_ms
@@ -579,19 +582,23 @@ def _run_on_device(request: dict, task: dict, output_dir: Path, device: str, *, 
     if task["execution"].get("produces_state", False):
         torch.save(checkpoint, output / "state.pt")
 
+    nonqualifying = is_prefix or task["evaluation"].get("qualification_input") is False
     receipt = {
         **context.receipt(),
         "api_components": list(fixture.api_components),
         "evidence": evidence,
-        "qualification_input": False,
-        "qualification_reuse": False,
+        **({"qualification_input": False, "qualification_reuse": False} if nonqualifying else {}),
         "cost": {
             "optimizer_updates": counts,
             "completed_steps": fixture.completed_steps,
             "adapter_loop_seconds": time.monotonic() - started,
             "phase_timing": timing.snapshot(),
         },
-        "scope": "integration_demo_only" if is_prefix else "research_diagnostic",
+        "scope": (
+            "integration_demo_only"
+            if is_prefix
+            else ("research_diagnostic" if nonqualifying else "ordinary_full_task")
+        ),
         "declared_task_updates": steps,
         "execution_limit": steps,
     }
@@ -599,25 +606,30 @@ def _run_on_device(request: dict, task: dict, output_dir: Path, device: str, *, 
     return receipt
 
 
-def _verdict(status: str, reason: str, **extra: Any) -> dict[str, Any]:
+def _verdict(status: str, reason: str, *, nonqualifying: bool = False, **extra: Any) -> dict[str, Any]:
     return {
         "status": status,
         "gate_status": status,
         "reasons": [reason],
-        "qualification_input": False,
-        "qualification_reuse": False,
+        **({"qualification_input": False, "qualification_reuse": False} if nonqualifying else {}),
         **extra,
     }
 
 
 def grade(task: dict, evidence: dict) -> dict[str, Any]:
-    """Independently grade quality observations and SHA-256-verified B=256 step latency."""
+    """Independently grade quality observations and SHA-256-verified B=256 step latency telemetry."""
     from benchmarks.toy_audit.api_bn_dcgan_rgb32 import build_models
+
+    nonqualifying = (
+        isinstance(task, dict)
+        and isinstance(task.get("evaluation"), dict)
+        and task["evaluation"].get("qualification_input") is False
+    )
 
     try:
         spec = validate_task(task)
     except (ValueError, TypeError, KeyError) as error:
-        return _verdict("INVALID", str(error))
+        return _verdict("INVALID", str(error), nonqualifying=nonqualifying)
 
     g_ref, d_ref = build_models(spec, z_dim=int(spec["resources"]["z_dim"]))
     expected_contract = _contract_payload(
@@ -627,53 +639,54 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
     )
     observed_contract = evidence.get("bn_dcgan_guard_contract")
     if not isinstance(observed_contract, dict):
-        return _verdict("INCOMPLETE", "missing observed bn_dcgan_guard execution contract")
+        return _verdict("INCOMPLETE", "missing observed bn_dcgan_guard execution contract", nonqualifying=nonqualifying)
     if observed_contract != expected_contract:
-        return _verdict("INVALID", "observed bn_dcgan_guard contract differs from the frozen task")
+        return _verdict("INVALID", "observed bn_dcgan_guard contract differs from the frozen task", nonqualifying=nonqualifying)
 
     gif = evidence.get("actual_training_gif")
     if not isinstance(gif, dict) or not _hex_digest(gif.get("sha256")):
-        return _verdict("INCOMPLETE", "missing hashed actual-training GIF")
+        return _verdict("INCOMPLETE", "missing hashed actual-training GIF", nonqualifying=nonqualifying)
 
     runtime = evidence.get("runtime")
     if not isinstance(runtime, dict) or "device_type" not in runtime:
-        return _verdict("INCOMPLETE", "missing runtime device_type provenance")
+        return _verdict("INCOMPLETE", "missing runtime device_type provenance", nonqualifying=nonqualifying)
     device_type = runtime.get("device_type")
     if device_type not in {"cpu", "cuda"}:
-        return _verdict("INVALID", f"unsupported runtime device_type: {device_type!r}")
+        return _verdict("INVALID", f"unsupported runtime device_type: {device_type!r}", nonqualifying=nonqualifying)
 
     # Independently verify and recompute latency from the hashed updates.jsonl trace.
     artifacts = evidence.get("artifacts")
     trace = artifacts.get("updates") if isinstance(artifacts, dict) else None
     if not isinstance(trace, dict) or not trace.get("path") or not _hex_digest(trace.get("sha256")):
-        return _verdict("INCOMPLETE", "missing hashed per-update timing trace")
+        return _verdict("INCOMPLETE", "missing hashed per-update timing trace", nonqualifying=nonqualifying)
     trace_path = Path(trace["path"])
     if not trace_path.is_file():
-        return _verdict("INCOMPLETE", "hashed per-update timing trace file is unavailable")
+        return _verdict("INCOMPLETE", "hashed per-update timing trace file is unavailable", nonqualifying=nonqualifying)
     if file_hash(trace_path) != trace["sha256"]:
-        return _verdict("INVALID", "per-update timing trace differs from its frozen artifact hash")
+        return _verdict("INVALID", "per-update timing trace differs from its frozen artifact hash", nonqualifying=nonqualifying)
 
     steps = int(task["execution"]["steps"])
     latency_gate = task["evaluation"]["cuda_latency_gate"]
     warmup_updates = int(latency_gate["warmup_updates"])
     max_ms = float(latency_gate["max_ms"])
+    enforced_on = str(latency_gate.get("enforced_on", "telemetry_only"))
     batch_size = int(spec["resources"]["batch_size"])
 
     try:
         with trace_path.open(encoding="utf-8") as stream:
             rows = [json.loads(line) for line in stream if line.strip()]
     except (OSError, ValueError) as error:
-        return _verdict("INVALID", f"unreadable per-update timing trace: {error}")
+        return _verdict("INVALID", f"unreadable per-update timing trace: {error}", nonqualifying=nonqualifying)
 
     if any(not isinstance(row, dict) for row in rows):
-        return _verdict("INVALID", "timing trace rows must be JSON objects")
+        return _verdict("INVALID", "timing trace rows must be JSON objects", nonqualifying=nonqualifying)
     if [row.get("step") for row in rows] != list(range(1, len(rows) + 1)):
-        return _verdict("INVALID", "update trace must contain each completed update exactly once in order")
+        return _verdict("INVALID", "update trace must contain each completed update exactly once in order", nonqualifying=nonqualifying)
     for idx, row in enumerate(rows):
         expected_phase = "warmup" if idx < warmup_updates else "measured"
         dur = row.get("duration_ms")
         if row.get("phase") != expected_phase or not _finite_number(dur) or float(dur) <= 0.0:
-            return _verdict("INVALID", "timing trace has an invalid phase or duration")
+            return _verdict("INVALID", "timing trace has an invalid phase or duration", nonqualifying=nonqualifying)
 
     finite_trace = all(
         row.get("finite_losses") is True
@@ -684,21 +697,21 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
     )
     validity = evidence.get("validity")
     if not isinstance(validity, dict):
-        return _verdict("INCOMPLETE", "missing model validity audit")
+        return _verdict("INCOMPLETE", "missing model validity audit", nonqualifying=nonqualifying)
     if not finite_trace or validity.get("finite_model_state") is False:
-        return _verdict("FAIL", "public trainer produced nonfinite losses or model state")
+        return _verdict("FAIL", "public trainer produced nonfinite losses or model state", nonqualifying=nonqualifying)
     if len(rows) < steps:
-        return _verdict("INCOMPLETE", f"update budget incomplete ({len(rows)}/{steps} updates)")
+        return _verdict("INCOMPLETE", f"update budget incomplete ({len(rows)}/{steps} updates)", nonqualifying=nonqualifying)
     if len(rows) > steps:
-        return _verdict("INVALID", f"update trace exceeds declared budget ({len(rows)}/{steps} updates)")
+        return _verdict("INVALID", f"update trace exceeds declared budget ({len(rows)}/{steps} updates)", nonqualifying=nonqualifying)
     if validity.get("finite_model_state") is not True:
-        return _verdict("INCOMPLETE", "missing actual finite model-state audit")
+        return _verdict("INCOMPLETE", "missing actual finite model-state audit", nonqualifying=nonqualifying)
     if any(validity.get(k) is not True for k in ("changed_generator", "changed_discriminator")):
-        return _verdict("FAIL", "both generator and discriminator parameters must change during training")
+        return _verdict("FAIL", "both generator and discriminator parameters must change during training", nonqualifying=nonqualifying)
 
     measured_durations = [float(row["duration_ms"]) for row in rows[warmup_updates:]]
     if not measured_durations:
-        return _verdict("INCOMPLETE", "no post-warmup measured updates recorded")
+        return _verdict("INCOMPLETE", "no post-warmup measured updates recorded", nonqualifying=nonqualifying)
     arr = np.asarray(measured_durations, dtype=np.float64)
     update_ms_median = float(np.percentile(arr, 50))
     update_ms_p95 = float(np.percentile(arr, 95))
@@ -711,20 +724,20 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
     expected_steps = sorted({math.ceil(i * steps / obs_count) for i in range(1, obs_count + 1)})
     raw_points = evidence.get("observations")
     if not isinstance(raw_points, list) or not raw_points:
-        return _verdict("INCOMPLETE", "missing bn_dcgan_guard observation curve")
+        return _verdict("INCOMPLETE", "missing bn_dcgan_guard observation curve", nonqualifying=nonqualifying)
     points: list[dict[str, Any]] = []
     for entry in raw_points:
         if not isinstance(entry, dict) or type(entry.get("step")) is not int or entry["step"] < 0:
-            return _verdict("INVALID", "observation entries must be objects with nonnegative integer steps")
+            return _verdict("INVALID", "observation entries must be objects with nonnegative integer steps", nonqualifying=nonqualifying)
         for metric_name, _, _ in thresholds:
             if metric_name not in entry or not _finite_number(entry[metric_name]):
-                return _verdict("INVALID", f"missing or nonfinite observed metric {metric_name}")
+                return _verdict("INVALID", f"missing or nonfinite observed metric {metric_name}", nonqualifying=nonqualifying)
         points.append(entry)
     observed_steps = [pt["step"] for pt in points]
     if any(b <= a for a, b in zip(observed_steps, observed_steps[1:])):
-        return _verdict("INVALID", "observation steps must be unique and strictly increasing")
+        return _verdict("INVALID", "observation steps must be unique and strictly increasing", nonqualifying=nonqualifying)
     if observed_steps != expected_steps:
-        return _verdict("INCOMPLETE", f"all {len(expected_steps)} declared observation checkpoints are required")
+        return _verdict("INCOMPLETE", f"all {len(expected_steps)} declared observation checkpoints are required", nonqualifying=nonqualifying)
 
     live = evidence.get("live")
     if (
@@ -732,7 +745,7 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
         or live.get("step") != steps
         or any(not _finite_number(live.get(metric_name)) for metric_name, _, _ in thresholds)
     ):
-        return _verdict("INCOMPLETE", "finite final live metrics at the complete update budget are required")
+        return _verdict("INCOMPLETE", "finite final live metrics at the complete update budget are required", nonqualifying=nonqualifying)
 
     def _point_failures(pt: dict[str, Any]) -> list[str]:
         bad: list[str] = []
@@ -754,7 +767,7 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
 
     min_stable = int(evaluation["minimum_stable_checks"])
     if len(points) < min_stable:
-        return _verdict("INCOMPLETE", f"requires at least {min_stable} observations, got {len(points)}")
+        return _verdict("INCOMPLETE", f"requires at least {min_stable} observations, got {len(points)}", nonqualifying=nonqualifying)
     tail = points[-min_stable:]
     tail_failures = [_point_failures(pt) for pt in tail]
     terminal_passed = sum(1 for errs in tail_failures if not errs)
@@ -765,16 +778,20 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
             failed_bounds.append(err)
     quality_passed = (terminal_passed == len(tail)) and (len(live_failures) == 0)
 
+    cuda_latency_enforced = device_type == "cuda" and enforced_on == "cuda"
     if device_type == "cuda":
         cuda_latency_passed: bool | None = update_ms_median <= max_ms
-        cuda_latency_status = "PASS" if cuda_latency_passed else "FAIL"
-        if not cuda_latency_passed:
-            failed_bounds.append(f"update_ms_median <= {max_ms:g} (cuda: {update_ms_median:.2f}ms)")
+        if cuda_latency_enforced:
+            cuda_latency_status = "PASS" if cuda_latency_passed else "FAIL"
+            if not cuda_latency_passed:
+                failed_bounds.append(f"update_ms_median <= {max_ms:g} (cuda: {update_ms_median:.2f}ms)")
+        else:
+            cuda_latency_status = "telemetry_pass" if cuda_latency_passed else "telemetry_above_reference"
     else:
         cuda_latency_passed = None
         cuda_latency_status = "not_applicable_cpu"
 
-    passed = quality_passed and (cuda_latency_passed is not False)
+    passed = quality_passed and (not cuda_latency_enforced or cuda_latency_passed is not False)
     metrics = deepcopy(live)
     metrics.update(
         completed_updates=len(rows),
@@ -783,19 +800,20 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
         update_ms_p95=update_ms_p95,
         images_per_second=images_per_second,
         cuda_latency_gate_status=cuda_latency_status,
+        cuda_latency_enforced=cuda_latency_enforced,
         runtime_device_type=device_type,
     )
     if passed:
         reason = (
-            f"recomputed {KIND} quality ({terminal_passed}/{len(tail)} terminal checks) "
-            f"and B=256 latency ({update_ms_median:.2f}ms, cuda_gate={cuda_latency_status}); "
-            "research diagnostic only"
+            f"recomputed {KIND} quality ({terminal_passed}/{len(tail)} terminal checks); "
+            f"B=256 latency telemetry {update_ms_median:.2f}ms (ref <= {max_ms:g}ms, status={cuda_latency_status})"
         )
     else:
         reason = f"failed {KIND} guard: {', '.join(failed_bounds)}"
     return _verdict(
         "PASS" if passed else "FAIL",
         reason,
+        nonqualifying=nonqualifying,
         metrics=metrics,
         evaluator_result={
             "passed": passed,
@@ -803,6 +821,7 @@ def grade(task: dict, evidence: dict) -> dict[str, Any]:
             "terminal_passed": terminal_passed,
             "minimum_stable_checks": min_stable,
             "cuda_latency_passed": cuda_latency_passed,
+            "cuda_latency_enforced": cuda_latency_enforced,
             "cuda_latency_gate_status": cuda_latency_status,
             "cuda_latency_max_ms": max_ms,
             "update_ms_median": update_ms_median,

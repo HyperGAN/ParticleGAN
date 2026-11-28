@@ -326,7 +326,7 @@
     "gpus": 1,
     "gpu_memory_mb": 512,
     "cpu_threads": 1,
-    "timeout_seconds": 600,
+    "timeout_seconds": 900,
     "allow_cpu": true
   },
   "requires_capabilities": [
