@@ -42,8 +42,9 @@ EXPECTED_ANCHORS = {
     "interp_saddle_barycentric",
     "interp_sparse_arc",
     "nash_overpowered_critic_ring16",
-    "ring_extension",
+    "ring_extension_v2",
     "staggered100",
+    "t3_iso_beyond_horizon_init",
     "t3_iso_scale_mass_8x",
 }
 
@@ -57,13 +58,12 @@ EXPECTED_STATIONARY_PROBES = {
     "fl_law41_trust_rare1pct_tanh",
     "fl_law42_deep_resbn_and_conv1x1_v2",
     "fl_law42_swap_deep_critic_16l",
+    "fl_law44_two_scale_stationary",
 }
 
 EXPECTED_PREREQUISITES = {
-    "mode_hold",
-    "ring_hold",
     "zero_tanh_smoke",
-    "gaussian1d_smoke",
+    "gaussian1d_smoke_v2",
 }
 
 FORBIDDEN_INTERNAL_THRESHOLD_FRAGMENTS = (

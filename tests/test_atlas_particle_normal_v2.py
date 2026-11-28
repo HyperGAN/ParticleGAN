@@ -106,8 +106,13 @@ def test_worker_snapshot_includes_frozen_ae_task_configs_without_polluting_sourc
 
 def test_word_joint_and_behavior_clean_live_public_components_binding():
     idea = load_idea(ROOT, "atlas-particle-normal-v2")
-    for task_id in ("five_word_joint_smoke", "five_word_joint_hold"):
-        task = json.loads((ROOT / f"configs/forge/tasks/{task_id}.json").read_text())
+    for task_id in (
+        "five_word_joint_smoke_1800s",
+        "five_word_joint_hold_v2",
+        "five_word_joint_smoke",
+        "five_word_joint_hold",
+    ):
+        task = load_task_or_retired(task_id, ROOT)
         overrides = task_recipe_overrides(idea, task)
         assert overrides["continuous_policy"] is None
         assert overrides["lr_control"] == "mobility"

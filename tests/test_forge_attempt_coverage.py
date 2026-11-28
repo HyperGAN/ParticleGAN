@@ -257,7 +257,7 @@ def test_holding_or_removing_tests_keeps_the_committed_selected_universe():
             # The decided dispositions: fifteen held tests and two removed from the count.
             if assignment["importance"] != "required":
                 continue
-            if assignment["task"] in {"ring_hold", "clockfree_audit"}:
+            if assignment["task"] in {"ring_hold", "clockfree_audit", "ring_extension_v2", "clockfree_audit_measurement_v1"}:
                 assignment.update(importance="diagnostic", removal={"reason": "phase"})
             elif assignment["task"].startswith(("vector_un", "vector_aniso", "vector_overlap", "img_b", "img_i",
                                                 "grid100", "rotated100", "staggered100", "gaussian1d_stability",
@@ -265,16 +265,23 @@ def test_holding_or_removing_tests_keeps_the_committed_selected_universe():
                 assignment.update(importance="held", hold={"reason": "no_global_recipe"})
     assert counted["family_progress"]["views"] != uncounted["family_progress"]["views"]
     universe = runner.selected_tasks(publication)
-    # View v15 appends two precision stretch tasks to the original 50-task
-    # union. The FP32 diagnostic does not enter this counted/stretch universe.
-    old = read_json(Path(__file__).resolve().parents[1] /
-                    "configs/forge/leaderboards/technique-inventory-full-suite-2026-10-25.json")
+    # The committed selected universe matches the active 2026-11-28 58-test
+    # stationary denominator (required, held, removal-tagged, and stretch
+    # assignments of the recorded discriminator_stability view).
+    from experiments.forge.leaderboard_contract import load_fixed_test_list
+
     repo_root = Path(__file__).resolve().parents[1]
+    fixed = load_fixed_test_list(repo_root)
     recorded_rev = next(v["revision"] for v in publication["family_progress"]["views"]
                         if v["id"] == "discriminator_stability")
     archived_view = repo_root / f"configs/forge/view-history/discriminator_stability-v{recorded_rev}.json"
     view = read_json(archived_view if archived_view.is_file()
                      else repo_root / "configs/forge/views/discriminator_stability.json")
-    expected = set(old["tests"]) | {"ring_hold"} | {a["task"] for a in view["assignments"] if a["importance"] == "stretch"}
+    expected = {
+        a["task"]
+        for a in view["assignments"]
+        if a["importance"] in {"required", "held", "stretch"} or "removal" in a
+    }
+    assert fixed and set(fixed["tests"]) == expected and len(expected) == 58
     assert universe and all(set(tasks) == expected for _, _, tasks in universe)
     assert runner.selected_tasks(counted) == runner.selected_tasks(uncounted) == universe

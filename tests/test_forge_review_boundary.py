@@ -170,8 +170,10 @@ def test_ring_grader_imports_from_benchmarks_with_archived_identity():
     assert not Path(module.__file__).resolve().is_relative_to(ROOT / "reports")
     legacy = sys.modules.get("_forge_original_convergence_gate")
     assert legacy is None or not Path(legacy.__file__).resolve().is_relative_to(ROOT / "reports")
+    from tests.retired_forge_fixtures import load_retired_task
+    assert views.load_tasks(ROOT)["ring_extension_v2"]["evaluation"]["sources"][receipt["archived_source"]] == receipt["sha256"]
     for name in ("ring_hold", "ring_extension"):
-        task = views.load_tasks(ROOT)[name]
+        task = load_retired_task(name)
         assert task["evaluation"]["sources"][receipt["archived_source"]] == receipt["sha256"]
 
 
@@ -202,7 +204,7 @@ def test_committed_inventory_reports_against_the_fixed_dated_list():
     assert len(prior_1125["unimplemented_backlog"]) == 12
     assert set(prior_1125["tests"]) | set(prior_1125["unimplemented_backlog"]) == set(prior_1123["tests"])
     assert not (set(prior_1125["tests"]) & set(prior_1125["unimplemented_backlog"]))
-    assert fixed and fixed["dated"] == "2026-11-28" and len(fixed["tests"]) == 57
+    assert fixed and fixed["dated"] == "2026-11-28" and len(fixed["tests"]) == 58
     assert fixed["unimplemented_backlog"] == []
     v20 = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v20.json").read_text())
     assert set(prior_1123["tests"]) - set(previous["tests"]) == {a["task"] for a in v20["assignments"] if a["importance"] == "stretch"}

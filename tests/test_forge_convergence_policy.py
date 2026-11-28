@@ -9,10 +9,10 @@ from test_forge_views import receipt, simple_task, simple_view
 ROOT = Path(__file__).resolve().parents[1]
 CASES = [
     ('discriminator_stability', 'grid100'),
-    ('discriminator_stability', 'vector_unequal_mass'),
+    ('discriminator_stability', 'vector_unequal_mass_v2'),
     ('discriminator_stability', 'img_bars4'),
-    ('discriminator_stability', 'ring_extension'),
-    ('discriminator_stability', 'five_word_joint_hold'),
+    ('discriminator_stability', 'ring_extension_v2'),
+    ('discriminator_stability', 'five_word_joint_hold_v2'),
     ('quality_coverage', 'rotated100'),
     ('quality_coverage', 'staggered100'),
     ('clockfree_continuous', 'grid100_14k'),

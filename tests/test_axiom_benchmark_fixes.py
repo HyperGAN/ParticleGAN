@@ -266,7 +266,7 @@ def test_model_toy_v2_adapter_honors_terminal_observations_1_and_calibrated_time
     from tests.retired_forge_fixtures import load_retired_task
     assert load_retired_task("model_ae_ddgan_gaussian_chain")["resources"]["timeout_seconds"] == 180
     assert load_retired_task("model_ae_ddgan_bimodal_chain")["resources"]["timeout_seconds"] == 300
-    assert tasks["five_word_joint_smoke"]["resources"]["timeout_seconds"] == 900
+    assert load_retired_task("five_word_joint_smoke")["resources"]["timeout_seconds"] == 900
     assert load_retired_task("grid100_mlp16")["execution"]["steps"] == 7000
     assert tasks["grid100_mlp16_10k"]["execution"]["steps"] == 10000
     assert adapter_preflight(tasks["grid100_mlp16_10k"], CANDIDATE_V14, root=ROOT) == []
@@ -407,6 +407,7 @@ def test_four_laws_adherence_v2_view_and_probes_preserve_v1_untouched():
         "fl_law41_trust_rare1pct_tanh",
         "fl_law42_swap_deep_critic_16l",
         "fl_law42_deep_resbn_and_conv1x1_v2",
+        "fl_law44_two_scale_stationary",
     }
     v2_probes = {a["task"] for a in v2["assignments"] if a["role"] == "four_laws_probe"}
     assert v2_probes == expected_v2_probes
@@ -449,10 +450,17 @@ def test_four_laws_v2_oracle_controls_preflight_grading_and_shock_continuation()
     res_bad = fl4.score_fl_law42_deep_resbn_and_conv1x1_v2(lin_s, samples_conv1x1=conv_bad, reference=ref128)
     assert res_bad["passed"] is False and "conv1x1_sw1_abs_diff <= 0.015" in res_bad["failed_bounds"]
 
-    # Verify preflight + fail-closed synthetic grading for all 6 new v2 probes.
+    # Verify preflight on all live v2 probes + fail-closed synthetic grading for all v2 probes
+    # (retired fl_law44_scale_shock retains its historical api_four_laws_4.py source pin).
+    live_tasks = load_tasks(ROOT)
+    live_v2_probes = sorted(tid for tid in fl_adapter.FOUR_LAWS_V2_KINDS if tid in live_tasks)
+    assert len(live_v2_probes) == 6
     for tid in sorted(fl_adapter.FOUR_LAWS_V2_KINDS):
         task = deepcopy(tasks[tid])
-        assert adapter_preflight(task, CANDIDATE_V14, root=ROOT) == []
+        if tid in live_tasks:
+            assert adapter_preflight(task, CANDIDATE_V14, root=ROOT) == []
+        else:
+            assert any("source binding differs" in b for b in adapter_preflight(task, CANDIDATE_V14, root=ROOT))
         steps = task["execution"]["steps"]
         obs_count = task["evaluation"]["observations"]
         ckpts = sorted({math.ceil(i * steps / obs_count) for i in range(1, obs_count + 1)})

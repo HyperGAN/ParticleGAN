@@ -46,7 +46,7 @@ def test_atlas_particle_normal_v3_cell_threshold_and_prior_noise_bindings():
     idea = load_idea(ROOT, "atlas-particle-normal-v3")
 
     for vector_task_id in ("vector_unequal_mass", "vector_unequal_width"):
-        task = read_json(ROOT / f"configs/forge/tasks/{vector_task_id}.json")
+        task = load_task_or_retired(vector_task_id, ROOT)
         ctx = task_formulation_context(idea, task, {"seed": 0}, device="cpu", root=ROOT)
         assert ctx.recipe.num_particles == 256
         assert ctx.recipe.birth_death_cells == 256

@@ -233,6 +233,7 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
     )
     # The overview projects the certified base source cohort; the later
     # source-specific readout above retains its own unchanged measurements.
+    from experiments.forge.family_reports import score as family_score
     from reports.forge import regenerate_technique_inventory as rti
     display = rti._formulaic_display_payload(inventory, ROOT)
     assert display is not None
@@ -240,7 +241,7 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
     atlas_cohort = next(c for c in atlas_fam["cohorts"] if c["anchor"] == atlas_fam["current_cohort_anchor"])
     tier1_counts = atlas_cohort["tiers"]["1"]
     expected = (
-        f"[{tier1_counts['passed']}/{tier1_counts['total']}]"
+        f"[{family_score(tier1_counts)}]"
         if display["scope"] == "recorded_source_formulaic_display"
         else f"[{tier1_counts['total']}/{tier1_counts['total']}]"
     )

@@ -241,7 +241,7 @@ def test_ephemeral_view_includes_transitive_dependencies(tmp_path: Path):
         view_id="discriminator_stability",
         through_tier=3,
         gpu="L4",
-        tasks=["ring_extension"],
+        tasks=["grid100_14k"],
         is_full_view_slice=False,
         estimated_seconds=1800.0,
     )
@@ -249,9 +249,9 @@ def test_ephemeral_view_includes_transitive_dependencies(tmp_path: Path):
     assert view_file is not None
     vdoc = json.loads(view_file.read_text(encoding="utf-8"))
     assigned = {a["task"]: a["qualification_tier"] for a in vdoc["assignments"]}
-    assert "ring_extension" in assigned
-    assert "ring_hold" in assigned
-    assert "mode_hold" in assigned
+    assert "grid100_14k" in assigned
+    assert "grid100" in assigned
+    assert "clockfree_audit_measurement_v1" in assigned
 
     # Also verify Tier-4 stretch tasks produce a valid contiguous required Tier-1+ view
     from experiments.forge.views import load_tasks, validate_view
@@ -262,8 +262,8 @@ def test_ephemeral_view_includes_transitive_dependencies(tmp_path: Path):
         "grid100_mlp16_10k",
         "grid100_res16_scaled_tanh_v2",
         "nash_overpowered_critic_ring16",
-        "five_word_joint_hold",
-        "ring_extension",
+        "five_word_joint_hold_v2",
+        "ring_extension_v2",
     ):
         unit_chk = cf.CatchupUnit(
             unit_id=f"chk-{tid[:12]}",
@@ -292,7 +292,7 @@ def test_ephemeral_view_preserves_diagnostic_scope_for_four_laws_adherence(tmp_p
     all_tasks = load_tasks(cf.REPO_ROOT)
     for tasks in (
         ["fl_law1_aniso_unequal_modes", "fl_law1_noisy_atomic_codebook_v2", "fl_law2_pure_adversarial_codim1"],
-        ["ring_extension"],
+        ["ring_extension_v2"],
         ["grid100_mlp16_10k"],
         ["dcgan_performance_r256"],
     ):
