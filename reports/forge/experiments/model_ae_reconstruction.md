@@ -10,7 +10,7 @@
 | **Edge Cases** | `encoder-decoder-loop` `reconstruction-only` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `public_api_model_toy` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
@@ -66,7 +66,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates` |
-| Assigned Views | `discriminator_stability` (T1 required), `prior-ablation-full-suite-v1` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T1 required) |
 
 ### Numerical Pass/Fail Thresholds
 

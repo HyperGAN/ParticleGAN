@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 3B](../LAWS_HUB.md#law3b) · [Law 1](../LAWS_HUB.md#law1) · [Law 4.5](../LAWS_HUB.md#law4_5) |
 | **Edge Cases** | `conditional-chain` `latent-diffusion` `multi-objective-conflict` `oracle-free` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `public_api_model_toy_v2` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.25`, standardize=`False`) |
 | **Update Budget** | `2500` steps |
@@ -66,7 +66,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T2 required), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -158,7 +158,7 @@ flowchart LR
 ```bash
 # Validate this task declaration and inspect planned dependencies
 python -m experiments.forge validate
-python -m experiments.forge plan --view four-laws-adherence-v2 --candidate unified-v12 --tasks ae_ddgan_gaussian_chain_v2
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks ae_ddgan_gaussian_chain_v2
 ```
 
 **Declaration & Source Files:**

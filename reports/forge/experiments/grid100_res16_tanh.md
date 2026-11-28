@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 4.1](../LAWS_HUB.md#law4_1) · [Law 4.2](../LAWS_HUB.md#law4_2) |
 | **Edge Cases** | `deep-spectral-contraction` `tanh-saturation` `100-modes` |
-| **Primary View (`discriminator_stability`)** | Tier 4 (held) |
-| **Four Laws Adherence Role** | law4 (anchor) |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `native100` / `native_accuracy` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `7000` steps |
@@ -67,7 +67,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `hidden=128, layers=16, architecture=residual_mlp, output_activation=tanh, tanh_scale=5.25, fourier=2` |
 | Dependencies | [`grid100`](grid100.md) (`gate`) |
-| Assigned Views | `discriminator_stability` (T4 held), `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic), `r3-tier4-frontier-holdout-v1` (T1 diagnostic), `t4-strange-architectures-v1` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 stretch), `four-laws-adherence-v2` (T1 diagnostic), `t4-strange-architectures-v1` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

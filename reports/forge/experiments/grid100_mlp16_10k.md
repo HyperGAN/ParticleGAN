@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_2) · [Law 1](../LAWS_HUB.md#law1) |
 | **Edge Cases** | `deep-spectral-contraction` `16-layer-mlp` `100-modes` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `native100` / `native_accuracy` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `10000` steps |
@@ -63,7 +63,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `hidden=128, layers=16, fourier=2` |
 | Dependencies | [`grid100`](grid100.md) (`gate`) |
-| Assigned Views | `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T4 stretch), `four-laws-adherence-v2` (T1 diagnostic), `r4-occam-ablation-v1` (T1 diagnostic), `t4-strange-architectures-v1` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -122,7 +122,7 @@ flowchart LR
 ```bash
 # Validate this task declaration and inspect planned dependencies
 python -m experiments.forge validate
-python -m experiments.forge plan --view four-laws-adherence-v2 --candidate unified-v12 --tasks grid100_mlp16_10k
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks grid100_mlp16_10k
 ```
 
 **Declaration & Source Files:**

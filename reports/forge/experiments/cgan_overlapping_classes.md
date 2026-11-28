@@ -10,8 +10,8 @@
 | **Edge Cases** | `conditional-class-overlap` `projection-critic` `within-class-variance` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Unimplemented Tier-4 adapter backlog (planned; excluded from active runnable denominator) |
-| **Adapter / Domain** | `transfer_vector` / `cgan_overlapping_classes` |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Adapter / Domain** | `cgan_overlap` / `cgan_overlapping_classes` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `3000` steps |
 
@@ -44,7 +44,7 @@ Conditioned critics push classes artificially apart to make classification easie
 flowchart LR
     P["Prior: mog (sigma=0.025, P=256, z=2)"] --> G["Generator G(z)"]
     G --> D["Critic: Projection Discriminator D(x, y)"]
-    D --> Gate["Gate: cgan_overlapping_classes (3000 steps, clean)"]
+    D --> Gate["Gate: cgan_overlapping_classes (3000 steps, 5 sustained)"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -61,7 +61,9 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Assigned Views | `discriminator_stability` (T4 stretch), `r3-tier4-frontier-holdout-v1` (T1 diagnostic) |
+| Architecture | `family=projection_ucd_cgan, generator=conditional_mlp_6_128_128_2, discriminator=projection_ucd_2_128_128_4` |
+| Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
+| Assigned Views | `discriminator_stability` (T4 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -81,11 +83,11 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **PASS** | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | **PASS** | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
-| **E22** | `e22` | **PASS** | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | cgan_overlapping_classes: no registered public Forge adapter for this stretch host; declar | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
 | **Axiom** | `axiom-v5` | `BLOCKED` | cgan_overlapping_classes: no registered public Forge adapter for this stretch host; declar | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
+| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
 | **EMPF** | `empf-v8` | `BLOCKED` | cgan_overlapping_classes: no registered public Forge adapter for this stretch host; declar | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `BLOCKED` | cgan_overlapping_classes: no registered public Forge adapter for this stretch host; declar | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
 | **K3P** | `recipe-prior-refactor-k3p-v1` | `BLOCKED` | cgan_overlapping_classes: no registered public Forge adapter for this stretch host; declar | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
@@ -105,6 +107,9 @@ python -m experiments.forge plan --view discriminator_stability --candidate unif
 **Declaration & Source Files:**
 
 - Task contract: [configs/forge/tasks/cgan_overlapping_classes.json](../../../configs/forge/tasks/cgan_overlapping_classes.json)
+- Source code: [benchmarks/toy_audit/api_cgan_overlap.py](../../../benchmarks/toy_audit/api_cgan_overlap.py)
+- Source code: [experiments/forge/cgan_overlap.py](../../../experiments/forge/cgan_overlap.py)
+- Source code: [particlegan/conditioning.py](../../../particlegan/conditioning.py)
 
 ## Annotation Provenance
 
@@ -112,3 +117,6 @@ This page was assembled read-only from the following versioned inputs without al
 
 - **Task contract JSON:** [configs/forge/tasks/cgan_overlapping_classes.json](../../../configs/forge/tasks/cgan_overlapping_classes.json)
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/cgan_overlapping_classes.json](../../../configs/forge/task-documentation/cgan_overlapping_classes.json)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_cgan_overlap.py](../../../benchmarks/toy_audit/api_cgan_overlap.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [experiments/forge/cgan_overlap.py](../../../experiments/forge/cgan_overlap.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [particlegan/conditioning.py](../../../particlegan/conditioning.py) (AST symbols: `__doc__`)

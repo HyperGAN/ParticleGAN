@@ -8,9 +8,9 @@
 | --- | --- |
 | **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.1](../LAWS_HUB.md#law4_1) · [Law 4.4](../LAWS_HUB.md#law4_4) |
 | **Edge Cases** | `low-precision-quantization` `mxfp8` `scalar-1d` |
-| **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
+| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
 | **Adapter / Domain** | `transfer_vector` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -68,7 +68,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `discriminator_stability` (T1 stretch) |
+| Assigned Views | `discriminator_stability` (T4 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 
