@@ -630,8 +630,12 @@ def test_glorot_dim_scale_symmetry_nonfreezing_and_beta0_parity() -> None:
     # 4) Exact beta1=0.0 FP32 fast-path vs FP64 slow-path parity + schema-2 roundtrip continuation.
     conv_f = nn.Sequential(nn.Conv2d(3, 8, 3, padding=1), nn.BatchNorm2d(8))
     conv_s = deepcopy(conv_f).double()
-    opt_f = AxiomOptimizer(conv_f.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_f,)))
-    opt_sl = AxiomOptimizer(conv_s.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_s,)))
+    opt_f = AxiomOptimizer(
+        conv_f.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_f,))
+    )
+    opt_sl = AxiomOptimizer(
+        conv_s.parameters(), lr=0.02, betas=(0.0, 0.999), conv_layouts=collect_conv_layouts((conv_s,))
+    )
     for _ in range(4):
         grads = [torch.randn_like(p) for p in conv_f.parameters()]
         for pf, ps, g in zip(conv_f.parameters(), conv_s.parameters(), grads):

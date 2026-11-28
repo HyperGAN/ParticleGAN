@@ -290,6 +290,15 @@ def _queue_unit_rms_fast(state, param, grad, g_rms, eff_rate, beta1, beta2, init
         fast_v.append((param, grad, state["v_unit"], beta2, v_new, -eff_rate / g_rms))
 
 
+def _scalar_or_list(vals):
+    v0 = vals[0]
+    return v0 if all(v == v0 for v in vals) else vals
+
+
+def _needs_trust_adjust(d_obs, d_min, d_max):
+    return not isfinite(d_obs) or d_obs > d_max or (d_min > 0.0 and 1e-12 < d_obs < d_min)
+
+
 def _apply_unit_rms_fast(init_items, fast_v, fast_m):
     if init_items:
         ps, gs, vs, lrs = (list(col) for col in zip(*init_items))
@@ -298,16 +307,16 @@ def _apply_unit_rms_fast(init_items, fast_v, fast_m):
         torch._foreach_addcdiv_(ps, gs, denoms, lrs)
     if fast_v:
         ps, gs, vs, v_old, v_new, lrs = (list(col) for col in zip(*fast_v))
-        torch._foreach_mul_(vs, v_old)
+        torch._foreach_mul_(vs, _scalar_or_list(v_old))
         torch._foreach_addcmul_(vs, gs, gs, v_new)
         denoms = torch._foreach_add(vs, _ME_EPS_REL_SQ)
         torch._foreach_sqrt_(denoms)
         torch._foreach_addcdiv_(ps, gs, denoms, lrs)
     if fast_m:
         ps, gs, ms, vs, m_old, g_new, v_old, v_new, lrs = (list(col) for col in zip(*fast_m))
-        torch._foreach_mul_(ms, m_old)
+        torch._foreach_mul_(ms, _scalar_or_list(m_old))
         torch._foreach_add_(ms, torch._foreach_mul(gs, g_new))
-        torch._foreach_mul_(vs, v_old)
+        torch._foreach_mul_(vs, _scalar_or_list(v_old))
         torch._foreach_addcmul_(vs, gs, gs, v_new)
         denoms = torch._foreach_add(vs, _ME_EPS_REL_SQ)
         torch._foreach_sqrt_(denoms)
@@ -733,7 +742,6 @@ class AxiomOptimizer(Optimizer):
             return 1.0, False
         cache, rec._g_probe_cache = rec._g_probe_cache, None
         gen_mod, args, kwargs, y_pre = cache
-        deltas = [(p, o, (p - o).detach()) for p, o in tracked]
         y_probe = eval_probe_forward(gen_mod, args, kwargs, rec)
         if y_probe is None or y_probe.shape != y_pre.shape:
             return 1.0, False
@@ -743,9 +751,12 @@ class AxiomOptimizer(Optimizer):
         push_res = float(getattr(rec, "ema_push_res", 0.0))
         d_max = (0.045 + 0.16 * min(1.5, push_res)) * step_sc
         d_min = 0.012 * smoothstep01((push_res - 0.18) / 0.25) * step_sc if (not is_simp and s_therm > 0.10) else 0.0
-        alpha, d_obs = self._backtrack_trust(
-            cache, rec, deltas, coord_sc, (rms0 / coord_sc) if fin0 > 0.5 else float("inf"), d_min, d_max
-        )
+        d_obs = (rms0 / coord_sc) if fin0 > 0.5 else float("inf")
+        if _needs_trust_adjust(d_obs, d_min, d_max):
+            deltas = [(p, o, (p - o).detach()) for p, o in tracked]
+            alpha, d_obs = self._backtrack_trust(cache, rec, deltas, coord_sc, d_obs, d_min, d_max)
+        else:
+            alpha = 1.0
         self._update_func_gain(alpha, d_obs, d_max, pg_val, s_therm)
         rec.g_func_gain = float((1.0 - stiff_gate) * self.ema_func_gain + stiff_gate)
         return alpha, True

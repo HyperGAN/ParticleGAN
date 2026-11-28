@@ -2683,7 +2683,7 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     ``betas=(0.0, 0.999)``, scalar Tikhonov equilibrium settling, single
     ``fork_rng`` verified batch-RMS trust, and single-backward zero-``pinv``
     ``direction_blend``) plus ``bf16_channels_last`` conv training at constant
-    learning rates (``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``,
+    learning rates (``lr=0.014``, ``d_lr_mult=1.6``, ``prior_lr_mult=3.1``,
     ``prior_reg=0.02``, ``optimizer_smoothing=0.05``).
     ``"unified_v15"`` selects the explicit Unified-v15 Four-Laws preset
     (matching ``unified-v15``).
@@ -3112,8 +3112,8 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
         "constraint_geometry_mode": "direction_blend",
         "optimizer_smoothing": 0.05,
         "lr": 0.014,
-        "d_lr_mult": 1.5,
-        "prior_lr_mult": 2.9,
+        "d_lr_mult": 1.6,
+        "prior_lr_mult": 3.1,
         "betas": (0.0, 0.999),
         "d_betas": (0.0, 0.999),
         "prior_betas": (0.0, 0.999),
