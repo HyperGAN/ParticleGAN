@@ -12,6 +12,7 @@ from experiments.forge.contracts import file_hash, read_json
 from pr_integration_compat import before_pr_integration, source_before_pr_integration
 from experiments.forge.decision_contracts import validate_legacy_admission
 from experiments.forge.planning import candidate_revision_for, resolve_idea
+from tests.retired_forge_fixtures import restore_retired_configs, retired_bytes
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -195,12 +196,26 @@ def test_current_word_checkpoint_source_refresh_preserves_questions_and_archived
         current["evaluation"]["evaluator_revision"] = original["evaluation"]["evaluator_revision"]
         assert current == original
     for path, digest in receipt["preserved_historical_policy_variants"].items():
-        assert file_hash(ROOT / path) == digest
+        data = (ROOT / path).read_bytes() if (ROOT / path).is_file() else retired_bytes(path)
+        assert hashlib.sha256(data).hexdigest() == digest
     assert receipt["qualification_input"] is receipt["qualification_regraded"] is False
     assert receipt["scientific_training_launched"] is receipt["automatic_cross_source_reuse"] is False
 
 
-def test_default_receipt_source_refresh_preserves_all_ten_current_questions():
+def test_default_receipt_source_refresh_preserves_all_ten_current_questions(tmp_path, monkeypatch):
+    import shutil
+    import sys
+
+    fixture_root = tmp_path / "repo"
+    fixture_root.mkdir()
+    for name in ("particlegan", "experiments", "benchmarks", "lib", "reports"):
+        (fixture_root / name).symlink_to(ROOT / name, target_is_directory=True)
+    shutil.copytree(ROOT / "configs/forge/tasks", fixture_root / "configs/forge/tasks")
+    restore_retired_configs(fixture_root, tasks=True, variants=False, overwrite=False)
+    gitdir = subprocess.check_output(["git", "rev-parse", "--absolute-git-dir"], cwd=ROOT, text=True).strip()
+    (fixture_root / ".git").write_text("gitdir: " + gitdir + "\n")
+    monkeypatch.setattr(sys.modules[__name__], "ROOT", fixture_root)
+
     hosts = ("two_pole", "unused_token_hold", "ae_gan_hold", "trajectory",
              "residual_student", "unipolar", "cover_leftover", "mid_scale_identity",
              "five_word_joint_smoke", "five_word_joint_hold")
@@ -260,7 +275,8 @@ def test_word_cleanup_binding_changes_only_duplicate_import_source_provenance():
         assert previous["evaluation"]["sources"][WORD_SOURCE_MEMBER] == hashlib.sha256(previous_source).hexdigest()
         legacy = f"configs/forge/tasks/recipe-prior-refactor-legacy-{task}.json"
         archived = subprocess.check_output(["git", "show", CLEANUP_WORD_PARENT + ":" + legacy], cwd=ROOT)
-        assert (ROOT / legacy).read_bytes() == archived
+        actual = (ROOT / legacy).read_bytes() if (ROOT / legacy).is_file() else retired_bytes(legacy)
+        assert actual == archived
 
 
 @pytest.mark.parametrize("task_id", ["five_word_joint_smoke", "five_word_joint_hold"])

@@ -269,7 +269,12 @@ def test_holding_or_removing_tests_keeps_the_committed_selected_universe():
     # union. The FP32 diagnostic does not enter this counted/stretch universe.
     old = read_json(Path(__file__).resolve().parents[1] /
                     "configs/forge/leaderboards/technique-inventory-full-suite-2026-10-25.json")
-    view = read_json(Path(__file__).resolve().parents[1] / "configs/forge/views/discriminator_stability.json")
+    repo_root = Path(__file__).resolve().parents[1]
+    recorded_rev = next(v["revision"] for v in publication["family_progress"]["views"]
+                        if v["id"] == "discriminator_stability")
+    archived_view = repo_root / f"configs/forge/view-history/discriminator_stability-v{recorded_rev}.json"
+    view = read_json(archived_view if archived_view.is_file()
+                     else repo_root / "configs/forge/views/discriminator_stability.json")
     expected = set(old["tests"]) | {"ring_hold"} | {a["task"] for a in view["assignments"] if a["importance"] == "stretch"}
     assert universe and all(set(tasks) == expected for _, _, tasks in universe)
     assert runner.selected_tasks(counted) == runner.selected_tasks(uncounted) == universe

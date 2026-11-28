@@ -51,7 +51,7 @@ def test_view_and_goal_cli_flags_are_interchangeable_and_probe_runs_without_stud
     assert parser().parse_args(["board", "--view", "quality_coverage"]).goal == "quality_coverage"
     assert parser().parse_args(["plan", "k3p", "--goal", "quality_coverage"]).view == "quality_coverage"
     assert parser().parse_args(["recall", "--view", "discriminator_stability"]).goal == "discriminator_stability"
-    rc = cli.main(["probe", "k3p", "--task", "gaussian1d_acquisition", "--override", "lr=0.0005"])
+    rc = cli.main(["probe", "k3p", "--task", "gaussian1d_smoke", "--override", "lr=0.0005"])
     assert rc == 0
     out = capsys.readouterr().out
     assert '"cohort": "exploratory_probe"' in out

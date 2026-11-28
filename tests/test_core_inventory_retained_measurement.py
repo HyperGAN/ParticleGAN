@@ -53,7 +53,7 @@ def retained(study):  # noqa: F811
                 "rows": [deepcopy(selected)], "provenance": {}}
     previous["provenance"]["input_digest"] = stable_hash(previous)
     atomic_json(root / publication.CURRENT_PREFIX.with_suffix(".json"), previous)
-    task_path = root / "configs/forge/tasks/two_pole.json"
+    task_path = root / "configs/forge/tasks/gaussian1d_smoke.json"
     task = read_json(task_path)
     task["evaluation"]["evaluator_revision"] = {"id": "New source binding"}
     atomic_json(task_path, task)
@@ -80,7 +80,7 @@ def test_recorded_scope_preserves_numeric_row_and_live_guard(retained):
     assert meta["selection_kind"] == "recorded_source_measurement" and meta["freshness"] == "stale"
     assert not meta["qualified"] and not meta["measurement_complete"] and meta["recorded_measurement_complete"]
     assert proofs[0]["original_pin"] == pin and proofs[0]["recorded_guard_pass"]
-    assert [x["task"] for x in proofs[0]["contract_drift"]] == ["two_pole"]
+    assert [x["task"] for x in proofs[0]["contract_drift"]] == ["gaussian1d_smoke"]
     with pytest.raises(ValueError, match="current execution"):
         guard(root, "r1r2", [row], pin, view_id="discriminator_stability", catalogs=catalogs)
 
@@ -94,9 +94,9 @@ def test_stale_fallback_fails_closed(retained, tamper):
         row["bindings"]["recorded_source_origin_commits"].append("0" * 40)
         previous["rows"][0]["bindings"] = deepcopy(row["bindings"])
     elif tamper == "catalog":
-        catalogs["task_contracts"][row["bindings"]["task_contracts"]["two_pole"]]["evaluation_sha256"] = "x" * 64
+        catalogs["task_contracts"][row["bindings"]["task_contracts"]["gaussian1d_smoke"]]["evaluation_sha256"] = "x" * 64
     elif tamper == "budget":
-        path = root / "configs/forge/tasks/two_pole.json"
+        path = root / "configs/forge/tasks/gaussian1d_smoke.json"
         task = read_json(path); task["resources"]["timeout_seconds"] += 1; atomic_json(path, task)
     elif tamper == "git_law":
         reports[0][1]["policy_fingerprint"] = "0" * 64
@@ -187,15 +187,15 @@ def test_stale_label_follows_displayed_configuration_family(retained):
 
 def test_recorded_scope_retains_published_pin_across_additive_live_tier1_tasks(retained):
     root, row, pin, catalogs, _, reports = retained
-    # Restore two_pole to its recorded bytes so the ONLY drift is an added required Tier 1 task,
+    # Restore gaussian1d_smoke to its recorded bytes so the ONLY drift is an added required Tier 1 task,
     # and simulate a comparison-projected snapshot whose policy_fingerprint is older than origin's view.
-    subprocess.run(["git", "checkout", "--", "configs/forge/tasks/two_pole.json"], cwd=root, check=True)
+    subprocess.run(["git", "checkout", "--", "configs/forge/tasks/gaussian1d_smoke.json"], cwd=root, check=True)
     actual_origin_fp = reports[0][1]["policy_fingerprint"]
     reports[0][1]["policy_fingerprint"] = "9" * 64
     reports[0][1]["comparison_policy_projection"] = {"actual_policy_fingerprint": actual_origin_fp}
 
     # Add a brand-new required Tier 1 task to the live view.
-    added_task = read_json(root / "configs/forge/tasks/two_pole.json")
+    added_task = read_json(root / "configs/forge/tasks/gaussian1d_smoke.json")
     added_task["id"] = "added_tier1_gate"
     atomic_json(root / "configs/forge/tasks/added_tier1_gate.json", added_task)
     live_view_path = root / "configs/forge/views/discriminator_stability.json"

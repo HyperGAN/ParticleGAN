@@ -2,11 +2,13 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import shutil
 
 import pytest
 import torch
 
 from tests.archived_forge_contracts import current_policy_software_checkout
+from tests.retired_forge_fixtures import restore_retired_configs
 from experiments.forge.adapters import adapter_preflight
 from experiments.forge.api import task_formulation_context
 from experiments.forge.tier1_policy import materialize, validate, clock_measurement
@@ -24,19 +26,33 @@ def candidate(name):
     return json.loads((ROOT / 'configs/forge/ideas' / (name + '.json')).read_text())
 
 
+@pytest.fixture(scope='module')
+def retired_two_pole_checkout(tmp_path_factory, original_parent_checkout):
+    checkout = tmp_path_factory.mktemp('retired-two-pole-transport') / 'checkout'
+    shutil.copytree(original_parent_checkout, checkout)
+    restore_retired_configs(
+        checkout,
+        tasks=True,
+        variants=True,
+        views=False,
+        only=['two_pole', 'two_pole_tier1_policy_selected_cloud_v1'],
+        overwrite=True,
+    )
+    return checkout
+
+
 @pytest.mark.parametrize('family', ['atlas', 'e22'])
-def test_current_two_pole_parent_allows_inactive_transport_metadata(family):
-    live_root = Path(__file__).resolve().parents[1]
-    parent = json.loads((live_root / 'configs/forge/tasks/two_pole.json').read_text())
-    idea = json.loads((live_root / f'configs/forge/ideas/{family}.json').read_text())
-    variant = materialize(parent, live_root)
+def test_current_two_pole_parent_allows_inactive_transport_metadata(family, retired_two_pole_checkout):
+    parent = json.loads((retired_two_pole_checkout / 'configs/forge/tasks/two_pole.json').read_text())
+    idea = json.loads((retired_two_pole_checkout / f'configs/forge/ideas/{family}.json').read_text())
+    variant = materialize(parent, retired_two_pole_checkout)
     assert variant['execution']['transport_consumer'] == 'output_marginal_v1'
-    assert adapter_preflight(variant, idea, root=live_root) == []
+    assert adapter_preflight(variant, idea, root=retired_two_pole_checkout) == []
     for field in ('kinetic_transport_weight', 'kinetic_transport_local_weight'):
         active = deepcopy(idea)
         active['recipe_overrides'][field] = 0.1
         assert any('unsupported explicit component transport' in reason
-                   for reason in adapter_preflight(variant, active, root=live_root))
+                   for reason in adapter_preflight(variant, active, root=retired_two_pole_checkout))
 
 
 @pytest.fixture(scope='module')
@@ -197,8 +213,6 @@ def test_frozen_request_contains_parents_and_revalidates_sources(family, tmp_pat
 def test_frozen_complete_tier_submission_preserves_policy_sibling_blockers(family, tmp_path):
     from experiments.forge.planning import resolve_idea
     from experiments.forge.queue import Queue
-    from experiments.forge.contracts import atomic_json
-    import shutil
     checkout = current_software_checkout(tmp_path)
     metadata = tmp_path / 'metadata'
     for name in ['configs/forge/defaults.json', 'configs/forge/legacy-ideas-v1.json',
@@ -218,16 +232,15 @@ def test_frozen_complete_tier_submission_preserves_policy_sibling_blockers(famil
     assert all(not job['attempts'] for job in state['jobs'].values())
 
 
-def test_new_transport_parent_cannot_fill_original_policy_cohort():
-    from tests.archived_forge_contracts import ROOT as live_root
-    parent = json.loads((live_root / 'configs/forge/tasks/two_pole.json').read_text())
+def test_new_transport_parent_cannot_fill_original_policy_cohort(retired_two_pole_checkout):
+    parent = json.loads((retired_two_pole_checkout / 'configs/forge/tasks/two_pole.json').read_text())
     assert parent['task_cohort'] == 'component_output_transport_v1'
-    variant = materialize(parent, live_root)
-    original = json.loads((live_root / 'configs/forge/task-variants/tier1_policy_selected_cloud_v1/'
+    variant = materialize(parent, retired_two_pole_checkout)
+    original = json.loads((retired_two_pole_checkout / 'configs/forge/task-variants/tier1_policy_selected_cloud_v1/'
                            'two_pole_tier1_policy_selected_cloud_v1.json').read_text())
     assert variant['policy_parent'] != original['policy_parent']
-    assert adapter_preflight(original, candidate('atlas'), root=live_root)
-    assert adapter_preflight(variant, candidate('atlas'), root=live_root) == []
+    assert adapter_preflight(original, candidate('atlas'), root=retired_two_pole_checkout)
+    assert adapter_preflight(variant, candidate('atlas'), root=retired_two_pole_checkout) == []
 
 
 def test_changed_original_parent_bytes_block_private_policy_request(tmp_path):

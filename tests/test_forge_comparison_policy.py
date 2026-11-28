@@ -6,6 +6,7 @@ import pytest
 
 from experiments.forge.contracts import atomic_json, file_hash, read_json, stable_hash
 from test_forge_current_technique_inventory import ROOT, evidence, publication  # noqa: F401
+from tests.retired_forge_fixtures import load_retired_task, retired_bytes
 
 
 def test_actual_registered_dispositions_are_a_valid_comparison_projection():
@@ -206,9 +207,13 @@ def test_diagnostic_study_does_not_require_an_ordinary_qualifying_row(scope):
 
 
 def test_additive_view_revision_is_valid_comparison_projection_and_retains_added_tasks():
-    actual_view = read_json(ROOT / 'configs/forge/views/discriminator_stability.json')
+    actual_view = read_json(ROOT / 'configs/forge/view-history/discriminator_stability-v20.json')
     recorded_view = read_json(ROOT / 'configs/forge/view-history/discriminator_stability-v9.json')
     publication._validate_comparison_policy(actual_view, recorded_view)
+    # Wave-1 retirement (rev 21) drops tasks from rev 9 and must not silently project as additive.
+    retired_view = read_json(ROOT / 'configs/forge/views/discriminator_stability.json')
+    with pytest.raises(ValueError, match='comparison policy changes task identities, tiers or ordering'):
+        publication._validate_comparison_policy(retired_view, recorded_view)
 
     actual, projected, comparison = comparison_fixture()
     actual['status_reasons'] = {'added-reason': ['new task failure reason']}
@@ -234,23 +239,49 @@ def test_additive_view_revision_is_valid_comparison_projection_and_retains_added
         publication._comparison_projection(bad_actual, bad_projected, bad_comparison)
 
 
-def test_evaluator_revision_lineage_accepts_source_only_refresh_and_rejects_gate_change():
-    from experiments.forge.views import load_tasks, task_evaluation_fingerprint
+def _restored_two_pole_lineage_root(tmp_path, monkeypatch):
+    relative = 'configs/forge/tasks/two_pole.json'
+    task = load_retired_task('two_pole')
+    binding = task['evaluation']['integration_source_binding']
+    assert binding['id'] == 'reviewed-model-prs-integration-20261109'
+    receipt_path = binding['integration_receipt']
+    receipt = read_json(ROOT / receipt_path)
+    for source in task['evaluation']['sources']:
+        path = tmp_path / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.symlink_to(ROOT / source)
+    task_path = tmp_path / relative
+    task_path.parent.mkdir(parents=True, exist_ok=True)
+    task_path.write_bytes(retired_bytes(relative))
+    atomic_json(tmp_path / receipt_path, receipt)
+    original_check_output = publication.subprocess.check_output
+
+    def archived_git(args, **kwargs):
+        if args[:2] == ['git', 'show']:
+            kwargs['cwd'] = ROOT
+        return original_check_output(args, **kwargs)
+
+    monkeypatch.setattr(publication.subprocess, 'check_output', archived_git)
+    return relative, task, task_path, receipt_path, receipt
+
+
+def test_evaluator_revision_lineage_accepts_source_only_refresh_and_rejects_gate_change(tmp_path, monkeypatch):
+    from experiments.forge.views import task_evaluation_fingerprint
+    _, live_two_pole, _, _, _ = _restored_two_pole_lineage_root(tmp_path, monkeypatch)
     recorded = read_json(ROOT / 'reports/forge/technique-inventory.json')
-    live_two_pole = load_tasks(ROOT)['two_pole']
     live_eval = task_evaluation_fingerprint(live_two_pole)
     e22_ref = next(row['bindings']['task_contracts'] for row in recorded['rows'] if row['trainer_family'] == 'e22')
     ref_eval = recorded['task_contracts'][e22_ref['two_pole']]['evaluation_sha256']
     assert ref_eval != live_eval
-    assert publication._evaluator_revision_reaches(ROOT, live_two_pole, ref_eval) is True
+    assert publication._evaluator_revision_reaches(tmp_path, live_two_pole, ref_eval) is True
 
     tampered = deepcopy(live_two_pole)
     tampered['execution']['steps'] += 1
-    assert publication._evaluator_revision_reaches(ROOT, tampered, ref_eval) is False
+    assert publication._evaluator_revision_reaches(tmp_path, tampered, ref_eval) is False
 
     tampered_gate = deepcopy(live_two_pole)
     tampered_gate['evaluation']['thresholds'][0][2] = 0.99
-    assert publication._evaluator_revision_reaches(ROOT, tampered_gate, ref_eval) is False
+    assert publication._evaluator_revision_reaches(tmp_path, tampered_gate, ref_eval) is False
 
 
 
@@ -262,30 +293,12 @@ def test_combined_source_lineage_rejects_semantic_damage_even_with_rehashed_rece
     import hashlib
     import json
 
-    relative = 'configs/forge/tasks/two_pole.json'
-    task = read_json(ROOT / relative)
+    relative, task, task_path, receipt_path, receipt = _restored_two_pole_lineage_root(tmp_path, monkeypatch)
     binding = task['evaluation']['integration_source_binding']
-    assert binding['id'] == 'reviewed-model-prs-integration-20261109'
-    receipt_path = binding['integration_receipt']
-    receipt = read_json(ROOT / receipt_path)
     row = next(row for row in receipt['tasks'] if row['previous_task_path'] == relative)
-    for source in task['evaluation']['sources']:
-        path = tmp_path / source
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.symlink_to(ROOT / source)
-    task_path = tmp_path / relative
-    task_path.parent.mkdir(parents=True, exist_ok=True)
-    task_path.write_bytes((ROOT / relative).read_bytes())
-    atomic_json(tmp_path / receipt_path, receipt)
 
     # Keep archived Git reads exact while isolating the mutable current task
     # and receipt. No repository file or historical receipt is rewritten.
-    original_check_output = publication.subprocess.check_output
-    def archived_git(args, **kwargs):
-        if args[:2] == ['git', 'show']:
-            kwargs['cwd'] = ROOT
-        return original_check_output(args, **kwargs)
-    monkeypatch.setattr(publication.subprocess, 'check_output', archived_git)
     recorded = read_json(ROOT / 'reports/forge/technique-inventory.json')
     reference = next(row['bindings']['task_contracts'] for row in recorded['rows']
                      if row['trainer_family'] == 'e22')

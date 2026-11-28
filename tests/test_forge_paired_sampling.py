@@ -30,6 +30,7 @@ from experiments.forge.paired_sampling import (
 from experiments.forge.sampling import task_blockers
 from experiments.forge.state import state_digest
 from particlegan.training import output_noise_std
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -60,7 +61,7 @@ def test_paired_addition_matches_public_sample_law_and_zero_amplitude_consumes_n
 
 
 def test_paired_contract_is_native_diagnostic_only_and_required_policy_stays_clean():
-    task = json.loads((ROOT / "configs/forge/tasks/grid100_affine_paired_laws_v1.json").read_text())
+    task = load_task_or_retired("grid100_affine_paired_laws_v1", ROOT)
     assert task_blockers(task) == []
     assert task["evaluation"]["eval_output_noise"] == "clean"
     assert task["evaluation"][FIELD] == DECLARATION
@@ -76,7 +77,7 @@ def test_paired_contract_is_native_diagnostic_only_and_required_policy_stays_cle
 
 
 def test_release_host_pins_full_resources_gaussian_cloud_and_actual_initial_tensors():
-    task = json.loads((ROOT / "configs/forge/tasks/grid100_release07_cloud_named_v1.json").read_text())
+    task = load_task_or_retired("grid100_release07_cloud_named_v1", ROOT)
     spec = resolve_native_spec(task)
     assert task["execution"]["native_profile"]["id"] == RELEASE_PROFILE_ID
     assert spec["resources"] == {"z_dim": 4, "batch_size": 256, "num_particles": 20000}
@@ -188,7 +189,7 @@ def test_paired_output_noise_evidence_preserves_receipt_law_and_keeps_toy100_gua
     "grid100_affine_paired_laws_v1",
 ])
 def test_paired_native100_tasks_validate_and_start_through_adapter(tmp_path, monkeypatch, task_id):
-    task = json.loads((ROOT / "configs/forge/tasks" / f"{task_id}.json").read_text())
+    task = load_task_or_retired(task_id, ROOT)
     candidate = {
         "id": "bcap-regression-probe",
         "recipe_preset": "bcap",
