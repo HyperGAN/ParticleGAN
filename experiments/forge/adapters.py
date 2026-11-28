@@ -119,7 +119,7 @@ _ORIG_ADAPTER_FUNCS: dict[str, tuple] = {}
 def _cached_task_validate(adapter_key: str, validate_fn, oracle_fn, task: dict, *, root=None, allow_prefix: bool = False) -> str | None:
     """Memoize pure task-level contract + oracle-control checks across candidates."""
     sources_sig = None
-    if root is not None and adapter_key in {"bytegan", "bytegan_bigan"}:
+    if root is not None and adapter_key in {"bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous"}:
         root_path = Path(root)
         sources_sig = tuple(
             (rel, file_hash(root_path / rel) if (root_path / rel).is_file() else None)
@@ -269,6 +269,68 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
         return _fast_context_preflight(
             adapter, _bytegan_mod, _api_bytegan.bytegan_oracle_controls,
             task, candidate, root=root, context=_context, check_context=_check_bytegan,
+        )
+    if adapter == "cgan_overlap":
+        from . import cgan_overlap as _cgan_mod
+        from benchmarks.toy_audit import api_cgan_overlap as _api_cgan
+        from .priors import prior_noise_sigma
+
+        def _check_cgan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["cgan_overlap requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["cgan_overlap requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "mog"
+                or float(ctx.prior_config.get("sigma", -1.0)) != _api_cgan.PRIOR_SIGMA
+                or prior_noise_sigma(ctx.prior_config) != _api_cgan.PRIOR_SIGMA
+            ):
+                raise CapabilityError([f"cgan_overlap requires an effective MoGParticlePrior(sigma={_api_cgan.PRIOR_SIGMA})"])
+            if (
+                ctx.recipe.model != "gan"
+                or ctx.recipe.conditioning not in ("scalar", "ucd")
+                or ctx.recipe.encoder_mode != "none"
+                or ctx.recipe.row_policy != "independent"
+            ):
+                raise CapabilityError([
+                    "cgan_overlap requires model='gan', conditioning in {'scalar', 'ucd'}, "
+                    "encoder_mode='none', row_policy='independent'"
+                ])
+
+        return _fast_context_preflight(
+            adapter, _cgan_mod, _api_cgan.cgan_overlap_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_cgan,
+        )
+    if adapter == "bigan_continuous":
+        from . import bigan_continuous as _bigan_mod
+        from benchmarks.toy_audit import api_bigan_continuous as _api_bigan
+        from .priors import prior_noise_sigma
+
+        def _check_bigan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["bigan_continuous requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["bigan_continuous requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "mog"
+                or float(ctx.prior_config.get("sigma", -1.0)) != _api_bigan.PRIOR_SIGMA
+                or prior_noise_sigma(ctx.prior_config) != _api_bigan.PRIOR_SIGMA
+            ):
+                raise CapabilityError([f"bigan_continuous requires an effective MoGParticlePrior(sigma={_api_bigan.PRIOR_SIGMA})"])
+            if (
+                ctx.recipe.model != "gan"
+                or ctx.recipe.conditioning != "scalar"
+                or ctx.recipe.encoder_mode != "none"
+                or ctx.recipe.row_policy != "independent"
+            ):
+                raise CapabilityError([
+                    "bigan_continuous binds its own encoder and joint adversarial objective; "
+                    "requires model='gan', conditioning='scalar', encoder_mode='none', row_policy='independent'"
+                ])
+
+        return _fast_context_preflight(
+            adapter, _bigan_mod, _api_bigan.bigan_continuous_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_bigan,
         )
     if adapter == "four_laws":
         from .four_laws import preflight
@@ -1080,6 +1142,12 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter in {"bytegan", "bytegan_bigan"}:
         from .bytegan import run
+        return run(request, task, output_dir, device)
+    if adapter == "cgan_overlap":
+        from .cgan_overlap import run
+        return run(request, task, output_dir, device)
+    if adapter == "bigan_continuous":
+        from .bigan_continuous import run
         return run(request, task, output_dir, device)
     if adapter == "four_laws":
         from .four_laws import run
