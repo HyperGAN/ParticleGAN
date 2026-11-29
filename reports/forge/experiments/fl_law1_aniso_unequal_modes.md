@@ -6,11 +6,11 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) |
+| **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 1A](../LAWS_HUB.md#law1a) |
 | **Edge Cases** | `anisotropic-10to1` `small-batch-starvation` `unequal-mass` `disconnected-support` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law1_aniso_unequal_modes` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1500` steps |
@@ -25,6 +25,7 @@ Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 a
 ## Laws & Edge Cases Targeted
 
 - **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
+- **[Law 1A: Anisotropic Local Metric & Unbiased Sketching](../LAWS_HUB.md#law1a)** ([Law 1A theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
 - **Edge-case tags:** `anisotropic-10to1`, `small-batch-starvation`, `unequal-mass`, `disconnected-support`
 
 ## Common Failure Mode
@@ -82,9 +83,9 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v15` | **PASS** | recomputed fl_law1_aniso_unequal_modes gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v15` | **PASS** | recomputed fl_law1_aniso_unequal_modes gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/fl_law1_aniso_unequal_modes.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law1_aniso_unequal_modes requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed fl_law1_aniso_unequal_modes thresholds: mode_recall >= 1.0, precision >= 0.85, min_ | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed fl_law1_aniso_unequal_modes thresholds: mode_recall >= 1.0, precision >= 0.85, min_ | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law1_aniso_unequal_modes.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
 | **E22** | `e22` | `BLOCKED` | fl_law1_aniso_unequal_modes: clean/live scoring has no declared policy-control evidence an | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |

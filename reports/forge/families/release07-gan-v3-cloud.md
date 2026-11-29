@@ -9,10 +9,10 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `release07-gan-v3-cloud-v1` |
-| Distinct full-suite outcomes | **0 PASS** · **0 FAIL** · 47 not measured (of 58 distinct tests; fixed list `technique-inventory-full-suite-2026-11-28`) |
-| Counted view requirements | Tier 1: 0/28 (23 not run, 5 incompatible) · Tier 2: 0/66 (16 not run, 50 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 0/101 (46 not run, 55 incompatible) |
+| Distinct full-suite outcomes | **0 PASS** · **0 FAIL** · 49 not measured (of 60 distinct tests; fixed list `technique-inventory-full-suite-2026-11-29`) |
+| Counted view requirements | Tier 1: 0/28 (23 not run, 5 incompatible) · Tier 2: 0/72 (22 not run, 50 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 0/107 (52 not run, 55 incompatible) |
 | DCGAN r256 speed | unknown |
-| Screening status | Incomplete (58 unmeasured) |
+| Screening status | Incomplete (60 unmeasured) |
 | Tags | [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [capped-input-gradients](../technique-inventory.md#tag-capped-input-gradients) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [historical-cohort](../technique-inventory.md#tag-historical-cohort) · [learning-rate-annealing](../technique-inventory.md#tag-learning-rate-annealing) |
 
 **Tags:** [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [capped-input-gradients](../technique-inventory.md#tag-capped-input-gradients) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [historical-cohort](../technique-inventory.md#tag-historical-cohort) · [learning-rate-annealing](../technique-inventory.md#tag-learning-rate-annealing)
@@ -167,7 +167,7 @@ Generated from one selected configuration per runtime. Recorded verdicts retain 
 
 Runtime: **cuda**. Selected configuration: [release07-gan-v3-cloud-v1](../../../configs/forge/ideas/release07-gan-v3-cloud-v1.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
+Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 22, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 21 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -183,7 +183,7 @@ Selection: historical_incumbent. Retain the exact recorded incumbent; its outcom
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous) | [0/5 (4 not run, 1 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-1) | [0/11 (1 not run, 10 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-2) | [0/2 (2 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-3) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-4) | [0/18 (7 not run, 11 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous) | — |
-| [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability) | [0/11 (10 not run, 1 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-1) | [0/22 (12 not run, 10 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-3) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | [0/36 (25 not run, 11 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability) | [0/22 (22 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-held) |
+| [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability) | [0/11 (10 not run, 1 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-1) | [0/28 (18 not run, 10 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-3) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | [0/42 (31 not run, 11 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability) | [0/18 (18 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-held) |
 | [formulation_comparison](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison) | [0/4 (3 not run, 1 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-1) | [0/11 (1 not run, 10 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-2) | [0/1 (1 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-3) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-4) | [0/16 (5 not run, 11 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison) | — |
 | [host_profile_transfer](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer) | [0/4 (3 not run, 1 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-1) | [0/11 (1 not run, 10 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-2) | [0/1 (1 not run)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-3) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-4) | [0/16 (5 not run, 11 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer) | — |
 | [quality_coverage](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage) | [0/4 (3 not run, 1 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-1) | [0/11 (1 not run, 10 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-2) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-3) | [0/0](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-4) | [0/15 (4 not run, 11 incompatible)](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage) | — |
@@ -230,7 +230,13 @@ Shared experiments appear once in this list; the family numerator/denominator co
 | [ddgan_bimodal_chain_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ddgan_bimodal_chain_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [ddgan_gaussian_chain_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ddgan_gaussian_chain_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [five_word_joint_smoke_1800s](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-five_word_joint_smoke_1800s) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law1_noisy_atomic_codebook_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law2_pure_adversarial_codim1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law41_trust_rare1pct_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law42_swap_deep_critic_16l](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law44_two_scale_stationary](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law5a_masked_obs_recovery](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law5b_intrinsic_subspace_d64](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [grid100](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100) | [clockfree_continuous](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-2), [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2), [formulation_comparison](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-2), [host_profile_transfer](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-2), [quality_coverage](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-2) | BLOCKED | changed since run |
 | [img_bars4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-img_bars4) | [clockfree_continuous](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-2), [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2), [formulation_comparison](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-2), [host_profile_transfer](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-2), [quality_coverage](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-2) | BLOCKED | changed since run |
 | [img_blobs4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-img_blobs4) | [clockfree_continuous](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-clockfree_continuous-tier-2), [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2), [formulation_comparison](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-formulation_comparison-tier-2), [host_profile_transfer](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-host_profile_transfer-tier-2), [quality_coverage](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-quality_coverage-tier-2) | BLOCKED | changed since run |
@@ -282,13 +288,9 @@ Held at this tier (measured and shown, not counted):
 | [cgan_overlapping_classes](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-cgan_overlapping_classes) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [fl_law1_aniso_unequal_modes](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [fl_law1_highd_rank_d32_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law1_noisy_atomic_codebook_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [fl_law2_groupnorm_and_vit_sprites_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [fl_law3_highd_orphan_d32_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law41_trust_rare1pct_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law42_swap_deep_critic_16l](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law44_two_scale_stationary](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [grid100_mlp16_10k](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_mlp16_10k) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [grid100_res16_scaled_tanh_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [grid100_res16_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_res16_tanh) | [discriminator_stability](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
@@ -313,13 +315,9 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [cgan_overlapping_classes](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-cgan_overlapping_classes) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Mirza-Osindero concat vs Miyato-Koyama projection cGAN on 4 overlapping annular rings testing class separability. | — |
 | [fl_law1_aniso_unequal_modes](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-mode 10:1 rotated anisotropic ellipses with 4:1 mass skew and batch size 16 testing Law 1A local metric. | — |
 | [fl_law1_highd_rank_d32_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
-| [fl_law1_noisy_atomic_codebook_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-atom noisy Zipf hex codebook (P=160, sigma_prior=0.010) testing Law 1B discrete-continuous phase continuity. | — |
 | [fl_law2_groupnorm_and_vit_sprites_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 32x32x3 RGB 4-class sprites with ResNet+GroupNorm generator and ViT SDPA critic over 1,600 steps. | — |
 | [fl_law3_highd_orphan_d32_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 target with 8% distant orphan isolating Law 3A high-dimensional transport. | — |
-| [fl_law41_trust_rare1pct_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 5-mode target with 1% rare mode inside saturating 3*tanh rail testing Law 4.1/4.3 trust control. | — |
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
-| [fl_law42_swap_deep_critic_16l](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-ring with shallow 3-layer generator versus deep 16-layer skip-free critic testing Law 4.2 depth asymmetry. | — |
-| [fl_law44_two_scale_stationary](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law44_two_scale_stationary) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 4.4 two-scale equivariance probe: two independent 2D 4-mode stationary runs at s_low=1e-5 and s_high=1e4 (1e9x span, zero mid-run shocks) under one unchanged global recipe. | — |
 | [grid100_mlp16_10k](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_mlp16_10k) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Calibrated 10,000-step 16-layer skip-free unnormalized MLP generator on the 100-mode grid100 target. | — |
 | [grid100_res16_scaled_tanh_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Clean un-neutered 1/sqrt(14) branch-scaled 16-layer ResNet with LayerNorm and exact-autograd TanhRailGuard on grid100. | — |
 | [grid100_res16_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_res16_tanh) | [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Unscaled identity-skip 16-layer residual MLP with bounded 5.25*tanh output on the 100-mode grid100 target. | — |
@@ -582,9 +580,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 21**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 22**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 22 / 3 / 0**. Held counts (measured and shown, not counted): **1 / 1 / 0 / 20**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **1 / 1 / 0 / 16**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -617,7 +615,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (23 tests)</summary>
+<summary>Tier 2 assignments (29 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -643,6 +641,12 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [ddgan_gaussian_chain_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ddgan_gaussian_chain_v2) | required | UNKNOWN | recorded definition unavailable |
 | [ddgan_bimodal_chain_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ddgan_bimodal_chain_v2) | required | UNKNOWN | recorded definition unavailable |
 | [ae_ddgan_gaussian_chain_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ae_ddgan_gaussian_chain_v2) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law1_noisy_atomic_codebook_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_noisy_atomic_codebook_v2) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law41_trust_rare1pct_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law41_trust_rare1pct_tanh) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law42_swap_deep_critic_16l](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_swap_deep_critic_16l) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law44_two_scale_stationary](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law44_two_scale_stationary) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law5a_masked_obs_recovery](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law5a_masked_obs_recovery) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law5b_intrinsic_subspace_d64](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law5b_intrinsic_subspace_d64) | required | UNKNOWN | recorded definition unavailable |
 | [ae_ddgan_bimodal_chain_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
@@ -667,16 +671,13 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 4
 
 <details>
-<summary>Tier 4 assignments (21 tests)</summary>
+<summary>Tier 4 assignments (17 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [fl_law41_trust_rare1pct_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law41_trust_rare1pct_tanh) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law42_swap_deep_critic_16l](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law42_swap_deep_critic_16l) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [fl_law3_highd_orphan_d32_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [nash_unequal_width_hostile_imbalance](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-nash_unequal_width_hostile_imbalance) | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | UNKNOWN | recorded definition unavailable |
 | [bytegan_bigan_dictionary](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | UNKNOWN | recorded definition unavailable |
-| [fl_law1_noisy_atomic_codebook_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_noisy_atomic_codebook_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [fl_law1_highd_rank_d32_v2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [grid100_mlp16_10k](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_mlp16_10k) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [grid100_res16_tanh](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-grid100_res16_tanh) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
@@ -691,7 +692,6 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cgan_overlapping_classes](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
 | [model_misgan_four_mode](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [ring16_bigan_continuous](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
-| [fl_law44_two_scale_stationary](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-experiment-fl_law44_two_scale_stationary) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -2001,7 +2001,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2140,7 +2140,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2208,7 +2208,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2242,7 +2242,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2264,6 +2264,77 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 800 updates; timeout 600 seconds.
 
 Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-7f9c23eb0e27-experiment-fl_law5a_masked_obs_recovery"></a>
+
+### fl_law5a_masked_obs_recovery
+
+**fl_law5a_masked_obs_recovery: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 4 |
+| hq | >= 0.85 |
+| mass_tv | <= 0.14 |
+| off_plane_rms | <= 0.08 |
+| var_ratio_err | <= 0.25 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-7f9c23eb0e27-experiment-fl_law5b_intrinsic_subspace_d64"></a>
+
+### fl_law5b_intrinsic_subspace_d64
+
+**fl_law5b_intrinsic_subspace_d64: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3-cloud.md#cohort-cuda-7f9c23eb0e27-discriminator_stability-tier-2).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 4 |
+| intrinsic_hq | >= 0.85 |
+| mass_tv | <= 0.14 |
+| intrinsic_sw1 | <= 0.2 |
+| nuisance_rms_ratio | >= 0.5 |
+| nuisance_rms_ratio | <= 1.6 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 

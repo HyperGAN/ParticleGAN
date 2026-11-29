@@ -10,7 +10,7 @@
 | **Edge Cases** | `bidirectional-encoder` `ring-mixture` `mode-consistency` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
 | **Adapter / Domain** | `bigan_continuous` / `ring16_bigan_continuous` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `4000` steps |
@@ -90,7 +90,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | bigan_continuous requires an effective MoGParticlePrior(sigma=0.1) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed ring16_bigan_continuous thresholds: recon_rmse <= 0.12, mode_consistency >= 0.98 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed ring16_bigan_continuous thresholds: recon_rmse <= 0.12, mode_consistency >= 0.98 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/ring16_bigan_continuous.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
 | **E22** | `e22` | `BLOCKED` | ring16_bigan_continuous: clean/live scoring has no declared policy-control evidence and se | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
@@ -100,7 +100,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | **FAIL** | failed ring16_bigan_continuous thresholds: recon_rmse <= 0.12, mode_consistency >= 0.98 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v15` | **FAIL** | failed ring16_bigan_continuous thresholds: recon_rmse <= 0.12, mode_consistency >= 0.98 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/ring16_bigan_continuous.gif) |
 
 ## Reproduce This Experiment
 

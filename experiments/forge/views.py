@@ -1034,6 +1034,11 @@ FOUR_LAWS_EVALUATOR_KINDS = frozenset({
     "fl_law44_two_scale_stationary",
 })
 
+LAW5_EVALUATOR_KINDS = frozenset({
+    "fl_law5a_masked_obs_recovery",
+    "fl_law5b_intrinsic_subspace_d64",
+})
+
 
 def _stretch_thresholds(task, evidence):
     evaluation = task["evaluation"]
@@ -1176,6 +1181,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         four_laws_check = four_laws_grade(task, evidence)
         if four_laws_check is not None:
             return _verdict(*four_laws_check)
+    if task.get("adapter") == "law5_probe":
+        from .law5_adapter import grade as law5_grade
+        law5_check = law5_grade(task, evidence)
+        if law5_check is not None:
+            return _verdict(*law5_check)
     from .tier1_policy import is_policy_task
     if is_policy_task(task) and task["adapter"] != "clockfree_audit":
         from .tier1_policy import validate_evidence
@@ -1202,7 +1212,8 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
-               **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS}}
+               **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:
         return _verdict("BLOCKED", f"unsupported evaluator {task['evaluation']['kind']}")

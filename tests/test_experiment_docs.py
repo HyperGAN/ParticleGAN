@@ -82,6 +82,12 @@ REVIEW_20261128_REVISED_TASKS = frozenset({
     "vector_unequal_mass_v2",
 })
 
+# Tasks intentionally added in the 2026-11-29 Complete Law & Tier 1/2 Coverage update (rev 22).
+REVIEW_20261129_NEW_TASKS = frozenset({
+    "fl_law5a_masked_obs_recovery",
+    "fl_law5b_intrinsic_subspace_d64",
+})
+
 
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
@@ -99,7 +105,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 63
+    assert len(task_paths) == 65
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -107,7 +113,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
         current = json.loads(current_bytes.decode("utf-8"))
         assert task_execution_fingerprint(current)
         assert task_evaluation_fingerprint(current)
-        if path.stem in REVIEW_20261128_REVISED_TASKS:
+        if path.stem in REVIEW_20261128_REVISED_TASKS or path.stem in REVIEW_20261129_NEW_TASKS:
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
         dev_task = json.loads(dev_bytes.decode("utf-8"))
@@ -120,7 +126,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert len(task_ids) == 63
+    assert len(task_ids) == 65
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
@@ -165,7 +171,7 @@ def test_svg_generation_is_deterministic():
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
-    assert len(md_files) == 65
+    assert len(md_files) == 67
     anchor_cache: dict[Path, set[str]] = {}
     broken_links: list[str] = []
     math_issues: list[str] = []
@@ -317,8 +323,8 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
-    assert catalog["experiment_count"] == 63
-    assert catalog["full_suite_count"] == 58
+    assert catalog["experiment_count"] == 65
+    assert catalog["full_suite_count"] == 60
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256

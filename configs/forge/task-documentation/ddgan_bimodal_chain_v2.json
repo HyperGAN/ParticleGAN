@@ -4,6 +4,7 @@
   "title": "Clean Oracle-Free v2 4-Step DDGAN Bimodal Chain",
   "laws": [
     "law3b",
+    "law5c",
     "law1"
   ],
   "edge_cases": [

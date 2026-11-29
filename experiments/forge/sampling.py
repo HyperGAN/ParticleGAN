@@ -61,6 +61,7 @@ ADAPTER_POLICIES = {
     "bigan_continuous": JOINT_WORDS_CLEAN,
     "dcgan_performance_v1": TRAINING_UPDATE_MEASUREMENT,
     "bn_dcgan_guard": PUBLIC_PRIOR_CLEAN,
+    "law5_probe": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,
     "transfer_image": ENUMERATED_PRIOR_CLEAN,

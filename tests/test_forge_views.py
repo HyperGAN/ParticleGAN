@@ -115,11 +115,11 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
     ]
     assert len(smoke) == 11
-    # Rev 21 adopts the stationary 4-tier Forge cleanup; rev 20 is archived byte-for-byte.
-    assert stability["revision"] == 21 and stability["previous_revision"]["revision"] == 20
+    # Rev 22 adopts complete 5-law / 12-sub-law Tier 1+2 required coverage; rev 21 is archived byte-for-byte.
+    assert stability["revision"] == 22 and stability["previous_revision"]["revision"] == 21
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [11, 22, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [1, 1, 0, 20])):
+    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [1, 1, 0, 16])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())
@@ -769,15 +769,21 @@ def test_every_declared_and_archived_view_still_validates_and_legacy_views_count
     from tests.retired_forge_fixtures import load_tasks_with_retired
     live_tasks = load_tasks(ROOT)
     hist_tasks = load_tasks_with_retired(ROOT)
-    hist_tasks["grid100_14k"]["dependencies"] = [
+    legacy_hist_tasks = deepcopy(hist_tasks)
+    legacy_hist_tasks["grid100_14k"]["dependencies"] = [
         {"task": "grid100", "kind": "checkpoint"},
         {"task": "clockfree_audit", "kind": "gate"},
     ]
     live_paths = sorted((ROOT / "configs/forge/views").glob("*.json"))
     hist_paths = sorted((ROOT / "configs/forge/view-history").glob("*.json"))
     assert len(live_paths) == 18 and len(hist_paths) >= 40
-    for path, catalog in [*( (p, live_tasks) for p in live_paths ), *( (p, hist_tasks) for p in hist_paths )]:
+    for path, is_hist in [*((p, False) for p in live_paths), *((p, True) for p in hist_paths)]:
         view = json.loads(path.read_text())
+        if not is_hist:
+            catalog = live_tasks
+        else:
+            assigned = {a["task"] for a in view["assignments"]}
+            catalog = legacy_hist_tasks if "clockfree_audit" in assigned else hist_tasks
         validate_view(view, catalog)
         if view.get("evidence_scope") or any(a["importance"] in {"held", "stretch"} or "removal" in a for a in view["assignments"]):
             continue

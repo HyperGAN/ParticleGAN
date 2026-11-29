@@ -23,7 +23,7 @@ from pathlib import Path
 
 from .contracts import file_hash, read_json
 
-FIXED_TEST_LIST = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-11-28.json")
+FIXED_TEST_LIST = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-11-29.json")
 FIXED_TEST_LIST_SCHEMA = "forge_fixed_test_list_v1"
 UNIMPLEMENTED_TIER4_BACKLOG: tuple[str, ...] = ()
 NOT_MEASURED = frozenset({"UNKNOWN", "NOT_RUN"})

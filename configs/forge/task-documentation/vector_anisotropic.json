@@ -4,6 +4,7 @@
   "title": "Three Rotated Anisotropic Ellipses",
   "laws": [
     "law1",
+    "law1a",
     "law3a"
   ],
   "edge_cases": [

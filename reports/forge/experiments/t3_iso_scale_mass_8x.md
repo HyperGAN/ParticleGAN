@@ -10,7 +10,7 @@
 | **Edge Cases** | `theory-isolation` `multi-scale-width` `ray-length-ambiguity` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
 | **Adapter / Domain** | `t3_isolation` / `t3_iso_scale_mass_8x` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -87,18 +87,18 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v15` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v15` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/t3_iso_scale_mass_8x.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v4/t3_iso_scale_mass_8x.gif) |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: critic_grad_med <= 1.0, modes == 4, hq >= 0.94, co | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/t3_iso_scale_mass_8x.gif) |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/t3_iso_scale_mass_8x.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: critic_grad_med <= 1.0, modes == 4, hq >= 0.94, co | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/t3_iso_scale_mass_8x.gif) |
 | **E22** | `e22` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/t3_iso_scale_mass_8x.gif) |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/t3_iso_scale_mass_8x.gif) |
 | **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/t3_iso_scale_mass_8x.gif) |
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/t3_iso_scale_mass_8x.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/t3_iso_scale_mass_8x.gif) |
-| **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_min_eigen_ratio >= 0.45 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_min_eigen_ratio >= 0.45 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_scale_mass_8x.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 

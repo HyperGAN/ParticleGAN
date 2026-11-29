@@ -282,6 +282,6 @@ def test_holding_or_removing_tests_keeps_the_committed_selected_universe():
         for a in view["assignments"]
         if a["importance"] in {"required", "held", "stretch"} or "removal" in a
     }
-    assert fixed and set(fixed["tests"]) == expected and len(expected) == 58
+    assert fixed and set(fixed["tests"]) == expected and len(expected) == 60
     assert universe and all(set(tasks) == expected for _, _, tasks in universe)
     assert runner.selected_tasks(counted) == runner.selected_tasks(uncounted) == universe

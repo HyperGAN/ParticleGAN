@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law5a_masked_obs_recovery",
+  "title": "Law 5A Probe: 4D Full-Spark Masked-Observation Recovery (3-of-4 Sensor Masks)",
+  "laws": [
+    "law5a"
+  ],
+  "edge_cases": [
+    "masked-observation",
+    "observation-injectivity",
+    "4d-subspace"
+  ],
+  "intuition": "Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian orthogonally into R^4 via a full-spark 4x2 basis and exposes ONLY 3-of-4 leave-one-sensor-out masked observations (y * m, m) during training (25% missingness; zero complete rows; provably population-injective). Evaluates complete unmasked G(z) outputs to verify cross-sensor subspace coherence (off_plane_rms <= 0.08) and unshrunk variance (var_ratio_err <= 0.25).",
+  "failure_mode": "Omitting mask metadata or coupling independent masks via ambient L2^2 shrinks recovered modes toward X* = p * E[Y] (var_ratio_err = 0.4375 at p = 0.75) or breaks cross-sensor subspace alignment (off_plane_rms >> 0.08).",
+  "protocol_notes": "Stationary Tier-2 required Law 5A probe (1,200 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated RNGs, zero complete training rows, actual-training goal.gif).",
+  "diagram_kind": "misgan_masked",
+  "custom_mermaid": null
+}

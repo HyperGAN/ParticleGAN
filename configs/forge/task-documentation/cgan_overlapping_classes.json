@@ -4,6 +4,7 @@
   "title": "Conditional Projection GAN on Overlapping Classes",
   "laws": [
     "law3b",
+    "law5c",
     "law2"
   ],
   "edge_cases": [

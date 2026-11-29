@@ -3,7 +3,8 @@
   "task_id": "fl_law1_noisy_atomic_codebook_v2",
   "title": "Law 1 Probe v2: 64-Atom Noisy Zipf Hexagonal Codebook (P=160, matched prior sigma)",
   "laws": [
-    "law1"
+    "law1",
+    "law1b"
   ],
   "edge_cases": [
     "noisy-atomic-codebook",

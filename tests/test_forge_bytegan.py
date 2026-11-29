@@ -498,8 +498,13 @@ def test_short_software_prefixes_render_gifs_isolate_rng_and_grade_fail_closed(t
 
 def test_view_chain_bytegan_stretch_and_adapters_dispatch(tmp_path):
     view = load_view(ROOT, "discriminator_stability")
-    assert view["revision"] == 21
-    prev20 = view["previous_revision"]
+    assert view["revision"] == 22
+    prev21 = view["previous_revision"]
+    assert prev21["revision"] == 21
+    assert prev21["archive"] == "configs/forge/view-history/discriminator_stability-v21.json"
+    v21 = json.loads((ROOT / prev21["archive"]).read_text())
+    assert view_fingerprint(v21) == prev21["policy_fingerprint"]
+    prev20 = v21["previous_revision"]
     assert prev20["revision"] == 20
     assert prev20["archive"] == "configs/forge/view-history/discriminator_stability-v20.json"
     v20 = json.loads((ROOT / prev20["archive"]).read_text())
