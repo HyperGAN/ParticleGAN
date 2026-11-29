@@ -93,12 +93,20 @@ def _mask_rows(src, rows):
 
 
 def _check_me_scalars(state_val):
-    has_me = state_val.get("log2_init", False) or "v_unit" in state_val
-    if not has_me:
-        _require("log2_ref" not in state_val or _is_finite(state_val["log2_ref"]))
+    if state_val.get("log2_init", False) or "v_unit" in state_val:
+        _require(_is_finite(state_val.get("log2_ref")) and _is_finite(state_val.get("log2_prev")))
+        _require(_is_finite(state_val.get("v_w"), 0.0, 1.0, strict_low=True))
         return
-    _require(_is_finite(state_val.get("log2_ref")) and _is_finite(state_val.get("log2_prev")))
-    _require(_is_finite(state_val.get("v_w"), 0.0, 1.0, strict_low=True))
+    _require("log2_ref" not in state_val or _is_finite(state_val["log2_ref"]))
+    _require("log2_prev" not in state_val or _is_finite(state_val["log2_prev"]))
+    _require("v_w" not in state_val or _is_finite(state_val["v_w"], 0.0, 1.0, strict_low=True))
+
+
+def _fast_g_rms(param, grad, g_norm, numel):
+    if g_norm is None or g_norm >= 1e17 or param.dtype != _F32 or grad.dtype != _F32:
+        return None
+    g_rms = g_norm / sqrt(float(numel))
+    return g_rms if 1e-15 < g_rms < 1e15 else None
 
 
 def _reachable_ids(loss, param_ids):
@@ -643,13 +651,11 @@ class AxiomOptimizer(Optimizer):
             rate = lr_p * (g_mult if is_gen else d_mult) * coh
             if rate <= 0.0 or (numel := p.numel()) <= 0:
                 continue
-            g_norm = norm_map.get(i)
             state = self.state[p]
-            if g_norm is None or not (1e-17 < g_norm < 1e17) or p.dtype != _F32 or g.dtype != _F32:
+            if (g_rms := _fast_g_rms(p, g, norm_map.get(i), numel)) is None:
                 _me_adam_single(state, p, g, rate, beta1, beta2)
                 continue
-            g_rms = g_norm / sqrt(float(numel))
-            l2_rms = log2(max(g_rms, 1e-300))
+            l2_rms = log2(g_rms)
             if "m_unit" not in state or "v_unit" not in state:
                 g_hat = g / g_rms
                 state["log2_init"], state["log2_ref"], state["log2_prev"], state["v_w"] = (

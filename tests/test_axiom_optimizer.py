@@ -75,6 +75,15 @@ def test_law4_p1_rail_escape_and_scale_invariance() -> None:
         assert float(w.norm().item()) > 0.18
         assert float(b.norm().item()) > 0.15
 
+    # Large FP32 tensor with g_rms=3e-20 (g_norm > 1e-17) must route safely without FP32 overflow.
+    w_big = nn.Parameter(torch.zeros(512, 1024))
+    opt_big = AxiomOptimizer([w_big], lr=0.01, betas=(0.5, 0.999))
+    for _ in range(3):
+        w_big.grad = torch.full_like(w_big, 3e-20)
+        opt_big.step()
+    assert torch.isfinite(w_big).all() and float(w_big.abs().mean().item()) > 0.025
+    assert opt_big.fast_path_steps == 0
+
     # Regime 2: Exact degree-0 trajectory invariance across 36 decades (c in [1e-18, 1e18]).
     def _run_traj(c: float, beta1: float) -> list[torch.Tensor]:
         torch.manual_seed(123)
@@ -499,6 +508,9 @@ def test_bf16_fp32_state_checkpoint_and_schema2_fail_closed() -> None:
         lambda s: s["state"][0].pop("v_w"),
         lambda s: s["state"][0].__setitem__("v_w", 0.0),
         lambda s: s["state"][0].__setitem__("v_w", 1.5),
+        lambda s: s["state"][0].update({"log2_init": False, "v_unit": None, "log2_prev": float("nan")}),
+        lambda s: (s["state"][0].pop("v_unit"), s["state"][0].update({"log2_init": False, "log2_prev": float("nan")})),
+        lambda s: (s["state"][0].pop("v_unit"), s["state"][0].update({"log2_init": False, "v_w": -1.0})),
         lambda s: s.pop("regularizer"),
     ):
         bad = deepcopy(sd)
