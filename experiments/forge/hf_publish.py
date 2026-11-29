@@ -444,7 +444,13 @@ def _collect_study_energy_rows(
                 if not isinstance(entry, dict):
                     continue
                 r256 = entry.get("dcgan_r256") if isinstance(entry.get("dcgan_r256"), dict) else {}
-                ring16 = entry.get("ring16_acquisition") if isinstance(entry.get("ring16_acquisition"), dict) else {}
+                ring16 = (
+                    entry.get("ring16_acquisition_v2")
+                    if isinstance(entry.get("ring16_acquisition_v2"), dict)
+                    else entry.get("ring16_acquisition")
+                    if isinstance(entry.get("ring16_acquisition"), dict)
+                    else {}
+                )
                 grid100 = entry.get("grid100") if isinstance(entry.get("grid100"), dict) else {}
                 staggered100 = entry.get("staggered100") if isinstance(entry.get("staggered100"), dict) else {}
 
@@ -722,7 +728,7 @@ def _collect_receipt_energy_rows(
                 row["r256_joules_per_step"] = item["joules_per_step"]
             if row["r256_watts"] is None and not whole_proc_skewed:
                 row["r256_watts"] = item["avg_power_watts"]
-        elif task_id == "ring16_acquisition":
+        elif task_id in {"ring16_acquisition", "ring16_acquisition_v2"}:
             if row["ring16_first_pass_step"] is None:
                 row["ring16_first_pass_step"] = item["first_pass_step"]
             if row["ring16_j_to_pass"] is None:

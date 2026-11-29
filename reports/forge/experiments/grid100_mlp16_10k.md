@@ -92,18 +92,18 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
-| **Axiom** | `axiom-v5` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | — |
-| **Unified** | `unified-v15` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | — |
+| **Unified** | `unified-v15` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | coverage, sustained live accuracy, or independent holdout failed | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `BLOCKED` | grid100_mlp16_10k: clean/live scoring has no declared policy-control evidence and served-s | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -114,6 +114,7 @@ flowchart LR
 | `axiom-v4` | `axiom` | NVIDIA L4 | **PASS** | — | 6.54 kJ (J-to-PASS) | abs_cov_trace_bias=0.04376, accuracy_score=0.4111, center_max_sigma=0.1602, center_rms_sigma=0.07295 | [ec92bcf7a8584e8983953d67611f533d.json](../technique-receipts/ec92bcf7a8584e8983953d67611f533d.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | **PASS** | — | 7.25 kJ (J-to-PASS) | abs_cov_trace_bias=0.04376, accuracy_score=0.4111, center_max_sigma=0.1602, center_rms_sigma=0.07295 | [0790ee1abe9e4942989572738191bd31.json](../technique-receipts/0790ee1abe9e4942989572738191bd31.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 65.68 kJ (J-to-PASS) | abs_cov_trace_bias=0.06504, accuracy_score=0.6079, center_max_sigma=0.2751, center_rms_sigma=0.09611 | [2796ebb8a90449c9b86c6877319fe602.json](../technique-receipts/2796ebb8a90449c9b86c6877319fe602.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | **FAIL** | — | 46.39 kJ | mass_tv=0.02274, n=100000, precision=0.925, precision_gap=0.06389 | [786fa2a009634ce893dbba9287d32110.json](../technique-receipts/786fa2a009634ce893dbba9287d32110.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **FAIL** | — | 98.63 kJ | mass_tv=0.1227, n=100000, precision=0.8631, precision_gap=0.1258 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `unified-v11` | `unified` | NVIDIA L4 | **FAIL** | — | 57.18 kJ | abs_cov_trace_bias=0.08587, accuracy_score=0.6673, center_max_sigma=0.1359, center_rms_sigma=0.06022 | [2cb8fa00299a4723abd6fc4e6b5d950f.json](../technique-receipts/2cb8fa00299a4723abd6fc4e6b5d950f.json) |
 

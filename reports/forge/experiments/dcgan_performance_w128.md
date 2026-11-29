@@ -77,6 +77,7 @@ flowchart LR
 
 | Family | Candidate | Device | Status | Median ms/step | Images/s | Peak Allocated MiB | Family Report |
 | --- | --- | --- | :---: | ---: | ---: | ---: | --- |
+| **Axiom** | `axiom-v4` | NVIDIA RTX A6000 | **COMPLETE** | 19.42 | 816.0 | 384.3 | [Axiom](../families/axiom.md) |
 | **Axiom** | `axiom-v5` | NVIDIA RTX A6000 | **COMPLETE** | 20.66 | 736.1 | 388.8 | [Axiom](../families/axiom.md) |
 | **Unified** | `unified-v15` | NVIDIA RTX A6000 | **COMPLETE** | 22.98 | 689.5 | 413.2 | [Unified](../families/unified.md) |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | NVIDIA RTX A6000 | `COMPLETED` | 55.40 | 289.2 | 715.9 | [GAN v3 release 0.7](../families/release07-gan-v3.md) |

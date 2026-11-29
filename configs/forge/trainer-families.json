@@ -756,12 +756,13 @@
       "candidates": [
         "axiom-v1",
         "axiom-v4",
-        "axiom-v5"
+        "axiom-v5",
+        "axiom-v6"
       ],
-      "canonical_candidate": "axiom-v5",
+      "canonical_candidate": "axiom-v6",
       "id": "axiom",
       "label": "Axiom",
-      "rationale": "Clean-Slate 4-Law Formulation (<=2,500 LOC across 7 modules, zero legacy sibling imports, zero SVD/eigh/pinv/torch.compile, zero new Recipe fields, strictly clock-free, opt-in preset='axiom'): combines mass-conserving Laguerre-Pythagorean prototype coalescence and central-offset pullback isometry (Law 1), compute-regime-dispatched exact RoR / Weyl-phase sub-batch fwAD R1+R2 with detached-EMA adaptive scaling and zero-mean gauge (Law 2), conformal k=3 Voronoi horizons, dead-zone-free orphan macro-transport, zero-eigh Pade-(1,1) Halley conditional fiber operator bank, and GPU-vectorized atomic bijection ledger (Law 3), and IEEE-754 mantissa-exponent degree-0 normalization, deadband-free step-cosine & spectral-split Tikhonov NS with exact 4D 1x1 Conv2d == 2D Linear parity, stratified p95 pushforward trust, and 1-sync closed-form 2x2 KKT direction_blend (Law 4).",
+      "rationale": "Clean-Slate 4-Law Formulation (9 acyclic modules under particlegan/_axiom/, zero legacy sibling imports, zero autograd.grad/SVD/eigh/pinv/torch.compile, zero new Recipe fields, strictly clock-free schema-2 checkpointing, opt-in preset='axiom'): combines stationary-confidence anisotropic Laguerre-Pythagorean prototype atlas, Whitened Burg Log-Det pullback isometry, and GPU Hamilton atomic commitment ledger (Law 1), zero-autograd.grad fwAD / central-secant scale-equivariant R1+R2 with EMA hinge and zero-mean gauge (Law 2), distance-contrast-gated conformal k=3 Voronoi horizons, k=4 orphan rescue, and dimension-agnostic FP64 Halley/coupled-NS conditional fiber operator bank (Law 3), and global architecture-agnostic Mantissa-Exponent Adam (ME-Adam, lr=0.0002, betas=(0.5, 0.999)) with prime-67 chatter damping, fork_rng-isolated batch-RMS pushforward trust, and streaming zero-pinv direction_blend (Law 4).",
       "tags": [
         "adversarial-training",
         "capped-input-gradients",

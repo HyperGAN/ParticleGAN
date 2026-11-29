@@ -440,7 +440,13 @@ def _collect_study_energy_stdlib(root: Path, cand_to_family: dict[str, str]) -> 
                 if not isinstance(entry, dict):
                     continue
                 r256 = entry.get("dcgan_r256") if isinstance(entry.get("dcgan_r256"), dict) else {}
-                ring16 = entry.get("ring16_acquisition") if isinstance(entry.get("ring16_acquisition"), dict) else {}
+                ring16 = (
+                    entry.get("ring16_acquisition_v2")
+                    if isinstance(entry.get("ring16_acquisition_v2"), dict)
+                    else entry.get("ring16_acquisition")
+                    if isinstance(entry.get("ring16_acquisition"), dict)
+                    else {}
+                )
                 grid100 = entry.get("grid100") if isinstance(entry.get("grid100"), dict) else {}
                 staggered100 = entry.get("staggered100") if isinstance(entry.get("staggered100"), dict) else {}
                 sustained = r256.get("sustained_uninstrumented") if isinstance(r256.get("sustained_uninstrumented"), dict) else {}

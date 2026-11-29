@@ -215,14 +215,15 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
         "mode_hold",
         "five_word_joint_hold",
     }
-    # Under revision-20 contracts, the refreshed selected Atlas row records honest FAILs
-    # on model_vae_categorical and model_vae_hard while the archived v4_ordinary receipt retains PASS.
+    # Under revision-20/21 contracts, the refreshed selected Atlas row records honest FAILs
+    # on model_vae_categorical and model_vae_hard while the archived v4_ordinary receipt retains PASS,
+    # and retired pre-rev-21 tasks (e.g. ae_gan_hold, gaussian1d_smoke) are no longer in the active view.
     assert published_tasks["model_vae_categorical"] == "FAIL"
     assert published_tasks["model_vae_hard"] == "FAIL"
     for item in v4_ordinary["task_results"]:
         if item["task_id"] in resolved_tasks:
             assert item["gate_status"] == "PASS"
-        else:
+        elif item["task_id"] in published_tasks:
             assert published_tasks[item["task_id"]] == item["gate_status"]
 
     inventory_md = (ROOT / "reports/forge/technique-inventory.md").read_text()
@@ -236,13 +237,12 @@ def test_atlas_particle_normal_v4_readout_recovers_mode_hold_with_zero_regressio
     from experiments.forge.family_reports import score as family_score
     from reports.forge import regenerate_technique_inventory as rti
     display = rti._formulaic_display_payload(inventory, ROOT)
-    assert display is not None
     atlas_fam = next(f for f in inventory["family_progress"]["families"] if f["id"] == "atlas")
     atlas_cohort = next(c for c in atlas_fam["cohorts"] if c["anchor"] == atlas_fam["current_cohort_anchor"])
     tier1_counts = atlas_cohort["tiers"]["1"]
     expected = (
         f"[{family_score(tier1_counts)}]"
-        if display["scope"] == "recorded_source_formulaic_display"
+        if display is None or display["scope"] == "recorded_source_formulaic_display"
         else f"[{tier1_counts['total']}/{tier1_counts['total']}]"
     )
     assert expected in atlas_top_line

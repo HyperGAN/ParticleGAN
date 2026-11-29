@@ -91,18 +91,18 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
-| **Axiom** | `axiom-v5` | `NOT MEASURED` | no compatible result | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | — |
-| **Unified** | `unified-v15` | `DIAG_PASS` | no compatible result | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | — |
+| **Unified** | `unified-v15` | **PASS** | recomputed bytegan_bigan_dictionary gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed bytegan_bigan_dictionary thresholds: valid_particle_fraction == 1.0, valid_unique_b | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `BLOCKED` | bytegan_bigan_dictionary: clean/live scoring has no declared policy-control evidence and s | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -117,6 +117,7 @@ flowchart LR
 | `unified-v14` | `unified` | NVIDIA L4 | **PASS** | — | 14.23 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.0114, encoder_particle_bijection_bytes=256 | [b93788e2f8de4674a894eb3a77219bdc.json](../technique-receipts/b93788e2f8de4674a894eb3a77219bdc.json) |
 | `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | **FAIL** | — | 4.08 kJ | collision_count=241, encoder_cycle_match_bytes=5, encoder_nearest_dist_mean=2.521, encoder_particle_bijection_bytes=100 | [59e5611ad1e14e9e9f48ee4d9f27d36a.json](../technique-receipts/59e5611ad1e14e9e9f48ee4d9f27d36a.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | **FAIL** | — | 11.56 kJ | collision_count=0, encoder_cycle_match_bytes=255, encoder_nearest_dist_mean=0.03766, encoder_particle_bijection_bytes=255 | [e5bb703576cb4e7f80aa5d99810e661f.json](../technique-receipts/e5bb703576cb4e7f80aa5d99810e661f.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | **FAIL** | — | 16.40 kJ | collision_count=2, encoder_cycle_match_bytes=254, encoder_nearest_dist_mean=0.02797, encoder_particle_bijection_bytes=256 | [75fb44aa21394694a45ec6c19eb26545.json](../technique-receipts/75fb44aa21394694a45ec6c19eb26545.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **FAIL** | — | 11.91 kJ | collision_count=146, encoder_cycle_match_bytes=44, encoder_nearest_dist_mean=2.327, encoder_particle_bijection_bytes=134 | [26897dcbb56147219ca85982c6f7fc38.json](../technique-receipts/26897dcbb56147219ca85982c6f7fc38.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | **FAIL** | — | 10.26 kJ | collision_count=152, encoder_cycle_match_bytes=41, encoder_nearest_dist_mean=6.079, encoder_particle_bijection_bytes=140 | [5eda88ffca3942cdb08d88985fdf799e.json](../technique-receipts/5eda88ffca3942cdb08d88985fdf799e.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | **FAIL** | — | 12.30 kJ | collision_count=79, encoder_cycle_match_bytes=175, encoder_nearest_dist_mean=0.144, encoder_particle_bijection_bytes=203 | [fa43bae3923b431ea96772f35a37e31c.json](../technique-receipts/fa43bae3923b431ea96772f35a37e31c.json) |

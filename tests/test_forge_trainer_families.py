@@ -544,7 +544,7 @@ def test_registry_groups_gan_v3_task_priors_and_keeps_original_historical_identi
     assert registry["empf"]["canonical_candidate"] == "empf-v8"
     assert registry["rhbi"]["canonical_candidate"] == "rhbi-v12"
     assert registry["unified"]["canonical_candidate"] == "unified-v15"
-    assert registry["axiom"]["canonical_candidate"] == "axiom-v5"
+    assert registry["axiom"]["canonical_candidate"] == "axiom-v6"
     assert registry["minimal"]["canonical_candidate"] == "minimal-v2"
     assert registry["halloween"]["canonical_candidate"] == "halloween-optimizer-loss-v1"
     assert registry["bcap-pure"]["canonical_candidate"] == "bcap-pure-adam-v2"

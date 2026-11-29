@@ -11,31 +11,31 @@ Passer summaries reflect the evidence audit dated **2026-10-15**. Selected-resul
 
 | Problem | What it tests | Has any configuration passed? |
 | --- | --- | --- |
-| [Learn narrow and broad clusters together](problems.md#vector_unequal_width) | Give four equally likely blobs different widths while preserving both their shapes and their equal probabilities. | Selected recorded PASS: Axiom, Unified. |
-| [Learn stretched and tilted clusters](problems.md#vector_anisotropic) | Match the populations and shapes of three equally likely blobs stretched horizontally, vertically and diagonally. | Selected recorded PASS: Axiom, RHBI, Unified. |
-| [Settle on an overlapping distribution](problems.md#vector_overlap) | Match the observable centre, spread and distribution of two overlapping blobs; no hidden component labels are required. | Selected recorded PASS: Axiom, RHBI, Unified. |
+| [Learn narrow and broad clusters together](problems.md#vector_unequal_width) | Give four equally likely blobs different widths while preserving both their shapes and their equal probabilities. | Selected recorded PASS: Unified. |
+| [Learn stretched and tilted clusters](problems.md#vector_anisotropic) | Match the populations and shapes of three equally likely blobs stretched horizontally, vertically and diagonally. | Selected recorded PASS: Axiom, Unified. |
+| [Settle on an overlapping distribution](problems.md#vector_overlap) | Match the observable centre, spread and distribution of two overlapping blobs; no hidden component labels are required. | Selected recorded PASS: Axiom, Unified. |
 | [Generate all four bar images](problems.md#img_bars4) | Generate each of four simple bar pictures, rather than producing only a few convincing examples. | Selected recorded PASS: Axiom, Unified. |
-| [Generate all four image corners](problems.md#img_blobs4) | Generate a small bright square at each of four corners, with enough clean examples of every corner. | Selected recorded PASS: Axiom, RHBI, Unified. |
-| [Generate both brightness levels accurately](problems.md#img_intensity2) | Generate a square at either of two target brightnesses, with both levels represented and little brightness error. | Selected recorded PASS: Axiom, RHBI, Unified. |
+| [Generate all four image corners](problems.md#img_blobs4) | Generate a small bright square at each of four corners, with enough clean examples of every corner. | Selected recorded PASS: Unified. |
+| [Generate both brightness levels accurately](problems.md#img_intensity2) | Generate a square at either of two target brightnesses, with both levels represented and little brightness error. | Selected recorded PASS: Unified. |
 | [A grid of 100 clusters](problems.md#grid100) | Learn all 100 small blobs with correct locations, populations and widths, scoring the current model's clean outputs without adding evaluation noise. | Selected recorded PASS: Axiom, Unified. |
 | [A rotated grid of 100 clusters](problems.md#rotated100) | Learn all 100 small blobs with correct locations, populations and widths, scoring the current model's clean outputs without adding evaluation noise. | Selected recorded PASS: Axiom, Unified. |
 | [A staggered grid of 100 clusters](problems.md#staggered100) | Learn all 100 small blobs with correct locations, populations and widths, scoring the current model's clean outputs without adding evaluation noise. | Selected recorded PASS: Axiom, Unified. |
-| [Keep the 100-cluster grid correct for longer](problems.md#grid100_14k) | Continue a model that passed the 7,000-update 100-cluster test to 14,000 updates without losing quality. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
-| [Learning must not depend on external clock labels](problems.md#clockfree_audit_measurement_v1) | Check that the same learning state and inputs produce the same update despite changed step labels, declared horizon, evaluation cadence or a save/restart. | Selected recorded PASS: Axiom, BCAP, BISPF, EMPF, RHBI, Unified, Atlas. |
-| [Learn the 100-cluster grid with a 16-layer residual MLP and bounded tanh head](problems.md#grid100_res16_tanh) | Recover all 100 Gaussian modes on `grid100` using a 16-layer identity-skip residual MLP generator and a bounded `S=5.25` scaled `tanh` output head without saturating the `\|x\| > 0.99 * 5.25` rails. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Keep the 100-cluster grid correct for longer](problems.md#grid100_14k) | Continue a model that passed the 7,000-update 100-cluster test to 14,000 updates without losing quality. | Selected recorded PASS: Axiom, Unified. |
+| [Learning must not depend on external clock labels](problems.md#clockfree_audit_measurement_v1) | Check that the same learning state and inputs produce the same update despite changed step labels, declared horizon, evaluation cadence or a save/restart. | Selected recorded PASS: Atlas, Axiom, BCAP, BISPF, EMPF, RHBI, Unified. |
+| [Learn the 100-cluster grid with a 16-layer residual MLP and bounded tanh head](problems.md#grid100_res16_tanh) | Recover all 100 Gaussian modes on `grid100` using a 16-layer identity-skip residual MLP generator and a bounded `S=5.25` scaled `tanh` output head without saturating the `\|x\| > 0.99 * 5.25` rails. | Selected recorded PASS: Unified. |
 | [Learn a continuous 16-mode ring joint Encoder-Generator-Critic BiGAN](problems.md#ring16_bigan_continuous) | Train a continuous 2D multimodal joint BiGAN `(G(z), E(x), D(x, z))` on the 16-Gaussian ring (`MoGParticlePrior(sigma=0.1)`), simultaneously satisfying forward 16-mode generation and paired round-trip reconstruction `x -> G(E(x))`. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
-| [Reconstruct four noisy corner Gaussians and generate balanced independent modes (AE-GAN)](problems.md#model_ae_gan_multimodal) | Train a public-API multimodal AE-GAN to reconstruct four equally weighted corner Gaussians (`reconstruction_mse <= 0.025`, `reconstruction_mode_agreement >= 0.98`) while independently generating all four modes with balanced masses (`mass_tv <= 0.15`) and well-conditioned within-mode covariances (`0.10 <= eigen_ratio <= 4.0`) across the final five checks. | Selected recorded PASS: Axiom, EMPF, RHBI, Unified, GAN v3 release 0.7, K3P, KA2. |
-| [Learn a Gaussian with 8-bit MXFP8 training arithmetic](problems.md#precision_gaussian_mxfp8) | Train from the shared deterministic initialization using Blackwell-format MXFP8 software-reference forward and backward GEMM operands; match the full scalar Gaussian law at five final checks. | Selected recorded PASS: Axiom, RHBI, Unified. |
-| [Learn a Gaussian with 4-bit NVFP4 training arithmetic](problems.md#precision_gaussian_nvfp4) | Train from the shared deterministic initialization using Blackwell-format NVFP4 software-reference forward and backward GEMM operands; match the full scalar Gaussian law at five final checks. | Selected recorded PASS: Axiom, RHBI, Unified. |
-| [Interpolate unseen latent k-NN chords along a 270-degree circular arc from 12 zero-sigma particles without MoG](problems.md#interp_sparse_arc) | Train 12 discrete zero-sigma `ParticlePrior` locations and an MLP generator on a 2D circular arc (`R = 2.0`, `sigma = 0.03`) under protocol seed 0 so both endpoints (`endpoint_hq >= 0.85`) and unseen latent k-NN chords (`interp_hq >= 0.80`, `interp_arc_bins >= 22`, `midpoint_novelty >= 0.20`) stay on the curved manifold across five final live checks. | Selected recorded PASS: Axiom, RHBI, Unified. |
-| [Translate a sharp 2x2 patch smoothly across unseen latent chords in 8x8 images from 16 zero-sigma particles](problems.md#interp_img_patch_shift) | Train 16 zero-sigma `ParticlePrior` codes (`z_dim = 4`) and a `residual_upsample` convolutional generator on continuous single-patch 8x8 images so unseen latent k-NN chords render single sharp shifted patches (`interp_rmse <= 0.10`, `interp_peak >= 0.78`, `midpoint_novelty >= 0.18`, `quadrant_coverage == 4`) rather than 0.5-peak pixel double exposures. | Selected recorded PASS: Axiom, RHBI. |
-| [Interpolate unseen 2D latent triangle barycenters across a curved 3D saddle sheet from 24 zero-sigma particles](problems.md#interp_saddle_barycentric) | Train 24 zero-sigma `ParticlePrior` locations (`z_dim = 2`) and a 3D-output MLP generator on $w = 0.8(x^2 - y^2) + 0.9\cos(0.75\pi x)\cos(0.75\pi y)$ so unseen 2D latent k-NN triangle barycenters stay on the curved surface (`barycenter_surface_mae <= 0.09`, `barycenter_hq >= 0.78`, `xy_bins_covered >= 12`, `barycenter_novelty >= 0.18`) across five final live checks. | Selected recorded PASS: Axiom, RHBI. |
+| [Reconstruct four noisy corner Gaussians and generate balanced independent modes (AE-GAN)](problems.md#model_ae_gan_multimodal) | Train a public-API multimodal AE-GAN to reconstruct four equally weighted corner Gaussians (`reconstruction_mse <= 0.025`, `reconstruction_mode_agreement >= 0.98`) while independently generating all four modes with balanced masses (`mass_tv <= 0.15`) and well-conditioned within-mode covariances (`0.10 <= eigen_ratio <= 4.0`) across the final five checks. | Selected recorded PASS: Atlas, BCAP, EMPF, GAN v3 release 0.7, K3P, KA2, R1/R2. |
+| [Learn a Gaussian with 8-bit MXFP8 training arithmetic](problems.md#precision_gaussian_mxfp8) | Train from the shared deterministic initialization using Blackwell-format MXFP8 software-reference forward and backward GEMM operands; match the full scalar Gaussian law at five final checks. | Selected recorded PASS: Unified. |
+| [Learn a Gaussian with 4-bit NVFP4 training arithmetic](problems.md#precision_gaussian_nvfp4) | Train from the shared deterministic initialization using Blackwell-format NVFP4 software-reference forward and backward GEMM operands; match the full scalar Gaussian law at five final checks. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Interpolate unseen latent k-NN chords along a 270-degree circular arc from 12 zero-sigma particles without MoG](problems.md#interp_sparse_arc) | Train 12 discrete zero-sigma `ParticlePrior` locations and an MLP generator on a 2D circular arc (`R = 2.0`, `sigma = 0.03`) under protocol seed 0 so both endpoints (`endpoint_hq >= 0.85`) and unseen latent k-NN chords (`interp_hq >= 0.80`, `interp_arc_bins >= 22`, `midpoint_novelty >= 0.20`) stay on the curved manifold across five final live checks. | Selected recorded PASS: Axiom, GAN v3 release 0.7, K3P, KA2, RHBI. |
+| [Translate a sharp 2x2 patch smoothly across unseen latent chords in 8x8 images from 16 zero-sigma particles](problems.md#interp_img_patch_shift) | Train 16 zero-sigma `ParticlePrior` codes (`z_dim = 4`) and a `residual_upsample` convolutional generator on continuous single-patch 8x8 images so unseen latent k-NN chords render single sharp shifted patches (`interp_rmse <= 0.10`, `interp_peak >= 0.78`, `midpoint_novelty >= 0.18`, `quadrant_coverage == 4`) rather than 0.5-peak pixel double exposures. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Interpolate unseen 2D latent triangle barycenters across a curved 3D saddle sheet from 24 zero-sigma particles](problems.md#interp_saddle_barycentric) | Train 24 zero-sigma `ParticlePrior` locations (`z_dim = 2`) and a 3D-output MLP generator on $w = 0.8(x^2 - y^2) + 0.9\cos(0.75\pi x)\cos(0.75\pi y)$ so unseen 2D latent k-NN triangle barycenters stay on the curved surface (`barycenter_surface_mae <= 0.09`, `barycenter_hq >= 0.78`, `xy_bins_covered >= 12`, `barycenter_novelty >= 0.18`) across five final live checks. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
 | [Learn all 256 uint8 bytes on {-1, +1}^8 as an exact 1-to-1 zero-sigma particle codebook](problems.md#bytegan_hypercube8) | Train 256 zero-sigma `ParticlePrior` codes (`z_dim = 8`) and an unbounded MLP generator on uniform random `uint8` bytes encoded on `{-1, +1}^8` under protocol seed 0 so every enumerated particle lands within `bit_tol = 0.25` of a distinct hypercube corner (`valid_particle_fraction == 1.0`, `valid_unique_bytes == 256`, `rms_bit_error <= 0.12`) across five final clean live checks. | Selected recorded PASS: Axiom, Unified. |
-| [Learn a bidirectional 1-to-1 256-byte dictionary over {-1, +1}^8 with a joint BiGAN](problems.md#bytegan_bigan_dictionary) | Train a joint BiGAN `(G(z), E(x), D(x, z))` with 256 zero-sigma `ParticlePrior` codes (`z_dim = 8`) over `public_components` so forward generation forms an exact 256-byte bijection (`valid_unique_bytes == 256`, `rms_bit_error <= 0.12`), round-trip reconstruction `G(E(x))` recovers every canonical byte (`recon_valid_exact_bytes == 256`, `recon_rms_bit_error <= 0.12`), and the encoder indexes all 256 distinct particles 1-to-1 (`encoder_particle_bijection_bytes == 256`) across five final clean live checks. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
-| [Learn a continuous curved 2D spiral manifold](problems.md#vector_spiral) | Match continuous curved probability mass along a 1.5-turn Archimedes spiral with radial noise (sigma = 0.08), satisfying global sliced W1, mean, and covariance fidelity across five final clean checks. | Selected recorded PASS: Axiom, BCAP, BISPF, EMPF, RHBI, Unified. |
-| [Particle VAE categorical posterior fidelity and KL identity](problems.md#model_vae_categorical) | Train a particle VAE with categorical posterior routing on two separated modes with low reconstruction MSE (<= 0.05), high shuffle-reconstruction ratio (>= 5.0), non-collapsed mutual information (>= 0.30), calibrated posterior noise variance, and exact KL identity (<= 1e-5). | Selected recorded PASS: Axiom, EMPF, RHBI, Unified, GAN v3 release 0.7. |
-| [Particle VAE hard-assigned posterior fidelity and KL identity](problems.md#model_vae_hard) | Maintain reconstruction accuracy, shuffle-reconstruction sensitivity, posterior mutual information, calibrated posterior noise, and exact KL identity under hard-assigned discrete posterior routing. | Selected recorded PASS: Axiom, EMPF, RHBI, Unified, GAN v3 release 0.7, K3P, KA2, R1/R2. |
-| [Law 3A isolation: 8x width and 6x mass disparity with G = Identity](problems.md#t3_iso_scale_mass_8x) | Eliminate generator topology distortion via G = nn.Identity() over a 512-particle cloud with a smooth SiLU critic (critic_grad_med <= 1.0), isolating Law 3A W1 ray-length non-identifiability across an 8x mode-width ratio and 6x mass ratio. | Selected recorded PASS: Axiom, Unified. |
+| [Learn a bidirectional 1-to-1 256-byte dictionary over {-1, +1}^8 with a joint BiGAN](problems.md#bytegan_bigan_dictionary) | Train a joint BiGAN `(G(z), E(x), D(x, z))` with 256 zero-sigma `ParticlePrior` codes (`z_dim = 8`) over `public_components` so forward generation forms an exact 256-byte bijection (`valid_unique_bytes == 256`, `rms_bit_error <= 0.12`), round-trip reconstruction `G(E(x))` recovers every canonical byte (`recon_valid_exact_bytes == 256`, `recon_rms_bit_error <= 0.12`), and the encoder indexes all 256 distinct particles 1-to-1 (`encoder_particle_bijection_bytes == 256`) across five final clean live checks. | Selected recorded PASS: Unified. |
+| [Learn a continuous curved 2D spiral manifold](problems.md#vector_spiral) | Match continuous curved probability mass along a 1.5-turn Archimedes spiral with radial noise (sigma = 0.08), satisfying global sliced W1, mean, and covariance fidelity across five final clean checks. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Particle VAE categorical posterior fidelity and KL identity](problems.md#model_vae_categorical) | Train a particle VAE with categorical posterior routing on two separated modes with low reconstruction MSE (<= 0.05), high shuffle-reconstruction ratio (>= 5.0), non-collapsed mutual information (>= 0.30), calibrated posterior noise variance, and exact KL identity (<= 1e-5). | Selected recorded PASS: BCAP, BISPF, EMPF, GAN v3 release 0.7, Unified. |
+| [Particle VAE hard-assigned posterior fidelity and KL identity](problems.md#model_vae_hard) | Maintain reconstruction accuracy, shuffle-reconstruction sensitivity, posterior mutual information, calibrated posterior noise, and exact KL identity under hard-assigned discrete posterior routing. | Selected recorded PASS: BCAP, BISPF, EMPF, GAN v3 release 0.7, K3P, KA2, R1/R2, RHBI, Unified. |
+| [Law 3A isolation: 8x width and 6x mass disparity with G = Identity](problems.md#t3_iso_scale_mass_8x) | Eliminate generator topology distortion via G = nn.Identity() over a 512-particle cloud with a smooth SiLU critic (critic_grad_med <= 1.0), isolating Law 3A W1 ray-length non-identifiability across an 8x mode-width ratio and 6x mass ratio. | Selected recorded PASS: Unified. |
 
 <a name="vector_unequal_width"></a>
 
@@ -56,18 +56,18 @@ Test: `vector_unequal_width` · Required for qualification and included in full-
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-vector_unequal_width) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-vector_unequal_width) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-vector_unequal_width) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-vector_unequal_width) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [FAIL](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-vector_unequal_width) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-vector_unequal_width) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-vector_unequal_width) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) |
 
 **Recommendation from the dated diagnosis.** Test the balanced-assignment reference on the missing suite and solve its rare-cluster regression before claiming a global improvement.
 
@@ -93,18 +93,18 @@ Test: `vector_anisotropic` · Required for qualification and included in full-su
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-vector_anisotropic) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-vector_anisotropic) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-vector_anisotropic) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-vector_anisotropic) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-vector_anisotropic) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-vector_anisotropic) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-vector_anisotropic) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) |
 
 **Recommendation from the dated diagnosis.** Retain the successful mass allocation while preserving mode hold and basic acquisition.
 
@@ -130,18 +130,18 @@ Test: `vector_overlap` · Required for qualification and included in full-suite 
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-vector_overlap) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-vector_overlap) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-vector_overlap) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-vector_overlap) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-vector_overlap) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-vector_overlap) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-vector_overlap) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) |
 
 **Recommendation from the dated diagnosis.** Add stability without losing multimodal acquisition or mode hold. A good endpoint alone does not meet the sustained gate.
 
@@ -167,18 +167,18 @@ Test: `img_bars4` · Required for qualification and included in full-suite resul
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-img_bars4) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-img_bars4) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-img_bars4) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-img_bars4) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [FAIL](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-img_bars4) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-img_bars4) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-img_bars4) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-img_bars4) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-img_bars4) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-img_bars4) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-img_bars4) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) |
 
 **Recommendation from the dated diagnosis.** Preserve all four clean bar modes while passing stripes and the acquisition tests with the same recipe.
 
@@ -204,18 +204,18 @@ Test: `img_blobs4` · Required for qualification and included in full-suite resu
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-img_blobs4) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-img_blobs4) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-img_blobs4) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-img_blobs4) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-img_blobs4) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-img_blobs4) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-img_blobs4) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) |
 
 **Recommendation from the dated diagnosis.** Keep all four corners clean and sustained without breaking basic learning and identity preservation.
 
@@ -241,18 +241,18 @@ Test: `img_intensity2` · Required for qualification and included in full-suite 
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-img_intensity2) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-img_intensity2) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-img_intensity2) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-img_intensity2) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-img_intensity2) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-img_intensity2) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-img_intensity2) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) |
 
 **Recommendation from the dated diagnosis.** Learn accurate, balanced brightness modes while retaining the other image and acquisition passes.
 
@@ -278,18 +278,18 @@ Test: `grid100` · Required for qualification and included in full-suite results
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-grid100) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-grid100) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-grid100) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-grid100) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [FAIL](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-grid100) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-grid100) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-grid100) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-grid100) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-grid100) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-grid100) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-grid100) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-grid100) |
 
 **Recommendation from the dated diagnosis.** Improve both precise placement and within-cluster shape, then meet the sustained checks and independent holdout. Longer training alone has not solved it.
 
@@ -315,18 +315,18 @@ Test: `rotated100` · Required for qualification and included in full-suite resu
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-rotated100) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-rotated100) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-rotated100) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-rotated100) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [FAIL](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-rotated100) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-rotated100) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-rotated100) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-rotated100) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-rotated100) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-rotated100) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-rotated100) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-rotated100) |
 
 **Recommendation from the dated diagnosis.** Improve both precise placement and within-cluster shape, then meet the sustained checks and independent holdout. Longer training alone has not solved it.
 
@@ -352,18 +352,18 @@ Test: `staggered100` · Required for qualification and included in full-suite re
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-staggered100) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-staggered100) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [FAIL](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-staggered100) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-staggered100) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [FAIL](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-staggered100) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-staggered100) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-staggered100) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-staggered100) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-staggered100) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-staggered100) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-staggered100) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-staggered100) |
 
 **Recommendation from the dated diagnosis.** Improve both precise placement and within-cluster shape, then meet the sustained checks and independent holdout. Longer training alone has not solved it.
 
@@ -389,18 +389,18 @@ Test: `grid100_14k` · Required for qualification and included in full-suite res
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [NOT MEASURED](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-grid100_14k) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-grid100_14k) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-grid100_14k) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/empf.md#cohort-cuda-23a94f16ca88-experiment-grid100_14k) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-grid100_14k) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [NOT MEASURED](families/unified.md#cohort-cuda-42a130a78fc3-experiment-grid100_14k) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-grid100_14k) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) |
 
 **Recommendation from the dated diagnosis.** First obtain a genuine passing parent under the unchanged clean-sampling task, then continue that exact checkpoint. Keep rescue experiments separate.
 
@@ -426,18 +426,18 @@ Test: `clockfree_audit_measurement_v1` · Required for qualification and include
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-clockfree_audit_measurement_v1) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [PASS](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-clockfree_audit_measurement_v1) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [PASS](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-clockfree_audit_measurement_v1) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [PASS](families/empf.md#cohort-cuda-23a94f16ca88-experiment-clockfree_audit_measurement_v1) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-clockfree_audit_measurement_v1) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-clockfree_audit_measurement_v1) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [PASS](families/atlas.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-clockfree_audit_measurement_v1) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [FAIL](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [FAIL](families/k3p.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [FAIL](families/ka2.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [PASS](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [PASS](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [PASS](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [PASS](families/empf.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [FAIL](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [FAIL](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [PASS](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) |
 
 **Recommendation from the dated diagnosis.** Use saved internal state rather than external labels for adaptation, or explicitly version the desired policy. Do not silently treat an annealed recipe as clock-free.
 
@@ -464,18 +464,18 @@ Test: `grid100_res16_tanh` · Held for qualification; included in full-suite res
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [NOT MEASURED](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-grid100_res16_tanh) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-grid100_res16_tanh) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-grid100_res16_tanh) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [BLOCKED](families/empf.md#cohort-cuda-23a94f16ca88-experiment-grid100_res16_tanh) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [BLOCKED](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-grid100_res16_tanh) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [NOT MEASURED](families/unified.md#cohort-cuda-42a130a78fc3-experiment-grid100_res16_tanh) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-grid100_res16_tanh) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) |
 
 **Recommendation from the dated diagnosis.** Keep `grid100_mlp16` and `grid100_res16_tanh` as unnormalized trainer stress tests alongside the paired `grid100_res16_scaled_tanh` control, and control pre-tanh logit growth on unnormalized backbones via bounded step norms.
 
@@ -502,18 +502,18 @@ Test: `ring16_bigan_continuous` · Held for qualification; included in full-suit
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [BLOCKED](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-ring16_bigan_continuous) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-ring16_bigan_continuous) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-ring16_bigan_continuous) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [BLOCKED](families/empf.md#cohort-cuda-23a94f16ca88-experiment-ring16_bigan_continuous) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [BLOCKED](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-ring16_bigan_continuous) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [BLOCKED](families/unified.md#cohort-cuda-42a130a78fc3-experiment-ring16_bigan_continuous) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [BLOCKED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-ring16_bigan_continuous) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [BLOCKED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [BLOCKED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [BLOCKED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [BLOCKED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) |
 
 **Recommendation from the dated diagnosis.** Extend kernel-augmented joint `(x, z)` curvature regularization and cycle-consistency conditioning to the remaining non-kernel trainer families so all selected families contract within-mode variance without losing 16-mode coverage.
 
@@ -539,18 +539,18 @@ Test: `model_ae_gan_multimodal` · Required for qualification and included in fu
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-model_ae_gan_multimodal) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-model_ae_gan_multimodal) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-model_ae_gan_multimodal) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [PASS](families/empf.md#cohort-cuda-23a94f16ca88-experiment-model_ae_gan_multimodal) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-model_ae_gan_multimodal) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-model_ae_gan_multimodal) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [FAIL](families/atlas.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-model_ae_gan_multimodal) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [PASS](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [PASS](families/k3p.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [PASS](families/ka2.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [PASS](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [PASS](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [FAIL](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [PASS](families/empf.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [PASS](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [PASS](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [PASS](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [PASS](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [FAIL](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) |
 
 **Recommendation from the dated diagnosis.** Reduce prior mass imbalance under joint AE-GAN encoding (for example, balancing birth-death cell quotas against encoder-posterior assignments) and record ordinary CUDA measurements for the remaining selected families.
 
@@ -575,18 +575,18 @@ Test: `precision_gaussian_mxfp8` · Held for qualification; included in full-sui
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-precision_gaussian_mxfp8) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-precision_gaussian_mxfp8) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-precision_gaussian_mxfp8) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-precision_gaussian_mxfp8) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-precision_gaussian_mxfp8) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-precision_gaussian_mxfp8) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [FAIL](families/atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-precision_gaussian_mxfp8) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [FAIL](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [FAIL](families/k3p.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [FAIL](families/ka2.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) |
 
 **Recommendation from the dated diagnosis.** Run the unchanged selected family recipes through the optional Tier 1 tasks and their FP32 control under the expanded reservation budget. Diagnose failed bounds before changing one global recipe; native validation is a separate step.
 
@@ -611,18 +611,18 @@ Test: `precision_gaussian_nvfp4` · Held for qualification; included in full-sui
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-precision_gaussian_nvfp4) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-precision_gaussian_nvfp4) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-precision_gaussian_nvfp4) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-precision_gaussian_nvfp4) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-precision_gaussian_nvfp4) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-precision_gaussian_nvfp4) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [FAIL](families/atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-precision_gaussian_nvfp4) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [FAIL](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [FAIL](families/k3p.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [FAIL](families/ka2.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) |
 
 **Recommendation from the dated diagnosis.** Run the unchanged selected family recipes through the optional Tier 1 tasks and their FP32 control under the expanded reservation budget. Diagnose failed bounds before changing one global recipe; native validation is a separate step.
 
@@ -648,18 +648,18 @@ Test: `interp_sparse_arc` · Required for qualification and included in full-sui
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-interp_sparse_arc) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-interp_sparse_arc) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-interp_sparse_arc) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-interp_sparse_arc) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-interp_sparse_arc) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-interp_sparse_arc) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [FAIL](families/atlas.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-interp_sparse_arc) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [FAIL](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [FAIL](families/k3p.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [FAIL](families/ka2.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [FAIL](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [FAIL](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [FAIL](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [FAIL](families/empf.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [PASS](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [PASS](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [PASS](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [PASS](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) |
 
 **Recommendation from the dated diagnosis.** Add a recipe-owned latent chord perturbation or local Jacobian smoothness regularizer and damp live-iterate oscillation on zero-sigma `ParticlePrior` without sacrificing counted Tier 1-3 passes.
 
@@ -684,18 +684,18 @@ Test: `interp_img_patch_shift` · Required for qualification and included in ful
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-interp_img_patch_shift) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-interp_img_patch_shift) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-interp_img_patch_shift) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-interp_img_patch_shift) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-interp_img_patch_shift) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [FAIL](families/unified.md#cohort-cuda-42a130a78fc3-experiment-interp_img_patch_shift) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-interp_img_patch_shift) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) |
 
 **Recommendation from the dated diagnosis.** Diagnose DualNorm (`empf-v7`) zero-output collapse and `bispf` midpoint peak attenuation on 16-particle zero-sigma convolutional image generation while retaining counted discrete-word and ring passes.
 
@@ -721,18 +721,18 @@ Test: `interp_saddle_barycentric` · Required for qualification and included in 
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-interp_saddle_barycentric) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-interp_saddle_barycentric) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-interp_saddle_barycentric) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [FAIL](families/empf.md#cohort-cuda-23a94f16ca88-experiment-interp_saddle_barycentric) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-interp_saddle_barycentric) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [FAIL](families/unified.md#cohort-cuda-42a130a78fc3-experiment-interp_saddle_barycentric) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-interp_saddle_barycentric) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) |
 
 **Recommendation from the dated diagnosis.** Stabilize late-step live-iterate fluctuations and test recipe-owned 2D simplex interior supervision so `atlas` and `release07-gan-v3` hold `barycenter_hq >= 0.78` across all five terminal checks.
 
@@ -757,18 +757,18 @@ Test: `bytegan_hypercube8` · Required for qualification and included in full-su
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-bytegan_hypercube8) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-bytegan_hypercube8) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-bytegan_hypercube8) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/empf.md#cohort-cuda-23a94f16ca88-experiment-bytegan_hypercube8) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-bytegan_hypercube8) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-bytegan_hypercube8) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-bytegan_hypercube8) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [PASS](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) |
 
 **Recommendation from the dated diagnosis.** Measure unchanged global family recipes on the `bytegan_stretch` diagnostic view under protocol seed 0 and diagnose whether failures stem from particle collisions, orphan modes, or bit-amplitude drift.
 
@@ -793,18 +793,18 @@ Test: `bytegan_bigan_dictionary` · Held for qualification; included in full-sui
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [NOT MEASURED](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-bytegan_bigan_dictionary) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-bytegan_bigan_dictionary) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-bytegan_bigan_dictionary) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/empf.md#cohort-cuda-23a94f16ca88-experiment-bytegan_bigan_dictionary) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-bytegan_bigan_dictionary) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [NOT MEASURED](families/unified.md#cohort-cuda-42a130a78fc3-experiment-bytegan_bigan_dictionary) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-bytegan_bigan_dictionary) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) |
 
 **Recommendation from the dated diagnosis.** Measure unchanged global family recipes on the `bytegan_stretch` diagnostic view under protocol seed 0 and separate forward codebook coverage failures from inverse reconstruction and encoder-particle alignment failures.
 
@@ -829,18 +829,18 @@ Test: `vector_spiral` · Required for qualification and included in full-suite r
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-vector_spiral) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [PASS](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-vector_spiral) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [PASS](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-vector_spiral) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [PASS](families/empf.md#cohort-cuda-23a94f16ca88-experiment-vector_spiral) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-vector_spiral) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-vector_spiral) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [BLOCKED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-vector_spiral) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/k3p.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/ka2.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [NOT MEASURED](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [FAIL](families/unified.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) |
 
 **Recommendation from the dated diagnosis.** Preserve continuous-manifold coverage on curved supports without regressing multi-scale discrete clusters or stability.
 
@@ -865,18 +865,18 @@ Test: `model_vae_categorical` · Required for qualification and included in full
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-model_vae_categorical) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-model_vae_categorical) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-model_vae_categorical) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [PASS](families/empf.md#cohort-cuda-23a94f16ca88-experiment-model_vae_categorical) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-model_vae_categorical) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-model_vae_categorical) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [FAIL](families/atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-model_vae_categorical) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [PASS](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [FAIL](families/k3p.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [FAIL](families/ka2.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [FAIL](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [PASS](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [PASS](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [PASS](families/empf.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [PASS](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [FAIL](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [FAIL](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) |
 
 **Recommendation from the dated diagnosis.** Keep posterior routing informative and KL-calibrated across both smooth and strongly regularized critics.
 
@@ -901,18 +901,18 @@ Test: `model_vae_hard` · Required for qualification and included in full-suite 
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-model_vae_hard) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-model_vae_hard) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-model_vae_hard) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [PASS](families/empf.md#cohort-cuda-23a94f16ca88-experiment-model_vae_hard) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [PASS](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-model_vae_hard) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-model_vae_hard) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [FAIL](families/atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-model_vae_hard) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [PASS](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [PASS](families/k3p.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [PASS](families/ka2.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [PASS](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [FAIL](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [PASS](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [PASS](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [PASS](families/empf.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [PASS](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [PASS](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [PASS](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [PASS](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [PASS](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) |
 
 **Recommendation from the dated diagnosis.** Prevent hard-assignment dead particles and posterior collapse without breaking categorical VAE or unconditional GAN stability.
 
@@ -937,18 +937,18 @@ Test: `t3_iso_scale_mass_8x` · Required for qualification and included in full-
 
 | Selected recipe | Result |
 | --- | --- |
-| [Axiom](families/axiom.md#cohort-cuda-42a130a78fc3) | [PASS](families/axiom.md#cohort-cuda-42a130a78fc3-experiment-t3_iso_scale_mass_8x) |
-| [BCAP](families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-t3_iso_scale_mass_8x) |
-| [BISPF](families/bispf.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/bispf.md#cohort-cuda-1bf9d7d34422-experiment-t3_iso_scale_mass_8x) |
-| [EMPF](families/empf.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/empf.md#cohort-cuda-23a94f16ca88-experiment-t3_iso_scale_mass_8x) |
-| [RHBI](families/rhbi.md#cohort-cuda-23a94f16ca88) | [NOT MEASURED](families/rhbi.md#cohort-cuda-23a94f16ca88-experiment-t3_iso_scale_mass_8x) |
-| [Unified](families/unified.md#cohort-cuda-42a130a78fc3) | [PASS](families/unified.md#cohort-cuda-42a130a78fc3-experiment-t3_iso_scale_mass_8x) |
-| [Atlas](families/atlas.md#cohort-cuda-daa283c8a640) | [BLOCKED](families/atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) |
-| [E22](families/e22.md#cohort-cuda-1bf9d7d34422) | [NOT MEASURED](families/e22.md#cohort-cuda-1bf9d7d34422-experiment-t3_iso_scale_mass_8x) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [FAIL](families/release07-gan-v3.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) |
-| [K3P](families/k3p.md#cohort-cuda-daa283c8a640) | [FAIL](families/k3p.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) |
-| [KA2](families/ka2.md#cohort-cuda-daa283c8a640) | [FAIL](families/ka2.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) |
-| [R1/R2](families/r1r2.md#cohort-cuda-daa283c8a640) | [FAIL](families/r1r2.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [FAIL](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [FAIL](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [FAIL](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [BLOCKED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [FAIL](families/empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [FAIL](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [FAIL](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [FAIL](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [FAIL](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [PASS](families/unified.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) |
 
 **Recommendation from the dated diagnosis.** Provide width-sensitive transport identifiability under 1-Lipschitz critics while retaining multi-mode stability across the full suite.
 

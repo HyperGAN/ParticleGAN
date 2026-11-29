@@ -9,10 +9,10 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `atlas-particle-normal-v4` |
-| Distinct full-suite outcomes | **3 PASS** · **6 FAIL** · 43 not measured (of 58 distinct tests; fixed list `technique-inventory-full-suite-2026-11-28`) |
-| Counted view requirements | Tier 1: 8/28 (15 not run, 1 incompatible) · Tier 2: 0/66 (64 not run, 2 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 8/101 (86 not run, 3 incompatible) |
+| Distinct full-suite outcomes | **5 PASS** · **5 FAIL** · 29 not measured (of 58 distinct tests; fixed list `technique-inventory-full-suite-2026-11-28`) |
+| Counted view requirements | Tier 1: 14/28 (1 incompatible) · Tier 2: 0/66 (62 not run, 4 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 14/101 (69 not run, 5 incompatible) |
 | DCGAN r256 speed | [265.83 ms/step](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) |
-| Screening status | Measured (6 fails) |
+| Screening status | Measured (5 fails) |
 | Tags | [adaptive-training-policy](../technique-inventory.md#tag-adaptive-training-policy) · [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [optimizer-interventions](../technique-inventory.md#tag-optimizer-interventions) |
 
 ### Quickstart
@@ -239,38 +239,36 @@ Task prior: particle_cloud, sigma 0.0, 256 initial locations. The common finite-
 | Atlas · `atlas-particle-normal-v4` | dcgan_performance_r128: 128², B16, W64 | COMPLETE | 84.31 / 85.79 | 189.18 | 1,030.02 / 1,160.00 | clear | `fb14c59178bb` · [receipt](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r128-54c6a95e40b06e19.json) |
 | Atlas · `atlas-particle-normal-v4` | dcgan_performance_r256: 256², B16, W64 | COMPLETE | 265.83 / 266.85 | 60.23 | 2,715.02 / 2,812.00 | clear | `5b379f921afb` · [receipt](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) |
 
-<a name="cohort-cuda-daa283c8a640"></a>
+<a name="cohort-cuda-09ccd56831f0"></a>
 
 ## Current benchmark
 
 Runtime: **cuda**. Selected configuration: [atlas-particle-normal-v4](../../../configs/forge/ideas/atlas-particle-normal-v4.json).
 
-Comparison policy: discriminator_stability revision 9, **tier 0**. Actual executed-policy qualification: **tier 0**, discriminator_stability revision 20 (FAIL). These are separate policy results; no qualification reuse.
+Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
 
-Source digest: `adaba79cf3213145668362097d4c9c73d71ed8be263ac1dbe7cf134ba7b37d1b`. Candidate revision: `a7c9b7265843e8f86a5263e9e92139e7a407e18c3be6260fec83225a6cf18232`. Runtime cohort: `dc82ab5a8b7fa3cbf0f1b176dd75fe9cfe3b0e74209a7f717d5d33bc10575934`.
+Source digest: `758adeb03dfc78d06d9007241b05062c7274bb70d0af4e31dc33466eb6db2fb2`. Candidate revision: `08a5673e2cd2ebc78322a870d11a5b491c20872b662887ef4b8bc2c2248bf708`. Runtime cohort: `7fc2c782afb1f3a07b445c7e7ce200447403f5d91789b9c56b88fa9ec58a5de2`.
 
-[Frozen numerical evidence](../technique-evidence/cd6c7a0e9946e818d197334e689992e5df13f3edd23000adba9c359b03b4d949.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
+[Frozen numerical evidence](../technique-evidence/12a1d6d80c15d9644a081b0b597df932b3c222d007721c1d54a388b5da1a7e1a.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
-Selection: current_measurement. Refresh atlas-particle-normal-v4 (particles + NormalNoiseManipulator(sigma=0.0065), birth_death_cells=256, clean fixed output noise 0.0, d_guard_ratio=0.0, KA2 pre-anchor critic-only LossSurprise guard) under current discriminator_stability revision-20 CUDA contracts on NVIDIA RTX A6000 (6/11 required Tier 1 PASS, 7/16 executed Tier 1 PASS with 0 INCOMPLETE; 5 required Tier 1 numerical failures explicitly visible: model_ae_gan_multimodal, model_vae_categorical, model_vae_hard, ring16_acquisition, two_pole). Actual executed-policy qualification and comparison-policy projection retain their separate source-bound proofs; no public-default adoption claim.
+Selection: historical_incumbent. Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
 
 </details>
 
-Complete current Tier 1 measurement in: discriminator_stability. PASS and FAIL are both measured outcomes; other cohorts retain their own required cells.
-
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous) | [2/5 (3 not run)](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) | [0/2 (2 not run)](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-3) | [0/0](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-4) | [2/18 (16 not run)](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous) | — |
-| [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability) | [3/11 (3 not run, 1 incompatible)](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | [0/22 (20 not run, 2 incompatible)](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | [0/3 (3 not run)](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3) | [0/0](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | [3/36 (26 not run, 3 incompatible)](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability) | [0/22 (17 not run, 3 incompatible)](atlas.md#cohort-cuda-daa283c8a640-held) |
-| [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison) | [1/4 (3 not run)](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) | [0/1 (1 not run)](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-3) | [0/0](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-4) | [1/16 (15 not run)](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison) | — |
-| [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer) | [1/4 (3 not run)](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) | [0/1 (1 not run)](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-3) | [0/0](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-4) | [1/16 (15 not run)](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer) | — |
-| [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage) | [1/4 (3 not run)](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | [0/0](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-3) | [0/0](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-4) | [1/15 (14 not run)](atlas.md#cohort-cuda-daa283c8a640-quality_coverage) | — |
+| [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [3/5](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [0/2 (2 not run)](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [3/18 (13 not run)](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
+| [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/11 (1 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/22 (18 not run, 4 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [5/36 (21 not run, 5 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [0/22 (8 not run, 14 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-held) |
+| [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [2/4](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [0/1 (1 not run)](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [2/16 (12 not run)](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
+| [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [2/4](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [0/1 (1 not run)](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [2/16 (12 not run)](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
+| [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage) | [2/4](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [2/15 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
 
 With run-attempt coverage, not run means no attempt; incompatible means a constructor refusal; blocked means a missing required artifact; diagnostic attempts retain separate-runtime outcomes. Other cohorts retain their recorded missing/preflight counts. All remain in the required denominator. PASS and FAIL both count as executed. Attempted errors retain their status and cause; changes to today's test definition are shown separately from execution coverage.
 
-<a name="cohort-cuda-daa283c8a640-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-tier-1"></a>
 
 ### Tier 1 across views
 
@@ -278,25 +276,25 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | PASS | changed since run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) | UNKNOWN | recorded definition unavailable |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) | UNKNOWN | matches recorded run |
-| [interp_sparse_arc](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | FAIL | changed since run |
-| [model_ae_gan_multimodal](atlas.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | FAIL | changed since run |
-| [model_ae_reconstruction](atlas.md#cohort-cuda-daa283c8a640-experiment-model_ae_reconstruction) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | PASS | changed since run |
-| [model_vae_categorical](atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | FAIL | changed since run |
-| [model_vae_hard](atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | FAIL | changed since run |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) | UNKNOWN | recorded definition unavailable |
-| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | BLOCKED | changed since run |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) | PASS | matches recorded run |
+| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | FAIL | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | PASS | matches recorded run |
+| [interp_sparse_arc](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
+| [model_ae_gan_multimodal](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
+| [model_ae_reconstruction](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_ae_reconstruction) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
+| [model_vae_categorical](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
+| [model_vae_hard](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | FAIL | matches recorded run |
+| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | BLOCKED | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | PASS | matches recorded run |
 
 Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | BLOCKED | matches recorded run |
 
-<a name="cohort-cuda-daa283c8a640-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-tier-2"></a>
 
 ### Tier 2 across views
 
@@ -304,36 +302,36 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ae_ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ae_ddgan_gaussian_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [bn_dcgan_rgb32_b256_diagnostic](atlas.md#cohort-cuda-daa283c8a640-experiment-bn_dcgan_rgb32_b256_diagnostic) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [bytegan_hypercube8](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ddgan_bimodal_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ddgan_gaussian_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [five_word_joint_smoke_1800s](atlas.md#cohort-cuda-daa283c8a640-experiment-five_word_joint_smoke_1800s) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [fl_law2_pure_adversarial_codim1](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
-| [interp_img_patch_shift](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | DIAG_PASS | changed since run |
-| [interp_saddle_barycentric](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_critic_ring16) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
-| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_generator_ring16) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
-| [rotated100](atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
-| [vector_anisotropic](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
-| [vector_overlap](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
-| [vector_spiral](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | UNKNOWN | recorded definition unavailable |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
+| [ae_ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [bn_dcgan_rgb32_b256_diagnostic](atlas.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
+| [bytegan_hypercube8](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [five_word_joint_smoke_1800s](atlas.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law2_pure_adversarial_codim1](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
+| [interp_img_patch_shift](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | DIAG_PASS | matches recorded run |
+| [interp_saddle_barycentric](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
+| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
+| [rotated100](atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
+| [vector_anisotropic](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
+| [vector_overlap](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
+| [vector_spiral](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | DIAG_PASS | matches recorded run |
 
 Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 
-<a name="cohort-cuda-daa283c8a640-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-tier-3"></a>
 
 ### Tier 3 across views
 
@@ -341,11 +339,11 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [five_word_joint_hold_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-five_word_joint_hold_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3) | UNKNOWN | recorded definition unavailable |
-| [grid100_14k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-3), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3) | UNKNOWN | recorded definition unavailable |
-| [ring_extension_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring_extension_v2) | [clockfree_continuous](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-3), [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3), [formulation_comparison](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-3), [host_profile_transfer](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-3) | UNKNOWN | recorded definition unavailable |
+| [five_word_joint_hold_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_hold_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | UNKNOWN | matches recorded run |
+| [grid100_14k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | UNKNOWN | matches recorded run |
+| [ring_extension_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | UNKNOWN | matches recorded run |
 
-<a name="cohort-cuda-daa283c8a640-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-tier-4"></a>
 
 ### Tier 4 across views
 
@@ -358,28 +356,28 @@ Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | changed since run |
-| [cgan_overlapping_classes](atlas.md#cohort-cuda-daa283c8a640-experiment-cgan_overlapping_classes) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | BLOCKED | changed since run |
-| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [grid100_mlp16_10k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [grid100_res16_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
-| [img_bars4_residual16_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4_residual16_v2) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [model_misgan_four_mode](atlas.md#cohort-cuda-daa283c8a640-experiment-model_misgan_four_mode) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
-| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
-| [precision_gaussian_mxfp8](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [precision_gaussian_nvfp4](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [ring16_bigan_continuous](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) | [discriminator_stability](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | BLOCKED | changed since run |
+| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [cgan_overlapping_classes](atlas.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [grid100_mlp16_10k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [grid100_res16_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [img_bars4_residual16_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [model_misgan_four_mode](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
+| [precision_gaussian_mxfp8](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [precision_gaussian_nvfp4](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [ring16_bigan_continuous](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
 
-<a name="cohort-cuda-daa283c8a640-held"></a>
+<a name="cohort-cuda-09ccd56831f0-held"></a>
 
 ### Held tests (still measured)
 
@@ -387,30 +385,30 @@ These tests keep running and keep this recipe's recorded result, but they do not
 
 | Experiment | Held in | Recorded result | Reason | Summary | Re-entry rule |
 | --- | --- | --- | --- | --- | --- |
-| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
-| [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
-| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
-| [cgan_overlapping_classes](atlas.md#cohort-cuda-daa283c8a640-experiment-cgan_overlapping_classes) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | BLOCKED | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Mirza-Osindero concat vs Miyato-Koyama projection cGAN on 4 overlapping annular rings testing class separability. | — |
-| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-mode 10:1 rotated anisotropic ellipses with 4:1 mass skew and batch size 16 testing Law 1A local metric. | — |
-| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
-| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-atom noisy Zipf hex codebook (P=160, sigma_prior=0.010) testing Law 1B discrete-continuous phase continuity. | — |
-| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 32x32x3 RGB 4-class sprites with ResNet+GroupNorm generator and ViT SDPA critic over 1,600 steps. | — |
-| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 target with 8% distant orphan isolating Law 3A high-dimensional transport. | — |
-| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 5-mode target with 1% rare mode inside saturating 3*tanh rail testing Law 4.1/4.3 trust control. | — |
-| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
-| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-ring with shallow 3-layer generator versus deep 16-layer skip-free critic testing Law 4.2 depth asymmetry. | — |
-| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law44_two_scale_stationary) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 4.4 two-scale equivariance probe: two independent 2D 4-mode stationary runs at s_low=1e-5 and s_high=1e4 (1e9x span, zero mid-run shocks) under one unchanged global recipe. | — |
-| [grid100_mlp16_10k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Calibrated 10,000-step 16-layer skip-free unnormalized MLP generator on the 100-mode grid100 target. | — |
-| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Clean un-neutered 1/sqrt(14) branch-scaled 16-layer ResNet with LayerNorm and exact-autograd TanhRailGuard on grid100. | — |
-| [grid100_res16_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Unscaled identity-skip 16-layer residual MLP with bounded 5.25*tanh output on the 100-mode grid100 target. | — |
-| [img_bars4_residual16_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4_residual16_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 4-bar 8x8 Conv2d image task with nearest-upsample residual16 architecture transfer sentinel. | — |
-| [model_misgan_four_mode](atlas.md#cohort-cuda-daa283c8a640-experiment-model_misgan_four_mode) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5). | — |
-| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | BLOCKED | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization? | Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass. |
-| [precision_gaussian_mxfp8](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
-| [precision_gaussian_nvfp4](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
-| [ring16_bigan_continuous](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) | BLOCKED | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
+| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
+| [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
+| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
+| [cgan_overlapping_classes](atlas.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Mirza-Osindero concat vs Miyato-Koyama projection cGAN on 4 overlapping annular rings testing class separability. | — |
+| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-mode 10:1 rotated anisotropic ellipses with 4:1 mass skew and batch size 16 testing Law 1A local metric. | — |
+| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
+| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-atom noisy Zipf hex codebook (P=160, sigma_prior=0.010) testing Law 1B discrete-continuous phase continuity. | — |
+| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 32x32x3 RGB 4-class sprites with ResNet+GroupNorm generator and ViT SDPA critic over 1,600 steps. | — |
+| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 target with 8% distant orphan isolating Law 3A high-dimensional transport. | — |
+| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 5-mode target with 1% rare mode inside saturating 3*tanh rail testing Law 4.1/4.3 trust control. | — |
+| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
+| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-ring with shallow 3-layer generator versus deep 16-layer skip-free critic testing Law 4.2 depth asymmetry. | — |
+| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 4.4 two-scale equivariance probe: two independent 2D 4-mode stationary runs at s_low=1e-5 and s_high=1e4 (1e9x span, zero mid-run shocks) under one unchanged global recipe. | — |
+| [grid100_mlp16_10k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Calibrated 10,000-step 16-layer skip-free unnormalized MLP generator on the 100-mode grid100 target. | — |
+| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Clean un-neutered 1/sqrt(14) branch-scaled 16-layer ResNet with LayerNorm and exact-autograd TanhRailGuard on grid100. | — |
+| [grid100_res16_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Unscaled identity-skip 16-layer residual MLP with bounded 5.25*tanh output on the 100-mode grid100 target. | — |
+| [img_bars4_residual16_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 4-bar 8x8 Conv2d image task with nearest-upsample residual16 architecture transfer sentinel. | — |
+| [model_misgan_four_mode](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5). | — |
+| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization? | Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass. |
+| [precision_gaussian_mxfp8](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
+| [precision_gaussian_nvfp4](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
+| [ring16_bigan_continuous](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
 
-<a name="cohort-cuda-daa283c8a640-bcap_convolution_images"></a>
+<a name="cohort-cuda-09ccd56831f0-bcap_convolution_images"></a>
 
 ## bcap_convolution_images
 
@@ -420,7 +418,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Four source-bound image diagnostics do not qualify a new source or adopt public defaults.
 
-<a name="cohort-cuda-daa283c8a640-bcap_convolution_images-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-1"></a>
 
 ### Tier 1
 
@@ -429,32 +427,32 @@ Calibration: **provisional**. Four source-bound image diagnostics do not qualify
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | diagnostic | UNKNOWN | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | diagnostic | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | diagnostic | DIAG_PASS | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | PASS | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | diagnostic | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | diagnostic | DIAG_PASS | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-bcap_convolution_images-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bcap_convolution_images-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bcap_convolution_images-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bn_dcgan_b256_diagnostic"></a>
+<a name="cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic"></a>
 
 ## bn_dcgan_b256_diagnostic
 
@@ -464,7 +462,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
 
-<a name="cohort-cuda-daa283c8a640-bn_dcgan_b256_diagnostic-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1"></a>
 
 ### Tier 1
 
@@ -473,29 +471,29 @@ Calibration: **undeclared**. Calibration and robustness are separate from record
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [bn_dcgan_rgb32_b256_diagnostic](atlas.md#cohort-cuda-daa283c8a640-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](atlas.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-bn_dcgan_b256_diagnostic-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bn_dcgan_b256_diagnostic-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bn_dcgan_b256_diagnostic-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bytegan_stretch"></a>
+<a name="cohort-cuda-09ccd56831f0-bytegan_stretch"></a>
 
 ## bytegan_stretch
 
@@ -505,7 +503,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Two zero-sigma 256-byte codebook stretch toys do not establish whole-suite screen calibration or default adoption.
 
-<a name="cohort-cuda-daa283c8a640-bytegan_stretch-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1"></a>
 
 ### Tier 1
 
@@ -514,30 +512,30 @@ Calibration: **provisional**. Two zero-sigma 256-byte codebook stretch toys do n
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [bytegan_hypercube8](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | changed since run |
-| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) | diagnostic | UNKNOWN | changed since run |
+| [bytegan_hypercube8](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | matches recorded run |
+| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-bytegan_stretch-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-bytegan_stretch-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bytegan_stretch-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-bytegan_stretch-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-bytegan_stretch-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-bytegan_stretch-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-clockfree_continuous"></a>
+<a name="cohort-cuda-09ccd56831f0-clockfree_continuous"></a>
 
 ## clockfree_continuous
 
@@ -554,7 +552,7 @@ Additional eligibility requirements:
 - Claim learning: clockfree
 - Claim shared_settings: True
 
-<a name="cohort-cuda-daa283c8a640-clockfree_continuous-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1"></a>
 
 ### Tier 1
 
@@ -563,15 +561,15 @@ Additional eligibility requirements:
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) | required | PASS | changed since run |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | required | UNKNOWN | recorded definition unavailable |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | required | UNKNOWN | matches recorded run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | required | UNKNOWN | recorded definition unavailable |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
+| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | required | PASS | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-clockfree_continuous-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2"></a>
 
 ### Tier 2
 
@@ -580,21 +578,21 @@ Additional eligibility requirements:
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
-| [vector_anisotropic](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
-| [vector_overlap](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | required | UNKNOWN | recorded definition unavailable |
-| [vector_spiral](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | required | UNKNOWN | matches recorded run |
-| [rotated100](atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) | required | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | required | UNKNOWN | matches recorded run |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
+| [vector_anisotropic](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
+| [vector_overlap](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | UNKNOWN | matches recorded run |
+| [vector_spiral](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | UNKNOWN | matches recorded run |
+| [rotated100](atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) | required | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-clockfree_continuous-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3"></a>
 
 ### Tier 3
 
@@ -603,18 +601,18 @@ Additional eligibility requirements:
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring_extension_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring_extension_v2) | required | UNKNOWN | recorded definition unavailable |
-| [grid100_14k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) | required | UNKNOWN | recorded definition unavailable |
+| [ring_extension_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | required | UNKNOWN | matches recorded run |
+| [grid100_14k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) | required | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-clockfree_continuous-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-dcgan_performance"></a>
+<a name="cohort-cuda-09ccd56831f0-dcgan_performance"></a>
 
 ## dcgan_performance
 
@@ -624,7 +622,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
 
-<a name="cohort-cuda-daa283c8a640-dcgan_performance-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-dcgan_performance-tier-1"></a>
 
 ### Tier 1
 
@@ -633,32 +631,32 @@ Calibration: **undeclared**. Calibration and robustness are separate from record
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [dcgan_performance_r64](atlas.md#cohort-cuda-daa283c8a640-experiment-dcgan_performance_r64) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [dcgan_performance_r256](atlas.md#cohort-cuda-daa283c8a640-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [dcgan_performance_b64](atlas.md#cohort-cuda-daa283c8a640-experiment-dcgan_performance_b64) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [dcgan_performance_w128](atlas.md#cohort-cuda-daa283c8a640-experiment-dcgan_performance_w128) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_r64](atlas.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r64) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_r256](atlas.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_b64](atlas.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_b64) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_w128](atlas.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_w128) | diagnostic | DIAG_PASS | recorded definition unavailable |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-dcgan_performance-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-dcgan_performance-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-dcgan_performance-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-dcgan_performance-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-dcgan_performance-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-dcgan_performance-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-discriminator_stability"></a>
+<a name="cohort-cuda-09ccd56831f0-discriminator_stability"></a>
 
 ## discriminator_stability
 
@@ -668,7 +666,7 @@ Qualification requires every required experiment to pass, with all lower tiers a
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
-<a name="cohort-cuda-daa283c8a640-discriminator_stability-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-discriminator_stability-tier-1"></a>
 
 ### Tier 1
 
@@ -677,22 +675,22 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) | required | PASS | changed since run |
-| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) | required | BLOCKED | changed since run |
-| [model_ae_gan_multimodal](atlas.md#cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal) | required | FAIL | changed since run |
-| [model_vae_categorical](atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) | required | FAIL | changed since run |
-| [interp_sparse_arc](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) | required | FAIL | changed since run |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | required | UNKNOWN | recorded definition unavailable |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | required | UNKNOWN | matches recorded run |
-| [model_vae_hard](atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) | required | FAIL | changed since run |
-| [model_ae_reconstruction](atlas.md#cohort-cuda-daa283c8a640-experiment-model_ae_reconstruction) | required | PASS | changed since run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | required | UNKNOWN | recorded definition unavailable |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
-| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | required | PASS | matches recorded run |
+| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | required | BLOCKED | matches recorded run |
+| [model_ae_gan_multimodal](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) | required | PASS | matches recorded run |
+| [model_vae_categorical](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) | required | FAIL | matches recorded run |
+| [interp_sparse_arc](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | required | FAIL | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
+| [model_vae_hard](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) | required | FAIL | matches recorded run |
+| [model_ae_reconstruction](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_ae_reconstruction) | required | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
+| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-discriminator_stability-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-discriminator_stability-tier-2"></a>
 
 ### Tier 2
 
@@ -701,33 +699,33 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
-| [vector_anisotropic](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
-| [vector_overlap](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | required | UNKNOWN | recorded definition unavailable |
-| [vector_spiral](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | required | UNKNOWN | matches recorded run |
-| [rotated100](atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) | required | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | required | UNKNOWN | matches recorded run |
-| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_generator_ring16) | required | BLOCKED | matches recorded run |
-| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_critic_ring16) | required | BLOCKED | matches recorded run |
-| [fl_law2_pure_adversarial_codim1](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_pure_adversarial_codim1) | required | UNKNOWN | recorded definition unavailable |
-| [bytegan_hypercube8](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) | required | UNKNOWN | changed since run |
-| [interp_img_patch_shift](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) | required | DIAG_PASS | changed since run |
-| [interp_saddle_barycentric](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) | required | UNKNOWN | changed since run |
-| [bn_dcgan_rgb32_b256_diagnostic](atlas.md#cohort-cuda-daa283c8a640-experiment-bn_dcgan_rgb32_b256_diagnostic) | required | UNKNOWN | recorded definition unavailable |
-| [five_word_joint_smoke_1800s](atlas.md#cohort-cuda-daa283c8a640-experiment-five_word_joint_smoke_1800s) | required | UNKNOWN | recorded definition unavailable |
-| [ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ddgan_gaussian_chain_v2) | required | UNKNOWN | recorded definition unavailable |
-| [ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ddgan_bimodal_chain_v2) | required | UNKNOWN | recorded definition unavailable |
-| [ae_ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ae_ddgan_gaussian_chain_v2) | required | UNKNOWN | recorded definition unavailable |
-| [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
+| [vector_anisotropic](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
+| [vector_overlap](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | UNKNOWN | matches recorded run |
+| [vector_spiral](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | UNKNOWN | matches recorded run |
+| [rotated100](atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) | required | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | UNKNOWN | matches recorded run |
+| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | required | BLOCKED | matches recorded run |
+| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | required | BLOCKED | matches recorded run |
+| [fl_law2_pure_adversarial_codim1](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | required | BLOCKED | matches recorded run |
+| [bytegan_hypercube8](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | required | UNKNOWN | matches recorded run |
+| [interp_img_patch_shift](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | required | DIAG_PASS | matches recorded run |
+| [interp_saddle_barycentric](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | required | UNKNOWN | matches recorded run |
+| [bn_dcgan_rgb32_b256_diagnostic](atlas.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | required | BLOCKED | matches recorded run |
+| [five_word_joint_smoke_1800s](atlas.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s) | required | UNKNOWN | matches recorded run |
+| [ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | required | UNKNOWN | matches recorded run |
+| [ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2) | required | UNKNOWN | matches recorded run |
+| [ae_ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | required | UNKNOWN | matches recorded run |
+| [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-discriminator_stability-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-discriminator_stability-tier-3"></a>
 
 ### Tier 3
 
@@ -736,13 +734,13 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring_extension_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring_extension_v2) | required | UNKNOWN | recorded definition unavailable |
-| [five_word_joint_hold_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-five_word_joint_hold_v2) | required | UNKNOWN | recorded definition unavailable |
-| [grid100_14k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_14k) | required | UNKNOWN | recorded definition unavailable |
+| [ring_extension_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | required | UNKNOWN | matches recorded run |
+| [five_word_joint_hold_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_hold_v2) | required | UNKNOWN | matches recorded run |
+| [grid100_14k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_14k) | required | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-discriminator_stability-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-discriminator_stability-tier-4"></a>
 
 ### Tier 4
 
@@ -751,31 +749,31 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law41_trust_rare1pct_tanh) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_swap_deep_critic_16l) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_unequal_width_hostile_imbalance) | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | BLOCKED | matches recorded run |
-| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | UNKNOWN | changed since run |
-| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_noisy_atomic_codebook_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [grid100_mlp16_10k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [grid100_res16_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
-| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_scaled_tanh_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [precision_gaussian_fp32](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_fp32) | diagnostic | FAIL | matches recorded run |
-| [precision_gaussian_mxfp8](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | FAIL | matches recorded run |
-| [precision_gaussian_nvfp4](atlas.md#cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | FAIL | matches recorded run |
-| [img_bars4_residual16_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4_residual16_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [cgan_overlapping_classes](atlas.md#cohort-cuda-daa283c8a640-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | BLOCKED | changed since run |
-| [model_misgan_four_mode](atlas.md#cohort-cuda-daa283c8a640-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [ring16_bigan_continuous](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | BLOCKED | changed since run |
-| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law44_two_scale_stationary) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | BLOCKED | matches recorded run |
+| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | UNKNOWN | matches recorded run |
+| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [grid100_mlp16_10k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [grid100_res16_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [precision_gaussian_fp32](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | matches recorded run |
+| [precision_gaussian_mxfp8](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | UNKNOWN | matches recorded run |
+| [precision_gaussian_nvfp4](atlas.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | UNKNOWN | matches recorded run |
+| [img_bars4_residual16_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [cgan_overlapping_classes](atlas.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | BLOCKED | matches recorded run |
+| [model_misgan_four_mode](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
+| [ring16_bigan_continuous](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | BLOCKED | matches recorded run |
+| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-formulation_comparison"></a>
+<a name="cohort-cuda-09ccd56831f0-formulation_comparison"></a>
 
 ## formulation_comparison
 
@@ -785,7 +783,7 @@ Qualification requires every required experiment to pass, with all lower tiers a
 
 Calibration: **provisional**. Host-profile transfer and full current-cohort positive/negative reference calibration remain required; no archived pass is imported.
 
-<a name="cohort-cuda-daa283c8a640-formulation_comparison-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-formulation_comparison-tier-1"></a>
 
 ### Tier 1
 
@@ -794,14 +792,14 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | required | UNKNOWN | recorded definition unavailable |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | required | UNKNOWN | matches recorded run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | required | UNKNOWN | recorded definition unavailable |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-formulation_comparison-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-formulation_comparison-tier-2"></a>
 
 ### Tier 2
 
@@ -810,22 +808,22 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
-| [vector_anisotropic](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
-| [vector_overlap](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | required | UNKNOWN | recorded definition unavailable |
-| [vector_spiral](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | required | UNKNOWN | matches recorded run |
-| [rotated100](atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) | required | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | required | UNKNOWN | matches recorded run |
-| [img_bars4_residual16_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4_residual16_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
+| [vector_anisotropic](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
+| [vector_overlap](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | UNKNOWN | matches recorded run |
+| [vector_spiral](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | UNKNOWN | matches recorded run |
+| [rotated100](atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) | required | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | UNKNOWN | matches recorded run |
+| [img_bars4_residual16_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-formulation_comparison-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-formulation_comparison-tier-3"></a>
 
 ### Tier 3
 
@@ -834,17 +832,17 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring_extension_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring_extension_v2) | required | UNKNOWN | recorded definition unavailable |
+| [ring_extension_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | required | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-formulation_comparison-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-formulation_comparison-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-four-laws-adherence-v2"></a>
+<a name="cohort-cuda-09ccd56831f0-four-laws-adherence-v2"></a>
 
 ## four-laws-adherence-v2
 
@@ -854,7 +852,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Four Laws Adherence v2 diagnostic suite combines 17 stationary Forge anchors (upgrading ae_ddgan_gaussian_chain_v2, grid100_mlp16_10k, ring_extension_v2, and stationary t3_iso_beyond_horizon_init, plus 2 prerequisite smoke dependencies) with 10 clean stationary public-API dynamical falsification probes targeting Laws 1-4 (replacing mid-run fl_law44_scale_shock with stationary two-scale fl_law44_two_scale_stationary). Supplies research diagnostic telemetry only; preserves four-laws-adherence-v1 and all historical v1 receipts untouched.
 
-<a name="cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1"></a>
 
 ### Tier 1
 
@@ -863,57 +861,57 @@ Calibration: **provisional**. Four Laws Adherence v2 diagnostic suite combines 1
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | diagnostic | UNKNOWN | matches recorded run |
-| [bytegan_hypercube8](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | changed since run |
-| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary) | diagnostic | UNKNOWN | changed since run |
-| [interp_sparse_arc](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) | diagnostic | FAIL | changed since run |
-| [interp_saddle_barycentric](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) | diagnostic | UNKNOWN | changed since run |
-| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | diagnostic | UNKNOWN | matches recorded run |
-| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_critic_ring16) | diagnostic | BLOCKED | matches recorded run |
-| [dcgan_performance_r256](atlas.md#cohort-cuda-daa283c8a640-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [fl_law2_pure_adversarial_codim1](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) | diagnostic | BLOCKED | changed since run |
-| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [ring_extension_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring_extension_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [ae_ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ae_ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law3_highd_orphan_d32_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [grid100_mlp16_10k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [grid100_res16_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) | diagnostic | UNKNOWN | matches recorded run |
-| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) | diagnostic | PASS | changed since run |
-| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law41_trust_rare1pct_tanh) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_swap_deep_critic_16l) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-daa283c8a640-experiment-fl_law44_two_scale_stationary) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | diagnostic | UNKNOWN | matches recorded run |
+| [bytegan_hypercube8](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | matches recorded run |
+| [bytegan_bigan_dictionary](atlas.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | UNKNOWN | matches recorded run |
+| [interp_sparse_arc](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | FAIL | matches recorded run |
+| [interp_saddle_barycentric](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_aniso_unequal_modes](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | BLOCKED | matches recorded run |
+| [fl_law1_noisy_atomic_codebook_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | BLOCKED | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | BLOCKED | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | PASS | matches recorded run |
+| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | BLOCKED | matches recorded run |
+| [dcgan_performance_r256](atlas.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law2_pure_adversarial_codim1](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | BLOCKED | matches recorded run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | BLOCKED | matches recorded run |
+| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | BLOCKED | matches recorded run |
+| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | BLOCKED | matches recorded run |
+| [ring_extension_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [ae_ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law3_highd_orphan_d32_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | diagnostic | BLOCKED | matches recorded run |
+| [grid100_mlp16_10k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | matches recorded run |
+| [grid100_res16_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | diagnostic | UNKNOWN | matches recorded run |
+| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | diagnostic | PASS | matches recorded run |
+| [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | diagnostic | BLOCKED | matches recorded run |
+| [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | diagnostic | BLOCKED | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | diagnostic | BLOCKED | matches recorded run |
+| [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | diagnostic | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-host_profile_transfer"></a>
+<a name="cohort-cuda-09ccd56831f0-host_profile_transfer"></a>
 
 ## host_profile_transfer
 
@@ -923,7 +921,7 @@ Qualification requires every required experiment to pass, with all lower tiers a
 
 Calibration: **provisional**. Host-profile transfer and full current-cohort positive/negative reference calibration remain required; no archived pass is imported.
 
-<a name="cohort-cuda-daa283c8a640-host_profile_transfer-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1"></a>
 
 ### Tier 1
 
@@ -932,14 +930,14 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | required | UNKNOWN | recorded definition unavailable |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | required | UNKNOWN | matches recorded run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | required | UNKNOWN | recorded definition unavailable |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-host_profile_transfer-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2"></a>
 
 ### Tier 2
 
@@ -948,22 +946,22 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
-| [vector_anisotropic](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
-| [vector_overlap](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | required | UNKNOWN | recorded definition unavailable |
-| [vector_spiral](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | required | UNKNOWN | matches recorded run |
-| [rotated100](atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) | required | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | required | UNKNOWN | matches recorded run |
-| [img_bars4_residual16_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4_residual16_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
+| [vector_anisotropic](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
+| [vector_overlap](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | UNKNOWN | matches recorded run |
+| [vector_spiral](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | UNKNOWN | matches recorded run |
+| [rotated100](atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) | required | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | UNKNOWN | matches recorded run |
+| [img_bars4_residual16_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-host_profile_transfer-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3"></a>
 
 ### Tier 3
 
@@ -972,17 +970,17 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring_extension_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring_extension_v2) | required | UNKNOWN | recorded definition unavailable |
+| [ring_extension_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | required | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-host_profile_transfer-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-misgan-bispf-research-v1"></a>
+<a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1"></a>
 
 ## misgan-bispf-research-v1
 
@@ -992,7 +990,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Scoped research diagnostic; no ordinary qualification or default adoption.
 
-<a name="cohort-cuda-daa283c8a640-misgan-bispf-research-v1-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-1"></a>
 
 ### Tier 1
 
@@ -1001,29 +999,29 @@ Calibration: **provisional**. Scoped research diagnostic; no ordinary qualificat
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [model_misgan_four_mode](atlas.md#cohort-cuda-daa283c8a640-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [model_misgan_four_mode](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-misgan-bispf-research-v1-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-misgan-bispf-research-v1-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-misgan-bispf-research-v1-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-particle_interpolation_stretch"></a>
+<a name="cohort-cuda-09ccd56831f0-particle_interpolation_stretch"></a>
 
 ## particle_interpolation_stretch
 
@@ -1033,7 +1031,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Three zero-sigma particle interpolation stretch toys do not establish whole-suite screen calibration or default adoption.
 
-<a name="cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-1"></a>
 
 ### Tier 1
 
@@ -1042,31 +1040,31 @@ Calibration: **provisional**. Three zero-sigma particle interpolation stretch to
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [interp_sparse_arc](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_sparse_arc) | diagnostic | FAIL | changed since run |
-| [interp_img_patch_shift](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift) | diagnostic | DIAG_PASS | changed since run |
-| [interp_saddle_barycentric](atlas.md#cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric) | diagnostic | UNKNOWN | changed since run |
+| [interp_sparse_arc](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | FAIL | matches recorded run |
+| [interp_img_patch_shift](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | diagnostic | DIAG_PASS | matches recorded run |
+| [interp_saddle_barycentric](atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-quality_coverage"></a>
+<a name="cohort-cuda-09ccd56831f0-quality_coverage"></a>
 
 ## quality_coverage
 
@@ -1076,7 +1074,7 @@ Qualification requires every required experiment to pass, with all lower tiers a
 
 Calibration: **provisional**. Phase D historical calibration remains required
 
-<a name="cohort-cuda-daa283c8a640-quality_coverage-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-quality_coverage-tier-1"></a>
 
 ### Tier 1
 
@@ -1085,14 +1083,14 @@ Calibration: **provisional**. Phase D historical calibration remains required
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | required | UNKNOWN | recorded definition unavailable |
-| [img_stripes2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_stripes2) | required | UNKNOWN | matches recorded run |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | required | UNKNOWN | recorded definition unavailable |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-quality_coverage-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-quality_coverage-tier-2"></a>
 
 ### Tier 2
 
@@ -1101,33 +1099,33 @@ Calibration: **provisional**. Phase D historical calibration remains required
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
-| [vector_anisotropic](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
-| [vector_overlap](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | required | UNKNOWN | recorded definition unavailable |
-| [vector_spiral](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
-| [img_intensity2](atlas.md#cohort-cuda-daa283c8a640-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
-| [img_blobs4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | required | UNKNOWN | matches recorded run |
-| [rotated100](atlas.md#cohort-cuda-daa283c8a640-experiment-rotated100) | required | UNKNOWN | matches recorded run |
-| [staggered100](atlas.md#cohort-cuda-daa283c8a640-experiment-staggered100) | required | UNKNOWN | matches recorded run |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | required | DIAG_PASS | matches recorded run |
+| [vector_anisotropic](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_anisotropic) | required | DIAG_PASS | matches recorded run |
+| [vector_overlap](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | UNKNOWN | matches recorded run |
+| [vector_spiral](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | DIAG_PASS | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | UNKNOWN | matches recorded run |
+| [img_intensity2](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | DIAG_PASS | matches recorded run |
+| [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | UNKNOWN | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | UNKNOWN | matches recorded run |
+| [rotated100](atlas.md#cohort-cuda-09ccd56831f0-experiment-rotated100) | required | UNKNOWN | matches recorded run |
+| [staggered100](atlas.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-quality_coverage-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-quality_coverage-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-quality_coverage-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-quality_coverage-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-r4-occam-ablation-v1"></a>
+<a name="cohort-cuda-09ccd56831f0-r4-occam-ablation-v1"></a>
 
 ## r4-occam-ablation-v1
 
@@ -1137,7 +1135,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Fourteen surgical probes plus two prerequisite smoke tasks form a bounded single-factor knockout diagnostic view isolating irreducible Laws 1-4 mechanisms vs redundant epicycles; supplies no ordinary qualification or default-adoption credit.
 
-<a name="cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1"></a>
 
 ### Tier 1
 
@@ -1146,42 +1144,42 @@ Calibration: **provisional**. Fourteen surgical probes plus two prerequisite smo
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
-| [ring16_acquisition_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [vector_unequal_width](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_width) | diagnostic | DIAG_PASS | matches recorded run |
-| [vector_unequal_mass_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [img_bars4](atlas.md#cohort-cuda-daa283c8a640-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
-| [ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [five_word_joint_smoke_1800s](atlas.md#cohort-cuda-daa283c8a640-experiment-five_word_joint_smoke_1800s) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [grid100_mlp16_10k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_critic_ring16) | diagnostic | BLOCKED | matches recorded run |
-| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_generator_ring16) | diagnostic | BLOCKED | matches recorded run |
-| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) | diagnostic | BLOCKED | changed since run |
-| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [gaussian1d_smoke_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [ring16_acquisition_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | diagnostic | FAIL | matches recorded run |
+| [vector_unequal_width](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | diagnostic | DIAG_PASS | matches recorded run |
+| [vector_unequal_mass_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
+| [ddgan_gaussian_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [five_word_joint_smoke_1800s](atlas.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s) | diagnostic | UNKNOWN | matches recorded run |
+| [grid100_mlp16_10k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | matches recorded run |
+| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | BLOCKED | matches recorded run |
+| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | diagnostic | BLOCKED | matches recorded run |
+| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | BLOCKED | matches recorded run |
+| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t3_causal_isolation_stretch"></a>
+<a name="cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch"></a>
 
 ## t3_causal_isolation_stretch
 
@@ -1191,7 +1189,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Two Theory-1-free, Theory-2-verified causal isolation stretch probes do not establish whole-suite screen calibration or default adoption.
 
-<a name="cohort-cuda-daa283c8a640-t3_causal_isolation_stretch-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch-tier-1"></a>
 
 ### Tier 1
 
@@ -1200,30 +1198,30 @@ Calibration: **provisional**. Two Theory-1-free, Theory-2-verified causal isolat
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x) | diagnostic | BLOCKED | changed since run |
-| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [t3_iso_scale_mass_8x](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | BLOCKED | matches recorded run |
+| [t3_iso_beyond_horizon_init](atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-t3_causal_isolation_stretch-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t3_causal_isolation_stretch-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t3_causal_isolation_stretch-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t4-strange-architectures-v1"></a>
+<a name="cohort-cuda-09ccd56831f0-t4-strange-architectures-v1"></a>
 
 ## t4-strange-architectures-v1
 
@@ -1233,7 +1231,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
 
-<a name="cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1"></a>
 
 ### Tier 1
 
@@ -1242,34 +1240,34 @@ Calibration: **undeclared**. Calibration and robustness are separate from record
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1) | diagnostic | PASS | changed since run |
-| [zero_tanh_smoke](atlas.md#cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
-| [grid100](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
-| [grid100_mlp16_10k](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [grid100_res16_tanh](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh) | diagnostic | UNKNOWN | matches recorded run |
-| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-daa283c8a640-experiment-grid100_res16_scaled_tanh_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [clockfree_audit_measurement_v1](atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | diagnostic | PASS | matches recorded run |
+| [zero_tanh_smoke](atlas.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
+| [grid100_mlp16_10k](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | matches recorded run |
+| [grid100_res16_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | diagnostic | UNKNOWN | matches recorded run |
+| [grid100_res16_scaled_tanh_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch"></a>
+<a name="cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch"></a>
 
 ## t4_imbalance_nash_stretch
 
@@ -1279,7 +1277,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Three severe G/D capacity-imbalance and hostile non-complementary initialization stretch tasks do not establish whole-suite screen calibration or default adoption.
 
-<a name="cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-1"></a>
 
 ### Tier 1
 
@@ -1288,31 +1286,31 @@ Calibration: **provisional**. Three severe G/D capacity-imbalance and hostile no
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_critic_ring16) | diagnostic | BLOCKED | matches recorded run |
-| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_overpowered_generator_ring16) | diagnostic | BLOCKED | matches recorded run |
-| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-daa283c8a640-experiment-nash_unequal_width_hostile_imbalance) | diagnostic | BLOCKED | matches recorded run |
+| [nash_overpowered_critic_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | BLOCKED | matches recorded run |
+| [nash_overpowered_generator_ring16](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | diagnostic | BLOCKED | matches recorded run |
+| [nash_unequal_width_hostile_imbalance](atlas.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | diagnostic | BLOCKED | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-vaegan_coverage"></a>
+<a name="cohort-cuda-09ccd56831f0-vaegan_coverage"></a>
 
 ## vaegan_coverage
 
@@ -1322,7 +1320,7 @@ Diagnostic-only view; its outcomes are excluded from the family totals and grant
 
 Calibration: **provisional**. Two toy gates do not establish screen calibration or whole-suite adoption.
 
-<a name="cohort-cuda-daa283c8a640-vaegan_coverage-tier-1"></a>
+<a name="cohort-cuda-09ccd56831f0-vaegan_coverage-tier-1"></a>
 
 ### Tier 1
 
@@ -1331,36 +1329,36 @@ Calibration: **provisional**. Two toy gates do not establish screen calibration 
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [model_vae_hard](atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_hard) | diagnostic | FAIL | changed since run |
-| [model_vae_categorical](atlas.md#cohort-cuda-daa283c8a640-experiment-model_vae_categorical) | diagnostic | FAIL | changed since run |
+| [model_vae_hard](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) | diagnostic | FAIL | matches recorded run |
+| [model_vae_categorical](atlas.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) | diagnostic | FAIL | matches recorded run |
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-vaegan_coverage-tier-2"></a>
+<a name="cohort-cuda-09ccd56831f0-vaegan_coverage-tier-2"></a>
 
 ### Tier 2
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-vaegan_coverage-tier-3"></a>
+<a name="cohort-cuda-09ccd56831f0-vaegan_coverage-tier-3"></a>
 
 ### Tier 3
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-vaegan_coverage-tier-4"></a>
+<a name="cohort-cuda-09ccd56831f0-vaegan_coverage-tier-4"></a>
 
 ### Tier 4
 
 No experiments assigned.
 
-<a name="cohort-cuda-daa283c8a640-experiments"></a>
+<a name="cohort-cuda-09ccd56831f0-experiments"></a>
 
 ## Experiment metrics and pass criteria
 
 One evidence entry per experiment is shared by its view rows. Test-definition changes describe differences from the recorded run, independently of whether it was executed. Earlier verdicts are preserved.
 
-<a name="cohort-cuda-daa283c8a640-experiment-ae_ddgan_bimodal_chain_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2"></a>
 
 ### ae_ddgan_bimodal_chain_v2
 
@@ -1369,11 +1367,13 @@ One evidence entry per experiment is shared by its view rows. Test-definition ch
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1441,7 +1441,7 @@ Dependencies: ae_ddgan_gaussian_chain_v2 (gate).
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-ae_ddgan_gaussian_chain_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2"></a>
 
 ### ae_ddgan_gaussian_chain_v2
 
@@ -1450,11 +1450,13 @@ Dependencies: ae_ddgan_gaussian_chain_v2 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1515,20 +1517,22 @@ Current measurement: mog prior (sigma 0.25); task_model_kernel_and_posterior_wit
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-bn_dcgan_rgb32_b256_diagnostic"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic"></a>
 
 ### bn_dcgan_rgb32_b256_diagnostic
 
-**bn_dcgan_rgb32_b256_diagnostic: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/bn_dcgan_rgb32_b256_diagnostic.json) · [Experiment page](../experiments/bn_dcgan_rgb32_b256_diagnostic.md).
+**bn_dcgan_rgb32_b256_diagnostic: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/bn_dcgan_rgb32_b256_diagnostic.json) · [Experiment page](../experiments/bn_dcgan_rgb32_b256_diagnostic.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. bn_dcgan_rgb32_b256_diagnostic: clean/live scoring has no declared policy-control evidence and served-sampling contract; freeze a policy-aware task before reservation
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [bn_dcgan_b256_diagnostic / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2).
+Used by: [bn_dcgan_b256_diagnostic / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1551,7 +1555,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-bytegan_bigan_dictionary"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary"></a>
 
 ### bytegan_bigan_dictionary
 
@@ -1560,11 +1564,11 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [bytegan_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bytegan_stretch-tier-1) · [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [bytegan_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
@@ -1591,7 +1595,7 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-bytegan_hypercube8"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8"></a>
 
 ### bytegan_hypercube8
 
@@ -1600,11 +1604,11 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [bytegan_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [bytegan_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -1628,7 +1632,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-cgan_overlapping_classes"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes"></a>
 
 ### cgan_overlapping_classes
 
@@ -1637,13 +1641,13 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: execution (host, recipe binding, prior, initialization or budget); evaluation (gates or sampling law). Earlier verdict preserved. cgan_overlapping_classes: no registered public Forge adapter for this stretch host; declare and implement its complete recipe, sampling and checkpoint contracts before training
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. cgan_overlap requires an effective MoGParticlePrior(sigma=0.025)
 
 Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
 
-Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights unavailable; output noise clean.
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1665,7 +1669,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-clockfree_audit_measurement_v1"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1"></a>
 
 ### clockfree_audit_measurement_v1
 
@@ -1674,11 +1678,11 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. declared state/horizon/cadence/restart comparisons agree; source audit bound
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. declared state/horizon/cadence/restart comparisons agree; source audit bound
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1).
+Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metrics:
 
@@ -1686,7 +1690,7 @@ Recorded final metrics:
 | --- | ---: |
 | parity_comparisons | 4 |
 
-[Compact metrics and receipt provenance](../technique-receipts/f540a7ea27384a059a6a9f181c58bfe3.json)
+[Compact metrics and receipt provenance](../technique-receipts/20185e2fe3ec4f8c985c2e3ca794c3c2.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -1700,7 +1704,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-dcgan_performance_b64"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-dcgan_performance_b64"></a>
 
 ### dcgan_performance_b64
 
@@ -1715,7 +1719,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-daa283c8a640-dcgan_performance-tier-1).
+Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1).
 
 Current pass criteria:
 
@@ -1726,7 +1730,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-dcgan_performance_r256"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256"></a>
 
 ### dcgan_performance_r256
 
@@ -1741,7 +1745,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-daa283c8a640-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -1752,7 +1756,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-dcgan_performance_r64"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r64"></a>
 
 ### dcgan_performance_r64
 
@@ -1767,7 +1771,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-daa283c8a640-dcgan_performance-tier-1).
+Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1).
 
 Current pass criteria:
 
@@ -1778,7 +1782,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-dcgan_performance_w128"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-dcgan_performance_w128"></a>
 
 ### dcgan_performance_w128
 
@@ -1793,7 +1797,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-daa283c8a640-dcgan_performance-tier-1).
+Used by: [dcgan_performance / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1).
 
 Current pass criteria:
 
@@ -1804,7 +1808,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-ddgan_bimodal_chain_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2"></a>
 
 ### ddgan_bimodal_chain_v2
 
@@ -1813,11 +1817,13 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1881,7 +1887,7 @@ Dependencies: ddgan_gaussian_chain_v2 (gate).
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-ddgan_gaussian_chain_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2"></a>
 
 ### ddgan_gaussian_chain_v2
 
@@ -1890,11 +1896,13 @@ Dependencies: ddgan_gaussian_chain_v2 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+
+Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1951,7 +1959,7 @@ Current measurement: mog prior (sigma 0.25); task_model_kernel_and_posterior_wit
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-five_word_joint_hold_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-five_word_joint_hold_v2"></a>
 
 ### five_word_joint_hold_v2
 
@@ -1960,11 +1968,13 @@ Current measurement: mog prior (sigma 0.25); task_model_kernel_and_posterior_wit
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 3](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3).
+Used by: [discriminator_stability / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3).
+
+Recorded conditions: particle_cloud prior (sigma 0); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1987,7 +1997,7 @@ Dependencies: five_word_joint_smoke_1800s (checkpoint).
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-five_word_joint_smoke_1800s"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s"></a>
 
 ### five_word_joint_smoke_1800s
 
@@ -1996,11 +2006,13 @@ Dependencies: five_word_joint_smoke_1800s (checkpoint).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+
+Recorded conditions: particle_cloud prior (sigma 0); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2023,20 +2035,22 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law1_aniso_unequal_modes"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes"></a>
 
 ### fl_law1_aniso_unequal_modes
 
-**fl_law1_aniso_unequal_modes: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_aniso_unequal_modes.json) · [Experiment page](../experiments/fl_law1_aniso_unequal_modes.md).
+**fl_law1_aniso_unequal_modes: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_aniso_unequal_modes.json) · [Experiment page](../experiments/fl_law1_aniso_unequal_modes.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law1_aniso_unequal_modes requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2058,20 +2072,22 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law1_highd_rank_d32_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2"></a>
 
 ### fl_law1_highd_rank_d32_v2
 
-**fl_law1_highd_rank_d32_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) · [Experiment page](../experiments/fl_law1_highd_rank_d32_v2.md).
+**fl_law1_highd_rank_d32_v2: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) · [Experiment page](../experiments/fl_law1_highd_rank_d32_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law1_highd_rank_d32_v2 requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2092,20 +2108,22 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law1_noisy_atomic_codebook_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2"></a>
 
 ### fl_law1_noisy_atomic_codebook_v2
 
-**fl_law1_noisy_atomic_codebook_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_noisy_atomic_codebook_v2.json) · [Experiment page](../experiments/fl_law1_noisy_atomic_codebook_v2.md).
+**fl_law1_noisy_atomic_codebook_v2: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_noisy_atomic_codebook_v2.json) · [Experiment page](../experiments/fl_law1_noisy_atomic_codebook_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law1_noisy_atomic_codebook_v2 requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.01); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2126,20 +2144,22 @@ Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law2_groupnorm_and_vit_sprites_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2"></a>
 
 ### fl_law2_groupnorm_and_vit_sprites_v2
 
-**fl_law2_groupnorm_and_vit_sprites_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_groupnorm_and_vit_sprites_v2.json) · [Experiment page](../experiments/fl_law2_groupnorm_and_vit_sprites_v2.md).
+**fl_law2_groupnorm_and_vit_sprites_v2: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_groupnorm_and_vit_sprites_v2.json) · [Experiment page](../experiments/fl_law2_groupnorm_and_vit_sprites_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law2_groupnorm_and_vit_sprites_v2 requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2161,20 +2181,22 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law2_pure_adversarial_codim1"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1"></a>
 
 ### fl_law2_pure_adversarial_codim1
 
-**fl_law2_pure_adversarial_codim1: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_pure_adversarial_codim1.json) · [Experiment page](../experiments/fl_law2_pure_adversarial_codim1.md).
+**fl_law2_pure_adversarial_codim1: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_pure_adversarial_codim1.json) · [Experiment page](../experiments/fl_law2_pure_adversarial_codim1.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law2_pure_adversarial_codim1 requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2196,20 +2218,22 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law3_highd_orphan_d32_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2"></a>
 
 ### fl_law3_highd_orphan_d32_v2
 
-**fl_law3_highd_orphan_d32_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_highd_orphan_d32_v2.json) · [Experiment page](../experiments/fl_law3_highd_orphan_d32_v2.md).
+**fl_law3_highd_orphan_d32_v2: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_highd_orphan_d32_v2.json) · [Experiment page](../experiments/fl_law3_highd_orphan_d32_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law3_highd_orphan_d32_v2 requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2231,20 +2255,22 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law41_trust_rare1pct_tanh"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh"></a>
 
 ### fl_law41_trust_rare1pct_tanh
 
-**fl_law41_trust_rare1pct_tanh: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law41_trust_rare1pct_tanh.json) · [Experiment page](../experiments/fl_law41_trust_rare1pct_tanh.md).
+**fl_law41_trust_rare1pct_tanh: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law41_trust_rare1pct_tanh.json) · [Experiment page](../experiments/fl_law41_trust_rare1pct_tanh.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law41_trust_rare1pct_tanh requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2265,20 +2291,22 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law42_deep_resbn_and_conv1x1_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2"></a>
 
 ### fl_law42_deep_resbn_and_conv1x1_v2
 
-**fl_law42_deep_resbn_and_conv1x1_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law42_deep_resbn_and_conv1x1_v2.json) · [Experiment page](../experiments/fl_law42_deep_resbn_and_conv1x1_v2.md).
+**fl_law42_deep_resbn_and_conv1x1_v2: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law42_deep_resbn_and_conv1x1_v2.json) · [Experiment page](../experiments/fl_law42_deep_resbn_and_conv1x1_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law42_deep_resbn_and_conv1x1_v2 requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2299,20 +2327,22 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law42_swap_deep_critic_16l"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l"></a>
 
 ### fl_law42_swap_deep_critic_16l
 
-**fl_law42_swap_deep_critic_16l: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law42_swap_deep_critic_16l.json) · [Experiment page](../experiments/fl_law42_swap_deep_critic_16l.md).
+**fl_law42_swap_deep_critic_16l: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law42_swap_deep_critic_16l.json) · [Experiment page](../experiments/fl_law42_swap_deep_critic_16l.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law42_swap_deep_critic_16l requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2333,20 +2363,22 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-fl_law44_two_scale_stationary"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary"></a>
 
 ### fl_law44_two_scale_stationary
 
-**fl_law44_two_scale_stationary: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law44_two_scale_stationary.json) · [Experiment page](../experiments/fl_law44_two_scale_stationary.md).
+**fl_law44_two_scale_stationary: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law44_two_scale_stationary.json) · [Experiment page](../experiments/fl_law44_two_scale_stationary.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four_laws task fl_law44_two_scale_stationary requires prior kind 'mog'
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+
+Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2371,20 +2403,36 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-gaussian1d_smoke_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2"></a>
 
 ### gaussian1d_smoke_v2
 
-**gaussian1d_smoke_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/gaussian1d_smoke_v2.json) · [Experiment page](../experiments/gaussian1d_smoke_v2.md).
+**gaussian1d_smoke_v2: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/gaussian1d_smoke_v2.json) · [Experiment page](../experiments/gaussian1d_smoke_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+
+Recorded final metric checks:
+
+| Metric | Measured | Recorded bound | Recorded check |
+| --- | ---: | --- | --- |
+| cdf_ks | 0.0677686 | <= 0.05 | FAIL |
+| finite_fraction | 1 | == 1 | PASS |
+| mean_error_sigma | 0.0504208 | <= 0.2 | PASS |
+| sample_count | 4096 | >= 4096 | PASS |
+| std_ratio | 1.00251 | <= 1.2 | PASS |
+
+Recorded terminal passing observations: **0**; required: 5.
+
+[Compact metrics and receipt provenance](../technique-receipts/50543b0839c849ec8231c416ff32d21a.json)
+
+Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2407,7 +2455,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-grid100"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-grid100"></a>
 
 ### grid100
 
@@ -2420,7 +2468,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2453,7 +2501,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-grid100_14k"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-grid100_14k"></a>
 
 ### grid100_14k
 
@@ -2462,11 +2510,13 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 3](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-3) · [discriminator_stability / Tier 3](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3).
+Used by: [clockfree_continuous / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) · [discriminator_stability / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2499,7 +2549,7 @@ Dependencies: grid100 (checkpoint), clockfree_audit_measurement_v1 (gate).
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-grid100_mlp16_10k"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k"></a>
 
 ### grid100_mlp16_10k
 
@@ -2508,11 +2558,13 @@ Dependencies: grid100 (checkpoint), clockfree_audit_measurement_v1 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2545,7 +2597,7 @@ Dependencies: grid100 (gate).
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-grid100_res16_scaled_tanh_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2"></a>
 
 ### grid100_res16_scaled_tanh_v2
 
@@ -2554,57 +2606,11 @@ Dependencies: grid100 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
-
-Execution: **not run**.
-
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1).
-
-Current pass criteria:
-
-| Metric | Required bound |
-| --- | --- |
-| coverage.min_samples | >= 20000 |
-| coverage.min_modes | >= 100 |
-| coverage.min_hq_mode_mass | >= 0.005 |
-| coverage.min_precision | >= 0.75 |
-| coverage.max_mass_tv | <= 0.1 |
-| coverage.max_mode_mass | <= 0.02 |
-| coverage.min_cov_eig_ratio | >= 0.4 |
-| coverage.max_cov_eig_ratio | <= 1.7 |
-| coverage.min_radial_median_ratio | >= 0.65 |
-| coverage.max_radial_median_ratio | <= 1.4 |
-| coverage.all_finite | == True |
-| accuracy.mass_tv | <= 0.06 |
-| accuracy.center_rms_sigma | <= 0.2 |
-| accuracy.abs_cov_trace_bias | <= 0.1 |
-| accuracy.radial_ks | <= 0.04 |
-
-At least 5 consecutive passing terminal observations.
-Both sustained coverage and independent holdout accuracy must pass.
-
-Declared budget: 7000 updates; timeout 3600 seconds.
-
-Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-Dependencies: grid100 (gate).
-
-</details>
-
-<a name="cohort-cuda-daa283c8a640-experiment-grid100_res16_tanh"></a>
-
-### grid100_res16_tanh
-
-**grid100_res16_tanh: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid100_res16_tanh.json) · [Experiment page](../experiments/grid100_res16_tanh.md).
-
-<details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
-
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2639,7 +2645,55 @@ Dependencies: grid100 (gate).
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-img_bars4"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh"></a>
+
+### grid100_res16_tanh
+
+**grid100_res16_tanh: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid100_res16_tanh.json) · [Experiment page](../experiments/grid100_res16_tanh.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| coverage.min_samples | >= 20000 |
+| coverage.min_modes | >= 100 |
+| coverage.min_hq_mode_mass | >= 0.005 |
+| coverage.min_precision | >= 0.75 |
+| coverage.max_mass_tv | <= 0.1 |
+| coverage.max_mode_mass | <= 0.02 |
+| coverage.min_cov_eig_ratio | >= 0.4 |
+| coverage.max_cov_eig_ratio | <= 1.7 |
+| coverage.min_radial_median_ratio | >= 0.65 |
+| coverage.max_radial_median_ratio | <= 1.4 |
+| coverage.all_finite | == True |
+| accuracy.mass_tv | <= 0.06 |
+| accuracy.center_rms_sigma | <= 0.2 |
+| accuracy.abs_cov_trace_bias | <= 0.1 |
+| accuracy.radial_ks | <= 0.04 |
+
+At least 5 consecutive passing terminal observations.
+Both sustained coverage and independent holdout accuracy must pass.
+
+Declared budget: 7000 updates; timeout 3600 seconds.
+
+Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+Dependencies: grid100 (gate).
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-img_bars4"></a>
 
 ### img_bars4
 
@@ -2652,7 +2706,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2672,7 +2726,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-img_bars4_residual16_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2"></a>
 
 ### img_bars4_residual16_v2
 
@@ -2681,11 +2735,13 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2).
+
+Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2703,7 +2759,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-img_blobs4"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-img_blobs4"></a>
 
 ### img_blobs4
 
@@ -2716,7 +2772,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2736,7 +2792,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-img_intensity2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-img_intensity2"></a>
 
 ### img_intensity2
 
@@ -2751,7 +2807,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2771,20 +2827,31 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-img_stripes2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-img_stripes2"></a>
 
 ### img_stripes2
 
-**img_stripes2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/img_stripes2.json) · [Experiment page](../experiments/img_stripes2.md).
+**img_stripes2: PASS**. [Current experiment declaration](../../../configs/forge/tasks/img_stripes2.json) · [Experiment page](../experiments/img_stripes2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-daa283c8a640-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1).
+Used by: [bcap_convolution_images / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-bcap_convolution_images-tier-1) · [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1).
+
+Recorded final metric checks:
+
+| Metric | Measured | Recorded bound | Recorded check |
+| --- | ---: | --- | --- |
+| hq | 1 | >= 0.9 | PASS |
+| modes | 2 | >= 2 | PASS |
+
+Recorded terminal passing observations: **17**; required: 5.
+
+[Compact metrics and receipt provenance](../technique-receipts/0079d0a6d65241619533a5e81646a4f1.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2804,7 +2871,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-interp_img_patch_shift"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift"></a>
 
 ### interp_img_patch_shift
 
@@ -2813,13 +2880,13 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-669ead9699347bdcc998eb81](../records/readout-669ead9699347bdcc998eb81.json); excluded from ordinary qualification and selected-cohort pass counts).
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [particle_interpolation_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [particle_interpolation_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2845,7 +2912,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-interp_saddle_barycentric"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric"></a>
 
 ### interp_saddle_barycentric
 
@@ -2854,11 +2921,11 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: execution (host, recipe binding, prior, initialization or budget); evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [particle_interpolation_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [particle_interpolation_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2884,7 +2951,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-interp_sparse_arc"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc"></a>
 
 ### interp_sparse_arc
 
@@ -2893,29 +2960,29 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: execution (host, recipe binding, prior, initialization or budget); evaluation (gates or sampling law). Earlier verdict preserved. failed interp_sparse_arc thresholds: endpoint_hq >= 0.85, interp_hq >= 0.8
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed interp_sparse_arc thresholds: endpoint_hq >= 0.85
 
-Actual task device: `1` (recorded execution receipt).
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [particle_interpolation_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-particle_interpolation_stretch-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [particle_interpolation_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-particle_interpolation_stretch-tier-1).
 
 Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| all_pairs_interp_hq | 0.560606 |
-| edge_count | 21 |
-| endpoint_arc_bins | 12 |
-| endpoint_hq | 1 |
+| all_pairs_interp_hq | 0.558333 |
+| edge_count | 29 |
+| endpoint_arc_bins | 14 |
+| endpoint_hq | 0.9375 |
 | finite_fraction | 1 |
-| interp_arc_bins | 30 |
-| interp_hq | 0.936508 |
-| interp_mean_dist | 0.0564631 |
-| midpoint_novelty | 0.575701 |
+| interp_arc_bins | 31 |
+| interp_hq | 1 |
+| interp_mean_dist | 0.0240936 |
+| midpoint_novelty | 1.50549 |
 | output_knn_interp_hq | 1 |
-| step | 600 |
+| step | 900 |
 
-[Compact metrics and receipt provenance](../technique-receipts/891276585dc64c018efe1eb611575731.json)
+[Compact metrics and receipt provenance](../technique-receipts/e7de6703aa7a4d3aa625f9a46ad5c357.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -2940,37 +3007,37 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-model_ae_gan_multimodal"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal"></a>
 
 ### model_ae_gan_multimodal
 
-**model_ae_gan_multimodal: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/model_ae_gan_multimodal.json) · [Experiment page](../experiments/model_ae_gan_multimodal.md).
+**model_ae_gan_multimodal: PASS**. [Current experiment declaration](../../../configs/forge/tasks/model_ae_gan_multimodal.json) · [Experiment page](../experiments/model_ae_gan_multimodal.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed complete live curve and terminal suffix
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
-Actual task device: `1` (recorded execution receipt).
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1).
 
 Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| component_center_rms_sigma | 1.48806 | <= 1 | FAIL |
-| component_max_eigen_ratio | 23.4763 | <= 4 | FAIL |
-| component_min_eigen_ratio | 2.15201 | >= 0.1 | PASS |
-| mass_tv | 0.135742 | <= 0.15 | PASS |
+| component_center_rms_sigma | 0.552385 | <= 1 | PASS |
+| component_max_eigen_ratio | 1.89417 | <= 4 | PASS |
+| component_min_eigen_ratio | 1.01615 | >= 0.1 | PASS |
+| mass_tv | 0.0219727 | <= 0.15 | PASS |
 | modes | 4 | >= 4 | PASS |
-| precision | 0.627686 | >= 0.9 | FAIL |
+| precision | 0.937988 | >= 0.9 | PASS |
 | reconstruction_mode_agreement | 1 | >= 0.98 | PASS |
-| reconstruction_mse | 0.00550443 | <= 0.025 | PASS |
+| reconstruction_mse | 0.00548355 | <= 0.025 | PASS |
 
-Recorded terminal passing observations: **0**; required: 5.
+Recorded terminal passing observations: **6**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/98b62ddf41eb4ecd99496578997d5a34.json)
+[Compact metrics and receipt provenance](../technique-receipts/cc32762497fc479db68e903aa786d36b.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -2999,7 +3066,7 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-model_ae_reconstruction"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-model_ae_reconstruction"></a>
 
 ### model_ae_reconstruction
 
@@ -3008,22 +3075,22 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed complete live curve and terminal suffix
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
-Actual task device: `1` (recorded execution receipt).
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1).
 
 Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
 | reconstruction_mode_agreement | 1 | >= 0.98 | PASS |
-| reconstruction_mse | 0.00319215 | <= 0.025 | PASS |
+| reconstruction_mse | 0.00415382 | <= 0.025 | PASS |
 
 Recorded terminal passing observations: **23**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/322f7cbfaeee44758455420f7f51bb33.json)
+[Compact metrics and receipt provenance](../technique-receipts/4800e065c5d94b1ea82836d6c2a2ba24.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3046,20 +3113,22 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-model_misgan_four_mode"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode"></a>
 
 ### model_misgan_four_mode
 
-**model_misgan_four_mode: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/model_misgan_four_mode.json) · [Experiment page](../experiments/model_misgan_four_mode.md).
+**model_misgan_four_mode: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/model_misgan_four_mode.json) · [Experiment page](../experiments/model_misgan_four_mode.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. four-mode MisGAN cannot execute the intact recipe mechanisms: latent_damping_max_rate
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [misgan-bispf-research-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-misgan-bispf-research-v1-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [misgan-bispf-research-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-1).
+
+Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3090,7 +3159,7 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-model_vae_categorical"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-model_vae_categorical"></a>
 
 ### model_vae_categorical
 
@@ -3099,32 +3168,32 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed complete live curve and terminal suffix
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
-Actual task device: `1` (recorded execution receipt).
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [vaegan_coverage / Tier 1](atlas.md#cohort-cuda-daa283c8a640-vaegan_coverage-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [vaegan_coverage / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-vaegan_coverage-tier-1).
 
 Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| decoder_mean_hq | 0.673584 | >= 0.85 | FAIL |
-| decoder_mean_mass_tv | 0.326416 | <= 0.15 | FAIL |
+| decoder_mean_hq | 0.674072 | >= 0.85 | FAIL |
+| decoder_mean_mass_tv | 0.325928 | <= 0.15 | FAIL |
 | decoder_mean_modes | 2 | >= 2 | PASS |
-| elbo_identity_error | 2.22045e-16 | <= 0.0001 | PASS |
-| kl_identity_error | 6.31373e-07 | <= 1e-05 | PASS |
-| likelihood_hq | 0.669189 | >= 0.85 | FAIL |
-| likelihood_mass_tv | 0.330811 | <= 0.15 | FAIL |
+| elbo_identity_error | 4.44089e-16 | <= 0.0001 | PASS |
+| kl_identity_error | 6.4025e-07 | <= 1e-05 | PASS |
+| likelihood_hq | 0.67334 | >= 0.85 | FAIL |
+| likelihood_mass_tv | 0.32666 | <= 0.15 | FAIL |
 | likelihood_modes | 2 | >= 2 | PASS |
-| posterior_mutual_information | 0.697842 | >= 0.3 | PASS |
+| posterior_mutual_information | 0.698042 | >= 0.3 | PASS |
 | posterior_noise_variance_ratio | 1.0033 | <= 1.2 | PASS |
-| reconstruction_mse | 0.00344557 | <= 0.05 | PASS |
-| shuffle_reconstruction_ratio | 657.119 | >= 5 | PASS |
+| reconstruction_mse | 0.00343397 | <= 0.05 | PASS |
+| shuffle_reconstruction_ratio | 659.334 | >= 5 | PASS |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/15c020731aa84ccba5b690ba2cb1dba5.json)
+[Compact metrics and receipt provenance](../technique-receipts/3f6d091b23454332b21e185efc818d89.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3158,7 +3227,7 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-model_vae_hard"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-model_vae_hard"></a>
 
 ### model_vae_hard
 
@@ -3167,32 +3236,32 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed complete live curve and terminal suffix
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
-Actual task device: `1` (recorded execution receipt).
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [vaegan_coverage / Tier 1](atlas.md#cohort-cuda-daa283c8a640-vaegan_coverage-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [vaegan_coverage / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-vaegan_coverage-tier-1).
 
 Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| decoder_mean_hq | 0.731934 | >= 0.85 | FAIL |
-| decoder_mean_mass_tv | 0.268066 | <= 0.15 | FAIL |
+| decoder_mean_hq | 0.732178 | >= 0.85 | FAIL |
+| decoder_mean_mass_tv | 0.267822 | <= 0.15 | FAIL |
 | decoder_mean_modes | 2 | >= 2 | PASS |
-| elbo_identity_error | 4.44089e-16 | <= 0.0001 | PASS |
+| elbo_identity_error | 8.88178e-16 | <= 0.0001 | PASS |
 | kl_identity_error | 7.61862e-09 | <= 1e-05 | PASS |
-| likelihood_hq | 0.724854 | >= 0.85 | FAIL |
-| likelihood_mass_tv | 0.275146 | <= 0.15 | FAIL |
+| likelihood_hq | 0.726318 | >= 0.85 | FAIL |
+| likelihood_mass_tv | 0.273682 | <= 0.15 | FAIL |
 | likelihood_modes | 2 | >= 2 | PASS |
-| posterior_mutual_information | 1.50168 | >= 0.3 | PASS |
+| posterior_mutual_information | 1.53011 | >= 0.3 | PASS |
 | posterior_noise_variance_ratio | 1.0009 | <= 1.2 | PASS |
-| reconstruction_mse | 0.00294164 | <= 0.05 | PASS |
-| shuffle_reconstruction_ratio | 759.006 | >= 5 | PASS |
+| reconstruction_mse | 0.00280796 | <= 0.05 | PASS |
+| shuffle_reconstruction_ratio | 795.569 | >= 5 | PASS |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/5d78d850dc7a4081b4a7b7cc7eccb2db.json)
+[Compact metrics and receipt provenance](../technique-receipts/76b869e97daf4eca8059fbc300f4fdba.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3226,7 +3295,7 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-nash_overpowered_critic_ring16"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16"></a>
 
 ### nash_overpowered_critic_ring16
 
@@ -3239,7 +3308,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t4_imbalance_nash_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4_imbalance_nash_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-1).
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3266,7 +3335,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-nash_overpowered_generator_ring16"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16"></a>
 
 ### nash_overpowered_generator_ring16
 
@@ -3279,7 +3348,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t4_imbalance_nash_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-1).
+Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4_imbalance_nash_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-1).
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3306,7 +3375,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-nash_unequal_width_hostile_imbalance"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance"></a>
 
 ### nash_unequal_width_hostile_imbalance
 
@@ -3319,7 +3388,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4) · [t4_imbalance_nash_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4_imbalance_nash_stretch-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [t4_imbalance_nash_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4_imbalance_nash_stretch-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3346,176 +3415,152 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-precision_gaussian_fp32"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32"></a>
 
 ### precision_gaussian_fp32
 
-**precision_gaussian_fp32: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_fp32.json) · [Experiment page](../experiments/precision_gaussian_fp32.md).
-
-<details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
-
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
-
-Actual task device: `0` (recorded execution receipt).
-
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4).
-
-Recorded final metric checks:
-
-| Metric | Measured | Recorded bound | Recorded check |
-| --- | ---: | --- | --- |
-| cdf_ks | 0.0710274 | <= 0.05 | FAIL |
-| finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.0443516 | <= 0.2 | PASS |
-| sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 1.00132 | <= 1.2 | PASS |
-
-Recorded terminal passing observations: **0**; required: 5.
-
-[Compact metrics and receipt provenance](../technique-receipts/3111cafe54ca4a0f8426ee047d2f15fc.json)
-
-Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-Current pass criteria:
-
-| Metric | Required bound |
-| --- | --- |
-| sample_count | >= 4096 |
-| finite_fraction | == 1 |
-| mean_error_sigma | <= 0.2 |
-| std_ratio | >= 0.8 |
-| std_ratio | <= 1.2 |
-| cdf_ks | <= 0.05 |
-
-At least 5 consecutive passing terminal observations.
-All 24 declared observations and final live metrics are required.
-Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True.
-
-Declared budget: 1000 updates; timeout 300 seconds.
-
-Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-</details>
-
-<a name="cohort-cuda-daa283c8a640-experiment-precision_gaussian_mxfp8"></a>
-
-### precision_gaussian_mxfp8
-
-**precision_gaussian_mxfp8: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_mxfp8.json) · [Experiment page](../experiments/precision_gaussian_mxfp8.md).
-
-<details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
-
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
-
-Actual task device: `1` (recorded execution receipt).
-
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4).
-
-Recorded final metric checks:
-
-| Metric | Measured | Recorded bound | Recorded check |
-| --- | ---: | --- | --- |
-| cdf_ks | 0.05606 | <= 0.05 | FAIL |
-| finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.0600185 | <= 0.2 | PASS |
-| sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 1.02203 | <= 1.2 | PASS |
-
-Recorded terminal passing observations: **0**; required: 5.
-
-[Compact metrics and receipt provenance](../technique-receipts/415d1af306f64815814b64d92b0ec958.json)
-
-Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-Current pass criteria:
-
-| Metric | Required bound |
-| --- | --- |
-| sample_count | >= 4096 |
-| finite_fraction | == 1 |
-| mean_error_sigma | <= 0.2 |
-| std_ratio | >= 0.8 |
-| std_ratio | <= 1.2 |
-| cdf_ks | <= 0.05 |
-
-At least 5 consecutive passing terminal observations.
-All 24 declared observations and final live metrics are required.
-Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True.
-
-Declared budget: 1000 updates; timeout 300 seconds.
-
-Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-</details>
-
-<a name="cohort-cuda-daa283c8a640-experiment-precision_gaussian_nvfp4"></a>
-
-### precision_gaussian_nvfp4
-
-**precision_gaussian_nvfp4: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_nvfp4.json) · [Experiment page](../experiments/precision_gaussian_nvfp4.md).
-
-<details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
-
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
-
-Actual task device: `0` (recorded execution receipt).
-
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4).
-
-Recorded final metric checks:
-
-| Metric | Measured | Recorded bound | Recorded check |
-| --- | ---: | --- | --- |
-| cdf_ks | 0.0415601 | <= 0.05 | PASS |
-| finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.0226364 | <= 0.2 | PASS |
-| sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 0.971037 | <= 1.2 | PASS |
-
-Recorded terminal passing observations: **1**; required: 5.
-
-[Compact metrics and receipt provenance](../technique-receipts/c94e20337c88475494ebd18f0bfdbb03.json)
-
-Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-Current pass criteria:
-
-| Metric | Required bound |
-| --- | --- |
-| sample_count | >= 4096 |
-| finite_fraction | == 1 |
-| mean_error_sigma | <= 0.2 |
-| std_ratio | >= 0.8 |
-| std_ratio | <= 1.2 |
-| cdf_ks | <= 0.05 |
-
-At least 5 consecutive passing terminal observations.
-All 24 declared observations and final live metrics are required.
-Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True.
-
-Declared budget: 1000 updates; timeout 300 seconds.
-
-Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
-
-</details>
-
-<a name="cohort-cuda-daa283c8a640-experiment-ring16_acquisition_v2"></a>
-
-### ring16_acquisition_v2
-
-**ring16_acquisition_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/ring16_acquisition_v2.json) · [Experiment page](../experiments/ring16_acquisition_v2.md).
+**precision_gaussian_fp32: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_fp32.json) · [Experiment page](../experiments/precision_gaussian_fp32.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| sample_count | >= 4096 |
+| finite_fraction | == 1 |
+| mean_error_sigma | <= 0.2 |
+| std_ratio | >= 0.8 |
+| std_ratio | <= 1.2 |
+| cdf_ks | <= 0.05 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8"></a>
+
+### precision_gaussian_mxfp8
+
+**precision_gaussian_mxfp8: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_mxfp8.json) · [Experiment page](../experiments/precision_gaussian_mxfp8.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| sample_count | >= 4096 |
+| finite_fraction | == 1 |
+| mean_error_sigma | <= 0.2 |
+| std_ratio | >= 0.8 |
+| std_ratio | <= 1.2 |
+| cdf_ks | <= 0.05 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4"></a>
+
+### precision_gaussian_nvfp4
+
+**precision_gaussian_nvfp4: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_nvfp4.json) · [Experiment page](../experiments/precision_gaussian_nvfp4.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| sample_count | >= 4096 |
+| finite_fraction | == 1 |
+| mean_error_sigma | <= 0.2 |
+| std_ratio | >= 0.8 |
+| std_ratio | <= 1.2 |
+| cdf_ks | <= 0.05 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2"></a>
+
+### ring16_acquisition_v2
+
+**ring16_acquisition_v2: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/ring16_acquisition_v2.json) · [Experiment page](../experiments/ring16_acquisition_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+
+Actual task device: `0` (recorded execution receipt).
+
+Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+
+Recorded final metric checks:
+
+| Metric | Measured | Recorded bound | Recorded check |
+| --- | ---: | --- | --- |
+| component_core_covariance_error | 0.805504 | <= 0.5 | FAIL |
+| component_core_min_eigen_ratio | 0.0857092 | >= 0.15 | FAIL |
+| hq | 0.942627 | >= 0.85 | PASS |
+| mass_tv | 0.0349121 | <= 0.15 | PASS |
+| max_component_spill | 0.227437 | <= 0.05 | FAIL |
+| modes | 16 | >= 16 | PASS |
+| sample_count | 4096 | >= 4096 | PASS |
+
+Recorded terminal passing observations: **0**; required: 5.
+
+[Compact metrics and receipt provenance](../technique-receipts/319c8d0cc0064414ac12118deb6f541c.json)
+
+Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3538,7 +3583,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-ring16_bigan_continuous"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous"></a>
 
 ### ring16_bigan_continuous
 
@@ -3547,13 +3592,13 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: execution (host, recipe binding, prior, initialization or budget); evaluation (gates or sampling law). Earlier verdict preserved. ring16_bigan_continuous: no registered public Forge adapter for this stretch host; declare and implement its complete recipe, sampling and checkpoint contracts before training
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. bigan_continuous requires an effective MoGParticlePrior(sigma=0.1)
 
 Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-4).
+Used by: [discriminator_stability / Tier 4](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
 
-Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights unavailable; output noise clean.
+Recorded conditions: mog prior (sigma 0.1); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3574,7 +3619,7 @@ Current measurement: mog prior (sigma 0.1); generated_and_paired_reconstructed_p
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-ring_extension_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-ring_extension_v2"></a>
 
 ### ring_extension_v2
 
@@ -3583,11 +3628,13 @@ Current measurement: mog prior (sigma 0.1); generated_and_paired_reconstructed_p
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 3](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-3) · [discriminator_stability / Tier 3](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-3) · [formulation_comparison / Tier 3](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-3) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 3](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-3).
+Used by: [clockfree_continuous / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) · [discriminator_stability / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) · [formulation_comparison / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 3](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3607,7 +3654,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-rotated100"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-rotated100"></a>
 
 ### rotated100
 
@@ -3620,7 +3667,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3653,7 +3700,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-staggered100"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-staggered100"></a>
 
 ### staggered100
 
@@ -3666,7 +3713,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3699,20 +3746,22 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-t3_iso_beyond_horizon_init"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init"></a>
 
 ### t3_iso_beyond_horizon_init
 
-**t3_iso_beyond_horizon_init: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/t3_iso_beyond_horizon_init.json) · [Experiment page](../experiments/t3_iso_beyond_horizon_init.md).
+**t3_iso_beyond_horizon_init: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/t3_iso_beyond_horizon_init.json) · [Experiment page](../experiments/t3_iso_beyond_horizon_init.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. t3_iso_beyond_horizon_init: clean/live scoring has no declared policy-control evidence and served-sampling contract; freeze a policy-aware task before reservation
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t3_causal_isolation_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t3_causal_isolation_stretch-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t3_causal_isolation_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch-tier-1).
+
+Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
 Current pass criteria:
 
@@ -3734,7 +3783,7 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-t3_iso_scale_mass_8x"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x"></a>
 
 ### t3_iso_scale_mass_8x
 
@@ -3743,11 +3792,11 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 <details>
 <summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and served-sampling contract; freeze a policy-aware task before reservation
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and served-sampling contract; freeze a policy-aware task before reservation
 
 Execution: **incompatible; skipped**.
 
-Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t3_causal_isolation_stretch / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t3_causal_isolation_stretch-tier-1).
+Used by: [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t3_causal_isolation_stretch / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -3774,7 +3823,7 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-vector_anisotropic"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-vector_anisotropic"></a>
 
 ### vector_anisotropic
 
@@ -3789,7 +3838,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3812,7 +3861,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-vector_overlap"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-vector_overlap"></a>
 
 ### vector_overlap
 
@@ -3827,7 +3876,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3848,7 +3897,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-vector_spiral"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-vector_spiral"></a>
 
 ### vector_spiral
 
@@ -3863,7 +3912,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3884,7 +3933,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-vector_unequal_mass_v2"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2"></a>
 
 ### vector_unequal_mass_v2
 
@@ -3893,11 +3942,13 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+
+Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3920,7 +3971,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-vector_unequal_width"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-vector_unequal_width"></a>
 
 ### vector_unequal_width
 
@@ -3935,7 +3986,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1).
+Used by: [clockfree_continuous / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [host_profile_transfer / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3958,7 +4009,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 </details>
 
-<a name="cohort-cuda-daa283c8a640-experiment-zero_tanh_smoke"></a>
+<a name="cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke"></a>
 
 ### zero_tanh_smoke
 
@@ -3969,20 +4020,20 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed the declared final zero-tanh bounds
 
-Actual task device: `1` (recorded execution receipt).
+Actual task device: `0` (recorded execution receipt).
 
-Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-daa283c8a640-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-daa283c8a640-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-daa283c8a640-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-daa283c8a640-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-daa283c8a640-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-daa283c8a640-t4-strange-architectures-v1-tier-1).
+Used by: [clockfree_continuous / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](atlas.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| mean_abs_error | 0.00148766 | <= 0.005 | PASS |
-| p99_abs_error | 0.00678668 | <= 0.025 | PASS |
-| rms_error | 0.00200002 | <= 0.01 | PASS |
+| mean_abs_error | 0.00199619 | <= 0.005 | PASS |
+| p99_abs_error | 0.00761781 | <= 0.025 | PASS |
+| rms_error | 0.00250778 | <= 0.01 | PASS |
 | saturated_fraction | 0 | == 0 | PASS |
 
-[Compact metrics and receipt provenance](../technique-receipts/730e1fd0d64e4974a4952c4e10623ae5.json)
+[Compact metrics and receipt provenance](../technique-receipts/f63a9fab6fa640ea9af2f239e745960d.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights unavailable; output noise clean.
 
@@ -4008,7 +4059,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [atlas](../../../configs/forge/ideas/atlas.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 9. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 21, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 9 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -7568,7 +7619,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [atlas](../../../configs/forge/ideas/atlas.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 9. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 21, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 9 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>

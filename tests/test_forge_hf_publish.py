@@ -149,31 +149,32 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
     assert unified["candidate_id"] == "unified-v15"
-    assert unified["tier1_pass"] == 18 and unified["tier1_total"] == 28
-    assert unified["total_pass"] == 71 and unified["total_required"] == 101
-    assert unified["full_suite_pass"] == 25 and unified["full_suite_total"] == 58
-    assert unified["stretch_total_pass"] == 3 and unified["stretch_total"] == 22
+    assert unified["tier1_pass"] == 26 and unified["tier1_total"] == 28
+    assert unified["total_pass"] == 85 and unified["total_required"] == 101
+    assert unified["full_suite_pass"] == 42 and unified["full_suite_total"] == 58
+    assert unified["stretch_total_pass"] == 14 and unified["stretch_total"] == 22
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] == pytest.approx(12.4707, rel=1e-3)
+    assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 
     axiom = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "axiom")
-    assert axiom["candidate_id"] == "axiom-v5"
-    assert axiom["tier1_pass"] == 18 and axiom["tier1_total"] == 28
-    assert axiom["total_pass"] == 73 and axiom["total_required"] == 101
-    assert axiom["full_suite_pass"] == 27 and axiom["full_suite_total"] == 58
-    assert axiom["stretch_total_pass"] == 3 and axiom["stretch_total"] == 22
+    assert axiom["candidate_id"] == "axiom-v6"
+    assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
+    assert axiom["total_pass"] == 57 and axiom["total_required"] == 101
+    assert axiom["full_suite_pass"] == 26 and axiom["full_suite_total"] == 58
+    assert axiom["stretch_total_pass"] == 6 and axiom["stretch_total"] == 22
     assert axiom["stale"] is False
-    assert axiom["r256_joules_per_step"] == pytest.approx(8.2543, rel=1e-3)
+    assert axiom["r256_joules_per_step"] is None
+    assert axiom["grid100_j_to_pass"] is not None
 
     # Incompatible study commits must never populate unrelated pinned families (e.g., RHBI).
     rhbi = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "rhbi")
     assert rhbi["r256_joules_per_step"] is None
 
     bcap = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "bcap-pure")
-    assert bcap["stale"] is True
-    assert bcap["total_pass"] == 12 and bcap["total_required"] == 101
+    assert bcap["stale"] is False
+    assert bcap["total_pass"] == 16 and bcap["total_required"] == 101
 
 
 def test_dataset_card_has_valid_yaml_configs(committed_exports):

@@ -87,18 +87,18 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Axiom** | `axiom-v5` | **PASS** | recomputed interp_saddle_barycentric gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v4/interp_saddle_barycentric.gif) |
-| **RHBI** | `rhbi-v12` | **PASS** | recomputed interp_saddle_barycentric gates (5/5 terminal checks passed) | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | — |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
-| **EMPF** | `empf-v8` | **FAIL** | failed interp_saddle_barycentric thresholds: endpoint_surface_mae <= 0.08, barycenter_surf | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/interp_saddle_barycentric.gif) |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | — |
-| **Unified** | `unified-v15` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_hq >= 0.72 | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | — |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_surface_mae <= 0.09, barycenter_hq | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v4/interp_saddle_barycentric.gif) |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `BLOCKED` | interp_saddle_barycentric: clean/live scoring has no declared policy-control evidence and | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/interp_saddle_barycentric.gif) |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v15` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_hq >= 0.72 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -109,6 +109,7 @@ flowchart LR
 | `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | **FAIL** | — | 1.15 kJ | barycenter_hq=0.7895, barycenter_novelty=0.7338, barycenter_surface_mae=0.06404, edge_midpoint_surface_mae=0.06272 | [6da9bb6f437642fcb42206a97b2f4e02.json](../technique-receipts/6da9bb6f437642fcb42206a97b2f4e02.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | **FAIL** | — | 18.63 kJ | barycenter_hq=0.7639, barycenter_novelty=0.5804, barycenter_surface_mae=0.0694, edge_midpoint_surface_mae=0.06456 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | **FAIL** | — | 4.08 kJ | barycenter_hq=0.7111, barycenter_novelty=0.5699, barycenter_surface_mae=0.07459, edge_midpoint_surface_mae=0.06055 | [5446268ec1434fcb937d6209e15a3f02.json](../technique-receipts/5446268ec1434fcb937d6209e15a3f02.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | **FAIL** | — | 4.57 kJ | barycenter_hq=0.6988, barycenter_novelty=0.9011, barycenter_surface_mae=0.0864, edge_midpoint_surface_mae=0.05752 | [0981d809c808428db8dc040d738ac17a.json](../technique-receipts/0981d809c808428db8dc040d738ac17a.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **FAIL** | — | 7.96 kJ | barycenter_hq=0.7553, barycenter_novelty=0.542, barycenter_surface_mae=0.07243, edge_midpoint_surface_mae=0.06318 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **FAIL** | — | 1.20 kJ | barycenter_hq=0.5775, barycenter_novelty=0.5692, barycenter_surface_mae=0.1031, edge_midpoint_surface_mae=0.1089 | [9ba17f8e6dc34f348ca76510297ebb4f.json](../technique-receipts/9ba17f8e6dc34f348ca76510297ebb4f.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | **FAIL** | — | 1.26 kJ | barycenter_hq=0, barycenter_novelty=0, barycenter_surface_mae=9.9, edge_midpoint_surface_mae=9.9 | [8cbeb2ee3f6e4089a6cacd670750e767.json](../technique-receipts/8cbeb2ee3f6e4089a6cacd670750e767.json) |
@@ -121,7 +122,7 @@ flowchart LR
 | `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | **FAIL** | — | 605 J | barycenter_hq=0.6883, barycenter_novelty=0.6907, barycenter_surface_mae=0.08551, edge_midpoint_surface_mae=0.06503 | [76f4ad54b69747709efe1442fbc1a288.json](../technique-receipts/76f4ad54b69747709efe1442fbc1a288.json) |
 | `unified-v11` | `unified` | NVIDIA L4 | **FAIL** | — | 3.03 kJ | barycenter_hq=0.7237, barycenter_novelty=0.5686, barycenter_surface_mae=0.07482, edge_midpoint_surface_mae=0.0725 | [df76a146afb140048baccfbc3ac4eb0d.json](../technique-receipts/df76a146afb140048baccfbc3ac4eb0d.json) |
 | `unified-v12` | `unified` | NVIDIA L4 | **FAIL** | — | 2.53 kJ | barycenter_hq=0.6522, barycenter_novelty=0.6344, barycenter_surface_mae=0.082, edge_midpoint_surface_mae=0.07357 | [3ed326624a084e8cb932acfb464aa37a.json](../technique-receipts/3ed326624a084e8cb932acfb464aa37a.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **FAIL** | — | 3.90 kJ | barycenter_hq=0.7065, barycenter_novelty=0.5555, barycenter_surface_mae=0.07386, edge_midpoint_surface_mae=0.07005 | [65eb6d091d384a668cae8af9c3d2c3d2.json](../technique-receipts/65eb6d091d384a668cae8af9c3d2c3d2.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | **FAIL** | — | 4.06 kJ | barycenter_hq=0.7019, barycenter_novelty=0.5423, barycenter_surface_mae=0.07211, edge_midpoint_surface_mae=0.06951 | [b27f4c8cf56d4590be6c94ba3e50bbe1.json](../technique-receipts/b27f4c8cf56d4590be6c94ba3e50bbe1.json) |
 
 ## Reproduce This Experiment
 
