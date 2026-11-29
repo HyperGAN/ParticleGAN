@@ -10,7 +10,7 @@
 | **Edge Cases** | `theory-isolation` `beyond-horizon-init` `screening-horizon` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (58-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
 | **Adapter / Domain** | `t3_isolation` / `t3_iso_beyond_horizon_init` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -82,18 +82,18 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Axiom** | `axiom-v6` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/t3_iso_beyond_horizon_init.gif) |
+| **Unified** | `unified-v15` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/t3_iso_beyond_horizon_init.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_beyond_horizon_init: clean/live scoring has no declared policy-control evidence and | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: mass_tv <= 0.12 | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: critic_grad_med <= 1.0, modes == 4, mass_tv | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: mass_tv <= 0.12 | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/t3_iso_beyond_horizon_init.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: critic_grad_med <= 1.0, modes == 4, mass_tv | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/t3_iso_beyond_horizon_init.gif) |
 | **E22** | `e22` | `BLOCKED` | t3_iso_beyond_horizon_init: clean/live scoring has no declared policy-control evidence and | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: hq >= 0.92 | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
-| **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12, hq >= 0.92 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: hq >= 0.92 | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/t3_iso_beyond_horizon_init.gif) |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/t3_iso_beyond_horizon_init.gif) |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/t3_iso_beyond_horizon_init.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/t3_iso_beyond_horizon_init.gif) |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/t3_iso_beyond_horizon_init.gif) |
+| **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12, hq >= 0.92 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_beyond_horizon_init.gif) |
 
 ## Reproduce This Experiment
 

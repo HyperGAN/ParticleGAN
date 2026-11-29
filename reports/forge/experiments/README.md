@@ -4,7 +4,7 @@
 
 # ParticleGAN Forge Experiment Catalog
 
-Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-suite denominator, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
+Complete index of all **65** base Forge benchmark tasks (`60` in the fixed full-suite denominator, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
 
 > [!NOTE]
 > **Provisional & Evolving Laws:** This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge.
@@ -14,10 +14,10 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | Law | Fundamental Question | Experiments | Explore |
 | --- | --- | ---: | --- |
 | **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** | Can the system represent the required probability measure efficiently and faithfully? | 35 | [Laws Hub](../LAWS_HUB.md#law1) |
-| **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** | Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency? | 28 | [Laws Hub](../LAWS_HUB.md#law2) |
-| **[Law 3: Transport Identifiability](../LAWS_HUB.md#law3)** | Does the learning system possess enough information to determine appropriate transport? | 21 | [Laws Hub](../LAWS_HUB.md#law3) |
+| **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** | Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency? | 29 | [Laws Hub](../LAWS_HUB.md#law2) |
+| **[Law 3: Transport Identifiability](../LAWS_HUB.md#law3)** | Does the learning system possess enough information to determine appropriate transport? | 22 | [Laws Hub](../LAWS_HUB.md#law3) |
 | **[Law 4: Functional and Game Dynamics](../LAWS_HUB.md#law4)** | Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics? | 30 | [Laws Hub](../LAWS_HUB.md#law4) |
-| **[Law 5: Observation & Statistical-Metric Identifiability](../LAWS_HUB.md#law5)** | Is the target probability measure identifiable through the observation channel and statistical metric from finite batches? | 0 | [Laws Hub](../LAWS_HUB.md#law5) |
+| **[Law 5: Observation & Statistical-Metric Identifiability](../LAWS_HUB.md#law5)** | Is the target probability measure identifiable through the observation channel and statistical metric from finite batches? | 12 | [Laws Hub](../LAWS_HUB.md#law5) |
 
 ## Browse by Tier (`discriminator_stability` & Specialized Suites)
 
@@ -38,21 +38,27 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | [`t3_iso_scale_mass_8x`](t3_iso_scale_mass_8x.md) — Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity) | Law 3A | `T1 required` | `800` | Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 512-particle cloud and verifi... |
 | [`zero_tanh_smoke`](zero_tanh_smoke.md) — Origin Point-Mass under Tanh Generator | Law 2, Law 4.1 | `T1 required` | `1000` | Tests whether a 2D generator ending in a bounded `tanh` activation can contract cleanly onto the origin Dir... |
 
-### Tier 2 (`discriminator_stability`) (23)
+### Tier 2 (`discriminator_stability`) (29)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
-| [`ae_ddgan_bimodal_chain_v2`](ae_ddgan_bimodal_chain_v2.md) — Clean Oracle-Free v2 AE + 4-Step DDGAN Bimodal Chain | Law 3B, Law 1, Law 4.5 | `T2 stretch` | `5000` | Clean oracle-free v2 AE-DDGAN bimodal chain coupling a learned particle autoencoder with four public DDGAN... |
-| [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 AE + 4-Step DDGAN Gaussian Chain | Law 3B, Law 1, Law 4.5 | `T2 required` | `2500` | Clean oracle-free v2 AE-DDGAN Gaussian chain coupling a learned particle autoencoder with four public DDGAN... |
-| [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) — Radford 32x32 BN-DCGAN (B=256) Convergence Gate & Throughput Telemetry | Law 2, Law 4.2 | `T2 required` | `1200` | Bounded hermetic 1,200-step 32x32 RGB image convergence benchmark running a standard Radford BatchNorm DCGA... |
-| [`bytegan_hypercube8`](bytegan_hypercube8.md) — ByteGAN: 256-Mode 8D Binary Hypercube Codebook | Law 1 | `T2 required` | `4000` | Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at the corners of {-1, +1}^8 u... |
-| [`ddgan_bimodal_chain_v2`](ddgan_bimodal_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Bimodal Chain | Law 3B, Law 1 | `T2 required` | `5000` | Clean oracle-free v2 DDGAN bimodal chain testing whether public conditional DDGAN reverse transitions prese... |
-| [`ddgan_gaussian_chain_v2`](ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Gaussian Chain | Law 3B, Law 1 | `T2 required` | `2500` | Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse transitions and final ancestra... |
+| [`ae_ddgan_bimodal_chain_v2`](ae_ddgan_bimodal_chain_v2.md) — Clean Oracle-Free v2 AE + 4-Step DDGAN Bimodal Chain | Law 3B, Law 5C, Law 1, Law 4.5 | `T2 stretch` | `5000` | Clean oracle-free v2 AE-DDGAN bimodal chain coupling a learned particle autoencoder with four public DDGAN... |
+| [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 AE + 4-Step DDGAN Gaussian Chain | Law 3B, Law 5C, Law 1, Law 4.5 | `T2 required` | `2500` | Clean oracle-free v2 AE-DDGAN Gaussian chain coupling a learned particle autoencoder with four public DDGAN... |
+| [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) — Radford 32x32 BN-DCGAN (B=256) Convergence Gate & Throughput Telemetry | Law 2, Law 4.1, Law 4.2, Law 4.5, Law 5B | `T2 required` | `1200` | Bounded hermetic 1,200-step 32x32 RGB image convergence benchmark running a standard Radford BatchNorm DCGA... |
+| [`bytegan_hypercube8`](bytegan_hypercube8.md) — ByteGAN: 256-Mode 8D Binary Hypercube Codebook | Law 1, Law 1B | `T2 required` | `4000` | Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at the corners of {-1, +1}^8 u... |
+| [`ddgan_bimodal_chain_v2`](ddgan_bimodal_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Bimodal Chain | Law 3B, Law 5C, Law 1 | `T2 required` | `5000` | Clean oracle-free v2 DDGAN bimodal chain testing whether public conditional DDGAN reverse transitions prese... |
+| [`ddgan_gaussian_chain_v2`](ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Gaussian Chain | Law 3B, Law 5C, Law 1 | `T2 required` | `2500` | Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse transitions and final ancestra... |
 | [`five_word_joint_smoke_1800s`](five_word_joint_smoke_1800s.md) — Five-Word Discrete Vocabulary Joint BiGAN Smoke (1800s Wall Cap) | Law 1, Law 3B | `T2 required` | `20001` | Calibrated 1,800-second wall-cap variant of `five_word_joint_smoke` testing whether public joint BiGAN trai... |
+| [`fl_law1_noisy_atomic_codebook_v2`](fl_law1_noisy_atomic_codebook_v2.md) — Law 1 Probe v2: 64-Atom Noisy Zipf Hexagonal Codebook (P=160, matched prior sigma) | Law 1, Law 1B | `T2 required` | `1600` | Calibrated v2 falsification probe for discrete-atomic support under sigma/Delta=0.02 Gaussian jitter and 8:... |
 | [`fl_law2_pure_adversarial_codim1`](fl_law2_pure_adversarial_codim1.md) — Law 2 intersect 4.5 Probe: Codimension-1 Thin Circle Normal Orbits | Law 2, Law 4.5 | `T2 required` | `1200` | Directly falsifies pure upper-bound Lipschitz caps (mu_D = 0): trains a smooth SiLU generator and critic on... |
+| [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md) — Law 4.1/4.3 Probe: 1% Minority Mode Inside Saturating 3*tanh Rail | Law 4.1, Law 4.3 | `T2 required` | `800` | Places 4 major modes (99% mass) at (+-1.5, +-1.5) and a single 1% minority mode at (0.0, 2.85) inside the s... |
+| [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md) — Law 4.2 Probe: Swapped Depth Asymmetry (Shallow G vs Deep 16L Critic) | Law 4.2, Law 2 | `T2 required` | `800` | Inverts depth asymmetry onto the critic: pairs a shallow 3-layer MLP generator with a deep 16-layer skip-fr... |
+| [`fl_law44_two_scale_stationary`](fl_law44_two_scale_stationary.md) — Law 4.4 Probe (Stationary): Two-Scale (1e-5x & 1e4x) Scale-Equivariant Convergence | Law 2, Law 4.4 | `T2 required` | `800` | Stationary Law 4.4 scale-equivariance probe replacing mid-run shock probes fl_law44_scale_shock and fl_law4... |
+| [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md) — Law 5A Probe: 4D Full-Spark Masked-Observation Recovery (3-of-4 Sensor Masks) | Law 5A | `T2 required` | `1200` | Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian orthogonally into R^4 via... |
+| [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) — Law 5B Probe: Haar-Rotated 2D Intrinsic Mixture in R^64 with Ambient Nuisance | Law 5B | `T2 required` | `1000` | Simplified standalone public-API Law 5B probe isolating d_amb >> d_int (32x ambient-to-intrinsic ratio): em... |
 | [`grid100`](grid100.md) — 100-Mode 10x10 Gaussian Grid | Law 1, Law 2 | `T2 required` | `7000` | Iconic Law 1 representational-geometry benchmark: learn all 100 tightly separated 2D Gaussian clusters (10x... |
 | [`img_bars4`](img_bars4.md) — 8x8 Procedural Images: Four Bar Positions | Law 1, Law 2 | `T2 required` | `600` | Four discrete spatial bar locations (two vertical, two horizontal) on 8x8 grayscale images. Exposes cross-v... |
-| [`img_blobs4`](img_blobs4.md) — 8x8 Procedural Images: Four Corner Blobs | Law 1, Law 2 | `T2 required` | `600` | Four localized 2x2 bright patches placed in the four corners of an 8x8 canvas. Requires sustained coverage... |
+| [`img_blobs4`](img_blobs4.md) — 8x8 Procedural Images: Four Corner Blobs | Law 1, Law 1B, Law 2 | `T2 required` | `600` | Four localized 2x2 bright patches placed in the four corners of an 8x8 canvas. Requires sustained coverage... |
 | [`img_intensity2`](img_intensity2.md) — 8x8 Procedural Images: Two Photometric Intensity Levels | Law 1, Law 2, Law 3A | `T2 required` | `600` | Tests photometric amplitude fidelity rather than spatial position: a centered 4x4 square must be generated... |
 | [`interp_img_patch_shift`](interp_img_patch_shift.md) — 8x8 Continuous Patch-Shift Latent Interpolation | Law 1, Law 2 | `T2 required` | `800` | Learns 16 zero-sigma particles on continuously translated 2x2 unit-peak patches across an 8x8 image canvas... |
 | [`interp_saddle_barycentric`](interp_saddle_barycentric.md) — 3D Non-Harmonic Saddle Sheet Barycentric Interpolation | Law 1 | `T2 required` | `1000` | Tests 2D simplex interpolation: learns 24 zero-sigma particles on a curved 3D saddle surface w = 0.8(x^2 -... |
@@ -60,7 +66,7 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | [`nash_overpowered_generator_ring16`](nash_overpowered_generator_ring16.md) — Extreme Nash Imbalance: >600x Overpowered Generator (G >> D) | Law 4.3, Law 4.5 | `T2 required` | `1600` | Reverses capacity asymmetry: pits a >600x larger 2.2x-amplified off-manifold generator (512x4) against a ti... |
 | [`rotated100`](rotated100.md) — 100-Mode Rotated Gaussian Grid | Law 1, Law 2 | `T2 required` | `7000` | Rotates the 10x10 Gaussian grid off the coordinate axes to verify that a trainer's 100-mode recovery is geo... |
 | [`staggered100`](staggered100.md) — 100-Mode Staggered Hex-Like Gaussian Grid | Law 1, Law 2 | `T2 required` | `7000` | Shifts alternating rows of the 10x10 Gaussian lattice by half a spacing, breaking rectangular grid symmetry... |
-| [`vector_anisotropic`](vector_anisotropic.md) — Three Rotated Anisotropic Ellipses | Law 1, Law 3A | `T2 required` | `1200` | Three equal-mass 2D Gaussians stretched along horizontal, vertical, and diagonal axes. Tests full 2x2 covar... |
+| [`vector_anisotropic`](vector_anisotropic.md) — Three Rotated Anisotropic Ellipses | Law 1, Law 1A, Law 3A | `T2 required` | `1200` | Three equal-mass 2D Gaussians stretched along horizontal, vertical, and diagonal axes. Tests full 2x2 covar... |
 | [`vector_overlap`](vector_overlap.md) — Overlapping Bimodal Cloud (Unidentifiable Components) | Law 2, Law 4.5 | `T2 required` | `1200` | Two broad overlapping Gaussians at (-0.35, 0) and (+0.35, 0) (sigma=0.55) where component labels are not id... |
 | [`vector_spiral`](vector_spiral.md) — Continuous Curved 2D Spiral Manifold | Law 1, Law 2 | `T2 required` | `1600` | Tests continuous curved probability mass (1.5-turn Archimedes spiral with radial noise sigma=0.08) rather t... |
 | [`vector_unequal_mass_v2`](vector_unequal_mass_v2.md) — Unequal-Mass 4-Corner Mixture (2% Rare Mode, P=512, Core+Spill v4) | Law 1, Law 3A | `T2 required` | `1200` | Four corner Gaussians with highly skewed weights [55%, 30%, 13%, 2%], upgraded to P=512 prior particles (10... |
@@ -74,26 +80,22 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | [`grid100_14k`](grid100_14k.md) — 100-Mode Grid 14k Endurance Continuation | Law 1, Law 4.4, Law 4.5 | `T3 required` | `14000` | Continues a passing 7,000-step `grid100` checkpoint out to 14,000 updates with verified prefix parity, test... |
 | [`ring_extension_v2`](ring_extension_v2.md) — 8-Mode Ring Standalone Long-Horizon Endurance (200+1200+300) | Law 3A, Law 4.4, Law 4.5 | `T3 required` | `7500` | Standalone uninterrupted 8-mode 2D Gaussian ring endurance benchmark (up to 7,500 updates): enforces the fu... |
 
-### Tier 4 (`discriminator_stability`) (21)
+### Tier 4 (`discriminator_stability`) (17)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
-| [`bytegan_bigan_dictionary`](bytegan_bigan_dictionary.md) — ByteGAN BiGAN: 256-Byte Bidirectional 1-to-1 Dictionary | Law 1, Law 3B | `T4 stretch` | `6000` | Extends `bytegan_hypercube8` with a joint BiGAN encoder E(x) and joint critic D(x, z), requiring both 256/2... |
-| [`cgan_overlapping_classes`](cgan_overlapping_classes.md) — Conditional Projection GAN on Overlapping Classes | Law 3B, Law 2 | `T4 stretch` | `3000` | Evaluates class-conditional generation with a Projection Discriminator on 4 overlapping 2D Gaussian classes... |
-| [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) — Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K) | Law 1 | `T4 stretch` | `1500` | Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 anisotropic Gaussian ellipse... |
-| [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md) — Law 1 Probe v2: Full-32D Intra-Mode Covariance Rank (P=512) | Law 1 | `T4 stretch` | `1400` | Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance rank: requires core_eig_min >=... |
-| [`fl_law1_noisy_atomic_codebook_v2`](fl_law1_noisy_atomic_codebook_v2.md) — Law 1 Probe v2: 64-Atom Noisy Zipf Hexagonal Codebook (P=160, matched prior sigma) | Law 1 | `T4 stretch` | `1600` | Calibrated v2 falsification probe for discrete-atomic support under sigma/Delta=0.02 Gaussian jitter and 8:... |
-| [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) — Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps) | Law 2 | `T4 stretch` | `1600` | Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x32x3 4-class RGB geometric... |
-| [`fl_law3_highd_orphan_d32_v2`](fl_law3_highd_orphan_d32_v2.md) — Law 3A Probe v2: Pure High-D Non-Local Orphan Transport in Haar-Rotated R^32 | Law 3A | `T4 stretch` | `1200` | Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (dim=32 > 16) by decoupling... |
-| [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md) — Law 4.1/4.3 Probe: 1% Minority Mode Inside Saturating 3*tanh Rail | Law 4.1, Law 4.3 | `T4 stretch` | `800` | Places 4 major modes (99% mass) at (+-1.5, +-1.5) and a single 1% minority mode at (0.0, 2.85) inside the s... |
-| [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md) — Law 4.2/4.5 Probe v2: 8-Block ResBN & Isomorphic 4D Conv2d 1x1 Twin (Absolute Parity) | Law 4.2, Law 4.5 | `T4 stretch` | `500` | Trains an 8-block ResBN trunk on a 64-mode R^128 Gaussian mixture alongside its mathematically isomorphic 4... |
-| [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md) — Law 4.2 Probe: Swapped Depth Asymmetry (Shallow G vs Deep 16L Critic) | Law 4.2, Law 2 | `T4 stretch` | `800` | Inverts depth asymmetry onto the critic: pairs a shallow 3-layer MLP generator with a deep 16-layer skip-fr... |
-| [`fl_law44_two_scale_stationary`](fl_law44_two_scale_stationary.md) — Law 4.4 Probe (Stationary): Two-Scale (1e-5x & 1e4x) Scale-Equivariant Convergence | Law 4.4 | `T4 stretch` | `800` | Stationary Law 4.4 scale-equivariance probe replacing mid-run shock probes fl_law44_scale_shock and fl_law4... |
+| [`bytegan_bigan_dictionary`](bytegan_bigan_dictionary.md) — ByteGAN BiGAN: 256-Byte Bidirectional 1-to-1 Dictionary | Law 1, Law 1B, Law 3B | `T4 stretch` | `6000` | Extends `bytegan_hypercube8` with a joint BiGAN encoder E(x) and joint critic D(x, z), requiring both 256/2... |
+| [`cgan_overlapping_classes`](cgan_overlapping_classes.md) — Conditional Projection GAN on Overlapping Classes | Law 3B, Law 5C, Law 2 | `T4 stretch` | `3000` | Evaluates class-conditional generation with a Projection Discriminator on 4 overlapping 2D Gaussian classes... |
+| [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) — Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K) | Law 1, Law 1A | `T4 stretch` | `1500` | Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 anisotropic Gaussian ellipse... |
+| [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md) — Law 1 Probe v2: Full-32D Intra-Mode Covariance Rank (P=512) | Law 1, Law 1A, Law 5B | `T4 stretch` | `1400` | Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance rank: requires core_eig_min >=... |
+| [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) — Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps) | Law 2, Law 3A, Law 5B | `T4 stretch` | `1600` | Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x32x3 4-class RGB geometric... |
+| [`fl_law3_highd_orphan_d32_v2`](fl_law3_highd_orphan_d32_v2.md) — Law 3A Probe v2: Pure High-D Non-Local Orphan Transport in Haar-Rotated R^32 | Law 3A, Law 5B | `T4 stretch` | `1200` | Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (dim=32 > 16) by decoupling... |
+| [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md) — Law 4.2/4.5 Probe v2: 8-Block ResBN & Isomorphic 4D Conv2d 1x1 Twin (Absolute Parity) | Law 4.1, Law 4.2, Law 4.5 | `T4 stretch` | `500` | Trains an 8-block ResBN trunk on a 64-mode R^128 Gaussian mixture alongside its mathematically isomorphic 4... |
 | [`grid100_mlp16_10k`](grid100_mlp16_10k.md) — 100-Mode Grid with Deep 16-Layer Skip-Free MLP (10,000-Step Steady-State Budget) | Law 4.2, Law 1 | `T4 stretch` | `10000` | Calibrated 10,000-step accuracy budget for the 16-layer skip-free MLP `grid100` benchmark, separating stead... |
 | [`grid100_res16_scaled_tanh_v2`](grid100_res16_scaled_tanh_v2.md) — 100-Mode Grid with Clean Un-Neutered 16-Block ResNet + Scaled Tanh (v2) | Law 4.1, Law 4.2 | `T4 stretch` | `7000` | Clean v2 cohort of `grid100_res16_scaled_tanh` with `preserve_latent_norm=false`, removing the legacy `atan... |
 | [`grid100_res16_tanh`](grid100_res16_tanh.md) — 100-Mode Grid with 16-Block ResNet + Tanh | Law 4.1, Law 4.2 | `T4 stretch` | `7000` | Combines a 16-block residual generator with saturating `tanh` activations on `grid100`, testing whether dee... |
 | [`img_bars4_residual16_v2`](img_bars4_residual16_v2.md) — 8x8 Procedural Images: Four Bar Positions (Residual-Upsample Width-16, recipe_owned_v1) | Law 1, Law 2 | `T4 stretch` | `600` | Recipe-owned prior (recipe_owned_v1) architectural transfer variant of `img_bars4` replacing transposed con... |
-| [`model_misgan_four_mode`](model_misgan_four_mode.md) — Public-API 3-Pair MisGAN on 4-Mode 8D Block-Masked Data | Law 1, Law 3B | `T4 stretch` | `1200` | Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its block sensor-dropout mask l... |
+| [`model_misgan_four_mode`](model_misgan_four_mode.md) — Public-API 3-Pair MisGAN on 4-Mode 8D Block-Masked Data | Law 1, Law 3B, Law 5A | `T4 stretch` | `1200` | Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its block sensor-dropout mask l... |
 | [`nash_unequal_width_hostile_imbalance`](nash_unequal_width_hostile_imbalance.md) — Extreme Nash Imbalance on Unequal-Width 4-Mode Mixture | Law 2, Law 3A, Law 4.3, Law 4.5 | `T4 stretch` | `1100` | Combines >600x critic overcapacity and hostile off-manifold initialization with 4 unequal-width Gaussian mo... |
 | [`precision_gaussian_fp32`](precision_gaussian_fp32.md) — Scalar Gaussian FP32 Precision Control | Law 2, Law 4.4 | `T4 diagnostic` | `1000` | Full-precision FP32 control baseline on N(2, 0.5^2) matched bit-for-bit in data, architecture, and budget a... |
 | [`precision_gaussian_mxfp8`](precision_gaussian_mxfp8.md) — Scalar Gaussian MXFP8 Quantized Training | Law 2, Law 4.1, Law 4.4 | `T4 stretch` | `1000` | Trains N(2, 0.5^2) using Blackwell-format MXFP8 software-reference quantization across forward pass (FPROP)... |
@@ -104,16 +106,16 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
-| [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) — Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K) | Law 1 | `T4 stretch` | `1500` | Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 anisotropic Gaussian ellipse... |
-| [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md) — Law 1 Probe v2: Full-32D Intra-Mode Covariance Rank (P=512) | Law 1 | `T4 stretch` | `1400` | Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance rank: requires core_eig_min >=... |
-| [`fl_law1_noisy_atomic_codebook_v2`](fl_law1_noisy_atomic_codebook_v2.md) — Law 1 Probe v2: 64-Atom Noisy Zipf Hexagonal Codebook (P=160, matched prior sigma) | Law 1 | `T4 stretch` | `1600` | Calibrated v2 falsification probe for discrete-atomic support under sigma/Delta=0.02 Gaussian jitter and 8:... |
-| [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) — Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps) | Law 2 | `T4 stretch` | `1600` | Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x32x3 4-class RGB geometric... |
+| [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) — Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K) | Law 1, Law 1A | `T4 stretch` | `1500` | Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 anisotropic Gaussian ellipse... |
+| [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md) — Law 1 Probe v2: Full-32D Intra-Mode Covariance Rank (P=512) | Law 1, Law 1A, Law 5B | `T4 stretch` | `1400` | Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance rank: requires core_eig_min >=... |
+| [`fl_law1_noisy_atomic_codebook_v2`](fl_law1_noisy_atomic_codebook_v2.md) — Law 1 Probe v2: 64-Atom Noisy Zipf Hexagonal Codebook (P=160, matched prior sigma) | Law 1, Law 1B | `T2 required` | `1600` | Calibrated v2 falsification probe for discrete-atomic support under sigma/Delta=0.02 Gaussian jitter and 8:... |
+| [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) — Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps) | Law 2, Law 3A, Law 5B | `T4 stretch` | `1600` | Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x32x3 4-class RGB geometric... |
 | [`fl_law2_pure_adversarial_codim1`](fl_law2_pure_adversarial_codim1.md) — Law 2 intersect 4.5 Probe: Codimension-1 Thin Circle Normal Orbits | Law 2, Law 4.5 | `T2 required` | `1200` | Directly falsifies pure upper-bound Lipschitz caps (mu_D = 0): trains a smooth SiLU generator and critic on... |
-| [`fl_law3_highd_orphan_d32_v2`](fl_law3_highd_orphan_d32_v2.md) — Law 3A Probe v2: Pure High-D Non-Local Orphan Transport in Haar-Rotated R^32 | Law 3A | `T4 stretch` | `1200` | Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (dim=32 > 16) by decoupling... |
-| [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md) — Law 4.1/4.3 Probe: 1% Minority Mode Inside Saturating 3*tanh Rail | Law 4.1, Law 4.3 | `T4 stretch` | `800` | Places 4 major modes (99% mass) at (+-1.5, +-1.5) and a single 1% minority mode at (0.0, 2.85) inside the s... |
-| [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md) — Law 4.2/4.5 Probe v2: 8-Block ResBN & Isomorphic 4D Conv2d 1x1 Twin (Absolute Parity) | Law 4.2, Law 4.5 | `T4 stretch` | `500` | Trains an 8-block ResBN trunk on a 64-mode R^128 Gaussian mixture alongside its mathematically isomorphic 4... |
-| [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md) — Law 4.2 Probe: Swapped Depth Asymmetry (Shallow G vs Deep 16L Critic) | Law 4.2, Law 2 | `T4 stretch` | `800` | Inverts depth asymmetry onto the critic: pairs a shallow 3-layer MLP generator with a deep 16-layer skip-fr... |
-| [`fl_law44_two_scale_stationary`](fl_law44_two_scale_stationary.md) — Law 4.4 Probe (Stationary): Two-Scale (1e-5x & 1e4x) Scale-Equivariant Convergence | Law 4.4 | `T4 stretch` | `800` | Stationary Law 4.4 scale-equivariance probe replacing mid-run shock probes fl_law44_scale_shock and fl_law4... |
+| [`fl_law3_highd_orphan_d32_v2`](fl_law3_highd_orphan_d32_v2.md) — Law 3A Probe v2: Pure High-D Non-Local Orphan Transport in Haar-Rotated R^32 | Law 3A, Law 5B | `T4 stretch` | `1200` | Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (dim=32 > 16) by decoupling... |
+| [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md) — Law 4.1/4.3 Probe: 1% Minority Mode Inside Saturating 3*tanh Rail | Law 4.1, Law 4.3 | `T2 required` | `800` | Places 4 major modes (99% mass) at (+-1.5, +-1.5) and a single 1% minority mode at (0.0, 2.85) inside the s... |
+| [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md) — Law 4.2/4.5 Probe v2: 8-Block ResBN & Isomorphic 4D Conv2d 1x1 Twin (Absolute Parity) | Law 4.1, Law 4.2, Law 4.5 | `T4 stretch` | `500` | Trains an 8-block ResBN trunk on a 64-mode R^128 Gaussian mixture alongside its mathematically isomorphic 4... |
+| [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md) — Law 4.2 Probe: Swapped Depth Asymmetry (Shallow G vs Deep 16L Critic) | Law 4.2, Law 2 | `T2 required` | `800` | Inverts depth asymmetry onto the critic: pairs a shallow 3-layer MLP generator with a deep 16-layer skip-fr... |
+| [`fl_law44_two_scale_stationary`](fl_law44_two_scale_stationary.md) — Law 4.4 Probe (Stationary): Two-Scale (1e-5x & 1e4x) Scale-Equivariant Convergence | Law 2, Law 4.4 | `T2 required` | `800` | Stationary Law 4.4 scale-equivariance probe replacing mid-run shock probes fl_law44_scale_shock and fl_law4... |
 
 ### DCGAN Throughput & Memory Scaling (`dcgan_performance`) (4)
 
@@ -138,11 +140,11 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | `conditional-chain` | 4 | [`ae_ddgan_bimodal_chain_v2`](ae_ddgan_bimodal_chain_v2.md), [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md), [`ddgan_bimodal_chain_v2`](ddgan_bimodal_chain_v2.md), [`ddgan_gaussian_chain_v2`](ddgan_gaussian_chain_v2.md) |
 | `conv2d-critic` | 4 | [`img_bars4`](img_bars4.md), [`img_bars4_residual16_v2`](img_bars4_residual16_v2.md), [`img_blobs4`](img_blobs4.md), [`img_stripes2`](img_stripes2.md) |
 | `deep-spectral-contraction` | 4 | [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md), [`grid100_mlp16_10k`](grid100_mlp16_10k.md), [`grid100_res16_scaled_tanh_v2`](grid100_res16_scaled_tanh_v2.md), [`grid100_res16_tanh`](grid100_res16_tanh.md) |
+| `high-dimensional` | 4 | [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md), [`fl_law3_highd_orphan_d32_v2`](fl_law3_highd_orphan_d32_v2.md), [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md), [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) |
 | `mock-data-only` | 4 | [`dcgan_performance_b64`](dcgan_performance_b64.md), [`dcgan_performance_r256`](dcgan_performance_r256.md), [`dcgan_performance_r64`](dcgan_performance_r64.md), [`dcgan_performance_w128`](dcgan_performance_w128.md) |
 | `oracle-free` | 4 | [`ae_ddgan_bimodal_chain_v2`](ae_ddgan_bimodal_chain_v2.md), [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md), [`ddgan_bimodal_chain_v2`](ddgan_bimodal_chain_v2.md), [`ddgan_gaussian_chain_v2`](ddgan_gaussian_chain_v2.md) |
 | `scalar-1d` | 4 | [`gaussian1d_smoke_v2`](gaussian1d_smoke_v2.md), [`precision_gaussian_fp32`](precision_gaussian_fp32.md), [`precision_gaussian_mxfp8`](precision_gaussian_mxfp8.md), [`precision_gaussian_nvfp4`](precision_gaussian_nvfp4.md) |
 | `tanh-saturation` | 4 | [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md), [`grid100_res16_scaled_tanh_v2`](grid100_res16_scaled_tanh_v2.md), [`grid100_res16_tanh`](grid100_res16_tanh.md), [`zero_tanh_smoke`](zero_tanh_smoke.md) |
-| `high-dimensional` | 3 | [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md), [`fl_law3_highd_orphan_d32_v2`](fl_law3_highd_orphan_d32_v2.md), [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md) |
 | `hostile-nash-imbalance` | 3 | [`nash_overpowered_critic_ring16`](nash_overpowered_critic_ring16.md), [`nash_overpowered_generator_ring16`](nash_overpowered_generator_ring16.md), [`nash_unequal_width_hostile_imbalance`](nash_unequal_width_hostile_imbalance.md) |
 | `latent-interpolation` | 3 | [`interp_img_patch_shift`](interp_img_patch_shift.md), [`interp_saddle_barycentric`](interp_saddle_barycentric.md), [`interp_sparse_arc`](interp_sparse_arc.md) |
 | `8d-hypercube` | 2 | [`bytegan_bigan_dictionary`](bytegan_bigan_dictionary.md), [`bytegan_hypercube8`](bytegan_hypercube8.md) |
@@ -161,6 +163,7 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | `latent-diffusion` | 2 | [`ae_ddgan_bimodal_chain_v2`](ae_ddgan_bimodal_chain_v2.md), [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md) |
 | `long-horizon-stability` | 2 | [`grid100_14k`](grid100_14k.md), [`ring_extension_v2`](ring_extension_v2.md) |
 | `low-precision-quantization` | 2 | [`precision_gaussian_mxfp8`](precision_gaussian_mxfp8.md), [`precision_gaussian_nvfp4`](precision_gaussian_nvfp4.md) |
+| `masked-observation` | 2 | [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md), [`model_misgan_four_mode`](model_misgan_four_mode.md) |
 | `multi-objective-conflict` | 2 | [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md), [`model_ae_gan_multimodal`](model_ae_gan_multimodal.md) |
 | `off-manifold-init` | 2 | [`nash_overpowered_critic_ring16`](nash_overpowered_critic_ring16.md), [`nash_unequal_width_hostile_imbalance`](nash_unequal_width_hostile_imbalance.md) |
 | `rare-mode` | 2 | [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md), [`vector_unequal_mass_v2`](vector_unequal_mass_v2.md) |
@@ -173,6 +176,7 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | `zero-sigma-prior` | 2 | [`interp_saddle_barycentric`](interp_saddle_barycentric.md), [`interp_sparse_arc`](interp_sparse_arc.md) |
 | `16-layer-mlp` | 1 | [`grid100_mlp16_10k`](grid100_mlp16_10k.md) |
 | `3d-curved-surface` | 1 | [`interp_saddle_barycentric`](interp_saddle_barycentric.md) |
+| `4d-subspace` | 1 | [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md) |
 | `8d-subspace` | 1 | [`model_misgan_four_mode`](model_misgan_four_mode.md) |
 | `anisotropic-10to1` | 1 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) |
 | `anisotropic-covariance` | 1 | [`vector_anisotropic`](vector_anisotropic.md) |
@@ -199,14 +203,15 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | `finite-prior-enumeration` | 1 | [`img_stripes2`](img_stripes2.md) |
 | `fp32-baseline` | 1 | [`precision_gaussian_fp32`](precision_gaussian_fp32.md) |
 | `groupnorm-vit-critic` | 1 | [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) |
+| `haar-rotated-64d` | 1 | [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) |
 | `hard-routing` | 1 | [`model_vae_hard`](model_vae_hard.md) |
 | `high-res-conv` | 1 | [`dcgan_performance_r256`](dcgan_performance_r256.md) |
 | `intra-mode-rank` | 1 | [`fl_law1_highd_rank_d32_v2`](fl_law1_highd_rank_d32_v2.md) |
+| `intrinsic-subspace` | 1 | [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) |
 | `kreiss-blowup` | 1 | [`nash_overpowered_generator_ring16`](nash_overpowered_generator_ring16.md) |
 | `ks-cdf-gate` | 1 | [`gaussian1d_smoke_v2`](gaussian1d_smoke_v2.md) |
 | `large-batch` | 1 | [`dcgan_performance_b64`](dcgan_performance_b64.md) |
 | `localized-spatial-modes` | 1 | [`img_blobs4`](img_blobs4.md) |
-| `masked-observation` | 1 | [`model_misgan_four_mode`](model_misgan_four_mode.md) |
 | `mode-consistency` | 1 | [`ring16_bigan_continuous`](ring16_bigan_continuous.md) |
 | `mode-retention` | 1 | [`ring_extension_v2`](ring_extension_v2.md) |
 | `mxfp8` | 1 | [`precision_gaussian_mxfp8`](precision_gaussian_mxfp8.md) |
@@ -215,6 +220,7 @@ Complete index of all **63** base Forge benchmark tasks (`58` in the fixed full-
 | `non-axis-aligned` | 1 | [`rotated100`](rotated100.md) |
 | `normal-orbit-cycles` | 1 | [`fl_law2_pure_adversarial_codim1`](fl_law2_pure_adversarial_codim1.md) |
 | `nvfp4` | 1 | [`precision_gaussian_nvfp4`](precision_gaussian_nvfp4.md) |
+| `observation-injectivity` | 1 | [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md) |
 | `overlapping-support` | 1 | [`vector_overlap`](vector_overlap.md) |
 | `photometric-intensity` | 1 | [`img_intensity2`](img_intensity2.md) |
 | `point-mass-dirac` | 1 | [`zero_tanh_smoke`](zero_tanh_smoke.md) |

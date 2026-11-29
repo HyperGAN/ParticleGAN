@@ -189,6 +189,7 @@ def test_fixed_denominator_counts_held_and_missing_tests():
 def test_committed_inventory_reports_against_the_fixed_dated_list():
     import json
     fixed = load_fixed_test_list(ROOT)
+    prior_1128 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-28.json")
     prior_1125 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-25.json")
     prior_1123 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-23.json")
     prior_1118 = load_fixed_test_list(ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-18.json")
@@ -204,14 +205,16 @@ def test_committed_inventory_reports_against_the_fixed_dated_list():
     assert len(prior_1125["unimplemented_backlog"]) == 12
     assert set(prior_1125["tests"]) | set(prior_1125["unimplemented_backlog"]) == set(prior_1123["tests"])
     assert not (set(prior_1125["tests"]) & set(prior_1125["unimplemented_backlog"]))
-    assert fixed and fixed["dated"] == "2026-11-28" and len(fixed["tests"]) == 58
+    assert prior_1128 and prior_1128["dated"] == "2026-11-28" and len(prior_1128["tests"]) == 58
+    assert prior_1128["unimplemented_backlog"] == []
+    assert fixed and fixed["dated"] == "2026-11-29" and len(fixed["tests"]) == 60
     assert fixed["unimplemented_backlog"] == []
     v20 = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v20.json").read_text())
     assert set(prior_1123["tests"]) - set(previous["tests"]) == {a["task"] for a in v20["assignments"] if a["importance"] == "stretch"}
     text = (ROOT / "reports/forge/technique-inventory.md").read_text()
     section = text.split("## Full-suite results — failures included", 1)[1].split("## ", 1)[0]
     published_list = next(
-        cand for cand in (fixed, prior_1125, prior_1123)
+        cand for cand in (fixed, prior_1128, prior_1125, prior_1123)
         if f"fixed test list `{cand['id']}`" in section
     )
     assert f"fixed test list `{published_list['id']}`" in section

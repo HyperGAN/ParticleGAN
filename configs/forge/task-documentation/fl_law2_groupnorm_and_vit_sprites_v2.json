@@ -3,7 +3,9 @@
   "task_id": "fl_law2_groupnorm_and_vit_sprites_v2",
   "title": "Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps)",
   "laws": [
-    "law2"
+    "law2",
+    "law3a",
+    "law5b"
   ],
   "edge_cases": [
     "groupnorm-vit-critic",

@@ -143,15 +143,18 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
         "fl_law44_highd_sparse_prior_and_shock",
     }
     bn_dcgan_guard = {"bn_dcgan_rgb32_b256_diagnostic"}
+    law5_probes = {"fl_law5a_masked_obs_recovery", "fl_law5b_intrinsic_subspace_d64"}
     assert gan_stretch <= cases.keys()
     assert four_laws_stretch <= cases.keys()
     assert bn_dcgan_guard <= cases.keys()
+    assert law5_probes <= cases.keys()
     historical = {name: case for name, case in cases.items()
                   if case["provider"] not in api_contract.MODEL_PROVIDERS
                   and name not in gan_stretch
                   and name not in four_laws_stretch
-                  and name not in bn_dcgan_guard}
+                  and name not in bn_dcgan_guard
+                  and name not in law5_probes}
     assert len(historical) == 186
-    assert len(cases) == 216  # Eight model cases, scoped MisGAN, eleven GAN stretch cases (incl. clean scaled_tanh_v2), nine Four Laws cases, and BN-DCGAN guard.
+    assert len(cases) == 218  # Eight model cases, scoped MisGAN, eleven GAN stretch cases (incl. clean scaled_tanh_v2), nine Four Laws cases, BN-DCGAN guard, and two Law 5 probes.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())

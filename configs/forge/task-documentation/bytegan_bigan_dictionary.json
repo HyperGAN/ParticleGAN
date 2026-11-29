@@ -4,6 +4,7 @@
   "title": "ByteGAN BiGAN: 256-Byte Bidirectional 1-to-1 Dictionary",
   "laws": [
     "law1",
+    "law1b",
     "law3b"
   ],
   "edge_cases": [

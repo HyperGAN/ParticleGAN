@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "discriminator_stability",
-  "revision": 21,
+  "revision": 22,
   "goal": "discriminator_stability",
   "assignments": [
     {
@@ -214,10 +214,46 @@
       "order": 21
     },
     {
+      "task": "fl_law1_noisy_atomic_codebook_v2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 22
+    },
+    {
+      "task": "fl_law41_trust_rare1pct_tanh",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 23
+    },
+    {
+      "task": "fl_law42_swap_deep_critic_16l",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 24
+    },
+    {
+      "task": "fl_law44_two_scale_stationary",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 25
+    },
+    {
+      "task": "fl_law5a_masked_obs_recovery",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 26
+    },
+    {
+      "task": "fl_law5b_intrinsic_subspace_d64",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 27
+    },
+    {
       "task": "ae_ddgan_bimodal_chain_v2",
       "qualification_tier": 2,
       "importance": "stretch",
-      "order": 22,
+      "order": 28,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -244,32 +280,10 @@
       "order": 2
     },
     {
-      "task": "fl_law41_trust_rare1pct_tanh",
-      "qualification_tier": 4,
-      "importance": "stretch",
-      "order": 0,
-      "stretch": {
-        "schema": "forge_stretch_v1",
-        "reason": "frontier",
-        "summary": "Stationary 5-mode target with 1% rare mode inside saturating 3*tanh rail testing Law 4.1/4.3 trust control."
-      }
-    },
-    {
-      "task": "fl_law42_swap_deep_critic_16l",
-      "qualification_tier": 4,
-      "importance": "stretch",
-      "order": 1,
-      "stretch": {
-        "schema": "forge_stretch_v1",
-        "reason": "frontier",
-        "summary": "Stationary 8-ring with shallow 3-layer generator versus deep 16-layer skip-free critic testing Law 4.2 depth asymmetry."
-      }
-    },
-    {
       "task": "fl_law3_highd_orphan_d32_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 2,
+      "order": 0,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -279,7 +293,7 @@
     {
       "task": "nash_unequal_width_hostile_imbalance",
       "qualification_tier": 4,
-      "order": 3,
+      "order": 1,
       "importance": "stretch",
       "stretch": {
         "schema": "forge_stretch_v1",
@@ -292,7 +306,7 @@
     {
       "task": "bytegan_bigan_dictionary",
       "qualification_tier": 4,
-      "order": 4,
+      "order": 2,
       "importance": "stretch",
       "stretch": {
         "schema": "forge_stretch_v1",
@@ -303,21 +317,10 @@
       }
     },
     {
-      "task": "fl_law1_noisy_atomic_codebook_v2",
-      "qualification_tier": 4,
-      "importance": "stretch",
-      "order": 5,
-      "stretch": {
-        "schema": "forge_stretch_v1",
-        "reason": "frontier",
-        "summary": "Stationary 64-atom noisy Zipf hex codebook (P=160, sigma_prior=0.010) testing Law 1B discrete-continuous phase continuity."
-      }
-    },
-    {
       "task": "fl_law1_highd_rank_d32_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 6,
+      "order": 3,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -328,7 +331,7 @@
       "task": "grid100_mlp16_10k",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 7,
+      "order": 4,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -339,7 +342,7 @@
       "task": "grid100_res16_tanh",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 8,
+      "order": 5,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -351,7 +354,7 @@
       "task": "fl_law42_deep_resbn_and_conv1x1_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 9,
+      "order": 6,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -362,7 +365,7 @@
       "task": "fl_law2_groupnorm_and_vit_sprites_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 10,
+      "order": 7,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -373,7 +376,7 @@
       "task": "fl_law1_aniso_unequal_modes",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 11,
+      "order": 8,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -384,7 +387,7 @@
       "task": "grid100_res16_scaled_tanh_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 12,
+      "order": 9,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -395,12 +398,12 @@
       "task": "precision_gaussian_fp32",
       "qualification_tier": 4,
       "importance": "diagnostic",
-      "order": 13
+      "order": 10
     },
     {
       "task": "precision_gaussian_mxfp8",
       "qualification_tier": 4,
-      "order": 14,
+      "order": 11,
       "importance": "stretch",
       "stretch": {
         "reason": "frontier",
@@ -412,7 +415,7 @@
     {
       "task": "precision_gaussian_nvfp4",
       "qualification_tier": 4,
-      "order": 15,
+      "order": 12,
       "importance": "stretch",
       "stretch": {
         "reason": "frontier",
@@ -425,7 +428,7 @@
       "task": "img_bars4_residual16_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 16,
+      "order": 13,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -434,7 +437,7 @@
     },
     {
       "importance": "stretch",
-      "order": 17,
+      "order": 14,
       "qualification_tier": 4,
       "task": "cgan_overlapping_classes",
       "stretch": {
@@ -448,7 +451,7 @@
       "task": "model_misgan_four_mode",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 18,
+      "order": 15,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -459,23 +462,12 @@
       "task": "ring16_bigan_continuous",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 19,
+      "order": 16,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
         "summary": "Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction.",
         "explanation": "reports/forge/test-dispositions-20261015/README.md#unresolved"
-      }
-    },
-    {
-      "task": "fl_law44_two_scale_stationary",
-      "qualification_tier": 4,
-      "importance": "stretch",
-      "order": 20,
-      "stretch": {
-        "schema": "forge_stretch_v1",
-        "reason": "frontier",
-        "summary": "Stationary Law 4.4 two-scale equivariance probe: two independent 2D 4-mode stationary runs at s_low=1e-5 and s_high=1e4 (1e9x span, zero mid-run shocks) under one unchanged global recipe."
       }
     }
   ],
@@ -489,10 +481,10 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 20 byte-for-byte; retire all mid-run distribution shifts, legacy conceptmod fixtures, tainted v1 DDGANs, retracted res16_scaled_tanh v1, 7k mlp16, redundant duplicates/stubs (mode_hold, ring_hold, five_word_joint_smoke), and 10 dead Tier-4 backlog placeholders; un-hold all 7 solved Tier 2 vector/image tests; promote bn_dcgan_rgb32_b256_diagnostic (telemetry-decoupled latency) to Tier 2 Required; upgrade ring16_acquisition_v2, gaussian1d_smoke_v2, vector_unequal_mass_v2, ring_extension_v2, five_word_joint_hold_v2, and img_bars4_residual16_v2; add stationary replacements t3_iso_beyond_horizon_init (Tier 1 Stretch) and fl_law44_two_scale_stationary (Tier 4 Stretch); activate all 3 retained Tier-4 roadmap formulations (cgan_overlapping_classes, model_misgan_four_mode, ring16_bigan_continuous).",
+  "policy_change_reason": "2026-11-29 Complete Law & Tier 1/2 Coverage (rev 22): archive rev 21 byte-for-byte; promote 4 fast hermetic 2/2-passing Four-Laws probes (fl_law1_noisy_atomic_codebook_v2, fl_law41_trust_rare1pct_tanh, fl_law42_swap_deep_critic_16l, fl_law44_two_scale_stationary) from Tier 4 Stretch to Tier 2 Required; add 2 simplified standalone public-API Provisional Law 5 probes (fl_law5a_masked_obs_recovery, fl_law5b_intrinsic_subspace_d64) to Tier 2 Required so passing Tier 1 + Tier 2 Required covers all 5 laws and all 12 canonical sub-laws.",
   "previous_revision": {
-    "revision": 20,
-    "archive": "configs/forge/view-history/discriminator_stability-v20.json",
-    "policy_fingerprint": "6a74acf7fc074b97a0d7726447fc6b575822c453e896cd3cdf90ade64a79ecca"
+    "revision": 21,
+    "archive": "configs/forge/view-history/discriminator_stability-v21.json",
+    "policy_fingerprint": "726758344fe2c9afaed616f0b3e1d4037da3ff498d3bcd640267f7dca2f4bfd4"
   }
 }
