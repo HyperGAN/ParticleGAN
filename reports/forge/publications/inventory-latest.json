@@ -4,7 +4,7 @@
   "files": {
     "README.md": {
       "bytes": 3966,
-      "sha256": "525756ebc82a8295f7da6233b494e9878a693e4fdfa24b94d6070304a156b704"
+      "sha256": "9561c439b373c83e64ac3a26c619842a18fc44fdac1713f7cdef76ea1cac06bd"
     },
     "data/attempts.parquet": {
       "bytes": 58245,
@@ -12,31 +12,31 @@
       "sha256": "4da9ed7dec1a7daf8528c53f70bb148e5b8b8b7742cab2194eb637b78c36a6c3"
     },
     "data/energy.parquet": {
-      "bytes": 11702,
-      "rows": 47,
-      "sha256": "7b401851a5ba2e380d18b7b273adc3f6d58892320228ac58d478008a21a5b9bf"
+      "bytes": 11940,
+      "rows": 51,
+      "sha256": "2eb214e61ca2d4696dce6c7dd9cfd47256e57d02526bcfc8907a4fe114b3cae3"
     },
     "data/leaderboard.json": {
-      "bytes": 1781400,
+      "bytes": 1848747,
       "families": 12,
-      "sha256": "43a4ce45f176afbb6bf80044624514c2c79ce44b74ea92cbf6c4f798584b446e",
-      "tasks": 756
+      "sha256": "5815f32a7cc2890e49e1c16b77804a153dd9758196e4954f54061c661196863f",
+      "tasks": 780
     },
     "data/leaderboard.parquet": {
-      "bytes": 26953,
+      "bytes": 27057,
       "rows": 12,
-      "sha256": "843e389da42a21589b2155f391c32419b3b76efe12ce2ac75e1e496bda99adc5"
+      "sha256": "35cb90820f8411b9a5b361c0173e224847b59a3e091a01fa66aaa2ec8c086c31"
     },
     "data/receipts.parquet": {
-      "bytes": 1010783,
-      "rows": 4709,
-      "sha256": "10a27fd1f31180700f3dfb752c014e916a1c8c88e7925bc21ce3ee173c2f86be"
+      "bytes": 1063357,
+      "rows": 4955,
+      "sha256": "66085e830bfafdece8e01b483d794e2ca026f8c5f08058396f32e9f12c56242e"
     }
   },
-  "git_source_commit": "67b6a4cf718cb7a2199b15617b8a347b3bc95299",
-  "hf_revision": "fc9cec387bca8a94ce659a94ae4f5f155ea7e7d7",
+  "git_source_commit": "eac990a92749151abc7113276b692a1dce72f022",
+  "hf_revision": "a25ffe165ba1ab0053d01e2fd969906f0b460720",
   "inventory": true,
-  "published_at": "2026-11-29T07:03:01Z",
+  "published_at": "2026-11-30T07:34:10Z",
   "qualification_input": false,
   "qualification_reuse": false,
   "repo": "HyperGAN/particlegan-forge-evidence",
