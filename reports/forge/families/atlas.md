@@ -9,8 +9,8 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `atlas-particle-normal-v4` |
-| Distinct full-suite outcomes | **5 PASS** · **5 FAIL** · 31 not measured (of 60 distinct tests; fixed list `technique-inventory-full-suite-2026-11-29`) |
-| Counted view requirements | Tier 1: 14/28 (1 incompatible) · Tier 2: 0/72 (64 not run, 8 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 14/107 (71 not run, 9 incompatible) |
+| Distinct full-suite outcomes | **5 PASS** · **5 FAIL** · 29 not measured (of 60 distinct tests; fixed list `technique-inventory-full-suite-2026-11-29`) |
+| Counted view requirements | Tier 1: 14/28 (1 incompatible) · Tier 2: 0/72 (62 not run, 10 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 14/107 (69 not run, 11 incompatible) |
 | DCGAN r256 speed | [265.83 ms/step](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) |
 | Screening status | Measured (5 fails) |
 | Tags | [adaptive-training-policy](../technique-inventory.md#tag-adaptive-training-policy) · [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [optimizer-interventions](../technique-inventory.md#tag-optimizer-interventions) |
@@ -245,14 +245,14 @@ Task prior: particle_cloud, sigma 0.0, 256 initial locations. The common finite-
 
 Runtime: **cuda**. Selected configuration: [atlas-particle-normal-v4](../../../configs/forge/ideas/atlas-particle-normal-v4.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 22, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 21 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 22. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
 
-Source digest: `758adeb03dfc78d06d9007241b05062c7274bb70d0af4e31dc33466eb6db2fb2`. Candidate revision: `08a5673e2cd2ebc78322a870d11a5b491c20872b662887ef4b8bc2c2248bf708`. Runtime cohort: `7fc2c782afb1f3a07b445c7e7ce200447403f5d91789b9c56b88fa9ec58a5de2`.
+Source digest: `657bae3d6b3eda80bcb035ca3d330496e5fe3ac20ff444fbd2f8d2b277e35f91`. Candidate revision: `b85fab7f2c4343fe0ef6abbde7f1d22f43d3d8b7e4ec9087979f55b27ba138b8`. Runtime cohort: `1997fa08ca45eea316be8c47386d71a80a18973e868e1dd16f121ebe752ba299`.
 
-[Frozen numerical evidence](../technique-evidence/12a1d6d80c15d9644a081b0b597df932b3c222d007721c1d54a388b5da1a7e1a.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
+[Frozen numerical evidence](../technique-evidence/b57fd323db2c0bcf25da0259a2fcd41bb0c5dddea8ef6ca7849e24ec71a65918.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
 Selection: historical_incumbent. Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
 
@@ -261,7 +261,7 @@ Selection: historical_incumbent. Retain the previously selected configuration in
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [3/5](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [0/2 (2 not run)](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [3/18 (13 not run)](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
-| [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/11 (1 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (20 not run, 8 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [5/42 (23 not run, 9 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [0/18 (8 not run, 10 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-held) |
+| [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/11 (1 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (18 not run, 10 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [5/42 (21 not run, 11 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [0/18 (8 not run, 10 incompatible)](atlas.md#cohort-cuda-09ccd56831f0-held) |
 | [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [2/4](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [0/1 (1 not run)](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [2/16 (12 not run)](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
 | [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [2/4](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [0/1 (1 not run)](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [2/16 (12 not run)](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
 | [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage) | [2/4](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [0/11 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [2/15 (11 not run)](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
@@ -313,8 +313,8 @@ Shared experiments appear once in this list; the family numerator/denominator co
 | [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
 | [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
 | [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
-| [fl_law5a_masked_obs_recovery](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [fl_law5b_intrinsic_subspace_d64](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law5a_masked_obs_recovery](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
+| [fl_law5b_intrinsic_subspace_d64](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
 | [grid100](atlas.md#cohort-cuda-09ccd56831f0-experiment-grid100) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
 | [img_bars4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
 | [img_blobs4](atlas.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | [clockfree_continuous](atlas.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](atlas.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](atlas.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](atlas.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
@@ -723,8 +723,8 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [fl_law41_trust_rare1pct_tanh](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | required | BLOCKED | matches recorded run |
 | [fl_law42_swap_deep_critic_16l](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | required | BLOCKED | matches recorded run |
 | [fl_law44_two_scale_stationary](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | required | BLOCKED | matches recorded run |
-| [fl_law5a_masked_obs_recovery](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | UNKNOWN | recorded definition unavailable |
-| [fl_law5b_intrinsic_subspace_d64](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law5a_masked_obs_recovery](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | BLOCKED | matches recorded run |
+| [fl_law5b_intrinsic_subspace_d64](atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | BLOCKED | matches recorded run |
 | [ae_ddgan_bimodal_chain_v2](atlas.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 
 </details>
@@ -1690,7 +1690,7 @@ Recorded final metrics:
 | --- | ---: |
 | parity_comparisons | 4 |
 
-[Compact metrics and receipt provenance](../technique-receipts/20185e2fe3ec4f8c985c2e3ca794c3c2.json)
+[Compact metrics and receipt provenance](../technique-receipts/02cea5f8108f458cb4ba773379fe8a6e.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2407,16 +2407,18 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 ### fl_law5a_masked_obs_recovery
 
-**fl_law5a_masked_obs_recovery: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
+**fl_law5a_masked_obs_recovery: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. law5_probe task fl_law5a_masked_obs_recovery requires effective mog(sigma=0.05)
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
 Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2442,16 +2444,18 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### fl_law5b_intrinsic_subspace_d64
 
-**fl_law5b_intrinsic_subspace_d64: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
+**fl_law5b_intrinsic_subspace_d64: BLOCKED**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (BLOCKED)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. law5_probe task fl_law5b_intrinsic_subspace_d64 requires effective mog(sigma=0.05)
 
-Execution: **not run**.
+Execution: **incompatible; skipped**.
 
 Used by: [discriminator_stability / Tier 2](atlas.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2501,7 +2505,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/50543b0839c849ec8231c416ff32d21a.json)
+[Compact metrics and receipt provenance](../technique-receipts/42f113edeffd44a5864e4ee5d3618b31.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2922,7 +2926,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **17**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/0079d0a6d65241619533a5e81646a4f1.json)
+[Compact metrics and receipt provenance](../technique-receipts/ea3eb501e0ef43b6988d4552aec2d2d8.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3053,7 +3057,7 @@ Recorded final metrics:
 | output_knn_interp_hq | 1 |
 | step | 900 |
 
-[Compact metrics and receipt provenance](../technique-receipts/e7de6703aa7a4d3aa625f9a46ad5c357.json)
+[Compact metrics and receipt provenance](../technique-receipts/7868ec81e2694841861c69941d1c62e8.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3108,7 +3112,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **6**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/cc32762497fc479db68e903aa786d36b.json)
+[Compact metrics and receipt provenance](../technique-receipts/851f08ae4a49465f8e9b273413928b07.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3161,7 +3165,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **23**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/4800e065c5d94b1ea82836d6c2a2ba24.json)
+[Compact metrics and receipt provenance](../technique-receipts/ed2811fd1760493098d968bd685aef2d.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3264,7 +3268,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/3f6d091b23454332b21e185efc818d89.json)
+[Compact metrics and receipt provenance](../technique-receipts/fd47232ea8794003905c3251a9b36cb5.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3332,7 +3336,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/76b869e97daf4eca8059fbc300f4fdba.json)
+[Compact metrics and receipt provenance](../technique-receipts/cb776f7955b547a6a0aa28fe3eae595a.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3629,7 +3633,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/319c8d0cc0064414ac12118deb6f541c.json)
+[Compact metrics and receipt provenance](../technique-receipts/d7a2413b3d834cb7b01230843b619f58.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4104,7 +4108,7 @@ Recorded final metric checks:
 | rms_error | 0.00250778 | <= 0.01 | PASS |
 | saturated_fraction | 0 | == 0 | PASS |
 
-[Compact metrics and receipt provenance](../technique-receipts/f63a9fab6fa640ea9af2f239e745960d.json)
+[Compact metrics and receipt provenance](../technique-receipts/cb6a272d70334ea69e5d34395ae45357.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights unavailable; output noise clean.
 
@@ -4130,7 +4134,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [atlas](../../../configs/forge/ideas/atlas.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 22, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 21 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 22. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -7761,7 +7765,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [atlas](../../../configs/forge/ideas/atlas.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 22, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 21 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 22. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>

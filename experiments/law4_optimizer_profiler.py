@@ -1089,7 +1089,7 @@ def benchmark_joules_to_pass_ring16(
     if recipe_extra:
         idea.setdefault("recipe_overrides", {}).update(recipe_extra)
 
-    task = load_task("ring16_acquisition")
+    task = load_task("ring16_acquisition_v2")
     spec = resolve_vector_spec(task)
     thresholds = task["evaluation"]["thresholds"]
     total_steps = int(task["execution"]["steps"])
@@ -1116,7 +1116,7 @@ def benchmark_joules_to_pass_ring16(
     @reproducible_execution
     def _exec(*, seed: int = 0) -> Dict[str, Any]:
         del seed
-        context, trainer, g, d, _, next_batch = _build_regime_runner(idea, "ring16_acquisition", device)
+        context, trainer, g, d, _, next_batch = _build_regime_runner(idea, "ring16_acquisition_v2", device)
         eval_stream = context.streams.generator("eval", component="live", purpose="ring16_eval")
 
         # Measure pure training step energy over steps 1..total_steps (excluding eval calls!)

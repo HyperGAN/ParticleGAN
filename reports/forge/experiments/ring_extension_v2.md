@@ -99,7 +99,7 @@ flowchart LR
 | Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v6` | `axiom` | NVIDIA L4 | **PASS** | — | 3.87 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [e0df187cb49d460f8192a009e05f56ed.json](../technique-receipts/e0df187cb49d460f8192a009e05f56ed.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 2.86 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [602334147f9d45e5ab60cec802b70b86.json](../technique-receipts/602334147f9d45e5ab60cec802b70b86.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 3.12 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [af53d0c13c6a44da886eb7f034e5fe0c.json](../technique-receipts/af53d0c13c6a44da886eb7f034e5fe0c.json) |
 
 ## Reproduce This Experiment
 
