@@ -619,7 +619,8 @@ def co_observed_cdist(
     same = x_b is None
     xb, mb = (x_a, m_a) if same else (x_b, m_b)
     sq_u, scale, valid = co_observed_sq_dist(x_a, m_a, xb, mb)
-    dist = torch.where(valid, torch.sqrt(sq_u.clamp_min(0.0)) * scale, float("inf"))
+    sq_safe = torch.where(valid, sq_u.clamp_min(1e-30 if sq_u.requires_grad else 0.0), 1.0)
+    dist = torch.where(valid, torch.sqrt(sq_safe) * scale, float("inf"))
     if diag_inf and same:
         eye = torch.eye(dist.shape[0], device=dist.device, dtype=_BOOL)
         return dist.masked_fill(eye, float("inf")) if dist.requires_grad else dist.fill_diagonal_(float("inf"))
@@ -629,15 +630,19 @@ def co_observed_cdist(
 def co_observed_born_infeld_cost(x_f: torch.Tensor, m_f: torch.Tensor, x_r: torch.Tensor, m_r: torch.Tensor, ell):
     """Cancellation-free Born-Infeld cost on co-observed intersection coordinates (Law 3.1)."""
     sq_u, scale, valid = co_observed_sq_dist(x_f, m_f, x_r, m_r)
-    ell_t = (
+    ell_raw = (
         ell.detach().to(x_f.device, _F32)
         if isinstance(ell, torch.Tensor)
         else x_f.new_full((), float(ell), dtype=_F32)
     )
-    eu = (ell_t / scale).clamp_min(1e-7)
-    rad = torch.sqrt(eu.square() + sq_u)
-    cost_u = (rad - eu) + (sq_u / (rad + eu).clamp_min(1e-30) - (rad - eu)).detach()
-    cost = torch.where(valid, cost_u * scale, 0.0).to(x_f.dtype)
+    ell_t = torch.where(ell_raw.isfinite() & (ell_raw > 0.0), ell_raw, 1e-3)
+    scale_all = torch.maximum(scale, ell_t).clamp_min(1e-30)
+    ratio = scale / scale_all
+    sq_safe = torch.where(valid, sq_u * (ratio * ratio), 0.0)
+    eu = (ell_t / scale_all).clamp(1e-7, 1.0)
+    rad = torch.sqrt(eu.square() + sq_safe)
+    cost_u = (rad - eu) + (sq_safe / (rad + eu).clamp_min(1e-30) - (rad - eu)).detach()
+    cost = torch.where(valid, cost_u * scale_all, 0.0).to(x_f.dtype)
     c_hat = torch.where(valid, cost_u.detach() / eu.clamp_min(1e-30), 1e6).to(_F32)
     return cost, c_hat, valid
 

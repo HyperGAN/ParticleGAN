@@ -234,6 +234,19 @@ def compute_discrete_atomic_gate(
 
 
 @no_grad()
+def _finite_quantile(vec: Tensor, q: float) -> tuple[Tensor, Tensor]:
+    """Zero-sync linear-interpolated quantile over finite entries of a 1D tensor."""
+    finite = vec.isfinite()
+    count = finite.sum()
+    sorted_v = where(finite, vec, _INF).sort().values
+    safe_v = where(sorted_v.isfinite(), sorted_v, 0.0)
+    pos = float(q) * (count.clamp_min(1) - 1).float()
+    lo, hi = pos.floor().long(), pos.ceil().long()
+    val = safe_v[lo].lerp(safe_v[hi], pos - lo.float())
+    return where(count > 0, val, _INF), count > 0
+
+
+@no_grad()
 def _batch_ell(y, q: float = 0.25, *, d_yy=None, cond_mask=None):
     """Within-class (Law 3.3) or marginal quantile nearest-neighbor horizon."""
     batch_n = y.shape[0]
@@ -242,19 +255,21 @@ def _batch_ell(y, q: float = 0.25, *, d_yy=None, cond_mask=None):
     a_exp = max(0.0, 1 / max(1, y.shape[-1]) - 0.5)
     a_fac = ((2 * math.e * batch_n) / max(1e-6, -math.log(max(1e-6, 1 - q)))) ** a_exp if a_exp > 0 else 1.0
     dist = d_yy if d_yy is not None else safe_cdist(y)
-    d_max = dist.amax()
+    finite = dist.isfinite()
+    d_max = where(finite, dist, 0.0).amax()
     tol = 1e-5 * d_max
-    pos_min = where(dist > tol, dist, _INF).amin()
+    pos_min = where(finite & (dist > tol), dist, _INF).amin()
     nn_all = dist.clone().fill_diagonal_(_INF).amin(-1)
     if cond_mask is not None:
         same_off = cond_mask & (~eye(batch_n, dtype=_BOOL, device=y.device))
         nn_same = dist.masked_fill(~same_off, _INF).amin(-1)
-        nn_vec = where(same_off.any(-1), nn_same, nn_all)
+        nn_vec = where(same_off.any(-1) & nn_same.isfinite(), nn_same, nn_all)
     else:
         nn_vec = nn_all
-    raw_q = quantile(nn_vec, q)
-    val = where(raw_q <= tol, where(pos_min.isfinite(), 0.15 * pos_min, 0.05 * d_max), raw_q * a_fac)
-    return where(d_max <= 0, 1e-3, val.clamp_min(tol))
+    raw_q, has_fin = _finite_quantile(nn_vec, q)
+    fallback = where(pos_min.isfinite(), 0.15 * pos_min, 0.05 * d_max)
+    val = where(has_fin & (raw_q > tol), raw_q * a_fac, fallback)
+    return where((d_max <= 0) | (~val.isfinite()) | (val <= 0), 1e-3, val.clamp_min(tol))
 
 
 @no_grad()
@@ -775,7 +790,7 @@ def _masked_scale_norm(xf: Tensor, mf: Tensor, yr: Tensor, mr: Tensor, ell: Tens
     x_mean = (xf.detach().float() * mf).sum(0) / mf_sum
     rad_x = (((xf.detach().float() - x_mean) * mf).square().sum() / mf.sum().clamp_min(1.0) * xf.shape[1]).sqrt()
     scale = rad_y.maximum(0.25 * rad_x).maximum((x_mean - y_mean).norm()).maximum(ell.float())
-    return where(scale > 0, scale.clamp_min(1e-30), 1.0).to(xf.dtype)
+    return where(scale.isfinite() & (scale > 0), scale.clamp_min(1e-30), 1.0).to(xf.dtype)
 
 
 @no_grad()

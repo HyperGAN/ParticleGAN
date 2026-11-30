@@ -27,6 +27,7 @@ from particlegan._axiom_v7.fiber import AxiomV7CondFiberBank, conditional_fiber_
 from particlegan._axiom_v7.loss import AxiomV7GANLoss
 from particlegan._axiom_v7.math_ops import (
     co_observed_born_infeld_cost,
+    co_observed_cdist,
     co_observed_sq_dist,
     stable_rank_power,
     zero_pinv_project_nonascent,
@@ -334,6 +335,73 @@ def test_law3_co_observed_transport_zero_shrinkage_bias() -> None:
     assert rec.cond_fiber_bank is None, "masked observation leaked into conditional_fiber_loss!"
     cost_bi, c_hat_bi, valid_bi = co_observed_born_infeld_cost(xf_raw * m, m, yr_raw * m, m, 0.5)
     assert valid_bi.all() and torch.isfinite(cost_bi).all() and torch.isfinite(c_hat_bi).all()
+
+
+def test_law3_masked_transport_disjoint_pairs_and_all_disjoint_row() -> None:
+    """Disjoint-mask pairs (counts == 0) & all-disjoint rows keep ell, loss & x_fake.grad finite."""
+    torch.manual_seed(101)
+    dim = 8
+    # Case 1: Independent-mask batch with many disjoint pairs (counts == 0) + an all-disjoint row.
+    # Sensors [0..5] used across batch; sensor 7 reserved solely for fake row 0 (disjoint from all real rows)
+    # and sensor 6 reserved solely for real row 0 (disjoint from all other real rows -> inf in nn_vec).
+    m_real = torch.zeros(32, dim)
+    m_real[0, 6] = 1.0
+    m_real[1:, :6] = (torch.rand(31, 6) < 0.35).float()
+    for i in range(1, 32):
+        if m_real[i, :6].sum() == 0:
+            m_real[i, i % 6] = 1.0
+    m_fake = torch.zeros(32, dim)
+    m_fake[0, 7] = 1.0
+    m_fake[1:, :6] = (torch.rand(31, 6) < 0.35).float()
+    for i in range(1, 32):
+        if m_fake[i, :6].sum() == 0:
+            m_fake[i, (i + 1) % 6] = 1.0
+
+    # Confirm disjoint pairs exist in both real-real and fake-real, and row 0 is completely disjoint.
+    assert bool(((m_real @ m_real.T) == 0).any())
+    assert bool(((m_fake @ m_real.T) == 0).any())
+    assert float((m_fake[0:1] @ m_real.T).sum()) == 0.0
+    assert float((m_real[0:1] @ m_real[1:].T).sum()) == 0.0
+
+    y_real = torch.randn(32, dim) * m_real
+    x_raw = torch.randn(32, dim, requires_grad=True)
+    x_fake = x_raw * m_fake
+    d_fake = torch.randn(32, requires_grad=True)
+    d_real = torch.randn(32)
+
+    d_obs_yy = co_observed_cdist(y_real, m_real, y_real, m_real)
+    assert bool(torch.isinf(d_obs_yy).any()), "expected inf entries in d_obs_yy for disjoint mask pairs"
+    ell_direct = _batch_ell(y_real, d_yy=d_obs_yy)
+    assert torch.isfinite(ell_direct) and float(ell_direct) > 0.0
+
+    transport = AxiomV7TransportLoss()
+    rec = AxiomV7StepRecord()
+    loss = transport.masked_transport_loss(x_fake, m_fake, y_real, m_real, d_fake, d_real, record=rec)
+    assert torch.isfinite(loss) and loss.requires_grad
+    assert rec.ell_initialized and math.isfinite(float(rec.ell_ema)) and float(rec.ell_ema) > 0.0
+    loss.backward()
+    assert x_raw.grad is not None and torch.isfinite(x_raw.grad).all()
+    assert d_fake.grad is not None and torch.isfinite(d_fake.grad).all()
+    # All-disjoint row 0 and unobserved entries must have exact 0.0 gradient, while co-observed entries move.
+    assert float(x_raw.grad[0].abs().amax()) == 0.0
+    assert float((x_raw.grad * (1.0 - m_fake)).abs().amax()) == 0.0
+    assert float(x_raw.grad[1:].abs().amax()) > 0.0
+
+    # Case 2: Extreme edge case where EVERY fake-real pair is disjoint (counts == 0 everywhere).
+    m_f_all = torch.cat((torch.ones(8, 4), torch.zeros(8, 4)), dim=1)
+    m_r_all = torch.cat((torch.zeros(8, 4), torch.ones(8, 4)), dim=1)
+    x_all_raw = torch.randn(8, 8, requires_grad=True)
+    y_all = torch.randn(8, 8) * m_r_all
+    df_all = torch.randn(8, requires_grad=True)
+    dr_all = torch.randn(8)
+    rec_all = AxiomV7StepRecord()
+    loss_all = transport.masked_transport_loss(
+        x_all_raw * m_f_all, m_f_all, y_all, m_r_all, df_all, dr_all, record=rec_all
+    )
+    assert torch.isfinite(loss_all)
+    loss_all.backward()
+    assert x_all_raw.grad is not None and torch.isfinite(x_all_raw.grad).all()
+    assert df_all.grad is not None and torch.isfinite(df_all.grad).all()
 
 
 def test_law3_within_class_horizon() -> None:
