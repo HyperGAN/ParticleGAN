@@ -101,7 +101,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | **PASS** | `+0.000` | 1.60 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.0817 | [54e49249b9854b81a90a36d0f801a450.json](../technique-receipts/54e49249b9854b81a90a36d0f801a450.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | **PASS** | `+0.000` | 1.36 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.0853 | [b009b8e46a4c4535b43d9821b1b4e7fd.json](../technique-receipts/b009b8e46a4c4535b43d9821b1b4e7fd.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **PASS** | `+0.000` | 2.20 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.08458 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | **PASS** | `+0.000` | 3.01 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.0763 | [c0029dad58a4436abb101269744aa184.json](../technique-receipts/c0029dad58a4436abb101269744aa184.json) |
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | **FAIL** | `-0.572` | 1.06 kJ | atom_recall=0.9844, captured_atoms=63, finite_fraction=1, mass_tv=0.1026 | [9fd49244ef6440f9bb6d415ea99f0a74.json](../technique-receipts/9fd49244ef6440f9bb6d415ea99f0a74.json) |

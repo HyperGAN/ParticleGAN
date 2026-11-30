@@ -1075,8 +1075,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| ae_ddgan_gaussian_chain_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.25) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| ae_ddgan_gaussian_chain_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.25) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| ae_ddgan_gaussian_chain_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.25) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| ae_ddgan_gaussian_chain_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.25) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1157,7 +1157,7 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| ddgan_bimodal_chain_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.25) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| ddgan_bimodal_chain_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.25) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1233,8 +1233,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| ddgan_gaussian_chain_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.25) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| ddgan_gaussian_chain_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.25) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| ddgan_gaussian_chain_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.25) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| ddgan_gaussian_chain_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.25) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1285,17 +1285,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| model_vae_categorical | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_categorical | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_categorical | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1346,17 +1346,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| model_vae_hard | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| model_vae_hard | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| model_vae_hard | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1398,8 +1398,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| bn_dcgan_rgb32_b256_diagnostic | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| bn_dcgan_rgb32_b256_diagnostic | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| bn_dcgan_rgb32_b256_diagnostic | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| bn_dcgan_rgb32_b256_diagnostic | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -1476,8 +1476,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| bytegan_hypercube8 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| bytegan_hypercube8 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| bytegan_hypercube8 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| bytegan_hypercube8 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1541,17 +1541,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| clockfree_audit_measurement_v1 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| clockfree_audit_measurement_v1 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| clockfree_audit_measurement_v1 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -1697,10 +1697,10 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| five_word_joint_hold_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| five_word_joint_hold_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
-| five_word_joint_smoke_1800s | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| five_word_joint_smoke_1800s | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| five_word_joint_hold_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| five_word_joint_hold_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
+| five_word_joint_smoke_1800s | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| five_word_joint_smoke_1800s | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -1801,7 +1801,12 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Scoring weights | live |
 | Evaluation output noise | clean |
 
-No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+Recorded Forge task outcomes (exact saved configuration/source/runtime):
+
+| Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| fl_law1_noisy_atomic_codebook_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.01) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law1_noisy_atomic_codebook_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.01) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -1871,8 +1876,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| fl_law2_pure_adversarial_codim1 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| fl_law2_pure_adversarial_codim1 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| fl_law2_pure_adversarial_codim1 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law2_pure_adversarial_codim1 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -1937,7 +1942,12 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Scoring weights | live |
 | Evaluation output noise | clean |
 
-No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+Recorded Forge task outcomes (exact saved configuration/source/runtime):
+
+| Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| fl_law41_trust_rare1pct_tanh | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.08) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law41_trust_rare1pct_tanh | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.08) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -2001,7 +2011,12 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Scoring weights | live |
 | Evaluation output noise | clean |
 
-No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+Recorded Forge task outcomes (exact saved configuration/source/runtime):
+
+| Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| fl_law42_swap_deep_critic_16l | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.08) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law42_swap_deep_critic_16l | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.08) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -2037,7 +2052,12 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Scoring weights | live |
 | Evaluation output noise | clean |
 
-No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+Recorded Forge task outcomes (exact saved configuration/source/runtime):
+
+| Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| fl_law44_two_scale_stationary | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.08) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law44_two_scale_stationary | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.08) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -2070,7 +2090,20 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Scoring weights | live |
 | Evaluation output noise | clean |
 
-No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+Recorded Forge task outcomes (exact saved configuration/source/runtime):
+
+| Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| fl_law5a_masked_obs_recovery | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5a_masked_obs_recovery | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -2104,7 +2137,20 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Scoring weights | live |
 | Evaluation output noise | clean |
 
-No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+Recorded Forge task outcomes (exact saved configuration/source/runtime):
+
+| Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
+| --- | --- | --- | --- | --- | --- | --- |
+| fl_law5b_intrinsic_subspace_d64 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.05) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| fl_law5b_intrinsic_subspace_d64 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.05) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -2142,17 +2188,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| gaussian1d_smoke_v2 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| gaussian1d_smoke_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| gaussian1d_smoke_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -2228,10 +2274,10 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| grid100 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| grid100 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
-| grid100_14k | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| grid100_14k | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| grid100 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| grid100 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
+| grid100_14k | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| grid100_14k | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2268,8 +2314,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| img_bars4 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| img_bars4 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| img_bars4 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| img_bars4 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2307,8 +2353,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| img_blobs4 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| img_blobs4 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| img_blobs4 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| img_blobs4 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2346,8 +2392,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| img_intensity2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| img_intensity2 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| img_intensity2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| img_intensity2 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2385,17 +2431,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| img_stripes2 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [EMPF](../../configs/forge/ideas/empf-v8.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| img_stripes2 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [EMPF](../../configs/forge/ideas/empf-v8.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| img_stripes2 | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2439,8 +2485,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| interp_img_patch_shift | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| interp_img_patch_shift | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| interp_img_patch_shift | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| interp_img_patch_shift | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2483,8 +2529,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| interp_saddle_barycentric | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| interp_saddle_barycentric | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| interp_saddle_barycentric | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| interp_saddle_barycentric | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2526,17 +2572,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| interp_sparse_arc | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [EMPF](../../configs/forge/ideas/empf-v8.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| interp_sparse_arc | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [EMPF](../../configs/forge/ideas/empf-v8.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| interp_sparse_arc | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2575,8 +2621,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| ring_extension_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| ring_extension_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| ring_extension_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| ring_extension_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2625,17 +2671,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| model_ae_gan_multimodal | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_gan_multimodal | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_gan_multimodal | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2675,17 +2721,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| model_ae_reconstruction | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| model_ae_reconstruction | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| model_ae_reconstruction | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2775,8 +2821,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| nash_overpowered_critic_ring16 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| nash_overpowered_critic_ring16 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| nash_overpowered_critic_ring16 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| nash_overpowered_critic_ring16 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2820,8 +2866,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| nash_overpowered_generator_ring16 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| nash_overpowered_generator_ring16 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| nash_overpowered_generator_ring16 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| nash_overpowered_generator_ring16 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -2937,17 +2983,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| ring16_acquisition_v2 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| ring16_acquisition_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.1) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| ring16_acquisition_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -3025,8 +3071,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| rotated100 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| rotated100 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| rotated100 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| rotated100 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3076,8 +3122,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| staggered100 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| staggered100 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| staggered100 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| staggered100 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3154,16 +3200,16 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| t3_iso_scale_mass_8x | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [EMPF](../../configs/forge/ideas/empf-v8.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| t3_iso_scale_mass_8x | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [Axiom](../../configs/forge/ideas/axiom-v6.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [EMPF](../../configs/forge/ideas/empf-v8.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | ParticlePrior (sigma=0) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| t3_iso_scale_mass_8x | [Unified](../../configs/forge/ideas/unified-v15.json) | ParticlePrior (sigma=0) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3203,8 +3249,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| vector_anisotropic | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| vector_anisotropic | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| vector_anisotropic | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| vector_anisotropic | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3242,8 +3288,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| vector_overlap | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| vector_overlap | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| vector_overlap | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| vector_overlap | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3281,8 +3327,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| vector_spiral | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| vector_spiral | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| vector_spiral | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| vector_spiral | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3324,8 +3370,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| vector_unequal_mass_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| vector_unequal_mass_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| vector_unequal_mass_v2 | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| vector_unequal_mass_v2 | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3365,8 +3411,8 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| vector_unequal_width | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| vector_unequal_width | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| vector_unequal_width | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.025) | FAIL | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| vector_unequal_width | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.025) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 Related public-API demonstrations, with their own recorded contracts:
 
@@ -3403,17 +3449,17 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 | Task | Configuration | Recorded prior code path | Recorded outcome | Current declaration | Source / cohort | Evidence |
 | --- | --- | --- | --- | --- | --- | --- |
-| zero_tanh_smoke | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 7fc2c782afb1 | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 4469626f7b6c | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 596fd8946e7a | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 69a17488cb4e | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 55162a4f63e0 | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 90a8efa9f24f | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 57f5a92c714f | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / 23a0793d2d8e | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / beb8fdd3e5c6 | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / f88267f28406 | [source-bound receipt index](technique-inventory.json) |
-| zero_tanh_smoke | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 67b6a4cf718c / e0eb179c3d45 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [Atlas](../../configs/forge/ideas/atlas-particle-normal-v4.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1997fa08ca45 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [Axiom](../../configs/forge/ideas/axiom-v6.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 94fdba453968 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [BCAP dualnorm (experimental starting point)](../../configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 9ff11c95384e | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [BISPF](../../configs/forge/ideas/bispf-optimized-quintic-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 5d47a14d8a95 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [EMPF](../../configs/forge/ideas/empf-v8.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / be09d8a4c300 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [K3P](../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f034042219c3 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [KA2](../../configs/forge/ideas/recipe-prior-refactor-ka2-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / f979c5c97860 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [R1/R2](../../configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 1829f7fefb8e | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [GAN v3 release 0.7](../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 6b2584f11371 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [RHBI](../../configs/forge/ideas/rhbi-v12.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 992a2792d3e7 | [source-bound receipt index](technique-inventory.json) |
+| zero_tanh_smoke | [Unified](../../configs/forge/ideas/unified-v15.json) | MoGParticlePrior (sigma=0.1) | PASS | matches; source remains frozen | cuda / 87a3d9c7f8f6 / 8ea0ad36c1d5 | [source-bound receipt index](technique-inventory.json) |
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
@@ -3429,4 +3475,4 @@ The wider question review also links standalone experiments outside the Forge ti
 
 Declaration input digest: `8d12ce43e65d5d64d62a8245272e34fa43096c974840e8c0124692c24e5437e6`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `31ebdf0387960b1246e8239a6d9cebc4e5b07292b00f81bb956c612dca3dd7e1`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `d45bbe5564b7ca387773004ffbe3a111e4b61aece098f9a7ca22ead966150668`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

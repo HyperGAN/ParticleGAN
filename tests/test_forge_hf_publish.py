@@ -34,8 +34,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert payload["dataset_repo"] == DEFAULT_HF_REPO
     assert payload["summary"]["selected_families"] == len(exports["leaderboard_rows"])
     assert payload["summary"]["selected_families"] >= 10
-    assert payload["summary"]["full_suite_tests"] == 58
-    assert payload["summary"]["counted_view_requirements"] == 101
+    assert payload["summary"]["full_suite_tests"] == 60
+    assert payload["summary"]["counted_view_requirements"] == 107
     assert len(exports["receipt_rows"]) > 100
     assert len(exports["attempt_rows"]) > 100
     assert len(exports["energy_rows"]) >= 10
@@ -150,9 +150,9 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
     assert unified["candidate_id"] == "unified-v15"
     assert unified["tier1_pass"] == 26 and unified["tier1_total"] == 28
-    assert unified["total_pass"] == 85 and unified["total_required"] == 101
-    assert unified["full_suite_pass"] == 42 and unified["full_suite_total"] == 58
-    assert unified["stretch_total_pass"] == 14 and unified["stretch_total"] == 22
+    assert unified["total_pass"] == 90 and unified["total_required"] == 107
+    assert unified["full_suite_pass"] == 43 and unified["full_suite_total"] == 60
+    assert unified["stretch_total_pass"] == 10 and unified["stretch_total"] == 18
     assert unified["stale"] is False
     assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
@@ -161,11 +161,11 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     axiom = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "axiom")
     assert axiom["candidate_id"] == "axiom-v6"
     assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
-    assert axiom["total_pass"] == 57 and axiom["total_required"] == 101
-    assert axiom["full_suite_pass"] == 26 and axiom["full_suite_total"] == 58
-    assert axiom["stretch_total_pass"] == 6 and axiom["stretch_total"] == 22
+    assert axiom["total_pass"] == 57 and axiom["total_required"] == 107
+    assert axiom["full_suite_pass"] == 29 and axiom["full_suite_total"] == 60
+    assert axiom["stretch_total_pass"] == 5 and axiom["stretch_total"] == 18
     assert axiom["stale"] is False
-    assert axiom["r256_joules_per_step"] is None
+    assert axiom["r256_joules_per_step"] == pytest.approx(5.41478, rel=1e-3)
     assert axiom["grid100_j_to_pass"] is not None
 
     # Incompatible study commits must never populate unrelated pinned families (e.g., RHBI).
@@ -174,7 +174,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
 
     bcap = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "bcap-pure")
     assert bcap["stale"] is False
-    assert bcap["total_pass"] == 16 and bcap["total_required"] == 101
+    assert bcap["total_pass"] == 16 and bcap["total_required"] == 107
 
 
 def test_dataset_card_has_valid_yaml_configs(committed_exports):

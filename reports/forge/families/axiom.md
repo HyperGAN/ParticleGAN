@@ -9,10 +9,10 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `axiom-v6` |
-| Distinct full-suite outcomes | **26 PASS** · **30 FAIL** · 4 not measured (of 60 distinct tests; fixed list `technique-inventory-full-suite-2026-11-29`) |
-| Counted view requirements | Tier 1: 14/28 · Tier 2: 40/72 (3 not run) · Tier 3: 7/7 · Tier 4: 0/0 · Total: 61/107 (3 not run) |
-| DCGAN r256 speed | unknown |
-| Screening status | Measured (30 fails) |
+| Distinct full-suite outcomes | **29 PASS** · **29 FAIL** · 2 not measured (of 60 distinct tests; fixed list `technique-inventory-full-suite-2026-11-29`) |
+| Counted view requirements | Tier 1: 14/28 · Tier 2: 36/72 (1 not run) · Tier 3: 7/7 · Tier 4: 0/0 · Total: 57/107 (1 not run) |
+| DCGAN r256 speed | 41.93 ms/step |
+| Screening status | Measured (29 fails) |
 | Tags | [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [capped-input-gradients](../technique-inventory.md#tag-capped-input-gradients) · [constant-learning-rate](../technique-inventory.md#tag-constant-learning-rate) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [optimizer-interventions](../technique-inventory.md#tag-optimizer-interventions) · [selectable-loss](../technique-inventory.md#tag-selectable-loss) |
 
 ### Quickstart
@@ -38,7 +38,7 @@ stats = trainer.step(torch.randn(recipe.batch_size, 2))
 
 ## Technique overview
 
-Axiom (`preset="axiom"`, promoted rev-21 candidate `axiom-v6`, clean-slate 9-module acyclic architecture under `particlegan/_axiom/` with zero sibling legacy imports, zero `torch.autograd.grad`/`svd`/`eigh`/`pinv`/`torch.compile`, zero new `Recipe` fields, and strictly clock-free schema-2 checkpointing) implements the revised provisional Four Laws of Adversarial Generative Learning (`docs/four-laws.md`, accompanied by provisional Law 5) paired with global architecture-agnostic Mantissa-Exponent Adam (`ME-Adam`: `lr=0.0002`, `d_lr_mult=1.0`, `prior_lr_mult=200.0`, `betas=d_betas=(0.5, 0.999)`). On `discriminator_stability` rev 21 (`NVIDIA L4`, frozen commit `67b6a4cf7`), `axiom-v6` achieves **26 PASS / 31 FAIL / 2 UNKNOWN (gated)** on the 59-task suite (`26/58` active quality/frontier + `0/1` diagnostic `precision_gaussian_fp32`), **sweeps 3/3 Tier-3 Required long-horizon endurance** (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), passes all three `native100` grids (`grid100`, `rotated100`, `staggered100`), and **passes `bn_dcgan_rgb32_b256_diagnostic`** (`class_coverage=1.0`, `class_entropy_norm=0.985`, `class_mass_tv=0.106` — directly confirming the 32x32 CIFAR-10 Radford BN-DCGAN postmortem in `reports/me-adam-bn-2026-11-28.md`, where `ME-Adam` reached `41.32` `fid50k_train` @ 100k at `42.7 it/s` while `unified-v15` failed `bn_dcgan_rgb32_b256_diagnostic` and stalled at `239.66 @ 10k`). The uniform `lr=0.0002` stability trade-off slows short-horizon narrow-MLP tasks relative to Glorot-scaled high-LR steps, yielding honest rev-21 failures on 6/11 Tier-1 Required tasks (`gaussian1d_smoke_v2`, `model_ae_gan_multimodal`, `model_vae_categorical`, `model_vae_hard`, `ring16_acquisition_v2`, `t3_iso_scale_mass_8x`), both DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2`, gating their bimodal children), deep `grid100_*`, precision (`fp32`/`mxfp8`/`nvfp4`), and the 3 Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`). Screening calibration remains BLOCKED under `criteria-v1.json`, `DEFAULT_RECIPE = "unified_v12"` stays untouched, and `default_adoption: false` applies.
+Axiom (`preset="axiom"`, promoted rev-22 candidate `axiom-v6`, clean-slate 9-module acyclic architecture under `particlegan/_axiom/` with zero sibling legacy imports, zero `torch.autograd.grad`/`svd`/`eigh`/`pinv`/`torch.compile`, zero new `Recipe` fields, and strictly clock-free schema-2 checkpointing) implements the revised provisional Four Laws of Adversarial Generative Learning (`docs/four-laws.md`, accompanied by provisional Law 5) paired with global architecture-agnostic Mantissa-Exponent Adam (`ME-Adam`: `lr=0.0002`, `d_lr_mult=1.0`, `prior_lr_mult=200.0`, `betas=d_betas=(0.5, 0.999)`). On `discriminator_stability` rev 22 (`NVIDIA L4`, frozen commit `87a3d9c7f8f6`, following PR #692's 4 Law-4 optimizer bug fixes), `axiom-v6` achieves **29 PASS / 29 FAIL / 2 UNKNOWN (gated)** on the 60-test active quality/frontier suite (**30 PASS / 29 FAIL / 2 gated** including diagnostic `precision_gaussian_fp32` PASS — **+4 PASS** over rev 21), **sweeps 3/3 (100%) Tier-3 Required long-horizon endurance** (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), becomes the **first selected family to pass `fl_law1_highd_rank_d32_v2`**, passes all three `native100` grids (`grid100`, `rotated100`, `staggered100`), passes all 4 newly promoted Tier-2 Required Four-Laws tasks plus provisional Law-5B (`fl_law5b_intrinsic_subspace_d64`), and **passes `bn_dcgan_rgb32_b256_diagnostic`** (directly confirming the 32x32 CIFAR-10 Radford BN-DCGAN postmortem in `reports/me-adam-bn-2026-11-28.md`, where `ME-Adam` reached `41.32` `fid50k_train` @ 100k at `42.7 it/s` while `unified-v15` failed `bn_dcgan_rgb32_b256_diagnostic` and stalled at `239.66 @ 10k`). Separate uncontended speed/energy benchmarks measure **`41.93 ms/step` / `970.0 MiB`** RTX A6000 DCGAN `r256` (`380.7 img/s`, faster and leaner than `unified-v15`'s `42.81 ms` / `1,147.6 MiB`) and `79.61 ms/step` / `5.41 J/step` NVIDIA L4 DCGAN `r256` (`17,152 J` `grid100` J-to-first-pass). Honest rev-22 failures remain visible across 6/11 Tier-1 Required tasks (`img_stripes2`, `interp_sparse_arc`, `model_ae_gan_multimodal`, `model_vae_categorical`, `model_vae_hard`, `ring16_acquisition_v2`), provisional Law-5A (`fl_law5a_masked_obs_recovery`), both DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2`, gating their bimodal children), deep `grid100_*`, `precision_gaussian_nvfp4`, and the 3 Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`). Screening calibration remains BLOCKED under `criteria-v1.json`, `DEFAULT_RECIPE = "unified_v12"` stays untouched, and `default_adoption: false` applies.
 
 <a name="how-it-addresses-laws"></a>
 
@@ -54,31 +54,31 @@ This law taxonomy is a living scientific framework derived from current mathemat
 | [Law 2: Potential Geometry](../../../docs/four-laws.md) | ✅ Addressed | Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge |
 | [Law 3: Transport Identifiability](../../../docs/four-laws.md) | ✅ Addressed | Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3A) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3B) |
 | [Law 4: Functional and Game Dynamics](../../../docs/four-laws.md) | ✅ Addressed | Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend |
-| [Law 5: Observation & Statistical-Metric Identifiability (provisional)](../../../docs/four-laws.md) | 🟡 Partial | Dimension-agnostic FP64 Halley/coupled-NS conditional fiber deconfounding (5C/3B) and kappa_struct natural-image transport gating; partial-observation injectivity (5A) and learned intrinsic feature transport (5B) not yet implemented |
+| [Law 5: Observation & Statistical-Metric Identifiability (provisional)](../../../docs/four-laws.md) | 🟡 Partial | Dimension-agnostic FP64 Halley/coupled-NS conditional fiber deconfounding (5C/3B) and kappa_struct natural-image transport gating; passes Law-5B intrinsic subspace (`fl_law5b_intrinsic_subspace_d64`) while partial-observation injectivity (5A) remains open |
 
 ### Law 1 — Representational Geometry (Addressed)
 
 *Can the system represent the required probability measure efficiently and faithfully?*
 
 - **Mechanism:** Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger
-- **How it works:** Maintains clock-free stationary hit confidence `n_k`, unbiased `b_k >= 1` anisotropic covariances with 100%-LTC merge/principal-axis split and Marchenko-Pastur shrinkage, continuous annular-gap ratio `rho_atom`, single GPU-vectorized Hamilton atomic commitment ledger (zero CPU bounce), and GL(D)-invariant Whitened Burg Log-Det pullback (`particlegan/_axiom/atlas.py`, `particlegan/_axiom/prior.py`). On `discriminator_stability` rev 21 (`NVIDIA L4`), passes `fl_law1_noisy_atomic_codebook_v2`, `bytegan_hypercube8`, all three `native100` grids (`grid100`, `rotated100`, `staggered100`), `grid100_14k`, `five_word_joint_smoke_1800s`, and `five_word_joint_hold_v2`.
-- **Known limits:** Under uniform `lr=0.0002`, narrow short-horizon MLPs fail `ring16_acquisition_v2`, `gaussian1d_smoke_v2`, `t3_iso_scale_mass_8x`, `model_vae_categorical`, `model_vae_hard`, and `bytegan_bigan_dictionary` within rev-21 budgets, and Law-1 falsification probes `fl_law1_aniso_unequal_modes` and `fl_law1_highd_rank_d32_v2` remain honest numerical FAILs.
+- **How it works:** Maintains clock-free stationary hit confidence `n_k`, unbiased `b_k >= 1` anisotropic covariances with 100%-LTC merge/principal-axis split and Marchenko-Pastur shrinkage, continuous annular-gap ratio `rho_atom`, single GPU-vectorized Hamilton atomic commitment ledger (zero CPU bounce), and GL(D)-invariant Whitened Burg Log-Det pullback (`particlegan/_axiom/atlas.py`, `particlegan/_axiom/prior.py`). On `discriminator_stability` rev 22 (`NVIDIA L4`), passes `fl_law1_noisy_atomic_codebook_v2`, `fl_law1_highd_rank_d32_v2` (first selected family ever to pass!), `gaussian1d_smoke_v2`, `bytegan_hypercube8`, `bytegan_bigan_dictionary`, all three `native100` grids (`grid100`, `rotated100`, `staggered100`), `grid100_14k`, `five_word_joint_smoke_1800s`, and `five_word_joint_hold_v2`.
+- **Known limits:** Under uniform `lr=0.0002`, narrow short-horizon MLPs still fail `ring16_acquisition_v2`, `model_vae_categorical`, and `model_vae_hard` within rev-22 budgets, and `fl_law1_aniso_unequal_modes` remains an honest numerical FAIL.
 
 ### Law 2 — Potential Geometry (Addressed)
 
 *Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?*
 
 - **Mechanism:** Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge
-- **How it works:** Eliminates `torch.autograd.grad` and class-name sniffing in favor of `fwAD` primary + capability-based precision-aware central secant fallback, continuous element-budget probe sizing `K(d)` and `b_reg(B,d)`, U-statistic `d_eff` on vectors and `sqrt(dim_x)` scaling on 4D images with `dim_x > 256` (`particlegan/_axiom/critic.py`), zero-Jensen EMA hinge at `4*kappa^2`, and zero-mean logit gauge. Passes `fl_law2_pure_adversarial_codim1`, `bn_dcgan_rgb32_b256_diagnostic`, and `img_bars4_residual16_v2` on rev-21 `NVIDIA L4` while supporting `41.32` CIFAR-10 FID @ 100k.
-- **Known limits:** Fails `fl_law2_groupnorm_and_vit_sprites_v2` under GroupNorm + ViT critics and fails `precision_gaussian_{fp32,mxfp8,nvfp4}` under rev-21 uniform `lr=0.0002` budgets.
+- **How it works:** Eliminates `torch.autograd.grad` and class-name sniffing in favor of `fwAD` primary + capability-based precision-aware central secant fallback, continuous element-budget probe sizing `K(d)` and `b_reg(B,d)`, U-statistic `d_eff` on vectors and `sqrt(dim_x)` scaling on 4D images with `dim_x > 256` (`particlegan/_axiom/critic.py`), zero-Jensen EMA hinge at `4*kappa^2`, and zero-mean logit gauge. Passes `fl_law2_pure_adversarial_codim1`, `bn_dcgan_rgb32_b256_diagnostic`, `precision_gaussian_fp32`, `precision_gaussian_mxfp8`, and `img_bars4_residual16_v2` on rev-22 `NVIDIA L4` while supporting `41.32` CIFAR-10 FID @ 100k.
+- **Known limits:** Fails `fl_law2_groupnorm_and_vit_sprites_v2` under GroupNorm + ViT critics and fails `precision_gaussian_nvfp4` under rev-22 uniform `lr=0.0002` budgets.
 
 ### Law 3 — Transport Identifiability (Addressed)
 
 *Does the learning system possess enough information to determine appropriate transport?*
 
 - **Mechanism:** Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3A) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3B)
-- **How it works:** Replaces hard `dim > 1024/4096` cliffs with dimension-free feature projection `P_feat`, continuous distance-contrast confidence `kappa_struct` (0.50 natural-image cutoff), scale-invariant BI-vs-critic balance, conformal `k=3` horizon & `k=4` orphan rescue, smoothly `g_conn`-gated simplicial interpolation (`particlegan/_axiom/transport.py`), and an O(dc)xO(dx)-equivariant FP64 conditional fiber bank using Halley eigensplit, coupled-NS whitening, equilibrium-unbiased mean, and `C1` chi-squared tail guard (`particlegan/_axiom/fiber.py`). Passes `t3_iso_beyond_horizon_init`, `interp_sparse_arc`, and 3/3 Tier-3 endurance (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`) on rev-21 `NVIDIA L4`.
-- **Known limits:** Fails `ddgan_gaussian_chain_v2` and `ae_ddgan_gaussian_chain_v2` (gating both bimodal DDGAN children), `fl_law3_highd_orphan_d32_v2`, `interp_saddle_barycentric`, and `interp_img_patch_shift` under rev-21 `NVIDIA L4` budgets.
+- **How it works:** Replaces hard `dim > 1024/4096` cliffs with dimension-free feature projection `P_feat`, continuous distance-contrast confidence `kappa_struct` (0.50 natural-image cutoff), scale-invariant BI-vs-critic balance, conformal `k=3` horizon & `k=4` orphan rescue, smoothly `g_conn`-gated simplicial interpolation (`particlegan/_axiom/transport.py`), and an O(dc)xO(dx)-equivariant FP64 conditional fiber bank using Halley eigensplit, coupled-NS whitening, equilibrium-unbiased mean, and `C1` chi-squared tail guard (`particlegan/_axiom/fiber.py`). Passes `t3_iso_scale_mass_8x`, `t3_iso_beyond_horizon_init`, and 3/3 Tier-3 endurance (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`) on rev-22 `NVIDIA L4`.
+- **Known limits:** Fails `ddgan_gaussian_chain_v2` and `ae_ddgan_gaussian_chain_v2` (gating both bimodal DDGAN children), `fl_law3_highd_orphan_d32_v2`, `interp_sparse_arc`, `interp_saddle_barycentric`, and `interp_img_patch_shift` under rev-22 `NVIDIA L4` budgets.
 
 ### Law 4 — Functional and Game Dynamics (Addressed)
 
@@ -86,15 +86,15 @@ This law taxonomy is a living scientific framework derived from current mathemat
 
 - **Mechanism:** Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend
 - **How it works:** Eliminates `_bn_net_ids` and architecture hacks with global `ME-Adam` (`lr=0.0002`, `d_lr_mult=1.0`, `prior_lr_mult=200.0`, `betas=(0.5, 0.999)`), FP32 `m_unit`/`v_unit` under a clamped-upward FP64 `log2_ref` (36-decade scale invariance + automatic SNR braking), fused `_foreach_*` kernels, prime-67 coprime odd-stride sketch chatter damping, `fork_rng`-isolated batch-RMS trust, and streaming zero-pinv `direction_blend` (`particlegan/_axiom/optimizer.py`, `particlegan/_axiom/state.py`). Passes `bn_dcgan_rgb32_b256_diagnostic`, `fl_law41_trust_rare1pct_tanh`, `fl_law42_swap_deep_critic_16l`, `fl_law44_two_scale_stationary`, `img_bars4_residual16_v2`, `nash_*`, and 3/3 Tier-3 endurance while achieving `41.32` CIFAR-10 FID @ 100k with zero `log2_damp` collapse.
-- **Known limits:** Uniform `lr=0.0002` without layer-width scaling advances narrow short-horizon MLPs more slowly than Glorot-scaled steps, failing deep `grid100_{mlp16_10k,res16_tanh,res16_scaled_tanh_v2}`, `fl_law42_deep_resbn_and_conv1x1_v2`, and `nash_unequal_width_hostile_imbalance` within rev-21 step budgets.
+- **Known limits:** Uniform `lr=0.0002` without layer-width scaling advances narrow short-horizon MLPs more slowly than Glorot-scaled steps, failing deep `grid100_{mlp16_10k,res16_tanh,res16_scaled_tanh_v2}`, `fl_law42_deep_resbn_and_conv1x1_v2`, and `nash_unequal_width_hostile_imbalance` within rev-22 step budgets.
 
 ### Law 5 — Observation & Statistical-Metric Identifiability (Partial · provisional law)
 
 *Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?*
 
-- **Mechanism:** Dimension-agnostic FP64 Halley/coupled-NS conditional fiber deconfounding (5C/3B) and kappa_struct natural-image transport gating; partial-observation injectivity (5A) and learned intrinsic feature transport (5B) not yet implemented
-- **How it works:** Partially addresses provisional Law 5 via its dimension-agnostic conditional fiber operator bank (Law 5C, unifying Law 3B) in `particlegan/_axiom/fiber.py` and distance-contrast feature-projection gating `kappa_struct` in `particlegan/_axiom/transport.py` (which cleanly disengages Euclidean ambient transport on natural-image regimes like Radford BN-DCGAN). Assumes complete uncorrupted observations rather than mask-consistent or learned intrinsic feature-space transport.
-- **Known limits:** Fails all three newly active rev-21 Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`) and lacks public mask-aware MisGAN adapters for partial-observation injectivity (Law 5A).
+- **Mechanism:** Dimension-agnostic FP64 Halley/coupled-NS conditional fiber deconfounding (5C/3B) and kappa_struct natural-image transport gating; passes Law-5B intrinsic subspace (`fl_law5b_intrinsic_subspace_d64`) while partial-observation injectivity (5A) remains open
+- **How it works:** Partially addresses provisional Law 5 via its dimension-agnostic conditional fiber operator bank (Law 5C, unifying Law 3B) in `particlegan/_axiom/fiber.py` and distance-contrast feature-projection gating `kappa_struct` in `particlegan/_axiom/transport.py` (which disengages ambient Euclidean transport on natural-image and high-dimensional intrinsic-subspace regimes, passing `fl_law5b_intrinsic_subspace_d64` on rev-22 `NVIDIA L4`). Assumes complete uncorrupted observations rather than mask-consistent transport.
+- **Known limits:** Fails provisional Law-5A (`fl_law5a_masked_obs_recovery`) and all three active Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`), lacking public mask-aware MisGAN adapters for partial-observation injectivity.
 
 ## Update loop diagram
 
@@ -172,9 +172,9 @@ For each task-owned training update:
 
 - Clean-slate modular architecture: 9 acyclic modules under `particlegan/_axiom/` (`math_ops.py`, `state.py`, `atlas.py`, `fiber.py`, `critic.py`, `optimizer.py`, `prior.py`, `transport.py`, `loss.py`) plus `particlegan/axiom.py`, enforcing Ruff C901 <= 10 and Radon BoolCC <= 15 with zero `autograd.grad`/`svd`/`eigh`/`pinv`/`torch.compile`, zero sibling legacy imports, and zero new `Recipe` fields (179 exact).
 - Opt-in research/production family (`preset="axiom"`): keeps `DEFAULT_RECIPE = "unified_v12"` unchanged and carries `default_adoption: false`; Forge calibration acceptance remains BLOCKED under `configs/forge/calibration/criteria-v1.json`.
-- Promoted `axiom-v6` `discriminator_stability` rev-21 NVIDIA L4 results (`67b6a4cf7`): **26 PASS / 31 FAIL / 2 UNKNOWN (gated)** on the 59-task suite (`26/58` active quality/frontier + `0/1` diagnostic `precision_gaussian_fp32`), **5/11** Tier-1 Required + **1/1** Tier-1 Stretch PASS (`t3_iso_beyond_horizon_init`), **3/3 (100%) Tier-3 Required long-horizon endurance sweep** (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), **PASSED `bn_dcgan_rgb32_b256_diagnostic`** (`class_coverage=1.0`, `class_entropy_norm=0.985`, `class_mass_tv=0.106`), all 3 `native100` (`grid100`, `rotated100`, `staggered100`), `five_word_joint_smoke_1800s`, `bytegan_hypercube8`, `fl_law2_pure_adversarial_codim1`, `fl_law41_trust_rare1pct_tanh`, `fl_law42_swap_deep_critic_16l`, `fl_law1_noisy_atomic_codebook_v2`, `img_bars4_residual16_v2`, `fl_law44_two_scale_stationary`, and `nash_*`.
-- Real-world BN-DCGAN postmortem (`reports/me-adam-bn-2026-11-28.md`, 32x32 CIFAR-10 Radford BN-DCGAN, `B=256`, `fid50k_train`): `axiom-v6` (`ME-Adam`, zero overrides) converged smoothly without spikes to **`41.32` FID @ 100k** (`57.85 @ 10k`, `42.48 @ 30k`, `42.7 it/s`, `opt_G/D.log2_damp = 0.00`), whereas Glorot per-step unit-RMS `beta1=0` stalled at `103.15 @ 10k -> 117.66 @ 30k` (`opt_D.log2_damp = -8.28`, `311x` critic slowdown) and `unified-v15` stalled at `239.66 @ 10k` (`9-15 it/s`, saturated critic `margin=+12.0`).
-- Honest remaining rev-21 numerical failures on `axiom-v6` (`67b6a4cf7`, `NVIDIA L4`): uniform `lr=0.0002` slows narrow short-horizon MLPs, failing 6/11 Tier-1 Required tasks (`gaussian1d_smoke_v2`, `model_ae_gan_multimodal`, `model_vae_categorical`, `model_vae_hard`, `ring16_acquisition_v2`, `t3_iso_scale_mass_8x`), DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2` gating both bimodal children), deep `grid100_*`, `precision_gaussian_{fp32,mxfp8,nvfp4}`, `fl_law1_aniso_unequal_modes`, `fl_law1_highd_rank_d32_v2`, `fl_law2_groupnorm_and_vit_sprites_v2`, `fl_law3_highd_orphan_d32_v2`, `fl_law42_deep_resbn_and_conv1x1_v2`, and the 3 newly active Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`). Historical `axiom-v5` rev-9 RTX A6000 results (`45 PASS / 2 FAIL`, `32.84 ms/step`, `8.254 J/step` idle NVML) remain preserved separately in archived policy cohorts and `reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json`.
+- Promoted `axiom-v6` `discriminator_stability` rev-22 NVIDIA L4 results (`87a3d9c7f8f6`): **29 PASS / 29 FAIL / 2 UNKNOWN (gated)** on the 60-test active quality/frontier suite (**30 PASS / 29 FAIL / 2 gated** across all 61 tasks including diagnostic `precision_gaussian_fp32` PASS; **+4 PASS** over rev 21), **5/11** Tier-1 Required + **1/1** Tier-1 Stretch PASS (`t3_iso_beyond_horizon_init`), **16/28** Tier-2 Required (including 4/4 promoted Four-Laws tasks + `fl_law5b_intrinsic_subspace_d64`), **3/3 (100%) Tier-3 Required long-horizon endurance sweep** (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), **PASSED `bn_dcgan_rgb32_b256_diagnostic`**, flipped `gaussian1d_smoke_v2`, `t3_iso_scale_mass_8x`, `bytegan_bigan_dictionary`, `precision_gaussian_fp32`, `precision_gaussian_mxfp8`, and **`fl_law1_highd_rank_d32_v2`** (first selected family ever to pass!) from FAIL to PASS following PR #692's 4 Law-4 optimizer bug fixes.
+- Real-world BN-DCGAN postmortem (`reports/me-adam-bn-2026-11-28.md`, 32x32 CIFAR-10 Radford BN-DCGAN, `B=256`, `fid50k_train`): `axiom-v6` (`ME-Adam`, zero overrides) converged smoothly without spikes to **`41.32` FID @ 100k** (`57.85 @ 10k`, `42.48 @ 30k`, `42.7 it/s`, `opt_G/D.log2_damp = 0.00`), whereas Glorot per-step unit-RMS `beta1=0` stalled at `103.15 @ 10k -> 117.66 @ 30k` (`opt_D.log2_damp = -8.28`, `311x` critic slowdown) and `unified-v15` stalled at `239.66 @ 10k` (`9-15 it/s`, saturated critic `margin=+12.0`). Separate uncontended scaling/energy measurements: **`41.93 ms/step` / `970.0 MiB`** RTX A6000 DCGAN `r256` (`380.7 img/s`, `axiom-v6-dcgan-perf-rev22-rtx-study`) and `79.61 ms/step` / `5.41 J/step` NVIDIA L4 DCGAN `r256` (`17,152 J` `grid100` J-to-first-pass, `reports/forge/studies/axiom-v6-l4-energy-benchmark.json`).
+- Honest remaining rev-22 numerical failures on `axiom-v6` (`87a3d9c7f8f6`, `NVIDIA L4`): 6/11 Tier-1 Required tasks (`img_stripes2`, `interp_sparse_arc`, `model_ae_gan_multimodal`, `model_vae_categorical`, `model_vae_hard`, `ring16_acquisition_v2`), provisional Law-5A (`fl_law5a_masked_obs_recovery`), DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2` gating both bimodal children), deep `grid100_*`, `precision_gaussian_nvfp4`, `fl_law1_aniso_unequal_modes`, `fl_law2_groupnorm_and_vit_sprites_v2`, `fl_law3_highd_orphan_d32_v2`, `fl_law42_deep_resbn_and_conv1x1_v2`, and the 3 active Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`). Historical `axiom-v5` rev-9 RTX A6000 results (`45 PASS / 2 FAIL`, `32.84 ms/step`, `8.254 J/step` idle NVML) remain preserved separately in archived policy cohorts and `reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json`.
 
 <details>
 <summary>Implementation and recipe sources</summary>
@@ -198,6 +198,7 @@ These links support the explanation. Recorded results below remain bound to thei
 - [configs/forge/ideas/axiom-v5.json](../../../configs/forge/ideas/axiom-v5.json)
 - [configs/forge/ideas/axiom-v6.json](../../../configs/forge/ideas/axiom-v6.json)
 - [reports/me-adam-bn-2026-11-28.md](../../me-adam-bn-2026-11-28.md)
+- [reports/forge/studies/axiom-v6-l4-energy-benchmark.json](../studies/axiom-v6-l4-energy-benchmark.json)
 - [reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json](../studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json)
 - [reports/axiom/axiom-study.md](../../axiom/axiom-study.md)
 - [reports/axiom/axiom-v4-failure-analysis.md](../../axiom/axiom-v4-failure-analysis.md)
@@ -229,16 +230,16 @@ No current selected-recipe update timings are measured. Missing timing cells rem
 
 Runtime: **cuda**. Selected configuration: [axiom-v6](../../../configs/forge/ideas/axiom-v6.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 21. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 22, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 21 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 22. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
 
-Source digest: `758adeb03dfc78d06d9007241b05062c7274bb70d0af4e31dc33466eb6db2fb2`. Candidate revision: `b69e0a86321118e5553994cc96b977ce9bf7c7f24249317f159ef01fff27c3d1`. Runtime cohort: `4469626f7b6c4cff679033d9b830435fd9b23935aa12ef58a0926f35bc73db2f`.
+Source digest: `657bae3d6b3eda80bcb035ca3d330496e5fe3ac20ff444fbd2f8d2b277e35f91`. Candidate revision: `f936199144b54f17931ecedbcd94b73c2c90476b52925c355e7ce1082127a876`. Runtime cohort: `94fdba453968b5fbfab59d5f5c3567d45e5853634244137dde2f2958a392bbdb`.
 
-[Frozen numerical evidence](../technique-evidence/12a1d6d80c15d9644a081b0b597df932b3c222d007721c1d54a388b5da1a7e1a.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
+[Frozen numerical evidence](../technique-evidence/b57fd323db2c0bcf25da0259a2fcd41bb0c5dddea8ef6ca7849e24ec71a65918.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
-Selection: current_measurement. Promote axiom-v6 (ME-Adam) as the selected axiom configuration following ordinary clean-commit discriminator_stability rev-21 CUDA measurement on NVIDIA L4 at 67b6a4cf718c (5/11 Tier 1 required PASS, 1/1 Tier 1 stretch PASS, 3/3 Tier 3 endurance PASS, bn_dcgan_rgb32_b256_diagnostic PASS, 26/57 executed tasks PASS; honest numerical failures on 31 tasks including narrow short-horizon MLP Tier-1 tasks and DDGAN chains). Actual executed-policy qualification retains its source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.
+Selection: current_measurement. Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
 
 </details>
 
@@ -246,11 +247,11 @@ Complete current Tier 1 measurement in: discriminator_stability. PASS and FAIL a
 
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [3/5](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [6/11](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [2/2](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [11/18](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
-| [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/11](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [16/28 (3 not run)](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [3/3](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [24/42 (3 not run)](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [2/18 (1 not run)](axiom.md#cohort-cuda-09ccd56831f0-held) |
-| [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [2/4](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [6/11](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [1/1](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [9/16](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
-| [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [2/4](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [6/11](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [1/1](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [9/16](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
-| [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage) | [2/4](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [6/11](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [8/15](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
+| [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [3/5](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [5/11](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [2/2](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [10/18](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
+| [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/11](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [16/28 (1 not run)](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [3/3](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [24/42 (1 not run)](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [5/18 (1 not run)](axiom.md#cohort-cuda-09ccd56831f0-held) |
+| [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [2/4](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [5/11](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [1/1](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [8/16](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
+| [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [2/4](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [5/11](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [1/1](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [8/16](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
+| [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage) | [2/4](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [5/11](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [7/15](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
 
 With run-attempt coverage, not run means no attempt; incompatible means a constructor refusal; blocked means a missing required artifact; diagnostic attempts retain separate-runtime outcomes. Other cohorts retain their recorded missing/preflight counts. All remain in the required denominator. PASS and FAIL both count as executed. Attempted errors retain their status and cause; changes to today's test definition are shown separately from execution coverage.
 
@@ -263,15 +264,15 @@ Shared experiments appear once in this list; the family numerator/denominator co
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [clockfree_audit_measurement_v1](axiom.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | FAIL | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | PASS | matches recorded run |
-| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | PASS | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | FAIL | matches recorded run |
+| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 | [model_ae_gan_multimodal](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 | [model_ae_reconstruction](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_ae_reconstruction) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
 | [model_vae_categorical](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 | [model_vae_hard](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | FAIL | matches recorded run |
-| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
+| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | PASS | matches recorded run |
 
 Held at this tier (measured and shown, not counted):
@@ -299,10 +300,10 @@ Shared experiments appear once in this list; the family numerator/denominator co
 | [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
 | [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
 | [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | matches recorded run |
+| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | PASS | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | FAIL | matches recorded run |
 | [interp_img_patch_shift](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | matches recorded run |
@@ -348,10 +349,10 @@ Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
+| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [cgan_overlapping_classes](axiom.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
@@ -361,7 +362,7 @@ Held at this tier (measured and shown, not counted):
 | [img_bars4_residual16_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [nash_unequal_width_hostile_imbalance](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
+| [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [ring16_bigan_continuous](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 
@@ -375,10 +376,10 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | --- | --- | --- | --- | --- | --- |
 | [t3_iso_beyond_horizon_init](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
-| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
+| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
 | [cgan_overlapping_classes](axiom.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Mirza-Osindero concat vs Miyato-Koyama projection cGAN on 4 overlapping annular rings testing class separability. | — |
 | [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary 8-mode 10:1 rotated anisotropic ellipses with 4:1 mass skew and batch size 16 testing Law 1A local metric. | — |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
 | [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary 32x32x3 RGB 4-class sprites with ResNet+GroupNorm generator and ViT SDPA critic over 1,600 steps. | — |
 | [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 target with 8% distant orphan isolating Law 3A high-dimensional transport. | — |
 | [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
@@ -388,7 +389,7 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [img_bars4_residual16_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | stretch: frontier stretch benchmark beyond the required suite | Stationary 4-bar 8x8 Conv2d image task with nearest-upsample residual16 architecture transfer sentinel. | — |
 | [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5). | — |
 | [nash_unequal_width_hostile_imbalance](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization? | Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass. |
-| [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
+| [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [ring16_bigan_continuous](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
 
@@ -411,8 +412,8 @@ Calibration: **provisional**. Four source-bound image diagnostics do not qualify
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | PASS | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | PASS | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | FAIL | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | diagnostic | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | diagnostic | FAIL | matches recorded run |
 
@@ -497,7 +498,7 @@ Calibration: **provisional**. Two zero-sigma 256-byte codebook stretch toys do n
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [bytegan_hypercube8](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | PASS | matches recorded run |
-| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | FAIL | matches recorded run |
+| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | PASS | matches recorded run |
 
 </details>
 
@@ -547,8 +548,8 @@ Additional eligibility requirements:
 | --- | --- | --- | --- |
 | [clockfree_audit_measurement_v1](axiom.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | required | PASS | matches recorded run |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
@@ -567,7 +568,7 @@ Additional eligibility requirements:
 | [vector_overlap](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | PASS | matches recorded run |
 | [vector_unequal_mass_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | FAIL | matches recorded run |
 | [vector_spiral](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | FAIL | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | PASS | matches recorded run |
@@ -660,15 +661,15 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [clockfree_audit_measurement_v1](axiom.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | required | PASS | matches recorded run |
-| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | required | FAIL | matches recorded run |
+| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | required | PASS | matches recorded run |
 | [model_ae_gan_multimodal](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal) | required | FAIL | matches recorded run |
 | [model_vae_categorical](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_vae_categorical) | required | FAIL | matches recorded run |
-| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | required | PASS | matches recorded run |
+| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | required | FAIL | matches recorded run |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | FAIL | matches recorded run |
 | [model_vae_hard](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_vae_hard) | required | FAIL | matches recorded run |
 | [model_ae_reconstruction](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_ae_reconstruction) | required | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 | [t3_iso_beyond_horizon_init](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
 
@@ -688,7 +689,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [vector_overlap](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | PASS | matches recorded run |
 | [vector_unequal_mass_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | FAIL | matches recorded run |
 | [vector_spiral](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | FAIL | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | PASS | matches recorded run |
@@ -709,8 +710,8 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | required | PASS | matches recorded run |
 | [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | required | PASS | matches recorded run |
 | [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | required | PASS | matches recorded run |
-| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | UNKNOWN | recorded definition unavailable |
-| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | UNKNOWN | recorded definition unavailable |
+| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | FAIL | matches recorded run |
+| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | PASS | matches recorded run |
 | [ae_ddgan_bimodal_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 
 </details>
@@ -741,16 +742,16 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | --- | --- | --- | --- |
 | [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [nash_unequal_width_hostile_imbalance](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | FAIL | matches recorded run |
-| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | FAIL | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
+| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | PASS | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
 | [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [grid100_res16_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | FAIL | matches recorded run |
 | [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [grid100_res16_scaled_tanh_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
-| [precision_gaussian_fp32](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | FAIL | matches recorded run |
-| [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | FAIL | matches recorded run |
+| [precision_gaussian_fp32](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | PASS | matches recorded run |
+| [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | PASS | matches recorded run |
 | [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | FAIL | matches recorded run |
 | [img_bars4_residual16_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
 | [cgan_overlapping_classes](axiom.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | FAIL | matches recorded run |
@@ -779,8 +780,8 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
@@ -799,7 +800,7 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 | [vector_overlap](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | PASS | matches recorded run |
 | [vector_unequal_mass_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | FAIL | matches recorded run |
 | [vector_spiral](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | FAIL | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | PASS | matches recorded run |
@@ -848,23 +849,23 @@ Calibration: **provisional**. Four Laws Adherence v2 diagnostic suite combines 1
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | PASS | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | PASS | matches recorded run |
 | [staggered100](axiom.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | diagnostic | PASS | matches recorded run |
 | [bytegan_hypercube8](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | PASS | matches recorded run |
-| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | FAIL | matches recorded run |
-| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | PASS | matches recorded run |
+| [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | PASS | matches recorded run |
+| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | FAIL | matches recorded run |
 | [interp_saddle_barycentric](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | diagnostic | FAIL | matches recorded run |
 | [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | FAIL | matches recorded run |
 | [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | PASS | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | PASS | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | PASS | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | FAIL | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | FAIL | matches recorded run |
 | [nash_overpowered_critic_ring16](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | PASS | matches recorded run |
 | [dcgan_performance_r256](axiom.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
 | [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | PASS | matches recorded run |
 | [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | FAIL | matches recorded run |
-| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | FAIL | matches recorded run |
+| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | PASS | matches recorded run |
 | [t3_iso_beyond_horizon_init](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | PASS | matches recorded run |
 | [ring_extension_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | diagnostic | PASS | matches recorded run |
 | [ae_ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
@@ -917,8 +918,8 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
@@ -937,7 +938,7 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 | [vector_overlap](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | PASS | matches recorded run |
 | [vector_unequal_mass_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | FAIL | matches recorded run |
 | [vector_spiral](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | FAIL | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | PASS | matches recorded run |
@@ -1026,7 +1027,7 @@ Calibration: **provisional**. Three zero-sigma particle interpolation stretch to
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | PASS | matches recorded run |
+| [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | FAIL | matches recorded run |
 | [interp_img_patch_shift](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | diagnostic | FAIL | matches recorded run |
 | [interp_saddle_barycentric](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | diagnostic | FAIL | matches recorded run |
 
@@ -1070,8 +1071,8 @@ Calibration: **provisional**. Phase D historical calibration remains required
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | required | FAIL | matches recorded run |
-| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | PASS | matches recorded run |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
+| [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | required | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 
 </details>
@@ -1090,7 +1091,7 @@ Calibration: **provisional**. Phase D historical calibration remains required
 | [vector_overlap](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_overlap) | required | PASS | matches recorded run |
 | [vector_unequal_mass_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | required | FAIL | matches recorded run |
 | [vector_spiral](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_spiral) | required | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | required | FAIL | matches recorded run |
 | [img_intensity2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_intensity2) | required | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | required | FAIL | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | required | PASS | matches recorded run |
@@ -1130,19 +1131,19 @@ Calibration: **provisional**. Fourteen surgical probes plus two prerequisite smo
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | PASS | matches recorded run |
 | [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
 | [ring16_acquisition_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_acquisition_v2) | diagnostic | FAIL | matches recorded run |
 | [vector_unequal_width](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_width) | diagnostic | FAIL | matches recorded run |
 | [vector_unequal_mass_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-vector_unequal_mass_v2) | diagnostic | FAIL | matches recorded run |
-| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | PASS | matches recorded run |
+| [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | FAIL | matches recorded run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | PASS | matches recorded run |
 | [ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
 | [five_word_joint_smoke_1800s](axiom.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s) | diagnostic | PASS | matches recorded run |
 | [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | FAIL | matches recorded run |
 | [nash_overpowered_critic_ring16](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | PASS | matches recorded run |
 | [nash_overpowered_generator_ring16](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | diagnostic | PASS | matches recorded run |
-| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | FAIL | matches recorded run |
+| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | PASS | matches recorded run |
 | [t3_iso_beyond_horizon_init](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | PASS | matches recorded run |
 
 </details>
@@ -1184,7 +1185,7 @@ Calibration: **provisional**. Two Theory-1-free, Theory-2-verified causal isolat
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | FAIL | matches recorded run |
+| [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | PASS | matches recorded run |
 | [t3_iso_beyond_horizon_init](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | PASS | matches recorded run |
 
 </details>
@@ -1446,52 +1447,52 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| final_covariance_eigen_max | 0.670438 | <= 1.4 | PASS |
-| final_covariance_eigen_min | 0.624908 | >= 0.65 | FAIL |
-| final_normalized_mean | 0.0405044 | <= 0.45 | PASS |
-| final_projection_cdf | 0.0796893 | <= 0.2 | PASS |
-| paired_nmse | 0.0652866 | <= 0.1 | PASS |
+| final_covariance_eigen_max | 0.704173 | <= 1.4 | PASS |
+| final_covariance_eigen_min | 0.652909 | >= 0.65 | PASS |
+| final_normalized_mean | 0.040044 | <= 0.45 | PASS |
+| final_projection_cdf | 0.07513 | <= 0.2 | PASS |
+| paired_nmse | 0.0727398 | <= 0.1 | PASS |
 | paired_reverse_steps | 4 | == 4 | PASS |
-| paired_shuffled_gain | 30.5642 | >= 3 | PASS |
-| paired_worst_axis_nrmse | 0.26366 | <= 0.25 | FAIL |
+| paired_shuffled_gain | 27.5991 | >= 3 | PASS |
+| paired_worst_axis_nrmse | 0.270182 | <= 0.25 | FAIL |
 | panel_count | 8 | == 8 | PASS |
 | samples_per_panel | 2048 | >= 2048 | PASS |
-| t1_q0_covariance_eigen_max | 1.22857 | <= 1.8 | PASS |
-| t1_q0_covariance_eigen_min | 1.09886 | >= 0.4 | PASS |
-| t1_q0_normalized_mean | 1.92381 | <= 0.65 | FAIL |
-| t1_q0_projection_cdf | 0.632796 | <= 0.26 | FAIL |
-| t1_q1_covariance_eigen_max | 1.19934 | <= 1.8 | PASS |
-| t1_q1_covariance_eigen_min | 1.05739 | >= 0.4 | PASS |
-| t1_q1_normalized_mean | 0.110131 | <= 0.65 | PASS |
-| t1_q1_projection_cdf | 0.0665164 | <= 0.26 | PASS |
-| t2_q0_covariance_eigen_max | 0.904334 | <= 1.4 | PASS |
-| t2_q0_covariance_eigen_min | 0.72002 | >= 0.6 | PASS |
-| t2_q0_normalized_mean | 0.0935049 | <= 0.35 | PASS |
-| t2_q0_projection_cdf | 0.0685494 | <= 0.2 | PASS |
-| t2_q1_covariance_eigen_max | 0.888116 | <= 1.4 | PASS |
-| t2_q1_covariance_eigen_min | 0.720583 | >= 0.6 | PASS |
-| t2_q1_normalized_mean | 0.235097 | <= 0.35 | PASS |
-| t2_q1_projection_cdf | 0.12921 | <= 0.2 | PASS |
-| t3_q0_covariance_eigen_max | 0.980201 | <= 1.4 | PASS |
-| t3_q0_covariance_eigen_min | 0.916405 | >= 0.65 | PASS |
-| t3_q0_normalized_mean | 0.222137 | <= 0.25 | PASS |
-| t3_q0_projection_cdf | 0.0944995 | <= 0.12 | PASS |
-| t3_q1_covariance_eigen_max | 0.976553 | <= 1.4 | PASS |
-| t3_q1_covariance_eigen_min | 0.925452 | >= 0.65 | PASS |
-| t3_q1_normalized_mean | 0.0883163 | <= 0.25 | PASS |
-| t3_q1_projection_cdf | 0.0450945 | <= 0.12 | PASS |
-| t4_q0_covariance_eigen_max | 1.03491 | <= 1.4 | PASS |
-| t4_q0_covariance_eigen_min | 0.991924 | >= 0.65 | PASS |
-| t4_q0_normalized_mean | 0.0717291 | <= 0.25 | PASS |
-| t4_q0_projection_cdf | 0.0395431 | <= 0.12 | PASS |
-| t4_q1_covariance_eigen_max | 1.01574 | <= 1.4 | PASS |
-| t4_q1_covariance_eigen_min | 0.953199 | >= 0.65 | PASS |
-| t4_q1_normalized_mean | 0.00784154 | <= 0.25 | PASS |
-| t4_q1_projection_cdf | 0.0183295 | <= 0.12 | PASS |
+| t1_q0_covariance_eigen_max | 1.34635 | <= 1.8 | PASS |
+| t1_q0_covariance_eigen_min | 1.14172 | >= 0.4 | PASS |
+| t1_q0_normalized_mean | 1.85577 | <= 0.65 | FAIL |
+| t1_q0_projection_cdf | 0.602242 | <= 0.26 | FAIL |
+| t1_q1_covariance_eigen_max | 1.19738 | <= 1.8 | PASS |
+| t1_q1_covariance_eigen_min | 1.09306 | >= 0.4 | PASS |
+| t1_q1_normalized_mean | 0.106947 | <= 0.65 | PASS |
+| t1_q1_projection_cdf | 0.0600812 | <= 0.26 | PASS |
+| t2_q0_covariance_eigen_max | 0.895276 | <= 1.4 | PASS |
+| t2_q0_covariance_eigen_min | 0.751055 | >= 0.6 | PASS |
+| t2_q0_normalized_mean | 0.12347 | <= 0.35 | PASS |
+| t2_q0_projection_cdf | 0.0748231 | <= 0.2 | PASS |
+| t2_q1_covariance_eigen_max | 0.910276 | <= 1.4 | PASS |
+| t2_q1_covariance_eigen_min | 0.709604 | >= 0.6 | PASS |
+| t2_q1_normalized_mean | 0.273765 | <= 0.35 | PASS |
+| t2_q1_projection_cdf | 0.142925 | <= 0.2 | PASS |
+| t3_q0_covariance_eigen_max | 0.991938 | <= 1.4 | PASS |
+| t3_q0_covariance_eigen_min | 0.911684 | >= 0.65 | PASS |
+| t3_q0_normalized_mean | 0.245279 | <= 0.25 | PASS |
+| t3_q0_projection_cdf | 0.0995146 | <= 0.12 | PASS |
+| t3_q1_covariance_eigen_max | 0.975287 | <= 1.4 | PASS |
+| t3_q1_covariance_eigen_min | 0.929835 | >= 0.65 | PASS |
+| t3_q1_normalized_mean | 0.118846 | <= 0.25 | PASS |
+| t3_q1_projection_cdf | 0.0547839 | <= 0.12 | PASS |
+| t4_q0_covariance_eigen_max | 1.03677 | <= 1.4 | PASS |
+| t4_q0_covariance_eigen_min | 0.991836 | >= 0.65 | PASS |
+| t4_q0_normalized_mean | 0.0749289 | <= 0.25 | PASS |
+| t4_q0_projection_cdf | 0.0417181 | <= 0.12 | PASS |
+| t4_q1_covariance_eigen_max | 1.01672 | <= 1.4 | PASS |
+| t4_q1_covariance_eigen_min | 0.953279 | >= 0.65 | PASS |
+| t4_q1_normalized_mean | 0.02055 | <= 0.25 | PASS |
+| t4_q1_projection_cdf | 0.0194113 | <= 0.12 | PASS |
 
 Recorded terminal passing observations: **0**; required: 1.
 
-[Compact metrics and receipt provenance](../technique-receipts/4ccd639a671241979527190a09fbd354.json)
+[Compact metrics and receipt provenance](../technique-receipts/e705c553a4c9438fb7cc1a5ed2f34bcc.json)
 
 Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -1563,7 +1564,7 @@ Current measurement: mog prior (sigma 0.25); task_model_kernel_and_posterior_wit
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency telemetry 43.65ms (ref <= 38ms, status=telemetry_above_reference)
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency telemetry 53.62ms (ref <= 38ms, status=telemetry_above_reference)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -1574,32 +1575,32 @@ Recorded final metrics:
 | Metric | Measured |
 | --- | ---: |
 | class_coverage | 1 |
-| class_entropy_norm | 0.985262 |
-| class_mass_tv | 0.106445 |
+| class_entropy_norm | 0.984366 |
+| class_mass_tv | 0.105078 |
 | completed_updates | 1200 |
-| critic_accuracy | 0.650391 |
-| critic_fake_mean | -1.23972 |
-| critic_logit_std | 0.753515 |
-| critic_margin | 0.916064 |
-| critic_pair_acc | 0.84375 |
-| critic_real_mean | -0.323661 |
+| critic_accuracy | 0.626953 |
+| critic_fake_mean | -0.678957 |
+| critic_logit_std | 0.601843 |
+| critic_margin | 0.487897 |
+| critic_pair_acc | 0.742188 |
+| critic_real_mean | -0.19106 |
 | cuda_latency_enforced | False |
 | cuda_latency_gate_status | telemetry_above_reference |
 | data_pooled8_med_nn_ratio | 0.591383 |
-| feature_fid | 18.5968 |
+| feature_fid | 19.2813 |
 | finite_fraction | 1 |
-| images_per_second | 5844.77 |
+| images_per_second | 4767.75 |
 | measured_updates | 1192 |
-| min_class_mass | 0.0585938 |
-| pixel_diversity_ratio | 0.998946 |
+| min_class_mass | 0.0605469 |
+| pixel_diversity_ratio | 0.968976 |
 | runtime_device_type | cuda |
 | sample_count | 1024 |
-| spectral_l1 | 0.0208229 |
+| spectral_l1 | 0.0145013 |
 | step | 1200 |
-| update_ms_median | 43.648 |
-| update_ms_p95 | 45.2172 |
+| update_ms_median | 53.6246 |
+| update_ms_p95 | 55.8657 |
 
-[Compact metrics and receipt provenance](../technique-receipts/e2c605d2d1b440c9b544813f677746be.json)
+[Compact metrics and receipt provenance](../technique-receipts/cd6cb6ee0a4a4b96b25fb65adb6f8a2e.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -1628,12 +1629,12 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 ### bytegan_bigan_dictionary
 
-**bytegan_bigan_dictionary: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/bytegan_bigan_dictionary.json) · [Experiment page](../experiments/bytegan_bigan_dictionary.md).
+**bytegan_bigan_dictionary: PASS**. [Current experiment declaration](../../../configs/forge/tasks/bytegan_bigan_dictionary.json) · [Experiment page](../experiments/bytegan_bigan_dictionary.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed bytegan_bigan_dictionary thresholds: valid_particle_fraction == 1.0, valid_unique_bytes == 256, recon_valid_exact_bytes == 256
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed bytegan_bigan_dictionary gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -1643,29 +1644,29 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| collision_count | 2 |
-| encoder_cycle_match_bytes | 254 |
-| encoder_nearest_dist_mean | 0.027965 |
+| collision_count | 0 |
+| encoder_cycle_match_bytes | 256 |
+| encoder_nearest_dist_mean | 0.0410095 |
 | encoder_particle_bijection_bytes | 256 |
 | finite_fraction | 1 |
-| latent_nn_hamming_mean | 0.984375 |
-| mass_tv | 0.00585938 |
-| max_bit_error | 0.869221 |
-| mean_abs_bit | 0.998931 |
-| min_bit_margin | 0.130779 |
-| orphan_count | 2 |
-| recon_max_bit_error | 1.8987 |
-| recon_rms_bit_error | 0.0827689 |
-| recon_sign_exact_bytes | 254 |
-| recon_valid_exact_bytes | 254 |
-| rms_bit_error | 0.0262357 |
+| latent_nn_hamming_mean | 1 |
+| mass_tv | 0 |
+| max_bit_error | 0.0242029 |
+| mean_abs_bit | 0.999936 |
+| min_bit_margin | 0.975797 |
+| orphan_count | 0 |
+| recon_max_bit_error | 0.190249 |
+| recon_rms_bit_error | 0.0229387 |
+| recon_sign_exact_bytes | 256 |
+| recon_valid_exact_bytes | 256 |
+| rms_bit_error | 0.00546566 |
 | step | 6000 |
-| unique_bytes | 254 |
-| valid_collision_count | 1 |
-| valid_particle_fraction | 0.996094 |
-| valid_unique_bytes | 254 |
+| unique_bytes | 256 |
+| valid_collision_count | 0 |
+| valid_particle_fraction | 1 |
+| valid_unique_bytes | 256 |
 
-[Compact metrics and receipt provenance](../technique-receipts/75fb44aa21394694a45ec6c19eb26545.json)
+[Compact metrics and receipt provenance](../technique-receipts/f87a93ee439047e4a28ad44ce88c53d1.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
@@ -1715,18 +1716,18 @@ Recorded final metrics:
 | finite_fraction | 1 |
 | latent_nn_hamming_mean | 1 |
 | mass_tv | 0 |
-| max_bit_error | 0.000740886 |
-| mean_abs_bit | 1.00021 |
-| min_bit_margin | 0.999529 |
+| max_bit_error | 0.0272071 |
+| mean_abs_bit | 0.999857 |
+| min_bit_margin | 0.972793 |
 | orphan_count | 0 |
-| rms_bit_error | 0.000247743 |
+| rms_bit_error | 0.00342639 |
 | step | 4000 |
 | unique_bytes | 256 |
 | valid_collision_count | 0 |
 | valid_particle_fraction | 1 |
 | valid_unique_bytes | 256 |
 
-[Compact metrics and receipt provenance](../technique-receipts/8bfcd86a2e4b44588de17d2196bef83a.json)
+[Compact metrics and receipt provenance](../technique-receipts/e58b991b7e3a45519b78656743e02e59.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -1769,15 +1770,15 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| class_mass_tv | 0.050293 |
+| class_mass_tv | 0.0183105 |
 | classes_covered | 4 |
-| max_cov_eig_ratio | 1.1194 |
-| mean_center_err | 0.0948254 |
-| min_cov_eig_ratio | 0.595668 |
-| overlap_density_ratio | 0.838017 |
+| max_cov_eig_ratio | 1.2518 |
+| mean_center_err | 0.0431778 |
+| min_cov_eig_ratio | 0.718497 |
+| overlap_density_ratio | 0.741851 |
 | step | 3000 |
 
-[Compact metrics and receipt provenance](../technique-receipts/93088f2daa2e494da4757f32df499c67.json)
+[Compact metrics and receipt provenance](../technique-receipts/04a87a3fae3f477cb413d3c0f1a7734c.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -1822,7 +1823,7 @@ Recorded final metrics:
 | --- | ---: |
 | parity_comparisons | 4 |
 
-[Compact metrics and receipt provenance](../technique-receipts/4bfaf5effdc247fcb21fa0612e0e2d4d.json)
+[Compact metrics and receipt provenance](../technique-receipts/c8cc8c89edde42a08204b3cbcbf79c05.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -1847,7 +1848,7 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
 
-Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-2984c7ab5b4f026ba2e5d2f7](../records/readout-2984c7ab5b4f026ba2e5d2f7.json); excluded from ordinary qualification and selected-cohort pass counts).
+Separate diagnostic evidence: **DIAG_PASS** (`published_summary`, cohort match `exact`, [bbaf71be7b5c43c6930926af597b6873](../technique-receipts/bbaf71be7b5c43c6930926af597b6873.json); excluded from ordinary qualification and selected-cohort pass counts).
 
 Execution: **not run**.
 
@@ -1873,7 +1874,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
 
-Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-69f7d043a14e2780fb2cdd4a](../records/readout-69f7d043a14e2780fb2cdd4a.json); excluded from ordinary qualification and selected-cohort pass counts).
+Separate diagnostic evidence: **DIAG_PASS** (`published_summary`, cohort match `exact`, [a23fa068be7742ea87d9f1b141804a0a](../technique-receipts/a23fa068be7742ea87d9f1b141804a0a.json); excluded from ordinary qualification and selected-cohort pass counts).
 
 Execution: **not run**.
 
@@ -1899,7 +1900,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
 
-Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-2984c7ab5b4f026ba2e5d2f7](../records/readout-2984c7ab5b4f026ba2e5d2f7.json); excluded from ordinary qualification and selected-cohort pass counts).
+Separate diagnostic evidence: **DIAG_PASS** (`published_summary`, cohort match `exact`, [32f4b3d157524a99aa198fb52fdcd79a](../technique-receipts/32f4b3d157524a99aa198fb52fdcd79a.json); excluded from ordinary qualification and selected-cohort pass counts).
 
 Execution: **not run**.
 
@@ -1925,7 +1926,7 @@ Current measurement: particle_cloud prior (sigma 0); training_update_measurement
 
 Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
 
-Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-2984c7ab5b4f026ba2e5d2f7](../records/readout-2984c7ab5b4f026ba2e5d2f7.json); excluded from ordinary qualification and selected-cohort pass counts).
+Separate diagnostic evidence: **DIAG_PASS** (`published_summary`, cohort match `exact`, [fefa5103a083452e94b2ac8bfe407cde](../technique-receipts/fefa5103a083452e94b2ac8bfe407cde.json); excluded from ordinary qualification and selected-cohort pass counts).
 
 Execution: **not run**.
 
@@ -2038,48 +2039,48 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| final_covariance_eigen_max | 0.735356 | <= 1.4 | PASS |
-| final_covariance_eigen_min | 0.684236 | >= 0.65 | PASS |
-| final_normalized_mean | 0.0413596 | <= 0.25 | PASS |
-| final_projection_cdf | 0.0803841 | <= 0.12 | PASS |
+| final_covariance_eigen_max | 0.719073 | <= 1.4 | PASS |
+| final_covariance_eigen_min | 0.675721 | >= 0.65 | PASS |
+| final_normalized_mean | 0.0561403 | <= 0.25 | PASS |
+| final_projection_cdf | 0.0787243 | <= 0.12 | PASS |
 | panel_count | 8 | == 8 | PASS |
 | samples_per_panel | 2048 | >= 2048 | PASS |
-| t1_q0_covariance_eigen_max | 0.794441 | <= 1.4 | PASS |
-| t1_q0_covariance_eigen_min | 0.741193 | >= 0.4 | PASS |
-| t1_q0_normalized_mean | 1.42559 | <= 0.45 | FAIL |
-| t1_q0_projection_cdf | 0.587442 | <= 0.26 | FAIL |
-| t1_q1_covariance_eigen_max | 1.11097 | <= 1.4 | PASS |
-| t1_q1_covariance_eigen_min | 0.960808 | >= 0.4 | PASS |
-| t1_q1_normalized_mean | 0.0688413 | <= 0.45 | PASS |
-| t1_q1_projection_cdf | 0.0929738 | <= 0.26 | PASS |
-| t2_q0_covariance_eigen_max | 0.780866 | <= 1.4 | PASS |
-| t2_q0_covariance_eigen_min | 0.610193 | >= 0.6 | PASS |
-| t2_q0_normalized_mean | 0.33199 | <= 0.35 | PASS |
-| t2_q0_projection_cdf | 0.169422 | <= 0.2 | PASS |
-| t2_q1_covariance_eigen_max | 0.857255 | <= 1.4 | PASS |
-| t2_q1_covariance_eigen_min | 0.690749 | >= 0.6 | PASS |
-| t2_q1_normalized_mean | 0.181958 | <= 0.35 | PASS |
-| t2_q1_projection_cdf | 0.110094 | <= 0.2 | PASS |
-| t3_q0_covariance_eigen_max | 0.95765 | <= 1.4 | PASS |
-| t3_q0_covariance_eigen_min | 0.885289 | >= 0.65 | PASS |
-| t3_q0_normalized_mean | 0.325724 | <= 0.25 | FAIL |
-| t3_q0_projection_cdf | 0.13532 | <= 0.12 | FAIL |
-| t3_q1_covariance_eigen_max | 0.967071 | <= 1.4 | PASS |
-| t3_q1_covariance_eigen_min | 0.913408 | >= 0.65 | PASS |
-| t3_q1_normalized_mean | 0.0547252 | <= 0.25 | PASS |
-| t3_q1_projection_cdf | 0.0309192 | <= 0.12 | PASS |
-| t4_q0_covariance_eigen_max | 1.03306 | <= 1.4 | PASS |
-| t4_q0_covariance_eigen_min | 0.991832 | >= 0.65 | PASS |
-| t4_q0_normalized_mean | 0.103494 | <= 0.25 | PASS |
-| t4_q0_projection_cdf | 0.0513338 | <= 0.12 | PASS |
-| t4_q1_covariance_eigen_max | 1.01897 | <= 1.4 | PASS |
-| t4_q1_covariance_eigen_min | 0.952466 | >= 0.65 | PASS |
-| t4_q1_normalized_mean | 0.0132995 | <= 0.25 | PASS |
-| t4_q1_projection_cdf | 0.0260073 | <= 0.12 | PASS |
+| t1_q0_covariance_eigen_max | 0.87946 | <= 1.4 | PASS |
+| t1_q0_covariance_eigen_min | 0.771656 | >= 0.4 | PASS |
+| t1_q0_normalized_mean | 1.38562 | <= 0.45 | FAIL |
+| t1_q0_projection_cdf | 0.540795 | <= 0.26 | FAIL |
+| t1_q1_covariance_eigen_max | 1.15012 | <= 1.4 | PASS |
+| t1_q1_covariance_eigen_min | 0.948969 | >= 0.4 | PASS |
+| t1_q1_normalized_mean | 0.052164 | <= 0.45 | PASS |
+| t1_q1_projection_cdf | 0.0882614 | <= 0.26 | PASS |
+| t2_q0_covariance_eigen_max | 0.809592 | <= 1.4 | PASS |
+| t2_q0_covariance_eigen_min | 0.599097 | >= 0.6 | FAIL |
+| t2_q0_normalized_mean | 0.353888 | <= 0.35 | FAIL |
+| t2_q0_projection_cdf | 0.176186 | <= 0.2 | PASS |
+| t2_q1_covariance_eigen_max | 0.859542 | <= 1.4 | PASS |
+| t2_q1_covariance_eigen_min | 0.689817 | >= 0.6 | PASS |
+| t2_q1_normalized_mean | 0.177703 | <= 0.35 | PASS |
+| t2_q1_projection_cdf | 0.113599 | <= 0.2 | PASS |
+| t3_q0_covariance_eigen_max | 0.958767 | <= 1.4 | PASS |
+| t3_q0_covariance_eigen_min | 0.889303 | >= 0.65 | PASS |
+| t3_q0_normalized_mean | 0.345332 | <= 0.25 | FAIL |
+| t3_q0_projection_cdf | 0.14231 | <= 0.12 | FAIL |
+| t3_q1_covariance_eigen_max | 0.96986 | <= 1.4 | PASS |
+| t3_q1_covariance_eigen_min | 0.915652 | >= 0.65 | PASS |
+| t3_q1_normalized_mean | 0.0402347 | <= 0.25 | PASS |
+| t3_q1_projection_cdf | 0.0278788 | <= 0.12 | PASS |
+| t4_q0_covariance_eigen_max | 1.03371 | <= 1.4 | PASS |
+| t4_q0_covariance_eigen_min | 0.991805 | >= 0.65 | PASS |
+| t4_q0_normalized_mean | 0.108997 | <= 0.25 | PASS |
+| t4_q0_projection_cdf | 0.0535359 | <= 0.12 | PASS |
+| t4_q1_covariance_eigen_max | 1.01818 | <= 1.4 | PASS |
+| t4_q1_covariance_eigen_min | 0.953119 | >= 0.65 | PASS |
+| t4_q1_normalized_mean | 0.0145649 | <= 0.25 | PASS |
+| t4_q1_projection_cdf | 0.0229009 | <= 0.12 | PASS |
 
 Recorded terminal passing observations: **0**; required: 1.
 
-[Compact metrics and receipt provenance](../technique-receipts/f1e97a6bc7c541ff82afbd75a56a9ac5.json)
+[Compact metrics and receipt provenance](../technique-receipts/b39870be7ab94557a99662c08f711b9f.json)
 
 Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -2164,18 +2165,18 @@ Recorded final metrics:
 | mass_lemon | 0.194336 |
 | mass_melon | 0.21582 |
 | mass_tv | 0.0208984 |
-| minimum_reconstruction_token_probability | 0.951572 |
+| minimum_reconstruction_token_probability | 0.962134 |
 | modes | 5 |
 | output_noise_added | 0 |
 | policy_latent_perturbation | 0 |
 | quality_fraction | 1 |
 | reconstruction_exact | 1 |
-| reconstruction_nll | 0.01967 |
+| reconstruction_nll | 0.0228744 |
 | sample_count | 1024 |
 | served_averaged | 0 |
 | step | 4834 |
 
-[Compact metrics and receipt provenance](../technique-receipts/f8bcb1d73f6a4170b161af995d015aec.json)
+[Compact metrics and receipt provenance](../technique-receipts/760caf80bca348629cf871610798ab27.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
@@ -2226,18 +2227,18 @@ Recorded final metrics:
 | mass_lemon | 0.198242 |
 | mass_melon | 0.1875 |
 | mass_tv | 0.0189453 |
-| minimum_reconstruction_token_probability | 0.955477 |
+| minimum_reconstruction_token_probability | 0.96739 |
 | modes | 5 |
 | output_noise_added | 0 |
 | policy_latent_perturbation | 0 |
 | quality_fraction | 1 |
 | reconstruction_exact | 1 |
-| reconstruction_nll | 0.018273 |
+| reconstruction_nll | 0.0194988 |
 | sample_count | 1024 |
 | served_averaged | 0 |
 | step | 20001 |
 
-[Compact metrics and receipt provenance](../technique-receipts/28613a36b50643c1be506b14b3195c17.json)
+[Compact metrics and receipt provenance](../technique-receipts/41bc436330d747ff8150a87cb61d94f2.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
@@ -2282,17 +2283,17 @@ Recorded final metrics:
 | Metric | Measured |
 | --- | ---: |
 | finite_fraction | 1 |
-| mass_tv | 0.0427246 |
-| max_cov_eig_ratio | 2.5041 |
-| mean_aspect_ratio | 4.43148 |
-| min_cov_eig_ratio | 0.184173 |
-| min_margin | -0.47379 |
+| mass_tv | 0.0375977 |
+| max_cov_eig_ratio | 2.5143 |
+| mean_aspect_ratio | 4.25902 |
+| min_cov_eig_ratio | 0.14489 |
+| min_margin | -0.586028 |
 | mode_recall | 1 |
 | modes | 8 |
-| precision | 0.842773 |
+| precision | 0.885986 |
 | step | 1500 |
 
-[Compact metrics and receipt provenance](../technique-receipts/0929d9d2caa44ea9ae3f84cc46b86de6.json)
+[Compact metrics and receipt provenance](../technique-receipts/9d16fe8c6c544c148ef5f9b3817e795e.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2320,12 +2321,12 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### fl_law1_highd_rank_d32_v2
 
-**fl_law1_highd_rank_d32_v2: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) · [Experiment page](../experiments/fl_law1_highd_rank_d32_v2.md).
+**fl_law1_highd_rank_d32_v2: PASS**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) · [Experiment page](../experiments/fl_law1_highd_rank_d32_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law1_highd_rank_d32_v2 thresholds: core_eig_min >= 0.25
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law1_highd_rank_d32_v2 gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2335,18 +2336,18 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| canon_plane_eig_min | 0.294253 |
-| core_eig_max | 2.58111 |
-| core_eig_min | 0.227539 |
+| canon_plane_eig_min | 0.408627 |
+| core_eig_max | 2.70714 |
+| core_eig_min | 0.316064 |
 | finite_fraction | 1 |
-| mass_tv | 0.00541667 |
-| min_margin | -0.0898444 |
+| mass_tv | 0.00992186 |
+| min_margin | 0 |
 | modes | 5 |
-| orphan_recall | 0.907389 |
-| precision | 0.968587 |
+| orphan_recall | 0.783284 |
+| precision | 0.949219 |
 | step | 1400 |
 
-[Compact metrics and receipt provenance](../technique-receipts/884387c3db854f24b71afdc14762954e.json)
+[Compact metrics and receipt provenance](../technique-receipts/5175800788e44a459aa8cae72f13b03c.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2391,13 +2392,13 @@ Recorded final metrics:
 | atom_recall | 1 |
 | captured_atoms | 64 |
 | finite_fraction | 1 |
-| mass_tv | 0.0817039 |
+| mass_tv | 0.0852994 |
 | min_margin | 0 |
-| outlier_rate | 0 |
-| rms_nearest_dist | 0.0275499 |
+| outlier_rate | 0.00708008 |
+| rms_nearest_dist | 0.0344223 |
 | step | 1600 |
 
-[Compact metrics and receipt provenance](../technique-receipts/54e49249b9854b81a90a36d0f801a450.json)
+[Compact metrics and receipt provenance](../technique-receipts/b009b8e46a4c4535b43d9821b1b4e7fd.json)
 
 Recorded conditions: mog prior (sigma 0.01); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2429,7 +2430,7 @@ Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law2_groupnorm_and_vit_sprites_v2 thresholds: mode_coverage >= 1.0, mass_tv <= 0.14
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law2_groupnorm_and_vit_sprites_v2 thresholds: mode_coverage >= 1.0, sprite_hq >= 0.85, template_rmse <= 0.12, mass_tv <= 0.14
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2440,19 +2441,19 @@ Recorded final metrics:
 | Metric | Measured |
 | --- | ---: |
 | critic_grad_finite | 1 |
-| critic_grad_max | 0.702879 |
-| critic_grad_med | 0.576849 |
+| critic_grad_max | 5.94008 |
+| critic_grad_med | 1.22909 |
 | finite_fraction | 1 |
-| mass_tv | 0.75 |
-| mean_step_ms | 109.735 |
-| min_margin | -4.35714 |
-| mode_coverage | 0.25 |
-| modes | 1 |
-| sprite_hq | 1 |
+| mass_tv | 0.25 |
+| mean_step_ms | 110.379 |
+| min_margin | -0.785714 |
+| mode_coverage | 0.75 |
+| modes | 3 |
+| sprite_hq | 0.785156 |
 | step | 1600 |
-| template_rmse | 0.0915433 |
+| template_rmse | 0.124908 |
 
-[Compact metrics and receipt provenance](../technique-receipts/1995d0f2c92048b39e9d0c5c035e8289.json)
+[Compact metrics and receipt provenance](../technique-receipts/1f4f785fd31a47eaaca268fa432d7ee8.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2495,18 +2496,18 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| angular_tv | 0.0712891 |
+| angular_tv | 0.101074 |
 | finite_fraction | 1 |
 | manifold_coverage | 1 |
-| manifold_mae | 0.0162616 |
+| manifold_mae | 0.015908 |
 | min_margin | 0 |
-| normal_grad_max | 0.22216 |
-| normal_grad_norm | 0.204675 |
-| normal_orbit_ptp | 0.0462287 |
-| normal_orbit_r_tail | 0.00558505 |
+| normal_grad_max | 0.153733 |
+| normal_grad_norm | 0.127465 |
+| normal_orbit_ptp | 0.00970283 |
+| normal_orbit_r_tail | 0.00207815 |
 | step | 1200 |
 
-[Compact metrics and receipt provenance](../technique-receipts/296668d3e8044da9a330c04199bf0aee.json)
+[Compact metrics and receipt provenance](../technique-receipts/0265284354504ca5895df6803ef212cb.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2549,18 +2550,18 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| canon_plane_eig_min | 0.208595 |
-| core_eig_max | 2.41489 |
-| core_eig_min | 0.153943 |
+| canon_plane_eig_min | 0.139713 |
+| core_eig_max | 2.88552 |
+| core_eig_min | 0.119807 |
 | finite_fraction | 1 |
-| mass_tv | 0.0121484 |
-| min_margin | -0.16562 |
+| mass_tv | 0.0110221 |
+| min_margin | -0.44115 |
 | modes | 5 |
-| orphan_recall | 0.939941 |
-| precision | 0.972819 |
+| orphan_recall | 0.701904 |
+| precision | 0.948405 |
 | step | 1200 |
 
-[Compact metrics and receipt provenance](../technique-receipts/61464c347a8444ae85fa91f104909137.json)
+[Compact metrics and receipt provenance](../technique-receipts/044e86e735084e89b86cce23c6a0d548.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2603,17 +2604,17 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| diag_ood_disp_ratio | 2.18328 |
-| diag_realized_step_max | 0.000366729 |
+| diag_ood_disp_ratio | 2.49974 |
+| diag_realized_step_max | 0.00115628 |
 | finite_fraction | 1 |
-| mass_tv | 0.00731934 |
+| mass_tv | 0.0114697 |
 | min_margin | 0 |
 | modes | 5 |
-| precision | 0.989014 |
-| rare_mode_recall | 0.793457 |
+| precision | 0.990356 |
+| rare_mode_recall | 0.964355 |
 | step | 800 |
 
-[Compact metrics and receipt provenance](../technique-receipts/91f52a8d8d9d4dd1a64e85b9ae8bea67.json)
+[Compact metrics and receipt provenance](../technique-receipts/7915ea1d8c024941a972ebbee7cdc7e1.json)
 
 Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2645,7 +2646,7 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law42_deep_resbn_and_conv1x1_v2 thresholds: var_ratio_err <= 0.25
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law42_deep_resbn_and_conv1x1_v2 thresholds: sw1 <= 0.1, var_ratio_err <= 0.25, conv1x1_sw1 <= 0.1, conv1x1_sw1_abs_diff <= 0.015
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2655,20 +2656,20 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| conv1x1_sw1 | 0.0475763 |
-| conv1x1_sw1_abs_diff | 0.00302385 |
-| conv1x1_sw1_ratio | 1.06787 |
-| diag_d_max_s1 | 1.67417 |
+| conv1x1_sw1 | 3.48082 |
+| conv1x1_sw1_abs_diff | 3.00209 |
+| conv1x1_sw1_ratio | 0.536922 |
+| diag_d_max_s1 | 1.43862 |
 | diag_s_therm | 1 |
 | diag_stiff_gate_mean | 0 |
 | finite_fraction | 1 |
-| min_margin | 0 |
+| min_margin | -199.14 |
 | step | 500 |
-| sw1 | 0.0445524 |
-| var_ratio | 0.913798 |
-| var_ratio_err | 0.0862018 |
+| sw1 | 6.48291 |
+| var_ratio | 7.96255 |
+| var_ratio_err | 6.96255 |
 
-[Compact metrics and receipt provenance](../technique-receipts/3bdf8b7e3ed743ae92c86ac429b818f7.json)
+[Compact metrics and receipt provenance](../technique-receipts/117a5d63cbf847118d19153973550de3.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2710,17 +2711,17 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| diag_critic_r_stable | 1.03476 |
-| diag_valley_sep | 0.476562 |
+| diag_critic_r_stable | 1.08994 |
+| diag_valley_sep | 0.544922 |
 | finite_fraction | 1 |
-| hq | 0.99292 |
-| mass_tv | 0.0175781 |
+| hq | 0.993408 |
+| mass_tv | 0.0163574 |
 | min_margin | 0 |
 | modes | 8 |
 | step | 800 |
 | valley_fraction | 0 |
 
-[Compact metrics and receipt provenance](../technique-receipts/9978449c1d8b478581a693eb93612ebd.json)
+[Compact metrics and receipt provenance](../technique-receipts/cfb10c0a1c8e456992a65c26bcb0fad8.json)
 
 Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2762,20 +2763,20 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| diag_scale_sw1_abs_diff | 0.00614553 |
+| diag_scale_sw1_abs_diff | 0.0373898 |
 | finite_fraction | 1 |
-| high_hq | 0.998047 |
-| high_mass_tv | 0.0258789 |
+| high_hq | 0.993652 |
+| high_mass_tv | 0.0161133 |
 | high_modes | 4 |
-| high_sw1 | 0.0488314 |
-| low_hq | 0.986816 |
-| low_mass_tv | 0.0249023 |
+| high_sw1 | 0.0347991 |
+| low_hq | 0.987305 |
+| low_mass_tv | 0.027832 |
 | low_modes | 4 |
-| low_sw1 | 0.054977 |
+| low_sw1 | 0.0721889 |
 | min_margin | 0 |
 | step | 800 |
 
-[Compact metrics and receipt provenance](../technique-receipts/dad603952ece498d8cedc461c8acf0e8.json)
+[Compact metrics and receipt provenance](../technique-receipts/92cb9860e9404257afd137a03f8272ad.json)
 
 Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2806,16 +2807,32 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 ### fl_law5a_masked_obs_recovery
 
-**fl_law5a_masked_obs_recovery: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
+**fl_law5a_masked_obs_recovery: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
 Used by: [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded final metrics:
+
+| Metric | Measured |
+| --- | ---: |
+| finite_fraction | 1 |
+| hq | 0.776367 |
+| mass_tv | 0.0234375 |
+| modes | 4 |
+| off_plane_rms | 0.0507916 |
+| step | 1200 |
+| var_ratio_err | 0.0327775 |
+
+[Compact metrics and receipt provenance](../technique-receipts/a5d9280f1655405f9adb418a6d88c7e5.json)
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2841,16 +2858,32 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### fl_law5b_intrinsic_subspace_d64
 
-**fl_law5b_intrinsic_subspace_d64: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
+**fl_law5b_intrinsic_subspace_d64: PASS**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed)
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
 Used by: [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded final metrics:
+
+| Metric | Measured |
+| --- | ---: |
+| finite_fraction | 1 |
+| intrinsic_hq | 0.956055 |
+| intrinsic_sw1 | 0.0441082 |
+| mass_tv | 0.0317383 |
+| modes | 4 |
+| nuisance_rms_ratio | 0.898677 |
+| step | 1000 |
+
+[Compact metrics and receipt provenance](../technique-receipts/669c0fa38a864920abf52bf255a6ce16.json)
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2877,10 +2910,10 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### gaussian1d_smoke_v2
 
-**gaussian1d_smoke_v2: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/gaussian1d_smoke_v2.json) · [Experiment page](../experiments/gaussian1d_smoke_v2.md).
+**gaussian1d_smoke_v2: PASS**. [Current experiment declaration](../../../configs/forge/tasks/gaussian1d_smoke_v2.json) · [Experiment page](../experiments/gaussian1d_smoke_v2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
@@ -2892,15 +2925,15 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| cdf_ks | 0.0585183 | <= 0.05 | FAIL |
+| cdf_ks | 0.0267863 | <= 0.05 | PASS |
 | finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.273478 | <= 0.2 | FAIL |
+| mean_error_sigma | 0.0389617 | <= 0.2 | PASS |
 | sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 1.6436 | <= 1.2 | FAIL |
+| std_ratio | 0.995819 | <= 1.2 | PASS |
 
-Recorded terminal passing observations: **0**; required: 5.
+Recorded terminal passing observations: **18**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/4a69fde4be9340558a28f69552893556.json)
+[Compact metrics and receipt provenance](../technique-receipts/f67a8dc2e4b14783bacf205f57bd325a.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2944,27 +2977,27 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| abs_cov_trace_bias | 0.0315371 |
+| abs_cov_trace_bias | 0.0303538 |
 | accuracy_pass | True |
-| accuracy_score | 0.349755 |
+| accuracy_score | 0.341755 |
 | all_finite | True |
-| center_max_sigma | 0.133094 |
-| center_rms_sigma | 0.0601072 |
-| cov_frob_rms | 0.112329 |
-| cov_trace_bias | 0.0315371 |
+| center_max_sigma | 0.169802 |
+| center_rms_sigma | 0.0656622 |
+| cov_frob_rms | 0.103151 |
+| cov_trace_bias | 0.0303538 |
 | frozen_pass | True |
-| mass_tv | 0.02596 |
+| mass_tv | 0.02325 |
 | n | 100000 |
 | passed | True |
-| precision | 0.97578 |
-| precision_gap | 0.013111 |
+| precision | 0.97695 |
+| precision_gap | 0.011941 |
 | problem | grid100 |
 | protocol | toy100-accuracy-v1 |
-| radial_ks | 0.0140178 |
+| radial_ks | 0.0139068 |
 | valid_n | 100000 |
-| within_radius_n | 97578 |
+| within_radius_n | 97695 |
 
-[Compact metrics and receipt provenance](../technique-receipts/96795d85acf94a94b3ff197c61933140.json)
+[Compact metrics and receipt provenance](../technique-receipts/4b3a76d94dc74fb7b55de21797f7faa3.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3016,27 +3049,27 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| abs_cov_trace_bias | 0.0257392 |
+| abs_cov_trace_bias | 0.0324378 |
 | accuracy_pass | True |
-| accuracy_score | 0.308645 |
+| accuracy_score | 0.341331 |
 | all_finite | True |
-| center_max_sigma | 0.171658 |
-| center_rms_sigma | 0.0646918 |
-| cov_frob_rms | 0.0782194 |
-| cov_trace_bias | -0.0257392 |
+| center_max_sigma | 0.151105 |
+| center_rms_sigma | 0.0642006 |
+| cov_frob_rms | 0.0836481 |
+| cov_trace_bias | -0.0324378 |
 | frozen_pass | True |
-| mass_tv | 0.0227 |
+| mass_tv | 0.02082 |
 | n | 100000 |
 | passed | True |
-| precision | 0.98581 |
-| precision_gap | 0.003081 |
+| precision | 0.98229 |
+| precision_gap | 0.006601 |
 | problem | grid100 |
 | protocol | toy100-accuracy-v1 |
-| radial_ks | 0.0110159 |
+| radial_ks | 0.0149176 |
 | valid_n | 100000 |
-| within_radius_n | 98581 |
+| within_radius_n | 98229 |
 
-[Compact metrics and receipt provenance](../technique-receipts/c5968699fae54beba8c1b72335e6c433.json)
+[Compact metrics and receipt provenance](../technique-receipts/3754bbcaa4a2498cb68eb55002cee6a1.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3090,27 +3123,27 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| abs_cov_trace_bias | unavailable |
+| abs_cov_trace_bias | 0.100784 |
 | accuracy_pass | False |
-| accuracy_score | unavailable |
+| accuracy_score | 0.901087 |
 | all_finite | True |
-| center_max_sigma | unavailable |
-| center_rms_sigma | unavailable |
-| cov_frob_rms | unavailable |
-| cov_trace_bias | unavailable |
+| center_max_sigma | 1.16861 |
+| center_rms_sigma | 0.215849 |
+| cov_frob_rms | 0.374079 |
+| cov_trace_bias | -0.100784 |
 | frozen_pass | False |
-| mass_tv | 0.02274 |
+| mass_tv | 0.01703 |
 | n | 100000 |
 | passed | False |
-| precision | 0.925 |
-| precision_gap | 0.063891 |
+| precision | 0.96705 |
+| precision_gap | 0.021841 |
 | problem | grid100 |
 | protocol | toy100-accuracy-v1 |
-| radial_ks | unavailable |
+| radial_ks | 0.0493374 |
 | valid_n | 100000 |
-| within_radius_n | 92500 |
+| within_radius_n | 96705 |
 
-[Compact metrics and receipt provenance](../technique-receipts/786fa2a009634ce893dbba9287d32110.json)
+[Compact metrics and receipt provenance](../technique-receipts/6e0f567211b64696b8a089a3be78eb62.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3173,20 +3206,20 @@ Recorded final metrics:
 | cov_frob_rms | unavailable |
 | cov_trace_bias | unavailable |
 | frozen_pass | False |
-| mass_tv | 0.02188 |
+| mass_tv | 0.01762 |
 | n | 100000 |
 | passed | False |
-| precision | 0.93782 |
-| precision_gap | 0.051071 |
+| precision | 0.94736 |
+| precision_gap | 0.041531 |
 | problem | grid100 |
 | protocol | toy100-accuracy-v1 |
 | radial_ks | unavailable |
 | saturated_fraction | 0 |
 | terminal_max_saturated_fraction | 0 |
 | valid_n | 100000 |
-| within_radius_n | 93782 |
+| within_radius_n | 94736 |
 
-[Compact metrics and receipt provenance](../technique-receipts/fcd47a665d814af2bd43f8932245654c.json)
+[Compact metrics and receipt provenance](../technique-receipts/90027c62f21d4b8da8a864390123a997.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3240,29 +3273,29 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| abs_cov_trace_bias | 0.318563 |
+| abs_cov_trace_bias | 0.310871 |
 | accuracy_pass | False |
-| accuracy_score | 2.11411 |
+| accuracy_score | 2.09229 |
 | all_finite | True |
-| center_max_sigma | 0.317729 |
-| center_rms_sigma | 0.161488 |
-| cov_frob_rms | 0.469151 |
-| cov_trace_bias | -0.318563 |
+| center_max_sigma | 0.479686 |
+| center_rms_sigma | 0.211997 |
+| cov_frob_rms | 0.465046 |
+| cov_trace_bias | -0.310871 |
 | frozen_pass | False |
-| mass_tv | 0.0186 |
+| mass_tv | 0.01777 |
 | n | 100000 |
 | passed | False |
-| precision | 0.99168 |
-| precision_gap | 0.002789 |
+| precision | 0.99092 |
+| precision_gap | 0.002029 |
 | problem | grid100 |
 | protocol | toy100-accuracy-v1 |
-| radial_ks | 0.166135 |
+| radial_ks | 0.156172 |
 | saturated_fraction | 0 |
 | terminal_max_saturated_fraction | 0 |
 | valid_n | 100000 |
-| within_radius_n | 99168 |
+| within_radius_n | 99092 |
 
-[Compact metrics and receipt provenance](../technique-receipts/a8b6febb46374031a5d7a4967dcf9b9c.json)
+[Compact metrics and receipt provenance](../technique-receipts/d60064873ef24fbea8927875fcf175f5.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3301,10 +3334,10 @@ Dependencies: grid100 (gate).
 
 ### img_bars4
 
-**img_bars4: PASS**. [Current experiment declaration](../../../configs/forge/tasks/img_bars4.json) · [Experiment page](../experiments/img_bars4.md).
+**img_bars4: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/img_bars4.json) · [Experiment page](../experiments/img_bars4.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
@@ -3316,12 +3349,12 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| hq | 1 | >= 0.9 | PASS |
+| hq | 0.9375 | >= 0.9 | PASS |
 | modes | 4 | >= 4 | PASS |
 
-Recorded terminal passing observations: **11**; required: 5.
+Recorded terminal passing observations: **1**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/27d2ef79d7c347d7bf7cfa5358fd896d.json)
+[Compact metrics and receipt provenance](../technique-receipts/0d965e5d9fe34a56b7744514a9238772.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3363,9 +3396,9 @@ Recorded final metric checks:
 | hq | 1 | >= 0.9 | PASS |
 | modes | 4 | >= 4 | PASS |
 
-Recorded terminal passing observations: **18**; required: 5.
+Recorded terminal passing observations: **14**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/e4258dbc2c5c4d748c50475be3e907e4.json)
+[Compact metrics and receipt provenance](../technique-receipts/fc21c4d50730471daec912951b069809.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3409,7 +3442,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/1da4ef847cce474ca7a8c5598c243270.json)
+[Compact metrics and receipt provenance](../technique-receipts/5f70fa5e105a4656b2bd067917b51616.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3448,12 +3481,12 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| hq | 0.0625 | >= 0.9 | FAIL |
+| hq | 0 | >= 0.9 | FAIL |
 | modes | 0 | >= 2 | FAIL |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/c1bec1e67de94e36b9cb98ed68368857.json)
+[Compact metrics and receipt provenance](../technique-receipts/5b1f454d7e6648ceb42de2560cccaebe.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3477,10 +3510,10 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 ### img_stripes2
 
-**img_stripes2: PASS**. [Current experiment declaration](../../../configs/forge/tasks/img_stripes2.json) · [Experiment page](../experiments/img_stripes2.md).
+**img_stripes2: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/img_stripes2.json) · [Experiment page](../experiments/img_stripes2.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
@@ -3495,9 +3528,9 @@ Recorded final metric checks:
 | hq | 1 | >= 0.9 | PASS |
 | modes | 2 | >= 2 | PASS |
 
-Recorded terminal passing observations: **13**; required: 5.
+Recorded terminal passing observations: **2**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/e320d5f1172345e49558661ce70c5361.json)
+[Compact metrics and receipt provenance](../technique-receipts/f0a0ef5957144e3194a5b58d705e7290.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3536,21 +3569,21 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| all_pairs_interp_rmse | 0.182191 |
-| edge_count | 21 |
-| endpoint_hq | 0 |
-| endpoint_rmse | 0.198757 |
+| all_pairs_interp_rmse | 0.215204 |
+| edge_count | 23 |
+| endpoint_hq | 0.0625 |
+| endpoint_rmse | 0.203548 |
 | finite_fraction | 1 |
-| interp_hq | 0 |
-| interp_peak | 0.0837193 |
-| interp_rmse | 0.188672 |
-| midpoint_novelty | 7.89105 |
-| output_knn_interp_peak | 0.0948429 |
-| output_knn_interp_rmse | 0.184634 |
-| quadrant_coverage | 0 |
+| interp_hq | 0.0289855 |
+| interp_peak | 0.14803 |
+| interp_rmse | 0.203553 |
+| midpoint_novelty | 1.27613 |
+| output_knn_interp_peak | 0.137688 |
+| output_knn_interp_rmse | 0.204015 |
+| quadrant_coverage | 1 |
 | step | 800 |
 
-[Compact metrics and receipt provenance](../technique-receipts/bed3adcd38d9401a8fdd7d10eb674705.json)
+[Compact metrics and receipt provenance](../technique-receipts/9b1f6d2f9f464fb399a21d88bec27d1f.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3585,7 +3618,7 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed interp_saddle_barycentric thresholds: barycenter_surface_mae <= 0.09, barycenter_hq >= 0.72, endpoint_surface_mae <= 0.08
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed interp_saddle_barycentric thresholds: barycenter_surface_mae <= 0.09, barycenter_hq >= 0.72
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -3595,19 +3628,19 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| barycenter_hq | 0.698795 |
-| barycenter_novelty | 0.901087 |
-| barycenter_surface_mae | 0.0863981 |
-| edge_midpoint_surface_mae | 0.0575244 |
-| endpoint_hq | 0.78125 |
-| endpoint_surface_mae | 0.0541115 |
+| barycenter_hq | 0.766667 |
+| barycenter_novelty | 0.79836 |
+| barycenter_surface_mae | 0.0885697 |
+| edge_midpoint_surface_mae | 0.0624445 |
+| endpoint_hq | 0.84375 |
+| endpoint_surface_mae | 0.0558472 |
 | finite_fraction | 1 |
-| output_knn_barycenter_mae | 0.0733706 |
+| output_knn_barycenter_mae | 0.0802055 |
 | step | 1000 |
-| triangle_count | 83 |
-| xy_bins_covered | 15 |
+| triangle_count | 90 |
+| xy_bins_covered | 16 |
 
-[Compact metrics and receipt provenance](../technique-receipts/0981d809c808428db8dc040d738ac17a.json)
+[Compact metrics and receipt provenance](../technique-receipts/71dd726ba4154fbda839a04e7a901e07.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3637,12 +3670,12 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 ### interp_sparse_arc
 
-**interp_sparse_arc: PASS**. [Current experiment declaration](../../../configs/forge/tasks/interp_sparse_arc.json) · [Experiment page](../experiments/interp_sparse_arc.md).
+**interp_sparse_arc: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/interp_sparse_arc.json) · [Experiment page](../experiments/interp_sparse_arc.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed interp_sparse_arc gates (5/5 terminal checks passed)
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed interp_sparse_arc thresholds: interp_hq >= 0.8
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -3652,19 +3685,19 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| all_pairs_interp_hq | 0.225 |
-| edge_count | 32 |
-| endpoint_arc_bins | 15 |
-| endpoint_hq | 0.9375 |
+| all_pairs_interp_hq | 0.266667 |
+| edge_count | 33 |
+| endpoint_arc_bins | 14 |
+| endpoint_hq | 0.875 |
 | finite_fraction | 1 |
-| interp_arc_bins | 28 |
-| interp_hq | 0.875 |
-| interp_mean_dist | 0.115062 |
-| midpoint_novelty | 0.46888 |
-| output_knn_interp_hq | 0.793103 |
+| interp_arc_bins | 26 |
+| interp_hq | 0.808081 |
+| interp_mean_dist | 0.1583 |
+| midpoint_novelty | 0.900698 |
+| output_knn_interp_hq | 0.892857 |
 | step | 900 |
 
-[Compact metrics and receipt provenance](../technique-receipts/3ce99ace925c479eb386a79b97bbe65b.json)
+[Compact metrics and receipt provenance](../technique-receipts/edbbb7432bc94d64adb6628db6810571.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -3708,18 +3741,18 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| component_center_rms_sigma | 1.82954 | <= 1 | FAIL |
-| component_max_eigen_ratio | 82.9399 | <= 4 | FAIL |
-| component_min_eigen_ratio | 5.22965 | >= 0.1 | PASS |
-| mass_tv | 0.136719 | <= 0.15 | PASS |
+| component_center_rms_sigma | 2.44357 | <= 1 | FAIL |
+| component_max_eigen_ratio | 86.129 | <= 4 | FAIL |
+| component_min_eigen_ratio | 12.8382 | >= 0.1 | PASS |
+| mass_tv | 0.0688477 | <= 0.15 | PASS |
 | modes | 4 | >= 4 | PASS |
-| precision | 0.573242 | >= 0.9 | FAIL |
+| precision | 0.325439 | >= 0.9 | FAIL |
 | reconstruction_mode_agreement | 1 | >= 0.98 | PASS |
-| reconstruction_mse | 0.0121485 | <= 0.025 | PASS |
+| reconstruction_mse | 0.00780203 | <= 0.025 | PASS |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/cfab369ef3dc4b32950f86d7fb0f641c.json)
+[Compact metrics and receipt provenance](../technique-receipts/16e2aac60219405484a6b7b9f9cda775.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3768,11 +3801,11 @@ Recorded final metric checks:
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
 | reconstruction_mode_agreement | 1 | >= 0.98 | PASS |
-| reconstruction_mse | 0.00668729 | <= 0.025 | PASS |
+| reconstruction_mse | 0.00660945 | <= 0.025 | PASS |
 
-Recorded terminal passing observations: **22**; required: 5.
+Recorded terminal passing observations: **20**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/66e4e3357bea4043b0ea440a0ef0cd0b.json)
+[Compact metrics and receipt provenance](../technique-receipts/72c64e0bff2546399230a39dc6a36c06.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3814,21 +3847,21 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| ambiguous_hq | 0.000976562 | >= 0.9 | FAIL |
-| ambiguous_mass_tv | 0.737549 | <= 0.12 | FAIL |
+| ambiguous_hq | 0 | >= 0.9 | FAIL |
+| ambiguous_mass_tv | 0.956787 | <= 0.12 | FAIL |
 | ambiguous_query_coverage | 0 | >= 0.9 | FAIL |
-| ambiguous_std_ratio | 0.115086 | <= 1.3 | PASS |
-| hq | 0.00170898 | >= 0.9 | FAIL |
-| imputer_accuracy | 0.930176 | >= 0.94 | FAIL |
+| ambiguous_std_ratio | 0.056086 | <= 1.3 | PASS |
+| hq | 0.0151367 | >= 0.9 | FAIL |
+| imputer_accuracy | 0.929443 | >= 0.94 | FAIL |
 | imputer_observed_error | 0 | <= 1e-06 | PASS |
-| mask_tv | 0.18877 | <= 0.05 | FAIL |
-| mass_tv | 0.115967 | <= 0.1 | FAIL |
-| modes | 0 | >= 4 | FAIL |
-| off_plane | 0.134207 | <= 0.04 | FAIL |
+| mask_tv | 0.184131 | <= 0.05 | FAIL |
+| mass_tv | 0.114258 | <= 0.1 | FAIL |
+| modes | 1 | >= 4 | FAIL |
+| off_plane | 0.121583 | <= 0.04 | FAIL |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/b762b0f98b0f49459dcd582b6719f23f.json)
+[Compact metrics and receipt provenance](../technique-receipts/2f51fc8ff2b14843988566361b1defab.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3880,22 +3913,22 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| decoder_mean_hq | 0.13208 | >= 0.85 | FAIL |
-| decoder_mean_mass_tv | 0.86792 | <= 0.15 | FAIL |
+| decoder_mean_hq | 0.0908203 | >= 0.85 | FAIL |
+| decoder_mean_mass_tv | 0.90918 | <= 0.15 | FAIL |
 | decoder_mean_modes | 0 | >= 2 | FAIL |
 | elbo_identity_error | 7.10543e-15 | <= 0.0001 | PASS |
-| kl_identity_error | 8.78479e-07 | <= 1e-05 | PASS |
-| likelihood_hq | 0.131104 | >= 0.85 | FAIL |
-| likelihood_mass_tv | 0.868896 | <= 0.15 | FAIL |
+| kl_identity_error | 9.46854e-07 | <= 1e-05 | PASS |
+| likelihood_hq | 0.0935059 | >= 0.85 | FAIL |
+| likelihood_mass_tv | 0.906494 | <= 0.15 | FAIL |
 | likelihood_modes | 0 | >= 2 | FAIL |
-| posterior_mutual_information | 0.694082 | >= 0.3 | PASS |
+| posterior_mutual_information | 0.694192 | >= 0.3 | PASS |
 | posterior_noise_variance_ratio | 1.0033 | <= 1.2 | PASS |
-| reconstruction_mse | 0.0523281 | <= 0.05 | FAIL |
-| shuffle_reconstruction_ratio | 48.4425 | >= 5 | PASS |
+| reconstruction_mse | 0.0424056 | <= 0.05 | PASS |
+| shuffle_reconstruction_ratio | 59.6082 | >= 5 | PASS |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/23a49b25e2d043c59ca01bed60f62144.json)
+[Compact metrics and receipt provenance](../technique-receipts/696a0514d92046bda76c1d6c33be6e9f.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -3948,22 +3981,22 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| decoder_mean_hq | 0.13208 | >= 0.85 | FAIL |
-| decoder_mean_mass_tv | 0.86792 | <= 0.15 | FAIL |
-| decoder_mean_modes | 1 | >= 2 | FAIL |
-| elbo_identity_error | 0 | <= 0.0001 | PASS |
+| decoder_mean_hq | 0.133301 | >= 0.85 | FAIL |
+| decoder_mean_mass_tv | 0.866699 | <= 0.15 | FAIL |
+| decoder_mean_modes | 0 | >= 2 | FAIL |
+| elbo_identity_error | 1.42109e-14 | <= 0.0001 | PASS |
 | kl_identity_error | 7.61862e-09 | <= 1e-05 | PASS |
-| likelihood_hq | 0.131592 | >= 0.85 | FAIL |
-| likelihood_mass_tv | 0.868408 | <= 0.15 | FAIL |
-| likelihood_modes | 1 | >= 2 | FAIL |
-| posterior_mutual_information | 1.19089 | >= 0.3 | PASS |
+| likelihood_hq | 0.128662 | >= 0.85 | FAIL |
+| likelihood_mass_tv | 0.871338 | <= 0.15 | FAIL |
+| likelihood_modes | 0 | >= 2 | FAIL |
+| posterior_mutual_information | 1.27403 | >= 0.3 | PASS |
 | posterior_noise_variance_ratio | 1.0009 | <= 1.2 | PASS |
-| reconstruction_mse | 0.140414 | <= 0.05 | FAIL |
-| shuffle_reconstruction_ratio | 17.2565 | >= 5 | PASS |
+| reconstruction_mse | 0.0936075 | <= 0.05 | FAIL |
+| shuffle_reconstruction_ratio | 25.1034 | >= 5 | PASS |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/1c9dbf318ace43638983675d9956bc7d.json)
+[Compact metrics and receipt provenance](../technique-receipts/6f5c02e23aa140309a9ad7b1f975209e.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -4016,28 +4049,28 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| component_core_covariance_error | 0.285873 |
-| component_core_min_eigen_ratio | 0.467279 |
-| component_covariance_error | 0.865326 |
-| component_min_eigen_ratio | 0.467279 |
-| covariance_error | 0.0432722 |
+| component_core_covariance_error | 0.304563 |
+| component_core_min_eigen_ratio | 0.429818 |
+| component_covariance_error | 1.52971 |
+| component_min_eigen_ratio | 0.516358 |
+| covariance_error | 0.0397333 |
 | finite_fraction | 1 |
-| hq | 0.9729 |
-| mass_tv | 0.0224609 |
-| max_component_spill | 0.0769231 |
-| mean_error | 0.0122525 |
-| min_hq_mass_ratio | 0.871094 |
-| min_mass_ratio | 0.878906 |
+| hq | 0.974365 |
+| mass_tv | 0.0195312 |
+| max_component_spill | 0.064257 |
+| mean_error | 0.00335508 |
+| min_hq_mass_ratio | 0.886719 |
+| min_mass_ratio | 0.902344 |
 | modes | 16 |
 | resolved_core_covariance_error | 0 |
 | resolved_core_min_eigen_ratio | 1 |
 | resolved_max_component_spill | 0 |
 | sample_count | 4096 |
 | step | 1600 |
-| sw1_normalized | 0.0158072 |
+| sw1_normalized | 0.0125109 |
 | target_scale | 3.00292 |
 
-[Compact metrics and receipt provenance](../technique-receipts/d7d8d1658d1d4a36af7545d6c3c76d2c.json)
+[Compact metrics and receipt provenance](../technique-receipts/a974403a8acd419d9ac8b317ee82bdaa.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4083,28 +4116,28 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| component_core_covariance_error | 0.155203 |
-| component_core_min_eigen_ratio | 0.72761 |
-| component_covariance_error | 0.70035 |
-| component_min_eigen_ratio | 0.72761 |
-| covariance_error | 0.0278253 |
+| component_core_covariance_error | 0.156492 |
+| component_core_min_eigen_ratio | 0.718946 |
+| component_covariance_error | 0.589704 |
+| component_min_eigen_ratio | 0.718946 |
+| covariance_error | 0.0335402 |
 | finite_fraction | 1 |
-| hq | 0.975098 |
-| mass_tv | 0.0349121 |
-| max_component_spill | 0.0798319 |
-| mean_error | 0.0129831 |
-| min_hq_mass_ratio | 0.855469 |
-| min_mass_ratio | 0.871094 |
+| hq | 0.970215 |
+| mass_tv | 0.0283203 |
+| max_component_spill | 0.104247 |
+| mean_error | 0.0117209 |
+| min_hq_mass_ratio | 0.824219 |
+| min_mass_ratio | 0.839844 |
 | modes | 16 |
 | resolved_core_covariance_error | 0 |
 | resolved_core_min_eigen_ratio | 1 |
 | resolved_max_component_spill | 0 |
 | sample_count | 4096 |
 | step | 1600 |
-| sw1_normalized | 0.0149073 |
+| sw1_normalized | 0.014717 |
 | target_scale | 3.00292 |
 
-[Compact metrics and receipt provenance](../technique-receipts/6ef13d5d8e8b4af491a531fb6327b1bc.json)
+[Compact metrics and receipt provenance](../technique-receipts/a449763eb78b4d4b87684cff25d1e610.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4140,7 +4173,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed nash_unequal_width_hostile_imbalance thresholds: resolved_core_min_eigen_ratio >= 0.15, resolved_core_covariance_error <= 0.65
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed nash_unequal_width_hostile_imbalance thresholds: resolved_core_min_eigen_ratio >= 0.15
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -4150,26 +4183,26 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| component_core_covariance_error | 0.48788 |
-| component_core_min_eigen_ratio | 0.349888 |
-| component_covariance_error | 0.477416 |
-| component_min_eigen_ratio | 0.349888 |
-| covariance_error | 0.0270838 |
+| component_core_covariance_error | 0.54914 |
+| component_core_min_eigen_ratio | 0.198632 |
+| component_covariance_error | 0.525243 |
+| component_min_eigen_ratio | 0.198632 |
+| covariance_error | 0.0140607 |
 | finite_fraction | 1 |
-| hq | 0.996582 |
-| mass_tv | 0.00463867 |
-| max_component_spill | 0.0134875 |
-| mean_error | 0.0413165 |
-| min_mass_ratio | 0.985352 |
-| resolved_core_covariance_error | 0.48788 |
-| resolved_core_min_eigen_ratio | 0.349888 |
-| resolved_max_component_spill | 0.0134875 |
+| hq | 0.985352 |
+| mass_tv | 0.00878906 |
+| max_component_spill | 0.0354331 |
+| mean_error | 0.0285506 |
+| min_mass_ratio | 0.972656 |
+| resolved_core_covariance_error | 0.54914 |
+| resolved_core_min_eigen_ratio | 0.198632 |
+| resolved_max_component_spill | 0.0354331 |
 | sample_count | 4096 |
 | step | 1100 |
-| sw1_normalized | 0.0354221 |
+| sw1_normalized | 0.0325853 |
 | target_scale | 2.1344 |
 
-[Compact metrics and receipt provenance](../technique-receipts/0d5ba772a73d40d9a6bb1c66655a8ca5.json)
+[Compact metrics and receipt provenance](../technique-receipts/f73b388a082e468193507c3a614e2246.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4200,10 +4233,10 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 ### precision_gaussian_fp32
 
-**precision_gaussian_fp32: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_fp32.json) · [Experiment page](../experiments/precision_gaussian_fp32.md).
+**precision_gaussian_fp32: PASS**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_fp32.json) · [Experiment page](../experiments/precision_gaussian_fp32.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
@@ -4215,15 +4248,15 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| cdf_ks | 0.0470113 | <= 0.05 | PASS |
+| cdf_ks | 0.0332799 | <= 0.05 | PASS |
 | finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.26402 | <= 0.2 | FAIL |
+| mean_error_sigma | 0.00694014 | <= 0.2 | PASS |
 | sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 1.73939 | <= 1.2 | FAIL |
+| std_ratio | 1.05711 | <= 1.2 | PASS |
 
-Recorded terminal passing observations: **0**; required: 5.
+Recorded terminal passing observations: **18**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/345f51e872794dddbf57b8f686d7c3f7.json)
+[Compact metrics and receipt provenance](../technique-receipts/061fa655e2ea465f85104f9ac51fa608.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4252,10 +4285,10 @@ Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise;
 
 ### precision_gaussian_mxfp8
 
-**precision_gaussian_mxfp8: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_mxfp8.json) · [Experiment page](../experiments/precision_gaussian_mxfp8.md).
+**precision_gaussian_mxfp8: PASS**. [Current experiment declaration](../../../configs/forge/tasks/precision_gaussian_mxfp8.json) · [Experiment page](../experiments/precision_gaussian_mxfp8.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
 Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
 
@@ -4267,15 +4300,15 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| cdf_ks | 0.0421602 | <= 0.05 | PASS |
+| cdf_ks | 0.0372542 | <= 0.05 | PASS |
 | finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.165714 | <= 0.2 | PASS |
+| mean_error_sigma | 0.0211544 | <= 0.2 | PASS |
 | sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 2.19389 | <= 1.2 | FAIL |
+| std_ratio | 1.12441 | <= 1.2 | PASS |
 
-Recorded terminal passing observations: **0**; required: 5.
+Recorded terminal passing observations: **13**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/92e0f01cc73e438186275c71b6149832.json)
+[Compact metrics and receipt provenance](../technique-receipts/0ed7e7f8ab7a42fab31fe682156a9ea2.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4319,15 +4352,15 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| cdf_ks | 0.050426 | <= 0.05 | FAIL |
+| cdf_ks | 0.0496529 | <= 0.05 | PASS |
 | finite_fraction | 1 | == 1 | PASS |
-| mean_error_sigma | 0.130974 | <= 0.2 | PASS |
+| mean_error_sigma | 0.11975 | <= 0.2 | PASS |
 | sample_count | 4096 | >= 4096 | PASS |
-| std_ratio | 1.82634 | <= 1.2 | FAIL |
+| std_ratio | 1.26427 | <= 1.2 | FAIL |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/fab5978611e54a97bfb7a4a08963da20.json)
+[Compact metrics and receipt provenance](../technique-receipts/84ae6fe1e14541fabfa72a4cae6a2e93.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4371,17 +4404,17 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| component_core_covariance_error | 0.203047 | <= 0.5 | PASS |
-| component_core_min_eigen_ratio | 0.650111 | >= 0.15 | PASS |
-| hq | 0.973877 | >= 0.85 | PASS |
-| mass_tv | 0.020752 | <= 0.15 | PASS |
-| max_component_spill | 0.100402 | <= 0.05 | FAIL |
+| component_core_covariance_error | 0.206596 | <= 0.5 | PASS |
+| component_core_min_eigen_ratio | 0.612166 | >= 0.15 | PASS |
+| hq | 0.979492 | >= 0.85 | PASS |
+| mass_tv | 0.0366211 | <= 0.15 | PASS |
+| max_component_spill | 0.0640569 | <= 0.05 | FAIL |
 | modes | 16 | >= 16 | PASS |
 | sample_count | 4096 | >= 4096 | PASS |
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/97ff4b72ddcb4a379442f74d484ecd20.json)
+[Compact metrics and receipt provenance](../technique-receipts/b5d4505c3a174eb38a89502d02cfdf62.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4425,15 +4458,15 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| consistency | 0.929199 |
-| hq | 0.967773 |
-| mass_tv | 0.0337412 |
-| mode_consistency | 0.929199 |
+| consistency | 0.999512 |
+| hq | 0.94751 |
+| mass_tv | 0.0417257 |
+| mode_consistency | 0.999512 |
 | modes | 16 |
-| recon_rmse | 0.362855 |
+| recon_rmse | 0.209525 |
 | step | 4000 |
 
-[Compact metrics and receipt provenance](../technique-receipts/8b9e619138834139b8e1aafd541529d5.json)
+[Compact metrics and receipt provenance](../technique-receipts/1c1af023cf02430eb1b9cc6940fa1ab9.json)
 
 Recorded conditions: mog prior (sigma 0.1); generated_and_paired_reconstructed_prior_without_output_noise; weights live; output noise clean.
 
@@ -4497,7 +4530,7 @@ Recorded final metrics:
 | status | PASS |
 | training_feedback | False |
 
-[Compact metrics and receipt provenance](../technique-receipts/e0df187cb49d460f8192a009e05f56ed.json)
+[Compact metrics and receipt provenance](../technique-receipts/1d63d14fdd36458d88dcdd6a6768a656.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4538,27 +4571,27 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| abs_cov_trace_bias | 0.00860959 |
+| abs_cov_trace_bias | 0.00581936 |
 | accuracy_pass | True |
-| accuracy_score | 0.223865 |
+| accuracy_score | 0.217411 |
 | all_finite | True |
-| center_max_sigma | 0.145204 |
-| center_rms_sigma | 0.061848 |
-| cov_frob_rms | 0.101205 |
-| cov_trace_bias | 0.00860959 |
+| center_max_sigma | 0.163309 |
+| center_rms_sigma | 0.0597329 |
+| cov_frob_rms | 0.087295 |
+| cov_trace_bias | 0.00581936 |
 | frozen_pass | True |
-| mass_tv | 0.0223 |
+| mass_tv | 0.02524 |
 | n | 100000 |
 | passed | True |
-| precision | 0.9767 |
-| precision_gap | 0.012191 |
+| precision | 0.98273 |
+| precision_gap | 0.006161 |
 | problem | rotated100 |
 | protocol | toy100-accuracy-v1 |
-| radial_ks | 0.00513823 |
+| radial_ks | 0.00368478 |
 | valid_n | 100000 |
-| within_radius_n | 97670 |
+| within_radius_n | 98273 |
 
-[Compact metrics and receipt provenance](../technique-receipts/2f3c04840ab4494f8f0c02d68b4ab5b0.json)
+[Compact metrics and receipt provenance](../technique-receipts/6da8624ed6ce4a3ead383e35c7ada1f9.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4610,27 +4643,27 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| abs_cov_trace_bias | 0.0022765 |
+| abs_cov_trace_bias | 0.0015375 |
 | accuracy_pass | True |
-| accuracy_score | 0.190376 |
+| accuracy_score | 0.21008 |
 | all_finite | True |
-| center_max_sigma | 0.123251 |
-| center_rms_sigma | 0.0556473 |
-| cov_frob_rms | 0.0921421 |
-| cov_trace_bias | -0.0022765 |
+| center_max_sigma | 0.160721 |
+| center_rms_sigma | 0.0605412 |
+| cov_frob_rms | 0.0814585 |
+| cov_trace_bias | -0.0015375 |
 | frozen_pass | True |
-| mass_tv | 0.02279 |
+| mass_tv | 0.02571 |
 | n | 100000 |
 | passed | True |
-| precision | 0.98233 |
-| precision_gap | 0.006561 |
+| precision | 0.98213 |
+| precision_gap | 0.006761 |
 | problem | staggered100 |
 | protocol | toy100-accuracy-v1 |
-| radial_ks | 0.00322683 |
+| radial_ks | 0.00374952 |
 | valid_n | 100000 |
-| within_radius_n | 98233 |
+| within_radius_n | 98213 |
 
-[Compact metrics and receipt provenance](../technique-receipts/fdfd65f1a9dd497c842b106bfb27c0f6.json)
+[Compact metrics and receipt provenance](../technique-receipts/ef2278a32c6c46a3aa6a3417e4bdd6ab.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4682,17 +4715,17 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| core_component_covariance_error | 0.474638 |
-| core_min_eigen_ratio | 0.379992 |
-| critic_grad_med | 5.85595e-07 |
+| core_component_covariance_error | 0.614853 |
+| core_min_eigen_ratio | 0.236657 |
+| critic_grad_med | 5.82208e-07 |
 | finite_fraction | 1 |
-| hq | 0.953125 |
+| hq | 0.945312 |
 | init_control_modes | 2 |
 | mass_tv | 0.0078125 |
 | modes | 4 |
 | step | 800 |
 
-[Compact metrics and receipt provenance](../technique-receipts/93740c3407674fc08d6143de329cfb84.json)
+[Compact metrics and receipt provenance](../technique-receipts/7d4fbe73f94d4f4a833d91a995b30f11.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -4720,12 +4753,12 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 
 ### t3_iso_scale_mass_8x
 
-**t3_iso_scale_mass_8x: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/t3_iso_scale_mass_8x.json) · [Experiment page](../experiments/t3_iso_scale_mass_8x.md).
+**t3_iso_scale_mass_8x: PASS**. [Current experiment declaration](../../../configs/forge/tasks/t3_iso_scale_mass_8x.json) · [Experiment page](../experiments/t3_iso_scale_mass_8x.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -4735,17 +4768,17 @@ Recorded final metrics:
 
 | Metric | Measured |
 | --- | ---: |
-| core_component_covariance_error | 0.806158 |
-| core_min_eigen_ratio | 0.567116 |
-| critic_grad_med | 0.15291 |
+| core_component_covariance_error | 0.35309 |
+| core_min_eigen_ratio | 0.788522 |
+| critic_grad_med | 0.00184722 |
 | finite_fraction | 1 |
-| full_component_covariance_error | 0.857303 |
-| hq | 0.980469 |
-| mass_tv | 0.0407812 |
+| full_component_covariance_error | 1.6586 |
+| hq | 0.978516 |
+| mass_tv | 0.0388281 |
 | modes | 4 |
 | step | 800 |
 
-[Compact metrics and receipt provenance](../technique-receipts/78691818b0ca44caaedd845f48f57d0e.json)
+[Compact metrics and receipt provenance](../technique-receipts/f156aa2829bf4829b4b2efbbdcf87d52.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -4791,15 +4824,15 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| component_covariance_error | 0.40699 | <= 0.85 | PASS |
-| component_min_eigen_ratio | 0.443719 | >= 0.15 | PASS |
-| hq | 0.981445 | >= 0.85 | PASS |
-| mass_tv | 0.0100911 | <= 0.15 | PASS |
-| sw1_normalized | 0.0305274 | <= 0.18 | PASS |
+| component_covariance_error | 0.420264 | <= 0.85 | PASS |
+| component_min_eigen_ratio | 0.527 | >= 0.15 | PASS |
+| hq | 0.980713 | >= 0.85 | PASS |
+| mass_tv | 0.0086263 | <= 0.15 | PASS |
+| sw1_normalized | 0.0314654 | <= 0.18 | PASS |
 
 Recorded terminal passing observations: **10**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/b589f760d2424fab9915070f124c6d4e.json)
+[Compact metrics and receipt provenance](../technique-receipts/689420be8ad54956b0848e034ed49fd0.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4841,13 +4874,13 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| covariance_error | 0.139215 | <= 0.45 | PASS |
-| mean_error | 0.0177616 | <= 0.15 | PASS |
-| sw1_normalized | 0.0519626 | <= 0.18 | PASS |
+| covariance_error | 0.184757 | <= 0.45 | PASS |
+| mean_error | 0.0520027 | <= 0.15 | PASS |
+| sw1_normalized | 0.0643133 | <= 0.18 | PASS |
 
 Recorded terminal passing observations: **21**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/5d1161a579ae46c5896efc03824bd83e.json)
+[Compact metrics and receipt provenance](../technique-receipts/cb8d183d171d4bf5ad0a0c221a3fbb62.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4887,13 +4920,13 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| covariance_error | 0.357174 | <= 0.45 | PASS |
-| mean_error | 0.169954 | <= 0.15 | FAIL |
-| sw1_normalized | 0.144941 | <= 0.18 | PASS |
+| covariance_error | 0.282138 | <= 0.45 | PASS |
+| mean_error | 0.148148 | <= 0.15 | PASS |
+| sw1_normalized | 0.140337 | <= 0.18 | PASS |
 
-Recorded terminal passing observations: **0**; required: 5.
+Recorded terminal passing observations: **1**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/b7dd8d04c8f64d32bd3c99ea4ae307cb.json)
+[Compact metrics and receipt provenance](../technique-receipts/6b8af97ef83144a6b5638bd8353980c2.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4933,17 +4966,17 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| component_core_covariance_error | 0.289247 | <= 0.5 | PASS |
-| component_core_min_eigen_ratio | 0.281771 | >= 0.15 | PASS |
-| hq | 0.993652 | >= 0.85 | PASS |
-| mass_tv | 0.0057422 | <= 0.15 | PASS |
-| max_component_spill | 0.0138436 | <= 0.05 | PASS |
-| min_mass_ratio | 0.854492 | >= 0.25 | PASS |
-| sw1_normalized | 0.027458 | <= 0.18 | PASS |
+| component_core_covariance_error | 0.205573 | <= 0.5 | PASS |
+| component_core_min_eigen_ratio | 0.63476 | >= 0.15 | PASS |
+| hq | 0.993164 | >= 0.85 | PASS |
+| mass_tv | 0.00519531 | <= 0.15 | PASS |
+| max_component_spill | 0.0151229 | <= 0.05 | PASS |
+| min_mass_ratio | 0.985514 | >= 0.25 | PASS |
+| sw1_normalized | 0.0264887 | <= 0.18 | PASS |
 
-Recorded terminal passing observations: **2**; required: 5.
+Recorded terminal passing observations: **1**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/7f5b2e8a71474a1591628b51c97802be.json)
+[Compact metrics and receipt provenance](../technique-receipts/6393550cbd6f4e5086fa8dbd630b7f27.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4987,15 +5020,15 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| component_covariance_error | 0.391934 | <= 0.85 | PASS |
-| component_min_eigen_ratio | 0.463364 | >= 0.15 | PASS |
-| hq | 0.99292 | >= 0.85 | PASS |
-| mass_tv | 0.012207 | <= 0.15 | PASS |
-| sw1_normalized | 0.0263853 | <= 0.18 | PASS |
+| component_covariance_error | 0.370096 | <= 0.85 | PASS |
+| component_min_eigen_ratio | 0.496061 | >= 0.15 | PASS |
+| hq | 0.994629 | >= 0.85 | PASS |
+| mass_tv | 0.0102539 | <= 0.15 | PASS |
+| sw1_normalized | 0.030437 | <= 0.18 | PASS |
 
-Recorded terminal passing observations: **2**; required: 5.
+Recorded terminal passing observations: **3**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/6213b4ed1aea453db98c76372746d569.json)
+[Compact metrics and receipt provenance](../technique-receipts/41019f552c2f4d73ba53469e7a7d1d8c.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -5037,12 +5070,12 @@ Recorded final metric checks:
 
 | Metric | Measured | Recorded bound | Recorded check |
 | --- | ---: | --- | --- |
-| mean_abs_error | 0.00115917 | <= 0.005 | PASS |
-| p99_abs_error | 0.0101487 | <= 0.025 | PASS |
-| rms_error | 0.00225089 | <= 0.01 | PASS |
+| mean_abs_error | 0.00177542 | <= 0.005 | PASS |
+| p99_abs_error | 0.0149866 | <= 0.025 | PASS |
+| rms_error | 0.00324966 | <= 0.01 | PASS |
 | saturated_fraction | 0 | == 0 | PASS |
 
-[Compact metrics and receipt provenance](../technique-receipts/699ac5e20ae448cda9376810a44aa1bb.json)
+[Compact metrics and receipt provenance](../technique-receipts/227f08a7dd134b6bb2ec004bbfc4a8a3.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights unavailable; output noise clean.
 

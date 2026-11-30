@@ -1480,32 +1480,107 @@
       },
       "view": "discriminator_stability",
       "view_revision": 9
+    },
+    {
+      "cohorts": [
+        {
+          "candidates": {
+            "atlas-particle-normal-v4": "2026-11-29T03:51:31.807+00:00",
+            "axiom-v5": "2026-11-29T04:53:28.220+00:00",
+            "axiom-v6": "2026-11-29T06:11:35.653+00:00",
+            "bispf-optimized-quintic-v1": "2026-11-29T03:55:40.480+00:00",
+            "e22": null,
+            "empf-v8": "2026-11-29T03:52:52.175+00:00",
+            "recipe-prior-refactor-bcap-pure-v1": "2026-11-29T03:56:59.384+00:00",
+            "recipe-prior-refactor-k3p-v1": "2026-11-29T04:54:49.471+00:00",
+            "recipe-prior-refactor-ka2-v1": "2026-11-29T04:56:10.248+00:00",
+            "recipe-prior-refactor-r1r2-v1": "2026-11-29T04:58:11.595+00:00",
+            "recipe-prior-refactor-release07-gan-v3-v1": "2026-11-29T05:00:00.532+00:00",
+            "rhbi-v12": "2026-11-29T03:54:11.525+00:00",
+            "unified-v15": "2026-11-29T06:31:41.423+00:00"
+          },
+          "json_sha256": "b3ebf47e032bedacc010b7bba12e15da2603d1a8f9e9ab0329b984e8e23a553a",
+          "snapshot": "reports/forge/technique-evidence/12a1d6d80c15d9644a081b0b597df932b3c222d007721c1d54a388b5da1a7e1a.json",
+          "source_commit": "67b6a4cf718cb7a2199b15617b8a347b3bc95299"
+        }
+      ],
+      "family_selection": {
+        "path": "configs/forge/selections/history/family-current-7162ebeadaecfe18e52ed136d92d07945ce205f5638c5e3d1d0086a829f39b82.json",
+        "sha256": "7162ebeadaecfe18e52ed136d92d07945ce205f5638c5e3d1d0086a829f39b82"
+      },
+      "policy_fingerprint": "726758344fe2c9afaed616f0b3e1d4037da3ff498d3bcd640267f7dca2f4bfd4",
+      "tier_requirements": {
+        "1": [
+          "clockfree_audit_measurement_v1",
+          "t3_iso_scale_mass_8x",
+          "model_ae_gan_multimodal",
+          "model_vae_categorical",
+          "interp_sparse_arc",
+          "ring16_acquisition_v2",
+          "img_stripes2",
+          "model_vae_hard",
+          "model_ae_reconstruction",
+          "gaussian1d_smoke_v2",
+          "zero_tanh_smoke"
+        ],
+        "2": [
+          "vector_unequal_width",
+          "vector_anisotropic",
+          "vector_overlap",
+          "vector_unequal_mass_v2",
+          "vector_spiral",
+          "img_bars4",
+          "img_intensity2",
+          "img_blobs4",
+          "grid100",
+          "rotated100",
+          "staggered100",
+          "nash_overpowered_generator_ring16",
+          "nash_overpowered_critic_ring16",
+          "fl_law2_pure_adversarial_codim1",
+          "bytegan_hypercube8",
+          "interp_img_patch_shift",
+          "interp_saddle_barycentric",
+          "bn_dcgan_rgb32_b256_diagnostic",
+          "five_word_joint_smoke_1800s",
+          "ddgan_gaussian_chain_v2",
+          "ddgan_bimodal_chain_v2",
+          "ae_ddgan_gaussian_chain_v2"
+        ],
+        "3": [
+          "ring_extension_v2",
+          "five_word_joint_hold_v2",
+          "grid100_14k"
+        ],
+        "4": []
+      },
+      "view": "discriminator_stability",
+      "view_revision": 21
     }
   ],
   "cohorts": [
     {
       "candidates": {
-        "atlas-particle-normal-v4": "2026-11-29T03:51:31.807+00:00",
-        "axiom-v5": "2026-11-29T04:53:28.220+00:00",
-        "axiom-v6": "2026-11-29T06:11:35.653+00:00",
-        "bispf-optimized-quintic-v1": "2026-11-29T03:55:40.480+00:00",
+        "atlas-particle-normal-v4": "2026-11-30T06:50:16.809+00:00",
+        "axiom-v6": "2026-11-30T06:48:27.909+00:00",
+        "bispf-optimized-quintic-v1": "2026-11-30T06:51:47.369+00:00",
         "e22": null,
-        "empf-v8": "2026-11-29T03:52:52.175+00:00",
-        "recipe-prior-refactor-bcap-pure-v1": "2026-11-29T03:56:59.384+00:00",
-        "recipe-prior-refactor-k3p-v1": "2026-11-29T04:54:49.471+00:00",
-        "recipe-prior-refactor-ka2-v1": "2026-11-29T04:56:10.248+00:00",
-        "recipe-prior-refactor-r1r2-v1": "2026-11-29T04:58:11.595+00:00",
-        "recipe-prior-refactor-release07-gan-v3-v1": "2026-11-29T05:00:00.532+00:00",
-        "rhbi-v12": "2026-11-29T03:54:11.525+00:00",
-        "unified-v15": "2026-11-29T06:31:41.423+00:00"
+        "empf-v8": "2026-11-30T06:52:48.743+00:00",
+        "recipe-prior-refactor-bcap-pure-v1": "2026-11-30T06:53:51.042+00:00",
+        "recipe-prior-refactor-k3p-v1": "2026-11-30T06:55:34.554+00:00",
+        "recipe-prior-refactor-ka2-v1": "2026-11-30T06:57:03.235+00:00",
+        "recipe-prior-refactor-r1r2-v1": "2026-11-30T06:58:07.684+00:00",
+        "recipe-prior-refactor-release07-gan-v3-v1": "2026-11-30T06:59:57.825+00:00",
+        "rhbi-v12": "2026-11-30T07:01:10.289+00:00",
+        "unified-v15": "2026-11-30T07:00:13.584+00:00"
       },
-      "json_sha256": "b3ebf47e032bedacc010b7bba12e15da2603d1a8f9e9ab0329b984e8e23a553a",
-      "snapshot": "reports/forge/technique-evidence/12a1d6d80c15d9644a081b0b597df932b3c222d007721c1d54a388b5da1a7e1a.json",
-      "source_commit": "67b6a4cf718cb7a2199b15617b8a347b3bc95299"
+      "json_sha256": "03b38d0f8439878a6b9cbc83dd14f981896a63816c120550179fb1750679b506",
+      "snapshot": "reports/forge/technique-evidence/b57fd323db2c0bcf25da0259a2fcd41bb0c5dddea8ef6ca7849e24ec71a65918.json",
+      "source_commit": "87a3d9c7f8f6a64c821cd6e73ed6b2d41b893662"
     }
   ],
   "note": "Numerical evidence/provenance only. The sole current technique leaderboard is reports/forge/technique-inventory.md; snapshots cannot qualify the latest checkout.",
-  "policy_fingerprint": "726758344fe2c9afaed616f0b3e1d4037da3ff498d3bcd640267f7dca2f4bfd4",
+  "policy_fingerprint": "349e598d025eff027a724d15154a1ea8c4b97cf4a8d1b4860cf1e458c3646105",
   "retired_publications": {
     "reports/forge/leaderboards/discriminator_stability.md": {
       "commit": "acd48888554050ff32b5b0a23b8d9a1395c559f5",
@@ -1600,7 +1675,13 @@
       "five_word_joint_smoke_1800s",
       "ddgan_gaussian_chain_v2",
       "ddgan_bimodal_chain_v2",
-      "ae_ddgan_gaussian_chain_v2"
+      "ae_ddgan_gaussian_chain_v2",
+      "fl_law1_noisy_atomic_codebook_v2",
+      "fl_law41_trust_rare1pct_tanh",
+      "fl_law42_swap_deep_critic_16l",
+      "fl_law44_two_scale_stationary",
+      "fl_law5a_masked_obs_recovery",
+      "fl_law5b_intrinsic_subspace_d64"
     ],
     "3": [
       "ring_extension_v2",
@@ -1610,5 +1691,5 @@
     "4": []
   },
   "view": "discriminator_stability",
-  "view_revision": 21
+  "view_revision": 22
 }
