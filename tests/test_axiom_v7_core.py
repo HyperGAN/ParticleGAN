@@ -32,7 +32,11 @@ from particlegan._axiom_v7.math_ops import (
     zero_pinv_project_nonascent,
 )
 from particlegan._axiom_v7.optimizer import AxiomV7Optimizer
-from particlegan._axiom_v7.prior import _step_rate_g_floor, whitened_burg_pullback_loss
+from particlegan._axiom_v7.prior import (
+    _step_rate_g_floor,
+    should_use_axiom_v7_pullback,
+    whitened_burg_pullback_loss,
+)
 from particlegan._axiom_v7.state import (
     AxiomV7StepRecord,
     StepDistanceCache,
@@ -238,6 +242,33 @@ def test_law3_extract_masked_observation_controls() -> None:
     # Negative control 2: DDGAN continuous (x0, xt, t) must NOT match masked transport.
     xt, t = torch.randn(16, 4), torch.rand(16, 1)
     assert extract_masked_observation(x, (x, xt, t)) == (None, None)
+
+
+def test_law3_masked_observations_bypass_complete_data_pullback() -> None:
+    """should_use_axiom_v7_pullback returns False on zero-masked cat(x*m, m) and True on unmasked data."""
+    torch.manual_seed(12)
+    rec = pg.get_recipe("axiom_v7", prior_kind="mog", sigma_rel=0.05, num_particles=32, z_dim=4, batch_size=32)
+    prior = rec.make_prior()
+
+    class _StubTrainer:
+        def __init__(self):
+            self.recipe = rec
+            self.prior = prior
+            self.prior_regularizer = None
+
+    trainer = _StubTrainer()
+    raw = torch.randn(32, 8)
+    mask = (torch.rand(32, 8) > 0.5).float()
+    # Ensure mixed 0/1 mask entries.
+    mask[0, 0], mask[0, 1] = 0.0, 1.0
+    masked_cat = torch.cat((raw * mask, mask), dim=-1)
+    assert should_use_axiom_v7_pullback(trainer, masked_cat) is False, (
+        "zero-masked (x*m, m) must NOT enter complete-data Euclidean pullback!"
+    )
+    # Normal unmasked data (same dim=16) and complete non-zero-imputed cat(x, m) remain eligible.
+    unmasked = torch.randn(32, 16)
+    assert should_use_axiom_v7_pullback(trainer, unmasked) is True
+    assert should_use_axiom_v7_pullback(trainer, torch.cat((raw, mask), dim=-1)) is True
 
 
 def test_law3_co_observed_transport_zero_shrinkage_bias() -> None:

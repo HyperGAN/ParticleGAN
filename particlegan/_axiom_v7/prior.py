@@ -40,7 +40,7 @@ from .math_ops import (
     smoothstep01,
     weyl_rademacher,
 )
-from .state import get_module_record, set_active_prior_rows
+from .state import extract_masked_observation, get_module_record, set_active_prior_rows
 
 _EMA_KEYS = ("res_ema", "iso_ema", "iso_err_ema")
 _ROW_SPECS = (
@@ -519,6 +519,8 @@ def should_use_axiom_v7_pullback(trainer, real, latent=None, indices=None):
         return False
     dim = real[0].numel()
     if not (1 <= dim <= MAX_FULL_COV_DIM):
+        return False
+    if extract_masked_observation(real)[0] is not None:
         return False
     if dim >= 2 and has_positive_prior_sigma(trainer.prior):
         return True
