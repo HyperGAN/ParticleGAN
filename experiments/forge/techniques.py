@@ -155,12 +155,17 @@ def technique_signature(value):
         mechanisms["axiom_optimizer"] = True
     if recipe.optimizer_family == "axiom_v7":
         mechanisms["axiom_v7_optimizer"] = True
+    if recipe.optimizer_family == "wfr_core":
+        mechanisms["wfr_core_optimizer"] = True
     if recipe.critic_formulation == "axiom":
         mechanisms["axiom_critic"] = True
         mechanisms["axiom_transport"] = True
     if recipe.critic_formulation == "axiom_v7":
         mechanisms["axiom_v7_critic"] = True
         mechanisms["axiom_v7_transport"] = True
+    if recipe.critic_formulation == "wfr_core":
+        mechanisms["wfr_core_critic"] = True
+        mechanisms["wfr_core_transport"] = True
     if recipe.prior_regularizer == "axiom" and recipe.t1_pullback_weight > 0:
         mechanisms["axiom_pullback"] = True
         if recipe.t1_iso_weight > 0:
@@ -207,7 +212,7 @@ def technique_signature(value):
             mechanisms["t4_arch_iso"] = True
         if recipe.prior_update == "learned" and recipe.t1_prior_row_lr > 0:
             mechanisms["t4_arch_condensation"] = True
-    if recipe.t1c_weight > 0 and recipe.effective_critic_formulation not in {"axiom", "axiom_v7"}:
+    if recipe.t1c_weight > 0 and recipe.effective_critic_formulation not in {"axiom", "axiom_v7", "wfr_core"}:
         mechanisms["t1c_transport"] = True
         if recipe.t1c_chart_weight > 0:
             mechanisms["t1c_chart_commitment"] = True
@@ -272,7 +277,7 @@ def recipe_field_active(name, value, *, task=None):
     if name == "optimizer_momentum":
         return recipe.optimizer_family in {"dualnorm", "dualnorm_D_only"}
     if name == "optimizer_smoothing":
-        return recipe.optimizer_family in {"dualnorm", "unified_equil", "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "axiom", "axiom_v7", "r4_mp_no_ns", "r4_no_secant_band", "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6", "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11"}
+        return recipe.optimizer_family in {"dualnorm", "unified_equil", "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "axiom", "axiom_v7", "wfr_core", "r4_mp_no_ns", "r4_no_secant_band", "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6", "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11"}
     if name == "optimizer_convolution":
         return recipe.optimizer_family == "dualnorm"
     if name == "optimizer_convolution_rule":

@@ -27,6 +27,7 @@ _FORMULATION_BF16_ATTRS = {
     "minimal": "_minimal_bf16_autocast",
     "axiom": "_axiom_bf16_autocast",
     "axiom_v7": "_axiom_v7_bf16_autocast",
+    "wfr_core": "_wfr_core_bf16_autocast",
 }
 
 _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
@@ -42,7 +43,7 @@ _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
 })
 _FLOAT_OUTPUT_COUPLED_PREFIXES = ("_rhbi", "_t1c", "_rgdt", "_axiom")
 _HIGHRES_SIMPLICIAL_4D_FORMULATIONS = frozenset({"unified", "unified_v4", "r4_autograd_critic", "cond_fiber"})
-_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "axiom", "axiom_v7"})
+_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "axiom", "axiom_v7", "wfr_core"})
 
 
 def _resolve_training_precision(training_precision):
@@ -183,6 +184,8 @@ def float_output(value):
                     setattr(result, f"{prefix}_cont_cond", bool(getattr(result, f"{prefix}_cont_cond", False)))
                     if not hasattr(result, f"{prefix}_parts"):
                         setattr(result, f"{prefix}_parts", None)
+        from ._wfr_core.state import propagate_wfr_capture
+        propagate_wfr_capture(value, result)
         return result
     if isinstance(value, tuple):
         converted = tuple(float_output(item) for item in value)
@@ -216,6 +219,7 @@ def critic_source_context(critic, source):
     """
     from ._axiom.state import axiom_source_context
     from ._axiom_v7.state import axiom_v7_source_context
+    from ._wfr_core.state import wfr_source_context
 
     target = critic
     if target is not None and not hasattr(target, "_t2_record"):
@@ -230,7 +234,7 @@ def critic_source_context(critic, source):
         prev_t2 = getattr(target, "_t2_pending_source_key", sentinel)
         target._t2_pending_source_key = _tensor_identity_key(source)
     try:
-        with axiom_source_context(critic, source), axiom_v7_source_context(critic, source):
+        with axiom_source_context(critic, source), axiom_v7_source_context(critic, source), wfr_source_context(critic, source):
             yield
     finally:
         if has_t2:
@@ -301,8 +305,10 @@ def critic_g_step_mode(critic, *, restore_training=True):
     """
     saved_modes = [(module, module.training) for module in critic.modules()] if restore_training else None
     state = _enter_critic_g_step_mode(critic)
+    from ._wfr_core.state import wfr_g_step_context
     try:
-        yield critic
+        with wfr_g_step_context(critic):
+            yield critic
     finally:
         _exit_critic_g_step_mode(critic, state)
         if saved_modes is not None:
@@ -353,6 +359,9 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
     elif formulation == "axiom_v7":
         from ._axiom_v7.state import bind_axiom_v7_record
         bind_axiom_v7_record(record, loss, prior_regularizer)
+    elif formulation == "wfr_core":
+        from ._wfr_core.state import bind_wfr_core_record
+        bind_wfr_core_record(record, loss, prior_regularizer)
     elif formulation == "rhbi":
         from .rhbi import bind_rhbi_record
         bind_rhbi_record(record, loss, prior_regularizer)
@@ -478,8 +487,10 @@ class InputNoise(nn.Module):
                     )
             from ._axiom.state import override_axiom_capture_input
             from ._axiom_v7.state import override_axiom_v7_capture_input
+            from ._wfr_core.state import override_wfr_capture_input
             override_axiom_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
             override_axiom_v7_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
+            override_wfr_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
         return out
 
 
@@ -702,7 +713,7 @@ class GANTrainer:
             raise TypeError("require_latent_damping must be a boolean or None")
         # The recipe picks the regularization formulation; its
         # step-time work runs inside these optimizers' step().
-        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7") else deepcopy(self.D)
+        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core") else deepcopy(self.D)
         self.opt_g, self.opt_d = recipe.make_optimizers(
             self.G, self.D, self.prior, ema_critic=ema_critic,
             require_latent_damping=require_latent_damping, **self.optimizer_options)
@@ -1319,7 +1330,20 @@ class GANTrainer:
                 if recipe.kinetic_transport_local_weight:
                     loss_g = loss_g + transport_local
                 simplex_loss = None
-                if use_simplex and not is_axiom_atomic and prim_op is not None:
+                if use_simplex and recipe.effective_critic_formulation == "wfr_core" and hasattr(self.loss, "transport"):
+                    raw_base = unwrap_prior(self.prior).z
+                    base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
+                    simplex_loss = self.loss.transport.sparse_chart_loss(
+                        base_table,
+                        lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
+                        critic,
+                        real_g,
+                        real_logits.detach().float().mean(),
+                    )
+                    if simplex_loss.requires_grad:
+                        aux_terms.append(simplex_loss)
+                    loss_g = loss_g + simplex_loss
+                elif use_simplex and not is_axiom_atomic and prim_op is not None:
                     raw_base = unwrap_prior(self.prior).z
                     base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
                     if recipe.effective_critic_formulation in ("axiom", "axiom_v7"):
@@ -1383,7 +1407,7 @@ class GANTrainer:
                             if rec is not None:
                                 rec._in_protected_probe = prev_probe
                 use_axiom_single_bw = (
-                    recipe.optimizer_family in ("axiom", "axiom_v7")
+                    recipe.optimizer_family in ("axiom", "axiom_v7", "wfr_core")
                     and recipe.constraint_geometry_mode == "direction_blend"
                     and hasattr(self.opt_g, "backward_with_protected")
                     and not self._prior_penalty

@@ -38,6 +38,14 @@ def test_public_default_matches_every_selected_candidate_field_except_label():
     assert v7_actual["optimizer_family"] == "axiom_v7"
     assert v7_actual["critic_formulation"] == "axiom_v7"
     assert v7_actual["prior_regularizer"] == "axiom_v7"
+    # Explicit wfr_core candidate matches every non-label recipe field without changing DEFAULT_RECIPE.
+    wfr_candidate = json.loads((ROOT / "configs/forge/ideas/wfr-core.json").read_text())
+    wfr_actual = json.loads(json.dumps(asdict(get_recipe("wfr_core"))))
+    for field, value in wfr_candidate["recipe_overrides"].items():
+        if field != "name":
+            assert wfr_actual[field] == value, field
+    assert wfr_actual["optimizer_family"] == "wfr_core"
+    assert wfr_actual["critic_formulation"] == "wfr_core"
     assert get_recipe("axiom_v6").to_dict() == {**get_recipe("axiom").to_dict(), "name": "axiom_v6"}
     # Explicit unified_v15, unified_v12, unified_v11, empf, rhbi_optimized, bispf_optimized, historical snapshot restoration, and presets keep their meaning.
     v15_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v15.json").read_text())
@@ -85,7 +93,7 @@ def test_public_default_matches_every_selected_candidate_field_except_label():
     assert get_recipe("bispf").prior_reg == .05
 
 
-@pytest.mark.parametrize("name", ["gan", "axiom", "axiom_v6", "axiom_v7", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
+@pytest.mark.parametrize("name", ["gan", "axiom", "axiom_v6", "axiom_v7", "wfr_core", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
 def test_plain_fields_match_validated_recipe(name):
     assert get_recipe_fields(name) == asdict(get_recipe(name))
 

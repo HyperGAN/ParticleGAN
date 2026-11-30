@@ -189,6 +189,11 @@ def make_plain_adam(recipe, params, *, critic=None, **options):
             optimizer.record = AxiomV7StepRecord()
             optimizer._axiom_v7_record = optimizer.record
             _attach_axiom_v7_critic_hook(critic, optimizer.record)
+        elif formulation == "wfr_core":
+            from ._wfr_core.state import WFRCoreState, attach_wfr_critic_hook
+            optimizer.record = WFRCoreState()
+            optimizer._wfr_record = optimizer.record
+            attach_wfr_critic_hook(critic, optimizer.record)
         elif formulation == "t1_coupling":
             from .t1_coupling import _T1CouplingObserverStepRecord, _attach_t1_coupling_critic_hook
             optimizer.record = _T1CouplingObserverStepRecord()

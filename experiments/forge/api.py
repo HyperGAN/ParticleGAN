@@ -639,6 +639,7 @@ class FormulationContext:
                 "policy_serving": self.recipe.serve_average > 0,
                 "served_sampling": bool(self.policy_task) and policy_controls(self.recipe),
                 "secant_critic": self.recipe.effective_critic_formulation in ("t2_secant", "unified", "unified_v4", "unified_v11", "unified_v15", "cond_fiber", "minimal", "axiom", "axiom_v7"),
+                "wfr_core_critic": self.recipe.effective_critic_formulation == "wfr_core",
                 **{name: True for name in self.extension_values}}
 
     def _check_capabilities(self):

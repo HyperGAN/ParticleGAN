@@ -1,0 +1,402 @@
+"""Unit tests & mathematical invariants for the minimal WFR-Core family (<=1,500 LOC)."""
+
+from __future__ import annotations
+
+import ast
+from copy import deepcopy
+from dataclasses import fields
+import io
+import json
+import math
+from pathlib import Path
+import tokenize
+
+import torch
+from torch import nn
+
+from benchmarks.toy_audit.api_aligned_laws_123 import _penalty_grad_cos_ror_probe
+from benchmarks.toy_audit.api_four_laws_123 import ResNetGroupNormViTCritic
+from experiments.forge.clockfree import source_audit
+from experiments.forge.contracts import validate_idea
+from experiments.forge.family_documentation import validate_documentation
+from experiments.forge.planning import task_preflight
+from experiments.forge.views import load_tasks
+from particlegan import (
+    DEFAULT_RECIPE,
+    Recipe,
+    WFRCoreCriticPenalty,
+    WFRCoreOptimizer,
+    WFRCoreState,
+    WFRCoreTransport,
+    get_recipe,
+    get_recipe_fields,
+    init,
+)
+from particlegan._wfr_core import (
+    attach_wfr_critic_hook,
+    co_observed_sq_dist,
+    extract_masked_observation,
+    fit_cholesky_whitener,
+    fp32_quintic_polar_2d,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+WFR_DIR = ROOT / "particlegan" / "_wfr_core"
+ALLOWED_DAG = {
+    "core_math": set(),
+    "state": {"core_math"},
+    "potential": {"core_math", "state"},
+    "transport": {"core_math", "state"},
+    "optimizer": {"core_math", "state"},
+    "loss": {"core_math", "state", "transport"},
+    "__init__": {"core_math", "state", "potential", "transport", "optimizer", "loss"},
+}
+FORBIDDEN_OPS = frozenset({"svd", "svdvals", "eigh", "eigvalsh", "pinv", "compile"})
+FORBIDDEN_IMPORTS = frozenset({
+    "_axiom", "_axiom_v7", "_unified_v4", "_unified_v11", "_unified_v15", "_minimal",
+    "_bispf", "_empf", "_rhbi", "_t1_prior", "_t1_coupling", "_t2_critic", "_t4_arch",
+    "axiom", "axiom_v7", "unified", "unified_v4", "unified_v11", "minimal",
+})
+FORBIDDEN_IDS = ("log2_damp", "eval_probe_forward", "PrototypeAtlas", "CondFiberBank")
+
+
+def _function_complexity(fn: ast.AST) -> tuple[int, int]:
+    c901 = bool_cc = 1
+    stack = list(ast.iter_child_nodes(fn))
+    while stack:
+        node = stack.pop()
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            continue
+        if isinstance(node, (ast.If, ast.For, ast.AsyncFor, ast.While, ast.ExceptHandler)):
+            c901 += 1
+            bool_cc += 1
+        elif isinstance(node, ast.IfExp):
+            bool_cc += 1
+        elif isinstance(node, ast.comprehension):
+            c901 += 1 + len(node.ifs)
+            bool_cc += 1 + len(node.ifs)
+        elif isinstance(node, ast.BoolOp):
+            bool_cc += len(node.values) - 1
+        stack.extend(ast.iter_child_nodes(node))
+    return c901, bool_cc
+
+
+def _audit_ast_node(path: Path, node: ast.AST) -> None:
+    if isinstance(node, ast.ImportFrom) and node.level == 1 and path.parent == WFR_DIR:
+        mod = (node.module or "").split(".")[0]
+        assert mod in ALLOWED_DAG[path.stem], f"DAG violation: {path.name} imports .{mod}"
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        names = [a.name for a in node.names] if isinstance(node, ast.Import) else [node.module or ""]
+        for name in names:
+            assert all(part not in FORBIDDEN_IMPORTS for part in name.split(".")), f"{path.name} imports {name}"
+    if isinstance(node, ast.Attribute):
+        assert node.attr not in FORBIDDEN_OPS, f"{path.name} references forbidden op .{node.attr}"
+    if isinstance(node, ast.Call):
+        fn = node.func
+        fn_name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
+        if fn_name == "bincount":
+            assert len(node.args) < 2 and not any(k.arg == "weights" for k in node.keywords)
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        c901, bool_cc = _function_complexity(node)
+        assert c901 <= 10, f"{path.name}:{node.name} C901={c901} > 10"
+        assert bool_cc <= 15, f"{path.name}:{node.name} BoolCC={bool_cc} > 15"
+
+
+def test_wfr_core_loc_budget_dag_and_static_hygiene():
+    files = sorted(WFR_DIR.glob("*.py"))
+    assert {f.stem for f in files} == set(ALLOWED_DAG)
+    total_loc = 0
+    for path in (*files, ROOT / "particlegan" / "wfr_core.py"):
+        src = path.read_text(encoding="utf-8")
+        lines = src.splitlines()
+        if path.parent == WFR_DIR:
+            total_loc += len(lines)
+        for lineno, line in enumerate(lines, start=1):
+            assert len(line) <= 120, f"{path.name}:{lineno} exceeds 120 chars ({len(line)})"
+        for bad_id in FORBIDDEN_IDS:
+            assert bad_id not in src, f"{path.name} contains forbidden identifier {bad_id}"
+        for tok in tokenize.generate_tokens(io.StringIO(src).readline):
+            assert not (tok.type == tokenize.OP and tok.string == ";"), f"{path.name}:{tok.start[0]} has semicolon"
+        for node in ast.walk(ast.parse(src, filename=str(path))):
+            _audit_ast_node(path, node)
+    assert total_loc <= 1500, f"particlegan/_wfr_core total LOC {total_loc} > 1500"
+
+
+def test_wfr_core_recipe_forge_contracts_and_clockfree():
+    assert len(fields(Recipe)) == 179
+    assert DEFAULT_RECIPE == "axiom"
+    recipe = get_recipe("wfr_core")
+    assert recipe.critic_formulation == "wfr_core"
+    assert recipe.optimizer_family == "wfr_core"
+    assert recipe.loss == "relativistic"
+    assert recipe.masked_mixture_weight == 0.0
+    assert recipe.masked_transport_weight == 0.0
+    audit = source_audit(get_recipe_fields("wfr_core"), None)
+    assert audit["unexplained_clock_dependencies"] == []
+    idea = json.loads((ROOT / "configs/forge/ideas/wfr-core.json").read_text())
+    validate_idea(idea)
+    doc = json.loads((ROOT / "configs/forge/family-documentation/wfr_core.json").read_text())
+    validate_documentation(ROOT, doc, "wfr_core")
+    tasks = load_tasks(ROOT)
+    proto = json.loads((ROOT / "configs/forge/protocols/screening.json").read_text())
+    for tid, task in tasks.items():
+        blockers = task_preflight(task, idea, proto, root=ROOT, tasks=tasks)
+        assert blockers == [], f"{tid} blocked: {blockers}"
+
+
+# ---------------------------------------------------------------------------
+# Law-4 Optimizer Invariants (reports/me-adam-bn-2026-11-28.md §4.1 & §6.4)
+# ---------------------------------------------------------------------------
+
+def test_law4_inv1_minibatch_chatter_resistance():
+    """High-variance SNR=0.05 noisy quadratic converges cleanly without collapse."""
+    g = torch.Generator().manual_seed(0)
+    x = nn.Parameter(torch.tensor([3.0, -3.0]))
+    opt = WFRCoreOptimizer([x], lr=5e-2, betas=(0.5, 0.999))
+    init_dist = float(x.detach().norm())
+    for _ in range(400):
+        opt.zero_grad()
+        noise = 4.0 * torch.randn(2, generator=g)
+        x.grad = x.detach() + noise
+        opt.step()
+    assert float(x.detach().norm()) < 0.35 * init_dist
+
+
+def test_law4_inv2_1d_bn_step_cap_and_conv1x1_parity():
+    """1D/BN params satisfy rms(delta_1d) <= 2.5 * rms(delta_conv) across widths & depths."""
+    for depth in (5, 16):
+        layers = []
+        for idx in range(depth):
+            c_in = 3 if idx == 0 else (256 if idx == depth - 1 else 128)
+            c_out = 512 if idx == depth - 1 else 128
+            k = 4 if idx == depth - 1 else 3
+            layers.append(nn.Conv2d(c_in, c_out, k, padding=1, bias=False))
+            layers.append(nn.BatchNorm2d(c_out))
+        net = nn.Sequential(*layers)
+        opt = WFRCoreOptimizer(net.parameters(), lr=3e-4, betas=(0.5, 0.999))
+        opt.bind_module_layouts((net,))
+        gen = torch.Generator().manual_seed(depth)
+        before = [p.detach().clone() for p in net.parameters()]
+        for p in net.parameters():
+            p.grad = torch.randn(p.shape, generator=gen)
+        opt.step()
+        wide_conv = layers[-2].weight
+        bn_gamma = layers[-1].weight
+        idx_conv = next(i for i, p in enumerate(net.parameters()) if p is wide_conv)
+        idx_bn = next(i for i, p in enumerate(net.parameters()) if p is bn_gamma)
+        rms_conv = float((wide_conv.detach() - before[idx_conv]).square().mean().sqrt())
+        rms_bn = float((bn_gamma.detach() - before[idx_bn]).square().mean().sqrt())
+        assert rms_bn <= 2.5 * rms_conv, f"depth={depth}: rms_bn/rms_conv={rms_bn / rms_conv:.3f} > 2.5"
+    # Exact Linear == Conv1x1 width parity.
+    lin = nn.Linear(64, 128, bias=False)
+    conv1 = nn.Conv2d(64, 128, 1, bias=False)
+    with torch.no_grad():
+        conv1.weight.copy_(lin.weight.reshape(128, 64, 1, 1))
+    opt_l = WFRCoreOptimizer(lin.parameters(), lr=3e-4, betas=(0.5, 0.999))
+    opt_c = WFRCoreOptimizer(conv1.parameters(), lr=3e-4, betas=(0.5, 0.999))
+    opt_c.bind_module_layouts((conv1,))
+    g0 = torch.randn(128, 64, generator=torch.Generator().manual_seed(7))
+    lin.weight.grad = g0.clone()
+    conv1.weight.grad = g0.reshape(128, 64, 1, 1).clone()
+    opt_l.step()
+    opt_c.step()
+    assert torch.allclose(lin.weight, conv1.weight.reshape(128, 64), atol=1e-7)
+
+
+def test_law4_inv3_snr_braking_scale_invariance_spike_immunity_and_memory():
+    """Verify >=4x step drop on 10x grad drop, 36-decade scale invariance, 1e4x spike immunity & 4B/8B state."""
+    # Cross-step SNR braking.
+    p = nn.Parameter(torch.zeros(64))
+    opt = WFRCoreOptimizer([p], lr=1e-2, betas=(0.0, 0.999))
+    base_g = torch.ones(64)
+    for _ in range(100):
+        p.grad = base_g.clone()
+        prev = p.detach().clone()
+        opt.step()
+    step_hi = float((p.detach() - prev).norm())
+    p.grad = 0.1 * base_g
+    prev = p.detach().clone()
+    opt.step()
+    step_lo = float((p.detach() - prev).norm())
+    assert step_hi / max(step_lo, 1e-12) >= 4.0, f"SNR braking ratio={step_hi / step_lo:.2f} < 4.0"
+    # 4.0 B/param when beta1==0 (no m_unit allocated!).
+    assert "m_unit" not in opt.state[p]
+    assert sum(v.nbytes for v in opt.state[p].values() if isinstance(v, torch.Tensor) and v.ndim > 0) == 4 * p.numel()
+    # 36-decade scale invariance (1e-18 vs 1e+18).
+    p_lo, p_hi = nn.Parameter(torch.ones(16, 16)), nn.Parameter(torch.ones(16, 16))
+    o_lo, o_hi = WFRCoreOptimizer([p_lo], lr=1e-3), WFRCoreOptimizer([p_hi], lr=1e-3)
+    gen = torch.Generator().manual_seed(3)
+    for _ in range(8):
+        g_raw = torch.randn(16, 16, generator=gen)
+        p_lo.grad = g_raw * 1e-18
+        p_hi.grad = g_raw * 1e18
+        o_lo.step()
+        o_hi.step()
+    assert torch.allclose(p_lo, p_hi, rtol=1e-5, atol=1e-6)
+    # 1e4x 1-step spike immunity + immediate recovery on next step.
+    ps = nn.Parameter(torch.zeros(32))
+    os_ = WFRCoreOptimizer([ps], lr=1e-2, betas=(0.0, 0.999))
+    for _ in range(20):
+        ps.grad = torch.ones(32)
+        prev = ps.detach().clone()
+        os_.step()
+    norm_steady = float((ps.detach() - prev).norm())
+    ps.grad = 1e4 * torch.ones(32)
+    prev = ps.detach().clone()
+    os_.step()
+    norm_spike = float((ps.detach() - prev).norm())
+    assert norm_spike <= 4.5 * norm_steady
+    ps.grad = torch.ones(32)
+    prev = ps.detach().clone()
+    os_.step()
+    norm_recover = float((ps.detach() - prev).norm())
+    assert norm_recover >= 0.85 * norm_steady
+    # Cold-coordinate wakeup cap (homogeneous 0.05*v_mean floor).
+    pw = nn.Parameter(torch.zeros(64))
+    ow = WFRCoreOptimizer([pw], lr=1e-2, betas=(0.0, 0.999))
+    g1 = torch.ones(64)
+    g1[0] = 0.0
+    pw.grad = g1
+    ow.step()
+    pw.grad = torch.ones(64)
+    prev = pw.detach().clone()
+    ow.step()
+    delta_w = (pw.detach() - prev).abs()
+    assert float(delta_w[0] / delta_w[1:].mean()) <= 5.0
+
+
+def test_law4_depth_gated_quintic_polar_and_pareto_nonascent():
+    """Verify optional L>=8 Quintic Polar (optimizer_smoothing>0) and 2-loss zero-pinv Pareto non-ascent."""
+    m = torch.randn(16, 16, generator=torch.Generator().manual_seed(11))
+    m_pol = fp32_quintic_polar_2d(m, rel_smooth=0.05)
+    assert math.isclose(float(m_pol.norm()), float(m.norm()), rel_tol=1e-4)
+    # Depth-gated L>=8 activation via smoothing > 0.
+    deep = nn.Sequential(*[nn.Linear(16, 16, bias=False) for _ in range(8)])
+    deep_off = deepcopy(deep)
+    o_on = WFRCoreOptimizer(deep.parameters(), lr=1e-2, smoothing=0.05)
+    o_off = WFRCoreOptimizer(deep_off.parameters(), lr=1e-2, smoothing=0.0)
+    gen = torch.Generator().manual_seed(2)
+    for p1, p2 in zip(deep.parameters(), deep_off.parameters()):
+        g = torch.randn(p1.shape, generator=gen)
+        g = g @ torch.diag(torch.linspace(1.0, 20.0, 16))
+        p1.grad, p2.grad = g.clone(), g.clone()
+    o_on.step()
+    o_off.step()
+    assert not torch.allclose(deep[0].weight, deep_off[0].weight)
+    # 2-constraint non-ascent projection.
+    w = nn.Parameter(torch.tensor([1.0, 1.0, 1.0]))
+    opt = WFRCoreOptimizer([w], lr=0.1, betas=(0.0, 0.999), direction_blend=True)
+    l1 = (w * torch.tensor([1.0, 0.0, 0.0])).sum()
+    l2 = (w * torch.tensor([0.0, 1.0, 0.0])).sum()
+    l_aux = (w * torch.tensor([-2.0, -2.0, 1.0])).sum()
+    opt.bind_protected_losses((l1, l2))
+    (l1 + l2 + l_aux).backward()
+    before = w.detach().clone()
+    opt.step()
+    disp = w.detach() - before
+    assert float(disp[0]) <= 1e-6 and float(disp[1]) <= 1e-6
+
+
+# ---------------------------------------------------------------------------
+# Law-2 Potential Invariants (ViT cos_ror >= 0.99, alpha^0 invariance, 0 eval hooks)
+# ---------------------------------------------------------------------------
+
+def test_law2_vit_cos_ror_scale_invariance_and_zero_eval_hooks():
+    """Verify cos_ror >= 0.99 on ResNetGroupNormViTCritic, alpha^0 invariance & zero eval-mode mutation."""
+    disc = init.deterministic_orthogonal_(ResNetGroupNormViTCritic(in_ch=3, base_ch=16, vit_dim=32, vit_heads=4), seed=0)
+    opt_d = WFRCoreOptimizer(disc.parameters(), lr=3e-4, critic=disc, record=WFRCoreState())
+    attach_wfr_critic_hook(disc, opt_d.record)
+    pen = WFRCoreCriticPenalty(opt_d, coeff=1.0, collect_stats=True)
+    gen = torch.Generator().manual_seed(0)
+    xr = torch.randn(8, 3, 16, 16, generator=gen)
+    xf = torch.randn(8, 3, 16, 16, generator=gen)
+    cos_ror = _penalty_grad_cos_ror_probe(disc, pen, xr, xf, seed=0)
+    assert cos_ror >= 0.99, f"ResNetGroupNormViTCritic cos_ror={cos_ror:.4f} < 0.99"
+    # Zero eval-mode hook mutation & identical output to unhooked clone.
+    disc_ref = deepcopy(disc)
+    disc.eval()
+    disc_ref.eval()
+    st_before = deepcopy(opt_d.record.state_dict())
+    with torch.no_grad():
+        out_hooked = disc(xr)
+        out_plain = disc_ref(xr)
+    assert torch.equal(out_hooked, out_plain)
+    xr_leaf = xr.detach().clone().requires_grad_(True)
+    _ = disc(xr_leaf).sum()
+    assert opt_d.record.state_dict() == st_before
+    # Exact alpha^0 scale invariance across 12 decades (1e-6 to 1e+6) on MLP (fwAD).
+    mlp_base = init.deterministic_orthogonal_(
+        nn.Sequential(nn.Linear(4, 32), nn.SiLU(), nn.Linear(32, 1)), seed=1
+    )
+    vals = []
+    for alpha in (1e-6, 1.0, 1e6):
+        m = deepcopy(mlp_base)
+        with torch.no_grad():
+            m[0].weight.div_(alpha)
+        p_k = WFRCoreCriticPenalty(WFRCoreOptimizer(m.parameters(), critic=m, record=WFRCoreState()), coeff=1.0)
+        x0 = torch.randn(16, 4, generator=torch.Generator().manual_seed(5)) * alpha
+        y0 = torch.randn(16, 4, generator=torch.Generator().manual_seed(6)) * alpha
+        vals.append(float(p_k(m, x0, y0).detach()))
+    assert math.isclose(vals[0], vals[1], rel_tol=1e-4) and math.isclose(vals[1], vals[2], rel_tol=1e-4)
+
+
+# ---------------------------------------------------------------------------
+# Law-1 & Law-3 Transport Invariants
+# ---------------------------------------------------------------------------
+
+def test_law1_law3_transport_invariants():
+    """Verify d>64 zero gate, GL(d) Cholesky whitening, unbiased masked energy, cond, BiGAN & sparse chart."""
+    tr = WFRCoreTransport(weight=0.35, chart_weight=0.25)
+    gen = torch.Generator().manual_seed(0)
+    # 1. Strictly 0.0 on unmasked spatial images d > 64.
+    img_r = torch.randn(8, 3, 32, 32, generator=gen)
+    img_f = torch.randn(8, 3, 32, 32, generator=gen, requires_grad=True)
+    assert float(tr.vector_transport(img_f, img_r, None)) == 0.0
+    # 2. Cholesky whitening handles 10:1 anisotropy & d=64 subspace cleanly.
+    xr_64 = torch.randn(128, 64, generator=gen) * 0.05
+    xr_64[:, :2] *= 30.0
+    mu, inv_l = fit_cholesky_whitener(xr_64)
+    assert torch.isfinite(mu).all() and torch.isfinite(inv_l).all()
+    xf_64 = torch.randn(64, 64, generator=gen, requires_grad=True)
+    loss_64 = tr.vector_transport(xf_64, xr_64, None)
+    assert torch.isfinite(loss_64) and float(loss_64.detach()) > 0.0
+    loss_64.backward()
+    assert xf_64.grad is not None and torch.isfinite(xf_64.grad).all()
+    # 3. Disjoint-pair-safe co_observed_sq_dist (zero NaNs!) & unbiased masked energy (penalizes 0.75*Y shrinkage).
+    xa = torch.tensor([[1.0, 2.0, 0.0, 0.0], [0.0, 0.0, 3.0, 4.0]], requires_grad=True)
+    ma = torch.tensor([[1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 1.0]])
+    sq, valid = co_observed_sq_dist(xa, ma, xa, ma)
+    assert torch.isfinite(sq).all() and not bool(valid[0, 1]) and bool(valid[0, 0])
+    # Extract concatenated (x*m, m) predicate.
+    xr4 = torch.randn(128, 4, generator=gen) + 2.0
+    masks = torch.tensor([[1, 1, 1, 0], [1, 1, 0, 1], [1, 0, 1, 1], [0, 1, 1, 1]], dtype=torch.float32)
+    mr = masks[torch.arange(128) % 4]
+    mf = masks[(torch.arange(128) + 1) % 4]
+    xo, mo = extract_masked_observation(torch.cat((xr4 * mr, mr), dim=1))
+    assert xo is not None and mo is not None
+    e_true = float(tr.masked_transport(xr4 * mf, mf, xr4 * mr, mr))
+    s_param = torch.tensor(0.75, requires_grad=True)
+    e_shrunk_t = tr.masked_transport((s_param * xr4) * mf, mf, xr4 * mr, mr)
+    e_shrunk_t.backward()
+    e_shrunk = float(e_shrunk_t.detach())
+    assert e_true <= 0.005 and e_shrunk > e_true + 0.02, f"shrunk={e_shrunk:.4f} vs true={e_true:.4f}"
+    assert s_param.grad is not None and float(s_param.grad) < 0.0, "gradient must push 0.75*Y upward toward 1.0*Y"
+    # 4. Conditional discrete & continuous + BiGAN joint + sparse chart.
+    c_disc = torch.arange(32) % 4
+    c_cont = torch.randn(32, 3, generator=gen)
+    xf2 = torch.randn(32, 4, generator=gen, requires_grad=True)
+    xr2 = torch.randn(32, 4, generator=gen)
+    assert torch.isfinite(tr.conditional_transport(xf2, xr2, c_disc, c_disc, is_discrete=True))
+    assert torch.isfinite(tr.conditional_transport(xf2, xr2, c_cont, c_cont, is_discrete=False))
+    jf = torch.randn(32, 6, generator=gen, requires_grad=True)
+    jr = torch.randn(32, 6, generator=gen, requires_grad=True)
+    jb = tr.joint_bigan_transport(jf, jr, None)
+    jb.backward()
+    assert jf.grad is not None and jr.grad is not None and torch.isfinite(jb)
+    # Sparse chart smoothness.
+    zt = nn.Parameter(torch.randn(16, 2, generator=gen))
+    g_net = nn.Linear(2, 2)
+    d_net = nn.Linear(2, 1)
+    ch = tr.sparse_chart_loss(zt, g_net, d_net, torch.randn(32, 2, generator=gen), torch.tensor(0.0))
+    ch.backward()
+    assert torch.isfinite(ch) and zt.grad is not None

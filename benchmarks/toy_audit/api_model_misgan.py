@@ -44,6 +44,7 @@ _NO_EMA_FORMULATIONS = frozenset({
     "cond_fiber",
     "axiom",
     "axiom_v7",
+    "wfr_core",
     "minimal",
 })
 BOUNDS = (("modes", ">=", 4), ("hq", ">=", .90), ("mass_tv", "<=", .10),

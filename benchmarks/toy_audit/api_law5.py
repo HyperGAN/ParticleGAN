@@ -82,6 +82,7 @@ _NO_EMA_FORMULATIONS = frozenset({
     "cond_fiber",
     "axiom",
     "axiom_v7",
+    "wfr_core",
     "minimal",
 })
 
