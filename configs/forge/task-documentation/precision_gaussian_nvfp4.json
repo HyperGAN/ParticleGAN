@@ -4,7 +4,7 @@
   "title": "Scalar Gaussian NVFP4 Quantized Training",
   "laws": [
     "law2_deriv",
-    "law4_realize",
+    "law4_narrow_trust",
     "law4_cond"
   ],
   "edge_cases": [

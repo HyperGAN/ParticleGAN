@@ -24,7 +24,7 @@ Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at 
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.2: Discrete–Continuous Chart Duality](../LAWS_HUB.md#law1_chart)** ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Edge-case tags:** `discrete-atomic`, `8d-hypercube`, `exact-capacity-prior`
 
 ## Common Failure Mode
@@ -66,7 +66,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=simple_mlp, hidden=128, layers=2, out_dim=8, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `bytegan_stretch` (T1 diagnostic), `discriminator_stability` (T2 required), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `bytegan_stretch` (T1 diagnostic), `discriminator_stability` (T2 required), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

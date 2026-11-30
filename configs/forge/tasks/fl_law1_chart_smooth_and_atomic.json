@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "fl_law1_chart_smooth_and_atomic",
-  "description": "Simultaneously pass smooth unseen k-NN chord midpoint interpolation on a 270-deg curved arc (Arm A: endpoint_hq >= 0.85, interp_hq >= 0.80, interp_arc_bins >= 18, midpoint_novelty >= 0.18) and noisy 16-atom hex codebook recovery (Arm B: noisy_atom_recall >= 0.94, noisy_mass_tv <= 0.14) under one global recipe.",
+  "description": "Simultaneously pass sparse 12-particle k=3 undirected chord interpolation on a 270-deg curved arc (Arm A: endpoint_hq >= 0.85, interp_hq >= 0.80 at tol=0.18, interp_arc_bins >= 22, midpoint_novelty >= 0.20), 3D curved saddle barycentric interpolation (Arm C: saddle_bary_hq >= 0.72), and noisy 16-atom hex codebook recovery (Arm B: noisy_atom_recall >= 0.94, noisy_mass_tv <= 0.14).",
   "adapter": "aligned_laws",
   "retained_question_ids": [
     "aligned-laws-fl_law1_chart_smooth_and_atomic"
@@ -9,7 +9,7 @@
   "execution": {
     "initializer": "deterministic_orthogonal",
     "host": "fl_law1_chart_smooth_and_atomic",
-    "steps": 800,
+    "steps": 900,
     "prior": {
       "kind": "particle_cloud",
       "sigma": 0.0,
@@ -21,9 +21,9 @@
     "prior_contract": "recipe_owned_v1",
     "execution_path": "public_trainer",
     "resources": {
-      "num_particles": 16,
+      "num_particles": 12,
       "z_dim": 2,
-      "batch_size": 64
+      "batch_size": 128
     },
     "host_source": "benchmarks/toy_audit/api_aligned_laws_123.py",
     "host_definition": {
@@ -31,20 +31,20 @@
       "case_id": "fl_law1_chart_smooth_and_atomic",
       "kind": "fl_law1_chart_smooth_and_atomic",
       "law": "law1_chart",
-      "title": "Law 1.2: Discrete-Continuous Chart Duality (270-Deg Curved Arc + Noisy 16-Atom Hex)",
-      "goal": "Simultaneously pass smooth unseen k-NN chord midpoint interpolation on a 270-deg curved arc (Arm A: endpoint_hq >= 0.85, interp_hq >= 0.80, interp_arc_bins >= 18, midpoint_novelty >= 0.18) and noisy 16-atom hex codebook recovery (Arm B: noisy_atom_recall >= 0.94, noisy_mass_tv <= 0.14) under one global recipe.",
-      "target": "Paired twin: Arm A 270-degree circular arc (R=2.0, noise=0.02, 16 zero-sigma ParticlePrior codes) + Arm B 4x4 hexagonal 16-atom codebook (Delta=0.80, sigma/Delta=0.03, MoG sigma=0.012).",
+      "title": "Law 1.2: Discrete-Continuous Chart Duality (12-Code Arc + 3D Saddle + Noisy 16-Atom Hex)",
+      "goal": "Simultaneously pass sparse 12-particle k=3 undirected chord interpolation on a 270-deg curved arc (Arm A: endpoint_hq >= 0.85, interp_hq >= 0.80 at tol=0.18, interp_arc_bins >= 22, midpoint_novelty >= 0.20), 3D curved saddle barycentric interpolation (Arm C: saddle_bary_hq >= 0.72), and noisy 16-atom hex codebook recovery (Arm B: noisy_atom_recall >= 0.94, noisy_mass_tv <= 0.14).",
+      "target": "Tri-arm chart duality: Arm A 270-deg arc (R=2.0, noise=0.02, 12 zero-sigma ParticlePrior codes, k=3), Arm B 4x4 hex 16-atom codebook (Delta=0.80, sigma/Delta=0.03), and Arm C 3D saddle sheet (32 zero-sigma codes).",
       "execution_path": "public_trainer",
       "resources": {
-        "num_particles": 16,
+        "num_particles": 12,
         "z_dim": 2,
-        "batch_size": 64
+        "batch_size": 128
       },
       "prior": {
         "kind": "particle_cloud",
         "sigma": 0.0,
         "standardize": false,
-        "exception_reason": "Law 1.2 Arm A probes zero-sigma discrete latent codes interpolating a smooth 270-degree curved manifold."
+        "exception_reason": "Law 1.2 Arm A probes 12 zero-sigma discrete latent codes interpolating a smooth 270-degree curved manifold."
       },
       "aux_prior": {
         "kind": "mog",
@@ -54,14 +54,23 @@
         "z_dim": 2,
         "batch_size": 64
       },
+      "saddle_prior": {
+        "kind": "particle_cloud",
+        "sigma": 0.0,
+        "standardize": false,
+        "num_particles": 32,
+        "z_dim": 2,
+        "batch_size": 128,
+        "exception_reason": "Law 1.2 Arm C probes 32 zero-sigma discrete codes on a curved 3D saddle simplex barycenter."
+      },
       "model": {
-        "family": "paired_arc_and_hex16_mlp",
+        "family": "tri_arm_arc12_saddle3d_hex16_mlp",
         "hidden": 64,
         "layers": 3,
         "out_dim": 2,
         "fourier": 2
       },
-      "steps": 800,
+      "steps": 900,
       "eval_samples": 2048,
       "observations": 24,
       "minimum_stable_checks": 5,
@@ -108,12 +117,17 @@
       [
         "interp_arc_bins",
         ">=",
-        18
+        22
       ],
       [
         "midpoint_novelty",
         ">=",
-        0.18
+        0.2
+      ],
+      [
+        "saddle_bary_hq",
+        ">=",
+        0.72
       ],
       [
         "noisy_atom_recall",
@@ -127,8 +141,8 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_aligned_laws_123.py": "8b0bcb79dd662ed24453b77faab3ba662d450272f4be1b58e85c17f21aa51d53",
-      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "e0026cf97aff9480e498aa6fe018aa2774456464c2b68f88f111db4a04452077",
+      "experiments/forge/aligned_laws_adapter.py": "2715bbf267df1b1b6ecfab5997ba615f950fe5003e240cdb802dac6f3e22aa5b"
     }
   },
   "resources": {

@@ -2,7 +2,7 @@
 
 [← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
-# Aligned Law 1.2 Probe: Smooth Curved Arc Interpolation & Noisy Hexagonal Codebook (`fl_law1_chart_smooth_and_atomic`)
+# Aligned Law 1.2 Probe: Smooth Curved Arc, 3D Saddle Barycentric & Noisy Hexagonal Codebook (`fl_law1_chart_smooth_and_atomic`)
 
 | Field | Value |
 | --- | --- |
@@ -13,18 +13,18 @@
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law1_chart_smooth_and_atomic` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
-| **Update Budget** | `800` steps |
+| **Update Budget** | `900` steps |
 
 ## What This Experiment Tests
 
-Audited paired twin testing Law 1.2 discrete-continuous chart duality simultaneously: Arm A places 16 zero-sigma ParticlePrior codes on a 270-degree curved circular arc and probes unseen k-NN latent chord midpoints, while Arm B tests a 16-atom 4x4 hexagonal codebook with sigma/Delta=0.03 jitter.
+Audited tri-arm probe testing Law 1.2 discrete-continuous chart duality simultaneously: Arm A places 12 zero-sigma ParticlePrior codes on a 270-degree curved circular arc and probes unseen k=3 undirected k-NN latent chord midpoints (tol=0.18, bins>=22/32, novelty>=0.20, matching interp_sparse_arc), Arm B tests a 16-atom 4x4 hexagonal codebook (sigma/Delta=0.03), and Arm C evaluates 32 zero-sigma codes on a curved 3D saddle sheet via unseen k-NN triangle barycenters (saddle_bary_hq>=0.72).
 
 > [!NOTE]
-> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 800 updates, paired Arm A zero-sigma arc + Arm B MoG hex codebook).
+> **Protocol notes:** Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 900 updates, tri-arm Arm A 12-code arc + Arm B MoG hex codebook + Arm C 32-code 3D saddle).
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.2: Discrete–Continuous Chart Duality](../LAWS_HUB.md#law1_chart)** ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Edge-case tags:** `zero-sigma-particle-cloud`, `curved-manifold-chords`, `noisy-atomic-codebook`, `chart-duality`
 
 ## Common Failure Mode
@@ -41,9 +41,9 @@ Hard discrete-atomic chart rules snap curved manifolds into Voronoi islands (kil
 
 ```mermaid
 flowchart LR
-    P["Prior: particle_cloud (sigma=0.0, P=16, z=2)"] --> G["Generator: 3L MLP (h=64)"]
+    P["Prior: particle_cloud (sigma=0.0, P=12, z=2)"] --> G["Generator: 3L MLP (h=64)"]
     G --> D["Critic D(x)"]
-    D --> Gate["Gate: fl_law1_chart_smooth_and_atomic (800 steps, 5 sustained)"]
+    D --> Gate["Gate: fl_law1_chart_smooth_and_atomic (900 steps, 5 sustained)"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -54,15 +54,15 @@ flowchart LR
 | --- | --- |
 | Initializer | `deterministic_orthogonal` |
 | Prior | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
-| Update Budget | `800` steps |
-| Batch Size | `64` |
-| Particles / Latent Dim | `P=16` / `z_dim=2` |
+| Update Budget | `900` steps |
+| Batch Size | `128` |
+| Particles / Latent Dim | `P=12` / `z_dim=2` |
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Architecture | `family=paired_arc_and_hex16_mlp, hidden=64, layers=3, out_dim=2, fourier=2` |
+| Architecture | `family=tri_arm_arc12_saddle3d_hex16_mlp, hidden=64, layers=3, out_dim=2, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -71,8 +71,9 @@ flowchart LR
 | `finite_fraction` | `==` | `1.0` |
 | `endpoint_hq` | `>=` | `0.85` |
 | `interp_hq` | `>=` | `0.8` |
-| `interp_arc_bins` | `>=` | `18` |
-| `midpoint_novelty` | `>=` | `0.18` |
+| `interp_arc_bins` | `>=` | `22` |
+| `midpoint_novelty` | `>=` | `0.2` |
+| `saddle_bary_hq` | `>=` | `0.72` |
 | `noisy_atom_recall` | `>=` | `0.94` |
 | `noisy_mass_tv` | `<=` | `0.14` |
 

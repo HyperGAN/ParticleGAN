@@ -3,7 +3,7 @@
   "task_id": "grid100_res16_tanh",
   "title": "100-Mode Grid with 16-Block ResNet + Tanh",
   "laws": [
-    "law4_realize",
+    "law4_narrow_trust",
     "law4_cond"
   ],
   "edge_cases": [

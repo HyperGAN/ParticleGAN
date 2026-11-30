@@ -3,8 +3,8 @@
   "task_id": "model_ae_gan_multimodal",
   "title": "Particle AE-GAN Multimodal Reconstruction & Generation",
   "laws": [
-    "law1_metric",
-    "law4_realize",
+    "law1_aniso",
+    "law4_narrow_trust",
     "law4_game"
   ],
   "edge_cases": [

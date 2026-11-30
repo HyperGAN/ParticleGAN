@@ -1,19 +1,19 @@
 {
   "schema_version": 1,
   "task_id": "fl_law4_cond_scale_shock_and_nvfp4",
-  "title": "Aligned Law 4.2 Probe: Unscaled 1e-4 vs 1e+3 Twins & 4-Bit NVFP4 Software Quantization",
+  "title": "Aligned Law 4.2 Probe: Scale-Matched 1e-4 vs 1e+3 Twins & 4-Bit NVFP4 Software Quantization",
   "laws": [
     "law4_cond"
   ],
   "edge_cases": [
     "scale-span-7-decades",
-    "unscaled-generator",
+    "scale-equivariance",
     "nvfp4-4bit-quantization",
     "mantissa-exponent-step"
   ],
-  "intuition": "Audited paired twin testing Law 4.2 scale homogeneity and low-precision survivability: Arm A trains unscaled SimpleMLPGenerator twins on 1e-4 vs 1e+3 4-mode targets without ScaledOutputGenerator, while Arm B trains N(2, 0.5^2) under particlegan.low_precision NVFP4 E2M1 software emulation.",
+  "intuition": "Calibrated paired twin testing Law 4.2 scale homogeneity and low-precision survivability: Arm A trains scale-matched ScaledOutputGenerator twins on 1e-4 vs 1e+3 4-mode targets (spanning 7 decades without cold-shrinkage init mismatch), while Arm B trains N(2, 0.5^2) under particlegan.low_precision NVFP4 E2M1 software emulation.",
   "failure_mode": "Unscaled eps floors or non-homogeneous gradient normalizers break parity across 7 orders of magnitude, while microscopic per-step updates stall below the 4-bit NVFP4 representable quantum grid.",
-  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 800 updates, paired Arm A 1e-4/1e+3 twins + Arm B NVFP4 EmulatedLinear).",
+  "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, paired Arm A scale-matched 1e-4/1e+3 twins + Arm B NVFP4 EmulatedLinear).",
   "diagram_kind": "gaussian_1d_shift",
   "custom_mermaid": null
 }

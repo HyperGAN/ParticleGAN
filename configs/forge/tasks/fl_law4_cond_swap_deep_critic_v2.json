@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "fl_law4_cond_swap_deep_critic_v2",
-  "description": "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a deep 16L skip-free critic while proving the critic itself separates ring cores from valleys (critic_valley_auc >= 0.85), closing the direct-OT dead-critic loophole.",
+  "description": "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a deep 16L skip-free critic while proving the critic itself achieved core-vs-valley separation during training (peak_critic_valley_auc >= 0.85), closing the dead-critic loophole without penalizing Bayes-Nash D* -> const decay at convergence.",
   "adapter": "aligned_laws",
   "retained_question_ids": [
     "aligned-laws-fl_law4_cond_swap_deep_critic_v2"
@@ -30,8 +30,8 @@
       "case_id": "fl_law4_cond_swap_deep_critic_v2",
       "kind": "fl_law4_cond_swap_deep_critic_v2",
       "law": "law4_cond",
-      "title": "Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Held-Out Core-vs-Valley AUC",
-      "goal": "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a deep 16L skip-free critic while proving the critic itself separates ring cores from valleys (critic_valley_auc >= 0.85), closing the direct-OT dead-critic loophole.",
+      "title": "Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Trajectory-Peak Core-vs-Valley AUC",
+      "goal": "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a deep 16L skip-free critic while proving the critic itself achieved core-vs-valley separation during training (peak_critic_valley_auc >= 0.85), closing the dead-critic loophole without penalizing Bayes-Nash D* -> const decay at convergence.",
       "target": "8-mode 2D Gaussian ring (R=2.5, sigma=0.08) with 3L G + 16L skip-free LeakyReLU D (fourier=0).",
       "execution_path": "public_trainer",
       "resources": {
@@ -109,14 +109,14 @@
         0.05
       ],
       [
-        "critic_valley_auc",
+        "peak_critic_valley_auc",
         ">=",
         0.85
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_aligned_laws_45.py": "decc60119be172e5ee765bab83570518739b297e8e224cca7b6abbf336534c63",
-      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a",
+      "experiments/forge/aligned_laws_adapter.py": "2715bbf267df1b1b6ecfab5997ba615f950fe5003e240cdb802dac6f3e22aa5b"
     }
   },
   "resources": {

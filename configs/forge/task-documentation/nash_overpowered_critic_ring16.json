@@ -4,7 +4,7 @@
   "title": "Extreme Nash Imbalance: >600x Overpowered Tilted Critic (D >> G)",
   "laws": [
     "law2_dissip",
-    "law4_realize",
+    "law4_narrow_trust",
     "law4_game"
   ],
   "edge_cases": [

@@ -32,7 +32,12 @@
   },
   "legacy_aliases": {
     "law1a": [
-      "law1_metric"
+      "law1_aniso",
+      "law1_highd_rank"
+    ],
+    "law1_metric": [
+      "law1_aniso",
+      "law1_highd_rank"
     ],
     "law1b": [
       "law1_chart"
@@ -41,16 +46,25 @@
       "law3_metric"
     ],
     "law3b": [
-      "law3_fiber"
+      "law3_cond_fiber",
+      "law3_bigan_inv"
+    ],
+    "law3_fiber": [
+      "law3_cond_fiber",
+      "law3_bigan_inv"
     ],
     "law4_1": [
-      "law4_realize"
+      "law4_narrow_trust"
     ],
     "law4_2": [
       "law4_cond"
     ],
     "law4_3": [
-      "law4_realize"
+      "law4_bn_conv"
+    ],
+    "law4_realize": [
+      "law4_narrow_trust",
+      "law4_bn_conv"
     ],
     "law4_4": [
       "law4_cond"
@@ -65,7 +79,8 @@
       "law3_metric"
     ],
     "law5c": [
-      "law3_fiber"
+      "law3_cond_fiber",
+      "law3_bigan_inv"
     ]
   },
   "laws": [
@@ -80,18 +95,29 @@
       "status": "active",
       "sub_laws": [
         {
-          "id": "law1_metric",
-          "short_label": "Law 1.1",
-          "title": "Anisotropic Local Metric & Mass/Variance Conservation",
+          "id": "law1_aniso",
+          "short_label": "Law 1.1a",
+          "title": "Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)",
           "doc_anchor": "law-1--representational--chart-economy",
           "supersedes": [
-            "law1a"
+            "law1a",
+            "law1_metric"
+          ]
+        },
+        {
+          "id": "law1_highd_rank",
+          "short_label": "Law 1.1b",
+          "title": "High-Dimensional Full-Rank Covariance Conservation",
+          "doc_anchor": "law-1--representational--chart-economy",
+          "supersedes": [
+            "law1a",
+            "law1_metric"
           ]
         },
         {
           "id": "law1_chart",
           "short_label": "Law 1.2",
-          "title": "Discrete–Continuous Chart Duality",
+          "title": "Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)",
           "doc_anchor": "law-1--representational--chart-economy",
           "supersedes": [
             "law1b"
@@ -162,13 +188,25 @@
           ]
         },
         {
-          "id": "law3_fiber",
-          "short_label": "Law 3.3",
-          "title": "Conditional & Bidirectional Fiber Identifiability",
+          "id": "law3_cond_fiber",
+          "short_label": "Law 3.3a",
+          "title": "Conditional Fiber & Outer-Tail Deconfounding",
           "doc_anchor": "law-3--observation-metric--fiber-identifiability",
           "supersedes": [
             "law3b",
-            "law5c"
+            "law5c",
+            "law3_fiber"
+          ]
+        },
+        {
+          "id": "law3_bigan_inv",
+          "short_label": "Law 3.3b",
+          "title": "Bidirectional Continuous Fiber Inversion",
+          "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+          "supersedes": [
+            "law3b",
+            "law5c",
+            "law3_fiber"
           ]
         }
       ]
@@ -184,13 +222,23 @@
       "status": "active",
       "sub_laws": [
         {
-          "id": "law4_realize",
-          "short_label": "Law 4.1",
-          "title": "Width-, Operator- & Trust-Calibrated Functional Realization",
+          "id": "law4_narrow_trust",
+          "short_label": "Law 4.1a",
+          "title": "Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)",
           "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
           "supersedes": [
             "law4_1",
-            "law4_3"
+            "law4_realize"
+          ]
+        },
+        {
+          "id": "law4_bn_conv",
+          "short_label": "Law 4.1b",
+          "title": "BatchNorm & Convolutional Operator Stability",
+          "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+          "supersedes": [
+            "law4_3",
+            "law4_realize"
           ]
         },
         {

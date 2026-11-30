@@ -29,8 +29,8 @@
       "task_id": "fl_law3_fiber_cond_and_bigan",
       "case_id": "fl_law3_fiber_cond_and_bigan",
       "kind": "fl_law3_fiber_cond_and_bigan",
-      "law": "law3_fiber",
-      "title": "Law 3.3: Conditional Sparse-Tail Fibers + Continuous Joint BiGAN Inversion",
+      "law": "law3_cond_fiber",
+      "title": "Law 3.3 (v3 legacy twin): Conditional Sparse-Tail Fibers + Continuous Joint BiGAN Inversion",
       "goal": "Simultaneously recover outer-5% conditional fiber mean and covariance across 4 drifting strata (Arm A: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55]) and continuous intra-mode round-trip reconstruction on a 4-mode joint BiGAN (Arm B: bigan_modes == 4, bigan_hq >= 0.88, bigan_recon_rmse <= 0.12).",
       "target": "Paired twin: Arm A 4-stratum drifting conditional Gaussian Y|(t,c) ~ N(A_t c, Sigma_t) with B=64 (alpha*B/T = 0.8 < 1) + Arm B 4-mode continuous 2D BiGAN (G(z), E(x), D(x,z)).",
       "execution_path": "public_components",
@@ -118,8 +118,8 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_aligned_laws_123.py": "8b0bcb79dd662ed24453b77faab3ba662d450272f4be1b58e85c17f21aa51d53",
-      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "e0026cf97aff9480e498aa6fe018aa2774456464c2b68f88f111db4a04452077",
+      "experiments/forge/aligned_laws_adapter.py": "2715bbf267df1b1b6ecfab5997ba615f950fe5003e240cdb802dac6f3e22aa5b"
     }
   },
   "resources": {

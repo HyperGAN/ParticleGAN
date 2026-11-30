@@ -104,18 +104,21 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
         "rate_miss_separate_from_collapse": True,
     },
     "legacy_aliases": {
-        "law1a": ["law1_metric"],
+        "law1a": ["law1_aniso", "law1_highd_rank"],
+        "law1_metric": ["law1_aniso", "law1_highd_rank"],
         "law1b": ["law1_chart"],
         "law3a": ["law3_metric"],
-        "law3b": ["law3_fiber"],
-        "law4_1": ["law4_realize"],
+        "law3b": ["law3_cond_fiber", "law3_bigan_inv"],
+        "law3_fiber": ["law3_cond_fiber", "law3_bigan_inv"],
+        "law4_1": ["law4_narrow_trust"],
         "law4_2": ["law4_cond"],
-        "law4_3": ["law4_realize"],
+        "law4_3": ["law4_bn_conv"],
+        "law4_realize": ["law4_narrow_trust", "law4_bn_conv"],
         "law4_4": ["law4_cond"],
         "law4_5": ["law4_game"],
         "law5a": ["law3_obs"],
         "law5b": ["law3_metric"],
-        "law5c": ["law3_fiber"],
+        "law5c": ["law3_cond_fiber", "law3_bigan_inv"],
     },
     "laws": [
         {
@@ -132,16 +135,23 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law1_metric",
-                    "short_label": "Law 1.1",
-                    "title": "Anisotropic Local Metric & Mass/Variance Conservation",
+                    "id": "law1_aniso",
+                    "short_label": "Law 1.1a",
+                    "title": "Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)",
                     "doc_anchor": "law-1--representational--chart-economy",
-                    "supersedes": ["law1a"],
+                    "supersedes": ["law1a", "law1_metric"],
+                },
+                {
+                    "id": "law1_highd_rank",
+                    "short_label": "Law 1.1b",
+                    "title": "High-Dimensional Full-Rank Covariance Conservation",
+                    "doc_anchor": "law-1--representational--chart-economy",
+                    "supersedes": ["law1a", "law1_metric"],
                 },
                 {
                     "id": "law1_chart",
                     "short_label": "Law 1.2",
-                    "title": "Discrete–Continuous Chart Duality",
+                    "title": "Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)",
                     "doc_anchor": "law-1--representational--chart-economy",
                     "supersedes": ["law1b"],
                 },
@@ -211,11 +221,18 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
                     "supersedes": ["law3a", "law5b"],
                 },
                 {
-                    "id": "law3_fiber",
-                    "short_label": "Law 3.3",
-                    "title": "Conditional & Bidirectional Fiber Identifiability",
+                    "id": "law3_cond_fiber",
+                    "short_label": "Law 3.3a",
+                    "title": "Conditional Fiber & Outer-Tail Deconfounding",
                     "doc_anchor": "law-3--observation-metric--fiber-identifiability",
-                    "supersedes": ["law3b", "law5c"],
+                    "supersedes": ["law3b", "law5c", "law3_fiber"],
+                },
+                {
+                    "id": "law3_bigan_inv",
+                    "short_label": "Law 3.3b",
+                    "title": "Bidirectional Continuous Fiber Inversion",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law3b", "law5c", "law3_fiber"],
                 },
             ],
         },
@@ -233,11 +250,18 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law4_realize",
-                    "short_label": "Law 4.1",
-                    "title": "Width-, Operator- & Trust-Calibrated Functional Realization",
+                    "id": "law4_narrow_trust",
+                    "short_label": "Law 4.1a",
+                    "title": "Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)",
                     "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
-                    "supersedes": ["law4_1", "law4_3"],
+                    "supersedes": ["law4_1", "law4_realize"],
+                },
+                {
+                    "id": "law4_bn_conv",
+                    "short_label": "Law 4.1b",
+                    "title": "BatchNorm & Convolutional Operator Stability",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_3", "law4_realize"],
                 },
                 {
                     "id": "law4_cond",
@@ -1657,7 +1681,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
     family_results, scaling_by_task, hf_repo = _load_family_results(root)
     fl_view_tasks = {
         a["task"]
-        for vid in ("aligned-laws-v3", "four-laws-adherence-v1", "four-laws-adherence-v2")
+        for vid in ("aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v1", "four-laws-adherence-v2")
         for a in (views.get(vid) or {}).get("assignments", [])
         if isinstance(a, dict) and isinstance(a.get("task"), str)
     }
@@ -1766,7 +1790,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
                 (
                     m["law"]
                     for m in view_memberships[tid]
-                    if m["view"] in {"aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
+                    if m["view"] in {"aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
                     and m.get("law") in valid_law_ids
                 ),
                 None,
@@ -1791,6 +1815,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         fl_assign = next((m for m in view_memberships[tid] if m["view"] == "four-laws-adherence-v1"), None)
         fl_v2_assign = next((m for m in view_memberships[tid] if m["view"] == "four-laws-adherence-v2"), None)
         aligned_v3_assign = next((m for m in view_memberships[tid] if m["view"] == "aligned-laws-v3"), None)
+        aligned_v4_assign = next((m for m in view_memberships[tid] if m["view"] == "aligned-laws-v4"), None)
 
         thresholds = _extract_thresholds(task, ast_thresh)
         mermaid_src = generate_mermaid_diagram(task, editorial)
@@ -1806,6 +1831,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "four_laws_adherence": fl_assign,
             "four_laws_adherence_v2": fl_v2_assign,
             "aligned_laws_v3": aligned_v3_assign,
+            "aligned_laws_v4": aligned_v4_assign,
             "views": view_memberships[tid],
             "documentation": editorial,
             "top_laws": top_laws,
@@ -2176,6 +2202,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
     readme_path = root / EXPERIMENTS_DIR_REL / "README.md"
 
     fl_count = sum(1 for e in exps.values() if e["four_laws_adherence"])
+    al4_count = sum(1 for e in exps.values() if e.get("aligned_laws_v4"))
     al3_count = sum(1 for e in exps.values() if e.get("aligned_laws_v3"))
     dcgan_count = sum(1 for e in exps.values() if e["adapter"] == "dcgan_performance_v1")
 
@@ -2188,7 +2215,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         "# ParticleGAN Forge Experiment Catalog",
         "",
         f"Complete index of all **{len(exps)}** base Forge benchmark tasks (`{catalog['full_suite_count']}` in the fixed "
-        f"full-suite denominator, `{al3_count}` in `aligned-laws-v3`, `{fl_count}` in `four-laws-adherence-v1`, "
+        f"full-suite denominator, `{al4_count}` in `aligned-laws-v4`, `{al3_count}` in `aligned-laws-v3`, `{fl_count}` in `four-laws-adherence-v1`, "
         f"`{dcgan_count}` DCGAN scaling workloads). "
         "Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic "
         "target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.",
@@ -2233,10 +2260,13 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
             law_str = ", ".join(law_by_id[l]["short_label"] for l in doc["laws"] if l in law_by_id) or "—"
             ds = e["discriminator_stability"]
             fl = e["four_laws_adherence"]
+            al4 = e.get("aligned_laws_v4")
             al3 = e.get("aligned_laws_v3")
             role_parts = []
             if ds:
                 role_parts.append(f"T{ds['tier']} {ds['importance']}")
+            if al4:
+                role_parts.append(f"AL4:{al4['role']}")
             if al3:
                 role_parts.append(f"AL3:{al3['role']}")
             if fl:
@@ -2255,6 +2285,13 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
     for tier in (1, 2, 3, 4):
         tier_items = [e for e in exps.values() if e["discriminator_stability"] and e["discriminator_stability"]["tier"] == tier]
         _emit_table(f"Tier {tier} (`discriminator_stability`)", tier_items)
+
+    al4_probes = [
+        e for e in exps.values()
+        if e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe"
+    ]
+    if al4_probes:
+        _emit_table("Aligned Laws v4 Dynamical Probes (`aligned-laws-v4`)", al4_probes)
 
     al3_probes = [
         e for e in exps.values()
@@ -2282,6 +2319,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         if e["discriminator_stability"] or e["adapter"] == "dcgan_performance_v1"
         or (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe")
         or (e.get("four_laws_adherence_v2") and e["four_laws_adherence_v2"].get("role") == "four_laws_probe")
+        or (e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe")
         or (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe")
     }
     remaining = [e for e in exps.values() if e["task_id"] not in covered]
@@ -2527,21 +2565,34 @@ def _render_four_laws_l4_leaderboard(
 
 
 _ALIGNED_V3_SHORT_HEADERS: dict[str, str] = {
-    "fl_law1_aniso_unequal_modes": "L1.1 Aniso",
-    "fl_law1_highd_rank_d32_v2": "L1.1 Rank32",
+    "fl_law1_aniso_unequal_modes": "L1.1a Aniso",
+    "fl_law1_highd_rank_d32_v2": "L1.1b Rank32",
     "fl_law1_chart_smooth_and_atomic": "L1.2 Chart",
     "fl_law2_dissip_codim1_v2": "L2.2 Codim1",
-    "fl_law2_deriv_gn_vit_sprites_v3": "L2.3 GN+ViT",
+    "fl_law2_deriv_gn_vit_sprites_v3": "L2.1 GN+ViT",
+    "fl_law2_deriv_smooth_vit": "L2.3 SmoothAD",
     "fl_law3_obs_indep_mask_v2": "L3.1 Mask",
     "fl_law3_metric_intrinsic_d64_v2": "L3.2 Int64",
     "fl_law3_metric_orphan_d32_v3": "L3.2 Orph32",
     "fl_law3_fiber_cond_and_bigan": "L3.3 Fiber",
+    "fl_law3_cond_fiber_tail": "L3.3a FiberTail",
+    "fl_law3_bigan_continuous_inv": "L3.3b BiGAN",
     "fl_law4_realize_width_trust_kreiss": "L4.1 Width",
+    "fl_law4_narrow_trust_kreiss": "L4.1a Narrow",
+    "fl_law4_bn_conv_stability": "L4.1b BNConv",
     "fl_law4_cond_swap_deep_critic_v2": "L4.2 Swap16L",
     "fl_law4_cond_resbn_conv1x1_v3": "L4.2 ResBN32",
     "fl_law4_cond_scale_shock_and_nvfp4": "L4.2 Scale+FP4",
     "fl_law5_energy_action_frontier": "L5 Energy",
 }
+
+_ALIGNED_V4_EXCLUSIVE_PROBES = frozenset({
+    "fl_law2_deriv_smooth_vit",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
+    "fl_law4_narrow_trust_kreiss",
+    "fl_law4_bn_conv_stability",
+})
 
 
 def _aligned_v3_energy_metrics(
@@ -2597,14 +2648,18 @@ def _format_aligned_v3_probe_cell(dr: dict[str, Any] | None) -> str:
     return f"`{st}`"
 
 
-def _render_aligned_laws_v3_cohort(
+def _render_aligned_laws_cohort(
     exps: dict[str, dict[str, Any]],
     probe_ids: list[str],
     law_of: dict[str, str],
     *,
     gpu_name: str,
+    view_id: str = "aligned-laws-v3",
+    title_prefix: str = "Aligned Laws v3",
+    sub_law_count: int = 13,
+    require_any_probe: frozenset[str] | None = None,
 ) -> list[str]:
-    """Render one hardware-cohort-isolated Aligned Laws v3 leaderboard (never pools GPUs)."""
+    """Render one hardware-cohort-isolated Aligned Laws leaderboard (never pools GPUs)."""
     by_cand: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
     cand_family: dict[str, str] = {}
     for pid in probe_ids:
@@ -2619,7 +2674,11 @@ def _render_aligned_laws_v3_cohort(
             if dr.get("family_id"):
                 cand_family[cid] = dr["family_id"]
 
-    cands = [cid for cid, m in by_cand.items() if any(pid in m for pid in probe_ids)]
+    cands = [
+        cid for cid, m in by_cand.items()
+        if any(pid in m for pid in probe_ids)
+        and (require_any_probe is None or any(pid in m for pid in require_any_probe))
+    ]
     if not cands:
         return []
 
@@ -2638,10 +2697,10 @@ def _render_aligned_laws_v3_cohort(
     ordered = sorted(cands, key=_sort_key)
     law_headers = " | ".join(f"Law {i} ({len(probes_by_law[f'law{i}'])})" for i in range(1, 6))
     lines: list[str] = [
-        f"## Aligned Laws v3 Diagnostic Leaderboard ({gpu_name} Cohort)",
+        f"## {title_prefix} Diagnostic Leaderboard ({gpu_name} Cohort)",
         "",
         "> [!IMPORTANT]",
-        f"> Hardware-cohort-isolated **{gpu_name}** summary for `aligned-laws-v3` (14 aligned probes across active Laws 1–5 & all 13 non-overlapping sub-laws, protocol seed `0`, unchanged global recipes). "
+        f"> Hardware-cohort-isolated **{gpu_name}** summary for `{view_id}` ({len(probe_ids)} aligned probes across active Laws 1–5 & all {sub_law_count} non-overlapping sub-laws, protocol seed `0`, unchanged global recipes). "
         "Heterogeneous GPUs are never pooled. Supplies research diagnostic telemetry only — separate from selected-cohort qualification. "
         "Unmeasured probes remain `—` (`NOT_RUN`); terminal suffix misses are reported distinctly as `FAIL (suffix)`.",
         "",
@@ -2671,7 +2730,7 @@ def _render_aligned_laws_v3_cohort(
         f"[{_ALIGNED_V3_SHORT_HEADERS.get(pid, pid)}](experiments/{pid}.md)" for pid in probe_ids
     ]
     lines.extend([
-        f"### Aligned Laws v3 Per-Probe Outcomes & Signed `min_margin` ({gpu_name})",
+        f"### {title_prefix} Per-Probe Outcomes & Signed `min_margin` ({gpu_name})",
         "",
         "| Candidate | " + " | ".join(header_links) + " |",
         "| --- | " + " | ".join([":---:"] * len(probe_ids)) + " |",
@@ -2682,6 +2741,46 @@ def _render_aligned_laws_v3_cohort(
         lines.append(f"| `{_md_cell(cid)}` | " + " | ".join(cells) + " |")
     lines.append("")
     return lines
+
+
+def _render_aligned_laws_v3_cohort(
+    exps: dict[str, dict[str, Any]],
+    probe_ids: list[str],
+    law_of: dict[str, str],
+    *,
+    gpu_name: str,
+) -> list[str]:
+    return _render_aligned_laws_cohort(
+        exps, probe_ids, law_of, gpu_name=gpu_name, view_id="aligned-laws-v3", title_prefix="Aligned Laws v3", sub_law_count=13
+    )
+
+
+def _render_aligned_laws_v4_leaderboards(exps: dict[str, dict[str, Any]]) -> list[str]:
+    """Render cohort-isolated Aligned Laws v4 leaderboards once v4-exclusive readouts exist."""
+    probes = [
+        e for e in exps.values()
+        if e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe"
+    ]
+    if not probes:
+        return []
+    probes.sort(key=lambda e: (str(e["aligned_laws_v4"].get("law") or ""), e["task_id"]))
+    probe_ids = [e["task_id"] for e in probes]
+    law_of = {e["task_id"]: str(e["aligned_laws_v4"].get("law") or "") for e in probes}
+    out: list[str] = []
+    for gpu_name in ("NVIDIA L4", "NVIDIA RTX A6000"):
+        out.extend(
+            _render_aligned_laws_cohort(
+                exps,
+                probe_ids,
+                law_of,
+                gpu_name=gpu_name,
+                view_id="aligned-laws-v4",
+                title_prefix="Aligned Laws v4",
+                sub_law_count=16,
+                require_any_probe=_ALIGNED_V4_EXCLUSIVE_PROBES,
+            )
+        )
+    return out
 
 
 def _render_aligned_laws_v3_leaderboards(exps: dict[str, dict[str, Any]]) -> list[str]:
@@ -2740,6 +2839,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         )
     lines.append("")
 
+    lines.extend(_render_aligned_laws_v4_leaderboards(exps))
     lines.extend(_render_aligned_laws_v3_leaderboards(exps))
     lines.extend(
         _render_four_laws_l4_leaderboard(

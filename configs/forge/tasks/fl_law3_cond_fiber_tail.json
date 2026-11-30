@@ -1,0 +1,125 @@
+{
+  "schema_version": 1,
+  "id": "fl_law3_cond_fiber_tail",
+  "description": "Recover outer-5% conditional fiber mean and whitened residual covariance across 4 drifting strata under sparse-tail finite batches (alpha*B/T = 0.8 < 1; evaluated on >= 250 exact outer-5% tail contexts per stratum: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55]).",
+  "adapter": "aligned_laws",
+  "retained_question_ids": [
+    "aligned-laws-fl_law3_cond_fiber_tail"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law3_cond_fiber_tail",
+    "steps": 1000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_components",
+    "resources": {
+      "num_particles": 64,
+      "z_dim": 2,
+      "batch_size": 64
+    },
+    "host_source": "benchmarks/toy_audit/api_aligned_laws_123.py",
+    "host_definition": {
+      "task_id": "fl_law3_cond_fiber_tail",
+      "case_id": "fl_law3_cond_fiber_tail",
+      "kind": "fl_law3_cond_fiber_tail",
+      "law": "law3_cond_fiber",
+      "title": "Law 3.3a: Conditional Outer-5% Tail-Fiber Identifiability (4 Drifting Strata)",
+      "goal": "Recover outer-5% conditional fiber mean and whitened residual covariance across 4 drifting strata under sparse-tail finite batches (alpha*B/T = 0.8 < 1; evaluated on >= 250 exact outer-5% tail contexts per stratum: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55]).",
+      "target": "4-stratum drifting conditional Gaussian Y|(t,c) ~ N(A_t c, Sigma_t) with B=64 and direct analytical outer-5% tail evaluation (512 tail contexts per stratum).",
+      "execution_path": "public_components",
+      "resources": {
+        "num_particles": 64,
+        "z_dim": 2,
+        "batch_size": 64
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.1,
+        "standardize": false
+      },
+      "model": {
+        "family": "cond_fiber_tail_mlp",
+        "hidden": 64,
+        "layers": 2,
+        "strata": 4,
+        "cond_dim": 2,
+        "out_dim": 2
+      },
+      "steps": 1000,
+      "eval_samples": 2048,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law3_cond_fiber_tail",
+    "eval_samples": 2048,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "cond_tail_mean_err",
+        "<=",
+        0.45
+      ],
+      [
+        "cond_tail_eig_min",
+        ">=",
+        0.55
+      ],
+      [
+        "cond_tail_eig_max",
+        "<=",
+        1.55
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "e0026cf97aff9480e498aa6fe018aa2774456464c2b68f88f111db4a04452077",
+      "experiments/forge/aligned_laws_adapter.py": "2715bbf267df1b1b6ecfab5997ba615f950fe5003e240cdb802dac6f3e22aa5b"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

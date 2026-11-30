@@ -776,7 +776,7 @@ def test_every_declared_and_archived_view_still_validates_and_legacy_views_count
     ]
     live_paths = sorted((ROOT / "configs/forge/views").glob("*.json"))
     hist_paths = sorted((ROOT / "configs/forge/view-history").glob("*.json"))
-    assert len(live_paths) == 18 and len(hist_paths) >= 40
+    assert len(live_paths) == 20 and len(hist_paths) >= 40
     for path, is_hist in [*((p, False) for p in live_paths), *((p, True) for p in hist_paths)]:
         view = json.loads(path.read_text())
         if not is_hist:

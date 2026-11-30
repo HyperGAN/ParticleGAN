@@ -1258,6 +1258,8 @@ def _attach_energy_summary(
         )
         if summary is not None:
             cost["energy"] = summary
+        from .aligned_laws_adapter import attach_cohort_energy_gate
+        attach_cohort_energy_gate(member_task, member, summary)
         return summary
 
     if "task_results" in result and isinstance(result["task_results"], dict):
@@ -1299,9 +1301,13 @@ def run_task(request: dict, job: dict, output_dir: Path, device: str) -> dict:
     try:
         result = normalize_adapter_costs(raw)
         result["autograd_multithreading_enabled"] = torch.autograd.is_multithreading_enabled()
+        tasks_map = request.get("tasks", {}) if isinstance(request, dict) else {}
         if monitor.available:
-            tasks_map = request.get("tasks", {}) if isinstance(request, dict) else {}
             _attach_energy_summary(result, tasks_map, job.get("task_id"), monitor, device)
+        else:
+            from .aligned_laws_adapter import attach_cohort_energy_gate
+            primary_task = tasks_map.get(job.get("task_id")) if isinstance(tasks_map, dict) and job.get("task_id") else None
+            attach_cohort_energy_gate(primary_task, result, None)
         # Normalize the common diagnostic receipt too. The certified bulk evidence
         # lives in separate artifact roots and is not modified by timing annotation.
         receipt = Path(output_dir) / "adapter-receipt.json"

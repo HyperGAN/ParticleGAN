@@ -4,7 +4,7 @@
   "title": "Origin Point-Mass under Tanh Generator",
   "laws": [
     "law2_slope",
-    "law4_realize"
+    "law4_narrow_trust"
   ],
   "edge_cases": [
     "tanh-saturation",

@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3.3](../LAWS_HUB.md#law3_fiber) · [Law 2.1](../LAWS_HUB.md#law2_slope) |
+| **Laws Tested** | [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) · [Law 2.1](../LAWS_HUB.md#law2_slope) |
 | **Edge Cases** | `conditional-class-overlap` `projection-critic` `within-class-variance` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Evaluates class-conditional generation with a Projection Discriminator on 4 over
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.3: Conditional & Bidirectional Fiber Identifiability](../LAWS_HUB.md#law3_fiber)** ([Law 3.3 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** ([Law 3.3a theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
 - **Edge-case tags:** `conditional-class-overlap`, `projection-critic`, `within-class-variance`
 

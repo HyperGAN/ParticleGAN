@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3.3](../LAWS_HUB.md#law3_fiber) |
+| **Laws Tested** | [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) · [Law 3.3b](../LAWS_HUB.md#law3_bigan_inv) |
 | **Edge Cases** | `conditional-outer-tail` `sparse-stratum-budget` `continuous-bigan-inversion` `discrete-center-snapping` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -20,11 +20,12 @@
 Audited paired twin closing the Law 3.3 fiber-identifiability gap: Arm A tests a 4-stratum drifting conditional Gaussian Y|(t,c) with outer-5% tail strata (alpha*B/T = 0.8 < 1), while Arm B tests a 4-mode continuous 2D joint BiGAN (G(z), E(x), D(x,z)) via public components.
 
 > [!NOTE]
-> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,000 updates, B=64, P=64, public_components paired Arm A + Arm B).
+> **Protocol notes:** Legacy combined Aligned Laws v3 probe (`aligned-laws-v3`, upgraded to exact 512/stratum analytical tail sampling; split in `aligned-laws-v4` into `fl_law3_cond_fiber_tail` and `fl_law3_bigan_continuous_inv`).
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.3: Conditional & Bidirectional Fiber Identifiability](../LAWS_HUB.md#law3_fiber)** ([Law 3.3 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** ([Law 3.3a theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.3b: Bidirectional Continuous Fiber Inversion](../LAWS_HUB.md#law3_bigan_inv)** ([Law 3.3b theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `conditional-outer-tail`, `sparse-stratum-budget`, `continuous-bigan-inversion`, `discrete-center-snapping`
 
 ## Common Failure Mode

@@ -63,7 +63,7 @@ flowchart LR
 | Sampling Law | `training_update_measurement` |
 | Evaluation Output Noise | `not_applied_to_measurement` |
 | Scoring Weights | `live` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `dcgan_performance` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `dcgan_performance` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

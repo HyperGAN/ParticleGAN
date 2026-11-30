@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.1](../LAWS_HUB.md#law1_metric) · [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 5.2](../LAWS_HUB.md#law5_action) |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) · [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 5.2](../LAWS_HUB.md#law5_action) |
 | **Edge Cases** | `disconnected-support` `100-modes` `borell-tis-cliff` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Iconic Law 1 representational-geometry benchmark: learn all 100 tightly separate
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1: Anisotropic Local Metric & Mass/Variance Conservation](../LAWS_HUB.md#law1_metric)** ([Law 1.1 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
 - **[Law 5.2: Finite-Horizon J-to-Q & Amortized Suite Yield](../LAWS_HUB.md#law5_action)** ([Law 5.2 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
 - **Edge-case tags:** `disconnected-support`, `100-modes`, `borell-tis-cliff`
@@ -67,7 +67,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Architecture | `hidden=128, layers=3, fourier=2` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `clockfree_continuous` (T2 required), `discriminator_stability` (T2 required), `formulation_comparison` (T2 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T2 required), `quality_coverage` (T2 required), `r4-occam-ablation-v1` (T1 diagnostic) (+1 more) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `clockfree_continuous` (T2 required), `discriminator_stability` (T2 required), `formulation_comparison` (T2 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T2 required), `quality_coverage` (T2 required) (+2 more) |
 
 ### Numerical Pass/Fail Thresholds
 

@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 4.1](../LAWS_HUB.md#law4_realize) · [Law 4.2](../LAWS_HUB.md#law4_cond) |
+| **Laws Tested** | [Law 4.1a](../LAWS_HUB.md#law4_narrow_trust) · [Law 4.2](../LAWS_HUB.md#law4_cond) |
 | **Edge Cases** | `deep-spectral-contraction` `tanh-saturation` `100-modes` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Clean v2 cohort of `grid100_res16_scaled_tanh` with `preserve_latent_norm=false`
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.1: Width-, Operator- & Trust-Calibrated Functional Realization](../LAWS_HUB.md#law4_realize)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.1a: Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)](../LAWS_HUB.md#law4_narrow_trust)** ([Law 4.1a theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `deep-spectral-contraction`, `tanh-saturation`, `100-modes`
 

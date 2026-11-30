@@ -3,9 +3,9 @@
   "task_id": "model_misgan_four_mode",
   "title": "Public-API 3-Pair MisGAN on 4-Mode 8D Block-Masked Data",
   "laws": [
-    "law1_metric",
+    "law1_aniso",
     "law3_obs",
-    "law3_fiber"
+    "law3_cond_fiber"
   ],
   "edge_cases": [
     "masked-observation",

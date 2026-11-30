@@ -35,7 +35,7 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
         "schema_version": 2,
         "epistemic_status": "provisional_evolving",
         "laws": 5,
-        "sub_laws": 13,
+        "sub_laws": 16,
     }
 
     registry = laws_registry.load_laws(ROOT)
@@ -58,15 +58,28 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
     assert law5["doc_anchor"] == "law-5--finite-action-physical-work-efficiency"
     assert [sub["id"] for sub in law5["sub_laws"]] == ["law5_step", "law5_action"]
 
-    # Schema v2 non-overlapping sub-laws (2+3+3+3+2 = 13) with explicit legacy_aliases
-    assert [sub["id"] for sub in by_id["law1"]["sub_laws"]] == ["law1_metric", "law1_chart"]
+    # Schema v2 non-overlapping decoupled sub-laws (3+3+4+4+2 = 16) with explicit legacy_aliases
+    assert [sub["id"] for sub in by_id["law1"]["sub_laws"]] == ["law1_aniso", "law1_highd_rank", "law1_chart"]
     assert [sub["id"] for sub in by_id["law2"]["sub_laws"]] == ["law2_slope", "law2_dissip", "law2_deriv"]
-    assert [sub["id"] for sub in by_id["law3"]["sub_laws"]] == ["law3_obs", "law3_metric", "law3_fiber"]
-    assert [sub["id"] for sub in by_id["law4"]["sub_laws"]] == ["law4_realize", "law4_cond", "law4_game"]
+    assert [sub["id"] for sub in by_id["law3"]["sub_laws"]] == [
+        "law3_obs",
+        "law3_metric",
+        "law3_cond_fiber",
+        "law3_bigan_inv",
+    ]
+    assert [sub["id"] for sub in by_id["law4"]["sub_laws"]] == [
+        "law4_narrow_trust",
+        "law4_bn_conv",
+        "law4_cond",
+        "law4_game",
+    ]
     assert laws_registry.resolve_law_id(ROOT, "law5a") == ["law3_obs"]
     assert laws_registry.resolve_law_id(ROOT, "law5b") == ["law3_metric"]
-    assert laws_registry.resolve_law_id(ROOT, "law5c") == ["law3_fiber"]
-    assert laws_registry.resolve_law_id(ROOT, "law3b") == ["law3_fiber"]
+    assert laws_registry.resolve_law_id(ROOT, "law5c") == ["law3_cond_fiber", "law3_bigan_inv"]
+    assert laws_registry.resolve_law_id(ROOT, "law3b") == ["law3_cond_fiber", "law3_bigan_inv"]
+    assert laws_registry.resolve_law_id(ROOT, "law3_fiber") == ["law3_cond_fiber", "law3_bigan_inv"]
+    assert laws_registry.resolve_law_id(ROOT, "law1_metric") == ["law1_aniso", "law1_highd_rank"]
+    assert laws_registry.resolve_law_id(ROOT, "law4_realize") == ["law4_narrow_trust", "law4_bn_conv"]
     ep = laws_registry.energy_policy(ROOT)
     assert isinstance(ep, dict) and ep["primary_metric"] == "joules_to_sustained_pass" and ep["cohort_isolated"] is True
 
@@ -172,6 +185,8 @@ def test_all_family_docs_and_downstream_loaders_accept_provisional_law5():
     assert parent_of["law5_action"] == "law5"
     assert parent_of["law3_obs"] == "law3"
     assert parent_of["law3_metric"] == "law3"
+    assert parent_of["law3_cond_fiber"] == "law3"
+    assert parent_of["law3_bigan_inv"] == "law3"
     assert parent_of["law3_fiber"] == "law3"
     # Legacy v1 aliases resolve cleanly to their canonical v2 parents
     assert parent_of["law5a"] == "law3"

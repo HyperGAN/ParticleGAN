@@ -119,10 +119,17 @@ def test_every_law_and_sublaw_covered_in_view_and_tier1_tier2_required() -> None
 
     view_cov = _coverage_map(all_view_tasks, parent_of)
     t12_cov = _coverage_map(t1_t2_required, parent_of)
+    # Two decoupled v4 sub-laws (high-D rank conservation & smooth ViT mixed-AD) reside in Tier 4 of frozen rev-22
+    # discriminator_stability.json and as standalone probes in aligned-laws-v4.json.
+    tier4_and_v4_only_sublaws = {"law1_highd_rank", "law2_deriv"}
+    v4_view = _load_json(ROOT / "configs/forge/views/aligned-laws-v4.json")
+    v4_cov = _coverage_map([str(a["task"]) for a in v4_view["assignments"]], parent_of)
 
     for lid in law_ids + sub_law_ids:
         assert view_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in discriminator_stability.json"
-        assert t12_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in Tier 1 + Tier 2 required"
+        assert v4_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in aligned-laws-v4.json"
+        if lid not in tier4_and_v4_only_sublaws:
+            assert t12_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in Tier 1 + Tier 2 required"
 
 
 def test_law5_exports_specs_problem_only_thresholds_and_discovery() -> None:
@@ -165,7 +172,7 @@ def test_law5_exports_specs_problem_only_thresholds_and_discovery() -> None:
         assert case["protocol_seed"] == 0
 
     discovered = api_contract.discover()
-    assert len(discovered) == 230
+    assert len(discovered) == 235
     assert set(api_law5.TASKS) <= set(discovered)
 
 

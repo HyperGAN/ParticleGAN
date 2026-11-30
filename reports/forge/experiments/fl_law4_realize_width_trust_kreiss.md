@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 4.1](../LAWS_HUB.md#law4_realize) · [Law 4.3](../LAWS_HUB.md#law4_game) |
+| **Laws Tested** | [Law 4.1a](../LAWS_HUB.md#law4_narrow_trust) · [Law 4.1b](../LAWS_HUB.md#law4_bn_conv) · [Law 4.3](../LAWS_HUB.md#law4_game) |
 | **Edge Cases** | `width-mismatch-16x` `rare-1pct-tanh-rail` `bn-dcgan-1d-overdrive` `two-player-logit-band` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -20,11 +20,12 @@
 Audited paired twin closing Law 4.1 functional realization and Law 4.3 two-player balance gaps: Arm A pairs a narrow 64-wide 3*tanh G against a wide 256-wide D (16x Kreiss mismatch) on 4 major + 1% rare rail mode (y=2.94), while Arm B trains a 16x16x3 4-class RGB Radford BN-DCGAN with a logit-margin band.
 
 > [!NOTE]
-> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 600 updates, paired Arm A narrow MLP + Arm B 16x16 BN-DCGAN).
+> **Protocol notes:** Legacy combined Aligned Laws v3 probe (`aligned-laws-v3`; split in `aligned-laws-v4` into `fl_law4_narrow_trust_kreiss` and `fl_law4_bn_conv_stability`).
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.1: Width-, Operator- & Trust-Calibrated Functional Realization](../LAWS_HUB.md#law4_realize)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.1a: Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)](../LAWS_HUB.md#law4_narrow_trust)** ([Law 4.1a theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** ([Law 4.1b theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `width-mismatch-16x`, `rare-1pct-tanh-rail`, `bn-dcgan-1d-overdrive`, `two-player-logit-band`
 

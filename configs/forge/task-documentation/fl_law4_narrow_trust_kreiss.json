@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law4_narrow_trust_kreiss",
+  "title": "Aligned Law 4.1a Probe: Narrow-vs-Wide 16x Kreiss Rare-1% Saturated Tanh Rail",
+  "laws": [
+    "law4_narrow_trust",
+    "law4_game"
+  ],
+  "edge_cases": [
+    "width-mismatch-16x",
+    "rare-1pct-tanh-rail",
+    "kreiss-transient-control"
+  ],
+  "intuition": "Standalone Law 4.1a functional realization probe pairing a narrow 64-wide 3*tanh generator against a wide 256-wide discriminator (16x Kreiss mismatch) on 4 major modes plus a 1% rare saturated rail mode at (0, 2.94), decoupled from BatchNorm Conv2d stability.",
+  "failure_mode": "Width-blind uniform learning rates or overly aggressive global trust clipping starve narrow generators before reaching the 1% saturated tanh rail, while unguarded Kreiss transients destabilize mass balance.",
+  "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 600 updates, B=128, P=256; decoupled from BN-DCGAN stability).",
+  "diagram_kind": "nash_imbalance",
+  "custom_mermaid": null
+}

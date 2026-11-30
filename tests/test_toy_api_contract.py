@@ -148,13 +148,18 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
         "fl_law1_chart_smooth_and_atomic",
         "fl_law2_dissip_codim1_v2",
         "fl_law2_deriv_gn_vit_sprites_v3",
+        "fl_law2_deriv_smooth_vit",
         "fl_law3_obs_indep_mask_v2",
         "fl_law3_metric_intrinsic_d64_v2",
         "fl_law3_metric_orphan_d32_v3",
         "fl_law3_fiber_cond_and_bigan",
+        "fl_law3_cond_fiber_tail",
+        "fl_law3_bigan_continuous_inv",
         "fl_law4_cond_swap_deep_critic_v2",
         "fl_law4_cond_resbn_conv1x1_v3",
         "fl_law4_realize_width_trust_kreiss",
+        "fl_law4_narrow_trust_kreiss",
+        "fl_law4_bn_conv_stability",
         "fl_law4_cond_scale_shock_and_nvfp4",
         "fl_law5_energy_action_frontier",
     }
@@ -171,6 +176,6 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
                   and name not in law5_probes
                   and name not in aligned_laws_probes}
     assert len(historical) == 186
-    assert len(cases) == 230  # Eight model cases, scoped MisGAN, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, and twelve Aligned Laws v3 probes.
+    assert len(cases) == 235  # Eight model cases, scoped MisGAN, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, and seventeen Aligned Laws v3/v4 probes.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())

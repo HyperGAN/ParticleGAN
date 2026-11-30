@@ -3,7 +3,8 @@
   "task_id": "fl_law3_fiber_cond_and_bigan",
   "title": "Aligned Law 3.3 Probe: Drifting Outer-5% Conditional Fibers & Continuous Joint BiGAN Inversion",
   "laws": [
-    "law3_fiber"
+    "law3_cond_fiber",
+    "law3_bigan_inv"
   ],
   "edge_cases": [
     "conditional-outer-tail",
@@ -13,7 +14,7 @@
   ],
   "intuition": "Audited paired twin closing the Law 3.3 fiber-identifiability gap: Arm A tests a 4-stratum drifting conditional Gaussian Y|(t,c) with outer-5% tail strata (alpha*B/T = 0.8 < 1), while Arm B tests a 4-mode continuous 2D joint BiGAN (G(z), E(x), D(x,z)) via public components.",
   "failure_mode": "Marginal-only matching ignores conditional fiber covariance (blowing up cond_tail_mean_err or tail eigenvalue ratios), while discrete codebook-snapping BiGAN encoders erase continuous intra-mode coordinates and fail bigan_recon_rmse <= 0.12.",
-  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,000 updates, B=64, P=64, public_components paired Arm A + Arm B).",
+  "protocol_notes": "Legacy combined Aligned Laws v3 probe (`aligned-laws-v3`, upgraded to exact 512/stratum analytical tail sampling; split in `aligned-laws-v4` into `fl_law3_cond_fiber_tail` and `fl_law3_bigan_continuous_inv`).",
   "diagram_kind": "ddgan_chain",
   "custom_mermaid": null
 }

@@ -141,6 +141,11 @@ def main():
                     result["energy"] = enrich_energy_summary(
                         raw_energy, first_pass_step=fp_step, sustained_pass_step=sp_step
                     )
+                from experiments.forge.aligned_laws_adapter import attach_cohort_energy_gate
+                gate = attach_cohort_energy_gate(task, result, result.get("energy"))
+                if gate is not None:
+                    attach_cohort_energy_gate(task, raw, result.get("energy"))
+                    atomic_json(directory / "raw.json", raw)
                 result["raw_sha256"] = __import__("hashlib").sha256((directory / "raw.json").read_bytes()).hexdigest()
                 # The renderer reads saved observations only; it does not sample
                 # a model or alter the scientific grade.

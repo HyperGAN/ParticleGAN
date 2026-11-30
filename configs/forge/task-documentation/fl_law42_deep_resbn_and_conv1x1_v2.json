@@ -3,7 +3,7 @@
   "task_id": "fl_law42_deep_resbn_and_conv1x1_v2",
   "title": "Law 4.2/4.5 Probe v2: 8-Block ResBN & Isomorphic 4D Conv2d 1x1 Twin (Absolute Parity)",
   "laws": [
-    "law4_realize",
+    "law4_bn_conv",
     "law4_cond",
     "law4_game"
   ],

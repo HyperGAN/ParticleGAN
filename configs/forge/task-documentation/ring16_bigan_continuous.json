@@ -3,8 +3,8 @@
   "task_id": "ring16_bigan_continuous",
   "title": "16-Mode Ring Continuous Joint BiGAN",
   "laws": [
-    "law1_metric",
-    "law3_fiber"
+    "law1_aniso",
+    "law3_bigan_inv"
   ],
   "edge_cases": [
     "bidirectional-encoder",

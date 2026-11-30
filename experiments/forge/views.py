@@ -649,18 +649,32 @@ def _guards(task, evidence):
             return _verdict("INCOMPLETE", "aux_trainers guard summary must be an object")
         from .mechanisms import mechanism_blockers
         from .priors import expected_prior_updates
+        task_steps = task["execution"]["steps"]
+        host_def = task["execution"].get("host_definition")
+        declared_aux = (
+            host_def.get("aux_prior", {}).get("aux_steps")
+            if isinstance(host_def, dict) and isinstance(host_def.get("aux_prior"), dict)
+            else None
+        )
         for aux_name, aux_entry in sorted(aux_trainers_guard.items()):
             if not isinstance(aux_entry, dict):
                 return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} guard summary must be an object")
             aux_updates = aux_entry.get("optimizer_updates")
             if not isinstance(aux_updates, dict):
                 return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing optimizer_updates")
+            aux_steps = aux_entry.get("expected_steps", task_steps)
+            if type(aux_steps) is not int or aux_steps < 1 or aux_steps > task_steps:
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} has invalid expected_steps")
+            if declared_aux is None and aux_steps != task_steps:
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} expected_steps diverges from declared task budget")
+            if type(declared_aux) is int and len(aux_trainers_guard) == 1 and aux_steps != min(task_steps, declared_aux):
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} expected_steps diverges from declared aux_steps")
             for role in expected.get("optimizer_roles", []):
                 count = aux_updates.get(role)
                 if type(count) is not int or count < 0:
                     return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing valid {role} optimizer update count")
-                expected_count = (expected_prior_updates(task, evidence, task["execution"]["steps"])
-                                  if role == "prior" else task["execution"]["steps"])
+                expected_count = (expected_prior_updates(task, evidence, aux_steps)
+                                  if role == "prior" else aux_steps)
                 if count == 0 and expected_count != 0:
                     return _verdict("FAIL", f"aux_trainer {aux_name!r} {role} did not perform an intended optimizer update")
                 if (expected.get("exact_optimizer_updates") or expected_count == 0) and count != expected_count:
@@ -1070,12 +1084,17 @@ ALIGNED_LAWS_EVALUATOR_KINDS = frozenset({
     "fl_law3_metric_intrinsic_d64_v2",
     "fl_law2_dissip_codim1_v2",
     "fl_law2_deriv_gn_vit_sprites_v3",
+    "fl_law2_deriv_smooth_vit",
     "fl_law3_metric_orphan_d32_v3",
     "fl_law1_chart_smooth_and_atomic",
     "fl_law3_fiber_cond_and_bigan",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
     "fl_law4_cond_swap_deep_critic_v2",
     "fl_law4_cond_resbn_conv1x1_v3",
     "fl_law4_realize_width_trust_kreiss",
+    "fl_law4_narrow_trust_kreiss",
+    "fl_law4_bn_conv_stability",
     "fl_law4_cond_scale_shock_and_nvfp4",
     "fl_law5_energy_action_frontier",
 })

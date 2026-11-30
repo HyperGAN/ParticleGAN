@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.1](../LAWS_HUB.md#law1_metric) · [Law 3.2](../LAWS_HUB.md#law3_metric) |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) · [Law 3.2](../LAWS_HUB.md#law3_metric) |
 | **Edge Cases** | `anisotropic-covariance` `rotated-ellipses` `disconnected-support` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Three equal-mass 2D Gaussians stretched along horizontal, vertical, and diagonal
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1: Anisotropic Local Metric & Mass/Variance Conservation](../LAWS_HUB.md#law1_metric)** ([Law 1.1 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `anisotropic-covariance`, `rotated-ellipses`, `disconnected-support`
 

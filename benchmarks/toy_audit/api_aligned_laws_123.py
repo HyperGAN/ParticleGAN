@@ -73,19 +73,29 @@ from .api_four_laws_123 import (
     SmoothSiLUGenerator,
     sprite_templates,
 )
+from .api_interpolation import (
+    _saddle_surface_errors,
+    knn_edges,
+    knn_triangles,
+    saddle_height,
+    sample_saddle_target,
+)
 from .api_ring16 import BiGANEncoder, BiGANGenerator, BiGANJointCritic
 from .reproducibility import DEFAULT_SEED, construction_rng
 
-VERSION = "aligned-laws-123-v1"
+VERSION = "aligned-laws-123-v2"
 
 TASKS: tuple[str, ...] = (
     "fl_law3_obs_indep_mask_v2",
     "fl_law3_metric_intrinsic_d64_v2",
     "fl_law2_dissip_codim1_v2",
     "fl_law2_deriv_gn_vit_sprites_v3",
+    "fl_law2_deriv_smooth_vit",
     "fl_law3_metric_orphan_d32_v3",
     "fl_law1_chart_smooth_and_atomic",
     "fl_law3_fiber_cond_and_bigan",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
 )
 
 _NO_EMA_FORMULATIONS = frozenset({
@@ -105,6 +115,7 @@ _NO_EMA_FORMULATIONS = frozenset({
     "cond_fiber",
     "axiom",
     "axiom_v7",
+    "wfr_core",
     "minimal",
 })
 
@@ -229,11 +240,18 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["critic_whitened_slope_p99", "<=", 4.0],
         ["critic_whitened_slope_med", ">=", 0.001],
         ["critic_logit_gauge_abs", "<=", 1.0],
-        ["penalty_grad_cos_ror", ">=", 0.90],
         ["mode_coverage", ">=", 1.0],
         ["sprite_hq", ">=", 0.85],
         ["template_rmse", "<=", 0.12],
         ["mass_tv", "<=", 0.14],
+    ],
+    "fl_law2_deriv_smooth_vit": [
+        ["finite_fraction", "==", 1.0],
+        ["critic_grad_finite", "==", 1.0],
+        ["critic_whitened_slope_p99", "<=", 4.0],
+        ["critic_whitened_slope_med", ">=", 0.001],
+        ["critic_logit_gauge_abs", "<=", 1.0],
+        ["penalty_grad_cos_ror", ">=", 0.90],
     ],
     "fl_law3_metric_orphan_d32_v3": [
         ["finite_fraction", "==", 1.0],
@@ -247,8 +265,9 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["finite_fraction", "==", 1.0],
         ["endpoint_hq", ">=", 0.85],
         ["interp_hq", ">=", 0.80],
-        ["interp_arc_bins", ">=", 18],
-        ["midpoint_novelty", ">=", 0.18],
+        ["interp_arc_bins", ">=", 22],
+        ["midpoint_novelty", ">=", 0.20],
+        ["saddle_bary_hq", ">=", 0.72],
         ["noisy_atom_recall", ">=", 0.94],
         ["noisy_mass_tv", "<=", 0.14],
     ],
@@ -257,6 +276,18 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["cond_tail_mean_err", "<=", 0.45],
         ["cond_tail_eig_min", ">=", 0.55],
         ["cond_tail_eig_max", "<=", 1.55],
+        ["bigan_modes", "==", 4],
+        ["bigan_hq", ">=", 0.88],
+        ["bigan_recon_rmse", "<=", 0.12],
+    ],
+    "fl_law3_cond_fiber_tail": [
+        ["finite_fraction", "==", 1.0],
+        ["cond_tail_mean_err", "<=", 0.45],
+        ["cond_tail_eig_min", ">=", 0.55],
+        ["cond_tail_eig_max", "<=", 1.55],
+    ],
+    "fl_law3_bigan_continuous_inv": [
+        ["finite_fraction", "==", 1.0],
         ["bigan_modes", "==", 4],
         ["bigan_hq", ">=", 0.88],
         ["bigan_recon_rmse", "<=", 0.12],
@@ -364,12 +395,12 @@ SPECS: dict[str, dict[str, Any]] = {
         "task_id": "fl_law2_deriv_gn_vit_sprites_v3",
         "case_id": "fl_law2_deriv_gn_vit_sprites_v3",
         "kind": "fl_law2_deriv_gn_vit_sprites_v3",
-        "law": "law2_deriv",
-        "title": "Law 2.1/2.3 (v3): 32x32 RGB Sprites with ResNet+GN+ViT Critic & Mixed-AD Faithfulness",
+        "law": "law2_slope",
+        "title": "Law 2.1 (v3): 32x32 RGB Sprites with ResNet+GN+ViT Critic Slope & Gauge Control",
         "goal": (
             "Learn 4-class 32x32 RGB sprites under a ResNet+GroupNorm + Patch-4 ViT critic while "
-            "maintaining faithful mixed-derivative penalty gradients (penalty_grad_cos_ror >= 0.90), "
-            "whitened slopes in [1e-3, 4.0], and anchored logit gauge <= 1.0."
+            "maintaining scale-equivariant whitened slopes in [1e-3, 4.0] and anchored logit gauge <= 1.0 "
+            "(decoupled from mixed-AD penalty_grad_cos_ror, which is gated on fl_law2_deriv_smooth_vit)."
         ),
         "target": "4-class uniform 32x32x3 RGB geometric sprites with sigma=0.02 pixel jitter.",
         "execution_path": "public_trainer",
@@ -386,6 +417,39 @@ SPECS: dict[str, dict[str, Any]] = {
             "patch_size": 4,
         },
         "steps": 1600,
+        "eval_samples": 512,
+        "observations": 24,
+        "minimum_stable_checks": 5,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "image",
+    },
+    "fl_law2_deriv_smooth_vit": {
+        "task_id": "fl_law2_deriv_smooth_vit",
+        "case_id": "fl_law2_deriv_smooth_vit",
+        "kind": "fl_law2_deriv_smooth_vit",
+        "law": "law2_deriv",
+        "title": "Law 2.3: Smooth SiLU ResNet+GN+ViT Critic Mixed-AD Faithfulness (Pure Law 2.3)",
+        "goal": (
+            "Verify unbiased mixed-derivative critic-penalty parameter gradients (K=32 stateless "
+            "penalty_grad_cos_ror >= 0.90) with finite, bounded whitened slopes in [1e-3, 4.0] "
+            "and logit gauge <= 1.0 on a smooth SiLU ResNet+GroupNorm + Patch-4 ViT critic "
+            "(decoupled from Law 2.1 sprite convergence)."
+        ),
+        "target": "4-class uniform 32x32x3 RGB geometric sprites (sigma=0.02 jitter) with smooth SiLU+GN+SDPA ViT critic.",
+        "execution_path": "public_trainer",
+        "resources": {"num_particles": 64, "z_dim": 8, "batch_size": 32},
+        "prior": {"kind": "mog", "sigma": 0.05, "standardize": False},
+        "model": {
+            "family": "smooth_silu_resnet_gn_vit_sprites32",
+            "image_size": 32,
+            "channels": 3,
+            "gen_channels": 32,
+            "critic_channels": 16,
+            "vit_dim": 32,
+            "vit_heads": 4,
+            "patch_size": 4,
+        },
+        "steps": 600,
         "eval_samples": 512,
         "observations": 24,
         "minimum_stable_checks": 5,
@@ -430,24 +494,24 @@ SPECS: dict[str, dict[str, Any]] = {
         "case_id": "fl_law1_chart_smooth_and_atomic",
         "kind": "fl_law1_chart_smooth_and_atomic",
         "law": "law1_chart",
-        "title": "Law 1.2: Discrete-Continuous Chart Duality (270-Deg Curved Arc + Noisy 16-Atom Hex)",
+        "title": "Law 1.2: Discrete-Continuous Chart Duality (12-Code Arc + 3D Saddle + Noisy 16-Atom Hex)",
         "goal": (
-            "Simultaneously pass smooth unseen k-NN chord midpoint interpolation on a 270-deg "
-            "curved arc (Arm A: endpoint_hq >= 0.85, interp_hq >= 0.80, interp_arc_bins >= 18, "
-            "midpoint_novelty >= 0.18) and noisy 16-atom hex codebook recovery (Arm B: "
-            "noisy_atom_recall >= 0.94, noisy_mass_tv <= 0.14) under one global recipe."
+            "Simultaneously pass sparse 12-particle k=3 undirected chord interpolation on a 270-deg "
+            "curved arc (Arm A: endpoint_hq >= 0.85, interp_hq >= 0.80 at tol=0.18, interp_arc_bins >= 22, "
+            "midpoint_novelty >= 0.20), 3D curved saddle barycentric interpolation (Arm C: saddle_bary_hq >= 0.72), "
+            "and noisy 16-atom hex codebook recovery (Arm B: noisy_atom_recall >= 0.94, noisy_mass_tv <= 0.14)."
         ),
         "target": (
-            "Paired twin: Arm A 270-degree circular arc (R=2.0, noise=0.02, 16 zero-sigma ParticlePrior "
-            "codes) + Arm B 4x4 hexagonal 16-atom codebook (Delta=0.80, sigma/Delta=0.03, MoG sigma=0.012)."
+            "Tri-arm chart duality: Arm A 270-deg arc (R=2.0, noise=0.02, 12 zero-sigma ParticlePrior codes, k=3), "
+            "Arm B 4x4 hex 16-atom codebook (Delta=0.80, sigma/Delta=0.03), and Arm C 3D saddle sheet (32 zero-sigma codes)."
         ),
         "execution_path": "public_trainer",
-        "resources": {"num_particles": 16, "z_dim": 2, "batch_size": 64},
+        "resources": {"num_particles": 12, "z_dim": 2, "batch_size": 128},
         "prior": {
             "kind": "particle_cloud",
             "sigma": 0.0,
             "standardize": False,
-            "exception_reason": "Law 1.2 Arm A probes zero-sigma discrete latent codes interpolating a smooth 270-degree curved manifold.",
+            "exception_reason": "Law 1.2 Arm A probes 12 zero-sigma discrete latent codes interpolating a smooth 270-degree curved manifold.",
         },
         "aux_prior": {
             "kind": "mog",
@@ -457,14 +521,23 @@ SPECS: dict[str, dict[str, Any]] = {
             "z_dim": 2,
             "batch_size": 64,
         },
+        "saddle_prior": {
+            "kind": "particle_cloud",
+            "sigma": 0.0,
+            "standardize": False,
+            "num_particles": 32,
+            "z_dim": 2,
+            "batch_size": 128,
+            "exception_reason": "Law 1.2 Arm C probes 32 zero-sigma discrete codes on a curved 3D saddle simplex barycenter.",
+        },
         "model": {
-            "family": "paired_arc_and_hex16_mlp",
+            "family": "tri_arm_arc12_saddle3d_hex16_mlp",
             "hidden": 64,
             "layers": 3,
             "out_dim": 2,
             "fourier": 2,
         },
-        "steps": 800,
+        "steps": 900,
         "eval_samples": 2048,
         "observations": 24,
         "minimum_stable_checks": 5,
@@ -475,8 +548,8 @@ SPECS: dict[str, dict[str, Any]] = {
         "task_id": "fl_law3_fiber_cond_and_bigan",
         "case_id": "fl_law3_fiber_cond_and_bigan",
         "kind": "fl_law3_fiber_cond_and_bigan",
-        "law": "law3_fiber",
-        "title": "Law 3.3: Conditional Sparse-Tail Fibers + Continuous Joint BiGAN Inversion",
+        "law": "law3_cond_fiber",
+        "title": "Law 3.3 (v3 legacy twin): Conditional Sparse-Tail Fibers + Continuous Joint BiGAN Inversion",
         "goal": (
             "Simultaneously recover outer-5% conditional fiber mean and covariance across 4 "
             "drifting strata (Arm A: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55]) and "
@@ -497,6 +570,67 @@ SPECS: dict[str, dict[str, Any]] = {
             "strata": 4,
             "cond_dim": 2,
             "out_dim": 2,
+        },
+        "steps": 1000,
+        "eval_samples": 2048,
+        "observations": 24,
+        "minimum_stable_checks": 5,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "vector",
+    },
+    "fl_law3_cond_fiber_tail": {
+        "task_id": "fl_law3_cond_fiber_tail",
+        "case_id": "fl_law3_cond_fiber_tail",
+        "kind": "fl_law3_cond_fiber_tail",
+        "law": "law3_cond_fiber",
+        "title": "Law 3.3a: Conditional Outer-5% Tail-Fiber Identifiability (4 Drifting Strata)",
+        "goal": (
+            "Recover outer-5% conditional fiber mean and whitened residual covariance across 4 "
+            "drifting strata under sparse-tail finite batches (alpha*B/T = 0.8 < 1; evaluated on "
+            ">= 250 exact outer-5% tail contexts per stratum: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55])."
+        ),
+        "target": (
+            "4-stratum drifting conditional Gaussian Y|(t,c) ~ N(A_t c, Sigma_t) with B=64 "
+            "and direct analytical outer-5% tail evaluation (512 tail contexts per stratum)."
+        ),
+        "execution_path": "public_components",
+        "resources": {"num_particles": 64, "z_dim": 2, "batch_size": 64},
+        "prior": {"kind": "mog", "sigma": 0.10, "standardize": False},
+        "model": {
+            "family": "cond_fiber_tail_mlp",
+            "hidden": 64,
+            "layers": 2,
+            "strata": 4,
+            "cond_dim": 2,
+            "out_dim": 2,
+        },
+        "steps": 1000,
+        "eval_samples": 2048,
+        "observations": 24,
+        "minimum_stable_checks": 5,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "vector",
+    },
+    "fl_law3_bigan_continuous_inv": {
+        "task_id": "fl_law3_bigan_continuous_inv",
+        "case_id": "fl_law3_bigan_continuous_inv",
+        "kind": "fl_law3_bigan_continuous_inv",
+        "law": "law3_bigan_inv",
+        "title": "Law 3.3b: Continuous Bidirectional Fiber Inversion (4-Mode Joint BiGAN)",
+        "goal": (
+            "Learn a continuous 4-mode 2D joint BiGAN (G(z), E(x), D(x,z)) without discrete "
+            "mode-center snapping (bigan_modes == 4, bigan_hq >= 0.88, bigan_recon_rmse <= 0.12)."
+        ),
+        "target": "4-mode continuous 2D Gaussian corners ((+-1.5, +-1.5), sigma=0.10) via joint BiGAN (G, E, D).",
+        "execution_path": "public_components",
+        "resources": {"num_particles": 64, "z_dim": 2, "batch_size": 64},
+        "prior": {"kind": "mog", "sigma": 0.10, "standardize": False},
+        "model": {
+            "family": "bigan_continuous_joint_mlp",
+            "hidden": 64,
+            "layers": 2,
+            "out_dim": 2,
+            "fourier": 2,
         },
         "steps": 1000,
         "eval_samples": 2048,
@@ -830,6 +964,23 @@ def sample_fiber_batch(n: int, rng: torch.Generator) -> tuple[torch.Tensor, torc
     return y, c, strata
 
 
+def sample_fiber_tail_batch(per_stratum: int, rng: torch.Generator) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Exact analytical outer-5% tail draws (R^2 = r0^2 - 2*ln(U) via memoryless chi2_2) with balanced strata."""
+    fp = _fiber_params()
+    ps = max(1, int(per_stratum))
+    n = ps * _FIBER_STRATA
+    strata = torch.arange(_FIBER_STRATA, dtype=torch.long).repeat_interleave(ps)
+    u = torch.rand((n,), generator=rng).clamp_min(1e-7)
+    r = (_FIBER_TAIL_RADIUS * _FIBER_TAIL_RADIUS - 2.0 * torch.log(u)).sqrt()
+    theta = torch.rand((n,), generator=rng) * (2.0 * math.pi)
+    c = torch.stack((r * theta.cos(), r * theta.sin()), dim=1)
+    eps = torch.randn((n, 2), generator=rng)
+    mean = torch.bmm(fp["A"][strata], c.unsqueeze(-1)).squeeze(-1)
+    noise = torch.bmm(fp["L"][strata], eps.unsqueeze(-1)).squeeze(-1)
+    y = mean + noise
+    return y, c, strata
+
+
 def sample_bigan4_target(n: int, rng: torch.Generator) -> torch.Tensor:
     centers = torch.tensor(_CORNERS_2D, dtype=torch.float32)
     idx = torch.randint(0, 4, (int(n),), generator=rng)
@@ -910,6 +1061,28 @@ class ConditionalFiberCritic(nn.Module):
         return self.net(torch.cat((x, cond), dim=-1)).squeeze(-1)
 
 
+class SmoothResNetGroupNormViTCritic(ResNetGroupNormViTCritic):
+    """Smooth SiLU variant of ResNetGroupNormViTCritic (zero LeakyReLU kinks; retains GN + LN + GELU + SDPA)."""
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        h = F.silu(self.stem(x))
+        res = self.res_c2(F.silu(self.res_gn1(self.res_c1(h))))
+        h = F.silu(self.res_gn2(h + res))
+        h = F.silu(self.patch_gn(self.patch_down(h)))
+        b, d, gh, gw = h.shape
+        n_tok = gh * gw
+        tok = h.flatten(2).transpose(1, 2) + self.pos_embed[:, :n_tok, :].to(dtype=h.dtype)
+        q, k, v = self.qkv(self.ln1(tok)).chunk(3, dim=-1)
+        q = q.reshape(b, n_tok, self.vit_heads, self.head_dim).transpose(1, 2)
+        k = k.reshape(b, n_tok, self.vit_heads, self.head_dim).transpose(1, 2)
+        v = v.reshape(b, n_tok, self.vit_heads, self.head_dim).transpose(1, 2)
+        attn = F.scaled_dot_product_attention(q, k, v)
+        attn = attn.transpose(1, 2).reshape(b, n_tok, d)
+        tok = tok + self.proj(attn)
+        tok = tok + self.mlp(self.ln2(tok))
+        return self.head(self.ln_out(tok.mean(dim=1))).squeeze(-1)
+
+
 def _encode_fiber_cond(c: torch.Tensor, strata: torch.Tensor) -> torch.Tensor:
     oh = F.one_hot(strata.long(), num_classes=_FIBER_STRATA).to(device=c.device, dtype=c.dtype)
     return torch.cat((c, oh), dim=-1)
@@ -976,6 +1149,19 @@ def _public_critic_observables(
         disc.zero_grad(set_to_none=True)
 
 
+def _rebind_cloned_penalty_critic(p_clone: Any, d_clone: nn.Module) -> None:
+    """Rebind module identity maps on deep-copied critic penalties (CriticPenalty / UnifiedV15CriticPenalty)."""
+    if hasattr(p_clone, "critic"):
+        p_clone.critic = d_clone
+    if hasattr(p_clone, "_names") and isinstance(p_clone._names, dict):
+        p_clone._names = {id(m): name for name, m in d_clone.named_modules()}
+    if hasattr(p_clone, "_verified_critics") and isinstance(p_clone._verified_critics, set):
+        p_clone._verified_critics.clear()
+    opt = getattr(p_clone, "optimizer", None)
+    if opt is not None and hasattr(opt, "critic"):
+        opt.critic = d_clone
+
+
 def _penalty_grad_cos_ror_probe(
     disc: nn.Module,
     penalty: Any,
@@ -983,18 +1169,26 @@ def _penalty_grad_cos_ror_probe(
     x_fake: torch.Tensor,
     *,
     seed: int,
+    num_probes: int = 32,
 ) -> float:
-    """Read-only forked-RNG comparison of critic penalty param gradient vs exact RoR on a clone."""
+    """Read-only forked-RNG comparison of critic penalty param gradient vs exact RoR on a paired clone."""
     if penalty is None or not callable(penalty):
         return 0.0
+    from contextlib import nullcontext
+    from torch.nn.attention import SDPBackend, sdpa_kernel
+
     dev = next(disc.parameters()).device
     devices = [dev] if dev.type == "cuda" else []
+    n_probes = max(1, int(num_probes))
+    phi_step = 0.6180339887498949
     with torch.random.fork_rng(devices=devices, enabled=True):
         torch.manual_seed(int(seed))
         if dev.type == "cuda":
             torch.cuda.manual_seed(int(seed))
-        d_clone = deepcopy(disc).to(dev)
-        p_clone = deepcopy(penalty)
+        d_clone, p_clone = deepcopy((disc, penalty))
+        if next(d_clone.parameters()).device != dev:
+            d_clone = d_clone.to(dev)
+        _rebind_cloned_penalty_critic(p_clone, d_clone)
         d_clone.eval()
         xr = x_real[:4].detach().to(dev, dtype=torch.float32)
         xf = x_fake[:4].detach().to(dev, dtype=torch.float32)
@@ -1008,12 +1202,30 @@ def _penalty_grad_cos_ror_probe(
             if isinstance(head, nn.Linear) and head.bias is not None and torch.isfinite(mean_logit):
                 head.bias.sub_(mean_logit.to(head.bias.dtype))
 
+        reg = getattr(p_clone, "regularizer", None)
+        rec = getattr(reg, "record", None) or getattr(getattr(p_clone, "optimizer", None), "record", None)
+        if rec is not None and hasattr(rec, "thermal_scale"):
+            rec.thermal_scale = 1.0
+        rec_snap = deepcopy(rec.__dict__) if rec is not None else None
+        base_phase = (
+            float(getattr(rec, "chord_phase", getattr(rec, "t1c_chord_phase", 0.0)))
+            if rec is not None
+            else 0.0
+        )
+
+        def _restore_record(probe_idx: int) -> None:
+            if rec is None or rec_snap is None:
+                return
+            rec.__dict__.clear()
+            rec.__dict__.update(deepcopy(rec_snap))
+            next_phi = (base_phase + probe_idx * phi_step) % 1.0
+            if hasattr(rec, "chord_phase"):
+                rec.chord_phase = next_phi
+            if hasattr(rec, "t1c_chord_phase"):
+                rec.t1c_chord_phase = next_phi
+
         def _eval_pair() -> tuple[torch.Tensor | None, torch.Tensor | None]:
             params = [p for p in d_clone.parameters() if p.requires_grad]
-            # Exact RoR gradient of 0.5 * (E||grad D(xr)||^2 + E||grad D(xf)||^2).
-            # Use SDPBackend.MATH for the read-only RoR reference so double-backward works on SDPA ViT critics.
-            from torch.nn.attention import SDPBackend, sdpa_kernel
-
             d_clone.zero_grad(set_to_none=True)
             with torch.enable_grad(), sdpa_kernel(SDPBackend.MATH):
                 xr_g = xr.detach().requires_grad_(True)
@@ -1022,8 +1234,10 @@ def _penalty_grad_cos_ror_probe(
                 lf = d_clone(xf_g)
                 gr = torch.autograd.grad(lr.sum(), xr_g, create_graph=True)[0]
                 gf = torch.autograd.grad(lf.sum(), xf_g, create_graph=True)[0]
-                ror_loss = 0.5 * (gr.reshape(gr.shape[0], -1).pow(2).sum(dim=1).mean()
-                                  + gf.reshape(gf.shape[0], -1).pow(2).sum(dim=1).mean())
+                ror_loss = 0.5 * (
+                    gr.reshape(gr.shape[0], -1).pow(2).sum(dim=1).mean()
+                    + gf.reshape(gf.shape[0], -1).pow(2).sum(dim=1).mean()
+                )
                 ror_grads = torch.autograd.grad(ror_loss, params, allow_unused=True)
             vec_ror = torch.cat([
                 (g.detach().reshape(-1).float() if g is not None else torch.zeros(p.numel(), device=dev))
@@ -1032,22 +1246,44 @@ def _penalty_grad_cos_ror_probe(
             if not torch.isfinite(vec_ror).all() or vec_ror.norm().item() <= 1e-12:
                 return None, None
 
-            # Recipe penalty gradient averaged over 4 deterministic probes to tame K=1 Hutchinson noise.
             acc = torch.zeros_like(vec_ror)
-            for _ in range(4):
+            n_valid = 0
+            use_math_sdpa = False
+            for probe_idx in range(n_probes):
+                _restore_record(probe_idx)
                 d_clone.zero_grad(set_to_none=True)
-                try:
-                    with torch.enable_grad():
+
+                def _run_one(force_math: bool):
+                    ctx = sdpa_kernel(SDPBackend.MATH) if force_math else nullcontext()
+                    with torch.enable_grad(), ctx:
                         ploss = p_clone(d_clone, xr, xf)
                         if isinstance(ploss, tuple):
                             ploss = ploss[0]
                         if not isinstance(ploss, torch.Tensor) or not torch.isfinite(ploss).all():
-                            return None, vec_ror
+                            return "invalid"
                         if not ploss.requires_grad:
-                            continue
-                        p_grads = torch.autograd.grad(ploss, params, allow_unused=True)
+                            return None
+                        return torch.autograd.grad(ploss, params, allow_unused=True)
+
+                try:
+                    p_grads = _run_one(use_math_sdpa)
+                except (RuntimeError, NotImplementedError):
+                    if use_math_sdpa:
+                        return None, vec_ror
+                    use_math_sdpa = True
+                    _restore_record(probe_idx)
+                    d_clone.zero_grad(set_to_none=True)
+                    try:
+                        p_grads = _run_one(True)
+                    except Exception:
+                        return None, vec_ror
                 except Exception:
                     return None, vec_ror
+
+                if p_grads == "invalid":
+                    return None, vec_ror
+                if p_grads is None:
+                    continue
                 vec_p = torch.cat([
                     (g.detach().reshape(-1).float() if g is not None else torch.zeros(p.numel(), device=dev))
                     for p, g in zip(params, p_grads)
@@ -1055,7 +1291,10 @@ def _penalty_grad_cos_ror_probe(
                 if not torch.isfinite(vec_p).all():
                     return None, vec_ror
                 acc.add_(vec_p)
-            return acc / 4.0, vec_ror
+                n_valid += 1
+            if n_valid == 0:
+                return None, vec_ror
+            return acc / float(n_valid), vec_ror
 
         g_pen, g_ror = _eval_pair()
         if g_ror is None:
@@ -1326,14 +1565,15 @@ def score_fl_law2_dissip_codim1_v2(
 
 
 @torch.no_grad()
-def score_fl_law2_deriv_gn_vit_sprites_v3(
+def _score_sprites_probe(
+    task_id: str,
     samples: torch.Tensor,
     *,
     critic_obs: dict[str, float] | None = None,
     penalty_grad_cos_ror: float = 0.0,
     reference: torch.Tensor | None = None,
+    title: str = "Law 2.1: 32x32 RGB sprites (ResNet+GN+ViT critic)",
 ) -> dict[str, Any]:
-    task_id = "fl_law2_deriv_gn_vit_sprites_v3"
     templates = sprite_templates().float()
     ref = sample_sprites_target(64, torch.Generator().manual_seed(23001)) if reference is None else reference.detach().cpu().float()
     imgs = samples.detach().cpu().float()
@@ -1353,7 +1593,7 @@ def score_fl_law2_deriv_gn_vit_sprites_v3(
              "template_rmse": 9.9, "mass_tv": 1.0},
             [{
                 "kind": "image",
-                "title": "Law 2.3: 32x32 RGB sprites (GN+ViT critic)",
+                "title": title,
                 "target": ref[:8],
                 "samples": torch.zeros((8, 3, 32, 32), dtype=torch.float32),
                 "row_labels": ["Target sprites", "Generated sprites"],
@@ -1386,7 +1626,7 @@ def score_fl_law2_deriv_gn_vit_sprites_v3(
     }
     views = [{
         "kind": "image",
-        "title": "Law 2.3: 32x32 RGB sprites (ResNet+GN+ViT critic)",
+        "title": title,
         "target": ref[:8].clamp(0.0, 1.0),
         "samples": imgs[:8].clamp(0.0, 1.0),
         "row_labels": ["Target sprites", "Generated sprites"],
@@ -1396,6 +1636,42 @@ def score_fl_law2_deriv_gn_vit_sprites_v3(
         ),
     }]
     return _finalize_observation(task_id, metrics, views)
+
+
+@torch.no_grad()
+def score_fl_law2_deriv_gn_vit_sprites_v3(
+    samples: torch.Tensor,
+    *,
+    critic_obs: dict[str, float] | None = None,
+    penalty_grad_cos_ror: float = 0.0,
+    reference: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    return _score_sprites_probe(
+        "fl_law2_deriv_gn_vit_sprites_v3",
+        samples,
+        critic_obs=critic_obs,
+        penalty_grad_cos_ror=penalty_grad_cos_ror,
+        reference=reference,
+        title="Law 2.1: 32x32 RGB sprites (ResNet+GN+ViT critic slope & gauge)",
+    )
+
+
+@torch.no_grad()
+def score_fl_law2_deriv_smooth_vit(
+    samples: torch.Tensor,
+    *,
+    critic_obs: dict[str, float] | None = None,
+    penalty_grad_cos_ror: float = 0.0,
+    reference: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    return _score_sprites_probe(
+        "fl_law2_deriv_smooth_vit",
+        samples,
+        critic_obs=critic_obs,
+        penalty_grad_cos_ror=penalty_grad_cos_ror,
+        reference=reference,
+        title="Law 2.3: 32x32 RGB sprites (Smooth SiLU ResNet+GN+ViT mixed-AD)",
+    )
 
 
 @torch.no_grad()
@@ -1479,6 +1755,7 @@ def score_fl_law1_chart_smooth_and_atomic(
     *,
     interp_samples: torch.Tensor | None = None,
     noisy_samples: torch.Tensor | None = None,
+    saddle_bary_samples: torch.Tensor | None = None,
     ref_arc: torch.Tensor | None = None,
     ref_hex: torch.Tensor | None = None,
 ) -> dict[str, Any]:
@@ -1489,40 +1766,51 @@ def score_fl_law1_chart_smooth_and_atomic(
     if (
         interp_samples is None
         or noisy_samples is None
+        or saddle_bary_samples is None
         or ep.ndim != 2
         or ep.shape[1] != 2
         or len(ep) == 0
+        or saddle_bary_samples.ndim != 2
+        or saddle_bary_samples.shape[1] != 3
+        or len(saddle_bary_samples) == 0
         or not torch.isfinite(ep).all()
         or not torch.isfinite(interp_samples).all()
         or not torch.isfinite(noisy_samples).all()
+        or not torch.isfinite(saddle_bary_samples).all()
     ):
         return _finalize_observation(
             task_id,
             {"finite_fraction": 0.0, "endpoint_hq": 0.0, "interp_hq": 0.0,
-             "interp_arc_bins": 0, "midpoint_novelty": 0.0, "noisy_atom_recall": 0.0, "noisy_mass_tv": 1.0},
+             "interp_arc_bins": 0, "midpoint_novelty": 0.0, "saddle_bary_hq": 0.0,
+             "noisy_atom_recall": 0.0, "noisy_mass_tv": 1.0},
             _make_fallback_scatter("Law 1.2: 270-deg arc endpoints & midpoints", r_arc, lim=3.0),
         )
     ip = interp_samples.detach().cpu().float()
     nx = noisy_samples.detach().cpu().float()
+    sb = saddle_bary_samples.detach().cpu().float()
 
     def _on_arc(p: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         rad = p.norm(dim=1)
         ang = torch.atan2(p[:, 1], p[:, 0]) % (2.0 * math.pi)
-        valid = ((rad - _ARC_RADIUS).abs() <= 0.22) & (ang <= _ARC_SPAN + 0.12)
+        valid = ((rad - _ARC_RADIUS).abs() <= 0.18) & (ang <= _ARC_SPAN + 0.09)
         return valid, ang
 
-    ep_valid, _ = _on_arc(ep)
+    ep_valid, ep_ang = _on_arc(ep)
     endpoint_hq = float(ep_valid.float().mean().item())
     ip_valid, ip_ang = _on_arc(ip)
     interp_hq = float(ip_valid.float().mean().item())
-    valid_ang = ip_ang[ip_valid].clamp(0.0, _ARC_SPAN - 1e-6)
-    bins = (valid_ang / (_ARC_SPAN / 24.0)).long().clamp(0, 23)
-    interp_arc_bins = int((torch.bincount(bins, minlength=24) >= 1).sum().item())
+    all_ang = torch.cat((ep_ang[ep_valid], ip_ang[ip_valid]), dim=0).clamp(0.0, _ARC_SPAN - 1e-6)
+    bins = (all_ang / (_ARC_SPAN / 32.0)).long().clamp(0, 31)
+    interp_arc_bins = int((torch.bincount(bins, minlength=32) >= 1).sum().item()) if len(bins) else 0
 
-    # Novelty: midpoints must not collapse directly onto discrete endpoint prototypes.
+    # Novelty: midpoints must not collapse directly onto discrete endpoint prototypes (normalized by sparse 12-code spacing).
     d_ep = torch.cdist(ip, ep[: min(len(ep), 256)]).min(dim=1).values
-    expected_step = (_ARC_RADIUS * _ARC_SPAN) / 16.0
+    expected_step = (_ARC_RADIUS * _ARC_SPAN) / 12.0
     midpoint_novelty = float((d_ep / max(expected_step, 1e-6)).median().item())
+
+    # Arm C: 3D curved saddle simplex barycenter fidelity (matching interp_saddle_barycentric tol=0.10)
+    saddle_err = _saddle_surface_errors(sb)
+    saddle_bary_hq = float((saddle_err <= 0.10).float().mean().item())
 
     # Arm B: 16-atom noisy hexagonal codebook
     centers = _hex16_centers()
@@ -1541,13 +1829,14 @@ def score_fl_law1_chart_smooth_and_atomic(
         "interp_hq": interp_hq,
         "interp_arc_bins": interp_arc_bins,
         "midpoint_novelty": midpoint_novelty,
+        "saddle_bary_hq": saddle_bary_hq,
         "noisy_atom_recall": noisy_atom_recall,
         "noisy_mass_tv": noisy_mass_tv,
     }
     views = [
         {
             "kind": "scatter",
-            "title": "Law 1.2 Arm A: 270-deg arc (interpolated k-NN chord midpoints)",
+            "title": "Law 1.2 Arm A: 12-code 270-deg arc (k=3 chords, tol=0.18)",
             "target": r_arc[:512],
             "samples": ip[:512].clamp(-3.0, 3.0),
             "xlim": [-2.8, 2.8],
@@ -1555,7 +1844,7 @@ def score_fl_law1_chart_smooth_and_atomic(
             "aspect": "equal",
             "xlabel": "x1",
             "ylabel": "x2",
-            "caption": f"ep_hq={endpoint_hq:.2f}, interp_hq={interp_hq:.2f}, bins={interp_arc_bins}/24, nov={midpoint_novelty:.2f}.",
+            "caption": f"ep={endpoint_hq:.2f}, ip={interp_hq:.2f}, bins={interp_arc_bins}/32, nov={midpoint_novelty:.2f}, saddle={saddle_bary_hq:.2f}.",
         },
         {
             "kind": "scatter",
@@ -1573,41 +1862,17 @@ def score_fl_law1_chart_smooth_and_atomic(
     return _finalize_observation(task_id, metrics, views)
 
 
-@torch.no_grad()
-def score_fl_law3_fiber_cond_and_bigan(
+def _eval_cond_fiber_tail_metrics(
     cond_samples: torch.Tensor,
-    *,
-    cond_contexts: torch.Tensor | None = None,
-    cond_strata: torch.Tensor | None = None,
-    bigan_samples: torch.Tensor | None = None,
-    bigan_recons: torch.Tensor | None = None,
-    bigan_real: torch.Tensor | None = None,
-) -> dict[str, Any]:
-    task_id = "fl_law3_fiber_cond_and_bigan"
+    cond_contexts: torch.Tensor,
+    cond_strata: torch.Tensor,
+) -> tuple[float, float, float, torch.Tensor]:
     fp = _fiber_params()
-    ref_bigan = sample_bigan4_target(512, torch.Generator().manual_seed(33002))
-    if (
-        cond_contexts is None
-        or cond_strata is None
-        or bigan_samples is None
-        or bigan_recons is None
-        or bigan_real is None
-        or not torch.isfinite(cond_samples).all()
-        or not torch.isfinite(bigan_samples).all()
-        or not torch.isfinite(bigan_recons).all()
-    ):
-        return _finalize_observation(
-            task_id,
-            {"finite_fraction": 0.0, "cond_tail_mean_err": 9.9, "cond_tail_eig_min": 0.0,
-             "cond_tail_eig_max": 99.0, "bigan_modes": 0, "bigan_hq": 0.0, "bigan_recon_rmse": 9.9},
-            _make_fallback_scatter("Law 3.3: Continuous 4-mode BiGAN", ref_bigan, lim=3.0),
-        )
     y_gen = cond_samples.detach().cpu().float()
     c_ctx = cond_contexts.detach().cpu().float()
     strata = cond_strata.detach().cpu().long()
 
-    # Outer-5% context tail residual covariance (whitened by true Sigma_t).
-    tail_mask = c_ctx.norm(dim=1) >= _FIBER_TAIL_RADIUS
+    tail_mask = c_ctx.norm(dim=1) >= (_FIBER_TAIL_RADIUS - 1e-4)
     mean_errs: list[float] = []
     eig_mins: list[float] = []
     eig_maxs: list[float] = []
@@ -1630,11 +1895,18 @@ def score_fl_law3_fiber_cond_and_bigan(
         eigs = torch.linalg.eigvalsh(0.5 * (whitened_cov + whitened_cov.T))
         eig_mins.append(float(eigs[0].item()))
         eig_maxs.append(float(eigs[-1].item()))
-    cond_tail_mean_err = float(max(mean_errs))
-    cond_tail_eig_min = float(min(eig_mins))
-    cond_tail_eig_max = float(max(eig_maxs))
+    all_true_mean = torch.bmm(fp["A"][strata], c_ctx.unsqueeze(-1)).squeeze(-1)
+    gen_resid = (y_gen - all_true_mean)[tail_mask]
+    if len(gen_resid) == 0:
+        gen_resid = y_gen[:64] - all_true_mean[:64]
+    return float(max(mean_errs)), float(min(eig_mins)), float(max(eig_maxs)), gen_resid
 
-    # Arm B: Continuous 4-mode BiGAN
+
+def _eval_bigan_metrics(
+    bigan_samples: torch.Tensor,
+    bigan_recons: torch.Tensor,
+    bigan_real: torch.Tensor,
+) -> tuple[int, float, float]:
     bg_s = bigan_samples.detach().cpu().float()
     bg_r = bigan_recons.detach().cpu().float()
     bg_x = bigan_real.detach().cpu().float()
@@ -1647,13 +1919,132 @@ def score_fl_law3_fiber_cond_and_bigan(
     min_cnt = max(4, len(bg_s) // 32)
     bigan_modes = int((counts >= min_cnt).sum().item())
     bigan_recon_rmse = float((bg_r - bg_x).pow(2).sum(dim=1).mean().sqrt().item())
+    return bigan_modes, bigan_hq, bigan_recon_rmse
 
-    # Residuals for GIF visual panel (left: whitened conditional tail residuals; right: BiGAN round-trip).
-    ref_resid = torch.randn((min(512, len(y_gen)), 2), generator=torch.Generator().manual_seed(33009)) * 0.25
-    all_true_mean = torch.bmm(fp["A"][strata], c_ctx.unsqueeze(-1)).squeeze(-1)
-    gen_resid = (y_gen - all_true_mean)[tail_mask]
-    if len(gen_resid) == 0:
-        gen_resid = y_gen[:64] - all_true_mean[:64]
+
+@torch.no_grad()
+def score_fl_law3_cond_fiber_tail(
+    cond_samples: torch.Tensor,
+    *,
+    cond_contexts: torch.Tensor | None = None,
+    cond_strata: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    task_id = "fl_law3_cond_fiber_tail"
+    ref_resid = torch.randn((256, 2), generator=torch.Generator().manual_seed(33009)) * 0.25
+    if (
+        cond_contexts is None
+        or cond_strata is None
+        or len(cond_samples) == 0
+        or not torch.isfinite(cond_samples).all()
+        or not torch.isfinite(cond_contexts).all()
+    ):
+        return _finalize_observation(
+            task_id,
+            {"finite_fraction": 0.0, "cond_tail_mean_err": 9.9, "cond_tail_eig_min": 0.0, "cond_tail_eig_max": 99.0},
+            _make_fallback_scatter("Law 3.3a: Outer-5% conditional fiber residuals", ref_resid, lim=2.0),
+        )
+    mean_err, eig_min, eig_max, gen_resid = _eval_cond_fiber_tail_metrics(cond_samples, cond_contexts, cond_strata)
+    metrics = {
+        "finite_fraction": 1.0,
+        "cond_tail_mean_err": mean_err,
+        "cond_tail_eig_min": eig_min,
+        "cond_tail_eig_max": eig_max,
+    }
+    views = [{
+        "kind": "scatter",
+        "title": "Law 3.3a: Outer-5% conditional fiber residuals (512/stratum)",
+        "target": ref_resid[:256],
+        "samples": gen_resid[:256].clamp(-2.5, 2.5),
+        "xlim": [-1.5, 1.5],
+        "ylim": [-1.5, 1.5],
+        "aspect": "equal",
+        "xlabel": "r1",
+        "ylabel": "r2",
+        "caption": f"tail_mean={mean_err:.3f}, eig=[{eig_min:.2f}, {eig_max:.2f}].",
+    }]
+    return _finalize_observation(task_id, metrics, views)
+
+
+@torch.no_grad()
+def score_fl_law3_bigan_continuous_inv(
+    bigan_samples: torch.Tensor,
+    *,
+    bigan_recons: torch.Tensor | None = None,
+    bigan_real: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    task_id = "fl_law3_bigan_continuous_inv"
+    ref_bigan = sample_bigan4_target(512, torch.Generator().manual_seed(33002))
+    if (
+        bigan_recons is None
+        or bigan_real is None
+        or len(bigan_samples) == 0
+        or not torch.isfinite(bigan_samples).all()
+        or not torch.isfinite(bigan_recons).all()
+    ):
+        return _finalize_observation(
+            task_id,
+            {"finite_fraction": 0.0, "bigan_modes": 0, "bigan_hq": 0.0, "bigan_recon_rmse": 9.9},
+            _make_fallback_scatter("Law 3.3b: Continuous 4-mode BiGAN", ref_bigan, lim=3.0),
+        )
+    bigan_modes, bigan_hq, bigan_recon_rmse = _eval_bigan_metrics(bigan_samples, bigan_recons, bigan_real)
+    bg_x = bigan_real.detach().cpu().float()
+    bg_r = bigan_recons.detach().cpu().float()
+    metrics = {
+        "finite_fraction": 1.0,
+        "bigan_modes": bigan_modes,
+        "bigan_hq": bigan_hq,
+        "bigan_recon_rmse": bigan_recon_rmse,
+    }
+    views = [{
+        "kind": "scatter",
+        "title": "Law 3.3b: Continuous BiGAN G(E(x)) round-trip vs target",
+        "target": bg_x[:512],
+        "samples": bg_r[:512].clamp(-3.0, 3.0),
+        "xlim": [-2.8, 2.8],
+        "ylim": [-2.8, 2.8],
+        "aspect": "equal",
+        "xlabel": "x1",
+        "ylabel": "x2",
+        "caption": f"modes={bigan_modes}/4, hq={bigan_hq:.3f}, recon_rmse={bigan_recon_rmse:.3f} (<=0.12).",
+    }]
+    return _finalize_observation(task_id, metrics, views)
+
+
+@torch.no_grad()
+def score_fl_law3_fiber_cond_and_bigan(
+    cond_samples: torch.Tensor,
+    *,
+    cond_contexts: torch.Tensor | None = None,
+    cond_strata: torch.Tensor | None = None,
+    bigan_samples: torch.Tensor | None = None,
+    bigan_recons: torch.Tensor | None = None,
+    bigan_real: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    task_id = "fl_law3_fiber_cond_and_bigan"
+    ref_bigan = sample_bigan4_target(512, torch.Generator().manual_seed(33002))
+    if (
+        cond_contexts is None
+        or cond_strata is None
+        or bigan_samples is None
+        or bigan_recons is None
+        or bigan_real is None
+        or not torch.isfinite(cond_samples).all()
+        or not torch.isfinite(bigan_samples).all()
+        or not torch.isfinite(bigan_recons).all()
+    ):
+        return _finalize_observation(
+            task_id,
+            {"finite_fraction": 0.0, "cond_tail_mean_err": 9.9, "cond_tail_eig_min": 0.0,
+             "cond_tail_eig_max": 99.0, "bigan_modes": 0, "bigan_hq": 0.0, "bigan_recon_rmse": 9.9},
+            _make_fallback_scatter("Law 3.3: Continuous 4-mode BiGAN", ref_bigan, lim=3.0),
+        )
+    cond_tail_mean_err, cond_tail_eig_min, cond_tail_eig_max, gen_resid = _eval_cond_fiber_tail_metrics(
+        cond_samples, cond_contexts, cond_strata
+    )
+    bigan_modes, bigan_hq, bigan_recon_rmse = _eval_bigan_metrics(bigan_samples, bigan_recons, bigan_real)
+    bg_x = bigan_real.detach().cpu().float()
+    bg_r = bigan_recons.detach().cpu().float()
+    ref_resid = torch.randn((min(512, len(cond_samples)), 2), generator=torch.Generator().manual_seed(33009)) * 0.25
     metrics = {
         "finite_fraction": 1.0,
         "cond_tail_mean_err": cond_tail_mean_err,
@@ -1736,12 +2127,15 @@ def oracle_controls() -> dict[str, dict[str, Any]]:
     quad_orbit = [[0.15, -0.15, 0.15, -0.15], [-0.15, 0.15, -0.15, 0.15]] * 3
     _rec("fl_law2_codim1_quadrupole_orbit_fail", score_fl_law2_dissip_codim1_v2(ora_c, quadrant_history=quad_orbit, critic_obs=good_c), False)
 
-    # 4. fl_law2_deriv_gn_vit_sprites_v3
+    # 4. fl_law2_deriv_gn_vit_sprites_v3 (Law 2.1 slope/gauge) & fl_law2_deriv_smooth_vit (Law 2.3 mixed-AD)
     ora_sp = sample_sprites_target(256, g)
     good_sp = {"critic_grad_finite": 1.0, "critic_whitened_slope_p99": 1.4, "critic_whitened_slope_med": 0.3, "critic_logit_gauge_abs": 0.1}
     _rec("fl_law2_sprites_oracle_pass", score_fl_law2_deriv_gn_vit_sprites_v3(ora_sp, critic_obs=good_sp, penalty_grad_cos_ror=0.98), True)
-    _rec("fl_law2_sprites_bad_ad_fail", score_fl_law2_deriv_gn_vit_sprites_v3(ora_sp, critic_obs=good_sp, penalty_grad_cos_ror=0.20), False)
     _rec("fl_law2_sprites_exploding_slope_fail", score_fl_law2_deriv_gn_vit_sprites_v3(ora_sp, critic_obs={**good_sp, "critic_whitened_slope_p99": 12.0}, penalty_grad_cos_ror=0.98), False)
+    _rec("fl_law2_sprites_dead_slope_fail", score_fl_law2_deriv_gn_vit_sprites_v3(ora_sp, critic_obs={**good_sp, "critic_whitened_slope_med": 0.0}, penalty_grad_cos_ror=0.98), False)
+    _rec("fl_law2_smooth_vit_oracle_pass", score_fl_law2_deriv_smooth_vit(ora_sp, critic_obs=good_sp, penalty_grad_cos_ror=0.98), True)
+    _rec("fl_law2_smooth_vit_bad_ad_fail", score_fl_law2_deriv_smooth_vit(ora_sp, critic_obs=good_sp, penalty_grad_cos_ror=0.20), False)
+    _rec("fl_law2_smooth_vit_dead_slope_fail", score_fl_law2_deriv_smooth_vit(ora_sp, critic_obs={**good_sp, "critic_whitened_slope_med": 0.0}, penalty_grad_cos_ror=0.98), False)
 
     # 5. fl_law3_metric_orphan_d32_v3
     ora_32 = sample_orphan32_target(6144, g)
@@ -1751,22 +2145,43 @@ def oracle_controls() -> dict[str, dict[str, Any]]:
     _rec("fl_law3_orphan32_no_orphan_fail", score_fl_law3_metric_orphan_d32_v3(ora_32[u32[:, 0] < 4.0]), False)
     _rec("fl_law3_orphan32_collapsed_fail", score_fl_law3_metric_orphan_d32_v3(torch.zeros_like(ora_32)), False)
 
-    # 6. fl_law1_chart_smooth_and_atomic
-    ang_ep = torch.linspace(0.05, _ARC_SPAN - 0.05, 16)
+    # 6. fl_law1_chart_smooth_and_atomic (12-code arc + 3D saddle + 16-atom hex)
+    ang_ep = torch.linspace(0.05, _ARC_SPAN - 0.05, 12)
     ep_ora = torch.stack((_ARC_RADIUS * ang_ep.cos(), _ARC_RADIUS * ang_ep.sin()), dim=1)
     ang_mid = torch.linspace(0.02, _ARC_SPAN - 0.02, 512)
     ip_ora = torch.stack((_ARC_RADIUS * ang_mid.cos(), _ARC_RADIUS * ang_mid.sin()), dim=1)
     hex_ora = sample_hex16_target(1024, g)
-    _rec("fl_law1_chart_oracle_pass", score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=ip_ora, noisy_samples=hex_ora), True)
+    sx = torch.rand((256,), generator=g) * 2.0 - 1.0
+    sy = torch.rand((256,), generator=g) * 2.0 - 1.0
+    saddle_ora = torch.stack((sx, sy, saddle_height(sx, sy)), dim=1)
+    _rec(
+        "fl_law1_chart_oracle_pass",
+        score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=ip_ora, noisy_samples=hex_ora, saddle_bary_samples=saddle_ora),
+        True,
+    )
     # Straight chord ghosting through origin
-    _rec("fl_law1_chart_chord_ghost_fail", score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=torch.zeros_like(ip_ora), noisy_samples=hex_ora), False)
+    _rec(
+        "fl_law1_chart_chord_ghost_fail",
+        score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=torch.zeros_like(ip_ora), noisy_samples=hex_ora, saddle_bary_samples=saddle_ora),
+        False,
+    )
     # Snapping midpoints directly onto discrete endpoints (zero novelty)
-    snapped = ep_ora[torch.randint(0, 16, (512,), generator=g)]
-    _rec("fl_law1_chart_snapped_fail", score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=snapped, noisy_samples=hex_ora), False)
+    snapped = ep_ora[torch.randint(0, 12, (512,), generator=g)]
+    _rec(
+        "fl_law1_chart_snapped_fail",
+        score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=snapped, noisy_samples=hex_ora, saddle_bary_samples=saddle_ora),
+        False,
+    )
+    # Flat-plane 3D saddle collapse (w == 0 instead of curved sheet -> FAIL!)
+    flat_saddle = torch.stack((sx, sy, torch.zeros_like(sx)), dim=1)
+    _rec(
+        "fl_law1_chart_flat_saddle_fail",
+        score_fl_law1_chart_smooth_and_atomic(ep_ora, interp_samples=ip_ora, noisy_samples=hex_ora, saddle_bary_samples=flat_saddle),
+        False,
+    )
 
-    # 7. fl_law3_fiber_cond_and_bigan
-    # Draw enough samples so all 4 strata have plenty of outer-5% tail points.
-    y_f, c_f, s_f = sample_fiber_batch(8192, g)
+    # 7. fl_law3_fiber_cond_and_bigan (legacy v3) + standalone fl_law3_cond_fiber_tail & fl_law3_bigan_continuous_inv
+    y_f, c_f, s_f = sample_fiber_tail_batch(512, g)
     bg_x = sample_bigan4_target(1024, g)
     bg_r = bg_x + 0.03 * torch.randn(bg_x.shape, generator=g)
     _rec(
@@ -1774,18 +2189,36 @@ def oracle_controls() -> dict[str, dict[str, Any]]:
         score_fl_law3_fiber_cond_and_bigan(y_f, cond_contexts=c_f, cond_strata=s_f, bigan_samples=bg_x, bigan_recons=bg_r, bigan_real=bg_x),
         True,
     )
-    # Inflated conditional fiber covariance (drift confounding)
     _rec(
         "fl_law3_fiber_inflated_cov_fail",
         score_fl_law3_fiber_cond_and_bigan(y_f + 0.9 * torch.randn(y_f.shape, generator=g), cond_contexts=c_f, cond_strata=s_f, bigan_samples=bg_x, bigan_recons=bg_r, bigan_real=bg_x),
         False,
     )
-    # Discrete center-snapping BiGAN (recon_rmse ~ 0.141 > 0.12 -> FAIL!)
     centers4 = torch.tensor(_CORNERS_2D, dtype=torch.float32)
     snapped_r = centers4[torch.cdist(bg_x, centers4).argmin(dim=1)]
     _rec(
         "fl_law3_fiber_bigan_snap_fail",
         score_fl_law3_fiber_cond_and_bigan(y_f, cond_contexts=c_f, cond_strata=s_f, bigan_samples=bg_x, bigan_recons=snapped_r, bigan_real=bg_x),
+        False,
+    )
+    _rec(
+        "fl_law3_cond_fiber_tail_oracle_pass",
+        score_fl_law3_cond_fiber_tail(y_f, cond_contexts=c_f, cond_strata=s_f),
+        True,
+    )
+    _rec(
+        "fl_law3_cond_fiber_tail_inflated_cov_fail",
+        score_fl_law3_cond_fiber_tail(y_f + 0.9 * torch.randn(y_f.shape, generator=g), cond_contexts=c_f, cond_strata=s_f),
+        False,
+    )
+    _rec(
+        "fl_law3_bigan_inv_oracle_pass",
+        score_fl_law3_bigan_continuous_inv(bg_x, bigan_recons=bg_r, bigan_real=bg_x),
+        True,
+    )
+    _rec(
+        "fl_law3_bigan_inv_snap_fail",
+        score_fl_law3_bigan_continuous_inv(bg_x, bigan_recons=snapped_r, bigan_real=bg_x),
         False,
     )
     return out
@@ -1921,8 +2354,15 @@ def _make_trainer_for_arm(
     return GANTrainer(recipe, g_mod, d_mod, **opts)
 
 
+_PUBLIC_COMPONENT_TASKS = frozenset({
+    "fl_law3_fiber_cond_and_bigan",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
+})
+
+
 class AlignedLaws123Fixture:
-    """Public-API GANTrainer fixture for Aligned Laws 1-3 tasks (single and paired twin)."""
+    """Public-API GANTrainer fixture for Aligned Laws 1-3 tasks (single, paired, and tri-arm)."""
 
     def __init__(
         self,
@@ -1935,7 +2375,7 @@ class AlignedLaws123Fixture:
         recipe_overrides: dict[str, Any] | None = None,
         components: Any = None,
     ) -> None:
-        if task_id not in SPECS or task_id == "fl_law3_fiber_cond_and_bigan":
+        if task_id not in SPECS or task_id in _PUBLIC_COMPONENT_TASKS:
             raise ValueError(f"unsupported GANTrainer aligned_laws_123 task: {task_id!r}")
         self.task_id = task_id
         self.spec = deepcopy(SPECS[task_id])
@@ -1978,6 +2418,22 @@ class AlignedLaws123Fixture:
                     device=self.device, seed=self.seed, limit=self.limit,
                     tag=f"{task_id}:noisy_atomic", components=components, aux_name="noisy_atomic",
                 )
+                sad_p = self.spec["saddle_prior"]
+                sad_recipe = self.recipe.replace(
+                    num_particles=int(sad_p["num_particles"]),
+                    z_dim=int(sad_p["z_dim"]),
+                    batch_size=int(sad_p["batch_size"]),
+                    prior_kind="particles",
+                    sigma_rel=0.0,
+                    standardize=False,
+                )
+                g_sad = SimpleMLPGenerator(z_dim=int(sad_p["z_dim"]), hidden_dim=64, n_hidden=2, out_dim=3).to(self.device)
+                d_sad = SimpleMLPDiscriminator(in_dim=3, hidden_dim=64, n_hidden=2, fourier=2).to(self.device)
+                self.aux_trainers["saddle_bary"] = _make_trainer_for_arm(
+                    sad_recipe, g_sad, d_sad, sad_p,
+                    device=self.device, seed=self.seed, limit=self.limit,
+                    tag=f"{task_id}:saddle_bary", components=components, aux_name="saddle_bary",
+                )
 
         self.data_rng = (
             components.streams.generator("data", component="target", purpose="training", device="cpu")
@@ -1988,6 +2444,11 @@ class AlignedLaws123Fixture:
             components.streams.generator("data", component="aux_target", purpose="training", device="cpu")
             if components is not None
             else torch.Generator(device="cpu").manual_seed(_seed_int(f"{task_id}:aux_data", self.seed))
+        )
+        self.saddle_data_rng = (
+            components.streams.generator("data", component="saddle_target", purpose="training", device="cpu")
+            if components is not None
+            else torch.Generator(device="cpu").manual_seed(_seed_int(f"{task_id}:saddle_data", self.seed))
         )
         self.mask_rng = (
             components.streams.generator("data", component="fake_mask", purpose="training", device="cpu")
@@ -2017,6 +2478,11 @@ class AlignedLaws123Fixture:
             return (
                 CompactSpriteGenerator(z_dim=8, base_ch=32, out_ch=3).to(self.device),
                 ResNetGroupNormViTCritic(in_ch=3, base_ch=16, vit_dim=32, vit_heads=4).to(self.device),
+            )
+        if t == "fl_law2_deriv_smooth_vit":
+            return (
+                CompactSpriteGenerator(z_dim=8, base_ch=32, out_ch=3).to(self.device),
+                SmoothResNetGroupNormViTCritic(in_ch=3, base_ch=16, vit_dim=32, vit_heads=4).to(self.device),
             )
         if t == "fl_law3_metric_orphan_d32_v3":
             return (
@@ -2064,18 +2530,24 @@ class AlignedLaws123Fixture:
             real = sample_int64_target(bs, self.data_rng)
         elif t == "fl_law2_dissip_codim1_v2":
             real = sample_codim1_target(bs, self.data_rng)
-        elif t == "fl_law2_deriv_gn_vit_sprites_v3":
+        elif t in ("fl_law2_deriv_gn_vit_sprites_v3", "fl_law2_deriv_smooth_vit"):
             real = sample_sprites_target(bs, self.data_rng)
         elif t == "fl_law3_metric_orphan_d32_v3":
             real = sample_orphan32_target(bs, self.data_rng)
         elif t == "fl_law1_chart_smooth_and_atomic":
             real = sample_arc270_target(bs, self.data_rng)
             real_hex = sample_hex16_target(int(self.spec["aux_prior"]["batch_size"]), self.aux_data_rng)
-            self._hash_batch(real, real_hex)
+            real_sad = sample_saddle_target(int(self.spec["saddle_prior"]["batch_size"]), self.saddle_data_rng, device="cpu")
+            self._hash_batch(real, real_hex, real_sad)
             out_a = self.trainer.step(real.to(self.device))
             out_b = self.aux_trainers["noisy_atomic"].step(real_hex.to(self.device))
-            # Track non-canceling history only where needed
-            return {**out_a, "aux_loss_d": out_b.get("loss_d", 0.0), "aux_loss_g": out_b.get("loss_g", 0.0)}
+            out_c = self.aux_trainers["saddle_bary"].step(real_sad.to(self.device))
+            return {
+                **out_a,
+                "aux_loss_d": out_b.get("loss_d", 0.0),
+                "aux_loss_g": out_b.get("loss_g", 0.0),
+                "saddle_loss_g": out_c.get("loss_g", 0.0),
+            }
         else:
             raise ValueError(f"unsupported task {t!r}")
 
@@ -2137,7 +2609,7 @@ class AlignedLaws123Fixture:
                 samples, quadrant_history=self._quadrant_history, critic_obs=c_obs, reference=ref,
             )
 
-        if t == "fl_law2_deriv_gn_vit_sprites_v3":
+        if t in ("fl_law2_deriv_gn_vit_sprites_v3", "fl_law2_deriv_smooth_vit"):
             with torch.no_grad():
                 samples = self.trainer.sample(eval_n, output_noise=False, generator=eval_gen)
             ref = sample_sprites_target(min(eval_n, 64), ref_gen)
@@ -2145,9 +2617,14 @@ class AlignedLaws123Fixture:
             xf = samples[:16].to(self.device)
             c_obs = _public_critic_observables(self.trainer.D, xr, xf)
             cos_ror = _penalty_grad_cos_ror_probe(
-                self.trainer.D, self.trainer.penalty, xr, xf, seed=_seed_int("ror_probe", eval_seed)
+                self.trainer.D, self.trainer.penalty, xr, xf, seed=_seed_int("ror_probe", eval_seed), num_probes=32
             )
-            return score_fl_law2_deriv_gn_vit_sprites_v3(
+            scorer = (
+                score_fl_law2_deriv_smooth_vit
+                if t == "fl_law2_deriv_smooth_vit"
+                else score_fl_law2_deriv_gn_vit_sprites_v3
+            )
+            return scorer(
                 samples, critic_obs=c_obs, penalty_grad_cos_ror=cos_ror, reference=ref,
             )
 
@@ -2159,39 +2636,54 @@ class AlignedLaws123Fixture:
 
         if t == "fl_law1_chart_smooth_and_atomic":
             was_tr = self.trainer.G.training
+            sad_tr = self.aux_trainers["saddle_bary"].G.training
             self.trainer.G.eval()
+            self.aux_trainers["saddle_bary"].G.eval()
             try:
                 with torch.no_grad():
                     base_p = unwrap_prior(self.trainer.prior)
                     z_codes = base_p.z.detach().to(self.device)
                     ep_samples = self.trainer.G(z_codes)
-                    # Build unseen k=2 nearest-neighbor latent chord midpoints between distinct codes.
-                    dz = torch.cdist(z_codes, z_codes)
-                    dz.fill_diagonal_(float("inf"))
-                    nn2 = dz.topk(k=min(2, len(z_codes) - 1), largest=False).indices
-                    mids: list[torch.Tensor] = []
-                    for i in range(len(z_codes)):
-                        for j in nn2[i].tolist():
-                            for alpha in (0.25, 0.50, 0.75):
-                                mids.append((1.0 - alpha) * z_codes[i] + alpha * z_codes[j])
+                    # Build unseen k=3 undirected nearest-neighbor latent chords matching interp_sparse_arc.
+                    edges = knn_edges(z_codes.detach(), 3)
+                    mids = [
+                        (1.0 - alpha) * z_codes[i] + alpha * z_codes[j]
+                        for i, j in edges
+                        for alpha in (0.25, 0.50, 0.75)
+                    ]
                     z_mid = torch.stack(mids, dim=0)
                     ip_samples = self.trainer.G(z_mid)
+
+                    sad_p = unwrap_prior(self.aux_trainers["saddle_bary"].prior)
+                    z_sad = sad_p.z.detach().to(self.device)
+                    tris = knn_triangles(z_sad.detach(), 4, min_interior_ratio=0.15)
+                    bary_codes = torch.stack(
+                        [(z_sad[i] + z_sad[j] + z_sad[m]) / 3.0 for i, j, m in tris],
+                        dim=0,
+                    )
+                    saddle_bary_samples = self.aux_trainers["saddle_bary"].G(bary_codes)
             finally:
                 self.trainer.G.train(was_tr)
+                self.aux_trainers["saddle_bary"].G.train(sad_tr)
             aux_eval_gen = torch.Generator(device=self.device).manual_seed(_seed_int("hex16:eval:z", eval_seed))
             with torch.no_grad():
                 hex_samples = self.aux_trainers["noisy_atomic"].sample(eval_n, output_noise=False, generator=aux_eval_gen)
             ref_arc = sample_arc270_target(min(eval_n, 1024), ref_gen)
             ref_hex = sample_hex16_target(min(eval_n, 1024), ref_gen)
             return score_fl_law1_chart_smooth_and_atomic(
-                ep_samples, interp_samples=ip_samples, noisy_samples=hex_samples, ref_arc=ref_arc, ref_hex=ref_hex,
+                ep_samples,
+                interp_samples=ip_samples,
+                noisy_samples=hex_samples,
+                saddle_bary_samples=saddle_bary_samples,
+                ref_arc=ref_arc,
+                ref_hex=ref_hex,
             )
 
         raise ValueError(f"unsupported task {t!r}")
 
     def state_dict(self) -> dict[str, Any]:
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "version": VERSION,
             "task_id": self.task_id,
             "seed": self.seed,
@@ -2200,13 +2692,14 @@ class AlignedLaws123Fixture:
             "aux_trainers": {k: tr.state_dict() for k, tr in self.aux_trainers.items()},
             "data_rng": self.data_rng.get_state().clone(),
             "aux_data_rng": self.aux_data_rng.get_state().clone(),
+            "saddle_data_rng": self.saddle_data_rng.get_state().clone(),
             "mask_rng": self.mask_rng.get_state().clone(),
             "batch_sequence_sha256": self._batch_sequence_sha256,
             "quadrant_history": deepcopy(self._quadrant_history),
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
-        if not isinstance(state, dict) or state.get("schema_version") != 1 or state.get("task_id") != self.task_id:
+        if not isinstance(state, dict) or state.get("schema_version") != 2 or state.get("task_id") != self.task_id:
             raise ValueError(f"incompatible aligned_laws_123 checkpoint for {self.task_id!r}")
         if state.get("recipe_signature") != self.recipe.to_dict():
             raise ValueError("aligned_laws_123 checkpoint recipe mismatch")
@@ -2216,6 +2709,7 @@ class AlignedLaws123Fixture:
             tr.load_state_dict(state["aux_trainers"][k])
         self.data_rng.set_state(state["data_rng"].clone())
         self.aux_data_rng.set_state(state["aux_data_rng"].clone())
+        self.saddle_data_rng.set_state(state["saddle_data_rng"].clone())
         self.mask_rng.set_state(state["mask_rng"].clone())
         self._batch_sequence_sha256 = str(state["batch_sequence_sha256"])
         self._quadrant_history = deepcopy(state.get("quadrant_history", []))
@@ -2337,10 +2831,11 @@ class _PublicComponentsArm:
 
 
 class FiberCondAndBiGANFixture:
-    """Public-components paired fixture for ``fl_law3_fiber_cond_and_bigan`` (Arm A Cond + Arm B BiGAN)."""
+    """Public-components fixture for Law 3.3 conditional tail fiber and continuous BiGAN tasks."""
 
     def __init__(
         self,
+        task_id: str = "fl_law3_fiber_cond_and_bigan",
         *,
         device: str | torch.device = "cpu",
         seed: int = DEFAULT_SEED,
@@ -2349,7 +2844,11 @@ class FiberCondAndBiGANFixture:
         recipe_overrides: dict[str, Any] | None = None,
         components: Any = None,
     ) -> None:
-        self.task_id = "fl_law3_fiber_cond_and_bigan"
+        if task_id not in _PUBLIC_COMPONENT_TASKS:
+            raise ValueError(f"unsupported public_components aligned_laws_123 task: {task_id!r}")
+        self.task_id = task_id
+        self._has_cond = task_id in ("fl_law3_fiber_cond_and_bigan", "fl_law3_cond_fiber_tail")
+        self._has_bigan = task_id in ("fl_law3_fiber_cond_and_bigan", "fl_law3_bigan_continuous_inv")
         self.spec = deepcopy(SPECS[self.task_id])
         self.device = torch.device(device)
         self.seed = int(seed)
@@ -2367,55 +2866,63 @@ class FiberCondAndBiGANFixture:
             "particlegan.Recipe.make_critic_penalty",
             "particlegan.UpdatePolicy",
         ]
+        self.cond_arm: _PublicComponentsArm | None = None
+        self.bigan_arm: _PublicComponentsArm | None = None
 
         with construction_rng(self.seed, self.device):
-            # Arm A: 4-stratum drifting conditional Gaussian
-            g_cond = ConditionalFiberGenerator(z_dim=2, cond_dim=2, strata=_FIBER_STRATA, hidden=64, out_dim=2).to(self.device)
-            d_cond = ConditionalFiberCritic(x_dim=2, cond_dim=2 + _FIBER_STRATA, hidden=64).to(self.device)
-            if components is not None:
-                components.initialize(g_cond, component="generator")
-                components.initialize(d_cond, component="discriminator")
-            else:
-                init.deterministic_orthogonal_(g_cond, seed=_seed_int("fiber_cond:G", self.seed))
-                init.deterministic_orthogonal_(d_cond, seed=_seed_int("fiber_cond:D", self.seed))
-            p_cond = _make_prior_from_spec(
-                self.recipe, self.spec["prior"], device=self.device, seed=self.seed, tag="fiber_cond", components=components,
-            )
-            self.cond_arm = _PublicComponentsArm(
-                recipe=self.recipe, G=g_cond, D=d_cond, prior=p_cond, encoder=None,
-                device=self.device, seed=self.seed, limit=self.limit, tag="fiber_cond", components=components,
-            )
+            if self._has_cond:
+                g_cond = ConditionalFiberGenerator(z_dim=2, cond_dim=2, strata=_FIBER_STRATA, hidden=64, out_dim=2).to(self.device)
+                d_cond = ConditionalFiberCritic(x_dim=2, cond_dim=2 + _FIBER_STRATA, hidden=64).to(self.device)
+                if components is not None:
+                    components.initialize(g_cond, component="generator")
+                    components.initialize(d_cond, component="discriminator")
+                else:
+                    init.deterministic_orthogonal_(g_cond, seed=_seed_int("fiber_cond:G", self.seed))
+                    init.deterministic_orthogonal_(d_cond, seed=_seed_int("fiber_cond:D", self.seed))
+                p_cond = _make_prior_from_spec(
+                    self.recipe, self.spec["prior"], device=self.device, seed=self.seed, tag="fiber_cond", components=components,
+                )
+                self.cond_arm = _PublicComponentsArm(
+                    recipe=self.recipe, G=g_cond, D=d_cond, prior=p_cond, encoder=None,
+                    device=self.device, seed=self.seed, limit=self.limit, tag="fiber_cond", components=components,
+                )
 
-            # Arm B: Continuous 4-mode joint BiGAN (G(z), E(x), D(x, z))
-            g_bg = BiGANGenerator(z_dim=2, hidden=64, layers=2).to(self.device)
-            e_bg = BiGANEncoder(z_dim=2, hidden=64, layers=2, fourier=2).to(self.device)
-            d_bg = BiGANJointCritic(z_dim=2, hidden=64, layers=2, fourier=2).to(self.device)
-            if components is not None:
-                components.initialize(g_bg, component="bigan_generator")
-                components.initialize(e_bg, component="bigan_encoder")
-                components.initialize(d_bg, component="bigan_discriminator")
-            else:
-                init.deterministic_orthogonal_(g_bg, seed=_seed_int("fiber_bigan:G", self.seed))
-                init.deterministic_orthogonal_(e_bg, seed=_seed_int("fiber_bigan:E", self.seed))
-                init.deterministic_orthogonal_(d_bg, seed=_seed_int("fiber_bigan:D", self.seed))
-            p_bg = _make_prior_from_spec(
-                self.recipe, self.spec["prior"], device=self.device, seed=self.seed,
-                tag="fiber_bigan", components=components, aux_name="bigan",
-            )
-            self.bigan_arm = _PublicComponentsArm(
-                recipe=self.recipe, G=g_bg, D=d_bg, prior=p_bg, encoder=e_bg,
-                device=self.device, seed=self.seed, limit=self.limit,
-                tag="fiber_bigan", components=components, arm_prefix="bigan",
-            )
+            if self._has_bigan:
+                is_primary_bigan = not self._has_cond
+                g_bg = BiGANGenerator(z_dim=2, hidden=64, layers=2).to(self.device)
+                e_bg = BiGANEncoder(z_dim=2, hidden=64, layers=2, fourier=2).to(self.device)
+                d_bg = BiGANJointCritic(z_dim=2, hidden=64, layers=2, fourier=2).to(self.device)
+                if components is not None:
+                    components.initialize(g_bg, component="generator" if is_primary_bigan else "bigan_generator")
+                    components.initialize(e_bg, component="encoder" if is_primary_bigan else "bigan_encoder")
+                    components.initialize(d_bg, component="discriminator" if is_primary_bigan else "bigan_discriminator")
+                else:
+                    init.deterministic_orthogonal_(g_bg, seed=_seed_int("fiber_bigan:G", self.seed))
+                    init.deterministic_orthogonal_(e_bg, seed=_seed_int("fiber_bigan:E", self.seed))
+                    init.deterministic_orthogonal_(d_bg, seed=_seed_int("fiber_bigan:D", self.seed))
+                p_bg = _make_prior_from_spec(
+                    self.recipe, self.spec["prior"], device=self.device, seed=self.seed,
+                    tag="fiber_bigan", components=components, aux_name=None if is_primary_bigan else "bigan",
+                )
+                self.bigan_arm = _PublicComponentsArm(
+                    recipe=self.recipe, G=g_bg, D=d_bg, prior=p_bg, encoder=e_bg,
+                    device=self.device, seed=self.seed, limit=self.limit,
+                    tag="fiber_bigan", components=components, arm_prefix="" if is_primary_bigan else "bigan",
+                )
 
-        # Expose primary + aux handles for Forge adapter auditing.
-        self.G = self.cond_arm.G
-        self.D = self.cond_arm.D
-        self.prior = self.cond_arm.prior
-        self.opt_g = self.cond_arm.opt_g
-        self.opt_d = self.cond_arm.opt_d
-        self.penalty = self.cond_arm.penalty
-        self.aux_components = {"bigan": self.bigan_arm}
+        primary = self.cond_arm if self.cond_arm is not None else self.bigan_arm
+        assert primary is not None
+        self.G = primary.G
+        self.D = primary.D
+        self.prior = primary.prior
+        self.opt_g = primary.opt_g
+        self.opt_d = primary.opt_d
+        self.penalty = primary.penalty
+        self.aux_components = (
+            {"bigan": self.bigan_arm}
+            if (self.cond_arm is not None and self.bigan_arm is not None)
+            else {}
+        )
 
         self.data_rng = (
             components.streams.generator("data", component="cond_target", purpose="training", device="cpu")
@@ -2431,7 +2938,9 @@ class FiberCondAndBiGANFixture:
 
     @property
     def completed_steps(self) -> int:
-        return int(self.cond_arm.policy.completed_steps)
+        primary = self.cond_arm if self.cond_arm is not None else self.bigan_arm
+        assert primary is not None
+        return int(primary.policy.completed_steps)
 
     @property
     def batch_sequence_sha256(self) -> str:
@@ -2439,6 +2948,7 @@ class FiberCondAndBiGANFixture:
 
     def _step_cond_arm(self, real_y: torch.Tensor, c: torch.Tensor, strata: torch.Tensor) -> dict[str, Any]:
         arm = self.cond_arm
+        assert arm is not None
         cond = _encode_fiber_cond(c, strata)
         base_prior = unwrap_prior(arm.prior)
         postproc = bool(getattr(arm.prior, "postprocesses_generated", False))
@@ -2500,7 +3010,7 @@ class FiberCondAndBiGANFixture:
 
     def _step_bigan_arm(self, real_x: torch.Tensor) -> dict[str, Any]:
         arm = self.bigan_arm
-        assert arm.E is not None
+        assert arm is not None and arm.E is not None
         base_prior = unwrap_prior(arm.prior)
         postproc = bool(getattr(arm.prior, "postprocesses_generated", False))
         with torch.autograd.set_multithreading_enabled(False):
@@ -2562,55 +3072,83 @@ class FiberCondAndBiGANFixture:
                 arm.opt_g.step()
                 arm.policy.after_generator_step()
             arm.policy.finish_step()
-        return {
+        out = {
             "bigan_loss_d": float(loss_adv_d.detach().item()),
             "bigan_loss_g": float(loss_g.detach().item()),
             "bigan_penalty_stats": getattr(arm.penalty, "last_stats", None),
         }
+        if not self._has_cond:
+            out["loss_d"] = out["bigan_loss_d"]
+            out["loss_g"] = out["bigan_loss_g"]
+            out["penalty_stats"] = out["bigan_penalty_stats"]
+        return out
 
     def step(self) -> dict[str, Any]:
         bs = int(self.recipe.batch_size)
-        y_cpu, c_cpu, s_cpu = sample_fiber_batch(bs, self.data_rng)
-        bg_cpu = sample_bigan4_target(bs, self.bigan_data_rng)
         h = hashlib.sha256(bytes.fromhex(self._batch_sequence_sha256))
-        for arr in (y_cpu, c_cpu, bg_cpu):
-            h.update(arr.numpy().tobytes())
+        out: dict[str, Any] = {}
+        if self._has_cond:
+            y_cpu, c_cpu, s_cpu = sample_fiber_batch(bs, self.data_rng)
+            h.update(y_cpu.numpy().tobytes())
+            h.update(c_cpu.numpy().tobytes())
+        if self._has_bigan:
+            bg_cpu = sample_bigan4_target(bs, self.bigan_data_rng)
+            h.update(bg_cpu.numpy().tobytes())
         self._batch_sequence_sha256 = h.hexdigest()
 
-        out_a = self._step_cond_arm(y_cpu.to(self.device), c_cpu.to(self.device), s_cpu.to(self.device))
-        out_b = self._step_bigan_arm(bg_cpu.to(self.device))
-        return {**out_a, **out_b}
+        if self._has_cond:
+            out.update(self._step_cond_arm(y_cpu.to(self.device), c_cpu.to(self.device), s_cpu.to(self.device)))
+        if self._has_bigan:
+            out.update(self._step_bigan_arm(bg_cpu.to(self.device)))
+        return out
 
     def observe(self, *, n: int | None = None, seed: int | None = None) -> dict[str, Any]:
         eval_n = int(self.spec["eval_samples"] if n is None else n)
         eval_seed = self.seed + 10000 if seed is None else int(seed)
-        ev_cpu = torch.Generator(device="cpu").manual_seed(_seed_int("fiber:eval:cpu", eval_seed))
-        ev_dev_a = torch.Generator(device=self.device).manual_seed(_seed_int("fiber:eval:za", eval_seed))
-        ev_dev_b = torch.Generator(device=self.device).manual_seed(_seed_int("fiber:eval:zb", eval_seed))
+        ev_cpu = torch.Generator(device="cpu").manual_seed(_seed_int(f"{self.task_id}:eval:cpu", eval_seed))
+        ev_dev_a = torch.Generator(device=self.device).manual_seed(_seed_int(f"{self.task_id}:eval:za", eval_seed))
+        ev_dev_b = torch.Generator(device=self.device).manual_seed(_seed_int(f"{self.task_id}:eval:zb", eval_seed))
 
-        # Draw extra contexts so outer-5% tail has sufficient samples across all 4 strata.
-        n_cond = max(eval_n, 2048)
-        _, c_cpu, s_cpu = sample_fiber_batch(n_cond, ev_cpu)
-        bg_real_cpu = sample_bigan4_target(eval_n, ev_cpu)
+        y_gen = c_cpu = s_cpu = None
+        bg_gen = bg_rec = bg_real_cpu = None
 
-        wa, wb, we = self.cond_arm.G.training, self.bigan_arm.G.training, self.bigan_arm.E.training
-        self.cond_arm.G.eval()
-        self.bigan_arm.G.eval()
-        self.bigan_arm.E.eval()
-        try:
-            with torch.no_grad():
-                za, _ = self.cond_arm.prior.sample(n_cond, generator=ev_dev_a, noise_generator=ev_dev_a)
-                cond = _encode_fiber_cond(c_cpu.to(self.device), s_cpu.to(self.device))
-                y_gen = self.cond_arm.G(za, cond)
+        if self._has_cond:
+            assert self.cond_arm is not None
+            per_stratum = max(256, eval_n // _FIBER_STRATA)
+            _, c_cpu, s_cpu = sample_fiber_tail_batch(per_stratum, ev_cpu)
+            n_cond = len(c_cpu)
+            wa = self.cond_arm.G.training
+            self.cond_arm.G.eval()
+            try:
+                with torch.no_grad():
+                    za, _ = self.cond_arm.prior.sample(n_cond, generator=ev_dev_a, noise_generator=ev_dev_a)
+                    cond = _encode_fiber_cond(c_cpu.to(self.device), s_cpu.to(self.device))
+                    y_gen = self.cond_arm.G(za, cond)
+            finally:
+                self.cond_arm.G.train(wa)
 
-                zb, _ = self.bigan_arm.prior.sample(eval_n, generator=ev_dev_b, noise_generator=ev_dev_b)
-                bg_gen = self.bigan_arm.G(zb)
-                bg_rec = self.bigan_arm.G(self.bigan_arm.E(bg_real_cpu.to(self.device)))
-        finally:
-            self.cond_arm.G.train(wa)
-            self.bigan_arm.G.train(wb)
-            self.bigan_arm.E.train(we)
+        if self._has_bigan:
+            assert self.bigan_arm is not None and self.bigan_arm.E is not None
+            bg_real_cpu = sample_bigan4_target(eval_n, ev_cpu)
+            wb, we = self.bigan_arm.G.training, self.bigan_arm.E.training
+            self.bigan_arm.G.eval()
+            self.bigan_arm.E.eval()
+            try:
+                with torch.no_grad():
+                    zb, _ = self.bigan_arm.prior.sample(eval_n, generator=ev_dev_b, noise_generator=ev_dev_b)
+                    bg_gen = self.bigan_arm.G(zb)
+                    bg_rec = self.bigan_arm.G(self.bigan_arm.E(bg_real_cpu.to(self.device)))
+            finally:
+                self.bigan_arm.G.train(wb)
+                self.bigan_arm.E.train(we)
 
+        if self.task_id == "fl_law3_cond_fiber_tail":
+            assert y_gen is not None
+            return score_fl_law3_cond_fiber_tail(y_gen, cond_contexts=c_cpu, cond_strata=s_cpu)
+        if self.task_id == "fl_law3_bigan_continuous_inv":
+            assert bg_gen is not None
+            return score_fl_law3_bigan_continuous_inv(bg_gen, bigan_recons=bg_rec, bigan_real=bg_real_cpu)
+        assert y_gen is not None
         return score_fl_law3_fiber_cond_and_bigan(
             y_gen,
             cond_contexts=c_cpu,
@@ -2621,27 +3159,32 @@ class FiberCondAndBiGANFixture:
         )
 
     def state_dict(self) -> dict[str, Any]:
-        return {
-            "schema_version": 1,
+        payload: dict[str, Any] = {
+            "schema_version": 2,
             "version": VERSION,
             "task_id": self.task_id,
             "seed": self.seed,
             "recipe_signature": self.recipe.to_dict(),
-            "cond_arm": self.cond_arm.state_dict(),
-            "bigan_arm": self.bigan_arm.state_dict(),
             "data_rng": self.data_rng.get_state().clone(),
             "bigan_data_rng": self.bigan_data_rng.get_state().clone(),
             "batch_sequence_sha256": self._batch_sequence_sha256,
         }
+        if self.cond_arm is not None:
+            payload["cond_arm"] = self.cond_arm.state_dict()
+        if self.bigan_arm is not None:
+            payload["bigan_arm"] = self.bigan_arm.state_dict()
+        return payload
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
-        if not isinstance(state, dict) or state.get("schema_version") != 1 or state.get("task_id") != self.task_id:
+        if not isinstance(state, dict) or state.get("schema_version") != 2 or state.get("task_id") != self.task_id:
             raise ValueError(f"incompatible aligned_laws_123 checkpoint for {self.task_id!r}")
         if state.get("recipe_signature") != self.recipe.to_dict():
             raise ValueError("aligned_laws_123 checkpoint recipe mismatch")
         self.seed = int(state["seed"])
-        self.cond_arm.load_state_dict(state["cond_arm"])
-        self.bigan_arm.load_state_dict(state["bigan_arm"])
+        if self.cond_arm is not None:
+            self.cond_arm.load_state_dict(state["cond_arm"])
+        if self.bigan_arm is not None:
+            self.bigan_arm.load_state_dict(state["bigan_arm"])
         self.data_rng.set_state(state["data_rng"].clone())
         self.bigan_data_rng.set_state(state["bigan_data_rng"].clone())
         self._batch_sequence_sha256 = str(state["batch_sequence_sha256"])
@@ -2657,8 +3200,9 @@ def build_case(
     recipe_overrides: dict[str, Any] | None = None,
     components: Any = None,
 ):
-    if case_id == "fl_law3_fiber_cond_and_bigan":
+    if case_id in _PUBLIC_COMPONENT_TASKS:
         return FiberCondAndBiGANFixture(
+            task_id=case_id,
             device=device,
             seed=seed,
             recipe_name=recipe_name,

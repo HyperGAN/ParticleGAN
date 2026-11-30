@@ -1755,7 +1755,7 @@ class _MisGANBaseFixture:
         # histories detached from their optimizer updates.
         no_ema_forms = frozenset({
             "bispf", "empf", "rhbi", "t1_coupling", "t2_secant",
-            "rgdt", "axiom", "unified_v11", "unified_v15", "minimal",
+            "rgdt", "axiom", "axiom_v7", "wfr_core", "unified_v11", "unified_v15", "minimal",
         })
         self.critic_optimizers = {}
         for role in ("x", "m", "i"):

@@ -3,7 +3,7 @@
   "task_id": "grid100",
   "title": "100-Mode 10x10 Gaussian Grid",
   "laws": [
-    "law1_metric",
+    "law1_aniso",
     "law2_slope",
     "law5_action"
   ],

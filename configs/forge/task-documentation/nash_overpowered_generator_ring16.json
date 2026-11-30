@@ -3,7 +3,7 @@
   "task_id": "nash_overpowered_generator_ring16",
   "title": "Extreme Nash Imbalance: >600x Overpowered Generator (G >> D)",
   "laws": [
-    "law4_realize",
+    "law4_narrow_trust",
     "law4_game"
   ],
   "edge_cases": [

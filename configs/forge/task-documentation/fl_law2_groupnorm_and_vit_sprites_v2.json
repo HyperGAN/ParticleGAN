@@ -4,7 +4,6 @@
   "title": "Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps)",
   "laws": [
     "law2_slope",
-    "law2_deriv",
     "law3_metric"
   ],
   "edge_cases": [

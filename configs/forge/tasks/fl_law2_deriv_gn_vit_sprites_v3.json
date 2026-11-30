@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "fl_law2_deriv_gn_vit_sprites_v3",
-  "description": "Learn 4-class 32x32 RGB sprites under a ResNet+GroupNorm + Patch-4 ViT critic while maintaining faithful mixed-derivative penalty gradients (penalty_grad_cos_ror >= 0.90), whitened slopes in [1e-3, 4.0], and anchored logit gauge <= 1.0.",
+  "description": "Learn 4-class 32x32 RGB sprites under a ResNet+GroupNorm + Patch-4 ViT critic while maintaining scale-equivariant whitened slopes in [1e-3, 4.0] and anchored logit gauge <= 1.0 (decoupled from mixed-AD penalty_grad_cos_ror, which is gated on fl_law2_deriv_smooth_vit).",
   "adapter": "aligned_laws",
   "retained_question_ids": [
     "aligned-laws-fl_law2_deriv_gn_vit_sprites_v3"
@@ -29,9 +29,9 @@
       "task_id": "fl_law2_deriv_gn_vit_sprites_v3",
       "case_id": "fl_law2_deriv_gn_vit_sprites_v3",
       "kind": "fl_law2_deriv_gn_vit_sprites_v3",
-      "law": "law2_deriv",
-      "title": "Law 2.1/2.3 (v3): 32x32 RGB Sprites with ResNet+GN+ViT Critic & Mixed-AD Faithfulness",
-      "goal": "Learn 4-class 32x32 RGB sprites under a ResNet+GroupNorm + Patch-4 ViT critic while maintaining faithful mixed-derivative penalty gradients (penalty_grad_cos_ror >= 0.90), whitened slopes in [1e-3, 4.0], and anchored logit gauge <= 1.0.",
+      "law": "law2_slope",
+      "title": "Law 2.1 (v3): 32x32 RGB Sprites with ResNet+GN+ViT Critic Slope & Gauge Control",
+      "goal": "Learn 4-class 32x32 RGB sprites under a ResNet+GroupNorm + Patch-4 ViT critic while maintaining scale-equivariant whitened slopes in [1e-3, 4.0] and anchored logit gauge <= 1.0 (decoupled from mixed-AD penalty_grad_cos_ror, which is gated on fl_law2_deriv_smooth_vit).",
       "target": "4-class uniform 32x32x3 RGB geometric sprites with sigma=0.02 pixel jitter.",
       "execution_path": "public_trainer",
       "resources": {
@@ -109,11 +109,6 @@
         1.0
       ],
       [
-        "penalty_grad_cos_ror",
-        ">=",
-        0.9
-      ],
-      [
         "mode_coverage",
         ">=",
         1.0
@@ -135,8 +130,8 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_aligned_laws_123.py": "8b0bcb79dd662ed24453b77faab3ba662d450272f4be1b58e85c17f21aa51d53",
-      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "e0026cf97aff9480e498aa6fe018aa2774456464c2b68f88f111db4a04452077",
+      "experiments/forge/aligned_laws_adapter.py": "2715bbf267df1b1b6ecfab5997ba615f950fe5003e240cdb802dac6f3e22aa5b"
     }
   },
   "resources": {

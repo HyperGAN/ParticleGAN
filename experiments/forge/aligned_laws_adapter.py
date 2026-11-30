@@ -26,15 +26,20 @@ ALIGNED_LAWS_123_KINDS = frozenset({
     "fl_law3_metric_intrinsic_d64_v2",
     "fl_law2_dissip_codim1_v2",
     "fl_law2_deriv_gn_vit_sprites_v3",
+    "fl_law2_deriv_smooth_vit",
     "fl_law3_metric_orphan_d32_v3",
     "fl_law1_chart_smooth_and_atomic",
     "fl_law3_fiber_cond_and_bigan",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
 })
 
 ALIGNED_LAWS_45_KINDS = frozenset({
     "fl_law4_cond_swap_deep_critic_v2",
     "fl_law4_cond_resbn_conv1x1_v3",
     "fl_law4_realize_width_trust_kreiss",
+    "fl_law4_narrow_trust_kreiss",
+    "fl_law4_bn_conv_stability",
     "fl_law4_cond_scale_shock_and_nvfp4",
     "fl_law5_energy_action_frontier",
 })
@@ -350,6 +355,39 @@ def evaluate_cohort_energy_gate(
         "profile": dict(profile),
         "failed_bounds": failures,
     }
+
+
+def _task_energy_gate_spec(task: dict[str, Any] | None) -> dict[str, Any] | None:
+    if not isinstance(task, dict):
+        return None
+    for section in (task.get("evaluation"), (task.get("execution") or {}).get("host_definition")):
+        if isinstance(section, dict) and isinstance(section.get("energy_gate_profiles"), dict) and section["energy_gate_profiles"]:
+            return {"energy_gate_profiles": section["energy_gate_profiles"]}
+    return None
+
+
+def attach_cohort_energy_gate(
+    task: dict[str, Any] | None,
+    result: dict[str, Any],
+    energy_summary: dict[str, Any] | None,
+    *,
+    conv_joules_per_step: float | None = None,
+) -> dict[str, Any] | None:
+    """Evaluate and attach cohort_energy_gate AFTER outer NVML telemetry is collected."""
+    spec = _task_energy_gate_spec(task)
+    if spec is None:
+        return None
+    gate = evaluate_cohort_energy_gate(
+        spec,
+        energy_summary,
+        conv_joules_per_step=conv_joules_per_step,
+    )
+    if isinstance(result, dict):
+        result["cohort_energy_gate"] = gate
+        ev = result.get("evidence")
+        if isinstance(ev, dict):
+            ev["cohort_energy_gate"] = gate
+    return gate
 
 
 def _render_training_gif(task: dict[str, Any], frames: list[dict[str, Any]], output_dir: Path) -> dict[str, Any]:
@@ -686,8 +724,6 @@ def run(request: dict[str, Any], task: dict[str, Any], output_dir: Path, device:
         "rng_audits": rng_audits,
         **executed_receipt(sampling_law, eval_output_noise="clean"),
     }
-    if "energy_gate_profiles" in spec:
-        evidence["cohort_energy_gate"] = evaluate_cohort_energy_gate(spec, None)
     if recipe_owned_prior(task):
         evidence["prior_policy"] = prior_policy_receipt(context.recipe, prior)
     if optimizer_diagnostics is not None:

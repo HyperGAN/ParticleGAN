@@ -29,8 +29,8 @@
       "task_id": "fl_law4_realize_width_trust_kreiss",
       "case_id": "fl_law4_realize_width_trust_kreiss",
       "kind": "fl_law4_realize_width_trust_kreiss",
-      "law": "law4_realize",
-      "title": "Law 4.1 / 4.3: Narrow-vs-Wide 16x Kreiss Rare Rail + Compact 16x16 BN-DCGAN",
+      "law": "law4_narrow_trust",
+      "title": "Law 4.1 (v3 legacy twin): Narrow-vs-Wide 16x Kreiss Rare Rail + Compact 16x16 BN-DCGAN",
       "goal": "Simultaneously recover a 1% rare rail mode under a 16x narrow-G/wide-D Kreiss mismatch (Arm A: 5/5 modes, rare_recall >= 0.45, mass_tv <= 0.12) and converge a 4-class 16x16x3 Radford BN-DCGAN with bounded critic margin (Arm B: 4/4 modes, hq >= 0.85, margin in [-5, 10]).",
       "target": "Paired twin: Arm A 5-mode 2D mixture with 1% rare mode at (0, 2.94) under 64-wide 3*tanh G vs 256-wide D + Arm B 16x16x3 4-class RGB sprites under Radford BN-DCGAN (W=128).",
       "execution_path": "public_trainer",
@@ -130,8 +130,8 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_aligned_laws_45.py": "decc60119be172e5ee765bab83570518739b297e8e224cca7b6abbf336534c63",
-      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a",
+      "experiments/forge/aligned_laws_adapter.py": "2715bbf267df1b1b6ecfab5997ba615f950fe5003e240cdb802dac6f3e22aa5b"
     }
   },
   "resources": {

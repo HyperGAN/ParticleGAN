@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task_id": "fl_law1_chart_smooth_and_atomic",
-  "title": "Aligned Law 1.2 Probe: Smooth Curved Arc Interpolation & Noisy Hexagonal Codebook",
+  "title": "Aligned Law 1.2 Probe: Smooth Curved Arc, 3D Saddle Barycentric & Noisy Hexagonal Codebook",
   "laws": [
     "law1_chart"
   ],
@@ -11,9 +11,9 @@
     "noisy-atomic-codebook",
     "chart-duality"
   ],
-  "intuition": "Audited paired twin testing Law 1.2 discrete-continuous chart duality simultaneously: Arm A places 16 zero-sigma ParticlePrior codes on a 270-degree curved circular arc and probes unseen k-NN latent chord midpoints, while Arm B tests a 16-atom 4x4 hexagonal codebook with sigma/Delta=0.03 jitter.",
+  "intuition": "Audited tri-arm probe testing Law 1.2 discrete-continuous chart duality simultaneously: Arm A places 12 zero-sigma ParticlePrior codes on a 270-degree curved circular arc and probes unseen k=3 undirected k-NN latent chord midpoints (tol=0.18, bins>=22/32, novelty>=0.20, matching interp_sparse_arc), Arm B tests a 16-atom 4x4 hexagonal codebook (sigma/Delta=0.03), and Arm C evaluates 32 zero-sigma codes on a curved 3D saddle sheet via unseen k-NN triangle barycenters (saddle_bary_hq>=0.72).",
   "failure_mode": "Hard discrete-atomic chart rules snap curved manifolds into Voronoi islands (killing midpoint_novelty and interp_arc_bins), whereas overly smooth barycentric interpolation smears discrete codebook atoms across inter-atom voids (collapsing noisy_atom_recall and inflating noisy_mass_tv).",
-  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 800 updates, paired Arm A zero-sigma arc + Arm B MoG hex codebook).",
+  "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 900 updates, tri-arm Arm A 12-code arc + Arm B MoG hex codebook + Arm C 32-code 3D saddle).",
   "diagram_kind": "gaussian_mixture_2d",
   "custom_mermaid": null
 }

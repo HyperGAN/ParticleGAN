@@ -4,11 +4,8 @@
   "title": "Radford 32x32 BN-DCGAN (B=256) Convergence Gate & Throughput Telemetry",
   "laws": [
     "law2_slope",
-    "law2_deriv",
-    "law3_metric",
-    "law4_realize",
+    "law4_bn_conv",
     "law4_cond",
-    "law4_game",
     "law5_step"
   ],
   "edge_cases": [

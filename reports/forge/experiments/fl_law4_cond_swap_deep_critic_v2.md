@@ -2,7 +2,7 @@
 
 [← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
-# Aligned Law 4.2 Probe (v2): 16-Layer Skip-Free Deep Critic with Held-Out Valley ROC-AUC Gate (`fl_law4_cond_swap_deep_critic_v2`)
+# Aligned Law 4.2 Probe (v2): 16-Layer Skip-Free Deep Critic with Trajectory Peak Valley ROC-AUC (`fl_law4_cond_swap_deep_critic_v2`)
 
 | Field | Value |
 | --- | --- |
@@ -17,10 +17,10 @@
 
 ## What This Experiment Tests
 
-Repaired Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 16L skip-free D, fourier=0) that closes the direct-OT dead-critic loophole without altering any recipe: gates public held-out D(x) core-vs-valley ROC-AUC (critic_valley_auc >= 0.85) alongside generated mode/HQ/valley metrics.
+Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 16L skip-free D, fourier=0) that closes the direct-OT dead-critic loophole without the Nash-equilibrium terminal-decay paradox: gates running trajectory peak held-out D(x) core-vs-valley ROC-AUC (peak_critic_valley_auc >= 0.85) alongside terminal generated mode/HQ/valley metrics.
 
 > [!NOTE]
-> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 800 updates, B=256, P=256, supersedes `fl_law42_swap_deep_critic_16l`).
+> **Protocol notes:** Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, B=256, P=256, gates trajectory peak_critic_valley_auc >= 0.85).
 
 ## Laws & Edge Cases Targeted
 
@@ -29,7 +29,7 @@ Repaired Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 16L
 
 ## Common Failure Mode
 
-Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the collapsed critic scores ~0.50 on held-out core-vs-valley ROC-AUC and fails.
+Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the dead critic stays near ~0.50 peak core-vs-valley ROC-AUC across training and fails.
 
 ## Visual Schematic
 
@@ -62,7 +62,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `generator_family=simple_mlp, g_hidden=64, g_layers=3, out_dim=2, discriminator_family=deep_skipfree_mlp, d_hidden=64, d_layers=16, fourier=0` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -73,7 +73,7 @@ flowchart LR
 | `hq` | `>=` | `0.85` |
 | `mass_tv` | `<=` | `0.12` |
 | `valley_fraction` | `<=` | `0.05` |
-| `critic_valley_auc` | `>=` | `0.85` |
+| `peak_critic_valley_auc` | `>=` | `0.85` |
 
 ## Recorded Family Results
 

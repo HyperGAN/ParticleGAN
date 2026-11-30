@@ -3,7 +3,7 @@
   "task_id": "staggered100",
   "title": "100-Mode Staggered Hex-Like Gaussian Grid",
   "laws": [
-    "law1_metric",
+    "law1_aniso",
     "law2_slope"
   ],
   "edge_cases": [

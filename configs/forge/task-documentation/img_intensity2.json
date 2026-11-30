@@ -3,7 +3,7 @@
   "task_id": "img_intensity2",
   "title": "8x8 Procedural Images: Two Photometric Intensity Levels",
   "laws": [
-    "law1_metric",
+    "law1_aniso",
     "law2_slope",
     "law3_metric"
   ],

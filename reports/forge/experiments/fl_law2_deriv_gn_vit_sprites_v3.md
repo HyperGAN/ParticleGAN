@@ -2,12 +2,12 @@
 
 [← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
-# Aligned Law 2.3 Probe (v3): GroupNorm + Patch-4 ViT 32x32 RGB Sprites with Mixed-AD & Slope Observables (`fl_law2_deriv_gn_vit_sprites_v3`)
+# Aligned Law 2.1 Probe (v3): GroupNorm + Patch-4 ViT 32x32 RGB Sprites with Whitened Slope & Gauge (`fl_law2_deriv_gn_vit_sprites_v3`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 2.3](../LAWS_HUB.md#law2_deriv) · [Law 3.2](../LAWS_HUB.md#law3_metric) |
-| **Edge Cases** | `groupnorm-vit-critic` `double-backward-ad` `image-dimension-scaling` `mixed-derivative-bias` |
+| **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 3.2](../LAWS_HUB.md#law3_metric) |
+| **Edge Cases** | `groupnorm-vit-critic` `image-dimension-scaling` `whitened-slope-band` `logit-gauge-anchor` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
@@ -17,21 +17,20 @@
 
 ## What This Experiment Tests
 
-Repaired Law 2.1/2.3 image-critic probe on 32x32x3 4-class RGB sprites with a ResNet+GroupNorm+Patch-4 ViT critic, adding direct public observables for whitened slope p99/median, logit gauge, and a read-only forked-RNG cosine check against exact RoR parameter gradients (penalty_grad_cos_ror >= 0.90).
+Calibrated Law 2.1 image-critic probe on 32x32x3 4-class RGB sprites with a ResNet+GroupNorm+Patch-4 ViT critic, gating sprite convergence (sprite_hq>=0.85, mode_coverage>=1.0, template_rmse<=0.12, mass_tv<=0.14) together with public whitened slope p99/median ([1e-3, 4.0]) and logit gauge (<=1.0). Mixed-AD penalty_grad_cos_ror is reported diagnostically here and gated cleanly on smooth SiLU/GELU critics in `fl_law2_deriv_smooth_vit`.
 
 > [!NOTE]
-> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,600 updates, B=32, P=64, supersedes `fl_law2_groupnorm_and_vit_sprites_v2`).
+> **Protocol notes:** Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 1,600 updates, B=32, P=64; decoupled from Law 2.3 mixed-AD in v4).
 
 ## Laws & Edge Cases Targeted
 
 - **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** ([Law 2.3 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
 - **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Edge-case tags:** `groupnorm-vit-critic`, `double-backward-ad`, `image-dimension-scaling`, `mixed-derivative-bias`
+- **Edge-case tags:** `groupnorm-vit-critic`, `image-dimension-scaling`, `whitened-slope-band`, `logit-gauge-anchor`
 
 ## Common Failure Mode
 
-Ad-hoc ambient sqrt(dim_x) image rescaling collapses whitened slope penalties by orders of magnitude on 32x32x3 inputs, while biased finite-difference or unsupported double-backward paths diverge from exact RoR gradients (failing penalty_grad_cos_ror or blowing up critic_whitened_slope_p99).
+Ad-hoc ambient sqrt(dim_x) image rescaling or eval-mode critic hooks collapse whitened slope penalties by orders of magnitude on 32x32x3 inputs, causing critic saturation, template blur, or slope explosion above 4.0.
 
 ## Visual Schematic
 
@@ -64,7 +63,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=resnet_gn_vit_sprites32, image_size=32, channels=3, gen_channels=32, critic_channels=16, vit_dim=32, vit_heads=4, patch_size=4` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -75,7 +74,6 @@ flowchart LR
 | `critic_whitened_slope_p99` | `<=` | `4.0` |
 | `critic_whitened_slope_med` | `>=` | `0.001` |
 | `critic_logit_gauge_abs` | `<=` | `1.0` |
-| `penalty_grad_cos_ror` | `>=` | `0.9` |
 | `mode_coverage` | `>=` | `1.0` |
 | `sprite_hq` | `>=` | `0.85` |
 | `template_rmse` | `<=` | `0.12` |

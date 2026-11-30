@@ -4,8 +4,7 @@
   "title": "8x8 Procedural Images: Horizontal vs Vertical Stripes",
   "laws": [
     "law1_chart",
-    "law2_slope",
-    "law2_deriv"
+    "law2_slope"
   ],
   "edge_cases": [
     "discrete-images-8x8",

@@ -22,7 +22,15 @@ from particlegan.training import _has_bf16_convolution
 
 ROOT = Path(__file__).resolve().parents[1]
 
-ALL_12_PROBES = al123.TASKS + al45.TASKS
+ALL_17_PROBES = al123.TASKS + al45.TASKS
+
+NEW_V4_PROBES = (
+    "fl_law2_deriv_smooth_vit",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
+    "fl_law4_narrow_trust_kreiss",
+    "fl_law4_bn_conv_stability",
+)
 
 FORBIDDEN_THRESHOLD_FRAGMENTS = (
     "stiff_gate",
@@ -38,14 +46,14 @@ FORBIDDEN_THRESHOLD_FRAGMENTS = (
 
 
 def test_aligned_laws_exports_problem_only_thresholds_and_axiom_v7_allowlist() -> None:
-    assert len(al123.TASKS) == 7
-    assert len(al45.TASKS) == 5
-    assert len(ALL_12_PROBES) == 12
-    assert set(ALL_12_PROBES) == aligned_laws_adapter.ALIGNED_LAWS_KINDS
+    assert len(al123.TASKS) == 10
+    assert len(al45.TASKS) == 7
+    assert len(ALL_17_PROBES) == 17
+    assert set(ALL_17_PROBES) == aligned_laws_adapter.ALIGNED_LAWS_KINDS
 
-    # Stage 3 seam: both probe modules explicitly include "axiom_v7" alongside "axiom"
-    assert "axiom_v7" in al123._NO_EMA_FORMULATIONS and "axiom" in al123._NO_EMA_FORMULATIONS
-    assert "axiom_v7" in al45._NO_EMA_FORMULATIONS and "axiom" in al45._NO_EMA_FORMULATIONS
+    # Pre-wired seams: both probe modules include "axiom", "axiom_v7", and "wfr_core"
+    for mod in (al123, al45):
+        assert {"axiom", "axiom_v7", "wfr_core"} <= mod._NO_EMA_FORMULATIONS
 
     for mod in (al123, al45):
         assert mod.HOST_DEFINITIONS is mod.SPECS
@@ -105,11 +113,9 @@ def test_all_oracle_pass_and_destructive_negative_controls_without_rng_leak() ->
 
 
 def _make_fixture(tid: str, *, device: str = "cpu", seed: int = 0, recipe_name: str = "axiom", max_steps: int = 4):
-    if tid == "fl_law3_fiber_cond_and_bigan":
-        return al123.FiberCondAndBiGANFixture(device=device, seed=seed, recipe_name=recipe_name, max_steps=max_steps)
     if tid in al123.TASKS:
-        return al123.AlignedLaws123Fixture(tid, device=device, seed=seed, recipe_name=recipe_name, max_steps=max_steps)
-    return al45.AlignedLaws45Fixture(tid, device=device, seed=seed, recipe_name=recipe_name, max_steps=max_steps)
+        return al123.build_case(tid, device=device, seed=seed, recipe_name=recipe_name, max_steps=max_steps)
+    return al45.build_case(tid, device=device, seed=seed, recipe_name=recipe_name, max_steps=max_steps)
 
 
 def test_masked_obs_zero_invariant_and_resbn_fp32_isomorphism() -> None:
@@ -138,12 +144,12 @@ def test_fresh_process_import_order_independence() -> None:
     code_a = (
         "import particlegan; "
         "from benchmarks.toy_audit import api_aligned_laws_123, api_aligned_laws_45; "
-        "assert len(api_aligned_laws_123.TASKS) == 7 and len(api_aligned_laws_45.TASKS) == 5"
+        "assert len(api_aligned_laws_123.TASKS) == 10 and len(api_aligned_laws_45.TASKS) == 7"
     )
     code_b = (
         "from benchmarks.toy_audit import api_aligned_laws_123, api_aligned_laws_45; "
         "import particlegan; "
-        "assert len(api_aligned_laws_123.TASKS) == 7 and len(api_aligned_laws_45.TASKS) == 5"
+        "assert len(api_aligned_laws_123.TASKS) == 10 and len(api_aligned_laws_45.TASKS) == 7"
     )
     for snippet in (code_a, code_b):
         proc = subprocess.run([sys.executable, "-c", snippet], cwd=ROOT, capture_output=True, text=True, timeout=60)
@@ -159,10 +165,10 @@ def test_api_run_list_discovers_all_twelve_aligned_laws_probes() -> None:
         timeout=60,
     )
     assert proc.returncode == 0, proc.stderr[-1500:]
-    for tid in ALL_12_PROBES:
+    for tid in ALL_17_PROBES:
         assert tid in proc.stdout, f"api_run --list missing {tid}"
     discovered = api_contract.discover()
-    assert set(ALL_12_PROBES) <= set(discovered)
+    assert set(ALL_17_PROBES) <= set(discovered)
 
 
 @pytest.mark.parametrize(
@@ -170,8 +176,15 @@ def test_api_run_list_discovers_all_twelve_aligned_laws_probes() -> None:
     [
         ("fl_law3_obs_indep_mask_v2", "axiom"),
         ("fl_law1_chart_smooth_and_atomic", "unified_v15"),
+        ("fl_law2_deriv_smooth_vit", "axiom"),
         ("fl_law3_fiber_cond_and_bigan", "minimal"),
+        ("fl_law3_cond_fiber_tail", "minimal"),
+        ("fl_law3_bigan_continuous_inv", "minimal"),
+        ("fl_law4_cond_swap_deep_critic_v2", "axiom"),
         ("fl_law4_cond_resbn_conv1x1_v3", "axiom"),
+        ("fl_law4_narrow_trust_kreiss", "axiom"),
+        ("fl_law4_bn_conv_stability", "axiom"),
+        ("fl_law4_cond_scale_shock_and_nvfp4", "axiom"),
         ("fl_law5_energy_action_frontier", "unified_v15"),
     ],
 )
@@ -209,11 +222,16 @@ def test_adapter_prefix_gif_aux_audits_and_fail_closed_grading(tmp_path: Path) -
     axiom = load_idea(ROOT, "axiom-v6")
     r1r2 = load_idea(ROOT, "t4-ctrl-r1r2-adam")
 
-    # Test one paired public_trainer twin with aux_trainers + energy_gate_profiles, and one public_components paired twin
-    for tid, cand in (
-        ("fl_law5_energy_action_frontier", axiom),
-        ("fl_law4_cond_resbn_conv1x1_v3", axiom),
-        ("fl_law3_fiber_cond_and_bigan", r1r2),
+    # Test paired twins with aux_trainers AND all 5 new standalone v4 probes (goal.gif + guards + fail-closed grading)
+    for tid, cand, expect_aux in (
+        ("fl_law5_energy_action_frontier", axiom, True),
+        ("fl_law4_cond_resbn_conv1x1_v3", axiom, True),
+        ("fl_law3_fiber_cond_and_bigan", r1r2, True),
+        ("fl_law2_deriv_smooth_vit", axiom, False),
+        ("fl_law3_cond_fiber_tail", r1r2, False),
+        ("fl_law3_bigan_continuous_inv", r1r2, False),
+        ("fl_law4_narrow_trust_kreiss", axiom, False),
+        ("fl_law4_bn_conv_stability", axiom, False),
     ):
         frozen_task = tasks[tid]
         prefix_task = deepcopy(frozen_task)
@@ -240,16 +258,17 @@ def test_adapter_prefix_gif_aux_audits_and_fail_closed_grading(tmp_path: Path) -
         assert guards["all_finite"] is True
         assert guards["hooks_exercised"] is True
         assert guards["unintended_rng_deviations"] == 0
-        assert guards.get("aux_trainers"), f"{tid}: paired twin aux_trainers audit missing"
-        for aux_name, aux_info in guards["aux_trainers"].items():
-            assert aux_info["hooks_exercised"] is True, f"{tid}:{aux_name} hooks failed"
-            assert aux_info["completed_steps"] == 4
+        if expect_aux:
+            assert guards.get("aux_trainers"), f"{tid}: paired twin aux_trainers audit missing"
+            for aux_name, aux_info in guards["aux_trainers"].items():
+                assert aux_info["hooks_exercised"] is True, f"{tid}:{aux_name} hooks failed"
+                assert aux_info["completed_steps"] == 4
 
         # Fail-closed grading: mutated prefix task -> INVALID; prefix evidence against full frozen task -> INCOMPLETE
         assert views.grade_result(prefix_task, receipt)["status"] == "INVALID"
         assert views.grade_result(frozen_task, receipt)["status"] == "INCOMPLETE"
 
-    # Synthetic full-budget grading checks (PASS, FAIL, tampered contract -> INVALID, missing GIF -> INCOMPLETE)
+    # Synthetic full-budget grading checks (PASS with peak_critic_valley_auc despite terminal decay, FAIL dead critic)
     task = tasks["fl_law4_cond_swap_deep_critic_v2"]
     steps = int(task["execution"]["steps"])
     count = int(task["evaluation"]["observations"])
@@ -260,9 +279,10 @@ def test_adapter_prefix_gif_aux_audits_and_fail_closed_grading(tmp_path: Path) -
         "hq": 0.95,
         "mass_tv": 0.05,
         "valley_fraction": 0.01,
-        "critic_valley_auc": 0.94,
+        "critic_valley_auc": 0.72,
+        "peak_critic_valley_auc": 0.94,
     }
-    failing_metrics = {**passing_metrics, "critic_valley_auc": 0.50}
+    failing_metrics = {**passing_metrics, "critic_valley_auc": 0.50, "peak_critic_valley_auc": 0.50}
 
     from dataclasses import asdict
     from experiments.forge.mechanisms import NAMES as MECHANISM_NAMES
@@ -325,3 +345,66 @@ def test_adapter_prefix_gif_aux_audits_and_fail_closed_grading(tmp_path: Path) -
     no_gif = deepcopy(pass_rec)
     del no_gif["evidence"]["actual_training_gif"]
     assert views.grade_result(task, no_gif)["status"] == "INCOMPLETE"
+
+
+def test_fiber_tail_exact_oracle_passes_24_of_24_eval_seeds() -> None:
+    """Regression: analytical memoryless chi2_2 outer-5% tail evaluation passes exact oracle on 24/24 seeds."""
+    passed = 0
+    for s in range(24):
+        g = torch.Generator().manual_seed(2000 + s)
+        y, c, strata = al123.sample_fiber_tail_batch(512, g)
+        res = al123.score_fl_law3_cond_fiber_tail(y, cond_contexts=c, cond_strata=strata)
+        if res["passed"]:
+            passed += 1
+    assert passed == 24, f"Exact oracle only passed {passed}/24 eval seeds on fl_law3_cond_fiber_tail"
+
+
+def test_swap_deep_critic_peak_auc_resolves_nash_paradox_and_catches_constant_critic() -> None:
+    """Regression: peak_critic_valley_auc >= 0.85 passes Nash terminal decay and catches oracle-G + constant-D."""
+    g = torch.Generator().manual_seed(42)
+    ora = al45.sample_ring8_target(2048, g)
+
+    # Healthy 3L trajectory peaks >=0.95 then decays to 0.72 at Nash equilibrium -> PASS
+    healthy = al45.score_fl_law4_cond_swap_deep_critic_v2(
+        ora, critic_valley_auc=0.72, peak_critic_valley_auc=0.95
+    )
+    assert healthy["passed"] is True
+    assert healthy["metrics"]["peak_critic_valley_auc"] == pytest.approx(0.95)
+    assert healthy["metrics"]["critic_valley_auc"] == pytest.approx(0.72)
+
+    # Oracle G + dead/constant D -> peak_critic_valley_auc == 0.50 -> FAIL
+    dead = al45.score_fl_law4_cond_swap_deep_critic_v2(
+        ora, critic_valley_auc=0.50, peak_critic_valley_auc=0.50
+    )
+    assert dead["passed"] is False
+    assert any("peak_critic_valley_auc" in b for b in dead["failed_bounds"])
+
+
+def test_smooth_vit_penalty_grad_cos_ror_across_recipes_without_swallowed_typeerror() -> None:
+    """Regression: _penalty_grad_cos_ror_probe aligns cleanly on UnifiedV15, BCAP/autograd, Axiom, and AxiomV7."""
+    g = torch.Generator().manual_seed(123)
+    xr = al123.sample_sprites_target(16, g)
+    xf = al123.sample_sprites_target(16, g) + 0.1 * torch.randn(16, 3, 32, 32, generator=g)
+    for recipe_name in ("bcap", "unified_v15", "axiom", "axiom_v7"):
+        fx = al123.build_case("fl_law2_deriv_smooth_vit", device="cpu", seed=0, recipe_name=recipe_name, max_steps=4)
+        if recipe_name != "bcap":
+            fx.step()
+        pen = getattr(fx.trainer, "penalty", getattr(fx.trainer, "_critic_penalty", None))
+        cos = al123._penalty_grad_cos_ror_probe(fx.trainer.D, pen, xr, xf, num_probes=32, seed=7)
+        assert math.isfinite(cos) and cos >= 0.90, f"{recipe_name} smooth_vit cos_ror={cos:.4f} < 0.90"
+
+
+def test_scale_shock_restores_scale_matched_output_generator() -> None:
+    """Regression: fl_law4_cond_scale_shock_and_nvfp4 restores ScaledOutputGenerator at 1e-4 and 1e+3."""
+    from benchmarks.toy_audit.api_four_laws_4 import ScaledOutputGenerator
+
+    fx = al45.build_case("fl_law4_cond_scale_shock_and_nvfp4", device="cpu", seed=0, recipe_name="axiom", max_steps=4)
+    assert isinstance(fx.trainer.G, ScaledOutputGenerator)
+    assert isinstance(fx.aux_trainers["high_scale"].G, ScaledOutputGenerator)
+    assert fx.trainer.G.output_scale == pytest.approx(al45._SCALE_LOW)
+    assert fx.aux_trainers["high_scale"].G.output_scale == pytest.approx(al45._SCALE_HIGH)
+    with torch.no_grad():
+        lo_rms = float(fx.trainer.sample(64, output_noise=False).pow(2).mean().sqrt().item())
+        hi_rms = float(fx.aux_trainers["high_scale"].sample(64, output_noise=False).pow(2).mean().sqrt().item())
+    assert lo_rms < 1e-3, f"low_scale init RMS too large (cold-shrinkage trap): {lo_rms}"
+    assert hi_rms > 1e1, f"high_scale init RMS too small: {hi_rms}"

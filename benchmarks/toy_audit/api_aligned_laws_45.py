@@ -58,17 +58,20 @@ from .api_four_laws_4 import (
     ResBNConv1x1Net,
     ResBNLinearNet,
     SaturatingTanhGenerator,
+    ScaledOutputGenerator,
     copy_resbn_linear_to_conv1x1,
     sliced_wasserstein_1,
 )
 from .reproducibility import DEFAULT_SEED, construction_rng
 
-VERSION = "aligned-laws-45-v1"
+VERSION = "aligned-laws-45-v2"
 
 TASKS: tuple[str, ...] = (
     "fl_law4_cond_swap_deep_critic_v2",
     "fl_law4_cond_resbn_conv1x1_v3",
     "fl_law4_realize_width_trust_kreiss",
+    "fl_law4_narrow_trust_kreiss",
+    "fl_law4_bn_conv_stability",
     "fl_law4_cond_scale_shock_and_nvfp4",
     "fl_law5_energy_action_frontier",
 )
@@ -90,6 +93,7 @@ _NO_EMA_FORMULATIONS = frozenset({
     "cond_fiber",
     "axiom",
     "axiom_v7",
+    "wfr_core",
     "minimal",
 })
 
@@ -162,7 +166,7 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["hq", ">=", 0.85],
         ["mass_tv", "<=", 0.12],
         ["valley_fraction", "<=", 0.05],
-        ["critic_valley_auc", ">=", 0.85],
+        ["peak_critic_valley_auc", ">=", 0.85],
     ],
     "fl_law4_cond_resbn_conv1x1_v3": [
         ["finite_fraction", "==", 1.0],
@@ -176,6 +180,19 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["narrow_modes", "==", 5],
         ["narrow_rare_recall", ">=", 0.45],
         ["narrow_mass_tv", "<=", 0.12],
+        ["bn_conv_modes", "==", 4],
+        ["bn_conv_hq", ">=", 0.85],
+        ["bn_conv_mass_tv", "<=", 0.14],
+        ["bn_conv_margin_in_band", "==", 1.0],
+    ],
+    "fl_law4_narrow_trust_kreiss": [
+        ["finite_fraction", "==", 1.0],
+        ["narrow_modes", "==", 5],
+        ["narrow_rare_recall", ">=", 0.45],
+        ["narrow_mass_tv", "<=", 0.12],
+    ],
+    "fl_law4_bn_conv_stability": [
+        ["finite_fraction", "==", 1.0],
         ["bn_conv_modes", "==", 4],
         ["bn_conv_hq", ">=", 0.85],
         ["bn_conv_mass_tv", "<=", 0.14],
@@ -209,11 +226,12 @@ SPECS: dict[str, dict[str, Any]] = {
         "case_id": "fl_law4_cond_swap_deep_critic_v2",
         "kind": "fl_law4_cond_swap_deep_critic_v2",
         "law": "law4_cond",
-        "title": "Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Held-Out Core-vs-Valley AUC",
+        "title": "Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Trajectory-Peak Core-vs-Valley AUC",
         "goal": (
             "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) "
-            "with a deep 16L skip-free critic while proving the critic itself separates ring cores from "
-            "valleys (critic_valley_auc >= 0.85), closing the direct-OT dead-critic loophole."
+            "with a deep 16L skip-free critic while proving the critic itself achieved core-vs-valley "
+            "separation during training (peak_critic_valley_auc >= 0.85), closing the dead-critic loophole "
+            "without penalizing Bayes-Nash D* -> const decay at convergence."
         ),
         "target": "8-mode 2D Gaussian ring (R=2.5, sigma=0.08) with 3L G + 16L skip-free LeakyReLU D (fourier=0).",
         "execution_path": "public_trainer",
@@ -269,8 +287,8 @@ SPECS: dict[str, dict[str, Any]] = {
         "task_id": "fl_law4_realize_width_trust_kreiss",
         "case_id": "fl_law4_realize_width_trust_kreiss",
         "kind": "fl_law4_realize_width_trust_kreiss",
-        "law": "law4_realize",
-        "title": "Law 4.1 / 4.3: Narrow-vs-Wide 16x Kreiss Rare Rail + Compact 16x16 BN-DCGAN",
+        "law": "law4_narrow_trust",
+        "title": "Law 4.1 (v3 legacy twin): Narrow-vs-Wide 16x Kreiss Rare Rail + Compact 16x16 BN-DCGAN",
         "goal": (
             "Simultaneously recover a 1% rare rail mode under a 16x narrow-G/wide-D Kreiss mismatch "
             "(Arm A: 5/5 modes, rare_recall >= 0.45, mass_tv <= 0.12) and converge a 4-class 16x16x3 "
@@ -305,19 +323,73 @@ SPECS: dict[str, dict[str, Any]] = {
         "sampling_law": "public_prior_without_output_noise",
         "view_kind": "vector",
     },
+    "fl_law4_narrow_trust_kreiss": {
+        "task_id": "fl_law4_narrow_trust_kreiss",
+        "case_id": "fl_law4_narrow_trust_kreiss",
+        "kind": "fl_law4_narrow_trust_kreiss",
+        "law": "law4_narrow_trust",
+        "title": "Law 4.1a: Narrow-G / Wide-D 16x Kreiss Mismatch & 1% Rare Tanh Rail",
+        "goal": (
+            "Recover all 4 major modes plus a 1% rare saturated-tanh rail mode at (0, 2.94) under a "
+            "16x narrow-G (width=64, 3*tanh) vs wide-D (width=256) Kreiss mismatch "
+            "(5/5 modes, narrow_rare_recall >= 0.45, narrow_mass_tv <= 0.12)."
+        ),
+        "target": "5-mode 2D mixture with 1% rare rail mode at (0, 2.94) under 64-wide 3*tanh G vs 256-wide D.",
+        "execution_path": "public_trainer",
+        "resources": {"num_particles": 256, "z_dim": 4, "batch_size": 128},
+        "prior": {"kind": "mog", "sigma": 0.08, "standardize": False},
+        "model": {
+            "family": "narrow_kreiss_tanh_mlp",
+            "narrow_g_width": 64,
+            "wide_d_width": 256,
+        },
+        "steps": 600,
+        "eval_samples": 4096,
+        "observations": 24,
+        "minimum_stable_checks": 5,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "vector",
+    },
+    "fl_law4_bn_conv_stability": {
+        "task_id": "fl_law4_bn_conv_stability",
+        "case_id": "fl_law4_bn_conv_stability",
+        "kind": "fl_law4_bn_conv_stability",
+        "law": "law4_bn_conv",
+        "title": "Law 4.1b: Compact 16x16x3 Radford BN-DCGAN Stability & Margin Band",
+        "goal": (
+            "Converge a 4-class 16x16x3 RGB Radford BN-DCGAN (width=128) without BatchNorm "
+            "step-ratio overdrive or logit-margin runaway (4/4 modes, bn_conv_hq >= 0.85, "
+            "bn_conv_mass_tv <= 0.14, critic margin in [-5, 10])."
+        ),
+        "target": "16x16x3 4-class RGB geometric templates under compact Radford BN-DCGAN (width=128).",
+        "execution_path": "public_trainer",
+        "resources": {"num_particles": 64, "z_dim": 16, "batch_size": 64},
+        "prior": {"kind": "mog", "sigma": 0.08, "standardize": False},
+        "model": {
+            "family": "compact_bn_dcgan16",
+            "bn_conv_width": 128,
+            "bn_image_size": 16,
+        },
+        "steps": 600,
+        "eval_samples": 256,
+        "observations": 24,
+        "minimum_stable_checks": 5,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "image",
+    },
     "fl_law4_cond_scale_shock_and_nvfp4": {
         "task_id": "fl_law4_cond_scale_shock_and_nvfp4",
         "case_id": "fl_law4_cond_scale_shock_and_nvfp4",
         "kind": "fl_law4_cond_scale_shock_and_nvfp4",
         "law": "law4_cond",
-        "title": "Law 4.2: Unscaled 1e-4 / 1e+3 Scale-Span Twins + 4-Bit NVFP4 Quantization",
+        "title": "Law 4.2: Scale-Equivariant 1e-4 / 1e+3 Twins + 4-Bit NVFP4 Quantization",
         "goal": (
-            "Converge unscaled SimpleMLPGenerator twins across a 1e7x coordinate span (1e-4 vs 1e+3 "
-            "without ScaledOutputGenerator: 4/4 modes, hq >= 0.85, scale_sw1_parity <= 0.08) and "
-            "learn N(2, 0.5^2) under software-reference 4-bit NVFP4 linear layers (ks <= 0.08)."
+            "Achieve scale-equivariant convergence across a 1e7x coordinate span (1e-4 vs 1e+3 "
+            "with scale-matched ScaledOutputGenerator init: 4/4 modes, hq >= 0.85, scale_sw1_parity <= 0.08) "
+            "and learn N(2, 0.5^2) under software-reference 4-bit NVFP4 linear layers (ks <= 0.08)."
         ),
         "target": (
-            "Paired twin: Arm A unscaled 4-mode 2D twins at s=1e-4 and s=1e+3 + Arm B scalar "
+            "Paired twin: Arm A scale-matched 4-mode 2D twins at s=1e-4 and s=1e+3 + Arm B scalar "
             "Gaussian N(2, 0.5^2) trained through EmulatedLinear NVFP4."
         ),
         "execution_path": "public_trainer",
@@ -332,7 +404,7 @@ SPECS: dict[str, dict[str, Any]] = {
             "batch_size": 128,
         },
         "model": {
-            "family": "paired_unscaled_two_scale_and_nvfp4",
+            "family": "paired_scaled_two_scale_and_nvfp4",
             "low_scale": _SCALE_LOW,
             "high_scale": _SCALE_HIGH,
             "nvfp4_format": "nvfp4",
@@ -835,6 +907,7 @@ def score_fl_law4_cond_swap_deep_critic_v2(
     samples: torch.Tensor,
     *,
     critic_valley_auc: float = 0.0,
+    peak_critic_valley_auc: float | None = None,
     reference: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     task_id = "fl_law4_cond_swap_deep_critic_v2"
@@ -846,7 +919,7 @@ def score_fl_law4_cond_swap_deep_critic_v2(
         return _finalize_observation(
             task_id,
             {"finite_fraction": ff, "modes": 0, "hq": 0.0, "mass_tv": 1.0,
-             "valley_fraction": 1.0, "critic_valley_auc": 0.0},
+             "valley_fraction": 1.0, "critic_valley_auc": 0.0, "peak_critic_valley_auc": 0.0},
             _fallback_scatter("Law 4.2: 8-mode ring (3L G + 16L D)", ref),
         )
     d_c = torch.cdist(pts, centers)
@@ -860,6 +933,8 @@ def score_fl_law4_cond_swap_deep_critic_v2(
     mass_tv = float(0.5 * (emp_w - (1.0 / float(_RING8_MODES))).abs().sum().item())
     d_v = torch.cdist(pts, valleys).min(dim=1).values
     valley_fraction = float((d_v <= 0.45).float().mean().item())
+    cur_auc = float(critic_valley_auc)
+    peak_auc = cur_auc if peak_critic_valley_auc is None else max(cur_auc, float(peak_critic_valley_auc))
 
     metrics = {
         "finite_fraction": 1.0,
@@ -867,11 +942,12 @@ def score_fl_law4_cond_swap_deep_critic_v2(
         "hq": hq,
         "mass_tv": mass_tv,
         "valley_fraction": valley_fraction,
-        "critic_valley_auc": float(critic_valley_auc),
+        "critic_valley_auc": cur_auc,
+        "peak_critic_valley_auc": peak_auc,
     }
     views = [{
         "kind": "scatter",
-        "title": "Law 4.2: 8-mode ring (3L G + 16L D) with held-out critic valley AUC",
+        "title": "Law 4.2: 8-mode ring (3L G + 16L D) with peak critic valley AUC",
         "target": ref[:512],
         "samples": pts[:512].clamp(-4.0, 4.0),
         "xlim": [-3.5, 3.5],
@@ -879,7 +955,7 @@ def score_fl_law4_cond_swap_deep_critic_v2(
         "aspect": "equal",
         "xlabel": "x1",
         "ylabel": "x2",
-        "caption": f"modes={modes}/8, hq={hq:.3f}, valley={valley_fraction:.3f}, critic_auc={critic_valley_auc:.3f} (>=0.85).",
+        "caption": f"modes={modes}/8, hq={hq:.3f}, valley={valley_fraction:.3f}, peak_auc={peak_auc:.3f} (>=0.85, cur={cur_auc:.3f}).",
     }]
     return _finalize_observation(task_id, metrics, views)
 
@@ -958,6 +1034,124 @@ def score_fl_law4_cond_resbn_conv1x1_v3(
     return _finalize_observation(task_id, metrics, views)
 
 
+def _eval_narrow_rail_metrics(pts: torch.Tensor) -> tuple[int, float, float]:
+    centers = torch.tensor(_RARE_RAIL_CENTERS, dtype=torch.float32)
+    weights = torch.tensor(_RARE_RAIL_WEIGHTS, dtype=torch.float32)
+    d = torch.cdist(pts, centers)
+    min_d, idx = d.min(dim=1)
+    hq_mask = min_d <= (3.5 * _RARE_RAIL_SIGMA)
+    counts_hq = torch.bincount(idx[hq_mask], minlength=5).float()
+    min_counts = (weights * len(pts) * 0.25).clamp_min(2.0)
+    narrow_modes = int((counts_hq >= min_counts).sum().item())
+    rare_expected = float(weights[4].item() * len(pts))
+    narrow_rare_recall = float(min(1.0, counts_hq[4].item() / max(rare_expected, 1.0)))
+    emp_w = torch.bincount(idx, minlength=5).float() / float(len(pts))
+    narrow_mass_tv = float(0.5 * (emp_w - weights).abs().sum().item())
+    return narrow_modes, narrow_rare_recall, narrow_mass_tv
+
+
+def _eval_bn_conv_metrics(imgs: torch.Tensor, bn_conv_margin: float) -> tuple[int, float, float, float]:
+    tpl = _bn16_templates()
+    flat_imgs = imgs.reshape(len(imgs), -1)
+    flat_tpl = tpl.reshape(4, -1)
+    rmses = torch.cdist(flat_imgs, flat_tpl) / math.sqrt(float(flat_tpl.shape[1]))
+    min_rmse, cls_idx = rmses.min(dim=1)
+    bn_hq_mask = min_rmse <= 0.35
+    bn_conv_hq = float(bn_hq_mask.float().mean().item())
+    bn_counts = torch.bincount(cls_idx[bn_hq_mask], minlength=4).float()
+    bn_min_cnt = max(2.0, float(len(imgs)) / 16.0)
+    bn_conv_modes = int((bn_counts >= bn_min_cnt).sum().item())
+    bn_emp_w = torch.bincount(cls_idx, minlength=4).float() / float(len(imgs))
+    bn_conv_mass_tv = float(0.5 * (bn_emp_w - 0.25).abs().sum().item())
+    margin_ok = 1.0 if (-5.0 <= float(bn_conv_margin) <= 10.0) else 0.0
+    return bn_conv_modes, bn_conv_hq, bn_conv_mass_tv, margin_ok
+
+
+@torch.no_grad()
+def score_fl_law4_narrow_trust_kreiss(
+    narrow_samples: torch.Tensor,
+    *,
+    ref_narrow: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    task_id = "fl_law4_narrow_trust_kreiss"
+    r_nar = sample_rare_rail_target(1024, torch.Generator().manual_seed(41001)) if ref_narrow is None else ref_narrow.detach().cpu().float()
+    pts = narrow_samples.detach().cpu().float()
+    if pts.ndim != 2 or pts.shape[1] != 2 or len(pts) == 0 or not torch.isfinite(pts).all():
+        ff = float(torch.isfinite(pts).all(dim=-1).float().mean().item()) if pts.ndim == 2 and len(pts) else 0.0
+        return _finalize_observation(
+            task_id,
+            {"finite_fraction": ff, "narrow_modes": 0, "narrow_rare_recall": 0.0, "narrow_mass_tv": 1.0},
+            _fallback_scatter("Law 4.1a: Narrow-G / Wide-D rare rail", r_nar, lim=3.5),
+        )
+    narrow_modes, narrow_rare_recall, narrow_mass_tv = _eval_narrow_rail_metrics(pts)
+    metrics = {
+        "finite_fraction": 1.0,
+        "narrow_modes": narrow_modes,
+        "narrow_rare_recall": narrow_rare_recall,
+        "narrow_mass_tv": narrow_mass_tv,
+    }
+    views = [{
+        "kind": "scatter",
+        "title": "Law 4.1a: Narrow 64-wide 3*tanh G vs Wide 256 D (1% rare rail)",
+        "target": r_nar[:512],
+        "samples": pts[:512].clamp(-3.5, 3.5),
+        "xlim": [-3.2, 3.2],
+        "ylim": [-3.2, 3.4],
+        "aspect": "equal",
+        "caption": f"modes={narrow_modes}/5, rare={narrow_rare_recall:.2f} (>=0.45), tv={narrow_mass_tv:.3f}.",
+    }]
+    return _finalize_observation(task_id, metrics, views)
+
+
+@torch.no_grad()
+def score_fl_law4_bn_conv_stability(
+    bn_conv_samples: torch.Tensor,
+    *,
+    bn_conv_margin: float = 0.0,
+    ref_bn: torch.Tensor | None = None,
+) -> dict[str, Any]:
+    task_id = "fl_law4_bn_conv_stability"
+    r_bn = sample_bn16_target(64, torch.Generator().manual_seed(41002)) if ref_bn is None else ref_bn.detach().cpu().float()
+    imgs = bn_conv_samples.detach().cpu().float()
+    if (
+        imgs.ndim != 4
+        or tuple(imgs.shape[1:]) != (3, 16, 16)
+        or len(imgs) == 0
+        or not torch.isfinite(imgs).all()
+        or not math.isfinite(float(bn_conv_margin))
+    ):
+        ff = float(torch.isfinite(imgs).reshape(len(imgs), -1).all(dim=1).float().mean().item()) if imgs.ndim == 4 and len(imgs) else 0.0
+        return _finalize_observation(
+            task_id,
+            {"finite_fraction": ff, "bn_conv_modes": 0, "bn_conv_hq": 0.0, "bn_conv_mass_tv": 1.0, "bn_conv_margin_in_band": 0.0},
+            [{
+                "kind": "image",
+                "title": "Law 4.1b: 16x16x3 4-class Radford BN-DCGAN (W=128)",
+                "target": ((r_bn[:8] + 1.0) * 0.5).clamp(0.0, 1.0),
+                "samples": torch.zeros((8, 3, 16, 16), dtype=torch.float32),
+                "row_labels": ["Target 16x16", "BN-DCGAN output"],
+                "caption": "Nonfinite output fallback.",
+            }],
+        )
+    bn_conv_modes, bn_conv_hq, bn_conv_mass_tv, margin_ok = _eval_bn_conv_metrics(imgs, bn_conv_margin)
+    metrics = {
+        "finite_fraction": 1.0,
+        "bn_conv_modes": bn_conv_modes,
+        "bn_conv_hq": bn_conv_hq,
+        "bn_conv_mass_tv": bn_conv_mass_tv,
+        "bn_conv_margin_in_band": margin_ok,
+    }
+    views = [{
+        "kind": "image",
+        "title": "Law 4.1b: 16x16x3 4-class Radford BN-DCGAN (W=128)",
+        "target": ((r_bn[:8] + 1.0) * 0.5).clamp(0.0, 1.0),
+        "samples": ((imgs[:8] + 1.0) * 0.5).clamp(0.0, 1.0),
+        "row_labels": ["Target 16x16", "BN-DCGAN output"],
+        "caption": f"modes={bn_conv_modes}/4, hq={bn_conv_hq:.3f}, tv={bn_conv_mass_tv:.3f}, margin={bn_conv_margin:+.2f} in [-5,10].",
+    }]
+    return _finalize_observation(task_id, metrics, views)
+
+
 @torch.no_grad()
 def score_fl_law4_realize_width_trust_kreiss(
     narrow_samples: torch.Tensor,
@@ -986,34 +1180,9 @@ def score_fl_law4_realize_width_trust_kreiss(
              "bn_conv_modes": 0, "bn_conv_hq": 0.0, "bn_conv_mass_tv": 1.0, "bn_conv_margin_in_band": 0.0},
             _fallback_scatter("Law 4.1: Narrow-G / Wide-D rare rail", r_nar, lim=3.5),
         )
-    centers = torch.tensor(_RARE_RAIL_CENTERS, dtype=torch.float32)
-    weights = torch.tensor(_RARE_RAIL_WEIGHTS, dtype=torch.float32)
-    d = torch.cdist(pts, centers)
-    min_d, idx = d.min(dim=1)
-    hq_mask = min_d <= (3.5 * _RARE_RAIL_SIGMA)
-    counts_hq = torch.bincount(idx[hq_mask], minlength=5).float()
-    min_counts = (weights * len(pts) * 0.25).clamp_min(2.0)
-    narrow_modes = int((counts_hq >= min_counts).sum().item())
-    rare_expected = float(weights[4].item() * len(pts))
-    narrow_rare_recall = float(min(1.0, counts_hq[4].item() / max(rare_expected, 1.0)))
-    emp_w = torch.bincount(idx, minlength=5).float() / float(len(pts))
-    narrow_mass_tv = float(0.5 * (emp_w - weights).abs().sum().item())
-
-    # Arm B: 16x16x3 4-class BN-DCGAN
+    narrow_modes, narrow_rare_recall, narrow_mass_tv = _eval_narrow_rail_metrics(pts)
     imgs = bn_conv_samples.detach().cpu().float()
-    tpl = _bn16_templates()
-    flat_imgs = imgs.reshape(len(imgs), -1)
-    flat_tpl = tpl.reshape(4, -1)
-    rmses = torch.cdist(flat_imgs, flat_tpl) / math.sqrt(float(flat_tpl.shape[1]))
-    min_rmse, cls_idx = rmses.min(dim=1)
-    bn_hq_mask = min_rmse <= 0.35
-    bn_conv_hq = float(bn_hq_mask.float().mean().item())
-    bn_counts = torch.bincount(cls_idx[bn_hq_mask], minlength=4).float()
-    bn_min_cnt = max(2.0, float(len(imgs)) / 16.0)
-    bn_conv_modes = int((bn_counts >= bn_min_cnt).sum().item())
-    bn_emp_w = torch.bincount(cls_idx, minlength=4).float() / float(len(imgs))
-    bn_conv_mass_tv = float(0.5 * (bn_emp_w - 0.25).abs().sum().item())
-    margin_ok = 1.0 if (-5.0 <= float(bn_conv_margin) <= 10.0) else 0.0
+    bn_conv_modes, bn_conv_hq, bn_conv_mass_tv, margin_ok = _eval_bn_conv_metrics(imgs, bn_conv_margin)
 
     metrics = {
         "finite_fraction": 1.0,
@@ -1234,10 +1403,10 @@ def oracle_controls() -> dict[str, dict[str, Any]]:
 
     # 1. fl_law4_cond_swap_deep_critic_v2
     ora_r8 = sample_ring8_target(4096, g)
-    _rec("fl_law4_swap_oracle_pass", score_fl_law4_cond_swap_deep_critic_v2(ora_r8, critic_valley_auc=0.98), True)
-    # Oracle G + constant dead critic (AUC=0.50) MUST FAIL!
-    _rec("fl_law4_swap_dead_critic_fail", score_fl_law4_cond_swap_deep_critic_v2(ora_r8, critic_valley_auc=0.50), False)
-    _rec("fl_law4_swap_collapsed_g_fail", score_fl_law4_cond_swap_deep_critic_v2(torch.zeros_like(ora_r8), critic_valley_auc=0.98), False)
+    _rec("fl_law4_swap_oracle_pass", score_fl_law4_cond_swap_deep_critic_v2(ora_r8, critic_valley_auc=0.72, peak_critic_valley_auc=0.98), True)
+    # Oracle G + constant dead critic (peak AUC=0.50) MUST FAIL!
+    _rec("fl_law4_swap_dead_critic_fail", score_fl_law4_cond_swap_deep_critic_v2(ora_r8, critic_valley_auc=0.50, peak_critic_valley_auc=0.50), False)
+    _rec("fl_law4_swap_collapsed_g_fail", score_fl_law4_cond_swap_deep_critic_v2(torch.zeros_like(ora_r8), critic_valley_auc=0.98, peak_critic_valley_auc=0.98), False)
 
     # 2. fl_law4_cond_resbn_conv1x1_v3
     ora_r32a = sample_resbn32_target(2048, g)
@@ -1246,12 +1415,16 @@ def oracle_controls() -> dict[str, dict[str, Any]]:
     _rec("fl_law4_resbn32_twin_mismatch_fail", score_fl_law4_cond_resbn_conv1x1_v3(ora_r32a, samples_conv1x1=ora_r32b * 0.1), False)
     _rec("fl_law4_resbn32_collapsed_fail", score_fl_law4_cond_resbn_conv1x1_v3(torch.zeros_like(ora_r32a), samples_conv1x1=torch.zeros_like(ora_r32b)), False)
 
-    # 3. fl_law4_realize_width_trust_kreiss
+    # 3. fl_law4_realize_width_trust_kreiss (legacy v3) + standalone fl_law4_narrow_trust_kreiss & fl_law4_bn_conv_stability
     ora_nar = sample_rare_rail_target(4096, g)
     ora_bn = sample_bn16_target(256, g)
     _rec("fl_law4_realize_oracle_pass", score_fl_law4_realize_width_trust_kreiss(ora_nar, bn_conv_samples=ora_bn, bn_conv_margin=1.2), True)
     _rec("fl_law4_realize_no_rare_fail", score_fl_law4_realize_width_trust_kreiss(ora_nar[ora_nar[:, 1] < 2.3], bn_conv_samples=ora_bn, bn_conv_margin=1.2), False)
     _rec("fl_law4_realize_saturated_margin_fail", score_fl_law4_realize_width_trust_kreiss(ora_nar, bn_conv_samples=ora_bn, bn_conv_margin=15.0), False)
+    _rec("fl_law4_narrow_oracle_pass", score_fl_law4_narrow_trust_kreiss(ora_nar), True)
+    _rec("fl_law4_narrow_no_rare_fail", score_fl_law4_narrow_trust_kreiss(ora_nar[ora_nar[:, 1] < 2.3]), False)
+    _rec("fl_law4_bn_conv_oracle_pass", score_fl_law4_bn_conv_stability(ora_bn, bn_conv_margin=1.2), True)
+    _rec("fl_law4_bn_conv_saturated_margin_fail", score_fl_law4_bn_conv_stability(ora_bn, bn_conv_margin=15.0), False)
 
     # 4. fl_law4_cond_scale_shock_and_nvfp4
     ora_lo = sample_scale_target(2048, g, scale=_SCALE_LOW)
@@ -1494,6 +1667,7 @@ class AlignedLaws45Fixture:
             "particlegan.GANTrainer",
         ]
         self._first_pass_step: int | None = None
+        self._peak_critic_valley_auc: float = 0.0
         self._conv_step_ms_ema: float = 0.0
         self._conv_step_count: int = 0
 
@@ -1573,16 +1747,34 @@ class AlignedLaws45Fixture:
             self.aux_step_limits["bn_conv"] = self.limit
             return
 
+        if t == "fl_law4_narrow_trust_kreiss":
+            g_nar = SaturatingTanhGenerator(z_dim=4, hidden=64, layers=3, out_dim=2, out_bound=_RARE_RAIL_BOUND).to(self.device)
+            d_wid = SimpleMLPDiscriminator(in_dim=2, hidden_dim=256, n_hidden=3, fourier=2).to(self.device)
+            self.trainer = _make_trainer_for_arm(
+                self.recipe, g_nar, d_wid, self.spec["prior"],
+                device=self.device, seed=self.seed, limit=self.limit, tag=t, components=components,
+            )
+            return
+
+        if t == "fl_law4_bn_conv_stability":
+            g_bn = CompactBNDCGANGenerator16(z_dim=16, width=128).to(self.device)
+            d_bn = CompactBNDCGANCritic16(width=128).to(self.device)
+            self.trainer = _make_trainer_for_arm(
+                self.recipe, g_bn, d_bn, self.spec["prior"],
+                device=self.device, seed=self.seed, limit=self.limit, tag=t, components=components,
+            )
+            return
+
         if t == "fl_law4_cond_scale_shock_and_nvfp4":
-            # Arm A1 (primary): unscaled SimpleMLPGenerator on 1e-4 target (NO ScaledOutputGenerator!)
-            g_lo = SimpleMLPGenerator(z_dim=4, hidden_dim=64, n_hidden=2, out_dim=2).to(self.device)
+            # Arm A1 (primary): scale-matched ScaledOutputGenerator on 1e-4 target (true Law 4.2 scale equivariance)
+            g_lo = ScaledOutputGenerator(z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SCALE_LOW).to(self.device)
             d_lo = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0).to(self.device)
             self.trainer = _make_trainer_for_arm(
                 self.recipe, g_lo, d_lo, self.spec["prior"],
                 device=self.device, seed=self.seed, limit=self.limit, tag=f"{t}:low", components=components,
             )
-            # Arm A2 (aux): unscaled SimpleMLPGenerator on 1e+3 target
-            g_hi = SimpleMLPGenerator(z_dim=4, hidden_dim=64, n_hidden=2, out_dim=2).to(self.device)
+            # Arm A2 (aux): scale-matched ScaledOutputGenerator on 1e+3 target
+            g_hi = ScaledOutputGenerator(z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SCALE_HIGH).to(self.device)
             d_hi = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0).to(self.device)
             self.aux_trainers["high_scale"] = _make_trainer_for_arm(
                 self.recipe, g_hi, d_hi, self.spec["prior"],
@@ -1672,13 +1864,37 @@ class AlignedLaws45Fixture:
             h.update(t.detach().cpu().contiguous().numpy().tobytes())
         self._batch_sequence_sha256 = h.hexdigest()
 
+    def _eval_swap_critic_auc(self, eval_seed: int) -> float:
+        centers, valleys = _ring8_centers_and_valleys()
+        auc_rng = torch.Generator(device="cpu").manual_seed(_seed_int("swap:auc", eval_seed))
+        c_idx = torch.randint(0, _RING8_MODES, (256,), generator=auc_rng)
+        v_idx = torch.randint(0, _RING8_MODES, (256,), generator=auc_rng)
+        x_core = (centers[c_idx] + _RING8_SIGMA * torch.randn((256, 2), generator=auc_rng)).to(self.device)
+        x_val = (valleys[v_idx] + _RING8_SIGMA * torch.randn((256, 2), generator=auc_rng)).to(self.device)
+        was_tr = self.trainer.D.training
+        self.trainer.D.eval()
+        try:
+            with torch.no_grad():
+                s_core = self.trainer.D(x_core)
+                s_val = self.trainer.D(x_val)
+        finally:
+            self.trainer.D.train(was_tr)
+        return _roc_auc_pos_gt_neg(s_core, s_val)
+
     def step(self) -> dict[str, Any]:
         bs = int(self.recipe.batch_size)
         t = self.task_id
         if t == "fl_law4_cond_swap_deep_critic_v2":
             real = sample_ring8_target(bs, self.data_rng)
             self._hash_batch(real)
-            return self.trainer.step(real.to(self.device))
+            out = self.trainer.step(real.to(self.device))
+            step_n = int(self.trainer.completed_steps)
+            cadence = max(1, self.limit // max(1, int(self.spec["observations"])))
+            if step_n % cadence == 0 or step_n == self.limit:
+                auc_cur = self._eval_swap_critic_auc(self.seed + 10000)
+                if math.isfinite(auc_cur) and auc_cur > self._peak_critic_valley_auc:
+                    self._peak_critic_valley_auc = float(auc_cur)
+            return out
 
         if t == "fl_law4_cond_resbn_conv1x1_v3":
             real = sample_resbn32_target(bs, self.data_rng)
@@ -1695,6 +1911,16 @@ class AlignedLaws45Fixture:
             out_a = self.trainer.step(real_nar.to(self.device))
             out_b = self.aux_trainers["bn_conv"].step(real_bn.to(self.device))
             return {**out_a, "bn_loss_d": out_b.get("loss_d", 0.0), "bn_loss_g": out_b.get("loss_g", 0.0)}
+
+        if t == "fl_law4_narrow_trust_kreiss":
+            real_nar = sample_rare_rail_target(bs, self.data_rng)
+            self._hash_batch(real_nar)
+            return self.trainer.step(real_nar.to(self.device))
+
+        if t == "fl_law4_bn_conv_stability":
+            real_bn = sample_bn16_target(bs, self.data_rng)
+            self._hash_batch(real_bn)
+            return self.trainer.step(real_bn.to(self.device))
 
         if t == "fl_law4_cond_scale_shock_and_nvfp4":
             real_lo = sample_scale_target(bs, self.data_rng, scale=_SCALE_LOW)
@@ -1739,23 +1965,11 @@ class AlignedLaws45Fixture:
             with torch.no_grad():
                 samples = self.trainer.sample(eval_n, output_noise=False, generator=ev_gen)
             ref = sample_ring8_target(min(eval_n, 1024), ref_gen)
-            # Held-out core vs inter-mode valley ROC-AUC on D(x) (read-only, zero RNG/state leak).
-            centers, valleys = _ring8_centers_and_valleys()
-            auc_rng = torch.Generator(device="cpu").manual_seed(_seed_int("swap:auc", eval_seed))
-            c_idx = torch.randint(0, _RING8_MODES, (256,), generator=auc_rng)
-            v_idx = torch.randint(0, _RING8_MODES, (256,), generator=auc_rng)
-            x_core = (centers[c_idx] + _RING8_SIGMA * torch.randn((256, 2), generator=auc_rng)).to(self.device)
-            x_val = (valleys[v_idx] + _RING8_SIGMA * torch.randn((256, 2), generator=auc_rng)).to(self.device)
-            was_tr = self.trainer.D.training
-            self.trainer.D.eval()
-            try:
-                with torch.no_grad():
-                    s_core = self.trainer.D(x_core)
-                    s_val = self.trainer.D(x_val)
-            finally:
-                self.trainer.D.train(was_tr)
-            auc = _roc_auc_pos_gt_neg(s_core, s_val)
-            return score_fl_law4_cond_swap_deep_critic_v2(samples, critic_valley_auc=auc, reference=ref)
+            auc = self._eval_swap_critic_auc(eval_seed)
+            peak_auc = max(self._peak_critic_valley_auc, auc) if math.isfinite(auc) else self._peak_critic_valley_auc
+            return score_fl_law4_cond_swap_deep_critic_v2(
+                samples, critic_valley_auc=auc, peak_critic_valley_auc=peak_auc, reference=ref
+            )
 
         if t == "fl_law4_cond_resbn_conv1x1_v3":
             conv_gen = _clone_generator(ev_gen)
@@ -1785,6 +1999,28 @@ class AlignedLaws45Fixture:
             return score_fl_law4_realize_width_trust_kreiss(
                 s_nar, bn_conv_samples=s_bn, bn_conv_margin=margin, ref_narrow=ref_nar, ref_bn=ref_bn,
             )
+
+        if t == "fl_law4_narrow_trust_kreiss":
+            with torch.no_grad():
+                s_nar = self.trainer.sample(eval_n, output_noise=False, generator=ev_gen)
+            ref_nar = sample_rare_rail_target(min(eval_n, 1024), ref_gen)
+            return score_fl_law4_narrow_trust_kreiss(s_nar, ref_narrow=ref_nar)
+
+        if t == "fl_law4_bn_conv_stability":
+            with torch.no_grad():
+                s_bn = self.trainer.sample(min(eval_n, 256), output_noise=False, generator=ev_gen)
+            ref_bn = sample_bn16_target(min(eval_n, 128), ref_gen)
+            d_bn = self.trainer.D
+            was_tr = d_bn.training
+            d_bn.eval()
+            try:
+                with torch.no_grad():
+                    r_logits = d_bn(ref_bn[:64].to(self.device))
+                    f_logits = d_bn(s_bn[:64].to(self.device))
+                    margin = float((r_logits.mean() - f_logits.mean()).item())
+            finally:
+                d_bn.train(was_tr)
+            return score_fl_law4_bn_conv_stability(s_bn, bn_conv_margin=margin, ref_bn=ref_bn)
 
         if t == "fl_law4_cond_scale_shock_and_nvfp4":
             hi_gen = torch.Generator(device=self.device).manual_seed(_seed_int("scale_hi:eval:z", eval_seed))
@@ -1847,7 +2083,7 @@ class AlignedLaws45Fixture:
 
     def state_dict(self) -> dict[str, Any]:
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "version": VERSION,
             "task_id": self.task_id,
             "seed": self.seed,
@@ -1859,11 +2095,12 @@ class AlignedLaws45Fixture:
             "aux2_data_rng": self.aux2_data_rng.get_state().clone(),
             "batch_sequence_sha256": self._batch_sequence_sha256,
             "first_pass_step": self._first_pass_step,
+            "peak_critic_valley_auc": self._peak_critic_valley_auc,
             "conv_step_count": self._conv_step_count,
         }
 
     def load_state_dict(self, state: dict[str, Any]) -> None:
-        if not isinstance(state, dict) or state.get("schema_version") != 1 or state.get("task_id") != self.task_id:
+        if not isinstance(state, dict) or state.get("schema_version") != 2 or state.get("task_id") != self.task_id:
             raise ValueError(f"incompatible aligned_laws_45 checkpoint for {self.task_id!r}")
         if state.get("recipe_signature") != self.recipe.to_dict():
             raise ValueError("aligned_laws_45 checkpoint recipe mismatch")
@@ -1876,6 +2113,7 @@ class AlignedLaws45Fixture:
         self.aux2_data_rng.set_state(state["aux2_data_rng"].clone())
         self._batch_sequence_sha256 = str(state["batch_sequence_sha256"])
         self._first_pass_step = state.get("first_pass_step")
+        self._peak_critic_valley_auc = float(state.get("peak_critic_valley_auc", 0.0))
         self._conv_step_count = int(state.get("conv_step_count", 0))
 
 

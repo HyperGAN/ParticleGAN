@@ -3,7 +3,7 @@
   "task_id": "vector_unequal_width",
   "title": "Unequal-Width 4-Corner Mixture (4.3x Scale Spread)",
   "laws": [
-    "law1_metric",
+    "law1_aniso",
     "law3_metric"
   ],
   "edge_cases": [

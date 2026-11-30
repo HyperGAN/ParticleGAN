@@ -3,7 +3,7 @@
   "task_id": "vector_anisotropic",
   "title": "Three Rotated Anisotropic Ellipses",
   "laws": [
-    "law1_metric",
+    "law1_aniso",
     "law3_metric"
   ],
   "edge_cases": [

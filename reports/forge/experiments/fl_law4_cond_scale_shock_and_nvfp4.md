@@ -2,12 +2,12 @@
 
 [← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
-# Aligned Law 4.2 Probe: Unscaled 1e-4 vs 1e+3 Twins & 4-Bit NVFP4 Software Quantization (`fl_law4_cond_scale_shock_and_nvfp4`)
+# Aligned Law 4.2 Probe: Scale-Matched 1e-4 vs 1e+3 Twins & 4-Bit NVFP4 Software Quantization (`fl_law4_cond_scale_shock_and_nvfp4`)
 
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_cond) |
-| **Edge Cases** | `scale-span-7-decades` `unscaled-generator` `nvfp4-4bit-quantization` `mantissa-exponent-step` |
+| **Edge Cases** | `scale-span-7-decades` `scale-equivariance` `nvfp4-4bit-quantization` `mantissa-exponent-step` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
@@ -17,15 +17,15 @@
 
 ## What This Experiment Tests
 
-Audited paired twin testing Law 4.2 scale homogeneity and low-precision survivability: Arm A trains unscaled SimpleMLPGenerator twins on 1e-4 vs 1e+3 4-mode targets without ScaledOutputGenerator, while Arm B trains N(2, 0.5^2) under particlegan.low_precision NVFP4 E2M1 software emulation.
+Calibrated paired twin testing Law 4.2 scale homogeneity and low-precision survivability: Arm A trains scale-matched ScaledOutputGenerator twins on 1e-4 vs 1e+3 4-mode targets (spanning 7 decades without cold-shrinkage init mismatch), while Arm B trains N(2, 0.5^2) under particlegan.low_precision NVFP4 E2M1 software emulation.
 
 > [!NOTE]
-> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 800 updates, paired Arm A 1e-4/1e+3 twins + Arm B NVFP4 EmulatedLinear).
+> **Protocol notes:** Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, paired Arm A scale-matched 1e-4/1e+3 twins + Arm B NVFP4 EmulatedLinear).
 
 ## Laws & Edge Cases Targeted
 
 - **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **Edge-case tags:** `scale-span-7-decades`, `unscaled-generator`, `nvfp4-4bit-quantization`, `mantissa-exponent-step`
+- **Edge-case tags:** `scale-span-7-decades`, `scale-equivariance`, `nvfp4-4bit-quantization`, `mantissa-exponent-step`
 
 ## Common Failure Mode
 
@@ -61,9 +61,9 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Architecture | `family=paired_unscaled_two_scale_and_nvfp4, low_scale=0.0001, high_scale=1000.0, nvfp4_format=nvfp4` |
+| Architecture | `family=paired_scaled_two_scale_and_nvfp4, low_scale=0.0001, high_scale=1000.0, nvfp4_format=nvfp4` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

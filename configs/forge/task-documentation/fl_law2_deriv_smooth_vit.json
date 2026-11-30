@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law2_deriv_smooth_vit",
+  "title": "Aligned Law 2.3 Probe: Smooth SiLU ResNet+GN+ViT Critic Mixed-AD Faithfulness",
+  "laws": [
+    "law2_deriv",
+    "law2_slope"
+  ],
+  "edge_cases": [
+    "groupnorm-vit-critic",
+    "double-backward-ad",
+    "mixed-derivative-bias",
+    "smooth-silu-sdpa"
+  ],
+  "intuition": "Standalone Law 2.3 mixed-derivative faithfulness probe on a smooth SiLU+GELU ResNet+GroupNorm+Patch-4 ViT critic (eliminating LeakyReLU finite-difference kink confounding and decoupled from Law 2.1 sprite convergence): verifies K=32 stateless forked-RNG cosine alignment between the critic regularizer's parameter gradients and exact RoR (penalty_grad_cos_ror >= 0.90) with finite, bounded whitened slopes.",
+  "failure_mode": "Biased mixed-AD approximations, broken critic-penalty module bindings, uncalibrated secant perturbations, or silent fallback to zero penalty diverge from exact RoR gradients and fail penalty_grad_cos_ror >= 0.90.",
+  "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 600 updates, B=32, P=64, K=32 stateless RoR gradient alignment).",
+  "diagram_kind": "rgb_sprites_32x32",
+  "custom_mermaid": null
+}

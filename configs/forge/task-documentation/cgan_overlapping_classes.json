@@ -3,7 +3,7 @@
   "task_id": "cgan_overlapping_classes",
   "title": "Conditional Projection GAN on Overlapping Classes",
   "laws": [
-    "law3_fiber",
+    "law3_cond_fiber",
     "law2_slope"
   ],
   "edge_cases": [

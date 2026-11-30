@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law3_cond_fiber_tail",
+  "title": "Aligned Law 3.3a Probe: Drifting Outer-5% Conditional Fiber Tail Deconfounding",
+  "laws": [
+    "law3_cond_fiber"
+  ],
+  "edge_cases": [
+    "conditional-outer-tail",
+    "sparse-stratum-budget",
+    "analytical-chi2-tail-eval"
+  ],
+  "intuition": "Standalone Law 3.3a conditional fiber probe on a 4-stratum drifting conditional Gaussian Y|(t,c) ~ N(A_t c, Sigma_t) with training batch B=64 (alpha*B/T = 0.8 < 1) and exact analytical memoryless chi2_2 outer-5% tail evaluation (512 contexts/stratum = 2,048 tail evaluations so exact oracles pass 24/24 seeds cleanly).",
+  "failure_mode": "Marginal-only or unwhitened conditional matching ignores stratum-specific linear drift A_t and fiber covariance Sigma_t in the outer-5% context tail, blowing up cond_tail_mean_err (> 0.18) or whitened eigenvalue ratios outside [0.60, 1.65].",
+  "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 1,000 updates, B=64, P=64, public_components; decoupled from BiGAN inversion).",
+  "diagram_kind": "ddgan_chain",
+  "custom_mermaid": null
+}
