@@ -228,9 +228,35 @@ def four_laws_context(
     expected_prior = spec["prior"]
     if context.prior_config.get("kind") != expected_prior["kind"]:
         raise CapabilityError([f"four_laws task {spec['kind']} requires prior kind {expected_prior['kind']!r}"])
+    expected_sigma = float(expected_prior["sigma"])
+    raw_sigma = context.prior_config.get("sigma")
+    effective_sigma = prior_noise_sigma(context.prior_config)
     if expected_prior["kind"] == "particle_cloud":
-        if float(context.prior_config.get("sigma", -1.0)) != 0.0 or prior_noise_sigma(context.prior_config) != 0.0:
+        if (
+            raw_sigma is None
+            or isinstance(raw_sigma, bool)
+            or not math.isfinite(float(raw_sigma))
+            or float(raw_sigma) != 0.0
+            or effective_sigma != 0.0
+        ):
             raise CapabilityError([f"four_laws task {spec['kind']} requires an effective zero-sigma ParticlePrior"])
+    elif expected_prior["kind"] == "mog":
+        if (
+            raw_sigma is None
+            or isinstance(raw_sigma, bool)
+            or not math.isfinite(float(raw_sigma))
+            or float(raw_sigma) <= 0.0
+            or not math.isclose(float(raw_sigma), expected_sigma, rel_tol=0.0, abs_tol=1e-12)
+            or not math.isclose(float(effective_sigma), expected_sigma, rel_tol=0.0, abs_tol=1e-12)
+        ):
+            raise CapabilityError([
+                f"four_laws task {spec['kind']} requires MoG prior sigma == {expected_sigma} "
+                f"(got sigma={raw_sigma!r}, effective={effective_sigma!r})"
+            ])
+        if bool(context.prior_config.get("standardize")) is not bool(expected_prior["standardize"]):
+            raise CapabilityError([
+                f"four_laws task {spec['kind']} requires MoG prior standardize == {expected_prior['standardize']!r}"
+            ])
     return context
 
 
@@ -341,6 +367,7 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
         components=context,
     )
     trainer = fixture.trainer
+    aux_trainers = dict(sorted((getattr(fixture, "aux_trainers", None) or {}).items()))
     _orig_step = trainer.step
 
     def _audited_step(real, *, generator_real=None, collect_stats=False):
@@ -348,6 +375,21 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
         return _orig_step(real, generator_real=generator_real, collect_stats=True)
 
     trainer.step = _audited_step
+
+    aux_step_updates: dict[str, dict] = {}
+    for aux_name, aux_trainer in aux_trainers.items():
+        _orig_aux_step = aux_trainer.step
+
+        def _make_aux_audited_step(name, orig):
+            def _wrapped(real, *, generator_real=None, collect_stats=False):
+                del collect_stats
+                out = orig(real, generator_real=generator_real, collect_stats=True)
+                aux_step_updates[name] = out
+                return out
+
+            return _wrapped
+
+        aux_trainer.step = _make_aux_audited_step(aux_name, _orig_aux_step)
 
     initial_params = {
         role: state_digest(dict(model.named_parameters()))
@@ -357,11 +399,26 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
             ("prior", unwrap_prior(trainer.prior)),
         )
     }
+    aux_initial_params = {
+        aux_name: {
+            role: state_digest(dict(model.named_parameters()))
+            for role, model in (
+                ("generator", aux_trainer.G),
+                ("discriminator", aux_trainer.D),
+                ("prior", unwrap_prior(aux_trainer.prior)),
+            )
+        }
+        for aux_name, aux_trainer in aux_trainers.items()
+    }
     host = _host_receipt(spec, None, trainer.G, trainer.D)
     host["initial_prior_sha256"] = state_digest(trainer.prior.state_dict())
 
     checkpoints = set(_checkpoints(task))
     audit = MechanismAudit(context.recipe, trainer.opt_d, [trainer.opt_g])
+    aux_audits = {
+        aux_name: MechanismAudit(aux_trainer.recipe, aux_trainer.opt_d, [aux_trainer.opt_g])
+        for aux_name, aux_trainer in aux_trainers.items()
+    }
     timing = PhaseTimer(
         synchronize=(lambda: torch.cuda.synchronize(context.device))
         if context.device.type == "cuda"
@@ -383,6 +440,7 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
     finite = True
 
     for step in range(1, steps + 1):
+        aux_step_updates.clear()
         with timing.measure("training_updates"):
             update = fixture.step()
         finite = finite and _finite_tree(update)
@@ -392,6 +450,17 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
             else getattr(getattr(trainer, "penalty", None), "last_stats", None)
         )
         audit.observe_penalty(p_stats or {})
+        for aux_name, aux_trainer in aux_trainers.items():
+            aux_update = aux_step_updates.get(aux_name)
+            if aux_update is None:
+                raise RuntimeError(f"paired aux_trainer {aux_name!r} did not step on {kind} step {step}")
+            finite = finite and _finite_tree(aux_update)
+            aux_p_stats = (
+                aux_update.get("penalty_stats")
+                if isinstance(aux_update, dict) and isinstance(aux_update.get("penalty_stats"), dict)
+                else getattr(getattr(aux_trainer, "penalty", None), "last_stats", None)
+            )
+            aux_audits[aux_name].observe_penalty(aux_p_stats or {})
         if not finite:
             raise FloatingPointError(f"nonfinite four_laws public-API update on {kind}")
         if step not in checkpoints:
@@ -459,17 +528,40 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
     }
     mechanisms = audit.receipt()
     a2 = trainer.prior_mechanisms["a2"]
-    hooks = (
+    primary_hooks = (
         trainer.opt_d.record.observed_steps == trainer.completed_steps
         and (not a2["requested"] or (a2["enabled"] and trainer.latent_history is not None))
         and not mechanism_blockers(mechanisms)
     )
+    aux_guards: dict[str, dict] = {}
+    for aux_name, aux_trainer in aux_trainers.items():
+        aux_counts = {
+            "generator": _count_updates(aux_trainer.opt_g, aux_trainer.G.parameters()),
+            "discriminator": _count_updates(aux_trainer.opt_d, aux_trainer.D.parameters()),
+            "prior": _count_updates(aux_trainer.opt_g, aux_trainer.prior.parameters()),
+        }
+        aux_mech = aux_audits[aux_name].receipt()
+        aux_a2 = aux_trainer.prior_mechanisms["a2"]
+        aux_hooks = (
+            aux_trainer.completed_steps == trainer.completed_steps
+            and aux_trainer.opt_d.record.observed_steps == aux_trainer.completed_steps
+            and (not aux_a2["requested"] or (aux_a2["enabled"] and aux_trainer.latent_history is not None))
+            and not mechanism_blockers(aux_mech)
+        )
+        aux_guards[aux_name] = {
+            "completed_steps": int(aux_trainer.completed_steps),
+            "optimizer_updates": aux_counts,
+            "hooks_exercised": aux_hooks,
+            "mechanism_audit": aux_mech,
+        }
+    hooks = primary_hooks and all(entry["hooks_exercised"] for entry in aux_guards.values())
     guards = {
         "all_finite": finite,
         "optimizer_updates": counts,
         "hooks_exercised": hooks,
         "mechanism_audit": mechanisms,
         "unintended_rng_deviations": sum(row["unintended_rng_deviations"] for row in rng_audits),
+        **({"aux_trainers": aux_guards} if aux_guards else {}),
     }
 
     sampling_law = expected_sampling_law(task)
@@ -480,6 +572,7 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
         "observation_margins": observation_margins,
         "host": host,
         "initial_parameters": initial_params,
+        **({"aux_initial_parameters": aux_initial_params} if aux_initial_params else {}),
         "batch_sequence_sha256": fixture.batch_sequence_sha256,
         "four_laws_contract": _contract_payload(kind, spec),
         "actual_training_gif": gif_receipt,

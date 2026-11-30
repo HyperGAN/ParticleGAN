@@ -28,10 +28,12 @@ from __future__ import annotations
 import argparse
 import ast
 from collections import defaultdict
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
 import re
+import subprocess
 from typing import Any
 
 from .experiment_svg import BADGE_TEXT, infer_diagram_kind, write_task_svg
@@ -683,28 +685,314 @@ def _format_energy_cell(joules_total: float | None, joules_to_pass: float | None
     return "—"
 
 
+def _load_selected_revisions(root: Path) -> dict[str, str]:
+    """Return candidate_id -> selected candidate_revision from technique-inventory.json (read-only)."""
+    inv_path = root / INVENTORY_JSON_REL
+    if not inv_path.is_file():
+        return {}
+    try:
+        doc = _read_json(inv_path)
+    except Exception:
+        return {}
+    selected: dict[str, str] = {}
+    for row in doc.get("rows") or []:
+        if not isinstance(row, dict):
+            continue
+        cid = str(row.get("candidate_id") or "").strip()
+        rev = str(row.get("candidate_revision") or "").strip()
+        if cid and rev:
+            selected[cid] = rev
+    return selected
+
+
+def _resolve_git_commit_timestamps(root: Path, commits: set[str]) -> dict[str, int]:
+    """Resolve commit SHA -> Unix committer timestamp via one batched git call (best-effort)."""
+    cleaned = sorted({c.strip() for c in commits if isinstance(c, str) and len(c.strip()) >= 7})
+    if not cleaned:
+        return {}
+    try:
+        proc = subprocess.run(
+            ["git", "cat-file", "--batch"],
+            cwd=root,
+            input="\n".join(cleaned) + "\n",
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    if proc.returncode != 0:
+        return {}
+    timestamps: dict[str, int] = {}
+    raw = proc.stdout
+    idx = 0
+    total = len(raw)
+    for commit in cleaned:
+        if idx >= total:
+            break
+        nl = raw.find("\n", idx)
+        if nl == -1:
+            break
+        header = raw[idx:nl].strip()
+        idx = nl + 1
+        parts = header.split()
+        if len(parts) < 2 or parts[1] == "missing":
+            continue
+        if len(parts) < 3 or not parts[2].isdigit():
+            break
+        size = int(parts[2])
+        body = raw[idx : idx + size]
+        idx += size + 1  # trailing newline after object body
+        if parts[1] != "commit":
+            continue
+        for line in body.splitlines():
+            if line.startswith(("committer ", "author ")):
+                tokens = line.rsplit(" ", 2)
+                if len(tokens) == 3 and tokens[1].isdigit():
+                    timestamps[commit] = int(tokens[1])
+                    break
+    return timestamps
+
+
+def _parse_receipt_timestamp(doc: dict[str, Any]) -> float:
+    """Parse explicit timestamp metadata from a receipt/readout when present."""
+    prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+    for container in (doc, prov):
+        for key in (
+            "finished_at",
+            "completed_at",
+            "recorded_at",
+            "generated_at",
+            "created_at",
+            "timestamp_utc",
+            "timestamp",
+        ):
+            val = container.get(key)
+            if isinstance(val, (int, float)) and not isinstance(val, bool) and val > 0:
+                return float(val)
+            if isinstance(val, str) and val.strip():
+                text = val.strip()
+                if text.endswith("Z"):
+                    text = text[:-1] + "+00:00"
+                try:
+                    dt = datetime.fromisoformat(text)
+                    if dt.tzinfo is None:
+                        dt = dt.replace(tzinfo=timezone.utc)
+                    return dt.timestamp()
+                except ValueError:
+                    continue
+    return 0.0
+
+
+def _extract_view_revision(doc: dict[str, Any]) -> int:
+    """Extract an integer revision rank when declared on a receipt/readout."""
+    prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+    study = doc.get("study") if isinstance(doc.get("study"), dict) else {}
+    for container in (doc, prov, study):
+        for key in ("view_revision", "revision_rank", "study_revision"):
+            val = container.get(key)
+            if isinstance(val, int) and not isinstance(val, bool) and val > 0:
+                return val
+    return 0
+
+
+def _effective_readout_margin(
+    status: str,
+    metrics: dict[str, Any],
+    eval_summary: dict[str, Any],
+) -> tuple[float | None, float | None, bool, int | None, int | None]:
+    """Return (effective_min_margin, final_min_margin, suffix_only_legacy_fail, terminal_passed, min_stable).
+
+    Never returns a non-negative effective min_margin on a FAIL outcome: if a legacy
+    receipt recorded only final-step live metrics (`min_margin >= 0.0`) while failing
+    earlier terminal suffix checks, report `effective_min_margin=None` and flag
+    `suffix_only_legacy_fail=True` so tables never print a deceptive `FAIL +0.00`.
+    """
+    term_passed_raw = eval_summary.get("terminal_passed")
+    min_stable_raw = eval_summary.get("minimum_stable_checks")
+    term_passed = int(term_passed_raw) if isinstance(term_passed_raw, int) and not isinstance(term_passed_raw, bool) else None
+    min_stable = int(min_stable_raw) if isinstance(min_stable_raw, int) and not isinstance(min_stable_raw, bool) else None
+
+    def _num(val: Any) -> float | None:
+        return float(val) if isinstance(val, (int, float)) and not isinstance(val, bool) else None
+
+    suffix_mm = _num(eval_summary.get("suffix_min_margin"))
+    if suffix_mm is None:
+        suffix_mm = _num(metrics.get("suffix_min_margin"))
+    final_mm = _num(eval_summary.get("final_min_margin"))
+    if final_mm is None:
+        final_mm = _num(metrics.get("final_min_margin"))
+    raw_mm = _num(metrics.get("min_margin"))
+    if final_mm is None:
+        final_mm = raw_mm
+
+    effective = suffix_mm if suffix_mm is not None else raw_mm
+    if status == "FAIL" and effective is not None and effective >= 0.0:
+        return None, final_mm, True, term_passed, min_stable
+    return effective, final_mm, False, term_passed, min_stable
+
+
+def _resolve_coherent_candidate_entries(
+    entries_by_rev: dict[str, dict[str, tuple[tuple[Any, ...], dict[str, Any]]]],
+    *,
+    selected_rev: str | None,
+) -> tuple[dict[str, dict[str, Any]], str, list[str]]:
+    """Select cohort-coherent entries for one (candidate_id, gpu_name) across revisions.
+
+    Revisions that overlap on at least one task belong to the same overlap component,
+    and ONLY the single most-recent revision in each component survives — preventing
+    stale-revision receipts from ever being silently stitched into a newer revision.
+    Strictly pairwise-disjoint revisions (e.g. legacy v1 4-probe + v2 5-probe backfills)
+    may coexist ONLY with explicit `disjoint_multi_revision` provenance tagging.
+    """
+    if not entries_by_rev:
+        return {}, "single_revision", []
+
+    revs = list(entries_by_rev.keys())
+    task_sets = {rev: set(entries_by_rev[rev].keys()) for rev in revs}
+
+    def _rev_rank(rev: str) -> tuple[Any, ...]:
+        items = list(entries_by_rev[rev].values())
+        max_ts = max((e.get("effective_ts", 0.0) for _, e in items), default=0.0)
+        max_vrev = max((e.get("view_revision", 0) for _, e in items), default=0)
+        is_sel = 1 if (selected_rev and rev == selected_rev) else 0
+        max_status = max((r[0] for r, _ in items), default=0)
+        return (max_ts, max_vrev, is_sel, max_status, len(items), rev)
+
+    # Connected components of revisions that share >= 1 task
+    visited: set[str] = set()
+    winning_revs: list[str] = []
+    for start in revs:
+        if start in visited:
+            continue
+        stack = [start]
+        comp: list[str] = []
+        visited.add(start)
+        while stack:
+            cur = stack.pop()
+            comp.append(cur)
+            cur_tasks = task_sets[cur]
+            for nxt in revs:
+                if nxt not in visited and (cur_tasks & task_sets[nxt]):
+                    visited.add(nxt)
+                    stack.append(nxt)
+        winner = max(comp, key=_rev_rank)
+        winning_revs.append(winner)
+
+    winning_revs.sort(key=_rev_rank)
+    chosen: dict[str, dict[str, Any]] = {}
+    for rev in winning_revs:
+        for tid, (_, entry) in entries_by_rev[rev].items():
+            chosen[tid] = dict(entry)
+
+    distinct_revs = [r for r in winning_revs if r]
+    cohort_kind = "disjoint_multi_revision" if len(distinct_revs) > 1 else "single_revision"
+    for entry in chosen.values():
+        entry["cohort_kind"] = cohort_kind
+        entry["cohort_revisions"] = list(distinct_revs)
+    return chosen, cohort_kind, distinct_revs
+
+
+def validate_four_laws_row_coherence(
+    by_cand: dict[str, dict[str, dict[str, Any]]],
+    probe_ids: list[str],
+) -> None:
+    """Fail-closed invariant check for rendered Four Laws cohort rows.
+
+    Verifies:
+    1. No row marked `single_revision` (or unlabeled) mixes multiple `candidate_revision`s.
+    2. No `FAIL` cell carries a deceptive non-negative `min_margin` (`FAIL +0.00`).
+    """
+    for cid, task_map in by_cand.items():
+        probe_entries = [task_map[pid] for pid in probe_ids if pid in task_map]
+        if not probe_entries:
+            continue
+        revs = {
+            str(e.get("candidate_revision") or "").strip()
+            for e in probe_entries
+            if str(e.get("candidate_revision") or "").strip()
+        }
+        if len(revs) > 1:
+            if not all(e.get("cohort_kind") == "disjoint_multi_revision" for e in probe_entries):
+                raise ValueError(
+                    f"Four Laws row for {cid!r} silently mixes incompatible candidate_revisions: {sorted(revs)}"
+                )
+        for entry in probe_entries:
+            st = str(entry.get("status") or "").upper()
+            mm = entry.get("min_margin")
+            if st == "FAIL" and isinstance(mm, (int, float)) and not isinstance(mm, bool) and mm >= 0.0:
+                raise ValueError(
+                    f"Four Laws cell ({cid!r}, {entry.get('task_id')!r}) has status=FAIL with non-negative min_margin={mm}"
+                )
+
+
 def _load_four_laws_readouts(
     root: Path,
     fl_task_ids: set[str] | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Scan compact Forge readouts and technique-receipts for four-laws-adherence-v1 diagnostic results."""
+    """Scan compact Forge readouts and technique-receipts for Four Laws diagnostic results.
+
+    Orders strictly by provenance recency (git commit timestamp / explicit receipt
+    timestamp / view revision / selected inventory revision) — NEVER by random UUID
+    filename — and enforces cross-task revision coherence per (candidate_id, gpu_name).
+    """
     by_task: dict[str, list[dict[str, Any]]] = defaultdict(list)
     fam_map = _resolve_candidate_family_map(root)
-    best_by_key: dict[tuple[str, str, str], tuple[tuple[int, int, str], dict[str, Any]]] = {}
+    selected_revs = _load_selected_revisions(root)
+    raw_entries: list[dict[str, Any]] = []
+    commits_seen: set[str] = set()
 
-    def _consider(entry: dict[str, Any], tie_key: str) -> None:
-        tid = entry["task_id"]
-        cand = entry["candidate_id"]
-        gpu = entry.get("gpu_name") or ""
-        status = entry["status"]
-        # Prefer definitive PASS/FAIL over INCOMPLETE/TIMEOUT, then hardware NVML energy, then newest path.
-        status_rank = 2 if status in {"PASS", "FAIL"} else (1 if status == "BLOCKED" else 0)
-        energy_rank = 1 if isinstance(entry.get("joules_total"), (int, float)) else 0
-        rank = (status_rank, energy_rank, tie_key)
-        key = (tid, cand, gpu)
-        prev = best_by_key.get(key)
-        if prev is None or rank > prev[0]:
-            best_by_key[key] = (rank, entry)
+    def _collect(
+        *,
+        tid: str,
+        fam: str,
+        cand: str,
+        cand_rev: str,
+        origin_commit: str,
+        explicit_ts: float,
+        view_revision: int,
+        gpu: str,
+        status: str,
+        metrics: dict[str, Any],
+        eval_summary: dict[str, Any],
+        en: dict[str, Any],
+        readout_rel: str,
+        source_kind_rank: int,
+    ) -> None:
+        eff_mm, final_mm, suffix_legacy, term_passed, min_stable = _effective_readout_margin(
+            status, metrics, eval_summary
+        )
+        jt = en.get("joules_total")
+        jt_val = float(jt) if isinstance(jt, (int, float)) and not isinstance(jt, bool) else None
+        jtp = en.get("joules_to_sustained_pass")
+        if jtp is None:
+            jtp = en.get("joules_to_first_pass")
+        jtp_val = float(jtp) if isinstance(jtp, (int, float)) and not isinstance(jtp, bool) else None
+        if origin_commit:
+            commits_seen.add(origin_commit)
+        raw_entries.append(
+            {
+                "task_id": tid,
+                "family_id": fam,
+                "candidate_id": cand,
+                "candidate_revision": cand_rev,
+                "source_origin_commit": origin_commit,
+                "explicit_ts": explicit_ts,
+                "view_revision": view_revision,
+                "gpu_name": gpu,
+                "status": status,
+                "min_margin": eff_mm,
+                "final_min_margin": final_mm,
+                "suffix_only_legacy_fail": suffix_legacy,
+                "terminal_passed": term_passed,
+                "minimum_stable_checks": min_stable,
+                "joules_total": jt_val,
+                "joules_to_pass": jtp_val,
+                "metrics": _summarize_metrics_dict(metrics),
+                "readout": readout_rel,
+                "_source_kind_rank": source_kind_rank,
+            }
+        )
 
     records_dir = root / "reports/forge/records"
     if records_dir.is_dir():
@@ -724,8 +1012,14 @@ def _load_four_laws_readouts(
             if view_id not in {"four-laws-adherence-v1", "four-laws-adherence-v2"}:
                 continue
             cand = str(doc.get("candidate_id") or (doc.get("candidate") or {}).get("id") or path.stem)
+            cand_rev = str(doc.get("candidate_revision") or "").strip()
+            prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+            origin_commit = str(prov.get("source_origin_commit") or doc.get("source_origin_commit") or "").strip()
+            explicit_ts = _parse_receipt_timestamp(doc)
+            view_rev = _extract_view_revision(doc)
             fam = str(doc.get("trainer_family") or (doc.get("candidate") or {}).get("trainer_family") or fam_map.get(cand, ""))
             default_gpu = str((scope or {}).get("cuda_model") or "")
+            rel = path.relative_to(root).as_posix()
             for tr in doc.get("task_results") or []:
                 if not isinstance(tr, dict):
                     continue
@@ -734,31 +1028,25 @@ def _load_four_laws_readouts(
                     continue
                 status = str(tr.get("gate_status") or tr.get("status") or "UNKNOWN").upper()
                 metrics = tr.get("metrics") if isinstance(tr.get("metrics"), dict) else {}
+                eval_summary = tr.get("evaluator_summary") if isinstance(tr.get("evaluator_summary"), dict) else {}
                 cost = tr.get("cost") if isinstance(tr.get("cost"), dict) else {}
                 en = cost.get("energy") if isinstance(cost.get("energy"), dict) else {}
                 gpu = str(en.get("gpu_name") or default_gpu or "")
-                mm = metrics.get("min_margin")
-                mm_val = float(mm) if isinstance(mm, (int, float)) and not isinstance(mm, bool) else None
-                jt = en.get("joules_total")
-                jt_val = float(jt) if isinstance(jt, (int, float)) and not isinstance(jt, bool) else None
-                jtp = en.get("joules_to_sustained_pass")
-                if jtp is None:
-                    jtp = en.get("joules_to_first_pass")
-                jtp_val = float(jtp) if isinstance(jtp, (int, float)) and not isinstance(jtp, bool) else None
-                _consider(
-                    {
-                        "task_id": tid,
-                        "family_id": fam,
-                        "candidate_id": cand,
-                        "gpu_name": gpu,
-                        "status": status,
-                        "min_margin": mm_val,
-                        "joules_total": jt_val,
-                        "joules_to_pass": jtp_val,
-                        "metrics": _summarize_metrics_dict(metrics),
-                        "readout": path.relative_to(root).as_posix(),
-                    },
-                    f"1:{path.name}",
+                _collect(
+                    tid=tid,
+                    fam=fam,
+                    cand=cand,
+                    cand_rev=cand_rev,
+                    origin_commit=origin_commit,
+                    explicit_ts=explicit_ts,
+                    view_revision=view_rev,
+                    gpu=gpu,
+                    status=status,
+                    metrics=metrics,
+                    eval_summary=eval_summary,
+                    en=en,
+                    readout_rel=rel,
+                    source_kind_rank=1,
                 )
 
     receipts_dir = root / "reports/forge/technique-receipts"
@@ -774,9 +1062,15 @@ def _load_four_laws_readouts(
             cand = str(doc.get("candidate_id") or "")
             if not cand:
                 continue
+            cand_rev = str(doc.get("candidate_revision") or "").strip()
+            prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+            origin_commit = str(prov.get("source_origin_commit") or doc.get("source_origin_commit") or "").strip()
+            explicit_ts = _parse_receipt_timestamp(doc)
+            view_rev = _extract_view_revision(doc)
             campaign_id = str(doc.get("campaign_id") or "")
             is_colab = campaign_id.startswith("colab-catchup-")
             fam = fam_map.get(cand, "")
+            rel = path.relative_to(root).as_posix()
             for tr in doc.get("task_results") or []:
                 if not isinstance(tr, dict):
                     continue
@@ -788,35 +1082,88 @@ def _load_four_laws_readouts(
                     continue
                 status = str(tr.get("gate_status") or tr.get("status") or "UNKNOWN").upper()
                 metrics = tr.get("metrics") if isinstance(tr.get("metrics"), dict) else {}
+                eval_summary = tr.get("evaluator_summary") if isinstance(tr.get("evaluator_summary"), dict) else {}
                 cost = tr.get("cost") if isinstance(tr.get("cost"), dict) else {}
                 en = cost.get("energy") if isinstance(cost.get("energy"), dict) else {}
                 gpu = str(en.get("gpu_name") or ("NVIDIA L4" if "-l4-" in campaign_id else ""))
-                mm = metrics.get("min_margin")
-                mm_val = float(mm) if isinstance(mm, (int, float)) and not isinstance(mm, bool) else None
-                jt = en.get("joules_total")
-                jt_val = float(jt) if isinstance(jt, (int, float)) and not isinstance(jt, bool) else None
-                jtp = en.get("joules_to_sustained_pass")
-                if jtp is None:
-                    jtp = en.get("joules_to_first_pass")
-                jtp_val = float(jtp) if isinstance(jtp, (int, float)) and not isinstance(jtp, bool) else None
-                _consider(
-                    {
-                        "task_id": tid,
-                        "family_id": fam,
-                        "candidate_id": cand,
-                        "gpu_name": gpu,
-                        "status": status,
-                        "min_margin": mm_val,
-                        "joules_total": jt_val,
-                        "joules_to_pass": jtp_val,
-                        "metrics": _summarize_metrics_dict(metrics),
-                        "readout": path.relative_to(root).as_posix(),
-                    },
-                    f"0:{path.name}",
+                _collect(
+                    tid=tid,
+                    fam=fam,
+                    cand=cand,
+                    cand_rev=cand_rev,
+                    origin_commit=origin_commit,
+                    explicit_ts=explicit_ts,
+                    view_revision=view_rev,
+                    gpu=gpu,
+                    status=status,
+                    metrics=metrics,
+                    eval_summary=eval_summary,
+                    en=en,
+                    readout_rel=rel,
+                    source_kind_rank=0,
                 )
 
-    for (_, _, _), (_, entry) in sorted(best_by_key.items()):
-        by_task[entry["task_id"]].append(entry)
+    commit_ts_map = _resolve_git_commit_timestamps(root, commits_seen)
+
+    # Step 1: Deduplicate within the exact same (candidate_id, gpu_name, candidate_revision, task_id)
+    by_cand_gpu_rev: dict[tuple[str, str], dict[str, dict[str, tuple[tuple[Any, ...], dict[str, Any]]]]] = defaultdict(
+        lambda: defaultdict(dict)
+    )
+    for entry in raw_entries:
+        cand = entry["candidate_id"]
+        gpu = entry.get("gpu_name") or ""
+        rev = entry.get("candidate_revision") or ""
+        tid = entry["task_id"]
+        commit = entry.get("source_origin_commit") or ""
+        commit_ts = float(commit_ts_map.get(commit, 0))
+        effective_ts = max(commit_ts, float(entry.pop("explicit_ts", 0.0)))
+        entry["effective_ts"] = effective_ts
+        status = entry["status"]
+        status_rank = 2 if status in {"PASS", "FAIL"} else (1 if status == "BLOCKED" else 0)
+        energy_rank = 1 if isinstance(entry.get("joules_total"), (int, float)) else 0
+        source_kind_rank = int(entry.pop("_source_kind_rank", 0))
+        rank = (
+            status_rank,
+            effective_ts,
+            int(entry.get("view_revision", 0)),
+            energy_rank,
+            source_kind_rank,
+            entry["readout"],
+        )
+        rev_bucket = by_cand_gpu_rev[(cand, gpu)][rev]
+        prev = rev_bucket.get(tid)
+        if prev is None or rank > prev[0]:
+            rev_bucket[tid] = (rank, entry)
+
+    # Step 2: Resolve cohort-coherent revisions per (candidate_id, gpu_name, suite_group).
+    # Partitioning by suite_group ensures non-probe anchors or Law 5 probes never
+    # accidentally link/drop disjoint Law 1-4 backfill revisions, while any overlap
+    # within a probe suite (e.g. rev-21 vs rev-22 re-evaluation) collapses strictly
+    # to the single most-recent coherent revision.
+    def _suite_group(tid: str) -> str:
+        if tid.startswith("fl_law5"):
+            return "fl_law5"
+        if tid.startswith("fl_law"):
+            return "fl_law1_4"
+        if tid.startswith("bytegan_"):
+            return "bytegan"
+        return "anchor"
+
+    for (cand, _gpu), rev_map in sorted(by_cand_gpu_rev.items()):
+        grouped: dict[str, dict[str, dict[str, tuple[tuple[Any, ...], dict[str, Any]]]]] = defaultdict(
+            lambda: defaultdict(dict)
+        )
+        for rev, task_entries in rev_map.items():
+            for tid, ranked in task_entries.items():
+                grouped[_suite_group(tid)][rev][tid] = ranked
+        for _group_name, group_rev_map in sorted(grouped.items()):
+            chosen, _cohort_kind, _revs = _resolve_coherent_candidate_entries(
+                group_rev_map, selected_rev=selected_revs.get(cand)
+            )
+            for tid, entry in sorted(chosen.items()):
+                entry.pop("effective_ts", None)
+                by_task[tid].append(entry)
+
     for tid in by_task:
         by_task[tid].sort(
             key=lambda r: (
@@ -1635,18 +1982,28 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         lines.extend([
             "### Four Laws Adherence Diagnostic Receipts (Separate Cohort)",
             "",
-            "*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*",
+            "*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*",
             "",
-            "| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |",
-            "| --- | --- | --- | :---: | ---: | ---: | --- | --- |",
+            "| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |",
+            "| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |",
         ])
         for dr in entry["four_laws_readouts"]:
             rec_link = _rel_link(root, page_path, dr["readout"], Path(dr["readout"]).name)
-            mm_s = f"`{dr['min_margin']:+.3f}`" if isinstance(dr.get("min_margin"), (int, float)) else "—"
+            rev_short = (dr.get("candidate_revision") or "")[:8] or "—"
+            if isinstance(dr.get("min_margin"), (int, float)):
+                mm_s = f"`{dr['min_margin']:+.3f}`"
+            elif (
+                dr.get("suffix_only_legacy_fail")
+                and isinstance(dr.get("terminal_passed"), int)
+                and isinstance(dr.get("minimum_stable_checks"), int)
+            ):
+                mm_s = f"`suffix {dr['terminal_passed']}/{dr['minimum_stable_checks']}`"
+            else:
+                mm_s = "—"
             en_s = _format_energy_cell(dr.get("joules_total"), dr.get("joules_to_pass"), dr["status"])
             lines.append(
                 f"| `{_md_cell(dr['candidate_id'])}` | `{_md_cell(dr['family_id'] or '—')}` | "
-                f"{_md_cell(dr.get('gpu_name') or '—')} | {_status_badge(dr['status'])} | "
+                f"{_md_cell(dr.get('gpu_name') or '—')} | `{_md_cell(rev_short)}` | {_status_badge(dr['status'])} | "
                 f"{mm_s} | {_md_cell(en_s)} | {_md_cell(dr['metrics']) or '—'} | {rec_link} |"
             )
         lines.append("")
@@ -1884,8 +2241,32 @@ def _render_four_laws_l4_leaderboard(
     if not l4_probe_cands:
         return []
 
+    validate_four_laws_row_coherence(by_cand, probe_ids)
+
     law_order = ["law1", "law2", "law3", "law4"]
     probes_by_law = {lid: [pid for pid in probe_ids if law_of[pid] == lid] for lid in law_order}
+
+    def _format_row_cohort(m: dict[str, dict[str, Any]]) -> str:
+        rev_order: list[str] = []
+        commit_by_rev: dict[str, str] = {}
+        for pid in probe_ids:
+            dr = m.get(pid)
+            if not dr:
+                continue
+            rev = str(dr.get("candidate_revision") or "").strip()
+            if rev and rev not in rev_order:
+                rev_order.append(rev)
+            commit = str(dr.get("source_origin_commit") or "").strip()
+            if rev and commit and rev not in commit_by_rev:
+                commit_by_rev[rev] = commit
+        if not rev_order:
+            return "—"
+        if len(rev_order) == 1:
+            rev = rev_order[0]
+            commit = commit_by_rev.get(rev, "")
+            return f"`{rev[:8]}` (`{commit[:8]}`)" if commit else f"`{rev[:8]}`"
+        short_revs = "+".join(r[:8] for r in rev_order)
+        return f"`mixed ({len(rev_order)} disjoint revs: {short_revs})`"
 
     def _sort_key(cid: str) -> tuple:
         m = by_cand[cid]
@@ -1910,12 +2291,13 @@ def _render_four_laws_l4_leaderboard(
         "> [!IMPORTANT]",
         f"> Matched **NVIDIA L4** hardware cohort (`{view_id}`, protocol seed `0`, unchanged global recipes). "
         "Supplies research diagnostic telemetry only — separate from ordinary selected-cohort qualification and confers no default-adoption credit. "
+        "Receipts are deduplicated strictly by provenance recency (never filename UUID); overlapping re-evaluations keep only the coherent latest revision, while legacy disjoint `v1`+`v2` backfills are explicitly marked `mixed` in **Revision / Cohort**. "
         "Statically preflight-blocked pairs (`atlas-particle-normal-v4`: requires `MoGParticlePrior`; `e22`: requires policy-control/served-sampling contract) remain `BLOCKED` and distinct from numerical `FAIL`.",
         "",
         f"### Cross-Technique Family × Law Summary ({len(probe_ids)} `fl_law*` Probes + ByteGAN)",
         "",
-        f"| Candidate | Family | Law 1 ({len(probes_by_law['law1'])}) | Law 2 ({len(probes_by_law['law2'])}) | Law 3 ({len(probes_by_law['law3'])}) | Law 4 ({len(probes_by_law['law4'])}) | Probes PASS | ByteGAN (L4) | {len(probe_ids)}-Probe NVML Energy |",
-        "| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: |",
+        f"| Candidate | Family | Revision / Cohort | Law 1 ({len(probes_by_law['law1'])}) | Law 2 ({len(probes_by_law['law2'])}) | Law 3 ({len(probes_by_law['law3'])}) | Law 4 ({len(probes_by_law['law4'])}) | Probes PASS | ByteGAN (L4) | {len(probe_ids)}-Probe NVML Energy |",
+        "| --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: |",
     ]
 
     for cid in ordered_cands:
@@ -1944,8 +2326,9 @@ def _render_four_laws_l4_leaderboard(
         else:
             bg_cell = "—"
         energy_cell = f"{total_j / 1000.0:.2f} kJ" if has_j else "—"
+        cohort_cell = _format_row_cohort(m)
         lines.append(
-            f"| `{_md_cell(cid)}` | `{_md_cell(cand_family.get(cid) or '—')}` | "
+            f"| `{_md_cell(cid)}` | `{_md_cell(cand_family.get(cid) or '—')}` | {cohort_cell} | "
             + " | ".join(law_cells)
             + f" | **{total_pass}/{total_measured}** | {bg_cell} | {energy_cell} |"
         )
@@ -1963,7 +2346,7 @@ def _render_four_laws_l4_leaderboard(
                 else "`BLOCKED`"
             )
             lines.append(
-                f"| `{blocked_cid}` | `{blocked_fam}` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | "
+                f"| `{blocked_cid}` | `{blocked_fam}` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | "
                 f"`0/0` ({reason}) | {bg_cell} | — |"
             )
     lines.append("")
@@ -1984,6 +2367,7 @@ def _render_four_laws_l4_leaderboard(
         "fl_law42_deep_resbn_and_conv1x1_v2": "L4.2 ResBN v2",
         "fl_law44_highd_sparse_prior_and_shock": "L4.4 R512",
         "fl_law44_scale_shock": "L4.4 Shock",
+        "fl_law44_two_scale_stationary": "L4.4 TwoScale",
     }
     header_links = [
         f"[{short_headers.get(pid, pid)}](experiments/{pid}.md)" for pid in probe_ids
@@ -2008,9 +2392,18 @@ def _render_four_laws_l4_leaderboard(
             if st == "PASS":
                 jtp = dr.get("joules_to_pass")
                 j_s = f" ({jtp / 1000.0:.2f} kJ)" if isinstance(jtp, (int, float)) else ""
-                cells.append(f"**PASS** `{mm_s}`{j_s}")
+                cells.append(f"**PASS** `{mm_s}`{j_s}" if mm_s else f"**PASS**{j_s}")
             elif st == "FAIL":
-                cells.append(f"FAIL `{mm_s}`")
+                if mm_s:
+                    cells.append(f"FAIL `{mm_s}`")
+                elif (
+                    dr.get("suffix_only_legacy_fail")
+                    and isinstance(dr.get("terminal_passed"), int)
+                    and isinstance(dr.get("minimum_stable_checks"), int)
+                ):
+                    cells.append(f"FAIL `suffix {dr['terminal_passed']}/{dr['minimum_stable_checks']}`")
+                else:
+                    cells.append("FAIL")
             else:
                 cells.append(f"`{st}`")
         lines.append(f"| `{_md_cell(cid)}` | " + " | ".join(cells) + " |")

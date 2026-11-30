@@ -940,6 +940,30 @@ def _check_thresholds(metrics: dict[str, Any], task_id: str) -> list[str]:
     return failed
 
 
+_EXACT_CEILING_METRICS = frozenset({
+    "finite_fraction",
+    "critic_grad_finite",
+    "mode_recall",
+    "mode_coverage",
+})
+
+
+def _continuous_min_margin(margins: dict[str, float], task_id: str) -> float:
+    """Return worst margin; passing exact equality/ceiling guards do not clamp headroom to 0."""
+    if not margins:
+        return -10.0
+    worst_all = float(min(margins.values()))
+    if worst_all < 0.0:
+        return worst_all
+    cont = [
+        float(margins[name])
+        for name, op, bound in ALL_THRESHOLDS[task_id]
+        if name in margins
+        and not (op == "==" or (op == ">=" and float(bound) == 1.0 and name in _EXACT_CEILING_METRICS))
+    ]
+    return float(min(cont)) if cont else worst_all
+
+
 def _finalize_score(
     task_id: str,
     metrics: dict[str, float | int],
@@ -955,7 +979,7 @@ def _finalize_score(
             fval = float(value)
             clean_metrics[key] = fval if math.isfinite(fval) else -99.0
     margins = signed_margins(clean_metrics, task_id)
-    min_margin = float(min(margins.values())) if margins else -10.0
+    min_margin = _continuous_min_margin(margins, task_id)
     clean_metrics["min_margin"] = min_margin
     failed = _check_thresholds(clean_metrics, task_id)
     return {

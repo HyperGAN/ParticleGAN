@@ -22,53 +22,53 @@
 ## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)
 
 > [!IMPORTANT]
-> Matched **NVIDIA L4** hardware cohort (`four-laws-adherence-v2`, protocol seed `0`, unchanged global recipes). Supplies research diagnostic telemetry only — separate from ordinary selected-cohort qualification and confers no default-adoption credit. Statically preflight-blocked pairs (`atlas-particle-normal-v4`: requires `MoGParticlePrior`; `e22`: requires policy-control/served-sampling contract) remain `BLOCKED` and distinct from numerical `FAIL`.
+> Matched **NVIDIA L4** hardware cohort (`four-laws-adherence-v2`, protocol seed `0`, unchanged global recipes). Supplies research diagnostic telemetry only — separate from ordinary selected-cohort qualification and confers no default-adoption credit. Receipts are deduplicated strictly by provenance recency (never filename UUID); overlapping re-evaluations keep only the coherent latest revision, while legacy disjoint `v1`+`v2` backfills are explicitly marked `mixed` in **Revision / Cohort**. Statically preflight-blocked pairs (`atlas-particle-normal-v4`: requires `MoGParticlePrior`; `e22`: requires policy-control/served-sampling contract) remain `BLOCKED` and distinct from numerical `FAIL`.
 
 ### Cross-Technique Family × Law Summary (10 `fl_law*` Probes + ByteGAN)
 
-| Candidate | Family | Law 1 (3) | Law 2 (2) | Law 3 (1) | Law 4 (4) | Probes PASS | ByteGAN (L4) | 10-Probe NVML Energy |
-| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
-| `unified-v15` | `unified` | `2/3` | `2/2` | `0/1` | `4/4` | **8/10** | `1/2` | 46.31 kJ |
-| `axiom-v4` | `axiom` | `1/3` | `2/2` | `1/1` | `2/3` | **6/9** | `2/2` | 34.03 kJ |
-| `axiom-v5` | `axiom` | `1/3` | `1/2` | `1/1` | `3/3` | **6/9** | `1/2` | 35.38 kJ |
-| `axiom-v6` | `axiom` | `1/3` | `1/2` | `0/1` | `3/4` | **5/10** | `2/2` | 50.68 kJ |
-| `unified-v11` | `unified` | `0/3` | `1/2` | `0/1` | `3/3` | **4/9** | `0/2` | 44.27 kJ |
-| `unified-v13` | `unified` | `0/1` | `1/1` | `0/0` | `2/2` | **3/4** | `2/2` | 10.06 kJ |
-| `unified-v14` | `unified` | `0/3` | `1/2` | `0/1` | `2/3` | **3/9** | `2/2` | 34.46 kJ |
-| `unified-v12` | `unified` | `0/1` | `1/1` | `0/0` | `2/2` | **3/4** | `0/2` | 10.41 kJ |
-| `rhbi-v12` | `rhbi` | `0/3` | `1/2` | `0/1` | `1/3` | **2/9** | `0/2` | 37.44 kJ |
-| `minimal-v2` | `minimal` | `0/1` | `1/1` | `0/0` | `1/2` | **2/4** | `0/2` | 13.93 kJ |
-| `recipe-prior-refactor-k3p-v1` | `k3p` | `0/3` | `0/2` | `0/1` | `1/3` | **1/9** | `0/2` | 16.22 kJ |
-| `recipe-prior-refactor-ka2-v1` | `ka2` | `0/3` | `0/2` | `0/1` | `1/3` | **1/9** | `0/2` | 17.45 kJ |
-| `empf-v8` | `empf` | `0/3` | `1/2` | `0/1` | `0/3` | **1/9** | `0/2` | 27.39 kJ |
-| `recipe-prior-refactor-r1r2-v1` | `r1r2` | `0/3` | `1/2` | `0/1` | `0/3` | **1/9** | `0/2` | 13.94 kJ |
-| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | `0/3` | `0/2` | `0/1` | `0/3` | **0/9** | `0/2` | 34.61 kJ |
-| `bispf-optimized-quintic-v1` | `bispf` | `0/3` | `0/2` | `0/1` | `0/3` | **0/9** | `0/2` | 40.54 kJ |
-| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | `0/3` | `0/2` | `0/1` | `0/3` | **0/9** | `0/2` | 14.36 kJ |
-| `atlas-particle-normal-v4` | `atlas` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `0/0` (requires `MoGParticlePrior`) | `0/2` | — |
-| `e22` | `e22` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `0/0` (clean/live policy contract) | `BLOCKED` | — |
+| Candidate | Family | Revision / Cohort | Law 1 (3) | Law 2 (2) | Law 3 (1) | Law 4 (4) | Probes PASS | ByteGAN (L4) | 10-Probe NVML Energy |
+| --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| `unified-v15` | `unified` | `f71b71c6` (`87a3d9c7`) | `2/3` | `2/2` | `0/1` | `4/4` | **8/10** | `2/2` | 46.99 kJ |
+| `axiom-v4` | `axiom` | `mixed (2 disjoint revs: cf15177b+cf6b5d98)` | `1/3` | `2/2` | `1/1` | `2/3` | **6/9** | `2/2` | 34.03 kJ |
+| `axiom-v6` | `axiom` | `f9361991` (`87a3d9c7`) | `2/3` | `1/2` | `0/1` | `3/4` | **6/10** | `2/2` | 48.41 kJ |
+| `axiom-v5` | `axiom` | `mixed (2 disjoint revs: db04aaf2+84a96f24)` | `1/3` | `1/2` | `1/1` | `3/3` | **6/9** | `1/2` | 35.38 kJ |
+| `unified-v11` | `unified` | `mixed (2 disjoint revs: 52e69ccf+c6f6651e)` | `0/3` | `1/2` | `0/1` | `3/3` | **4/9** | `0/2` | 44.27 kJ |
+| `unified-v13` | `unified` | `5b567b33` (`5c9dea61`) | `0/1` | `1/1` | `0/0` | `2/2` | **3/4** | `2/2` | 10.06 kJ |
+| `unified-v14` | `unified` | `mixed (2 disjoint revs: 050b13a9+ded77922)` | `0/3` | `1/2` | `0/1` | `2/3` | **3/9** | `2/2` | 34.46 kJ |
+| `unified-v12` | `unified` | `0a20398b` (`5c9dea61`) | `0/1` | `1/1` | `0/0` | `2/2` | **3/4** | `0/2` | 10.41 kJ |
+| `rhbi-v12` | `rhbi` | `mixed (2 disjoint revs: 1e028ce6+37933515)` | `0/3` | `1/2` | `0/1` | `1/3` | **2/9** | `0/2` | 37.44 kJ |
+| `minimal-v2` | `minimal` | `abe68798` (`5c9dea61`) | `0/1` | `1/1` | `0/0` | `1/2` | **2/4** | `0/2` | 13.93 kJ |
+| `recipe-prior-refactor-k3p-v1` | `k3p` | `mixed (2 disjoint revs: 41ad9bbc+557cc059)` | `0/3` | `0/2` | `0/1` | `1/3` | **1/9** | `0/2` | 16.22 kJ |
+| `recipe-prior-refactor-ka2-v1` | `ka2` | `mixed (2 disjoint revs: b76e48cb+f59ef687)` | `0/3` | `0/2` | `0/1` | `1/3` | **1/9** | `0/2` | 17.45 kJ |
+| `empf-v8` | `empf` | `mixed (2 disjoint revs: 3b2457e9+e30329d8)` | `0/3` | `1/2` | `0/1` | `0/3` | **1/9** | `0/2` | 27.39 kJ |
+| `recipe-prior-refactor-r1r2-v1` | `r1r2` | `mixed (2 disjoint revs: 335db402+cc68bd15)` | `0/3` | `1/2` | `0/1` | `0/3` | **1/9** | `0/2` | 13.94 kJ |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | `mixed (2 disjoint revs: 949efef9+374b2492)` | `0/3` | `0/2` | `0/1` | `0/3` | **0/9** | `0/2` | 34.61 kJ |
+| `bispf-optimized-quintic-v1` | `bispf` | `mixed (2 disjoint revs: a28991f1+9489f972)` | `0/3` | `0/2` | `0/1` | `0/3` | **0/9** | `0/2` | 40.54 kJ |
+| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | `mixed (2 disjoint revs: 6de41695+b4d5261a)` | `0/3` | `0/2` | `0/1` | `0/3` | **0/9** | `0/2` | 14.36 kJ |
+| `atlas-particle-normal-v4` | `atlas` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `0/0` (requires `MoGParticlePrior`) | `0/2` | — |
+| `e22` | `e22` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `BLOCKED` | `0/0` (clean/live policy contract) | `BLOCKED` | — |
 
 ### Per-Probe Outcomes & Signed `min_margin` (NVIDIA L4)
 
-| Candidate | [L1 Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1 Rank32 v2](experiments/fl_law1_highd_rank_d32_v2.md) | [L1 Noisy v2](experiments/fl_law1_noisy_atomic_codebook_v2.md) | [L2 GN+ViT v2](experiments/fl_law2_groupnorm_and_vit_sprites_v2.md) | [L2 Codim1](experiments/fl_law2_pure_adversarial_codim1.md) | [L3 Orphan v2](experiments/fl_law3_highd_orphan_d32_v2.md) | [L4.1 Rare1%](experiments/fl_law41_trust_rare1pct_tanh.md) | [L4.2 ResBN v2](experiments/fl_law42_deep_resbn_and_conv1x1_v2.md) | [L4.2 Swap16L](experiments/fl_law42_swap_deep_critic_16l.md) | [fl_law44_two_scale_stationary](experiments/fl_law44_two_scale_stationary.md) |
+| Candidate | [L1 Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1 Rank32 v2](experiments/fl_law1_highd_rank_d32_v2.md) | [L1 Noisy v2](experiments/fl_law1_noisy_atomic_codebook_v2.md) | [L2 GN+ViT v2](experiments/fl_law2_groupnorm_and_vit_sprites_v2.md) | [L2 Codim1](experiments/fl_law2_pure_adversarial_codim1.md) | [L3 Orphan v2](experiments/fl_law3_highd_orphan_d32_v2.md) | [L4.1 Rare1%](experiments/fl_law41_trust_rare1pct_tanh.md) | [L4.2 ResBN v2](experiments/fl_law42_deep_resbn_and_conv1x1_v2.md) | [L4.2 Swap16L](experiments/fl_law42_swap_deep_critic_16l.md) | [L4.4 TwoScale](experiments/fl_law44_two_scale_stationary.md) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `unified-v15` | **PASS** `+0.00` (2.43 kJ) | FAIL `-0.99` | **PASS** `+0.00` (3.01 kJ) | **PASS** `+0.00` (3.03 kJ) | **PASS** `+0.00` (0.83 kJ) | FAIL `-0.36` | **PASS** `+0.00` (0.90 kJ) | **PASS** `+0.00` (6.75 kJ) | **PASS** `+0.00` (0.76 kJ) | **PASS** `+0.00` (2.03 kJ) |
+| `unified-v15` | **PASS** `+0.00` (2.90 kJ) | FAIL `-0.99` | **PASS** `+0.00` (2.75 kJ) | **PASS** `+0.00` (3.03 kJ) | **PASS** `+0.00` (0.84 kJ) | FAIL `-0.36` | **PASS** `+0.00` (1.09 kJ) | **PASS** `+0.00` (6.55 kJ) | **PASS** `+0.00` (0.84 kJ) | **PASS** `+0.00` (2.03 kJ) |
 | `axiom-v4` | FAIL `-1.08` | **PASS** `+0.00` (2.38 kJ) | FAIL `-0.81` | **PASS** `+0.00` (4.16 kJ) | **PASS** `+0.00` (0.74 kJ) | **PASS** `+0.00` (1.42 kJ) | FAIL `-0.05` | **PASS** `+0.00` (2.79 kJ) | **PASS** `+0.00` (0.84 kJ) | — |
+| `axiom-v6` | FAIL `-0.59` | **PASS** `+0.00` (3.35 kJ) | **PASS** `+0.00` (1.36 kJ) | FAIL `-0.79` | **PASS** `+0.00` (0.99 kJ) | FAIL `-0.44` | **PASS** `+0.00` (0.86 kJ) | FAIL `-199.14` | **PASS** `+0.00` (1.28 kJ) | **PASS** `+0.00` (1.28 kJ) |
 | `axiom-v5` | FAIL `-44.00` | **PASS** `+0.00` (2.40 kJ) | FAIL `-0.81` | **PASS** `+0.00` (4.08 kJ) | FAIL `-0.43` | **PASS** `+0.00` (1.40 kJ) | **PASS** `+0.00` (1.70 kJ) | **PASS** `+0.00` (2.68 kJ) | **PASS** `+0.00` (1.07 kJ) | — |
-| `axiom-v6` | FAIL `-0.59` | FAIL `-0.09` | **PASS** `+0.00` (1.36 kJ) | FAIL `-0.79` | **PASS** `+0.00` (1.03 kJ) | FAIL `-0.17` | **PASS** `+0.00` (0.90 kJ) | FAIL `+0.00` | **PASS** `+0.00` (1.28 kJ) | **PASS** `+0.00` (1.44 kJ) |
 | `unified-v11` | FAIL `-0.88` | FAIL `-1.00` | FAIL `-6.30` | FAIL `-1.85` | **PASS** `+0.00` (0.76 kJ) | FAIL `-0.40` | **PASS** `+0.00` (1.94 kJ) | **PASS** `+0.00` (5.56 kJ) | **PASS** `+0.00` (1.47 kJ) | — |
 | `unified-v13` | FAIL `-0.88` | — | — | — | **PASS** `+0.00` (0.69 kJ) | — | **PASS** `+0.00` (1.32 kJ) | — | **PASS** `+0.00` (1.01 kJ) | — |
 | `unified-v14` | FAIL `-0.91` | FAIL `-1.00` | FAIL `-5.97` | FAIL `-3.12` | **PASS** `+0.00` (0.77 kJ) | FAIL `-0.13` | **PASS** `+0.00` (1.33 kJ) | FAIL `-3.50` | **PASS** `+0.00` (1.13 kJ) | — |
 | `unified-v12` | FAIL `-0.88` | — | — | — | **PASS** `+0.00` (0.70 kJ) | — | **PASS** `+0.00` (1.26 kJ) | — | **PASS** `+0.00` (1.09 kJ) | — |
 | `rhbi-v12` | FAIL `-1.62` | FAIL `-3.57` | FAIL `-1.50` | FAIL `-2.57` | **PASS** `+0.00` (1.24 kJ) | FAIL `-3.54` | FAIL `-1.00` | **PASS** `+0.00` (4.30 kJ) | FAIL `-5.25` | — |
 | `minimal-v2` | FAIL `-44.00` | — | — | — | **PASS** `+0.00` (0.89 kJ) | — | FAIL `-0.29` | — | **PASS** `+0.00` (2.03 kJ) | — |
-| `recipe-prior-refactor-k3p-v1` | FAIL `-0.94` | FAIL `-1.14` | FAIL `-6.94` | FAIL `-4.36` | FAIL `+0.00` | FAIL `-0.91` | FAIL `-1.00` | FAIL `-1.76` | **PASS** `+0.00` (1.51 kJ) | — |
-| `recipe-prior-refactor-ka2-v1` | FAIL `-44.00` | FAIL `-1.35` | FAIL `-7.17` | FAIL `-2.57` | FAIL `+0.00` | FAIL `-0.89` | FAIL `-1.00` | FAIL `-4.56` | **PASS** `+0.00` (1.59 kJ) | — |
+| `recipe-prior-refactor-k3p-v1` | FAIL `-0.94` | FAIL `-1.14` | FAIL `-6.94` | FAIL `-4.36` | FAIL `suffix 4/5` | FAIL `-0.91` | FAIL `-1.00` | FAIL `-1.76` | **PASS** `+0.00` (1.51 kJ) | — |
+| `recipe-prior-refactor-ka2-v1` | FAIL `-44.00` | FAIL `-1.35` | FAIL `-7.17` | FAIL `-2.57` | FAIL `suffix 1/5` | FAIL `-0.89` | FAIL `-1.00` | FAIL `-4.56` | **PASS** `+0.00` (1.59 kJ) | — |
 | `empf-v8` | FAIL `-0.80` | FAIL `-3.32` | FAIL `-0.76` | FAIL `-1.47` | **PASS** `+0.00` (0.73 kJ) | FAIL `-2.75` | FAIL `-1.34` | FAIL `-314.87` | FAIL `-5.25` | — |
 | `recipe-prior-refactor-r1r2-v1` | FAIL `-44.00` | FAIL `-1.21` | FAIL `-0.57` | FAIL `-2.57` | **PASS** `+0.00` (0.83 kJ) | FAIL `-1.00` | FAIL `-0.75` | FAIL `-504.77` | FAIL `-6.29` | — |
-| `recipe-prior-refactor-bcap-pure-v1` | FAIL `-0.75` | FAIL `-1.00` | FAIL `-3.90` | FAIL `-3.17` | FAIL `+0.00` | FAIL `-1.19` | FAIL `-1.01` | FAIL `-0.45` | FAIL `-5.25` | — |
+| `recipe-prior-refactor-bcap-pure-v1` | FAIL `-0.75` | FAIL `-1.00` | FAIL `-3.90` | FAIL `-3.17` | FAIL `suffix 4/5` | FAIL `-1.19` | FAIL `-1.01` | FAIL `-0.45` | FAIL `-5.25` | — |
 | `bispf-optimized-quintic-v1` | FAIL `-0.88` | FAIL `-3.45` | FAIL `-2.31` | FAIL `-5.00` | FAIL `-0.10` | FAIL `-3.04` | FAIL `-0.65` | FAIL `-10.55` | FAIL `-5.25` | — |
-| `recipe-prior-refactor-release07-gan-v3-v1` | FAIL `-44.00` | FAIL `-1.00` | FAIL `-11.00` | FAIL `-2.66` | FAIL `+0.00` | FAIL `-1.14` | FAIL `-1.00` | FAIL `-2.00` | FAIL `-1.39` | — |
+| `recipe-prior-refactor-release07-gan-v3-v1` | FAIL `-44.00` | FAIL `-1.00` | FAIL `-11.00` | FAIL `-2.66` | FAIL `suffix 1/5` | FAIL `-1.14` | FAIL `-1.00` | FAIL `-2.00` | FAIL `-1.39` | — |
 
 <a id="law1"></a>
 

@@ -556,6 +556,30 @@ def _check_thresholds(metrics: dict[str, Any], task_id: str) -> list[str]:
     return failed
 
 
+_EXACT_CEILING_METRICS = frozenset({
+    "finite_fraction",
+    "critic_grad_finite",
+    "mode_recall",
+    "mode_coverage",
+})
+
+
+def _continuous_min_margin(margins: dict[str, float], task_id: str) -> float:
+    """Return worst margin; passing exact equality/ceiling guards do not clamp headroom to 0."""
+    if not margins:
+        return -10.0
+    worst_all = float(min(margins.values()))
+    if worst_all < 0.0:
+        return worst_all
+    cont = [
+        float(margins[name])
+        for name, op, bound in ALL_THRESHOLDS[task_id]
+        if name in margins
+        and not (op == "==" or (op == ">=" and float(bound) == 1.0 and name in _EXACT_CEILING_METRICS))
+    ]
+    return float(min(cont)) if cont else worst_all
+
+
 def _finalize_observation(
     task_id: str,
     metrics: dict[str, Any],
@@ -576,7 +600,7 @@ def _finalize_observation(
         else:
             raw_metrics[k] = None
     margins = signed_margins(raw_metrics, task_id)
-    min_margin = float(min(margins.values())) if margins else -10.0
+    min_margin = _continuous_min_margin(margins, task_id)
     failed = _check_thresholds(raw_metrics, task_id)
     bound_by_name = {name: (op, float(bound)) for name, op, bound in ALL_THRESHOLDS[task_id]}
     clean_metrics: dict[str, float | int] = {}
@@ -2388,71 +2412,138 @@ class FourLawsFixture:
             dim = int(cfg["dim"])
             w = int(cfg["width"])
             depth = int(cfg["depth"])
-            with construction_rng(self.seed, self.device):
-                g_conv = ResBNConv1x1Net(int(self.recipe.z_dim), dim, w, depth).to(self.device)
-                d_conv = ResBNConv1x1Net(dim, 1, w, depth).to(self.device)
+            if components is not None:
+                g_conv = components.construct(
+                    lambda: ResBNConv1x1Net(int(self.recipe.z_dim), dim, w, depth),
+                    component="conv1x1_generator",
+                ).to(self.device)
+                d_conv = components.construct(
+                    lambda: ResBNConv1x1Net(dim, 1, w, depth),
+                    component="conv1x1_discriminator",
+                ).to(self.device)
+            else:
+                with construction_rng(self.seed, self.device):
+                    g_conv = ResBNConv1x1Net(int(self.recipe.z_dim), dim, w, depth).to(self.device)
+                    d_conv = ResBNConv1x1Net(dim, 1, w, depth).to(self.device)
             copy_resbn_linear_to_conv1x1(self.trainer.G, g_conv)
             copy_resbn_linear_to_conv1x1(self.trainer.D, d_conv)
-            prior_conv = self._make_standalone_prior(self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:conv1x1")
+            prior_conv = (
+                self._make_component_prior(components, self.recipe, sigma=float(prior_spec["sigma"]), aux_name="conv1x1")
+                if components is not None
+                else self._make_standalone_prior(self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:conv1x1")
+            )
             if self._initial_prior_z is not None and hasattr(unwrap_prior(prior_conv), "z"):
                 with torch.no_grad():
                     unwrap_prior(prior_conv).z.copy_(self._initial_prior_z.to(device=self.device))
             self.aux_trainers["conv1x1"] = self._make_cloned_rng_trainer(
-                self.recipe, g_conv, d_conv, prior_conv, source=self.trainer
+                self.recipe, g_conv, d_conv, prior_conv, source=self.trainer, components=components
             )
         elif self.kind == "fl_law44_highd_sparse_prior_and_shock":
             shock_recipe = self.recipe.replace(num_particles=128, z_dim=4, batch_size=128)
-            with construction_rng(self.seed + 44, self.device):
-                g_sh = ScaledOutputGenerator(
-                    z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SHOCK_BASE_SCALE
+            if components is not None:
+                g_sh = components.construct(
+                    lambda: ScaledOutputGenerator(
+                        z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SHOCK_BASE_SCALE
+                    ),
+                    component="scale_shock_generator",
                 ).to(self.device)
-                d_sh = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0).to(self.device)
-            for comp, mod in (("generator", g_sh), ("discriminator", d_sh)):
-                seeds = {
-                    name: _seed_int(f"{tid}:shock:init:{comp}:{name}", self.seed)
-                    for name, p in mod.named_parameters()
-                    if p.requires_grad and p.numel()
-                }
-                init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
-            prior_sh = self._make_standalone_prior(shock_recipe, sigma=0.08, tag_prefix=f"{tid}:shock")
-            self.aux_trainers["scale_shock"] = self._make_standalone_trainer(
-                shock_recipe, g_sh, d_sh, prior_sh, tag_prefix=f"{tid}:shock"
-            )
-            self._aux_data_rngs["scale_shock"] = torch.Generator(device="cpu").manual_seed(
-                _seed_int(f"{tid}:shock:data:training", self.seed)
-            )
+                d_sh = components.construct(
+                    lambda: SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0),
+                    component="scale_shock_discriminator",
+                ).to(self.device)
+                components.initialize(g_sh, component="scale_shock_generator")
+                components.initialize(d_sh, component="scale_shock_discriminator")
+                prior_sh = self._make_component_prior(components, shock_recipe, sigma=0.08, aux_name="scale_shock")
+                self.aux_trainers["scale_shock"] = self._make_component_trainer(
+                    components, shock_recipe, g_sh, d_sh, prior_sh, aux_name="scale_shock"
+                )
+                self._aux_data_rngs["scale_shock"] = components.streams.generator(
+                    "data", component="scale_shock_target", purpose="training", device="cpu"
+                )
+            else:
+                with construction_rng(self.seed + 44, self.device):
+                    g_sh = ScaledOutputGenerator(
+                        z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SHOCK_BASE_SCALE
+                    ).to(self.device)
+                    d_sh = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0).to(self.device)
+                for comp, mod in (("generator", g_sh), ("discriminator", d_sh)):
+                    seeds = {
+                        name: _seed_int(f"{tid}:shock:init:{comp}:{name}", self.seed)
+                        for name, p in mod.named_parameters()
+                        if p.requires_grad and p.numel()
+                    }
+                    init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
+                prior_sh = self._make_standalone_prior(shock_recipe, sigma=0.08, tag_prefix=f"{tid}:shock")
+                self.aux_trainers["scale_shock"] = self._make_standalone_trainer(
+                    shock_recipe, g_sh, d_sh, prior_sh, tag_prefix=f"{tid}:shock"
+                )
+                self._aux_data_rngs["scale_shock"] = torch.Generator(device="cpu").manual_seed(
+                    _seed_int(f"{tid}:shock:data:training", self.seed)
+                )
         elif self.kind == "fl_law44_two_scale_stationary":
             cfg = self.spec["model"]
-            with construction_rng(self.seed + 440, self.device):
-                g_hi = ScaledOutputGenerator(
-                    z_dim=int(self.recipe.z_dim),
-                    hidden=int(cfg["hidden"]),
-                    layers=int(cfg["layers"]),
-                    out_dim=int(cfg["out_dim"]),
-                    output_scale=float(cfg["high_scale"]),
+            if components is not None:
+                g_hi = components.construct(
+                    lambda: ScaledOutputGenerator(
+                        z_dim=int(self.recipe.z_dim),
+                        hidden=int(cfg["hidden"]),
+                        layers=int(cfg["layers"]),
+                        out_dim=int(cfg["out_dim"]),
+                        output_scale=float(cfg["high_scale"]),
+                    ),
+                    component="high_scale_generator",
                 ).to(self.device)
-                d_hi = SimpleMLPDiscriminator(
-                    in_dim=int(cfg["out_dim"]),
-                    hidden_dim=int(cfg["hidden"]),
-                    n_hidden=int(cfg["layers"]),
-                    fourier=int(cfg.get("fourier", 0)),
+                d_hi = components.construct(
+                    lambda: SimpleMLPDiscriminator(
+                        in_dim=int(cfg["out_dim"]),
+                        hidden_dim=int(cfg["hidden"]),
+                        n_hidden=int(cfg["layers"]),
+                        fourier=int(cfg.get("fourier", 0)),
+                    ),
+                    component="high_scale_discriminator",
                 ).to(self.device)
-            for comp, mod in (("generator", g_hi), ("discriminator", d_hi)):
-                seeds = {
-                    name: _seed_int(f"{tid}:high_scale:init:{comp}:{name}", self.seed)
-                    for name, p in mod.named_parameters()
-                    if p.requires_grad and p.numel()
-                }
-                init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
-            prior_hi = self._make_standalone_prior(
-                self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:high_scale"
-            )
-            self.aux_trainers["high_scale"] = self._make_standalone_trainer(
-                self.recipe, g_hi, d_hi, prior_hi, tag_prefix=f"{tid}:high_scale"
-            )
-            self._aux_data_rngs["high_scale"] = torch.Generator(device="cpu").manual_seed(
-                _seed_int(f"{tid}:high_scale:data:training", self.seed)
-            )
+                components.initialize(g_hi, component="high_scale_generator")
+                components.initialize(d_hi, component="high_scale_discriminator")
+                prior_hi = self._make_component_prior(
+                    components, self.recipe, sigma=float(prior_spec["sigma"]), aux_name="high_scale"
+                )
+                self.aux_trainers["high_scale"] = self._make_component_trainer(
+                    components, self.recipe, g_hi, d_hi, prior_hi, aux_name="high_scale"
+                )
+                self._aux_data_rngs["high_scale"] = components.streams.generator(
+                    "data", component="high_scale_target", purpose="training", device="cpu"
+                )
+            else:
+                with construction_rng(self.seed + 440, self.device):
+                    g_hi = ScaledOutputGenerator(
+                        z_dim=int(self.recipe.z_dim),
+                        hidden=int(cfg["hidden"]),
+                        layers=int(cfg["layers"]),
+                        out_dim=int(cfg["out_dim"]),
+                        output_scale=float(cfg["high_scale"]),
+                    ).to(self.device)
+                    d_hi = SimpleMLPDiscriminator(
+                        in_dim=int(cfg["out_dim"]),
+                        hidden_dim=int(cfg["hidden"]),
+                        n_hidden=int(cfg["layers"]),
+                        fourier=int(cfg.get("fourier", 0)),
+                    ).to(self.device)
+                for comp, mod in (("generator", g_hi), ("discriminator", d_hi)):
+                    seeds = {
+                        name: _seed_int(f"{tid}:high_scale:init:{comp}:{name}", self.seed)
+                        for name, p in mod.named_parameters()
+                        if p.requires_grad and p.numel()
+                    }
+                    init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
+                prior_hi = self._make_standalone_prior(
+                    self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:high_scale"
+                )
+                self.aux_trainers["high_scale"] = self._make_standalone_trainer(
+                    self.recipe, g_hi, d_hi, prior_hi, tag_prefix=f"{tid}:high_scale"
+                )
+                self._aux_data_rngs["high_scale"] = torch.Generator(device="cpu").manual_seed(
+                    _seed_int(f"{tid}:high_scale:data:training", self.seed)
+                )
 
         self.metadata = {
             "checkpoint_capabilities": {
@@ -2462,6 +2553,51 @@ class FourLawsFixture:
                 "owner": "GANTrainer.state_dict + aux_trainers + caller data_rng",
             }
         }
+
+    def _make_component_prior(self, components: Any, recipe: Recipe, *, sigma: float, aux_name: str) -> nn.Module:
+        prior_spec = self.spec["prior"]
+        stream = components.streams.generator("init", component=f"{aux_name}_prior", purpose="locations")
+        options: dict[str, Any] = {
+            "device": self.device,
+            "dtype": torch.float32,
+            "generator": stream,
+            "init_std": float(components.prior_config.get("init_std", 1.0)),
+        }
+        if prior_spec["kind"] == "mog":
+            options["sigma"] = float(sigma)
+        prior = recipe.replace(prior_update="learned").make_prior(**options)
+        components.initialize(prior, component=f"{aux_name}_prior")
+        recipe.apply_prior_policy(prior)
+        return prior
+
+    def _make_component_trainer(
+        self,
+        components: Any,
+        recipe: Recipe,
+        g_mod: nn.Module,
+        d_mod: nn.Module,
+        prior: nn.Module,
+        *,
+        aux_name: str,
+    ) -> GANTrainer:
+        opts: dict[str, Any] = {
+            "prior": prior,
+            "seed": int(components.streams.seed),
+            "max_steps": self.limit,
+            "latent_generator": components.streams.generator("prior", component=f"{aux_name}_latent", purpose="indices"),
+            "penalty_generator": components.streams.generator("noise", component=f"{aux_name}_penalty", purpose="training"),
+            "noise_generator": components.streams.generator("noise", component=f"{aux_name}_generator", purpose="output"),
+            "input_noise_generator": components.streams.generator("noise", component=f"{aux_name}_critic", purpose="input"),
+            "model_generator": components.streams.generator("noise", component=f"{aux_name}_models", purpose="stochastic_layers"),
+            "eval_generator": components.streams.generator("eval", component=f"{aux_name}_sampler", purpose="samples"),
+            "require_latent_damping": recipe.latent_damping_max_rate > 0,
+            **(components.bindings.get("trainer", {}) if isinstance(getattr(components, "bindings", None), dict) else {}),
+        }
+        if self.spec["prior"]["kind"] == "mog":
+            opts["prior_noise_generator"] = components.streams.generator(
+                "noise", component=f"{aux_name}_prior", purpose="gaussian"
+            )
+        return GANTrainer(recipe, g_mod, d_mod, **opts)
 
     def _make_standalone_prior(self, recipe: Recipe, *, sigma: float, tag_prefix: str) -> nn.Module:
         prior_spec = self.spec["prior"]
@@ -2535,13 +2671,20 @@ class FourLawsFixture:
         prior: nn.Module,
         *,
         source: GANTrainer,
+        components: Any = None,
     ) -> GANTrainer:
         """Clone initial RNG stream states from ``source`` into independent twin generators."""
+        trainer_bindings = (
+            components.bindings.get("trainer", {})
+            if components is not None and isinstance(getattr(components, "bindings", None), dict)
+            else {}
+        )
         opts: dict[str, Any] = {
             "prior": prior,
             "seed": self.seed,
             "max_steps": self.limit,
             "require_latent_damping": recipe.latent_damping_max_rate > 0,
+            **trainer_bindings,
         }
         for name in (
             "latent_generator",

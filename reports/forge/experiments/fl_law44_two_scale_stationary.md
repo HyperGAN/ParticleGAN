@@ -101,12 +101,12 @@ flowchart LR
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | **PASS** | `+0.000` | 1.44 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.006146, finite_fraction=1, high_hq=0.998, high_mass_tv=0.02588 | [dad603952ece498d8cedc461c8acf0e8.json](../technique-receipts/dad603952ece498d8cedc461c8acf0e8.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | `+0.000` | 2.03 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.007413, finite_fraction=1, high_hq=0.9995, high_mass_tv=0.005859 | [82811fcbcc634e15abffa282dc959a17.json](../technique-receipts/82811fcbcc634e15abffa282dc959a17.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | `+0.000` | 1.28 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.03739, finite_fraction=1, high_hq=0.9937, high_mass_tv=0.01611 | [92cb9860e9404257afd137a03f8272ad.json](../technique-receipts/92cb9860e9404257afd137a03f8272ad.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | `+0.000` | 2.03 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.007413, finite_fraction=1, high_hq=0.9995, high_mass_tv=0.005859 | [82811fcbcc634e15abffa282dc959a17.json](../technique-receipts/82811fcbcc634e15abffa282dc959a17.json) |
 
 ## Reproduce This Experiment
 

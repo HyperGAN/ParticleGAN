@@ -94,12 +94,12 @@ flowchart LR
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | **PASS** | — | 3.87 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [e0df187cb49d460f8192a009e05f56ed.json](../technique-receipts/e0df187cb49d460f8192a009e05f56ed.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 3.12 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [af53d0c13c6a44da886eb7f034e5fe0c.json](../technique-receipts/af53d0c13c6a44da886eb7f034e5fe0c.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 3.86 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [1d63d14fdd36458d88dcdd6a6768a656.json](../technique-receipts/1d63d14fdd36458d88dcdd6a6768a656.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 3.12 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [af53d0c13c6a44da886eb7f034e5fe0c.json](../technique-receipts/af53d0c13c6a44da886eb7f034e5fe0c.json) |
 
 ## Reproduce This Experiment
 

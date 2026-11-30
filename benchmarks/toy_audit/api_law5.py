@@ -397,12 +397,21 @@ def _fail_closed_metric_value(op: str, bound: float) -> float:
     return bound + 1.0 if op == "<=" else bound - 1.0
 
 
+_EXACT_CEILING_METRICS = frozenset({
+    "finite_fraction",
+    "critic_grad_finite",
+    "mode_recall",
+    "mode_coverage",
+})
+
+
 def _evaluate_thresholds(
     metrics: dict[str, Any],
     thresholds: list[list[Any]],
 ) -> tuple[bool, list[str], dict[str, float], float, dict[str, float]]:
     failed: list[str] = []
     margins: dict[str, float] = {}
+    continuous_margins: list[float] = []
     safe_metrics: dict[str, float] = {}
     for k, v in metrics.items():
         if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)):
@@ -411,9 +420,12 @@ def _evaluate_thresholds(
         raw = metrics.get(name)
         bnd = float(bound)
         key = name if name not in margins else f"{name}_{op}"
+        is_exact_guard = op == "==" or (op == ">=" and bnd == 1.0 and name in _EXACT_CEILING_METRICS)
         if not isinstance(raw, (int, float)) or isinstance(raw, bool) or not math.isfinite(float(raw)):
             failed.append(f"{name} {op} {bnd:.6g}")
             margins[key] = -10.0
+            if not is_exact_guard:
+                continuous_margins.append(-10.0)
             safe_metrics[name] = _fail_closed_metric_value(op, bnd)
             continue
         val = float(raw)
@@ -426,9 +438,16 @@ def _evaluate_thresholds(
         else:
             raise ValueError(f"unsupported threshold operator {op!r}")
         margins[key] = float(margin)
+        if not is_exact_guard:
+            continuous_margins.append(float(margin))
         if not ok:
             failed.append(f"{name}={val:.6g} {op} {bnd:.6g} failed")
-    min_margin = min(margins.values()) if margins else -10.0
+    if not margins:
+        min_margin = -10.0
+    else:
+        worst_all = float(min(margins.values()))
+        min_margin = worst_all if worst_all < 0.0 else (float(min(continuous_margins)) if continuous_margins else worst_all)
+    safe_metrics["min_margin"] = float(min_margin)
     return len(failed) == 0, failed, margins, float(min_margin), safe_metrics
 
 

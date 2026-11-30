@@ -643,6 +643,32 @@ def _guards(task, evidence):
         reasons = mechanism_blockers(guards.get("mechanism_audit"))
         if guards.get("hooks_exercised") is not True or reasons:
             return _verdict("BLOCKED", "; ".join(reasons) or "required mechanism activation has not been demonstrated")
+    aux_trainers_guard = guards.get("aux_trainers")
+    if aux_trainers_guard is not None:
+        if not isinstance(aux_trainers_guard, dict):
+            return _verdict("INCOMPLETE", "aux_trainers guard summary must be an object")
+        from .mechanisms import mechanism_blockers
+        from .priors import expected_prior_updates
+        for aux_name, aux_entry in sorted(aux_trainers_guard.items()):
+            if not isinstance(aux_entry, dict):
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} guard summary must be an object")
+            aux_updates = aux_entry.get("optimizer_updates")
+            if not isinstance(aux_updates, dict):
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing optimizer_updates")
+            for role in expected.get("optimizer_roles", []):
+                count = aux_updates.get(role)
+                if type(count) is not int or count < 0:
+                    return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing valid {role} optimizer update count")
+                expected_count = (expected_prior_updates(task, evidence, task["execution"]["steps"])
+                                  if role == "prior" else task["execution"]["steps"])
+                if count == 0 and expected_count != 0:
+                    return _verdict("FAIL", f"aux_trainer {aux_name!r} {role} did not perform an intended optimizer update")
+                if (expected.get("exact_optimizer_updates") or expected_count == 0) and count != expected_count:
+                    return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} {role} optimizer updates do not complete the declared task budget")
+            if expected.get("mechanism_exercised"):
+                aux_reasons = mechanism_blockers(aux_entry.get("mechanism_audit"))
+                if aux_entry.get("hooks_exercised") is not True or aux_reasons:
+                    return _verdict("BLOCKED", f"aux_trainer {aux_name!r}: " + ("; ".join(aux_reasons) or "required mechanism activation has not been demonstrated"))
     if expected.get("rng_isolation"):
         deviations = guards.get("unintended_rng_deviations")
         if type(deviations) is not int or deviations < 0:
@@ -1040,6 +1066,57 @@ LAW5_EVALUATOR_KINDS = frozenset({
 })
 
 
+_EXACT_CEILING_METRICS = frozenset({
+    "finite_fraction",
+    "critic_grad_finite",
+    "mode_recall",
+    "mode_coverage",
+})
+
+
+def _is_exact_guard_threshold(name: str, op: str, bound: float) -> bool:
+    """Return True for equality/unit-ceiling guards whose maximum passing margin is 0.0."""
+    return op == "==" or (op == ">=" and bound == 1.0 and name in _EXACT_CEILING_METRICS)
+
+
+def _point_continuous_min_margin(point: dict, thresholds: list) -> float:
+    """Compute signed normalized min_margin for one observation point.
+
+    Exact equality/ceiling guards act as hard fail gates (contributing < 0.0 on
+    failure), but are excluded when passing so continuous safety headroom is not
+    clamped to +0.00.
+    """
+    if not thresholds:
+        return -10.0
+    all_margins: list[float] = []
+    continuous_margins: list[float] = []
+    for name, op, bound in thresholds:
+        b = float(bound)
+        scale = max(abs(b), 1e-6) if b != 0.0 else 1.0
+        val = point.get(name)
+        if not _finite(val):
+            margin = -10.0
+        else:
+            v = float(val)
+            if op == ">=":
+                margin = (v - b) / scale
+            elif op == "<=":
+                margin = (b - v) / scale
+            elif op == "==":
+                margin = 0.0 if v == b else -abs(v - b) / scale
+            else:
+                margin = -10.0
+            if not math.isfinite(margin):
+                margin = -10.0
+        all_margins.append(margin)
+        if not _is_exact_guard_threshold(str(name), str(op), b):
+            continuous_margins.append(margin)
+    worst_all = min(all_margins)
+    if worst_all < 0.0:
+        return float(worst_all)
+    return float(min(continuous_margins)) if continuous_margins else float(worst_all)
+
+
 def _stretch_thresholds(task, evidence):
     evaluation = task["evaluation"]
     thresholds = evaluation["thresholds"]
@@ -1082,6 +1159,7 @@ def _stretch_thresholds(task, evidence):
     terminal_passed = sum(1 for f in tail_failures if not f)
     failed = list(dict.fromkeys(b for f in tail_failures for b in f))
     passed = terminal_passed == len(tail)
+    graded_points = list(tail)
     if evaluation["kind"] == "zero_tanh_rail_escape":
         shift_step = int(task.get("execution", {}).get("shift_step", 1001))
         recovery_deadline = int(evaluation.get("recovery_deadline", 400))
@@ -1089,22 +1167,32 @@ def _stretch_thresholds(task, evidence):
         post_deadline = [pt for pt in points if int(pt.get("step", 0)) >= shift_step + recovery_deadline]
         if pre_shift and any(_point_failures(pt) for pt in pre_shift):
             passed = False
+            graded_points.extend(pre_shift)
             for pt in pre_shift:
                 for b in _point_failures(pt):
                     if f"pre_shift:{b}" not in failed:
                         failed.append(f"pre_shift:{b}")
         if post_deadline and any(_point_failures(pt) for pt in post_deadline):
             passed = False
+            graded_points.extend(post_deadline)
             for pt in post_deadline:
                 for b in _point_failures(pt):
                     if b not in failed:
                         failed.append(b)
+    final_min_margin = _point_continuous_min_margin(points[-1], thresholds)
+    suffix_min_margin = float(min(_point_continuous_min_margin(pt, thresholds) for pt in graded_points))
+    live_metrics = dict(live)
+    live_metrics["final_min_margin"] = final_min_margin
+    live_metrics["suffix_min_margin"] = suffix_min_margin
+    live_metrics["min_margin"] = suffix_min_margin
     status = "PASS" if passed else "FAIL"
     reason = (f"recomputed {evaluation['kind']} gates ({terminal_passed}/{len(tail)} terminal checks passed)"
               if passed else f"failed {evaluation['kind']} thresholds: {', '.join(failed)}")
-    return _verdict(status, reason, metrics=live,
+    return _verdict(status, reason, metrics=live_metrics,
                     evaluator_result={"passed": passed, "terminal_passed": terminal_passed,
-                                      "minimum_stable_checks": min_stable, "failed_bounds": failed})
+                                      "minimum_stable_checks": min_stable, "failed_bounds": failed,
+                                      "suffix_min_margin": suffix_min_margin,
+                                      "final_min_margin": final_min_margin})
 
 
 def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:

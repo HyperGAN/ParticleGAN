@@ -104,28 +104,27 @@ flowchart LR
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | **PASS** | — | 86 J | parity_comparisons=4 | [d3334937b6e843ba81beea44234c16e0.json](../technique-receipts/d3334937b6e843ba81beea44234c16e0.json) |
-| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 342 J | parity_comparisons=4 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `axiom-v5` | `axiom` | NVIDIA L4 | **PASS** | — | 120 J | parity_comparisons=4 | [a3745a0e1b004aaaa5925f3609676ef2.json](../technique-receipts/a3745a0e1b004aaaa5925f3609676ef2.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | **PASS** | — | 148 J | parity_comparisons=4 | [c8cc8c89edde42a08204b3cbcbf79c05.json](../technique-receipts/c8cc8c89edde42a08204b3cbcbf79c05.json) |
-| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 185 J | parity_comparisons=4 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
-| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **PASS** | — | 63 J | parity_comparisons=4 | [9972ce079bfd4e819394a65269fec2f9.json](../technique-receipts/9972ce079bfd4e819394a65269fec2f9.json) |
-| `empf-v8` | `empf` | NVIDIA L4 | **PASS** | — | 61 J | parity_comparisons=4 | [eca7afc3fd684cf6bdf1c8ee0ea922c4.json](../technique-receipts/eca7afc3fd684cf6bdf1c8ee0ea922c4.json) |
-| `law4-energy-v11` | `unified` | NVIDIA L4 | **PASS** | — | 76 J | parity_comparisons=4 | [764aa2f860084bb79dc376e84b46b560.json](../technique-receipts/764aa2f860084bb79dc376e84b46b560.json) |
-| `minimal-v2` | `minimal` | NVIDIA L4 | **PASS** | — | 112 J | parity_comparisons=4 | [f93d7a2caf7b458b9a62d99f4b5bac66.json](../technique-receipts/f93d7a2caf7b458b9a62d99f4b5bac66.json) |
-| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | **PASS** | — | 48 J | parity_comparisons=4 | [f7301189384a46f6bce812a4b1252903.json](../technique-receipts/f7301189384a46f6bce812a4b1252903.json) |
-| `rhbi-v12` | `rhbi` | NVIDIA L4 | **PASS** | — | 77 J | parity_comparisons=4 | [cb8d592efccb441ba4f9bc4748817198.json](../technique-receipts/cb8d592efccb441ba4f9bc4748817198.json) |
-| `unified-v11` | `unified` | NVIDIA L4 | **PASS** | — | 99 J | parity_comparisons=4 | [6465bbfccfb847b188ffe8d796b9f56d.json](../technique-receipts/6465bbfccfb847b188ffe8d796b9f56d.json) |
-| `unified-v12` | `unified` | NVIDIA L4 | **PASS** | — | 88 J | parity_comparisons=4 | [df76048f9461415b85ea0d921e20f419.json](../technique-receipts/df76048f9461415b85ea0d921e20f419.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 82 J | parity_comparisons=4 | [ba8a49489ca843a59874808a8c96d150.json](../technique-receipts/ba8a49489ca843a59874808a8c96d150.json) |
-| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | **FAIL** | — | 57 J | — | [e135eeca9d9e47dd9acac5464f368047.json](../technique-receipts/e135eeca9d9e47dd9acac5464f368047.json) |
-| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | **FAIL** | — | 52 J | — | [d1d114df069e498ea8226728aad1c7c7.json](../technique-receipts/d1d114df069e498ea8226728aad1c7c7.json) |
-| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | **FAIL** | — | 48 J | — | [6b3380a68d794fdfb95625bec64fcbf1.json](../technique-receipts/6b3380a68d794fdfb95625bec64fcbf1.json) |
-| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | **FAIL** | — | 48 J | — | [fe1fbd2f3b38436fab6f21cf52243ce3.json](../technique-receipts/fe1fbd2f3b38436fab6f21cf52243ce3.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | `b85fab7f` | **PASS** | — | 88 J | parity_comparisons=4 | [02cea5f8108f458cb4ba773379fe8a6e.json](../technique-receipts/02cea5f8108f458cb4ba773379fe8a6e.json) |
+| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 342 J | parity_comparisons=4 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
+| `axiom-v5` | `axiom` | NVIDIA L4 | `b63d3c0d` | **PASS** | — | 120 J | parity_comparisons=4 | [a3745a0e1b004aaaa5925f3609676ef2.json](../technique-receipts/a3745a0e1b004aaaa5925f3609676ef2.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 148 J | parity_comparisons=4 | [c8cc8c89edde42a08204b3cbcbf79c05.json](../technique-receipts/c8cc8c89edde42a08204b3cbcbf79c05.json) |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 185 J | parity_comparisons=4 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
+| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `965fc8f0` | **PASS** | — | 63 J | parity_comparisons=4 | [9972ce079bfd4e819394a65269fec2f9.json](../technique-receipts/9972ce079bfd4e819394a65269fec2f9.json) |
+| `empf-v8` | `empf` | NVIDIA L4 | `901ea8f3` | **PASS** | — | 66 J | parity_comparisons=4 | [16281b1549d34d3983f9a75dc88a4aee.json](../technique-receipts/16281b1549d34d3983f9a75dc88a4aee.json) |
+| `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 76 J | parity_comparisons=4 | [764aa2f860084bb79dc376e84b46b560.json](../technique-receipts/764aa2f860084bb79dc376e84b46b560.json) |
+| `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **PASS** | — | 112 J | parity_comparisons=4 | [f93d7a2caf7b458b9a62d99f4b5bac66.json](../technique-receipts/f93d7a2caf7b458b9a62d99f4b5bac66.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `ab69cbd5` | **PASS** | — | 53 J | parity_comparisons=4 | [f067607db4a7460a8083e24942647c28.json](../technique-receipts/f067607db4a7460a8083e24942647c28.json) |
+| `rhbi-v12` | `rhbi` | NVIDIA L4 | `6dcc6e50` | **PASS** | — | 77 J | parity_comparisons=4 | [cb8d592efccb441ba4f9bc4748817198.json](../technique-receipts/cb8d592efccb441ba4f9bc4748817198.json) |
+| `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 88 J | parity_comparisons=4 | [df76048f9461415b85ea0d921e20f419.json](../technique-receipts/df76048f9461415b85ea0d921e20f419.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 104 J | parity_comparisons=4 | [afd769e9e74b4c6589e6ec0a4fe142a2.json](../technique-receipts/afd769e9e74b4c6589e6ec0a4fe142a2.json) |
+| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `08c3d754` | **FAIL** | — | 57 J | — | [b18d2f813f4d480284c28682171a503e.json](../technique-receipts/b18d2f813f4d480284c28682171a503e.json) |
+| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | `2dfa4d81` | **FAIL** | — | 56 J | — | [3ab00aec6eb8478bac415e1c1da17437.json](../technique-receipts/3ab00aec6eb8478bac415e1c1da17437.json) |
+| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `ae60fe82` | **FAIL** | — | 48 J | — | [6b3380a68d794fdfb95625bec64fcbf1.json](../technique-receipts/6b3380a68d794fdfb95625bec64fcbf1.json) |
+| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `e9b4ef6a` | **FAIL** | — | 53 J | — | [ebc6818b717440d48a490acb2c55d020.json](../technique-receipts/ebc6818b717440d48a490acb2c55d020.json) |
 
 ## Reproduce This Experiment
 

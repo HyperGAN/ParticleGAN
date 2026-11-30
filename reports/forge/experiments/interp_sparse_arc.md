@@ -101,26 +101,15 @@ flowchart LR
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v5` | `axiom` | NVIDIA L4 | **PASS** | — | 732 J (J-to-PASS) | all_pairs_interp_hq=0.2667, edge_count=30, endpoint_arc_bins=16, endpoint_hq=1 | [50a3e670e25f43f3a5f71ad76d31b48f.json](../technique-receipts/50a3e670e25f43f3a5f71ad76d31b48f.json) |
-| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 1.60 kJ (J-to-PASS) | all_pairs_interp_hq=0.275, edge_count=28, endpoint_arc_bins=15, endpoint_hq=0.9375 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
-| `law4-energy-v11` | `unified` | NVIDIA L4 | **PASS** | — | 699 J (J-to-PASS) | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [9d153996853845f6857a612a78c068e8.json](../technique-receipts/9d153996853845f6857a612a78c068e8.json) |
-| `unified-v12` | `unified` | NVIDIA L4 | **PASS** | — | 791 J (J-to-PASS) | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [2cf9fb2d4e58433d9716dc985644f28a.json](../technique-receipts/2cf9fb2d4e58433d9716dc985644f28a.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 986 J (J-to-PASS) | all_pairs_interp_hq=0.2333, edge_count=28, endpoint_arc_bins=16, endpoint_hq=1 | [a13af02ab1a1411d8b02b923b7f91f38.json](../technique-receipts/a13af02ab1a1411d8b02b923b7f91f38.json) |
-| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | **FAIL** | — | 923 J | all_pairs_interp_hq=0.5758, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [aee31683ae6443c1803367aacafcea07.json](../technique-receipts/aee31683ae6443c1803367aacafcea07.json) |
-| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | **FAIL** | — | 6.87 kJ | all_pairs_interp_hq=0.2879, edge_count=24, endpoint_arc_bins=12, endpoint_hq=1 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **FAIL** | — | 899 J | all_pairs_interp_hq=0.3636, edge_count=22, endpoint_arc_bins=9, endpoint_hq=0.75 | [aa9a2c0837b54d1fb17f4756fb46bd5f.json](../technique-receipts/aa9a2c0837b54d1fb17f4756fb46bd5f.json) |
-| `empf-v8` | `empf` | NVIDIA L4 | **FAIL** | — | 938 J | all_pairs_interp_hq=0.2727, edge_count=19, endpoint_arc_bins=8, endpoint_hq=0.6667 | [f70b17e9dbad4dc180b43d310009ee6a.json](../technique-receipts/f70b17e9dbad4dc180b43d310009ee6a.json) |
-| `minimal-v2` | `minimal` | NVIDIA L4 | **FAIL** | — | 1.73 kJ | all_pairs_interp_hq=0.1818, edge_count=22, endpoint_arc_bins=11, endpoint_hq=0.9167 | [5efe6f93cccd4ed085293595e1874a2e.json](../technique-receipts/5efe6f93cccd4ed085293595e1874a2e.json) |
-| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | **FAIL** | — | 734 J | all_pairs_interp_hq=0.3333, edge_count=22, endpoint_arc_bins=12, endpoint_hq=1 | [9e669b1f508d4f6d83e08936a8b8751a.json](../technique-receipts/9e669b1f508d4f6d83e08936a8b8751a.json) |
-| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | **FAIL** | — | 570 J | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=10, endpoint_hq=0.8333 | [6a79231dd5054cefbcda6064db8405f2.json](../technique-receipts/6a79231dd5054cefbcda6064db8405f2.json) |
-| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | **FAIL** | — | 592 J | all_pairs_interp_hq=0.2121, edge_count=23, endpoint_arc_bins=10, endpoint_hq=0.8333 | [2f3334e4ab094d02abfac1c649a963ce.json](../technique-receipts/2f3334e4ab094d02abfac1c649a963ce.json) |
-| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | **FAIL** | — | 505 J | all_pairs_interp_hq=0.4394, edge_count=24, endpoint_arc_bins=11, endpoint_hq=0.9167 | [569e90d477b44315a16cc77c12408da8.json](../technique-receipts/569e90d477b44315a16cc77c12408da8.json) |
-| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | **FAIL** | — | 520 J | all_pairs_interp_hq=0.4848, edge_count=22, endpoint_arc_bins=11, endpoint_hq=0.9167 | [2ae753489b084e6ba3de684524a99af7.json](../technique-receipts/2ae753489b084e6ba3de684524a99af7.json) |
-| `unified-v11` | `unified` | NVIDIA L4 | **FAIL** | — | 2.16 kJ | all_pairs_interp_hq=0.2576, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [033fd349a73b4602b87b1769db193fb5.json](../technique-receipts/033fd349a73b4602b87b1769db193fb5.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 1.60 kJ (J-to-PASS) | all_pairs_interp_hq=0.275, edge_count=28, endpoint_arc_bins=15, endpoint_hq=0.9375 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
+| `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 699 J (J-to-PASS) | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [9d153996853845f6857a612a78c068e8.json](../technique-receipts/9d153996853845f6857a612a78c068e8.json) |
+| `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 791 J (J-to-PASS) | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [2cf9fb2d4e58433d9716dc985644f28a.json](../technique-receipts/2cf9fb2d4e58433d9716dc985644f28a.json) |
+| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **FAIL** | — | 6.87 kJ | all_pairs_interp_hq=0.2879, edge_count=24, endpoint_arc_bins=12, endpoint_hq=1 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
+| `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **FAIL** | — | 1.73 kJ | all_pairs_interp_hq=0.1818, edge_count=22, endpoint_arc_bins=11, endpoint_hq=0.9167 | [5efe6f93cccd4ed085293595e1874a2e.json](../technique-receipts/5efe6f93cccd4ed085293595e1874a2e.json) |
 
 ## Reproduce This Experiment
 
