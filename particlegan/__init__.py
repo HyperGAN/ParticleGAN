@@ -200,6 +200,17 @@ from .axiom import (
     AxiomTransportLoss,
     bind_axiom_record,
 )
+from .axiom_v7 import (
+    AxiomV7CondFiberBank,
+    AxiomV7CriticPenalty,
+    AxiomV7GANLoss,
+    AxiomV7Optimizer,
+    AxiomV7PenaltyKernel,
+    AxiomV7PriorRegularizer,
+    AxiomV7StepRecord,
+    AxiomV7TransportLoss,
+    bind_axiom_v7_record,
+)
 from . import init
 
 __all__ = [
@@ -233,6 +244,7 @@ __all__ = [
     "CondFiberBank", "CondFiberCriticAdam", "CondFiberCriticPenalty", "CondFiberGANLoss", "CondFiberStepRecord", "bind_cond_fiber_record",
     "MinimalConstraintGeneratorOptimizer", "MinimalCriticOptimizer", "MinimalCriticPenalty", "MinimalGeneratorOptimizer", "MinimalLoss", "MinimalPriorRegularizer", "MinimalStepRecord", "bind_minimal_record",
     "AxiomCondFiberBank", "AxiomCriticPenalty", "AxiomGANLoss", "AxiomOptimizer", "AxiomPenaltyKernel", "AxiomPriorRegularizer", "AxiomStepRecord", "AxiomTransportLoss", "bind_axiom_record",
+    "AxiomV7CondFiberBank", "AxiomV7CriticPenalty", "AxiomV7GANLoss", "AxiomV7Optimizer", "AxiomV7PenaltyKernel", "AxiomV7PriorRegularizer", "AxiomV7StepRecord", "AxiomV7TransportLoss", "bind_axiom_v7_record",
     "DDGAN", "UCD", "ucd_labels", "ucd_loss", "ucd_scores",
     "conditional_energy_score", "joint_reconstruction_loss",
     "masked_mixture_nll", "NeuralComponentImputer", "masked_quantile_transport_loss",

@@ -26,6 +26,7 @@ _FORMULATION_BF16_ATTRS = {
     "t4_nash_v3": "_nash_v3_bf16_autocast",
     "minimal": "_minimal_bf16_autocast",
     "axiom": "_axiom_bf16_autocast",
+    "axiom_v7": "_axiom_v7_bf16_autocast",
 }
 
 _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
@@ -41,7 +42,7 @@ _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
 })
 _FLOAT_OUTPUT_COUPLED_PREFIXES = ("_rhbi", "_t1c", "_rgdt", "_axiom")
 _HIGHRES_SIMPLICIAL_4D_FORMULATIONS = frozenset({"unified", "unified_v4", "r4_autograd_critic", "cond_fiber"})
-_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "axiom"})
+_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "axiom", "axiom_v7"})
 
 
 def _resolve_training_precision(training_precision):
@@ -214,6 +215,7 @@ def critic_source_context(critic, source):
     formulation hooks still match ``source`` during critic penalty evaluation.
     """
     from ._axiom.state import axiom_source_context
+    from ._axiom_v7.state import axiom_v7_source_context
 
     target = critic
     if target is not None and not hasattr(target, "_t2_record"):
@@ -228,7 +230,7 @@ def critic_source_context(critic, source):
         prev_t2 = getattr(target, "_t2_pending_source_key", sentinel)
         target._t2_pending_source_key = _tensor_identity_key(source)
     try:
-        with axiom_source_context(critic, source):
+        with axiom_source_context(critic, source), axiom_v7_source_context(critic, source):
             yield
     finally:
         if has_t2:
@@ -348,6 +350,9 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
     elif formulation == "axiom":
         from ._axiom.state import bind_axiom_record
         bind_axiom_record(record, loss, prior_regularizer)
+    elif formulation == "axiom_v7":
+        from ._axiom_v7.state import bind_axiom_v7_record
+        bind_axiom_v7_record(record, loss, prior_regularizer)
     elif formulation == "rhbi":
         from .rhbi import bind_rhbi_record
         bind_rhbi_record(record, loss, prior_regularizer)
@@ -373,7 +378,7 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
         from .t1_coupling import bind_t1_coupling_record
         bind_t1_coupling_record(record, loss, prior_regularizer)
     if (
-        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "axiom", "minimal")
+        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "axiom", "axiom_v7", "minimal")
         and prior_regularizer is not None
         and getattr(prior_regularizer, "_bound_device", None) is None
         and generator is not None
@@ -472,7 +477,9 @@ class InputNoise(nn.Module):
                         overwrite=True,
                     )
             from ._axiom.state import override_axiom_capture_input
+            from ._axiom_v7.state import override_axiom_v7_capture_input
             override_axiom_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
+            override_axiom_v7_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
         return out
 
 
@@ -695,7 +702,7 @@ class GANTrainer:
             raise TypeError("require_latent_damping must be a boolean or None")
         # The recipe picks the regularization formulation; its
         # step-time work runs inside these optimizers' step().
-        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom") else deepcopy(self.D)
+        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7") else deepcopy(self.D)
         self.opt_g, self.opt_d = recipe.make_optimizers(
             self.G, self.D, self.prior, ema_critic=ema_critic,
             require_latent_damping=require_latent_damping, **self.optimizer_options)
@@ -1015,6 +1022,10 @@ class GANTrainer:
             if recipe.prior_regularizer == "axiom" and recipe.t1_pullback_weight > 0.0:
                 from ._axiom.prior import should_use_axiom_pullback
                 use_axiom_pb = should_use_axiom_pullback(self, real)
+            use_axiom_v7_pb = False
+            if recipe.prior_regularizer == "axiom_v7" and recipe.t1_pullback_weight > 0.0:
+                from ._axiom_v7.prior import should_use_axiom_v7_pullback
+                use_axiom_v7_pb = should_use_axiom_v7_pullback(self, real)
             use_unified_v11_pb = False
             if recipe.prior_regularizer == "unified_v11" and recipe.t1_pullback_weight > 0.0:
                 from ._unified_v11 import should_use_unified_v11_pullback
@@ -1060,6 +1071,24 @@ class GANTrainer:
                     rec_ax_pb._simplicial_step = False
                 simplex_loss = None
                 loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = axiom_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_axiom_v7_pb:
+                from ._axiom_v7.prior import axiom_v7_pullback_step
+                rec_ax_pb = getattr(self.opt_d, "record", None)
+                if rec_ax_pb is not None and hasattr(rec_ax_pb, "_simplicial_step"):
+                    rec_ax_pb._simplicial_step = False
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = axiom_v7_pullback_step(
                     self,
                     real,
                     generator_real,
@@ -1209,6 +1238,23 @@ class GANTrainer:
                     is_axiom_atomic = bool(
                         use_simplex and recipe.rhbi_simplex_chart_weight > 0.0 and not simplicial_active
                     )
+                elif recipe.effective_critic_formulation == "axiom_v7":
+                    from ._axiom_v7.transport import prepare_axiom_v7_transport_step
+                    rec_ax_step = getattr(self.opt_d, "record", None)
+                    base_p = unwrap_prior(self.prior)
+                    simplicial_active = prepare_axiom_v7_transport_step(
+                        prim_op,
+                        rec_ax_step,
+                        real,
+                        prior_table=getattr(base_p, "z", None),
+                        batch_rows=indices,
+                        is_discrete_prior=(self.prior_noise_generator is None),
+                        use_simplex=use_simplex,
+                        simplex_chart_weight=recipe.rhbi_simplex_chart_weight,
+                    )
+                    is_axiom_atomic = bool(
+                        use_simplex and recipe.rhbi_simplex_chart_weight > 0.0 and not simplicial_active
+                    )
                 elif prim_op is not None and hasattr(prim_op, "bind_discrete_prior_step"):
                     simplicial_active = (
                         use_simplex
@@ -1276,7 +1322,7 @@ class GANTrainer:
                 if use_simplex and not is_axiom_atomic and prim_op is not None:
                     raw_base = unwrap_prior(self.prior).z
                     base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
-                    if recipe.effective_critic_formulation == "axiom":
+                    if recipe.effective_critic_formulation in ("axiom", "axiom_v7"):
                         simplex_loss = recipe.rhbi_simplex_weight * prim_op.simplicial_manifold_loss(
                             base_table,
                             lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
@@ -1337,7 +1383,7 @@ class GANTrainer:
                             if rec is not None:
                                 rec._in_protected_probe = prev_probe
                 use_axiom_single_bw = (
-                    recipe.optimizer_family == "axiom"
+                    recipe.optimizer_family in ("axiom", "axiom_v7")
                     and recipe.constraint_geometry_mode == "direction_blend"
                     and hasattr(self.opt_g, "backward_with_protected")
                     and not self._prior_penalty

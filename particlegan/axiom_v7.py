@@ -1,0 +1,53 @@
+"""Public entry point for ParticleGAN's Axiom v7 5-Law energy-optimal algorithm family."""
+
+from __future__ import annotations
+
+from ._axiom_v7 import (
+    AxiomV7CondFiberBank,
+    AxiomV7CriticPenalty,
+    AxiomV7GANLoss,
+    AxiomV7Optimizer,
+    AxiomV7PenaltyKernel,
+    AxiomV7PriorRegularizer,
+    AxiomV7StepRecord,
+    AxiomV7TransportLoss,
+    HamiltonCommitmentLedger,
+    PrototypeAtlasV7,
+    SCHEMA_VERSION,
+    _attach_axiom_v7_critic_hook,
+    _attach_axiom_v7_generator_hook,
+    axiom_v7_pullback_step,
+    axiom_v7_source_context,
+    bind_axiom_v7_optimizers,
+    bind_axiom_v7_record,
+    collect_conv_layouts,
+    collect_fan_in_map,
+    override_axiom_v7_capture_input,
+    prepare_axiom_v7_transport_step,
+    should_use_axiom_v7_pullback,
+)
+
+__all__ = [
+    "AxiomV7CondFiberBank",
+    "AxiomV7CriticPenalty",
+    "AxiomV7GANLoss",
+    "AxiomV7Optimizer",
+    "AxiomV7PenaltyKernel",
+    "AxiomV7PriorRegularizer",
+    "AxiomV7StepRecord",
+    "AxiomV7TransportLoss",
+    "HamiltonCommitmentLedger",
+    "PrototypeAtlasV7",
+    "SCHEMA_VERSION",
+    "_attach_axiom_v7_critic_hook",
+    "_attach_axiom_v7_generator_hook",
+    "axiom_v7_pullback_step",
+    "axiom_v7_source_context",
+    "bind_axiom_v7_optimizers",
+    "bind_axiom_v7_record",
+    "collect_conv_layouts",
+    "collect_fan_in_map",
+    "override_axiom_v7_capture_input",
+    "prepare_axiom_v7_transport_step",
+    "should_use_axiom_v7_pullback",
+]

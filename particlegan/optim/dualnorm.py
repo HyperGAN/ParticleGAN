@@ -25,7 +25,7 @@ NORMALIZED_FAMILIES = (
     "sgda", "nsgda_global", "nsgda_layer", "ada_nsgda", "dualnorm",
     "dualnorm_D_only", "particle_rownorm_only", "t4_equil", "unified_equil",
     "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil",
-    "axiom", "r4_mp_no_ns", "r4_no_secant_band",
+    "axiom", "axiom_v7", "r4_mp_no_ns", "r4_no_secant_band",
     "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6",
     "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11",
 )
@@ -1488,6 +1488,15 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             critic=critic,
             **options,
         )
+    elif recipe.optimizer_family == "axiom_v7":
+        from .._axiom_v7.optimizer import AxiomV7Optimizer
+        optimizer = AxiomV7Optimizer(
+            params,
+            smoothing=float(recipe.optimizer_smoothing),
+            direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
+            critic=critic,
+            **options,
+        )
     else:
         optimizer_class = NormalizedOptimizer
         if critic is not None and recipe.critic_step_mode == "finite_cap":
@@ -1600,6 +1609,13 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             if hasattr(optimizer, "bind_module_layouts"):
                 optimizer.bind_module_layouts((critic,))
             _attach_axiom_critic_hook(critic, optimizer.record)
+        elif formulation == "axiom_v7":
+            from .._axiom_v7.state import AxiomV7StepRecord, _attach_axiom_v7_critic_hook
+            optimizer.record = AxiomV7StepRecord()
+            optimizer._axiom_v7_record = optimizer.record
+            if hasattr(optimizer, "bind_module_layouts"):
+                optimizer.bind_module_layouts((critic,))
+            _attach_axiom_v7_critic_hook(critic, optimizer.record)
         elif formulation == "cond_fiber":
             from ..cond_fiber import _CondFiberObserverStepRecord, _attach_cond_fiber_critic_hook
             optimizer.record = _CondFiberObserverStepRecord()

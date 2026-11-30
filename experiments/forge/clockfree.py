@@ -69,6 +69,11 @@ def source_audit(recipe, extensions):
              "particlegan/_axiom/prior.py", "particlegan/_axiom/critic.py",
              "particlegan/_axiom/transport.py", "particlegan/_axiom/optimizer.py",
              "particlegan/_axiom/loss.py",
+             "particlegan/_axiom_v7/math_ops.py", "particlegan/_axiom_v7/state.py",
+             "particlegan/_axiom_v7/atlas.py", "particlegan/_axiom_v7/fiber.py",
+             "particlegan/_axiom_v7/prior.py", "particlegan/_axiom_v7/critic.py",
+             "particlegan/_axiom_v7/transport.py", "particlegan/_axiom_v7/optimizer.py",
+             "particlegan/_axiom_v7/loss.py",
              "particlegan/grad_regularizers.py", "experiments/forge/clockfree.py",
              "experiments/forge/api.py", "experiments/forge/rng.py"]
     return {"source_sha256": {name: file_hash(root / name) for name in files},

@@ -43,6 +43,7 @@ _NO_EMA_FORMULATIONS = frozenset({
     "r4_autograd_critic",
     "cond_fiber",
     "axiom",
+    "axiom_v7",
     "minimal",
 })
 BOUNDS = (("modes", ">=", 4), ("hq", ">=", .90), ("mass_tv", "<=", .10),
