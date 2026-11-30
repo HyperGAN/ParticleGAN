@@ -53,9 +53,9 @@ INVENTORY_JSON_REL = Path("reports/forge/technique-inventory.json")
 PROBLEM_DEFS_REL = Path("reports/forge/problem-definitions.json")
 HF_RECEIPT_REL = Path("reports/forge/publications/inventory-latest.json")
 
-# Fallback schema matching configs/forge/laws.json (schema v1) when not yet merged.
+# Fallback schema matching configs/forge/laws.json (schema v2) when not yet merged.
 DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
-    "schema_version": 1,
+    "schema_version": 2,
     "epistemic_status": "provisional_evolving",
     "epigraph": (
         "Our goal is not to preserve the four laws. Our goal is to discover the laws of "
@@ -67,130 +67,220 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
         "new counterexamples and evidence emerge."
     ),
     "doc_path": "docs/four-laws.md",
+    "variational_principle": {
+        "name": "Conceptual Minimum-Action WFR Work-Efficiency Factorization",
+        "equation_latex": (
+            r"\mathcal{E}(Q) \sim \mathbf{I}_{\text{ident}}^{-1} \cdot "
+            r"\left(\frac{\mathcal{A}_{\text{WFR}}}{\mathcal{A}_{\min}}\right) \cdot "
+            r"\mathcal{F}_{\text{force}} \cdot \mathcal{C}_{\text{dyn}} \cdot "
+            r"\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle"
+        ),
+        "scope_note": (
+            "Conceptual and dimensional diagnostic decomposition organizing the five active "
+            "failure-obstruction and work-efficiency factors (each dimensionless factor >= 1 "
+            "when well-defined). Explicitly NOT a proven universal physical energy lower bound "
+            "and NOT a global sufficiency theorem."
+        ),
+        "factors": {
+            "chart_action": "Law 1: Representational & Chart Economy (A_WFR / A_min >= 1)",
+            "force_dissipation": "Law 2: Potential Force & Dissipation Geometry (F_force >= 1)",
+            "information_floor": "Law 3: Observation, Metric & Fiber Identifiability (I_ident^-1 >= 1)",
+            "dynamical_conversion": "Law 4: Realizable, Conditioned, Contractive Dynamics (C_dyn >= 1)",
+            "hardware_work": "Law 5: Finite-Action Physical Work Efficiency (<e_t / Delta W_t>)",
+        },
+    },
+    "energy_policy": {
+        "telemetry_source": "nvml",
+        "primary_metric": "joules_to_sustained_pass",
+        "secondary_metrics": [
+            "joules_to_first_pass",
+            "joules_per_step",
+            "dynamic_joules_total",
+            "kj_per_pass",
+            "wasted_joule_fraction",
+        ],
+        "cohort_isolated": True,
+        "idle_baseline_required": True,
+        "rate_miss_separate_from_collapse": True,
+    },
+    "legacy_aliases": {
+        "law1a": ["law1_metric"],
+        "law1b": ["law1_chart"],
+        "law3a": ["law3_metric"],
+        "law3b": ["law3_fiber"],
+        "law4_1": ["law4_realize"],
+        "law4_2": ["law4_cond"],
+        "law4_3": ["law4_realize"],
+        "law4_4": ["law4_cond"],
+        "law4_5": ["law4_game"],
+        "law5a": ["law3_obs"],
+        "law5b": ["law3_metric"],
+        "law5c": ["law3_fiber"],
+    },
     "laws": [
         {
             "id": "law1",
             "short_label": "Law 1",
-            "title": "Representational Geometry",
-            "domain_level": "Representational Geometry",
-            "question": "Can the system represent the required probability measure efficiently and faithfully?",
-            "doc_anchor": "law-1--representational-geometry",
+            "title": "Representational & Chart Economy",
+            "domain_level": "Representational & Chart Economy",
+            "action_factor": "chart_action",
+            "question": (
+                "Can the system represent the target probability measure across smooth and "
+                "disconnected supports with minimal chart action and faithful local metric conservation?"
+            ),
+            "doc_anchor": "law-1--representational--chart-economy",
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law1a",
-                    "short_label": "Law 1A",
-                    "title": "Anisotropic Local Metric & Unbiased Sketching",
-                    "doc_anchor": "law-1--representational-geometry",
+                    "id": "law1_metric",
+                    "short_label": "Law 1.1",
+                    "title": "Anisotropic Local Metric & Mass/Variance Conservation",
+                    "doc_anchor": "law-1--representational--chart-economy",
+                    "supersedes": ["law1a"],
                 },
                 {
-                    "id": "law1b",
-                    "short_label": "Law 1B",
-                    "title": "Discrete-Continuous Phase Continuity",
-                    "doc_anchor": "law-1--representational-geometry",
+                    "id": "law1_chart",
+                    "short_label": "Law 1.2",
+                    "title": "Discrete–Continuous Chart Duality",
+                    "doc_anchor": "law-1--representational--chart-economy",
+                    "supersedes": ["law1b"],
                 },
             ],
         },
         {
             "id": "law2",
             "short_label": "Law 2",
-            "title": "Potential Geometry",
-            "domain_level": "Potential Geometry",
-            "question": "Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?",
-            "doc_anchor": "law-2--potential-geometry",
+            "title": "Potential Force & Dissipation Geometry",
+            "domain_level": "Potential Force & Dissipation Geometry",
+            "action_factor": "force_dissipation",
+            "question": (
+                "Does the critic potential communicate scale-equivariant, informative, unbiased "
+                "forces with dimension-independent normal dissipation?"
+            ),
+            "doc_anchor": "law-2--potential-force--dissipation-geometry",
             "status": "active",
-            "sub_laws": [],
+            "sub_laws": [
+                {
+                    "id": "law2_slope",
+                    "short_label": "Law 2.1",
+                    "title": "Scale-Equivariant Whitened Slope & Logit Gauge",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
+                {
+                    "id": "law2_dissip",
+                    "short_label": "Law 2.2",
+                    "title": "Dimension-Independent Equilibrium Normal Dissipation",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
+                {
+                    "id": "law2_deriv",
+                    "short_label": "Law 2.3",
+                    "title": "Unbiased Mixed-Derivative Faithfulness",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
+            ],
         },
         {
             "id": "law3",
             "short_label": "Law 3",
-            "title": "Transport Identifiability",
-            "domain_level": "Transport Identifiability",
-            "question": "Does the learning system possess enough information to determine appropriate transport?",
-            "doc_anchor": "law-3--transport-identifiability",
+            "title": "Observation, Metric & Fiber Identifiability",
+            "domain_level": "Observation, Metric & Fiber Identifiability",
+            "action_factor": "information_floor",
+            "question": (
+                "Is the target probability measure identifiable from finite batches through the "
+                "observation channel, intrinsic metric, and conditional/bidirectional fibers?"
+            ),
+            "doc_anchor": "law-3--observation-metric--fiber-identifiability",
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law3a",
-                    "short_label": "Law 3A",
-                    "title": "Unconditional W1 Ray-Length & Screening Identifiability",
-                    "doc_anchor": "law-3--transport-identifiability",
+                    "id": "law3_obs",
+                    "short_label": "Law 3.1",
+                    "title": "Partial & Corrupted Observation Injectivity",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law5a"],
                 },
                 {
-                    "id": "law3b",
-                    "short_label": "Law 3B",
-                    "title": "Conditional Fiber & Stratum Identifiability",
-                    "doc_anchor": "law-3--transport-identifiability",
+                    "id": "law3_metric",
+                    "short_label": "Law 3.2",
+                    "title": "Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law3a", "law5b"],
+                },
+                {
+                    "id": "law3_fiber",
+                    "short_label": "Law 3.3",
+                    "title": "Conditional & Bidirectional Fiber Identifiability",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law3b", "law5c"],
                 },
             ],
         },
         {
             "id": "law4",
             "short_label": "Law 4",
-            "title": "Functional and Game Dynamics",
-            "domain_level": "Functional and Game Dynamics",
-            "question": "Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?",
-            "doc_anchor": "law-4--functional-and-game-dynamics",
+            "title": "Realizable, Conditioned, Contractive Dynamics",
+            "domain_level": "Realizable, Conditioned, Contractive Dynamics",
+            "action_factor": "dynamical_conversion",
+            "question": (
+                "Can the discrete parameter updates realize width-calibrated, spectrally "
+                "conditioned, scale-homogeneous, and game-contractive functional motion?"
+            ),
+            "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law4_1",
+                    "id": "law4_realize",
                     "short_label": "Law 4.1",
-                    "title": "Functional Realization",
-                    "doc_anchor": "law-4--functional-and-game-dynamics",
+                    "title": "Width-, Operator- & Trust-Calibrated Functional Realization",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_1", "law4_3"],
                 },
                 {
-                    "id": "law4_2",
+                    "id": "law4_cond",
                     "short_label": "Law 4.2",
-                    "title": "Pathology-Driven Spectral Conditioning",
-                    "doc_anchor": "law-4--functional-and-game-dynamics",
+                    "title": "Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_2", "law4_4"],
                 },
                 {
-                    "id": "law4_3",
+                    "id": "law4_game",
                     "short_label": "Law 4.3",
-                    "title": "Displacement & Kreiss Control",
-                    "doc_anchor": "law-4--functional-and-game-dynamics",
-                },
-                {
-                    "id": "law4_4",
-                    "short_label": "Law 4.4",
-                    "title": "Trajectory Scale vs. Settling",
-                    "doc_anchor": "law-4--functional-and-game-dynamics",
-                },
-                {
-                    "id": "law4_5",
-                    "short_label": "Law 4.5",
-                    "title": "Coupled Minimax Contraction",
-                    "doc_anchor": "law-4--functional-and-game-dynamics",
+                    "title": "Coupled Multi-Player & Multi-Objective Contraction",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_5"],
                 },
             ],
         },
         {
             "id": "law5",
             "short_label": "Law 5",
-            "title": "Observation & Statistical-Metric Identifiability",
-            "domain_level": "Observation & Statistical-Metric Identifiability",
-            "question": "Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?",
-            "doc_anchor": "law-5--observation--statistical-metric-identifiability",
-            "status": "provisional",
+            "title": "Finite-Action Physical Work Efficiency",
+            "domain_level": "Finite-Action Physical Work Efficiency",
+            "action_factor": "hardware_work",
+            "question": (
+                "Does the learning system minimize finite-horizon physical energy-to-quality "
+                "(J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?"
+            ),
+            "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+            "status": "active",
             "sub_laws": [
                 {
-                    "id": "law5a",
-                    "short_label": "Law 5A",
-                    "title": "Partial & Corrupted Observation Injectivity",
-                    "doc_anchor": "law-5--observation--statistical-metric-identifiability",
+                    "id": "law5_step",
+                    "short_label": "Law 5.1",
+                    "title": "Per-Step Compute, AD Dispatch & Memory-Sync Economy",
+                    "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+                    "supersedes": [],
                 },
                 {
-                    "id": "law5b",
-                    "short_label": "Law 5B",
-                    "title": "Intrinsic & Feature-Space Metric Geometry",
-                    "doc_anchor": "law-5--observation--statistical-metric-identifiability",
-                },
-                {
-                    "id": "law5c",
-                    "short_label": "Law 5C",
-                    "title": "Conditional Fiber Deconfounding (Unifies Law 3B)",
-                    "doc_anchor": "law-5--observation--statistical-metric-identifiability",
+                    "id": "law5_action",
+                    "short_label": "Law 5.2",
+                    "title": "Finite-Horizon J-to-Q & Amortized Suite Yield",
+                    "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+                    "supersedes": [],
                 },
             ],
         },
@@ -257,6 +347,15 @@ def _law_lookup(registry: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], di
                 "is_sublaw": True,
             }
             parent_of[sid] = lid
+    aliases = registry.get("legacy_aliases")
+    if isinstance(aliases, dict):
+        for legacy_id, targets in aliases.items():
+            if not isinstance(legacy_id, str) or legacy_id in by_id or not isinstance(targets, list) or not targets:
+                continue
+            first_target = next((str(t) for t in targets if str(t) in by_id), None)
+            if first_target is not None:
+                by_id[legacy_id] = dict(by_id[first_target], legacy_alias_for=list(targets))
+                parent_of[legacy_id] = parent_of[first_target]
     return by_id, parent_of
 
 
@@ -1558,7 +1657,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
     family_results, scaling_by_task, hf_repo = _load_family_results(root)
     fl_view_tasks = {
         a["task"]
-        for vid in ("four-laws-adherence-v1", "four-laws-adherence-v2")
+        for vid in ("aligned-laws-v3", "four-laws-adherence-v1", "four-laws-adherence-v2")
         for a in (views.get(vid) or {}).get("assignments", [])
         if isinstance(a, dict) and isinstance(a.get("task"), str)
     }
@@ -1667,7 +1766,8 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
                 (
                     m["law"]
                     for m in view_memberships[tid]
-                    if m["view"] in {"four-laws-adherence-v2", "four-laws-adherence-v1"} and m.get("law") in valid_law_ids
+                    if m["view"] in {"aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
+                    and m.get("law") in valid_law_ids
                 ),
                 None,
             )
@@ -1690,6 +1790,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         ds_assign = next((m for m in view_memberships[tid] if m["view"] == "discriminator_stability"), None)
         fl_assign = next((m for m in view_memberships[tid] if m["view"] == "four-laws-adherence-v1"), None)
         fl_v2_assign = next((m for m in view_memberships[tid] if m["view"] == "four-laws-adherence-v2"), None)
+        aligned_v3_assign = next((m for m in view_memberships[tid] if m["view"] == "aligned-laws-v3"), None)
 
         thresholds = _extract_thresholds(task, ast_thresh)
         mermaid_src = generate_mermaid_diagram(task, editorial)
@@ -1704,6 +1805,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "discriminator_stability": ds_assign,
             "four_laws_adherence": fl_assign,
             "four_laws_adherence_v2": fl_v2_assign,
+            "aligned_laws_v3": aligned_v3_assign,
             "views": view_memberships[tid],
             "documentation": editorial,
             "top_laws": top_laws,
@@ -2074,6 +2176,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
     readme_path = root / EXPERIMENTS_DIR_REL / "README.md"
 
     fl_count = sum(1 for e in exps.values() if e["four_laws_adherence"])
+    al3_count = sum(1 for e in exps.values() if e.get("aligned_laws_v3"))
     dcgan_count = sum(1 for e in exps.values() if e["adapter"] == "dcgan_performance_v1")
 
     lines: list[str] = [
@@ -2085,7 +2188,8 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         "# ParticleGAN Forge Experiment Catalog",
         "",
         f"Complete index of all **{len(exps)}** base Forge benchmark tasks (`{catalog['full_suite_count']}` in the fixed "
-        f"full-suite denominator, `{fl_count}` in `four-laws-adherence-v1`, `{dcgan_count}` DCGAN scaling workloads). "
+        f"full-suite denominator, `{al3_count}` in `aligned-laws-v3`, `{fl_count}` in `four-laws-adherence-v1`, "
+        f"`{dcgan_count}` DCGAN scaling workloads). "
         "Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic "
         "target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.",
         "",
@@ -2129,9 +2233,12 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
             law_str = ", ".join(law_by_id[l]["short_label"] for l in doc["laws"] if l in law_by_id) or "—"
             ds = e["discriminator_stability"]
             fl = e["four_laws_adherence"]
+            al3 = e.get("aligned_laws_v3")
             role_parts = []
             if ds:
                 role_parts.append(f"T{ds['tier']} {ds['importance']}")
+            if al3:
+                role_parts.append(f"AL3:{al3['role']}")
             if fl:
                 role_parts.append(f"FL:{fl['role']}")
             if not role_parts:
@@ -2148,6 +2255,13 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
     for tier in (1, 2, 3, 4):
         tier_items = [e for e in exps.values() if e["discriminator_stability"] and e["discriminator_stability"]["tier"] == tier]
         _emit_table(f"Tier {tier} (`discriminator_stability`)", tier_items)
+
+    al3_probes = [
+        e for e in exps.values()
+        if e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe"
+    ]
+    if al3_probes:
+        _emit_table("Aligned Laws v3 Dynamical Probes (`aligned-laws-v3`)", al3_probes)
 
     fl_probes_v2 = [
         e for e in exps.values()
@@ -2168,6 +2282,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         if e["discriminator_stability"] or e["adapter"] == "dcgan_performance_v1"
         or (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe")
         or (e.get("four_laws_adherence_v2") and e["four_laws_adherence_v2"].get("role") == "four_laws_probe")
+        or (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe")
     }
     remaining = [e for e in exps.values() if e["task_id"] not in covered]
     fs_rem = [e for e in remaining if e["in_full_suite"]]
@@ -2411,6 +2526,181 @@ def _render_four_laws_l4_leaderboard(
     return lines
 
 
+_ALIGNED_V3_SHORT_HEADERS: dict[str, str] = {
+    "fl_law1_aniso_unequal_modes": "L1.1 Aniso",
+    "fl_law1_highd_rank_d32_v2": "L1.1 Rank32",
+    "fl_law1_chart_smooth_and_atomic": "L1.2 Chart",
+    "fl_law2_dissip_codim1_v2": "L2.2 Codim1",
+    "fl_law2_deriv_gn_vit_sprites_v3": "L2.3 GN+ViT",
+    "fl_law3_obs_indep_mask_v2": "L3.1 Mask",
+    "fl_law3_metric_intrinsic_d64_v2": "L3.2 Int64",
+    "fl_law3_metric_orphan_d32_v3": "L3.2 Orph32",
+    "fl_law3_fiber_cond_and_bigan": "L3.3 Fiber",
+    "fl_law4_realize_width_trust_kreiss": "L4.1 Width",
+    "fl_law4_cond_swap_deep_critic_v2": "L4.2 Swap16L",
+    "fl_law4_cond_resbn_conv1x1_v3": "L4.2 ResBN32",
+    "fl_law4_cond_scale_shock_and_nvfp4": "L4.2 Scale+FP4",
+    "fl_law5_energy_action_frontier": "L5 Energy",
+}
+
+
+def _aligned_v3_energy_metrics(
+    m: dict[str, dict[str, Any]],
+    probe_ids: list[str],
+) -> tuple[str, str, str, str]:
+    """Compute cohort-isolated NVML kJ, wasted kJ, kJ/PASS, and sum J-to-PASS cells."""
+    total_j = 0.0
+    wasted_j = 0.0
+    sum_j_pass = 0.0
+    has_j = False
+    has_j_pass = False
+    passes = 0
+    for pid in probe_ids:
+        dr = m.get(pid)
+        if not dr:
+            continue
+        jt = dr.get("joules_total")
+        if isinstance(jt, (int, float)):
+            total_j += float(jt)
+            has_j = True
+            if dr.get("status") != "PASS":
+                wasted_j += float(jt)
+        if dr.get("status") == "PASS":
+            passes += 1
+            jtp = dr.get("joules_to_pass")
+            if isinstance(jtp, (int, float)):
+                sum_j_pass += float(jtp)
+                has_j_pass = True
+    total_cell = f"{total_j / 1000.0:.2f} kJ" if has_j else "—"
+    wasted_cell = f"{wasted_j / 1000.0:.2f} kJ" if has_j else "—"
+    kj_per_pass = f"{(total_j / 1000.0) / passes:.2f}" if (has_j and passes > 0) else "—"
+    j_pass_cell = f"{sum_j_pass / 1000.0:.2f} kJ" if has_j_pass else "—"
+    return total_cell, wasted_cell, kj_per_pass, j_pass_cell
+
+
+def _format_aligned_v3_probe_cell(dr: dict[str, Any] | None) -> str:
+    if not dr:
+        return "—"
+    st = str(dr.get("status") or "UNKNOWN")
+    mm = dr.get("min_margin")
+    mm_s = f"{mm:+.2f}" if isinstance(mm, (int, float)) else ""
+    if st == "PASS":
+        jtp = dr.get("joules_to_pass")
+        j_s = f" ({jtp / 1000.0:.2f} kJ)" if isinstance(jtp, (int, float)) else ""
+        return f"**PASS** `{mm_s}`{j_s}" if mm_s else f"**PASS**{j_s}"
+    if st == "FAIL":
+        if dr.get("suffix_only_legacy_fail"):
+            tp, msc = dr.get("terminal_passed"), dr.get("minimum_stable_checks")
+            detail = f" {tp}/{msc}" if isinstance(tp, int) and isinstance(msc, int) else ""
+            return f"FAIL (suffix{detail}) `{mm_s}`" if mm_s else f"FAIL (suffix{detail})"
+        return f"FAIL `{mm_s}`" if mm_s else "FAIL"
+    return f"`{st}`"
+
+
+def _render_aligned_laws_v3_cohort(
+    exps: dict[str, dict[str, Any]],
+    probe_ids: list[str],
+    law_of: dict[str, str],
+    *,
+    gpu_name: str,
+) -> list[str]:
+    """Render one hardware-cohort-isolated Aligned Laws v3 leaderboard (never pools GPUs)."""
+    by_cand: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
+    cand_family: dict[str, str] = {}
+    for pid in probe_ids:
+        entry = exps.get(pid)
+        if not entry:
+            continue
+        for dr in entry.get("four_laws_readouts") or []:
+            if dr.get("gpu_name") != gpu_name:
+                continue
+            cid = dr["candidate_id"]
+            by_cand[cid][pid] = dr
+            if dr.get("family_id"):
+                cand_family[cid] = dr["family_id"]
+
+    cands = [cid for cid, m in by_cand.items() if any(pid in m for pid in probe_ids)]
+    if not cands:
+        return []
+
+    validate_four_laws_row_coherence(by_cand, probe_ids)
+    law_order = ["law1", "law2", "law3", "law4", "law5"]
+    probes_by_law = {lid: [pid for pid in probe_ids if law_of[pid] == lid] for lid in law_order}
+
+    def _sort_key(cid: str) -> tuple:
+        m = by_cand[cid]
+        passes = sum(1 for pid in probe_ids if (m.get(pid) or {}).get("status") == "PASS")
+        measured = sum(1 for pid in probe_ids if pid in m)
+        margins = [m[p]["min_margin"] for p in probe_ids if p in m and isinstance(m[p].get("min_margin"), (int, float))]
+        mean_m = sum(margins) / len(margins) if margins else -1e9
+        return (-passes, -measured, -mean_m, cid)
+
+    ordered = sorted(cands, key=_sort_key)
+    law_headers = " | ".join(f"Law {i} ({len(probes_by_law[f'law{i}'])})" for i in range(1, 6))
+    lines: list[str] = [
+        f"## Aligned Laws v3 Diagnostic Leaderboard ({gpu_name} Cohort)",
+        "",
+        "> [!IMPORTANT]",
+        f"> Hardware-cohort-isolated **{gpu_name}** summary for `aligned-laws-v3` (14 aligned probes across active Laws 1–5 & all 13 non-overlapping sub-laws, protocol seed `0`, unchanged global recipes). "
+        "Heterogeneous GPUs are never pooled. Supplies research diagnostic telemetry only — separate from selected-cohort qualification. "
+        "Unmeasured probes remain `—` (`NOT_RUN`); terminal suffix misses are reported distinctly as `FAIL (suffix)`.",
+        "",
+        f"| Candidate | Family | {law_headers} | Probes PASS | NVML kJ | Wasted kJ | kJ/PASS | Sum J-to-PASS |",
+        "| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: |",
+    ]
+    for cid in ordered:
+        m = by_cand[cid]
+        law_cells: list[str] = []
+        total_pass = 0
+        total_measured = 0
+        for lid in law_order:
+            lpids = probes_by_law[lid]
+            lp = sum(1 for pid in lpids if (m.get(pid) or {}).get("status") == "PASS")
+            lm = sum(1 for pid in lpids if pid in m)
+            total_pass += lp
+            total_measured += lm
+            law_cells.append(f"`{lp}/{len(lpids)}`" if lm == len(lpids) else f"`{lp}/{lm}`")
+        tot_kj, wast_kj, kjp, jtp = _aligned_v3_energy_metrics(m, probe_ids)
+        lines.append(
+            f"| `{_md_cell(cid)}` | `{_md_cell(cand_family.get(cid) or '—')}` | "
+            + " | ".join(law_cells)
+            + f" | **{total_pass}/{total_measured}** | {tot_kj} | {wast_kj} | {kjp} | {jtp} |"
+        )
+    lines.append("")
+    header_links = [
+        f"[{_ALIGNED_V3_SHORT_HEADERS.get(pid, pid)}](experiments/{pid}.md)" for pid in probe_ids
+    ]
+    lines.extend([
+        f"### Aligned Laws v3 Per-Probe Outcomes & Signed `min_margin` ({gpu_name})",
+        "",
+        "| Candidate | " + " | ".join(header_links) + " |",
+        "| --- | " + " | ".join([":---:"] * len(probe_ids)) + " |",
+    ])
+    for cid in ordered:
+        m = by_cand[cid]
+        cells = [_format_aligned_v3_probe_cell(m.get(pid)) for pid in probe_ids]
+        lines.append(f"| `{_md_cell(cid)}` | " + " | ".join(cells) + " |")
+    lines.append("")
+    return lines
+
+
+def _render_aligned_laws_v3_leaderboards(exps: dict[str, dict[str, Any]]) -> list[str]:
+    """Render cohort-isolated Aligned Laws v3 leaderboards (L4 and RTX A6000 separately)."""
+    probes = [
+        e for e in exps.values()
+        if e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe"
+    ]
+    if not probes:
+        return []
+    probes.sort(key=lambda e: (str(e["aligned_laws_v3"].get("law") or ""), e["task_id"]))
+    probe_ids = [e["task_id"] for e in probes]
+    law_of = {e["task_id"]: str(e["aligned_laws_v3"].get("law") or "") for e in probes}
+    out: list[str] = []
+    for gpu_name in ("NVIDIA L4", "NVIDIA RTX A6000"):
+        out.extend(_render_aligned_laws_v3_cohort(exps, probe_ids, law_of, gpu_name=gpu_name))
+    return out
+
+
 def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     """Render ``reports/forge/LAWS_HUB.md`` dynamically from ``configs/forge/laws.json``."""
     laws_reg = catalog["laws_registry"]
@@ -2450,6 +2740,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         )
     lines.append("")
 
+    lines.extend(_render_aligned_laws_v3_leaderboards(exps))
     lines.extend(
         _render_four_laws_l4_leaderboard(
             exps,
@@ -2503,6 +2794,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         probing = sorted(
             (e for e in exps.values() if lid in e["top_laws"]),
             key=lambda e: (
+                0 if (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe") else 1,
                 0 if e["in_full_suite"] else 1,
                 e["task_id"],
@@ -2517,9 +2809,12 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         for e in probing:
             tid = e["task_id"]
             doc = e["documentation"]
+            al3 = e.get("aligned_laws_v3")
             fl = e["four_laws_adherence"]
             ds = e["discriminator_stability"]
-            if fl and fl.get("role") == "four_laws_probe":
+            if al3 and al3.get("role") == "aligned_laws_probe":
+                role = "Aligned Laws v3 Probe"
+            elif fl and fl.get("role") == "four_laws_probe":
                 role = "Four Laws Probe"
             elif ds:
                 role = f"T{ds['tier']} {ds['importance']}"

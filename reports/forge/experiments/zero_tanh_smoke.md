@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.1](../LAWS_HUB.md#law4_1) |
+| **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 4.1](../LAWS_HUB.md#law4_realize) |
 | **Edge Cases** | `tanh-saturation` `point-mass-dirac` `checkpoint-producer` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,8 +24,8 @@ Tests whether a 2D generator ending in a bounded `tanh` activation can contract 
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** ([Law 2 theory](../../../docs/four-laws.md#law-2--potential-geometry)) — Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?
-- **[Law 4.1: Functional Realization](../LAWS_HUB.md#law4_1)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.1: Width-, Operator- & Trust-Calibrated Functional Realization](../LAWS_HUB.md#law4_realize)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `tanh-saturation`, `point-mass-dirac`, `checkpoint-producer`
 
 ## Common Failure Mode
@@ -61,7 +61,7 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Assigned Views | `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `formulation_comparison` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T1 required), `quality_coverage` (T1 required), `r4-occam-ablation-v1` (T1 diagnostic), `t4-strange-architectures-v1` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `formulation_comparison` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T1 required), `quality_coverage` (T1 required), `r4-occam-ablation-v1` (T1 diagnostic) (+1 more) |
 
 ### Numerical Pass/Fail Thresholds
 

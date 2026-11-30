@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3B](../LAWS_HUB.md#law3b) · [Law 5C](../LAWS_HUB.md#law5c) · [Law 1](../LAWS_HUB.md#law1) · [Law 4.5](../LAWS_HUB.md#law4_5) |
+| **Laws Tested** | [Law 3.3](../LAWS_HUB.md#law3_fiber) · [Law 1.1](../LAWS_HUB.md#law1_metric) · [Law 4.3](../LAWS_HUB.md#law4_game) |
 | **Edge Cases** | `conditional-chain` `latent-diffusion` `multi-objective-conflict` `oracle-free` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,10 +24,9 @@ Clean oracle-free v2 AE-DDGAN Gaussian chain coupling a learned particle autoenc
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3B: Conditional Fiber & Stratum Identifiability (Unifies with Provisional Law 5)](../LAWS_HUB.md#law3b)** ([Law 3B theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
-- **[Law 5C: Conditional Fiber Deconfounding (Unifies Law 3B)](../LAWS_HUB.md#law5c)** ([Law 5C theory](../../../docs/four-laws.md#law-5--observation--statistical-metric-identifiability)) — Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?
-- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
-- **[Law 4.5: Coupled Minimax Contraction](../LAWS_HUB.md#law4_5)** ([Law 4.5 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
+- **[Law 3.3: Conditional & Bidirectional Fiber Identifiability](../LAWS_HUB.md#law3_fiber)** ([Law 3.3 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 1.1: Anisotropic Local Metric & Mass/Variance Conservation](../LAWS_HUB.md#law1_metric)** ([Law 1.1 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `conditional-chain`, `latent-diffusion`, `multi-objective-conflict`, `oracle-free`
 
 ## Common Failure Mode

@@ -3,9 +3,9 @@
   "task_id": "ring_extension_v2",
   "title": "8-Mode Ring Standalone Long-Horizon Endurance (200+1200+300)",
   "laws": [
-    "law3a",
-    "law4_4",
-    "law4_5"
+    "law3_metric",
+    "law4_cond",
+    "law4_game"
   ],
   "edge_cases": [
     "long-horizon-stability",

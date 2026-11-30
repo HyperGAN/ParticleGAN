@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 1B](../LAWS_HUB.md#law1b) |
+| **Laws Tested** | [Law 1.2](../LAWS_HUB.md#law1_chart) |
 | **Edge Cases** | `discrete-atomic` `8d-hypercube` `exact-capacity-prior` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,8 +24,7 @@ Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at 
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
-- **[Law 1B: Discrete-Continuous Phase Continuity](../LAWS_HUB.md#law1b)** ([Law 1B theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
+- **[Law 1.2: Discrete–Continuous Chart Duality](../LAWS_HUB.md#law1_chart)** ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Edge-case tags:** `discrete-atomic`, `8d-hypercube`, `exact-capacity-prior`
 
 ## Common Failure Mode
@@ -67,7 +66,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=simple_mlp, hidden=128, layers=2, out_dim=8, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `bytegan_stretch` (T1 diagnostic), `discriminator_stability` (T2 required), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `bytegan_stretch` (T1 diagnostic), `discriminator_stability` (T2 required), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

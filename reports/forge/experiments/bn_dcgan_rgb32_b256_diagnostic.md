@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.1](../LAWS_HUB.md#law4_1) · [Law 4.2](../LAWS_HUB.md#law4_2) · [Law 4.5](../LAWS_HUB.md#law4_5) · [Law 5B](../LAWS_HUB.md#law5b) |
+| **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 2.3](../LAWS_HUB.md#law2_deriv) · [Law 3.2](../LAWS_HUB.md#law3_metric) · [Law 4.1](../LAWS_HUB.md#law4_realize) · [Law 4.2](../LAWS_HUB.md#law4_cond) · [Law 4.3](../LAWS_HUB.md#law4_game) · [Law 5.1](../LAWS_HUB.md#law5_step) |
 | **Edge Cases** | `batchnorm-critic-mode` `batchnorm-optimizer-stability` `continuous-rgb32-b256` `throughput-scaling` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,11 +24,13 @@ Bounded hermetic 1,200-step 32x32 RGB image convergence benchmark running a stan
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** ([Law 2 theory](../../../docs/four-laws.md#law-2--potential-geometry)) — Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?
-- **[Law 4.1: Functional Realization](../LAWS_HUB.md#law4_1)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
-- **[Law 4.2: Pathology-Driven Spectral Conditioning](../LAWS_HUB.md#law4_2)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
-- **[Law 4.5: Coupled Minimax Contraction](../LAWS_HUB.md#law4_5)** ([Law 4.5 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
-- **[Law 5B: Intrinsic & Feature-Space Metric Geometry](../LAWS_HUB.md#law5b)** ([Law 5B theory](../../../docs/four-laws.md#law-5--observation--statistical-metric-identifiability)) — Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** ([Law 2.3 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 4.1: Width-, Operator- & Trust-Calibrated Functional Realization](../LAWS_HUB.md#law4_realize)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** ([Law 5.1 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
 - **Edge-case tags:** `batchnorm-critic-mode`, `batchnorm-optimizer-stability`, `continuous-rgb32-b256`, `throughput-scaling`
 
 ## Common Failure Mode
@@ -66,7 +68,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=radford_bn_dcgan32, image_size=32, channels=3, base_channels=64, generator_batchnorm=True, discriminator_batchnorm=True` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `bn_dcgan_b256_diagnostic` (T1 diagnostic), `discriminator_stability` (T2 required) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `bn_dcgan_b256_diagnostic` (T1 diagnostic), `discriminator_stability` (T2 required) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -99,6 +101,15 @@ flowchart LR
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
 | **Unified** | `unified-v15` | **FAIL** | failed bn_dcgan_rgb32_b256_diagnostic guard: feature_fid <= 55, pixel_diversity_ratio >= 0 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/bn_dcgan_rgb32_b256_diagnostic.gif) |
+
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 5.90 kJ (J-to-PASS) | class_coverage=1, class_entropy_norm=0.9844, class_mass_tv=0.1051, completed_updates=1200 | [cd6cb6ee0a4a4b96b25fb65adb6f8a2e.json](../technique-receipts/cd6cb6ee0a4a4b96b25fb65adb6f8a2e.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | — | 10.95 kJ | class_coverage=0.8, class_entropy_norm=0.7132, class_mass_tv=0.4604, completed_updates=1200 | [2a6be7dd7b0b43ada7b7a89d3482c3b2.json](../technique-receipts/2a6be7dd7b0b43ada7b7a89d3482c3b2.json) |
 
 ## Reproduce This Experiment
 

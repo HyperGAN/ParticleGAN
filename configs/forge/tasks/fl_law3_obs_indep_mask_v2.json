@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "fl_law3_obs_indep_mask_v2",
+  "description": "Recover an 8D full-spark lifted 4-mode Gaussian mixture observed only through independent 4-of-8 block masks (M_1 _|_ M_2, p=0.50) via unmodified GANTrainer without 0.50*E[Y] shrinkage collapse (4/4 modes, hq >= 0.85, var_ratio_err <= 0.20, center_shrinkage_err <= 0.12).",
+  "adapter": "aligned_laws",
+  "retained_question_ids": [
+    "aligned-laws-fl_law3_obs_indep_mask_v2"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law3_obs_indep_mask_v2",
+    "steps": 1200,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.05,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 4,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_aligned_laws_123.py",
+    "host_definition": {
+      "task_id": "fl_law3_obs_indep_mask_v2",
+      "case_id": "fl_law3_obs_indep_mask_v2",
+      "kind": "fl_law3_obs_indep_mask_v2",
+      "law": "law3_obs",
+      "title": "Law 3.1 (v2): Independent-Mask 4-of-8 Observation Recovery via Full GANTrainer",
+      "goal": "Recover an 8D full-spark lifted 4-mode Gaussian mixture observed only through independent 4-of-8 block masks (M_1 _|_ M_2, p=0.50) via unmodified GANTrainer without 0.50*E[Y] shrinkage collapse (4/4 modes, hq >= 0.85, var_ratio_err <= 0.20, center_shrinkage_err <= 0.12).",
+      "target": "4-mode 2D corners ((+-1.5, +-1.5), sigma=0.08) lifted orthogonally into R^8 via full-spark orthonormal A (8x2) and observed through independent 4-of-8 binary masks.",
+      "execution_path": "public_trainer",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.05,
+        "standardize": false
+      },
+      "model": {
+        "family": "observation_mask_mlp_gan",
+        "hidden": 64,
+        "layers": 2,
+        "out_dim": 8,
+        "critic_in_dim": 16,
+        "obs_prob": 0.5
+      },
+      "steps": 1200,
+      "eval_samples": 2048,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law3_obs_indep_mask_v2",
+    "eval_samples": 2048,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "modes",
+        "==",
+        4
+      ],
+      [
+        "hq",
+        ">=",
+        0.85
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.14
+      ],
+      [
+        "off_plane_rms",
+        "<=",
+        0.08
+      ],
+      [
+        "var_ratio_err",
+        "<=",
+        0.2
+      ],
+      [
+        "center_shrinkage_err",
+        "<=",
+        0.12
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "8b0bcb79dd662ed24453b77faab3ba662d450272f4be1b58e85c17f21aa51d53",
+      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

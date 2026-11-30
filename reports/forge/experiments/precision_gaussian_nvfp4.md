@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.1](../LAWS_HUB.md#law4_1) · [Law 4.4](../LAWS_HUB.md#law4_4) |
+| **Laws Tested** | [Law 2.3](../LAWS_HUB.md#law2_deriv) · [Law 4.1](../LAWS_HUB.md#law4_realize) · [Law 4.2](../LAWS_HUB.md#law4_cond) |
 | **Edge Cases** | `low-precision-quantization` `nvfp4` `scalar-1d` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
@@ -24,9 +24,9 @@ Extreme 4-bit quantization stress test training N(2, 0.5^2) through software-ref
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** ([Law 2 theory](../../../docs/four-laws.md#law-2--potential-geometry)) — Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?
-- **[Law 4.1: Functional Realization](../LAWS_HUB.md#law4_1)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
-- **[Law 4.4: Trajectory Scale vs. Settling](../LAWS_HUB.md#law4_4)** ([Law 4.4 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
+- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** ([Law 2.3 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.1: Width-, Operator- & Trust-Calibrated Functional Realization](../LAWS_HUB.md#law4_realize)** ([Law 4.1 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `low-precision-quantization`, `nvfp4`, `scalar-1d`
 
 ## Common Failure Mode
@@ -68,7 +68,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `discriminator_stability` (T4 stretch) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `discriminator_stability` (T4 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -100,6 +100,20 @@ flowchart LR
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/precision_gaussian_nvfp4.gif) |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
 | **Unified** | `unified-v15` | **FAIL** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/precision_gaussian_nvfp4.gif) |
+
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 3.17 kJ (J-to-PASS) | cdf_ks=0.02445, finite_fraction=1, mean=2.005, mean_error_sigma=0.01096 | [49ff39355eef4c7481b2539da9988009.json](../technique-receipts/49ff39355eef4c7481b2539da9988009.json) |
+| `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 3.51 kJ (J-to-PASS) | cdf_ks=0.02445, finite_fraction=1, mean=2.005, mean_error_sigma=0.01096 | [75cf6fee992144ad8201efb64d1fb532.json](../technique-receipts/75cf6fee992144ad8201efb64d1fb532.json) |
+| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | `374eaedd` | **FAIL** | — | 5.73 kJ | cdf_ks=0.0466, finite_fraction=1, mean=1.983, mean_error_sigma=0.03388 | [1c5db165c31c401aa3fdcccd494d27f6.json](../technique-receipts/1c5db165c31c401aa3fdcccd494d27f6.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 6.50 kJ | cdf_ks=0.04965, finite_fraction=1, mean=1.94, mean_error_sigma=0.1197 | [84ae6fe1e14541fabfa72a4cae6a2e93.json](../technique-receipts/84ae6fe1e14541fabfa72a4cae6a2e93.json) |
+| `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **FAIL** | — | 8.63 kJ | cdf_ks=0.05298, finite_fraction=1, mean=2.018, mean_error_sigma=0.0365 | [4fa7023593164abfaf74a9845b33fd10.json](../technique-receipts/4fa7023593164abfaf74a9845b33fd10.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `e059aad6` | **FAIL** | — | 5.88 kJ | cdf_ks=0.0932, finite_fraction=1, mean=2.027, mean_error_sigma=0.05478 | [c781335ec69740b89459457599c01478.json](../technique-receipts/c781335ec69740b89459457599c01478.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | — | 7.47 kJ | cdf_ks=0.04071, finite_fraction=1, mean=2.019, mean_error_sigma=0.03704 | [16241caaefa74cc4a1b69550f29affa5.json](../technique-receipts/16241caaefa74cc4a1b69550f29affa5.json) |
 
 ## Reproduce This Experiment
 

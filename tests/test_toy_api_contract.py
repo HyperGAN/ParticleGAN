@@ -144,17 +144,33 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
     }
     bn_dcgan_guard = {"bn_dcgan_rgb32_b256_diagnostic"}
     law5_probes = {"fl_law5a_masked_obs_recovery", "fl_law5b_intrinsic_subspace_d64"}
+    aligned_laws_probes = {
+        "fl_law1_chart_smooth_and_atomic",
+        "fl_law2_dissip_codim1_v2",
+        "fl_law2_deriv_gn_vit_sprites_v3",
+        "fl_law3_obs_indep_mask_v2",
+        "fl_law3_metric_intrinsic_d64_v2",
+        "fl_law3_metric_orphan_d32_v3",
+        "fl_law3_fiber_cond_and_bigan",
+        "fl_law4_cond_swap_deep_critic_v2",
+        "fl_law4_cond_resbn_conv1x1_v3",
+        "fl_law4_realize_width_trust_kreiss",
+        "fl_law4_cond_scale_shock_and_nvfp4",
+        "fl_law5_energy_action_frontier",
+    }
     assert gan_stretch <= cases.keys()
     assert four_laws_stretch <= cases.keys()
     assert bn_dcgan_guard <= cases.keys()
     assert law5_probes <= cases.keys()
+    assert aligned_laws_probes <= cases.keys()
     historical = {name: case for name, case in cases.items()
                   if case["provider"] not in api_contract.MODEL_PROVIDERS
                   and name not in gan_stretch
                   and name not in four_laws_stretch
                   and name not in bn_dcgan_guard
-                  and name not in law5_probes}
+                  and name not in law5_probes
+                  and name not in aligned_laws_probes}
     assert len(historical) == 186
-    assert len(cases) == 218  # Eight model cases, scoped MisGAN, eleven GAN stretch cases (incl. clean scaled_tanh_v2), nine Four Laws cases, BN-DCGAN guard, and two Law 5 probes.
+    assert len(cases) == 230  # Eight model cases, scoped MisGAN, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, and twelve Aligned Laws v3 probes.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())

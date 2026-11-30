@@ -3,9 +3,9 @@
   "task_id": "nash_overpowered_critic_ring16",
   "title": "Extreme Nash Imbalance: >600x Overpowered Tilted Critic (D >> G)",
   "laws": [
-    "law2",
-    "law4_3",
-    "law4_5"
+    "law2_dissip",
+    "law4_realize",
+    "law4_game"
   ],
   "edge_cases": [
     "hostile-nash-imbalance",

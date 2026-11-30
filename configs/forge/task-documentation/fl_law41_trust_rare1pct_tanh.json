@@ -3,8 +3,7 @@
   "task_id": "fl_law41_trust_rare1pct_tanh",
   "title": "Law 4.1/4.3 Probe: 1% Minority Mode Inside Saturating 3*tanh Rail",
   "laws": [
-    "law4_1",
-    "law4_3"
+    "law4_realize"
   ],
   "edge_cases": [
     "rare-mode",

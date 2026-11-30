@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3B](../LAWS_HUB.md#law3b) · [Law 5C](../LAWS_HUB.md#law5c) · [Law 1](../LAWS_HUB.md#law1) |
+| **Laws Tested** | [Law 3.3](../LAWS_HUB.md#law3_fiber) · [Law 1.1](../LAWS_HUB.md#law1_metric) |
 | **Edge Cases** | `conditional-chain` `oracle-free` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,9 +24,8 @@ Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse tra
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3B: Conditional Fiber & Stratum Identifiability (Unifies with Provisional Law 5)](../LAWS_HUB.md#law3b)** ([Law 3B theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
-- **[Law 5C: Conditional Fiber Deconfounding (Unifies Law 3B)](../LAWS_HUB.md#law5c)** ([Law 5C theory](../../../docs/four-laws.md#law-5--observation--statistical-metric-identifiability)) — Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?
-- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
+- **[Law 3.3: Conditional & Bidirectional Fiber Identifiability](../LAWS_HUB.md#law3_fiber)** ([Law 3.3 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 1.1: Anisotropic Local Metric & Mass/Variance Conservation](../LAWS_HUB.md#law1_metric)** ([Law 1.1 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Edge-case tags:** `conditional-chain`, `oracle-free`
 
 ## Common Failure Mode
@@ -63,7 +62,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `discriminator_stability` (T2 required), `r4-occam-ablation-v1` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `discriminator_stability` (T2 required), `r4-occam-ablation-v1` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -127,6 +126,15 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `BLOCKED` | DDGAN caller-owned transition host does not bind adaptive row/serving/noise/transport/stri | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 1.67 kJ (J-to-PASS) | final_covariance_eigen_max=1.11, final_covariance_eigen_min=0.9327, final_normalized_mean=0.04377, final_projection_cdf=0.02719 | [7afbca5fa537418ebc67ba0f521cc9fd.json](../technique-receipts/7afbca5fa537418ebc67ba0f521cc9fd.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 7.51 kJ | final_covariance_eigen_max=0.7191, final_covariance_eigen_min=0.6757, final_normalized_mean=0.05614, final_projection_cdf=0.07872 | [b39870be7ab94557a99662c08f711b9f.json](../technique-receipts/b39870be7ab94557a99662c08f711b9f.json) |
 
 ## Reproduce This Experiment
 

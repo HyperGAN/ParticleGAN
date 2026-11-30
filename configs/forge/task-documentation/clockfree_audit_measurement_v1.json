@@ -3,7 +3,8 @@
   "task_id": "clockfree_audit_measurement_v1",
   "title": "Clock-Free & Restart Invariance Measurement",
   "laws": [
-    "law4_4"
+    "law4_cond",
+    "law5_step"
   ],
   "edge_cases": [
     "clock-invariance",

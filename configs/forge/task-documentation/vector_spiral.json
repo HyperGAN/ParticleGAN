@@ -3,8 +3,8 @@
   "task_id": "vector_spiral",
   "title": "Continuous Curved 2D Spiral Manifold",
   "laws": [
-    "law1",
-    "law2"
+    "law1_chart",
+    "law2_slope"
   ],
   "edge_cases": [
     "continuous-manifold",

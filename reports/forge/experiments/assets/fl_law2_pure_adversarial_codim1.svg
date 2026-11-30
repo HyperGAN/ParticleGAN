@@ -40,7 +40,7 @@
 <text x="428.0" y="98.0" font-size="9" fill="#64748b" font-weight="600">Task ID</text>
 <text x="428.0" y="110.0" font-size="10" fill="#0f172a">fl_law2_pure_adversarial_codim1</text>
 <text x="428.0" y="121.0" font-size="9" fill="#64748b" font-weight="600">Laws Targeted</text>
-<text x="428.0" y="133.0" font-size="10" fill="#0f172a">law2, law4_5</text>
+<text x="428.0" y="133.0" font-size="10" fill="#0f172a">law2_dissip, law4_game</text>
 <text x="428.0" y="144.0" font-size="9" fill="#64748b" font-weight="600">Prior</text>
 <text x="428.0" y="156.0" font-size="10" fill="#0f172a">mog (sigma=0.05)</text>
 <text x="428.0" y="167.0" font-size="9" fill="#64748b" font-weight="600">Budget / Batch</text>

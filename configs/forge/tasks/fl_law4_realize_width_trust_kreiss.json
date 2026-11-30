@@ -1,0 +1,152 @@
+{
+  "schema_version": 1,
+  "id": "fl_law4_realize_width_trust_kreiss",
+  "description": "Simultaneously recover a 1% rare rail mode under a 16x narrow-G/wide-D Kreiss mismatch (Arm A: 5/5 modes, rare_recall >= 0.45, mass_tv <= 0.12) and converge a 4-class 16x16x3 Radford BN-DCGAN with bounded critic margin (Arm B: 4/4 modes, hq >= 0.85, margin in [-5, 10]).",
+  "adapter": "aligned_laws",
+  "retained_question_ids": [
+    "aligned-laws-fl_law4_realize_width_trust_kreiss"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law4_realize_width_trust_kreiss",
+    "steps": 600,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.08,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 256,
+      "z_dim": 4,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_aligned_laws_45.py",
+    "host_definition": {
+      "task_id": "fl_law4_realize_width_trust_kreiss",
+      "case_id": "fl_law4_realize_width_trust_kreiss",
+      "kind": "fl_law4_realize_width_trust_kreiss",
+      "law": "law4_realize",
+      "title": "Law 4.1 / 4.3: Narrow-vs-Wide 16x Kreiss Rare Rail + Compact 16x16 BN-DCGAN",
+      "goal": "Simultaneously recover a 1% rare rail mode under a 16x narrow-G/wide-D Kreiss mismatch (Arm A: 5/5 modes, rare_recall >= 0.45, mass_tv <= 0.12) and converge a 4-class 16x16x3 Radford BN-DCGAN with bounded critic margin (Arm B: 4/4 modes, hq >= 0.85, margin in [-5, 10]).",
+      "target": "Paired twin: Arm A 5-mode 2D mixture with 1% rare mode at (0, 2.94) under 64-wide 3*tanh G vs 256-wide D + Arm B 16x16x3 4-class RGB sprites under Radford BN-DCGAN (W=128).",
+      "execution_path": "public_trainer",
+      "resources": {
+        "num_particles": 256,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.08,
+        "standardize": false
+      },
+      "aux_prior": {
+        "kind": "mog",
+        "sigma": 0.08,
+        "standardize": false,
+        "num_particles": 64,
+        "z_dim": 16,
+        "batch_size": 64
+      },
+      "model": {
+        "family": "paired_narrow_kreiss_and_bn_dcgan16",
+        "narrow_g_width": 64,
+        "wide_d_width": 256,
+        "bn_conv_width": 128,
+        "bn_image_size": 16
+      },
+      "steps": 600,
+      "eval_samples": 4096,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law4_realize_width_trust_kreiss",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "narrow_modes",
+        "==",
+        5
+      ],
+      [
+        "narrow_rare_recall",
+        ">=",
+        0.45
+      ],
+      [
+        "narrow_mass_tv",
+        "<=",
+        0.12
+      ],
+      [
+        "bn_conv_modes",
+        "==",
+        4
+      ],
+      [
+        "bn_conv_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "bn_conv_mass_tv",
+        "<=",
+        0.14
+      ],
+      [
+        "bn_conv_margin_in_band",
+        "==",
+        1.0
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "decc60119be172e5ee765bab83570518739b297e8e224cca7b6abbf336534c63",
+      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

@@ -3,8 +3,9 @@
   "task_id": "dcgan_performance_w128",
   "title": "DCGAN Throughput Benchmark: 64x64 Wide Channels (B=16, W=128)",
   "laws": [
-    "law2",
-    "law4_2"
+    "law5_step",
+    "law2_deriv",
+    "law4_cond"
   ],
   "edge_cases": [
     "throughput-scaling",

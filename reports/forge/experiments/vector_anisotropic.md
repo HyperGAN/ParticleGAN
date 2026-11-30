@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 1A](../LAWS_HUB.md#law1a) · [Law 3A](../LAWS_HUB.md#law3a) |
+| **Laws Tested** | [Law 1.1](../LAWS_HUB.md#law1_metric) · [Law 3.2](../LAWS_HUB.md#law3_metric) |
 | **Edge Cases** | `anisotropic-covariance` `rotated-ellipses` `disconnected-support` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,9 +24,8 @@ Three equal-mass 2D Gaussians stretched along horizontal, vertical, and diagonal
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
-- **[Law 1A: Anisotropic Local Metric & Unbiased Sketching](../LAWS_HUB.md#law1a)** ([Law 1A theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
-- **[Law 3A: Unconditional W1 Ray-Length & Feature-Space Screening Identifiability](../LAWS_HUB.md#law3a)** ([Law 3A theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
+- **[Law 1.1: Anisotropic Local Metric & Mass/Variance Conservation](../LAWS_HUB.md#law1_metric)** ([Law 1.1 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `anisotropic-covariance`, `rotated-ellipses`, `disconnected-support`
 
 ## Common Failure Mode

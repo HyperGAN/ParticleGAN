@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3B](../LAWS_HUB.md#law3b) · [Law 5C](../LAWS_HUB.md#law5c) · [Law 1](../LAWS_HUB.md#law1) |
+| **Laws Tested** | [Law 3.3](../LAWS_HUB.md#law3_fiber) · [Law 1.1](../LAWS_HUB.md#law1_metric) |
 | **Edge Cases** | `conditional-chain` `bimodal-posterior` `oracle-free` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,9 +24,8 @@ Clean oracle-free v2 DDGAN bimodal chain testing whether public conditional DDGA
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3B: Conditional Fiber & Stratum Identifiability (Unifies with Provisional Law 5)](../LAWS_HUB.md#law3b)** ([Law 3B theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
-- **[Law 5C: Conditional Fiber Deconfounding (Unifies Law 3B)](../LAWS_HUB.md#law5c)** ([Law 5C theory](../../../docs/four-laws.md#law-5--observation--statistical-metric-identifiability)) — Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?
-- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
+- **[Law 3.3: Conditional & Bidirectional Fiber Identifiability](../LAWS_HUB.md#law3_fiber)** ([Law 3.3 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 1.1: Anisotropic Local Metric & Mass/Variance Conservation](../LAWS_HUB.md#law1_metric)** ([Law 1.1 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Edge-case tags:** `conditional-chain`, `bimodal-posterior`, `oracle-free`
 
 ## Common Failure Mode

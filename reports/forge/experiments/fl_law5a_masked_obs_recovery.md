@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 5A](../LAWS_HUB.md#law5a) |
+| **Laws Tested** | [Law 3.1](../LAWS_HUB.md#law3_obs) |
 | **Edge Cases** | `masked-observation` `observation-injectivity` `4d-subspace` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 5A: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law5a)** ([Law 5A theory](../../../docs/four-laws.md#law-5--observation--statistical-metric-identifiability)) — Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** ([Law 3.1 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `masked-observation`, `observation-injectivity`, `4d-subspace`
 
 ## Common Failure Mode

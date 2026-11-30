@@ -1065,12 +1065,28 @@ LAW5_EVALUATOR_KINDS = frozenset({
     "fl_law5b_intrinsic_subspace_d64",
 })
 
+ALIGNED_LAWS_EVALUATOR_KINDS = frozenset({
+    "fl_law3_obs_indep_mask_v2",
+    "fl_law3_metric_intrinsic_d64_v2",
+    "fl_law2_dissip_codim1_v2",
+    "fl_law2_deriv_gn_vit_sprites_v3",
+    "fl_law3_metric_orphan_d32_v3",
+    "fl_law1_chart_smooth_and_atomic",
+    "fl_law3_fiber_cond_and_bigan",
+    "fl_law4_cond_swap_deep_critic_v2",
+    "fl_law4_cond_resbn_conv1x1_v3",
+    "fl_law4_realize_width_trust_kreiss",
+    "fl_law4_cond_scale_shock_and_nvfp4",
+    "fl_law5_energy_action_frontier",
+})
+
 
 _EXACT_CEILING_METRICS = frozenset({
     "finite_fraction",
     "critic_grad_finite",
     "mode_recall",
     "mode_coverage",
+    "bn_conv_margin_in_band",
 })
 
 
@@ -1274,6 +1290,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         law5_check = law5_grade(task, evidence)
         if law5_check is not None:
             return _verdict(*law5_check)
+    if task.get("adapter") == "aligned_laws":
+        from .aligned_laws_adapter import grade as aligned_laws_grade
+        aligned_check = aligned_laws_grade(task, evidence)
+        if aligned_check is not None:
+            return _verdict(*aligned_check)
     from .tier1_policy import is_policy_task
     if is_policy_task(task) and task["adapter"] != "clockfree_audit":
         from .tier1_policy import validate_evidence
@@ -1301,7 +1322,8 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                "zero_tanh_smoke": _zero_tanh_smoke,
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
-               **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS}}
+               **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:
         return _verdict("BLOCKED", f"unsupported evaluator {task['evaluation']['kind']}")

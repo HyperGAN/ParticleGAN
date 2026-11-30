@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3A](../LAWS_HUB.md#law3a) |
+| **Laws Tested** | [Law 3.2](../LAWS_HUB.md#law3_metric) |
 | **Edge Cases** | `theory-isolation` `beyond-horizon-init` `screening-horizon` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Stationary companion to t3_iso_scale_mass_8x (replacing mid-run shift t3_iso_hor
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3A: Unconditional W1 Ray-Length & Feature-Space Screening Identifiability](../LAWS_HUB.md#law3a)** ([Law 3A theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `theory-isolation`, `beyond-horizon-init`, `screening-horizon`
 
 ## Common Failure Mode

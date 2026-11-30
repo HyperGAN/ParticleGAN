@@ -3,7 +3,7 @@
   "task_id": "interp_sparse_arc",
   "title": "Sparse 12-Particle 270-Degree Arc Interpolation",
   "laws": [
-    "law1"
+    "law1_chart"
   ],
   "edge_cases": [
     "latent-interpolation",

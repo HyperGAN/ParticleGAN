@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 5B](../LAWS_HUB.md#law5b) |
+| **Laws Tested** | [Law 3.2](../LAWS_HUB.md#law3_metric) |
 | **Edge Cases** | `intrinsic-subspace` `high-dimensional` `haar-rotated-64d` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Simplified standalone public-API Law 5B probe isolating d_amb >> d_int (32x ambi
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 5B: Intrinsic & Feature-Space Metric Geometry](../LAWS_HUB.md#law5b)** ([Law 5B theory](../../../docs/four-laws.md#law-5--observation--statistical-metric-identifiability)) — Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `intrinsic-subspace`, `high-dimensional`, `haar-rotated-64d`
 
 ## Common Failure Mode

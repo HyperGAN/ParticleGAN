@@ -3,8 +3,7 @@
   "task_id": "fl_law44_two_scale_stationary",
   "title": "Law 4.4 Probe (Stationary): Two-Scale (1e-5x & 1e4x) Scale-Equivariant Convergence",
   "laws": [
-    "law2",
-    "law4_4"
+    "law4_cond"
   ],
   "edge_cases": [
     "extreme-scale-1e-5x",

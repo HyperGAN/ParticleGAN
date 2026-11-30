@@ -3,10 +3,9 @@
   "task_id": "ae_ddgan_bimodal_chain_v2",
   "title": "Clean Oracle-Free v2 AE + 4-Step DDGAN Bimodal Chain",
   "laws": [
-    "law3b",
-    "law5c",
-    "law1",
-    "law4_5"
+    "law3_fiber",
+    "law1_metric",
+    "law4_game"
   ],
   "edge_cases": [
     "conditional-chain",

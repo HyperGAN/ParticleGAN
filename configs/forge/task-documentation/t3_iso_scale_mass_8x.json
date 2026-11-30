@@ -3,7 +3,7 @@
   "task_id": "t3_iso_scale_mass_8x",
   "title": "Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity)",
   "laws": [
-    "law3a"
+    "law3_metric"
   ],
   "edge_cases": [
     "theory-isolation",

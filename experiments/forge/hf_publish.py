@@ -1000,7 +1000,7 @@ def _load_laws_registry_payload(root: Path, *, pages_base_url: str) -> tuple[dic
         )
 
     doc_path = _opt_str(doc.get("doc_path")) or "docs/four-laws.md"
-    laws_meta = {
+    laws_meta: dict = {
         "schema_version": _opt_int(doc.get("schema_version")) or 1,
         "epistemic_status": _opt_str(doc.get("epistemic_status")) or "provisional_evolving",
         "epigraph": _opt_str(doc.get("epigraph")) or DEFAULT_LAWS_EPIGRAPH,
@@ -1009,6 +1009,12 @@ def _load_laws_registry_payload(root: Path, *, pages_base_url: str) -> tuple[dic
         "pages_url": f"{base}/laws/",
         "source": "configs/forge/laws.json",
     }
+    if isinstance(doc.get("variational_principle"), dict):
+        laws_meta["variational_principle"] = doc["variational_principle"]
+    if isinstance(doc.get("energy_policy"), dict):
+        laws_meta["energy_policy"] = doc["energy_policy"]
+    if isinstance(doc.get("legacy_aliases"), dict):
+        laws_meta["legacy_aliases"] = doc["legacy_aliases"]
 
     laws_out: list[dict] = []
     for raw_law in doc.get("laws", []):
@@ -1024,26 +1030,29 @@ def _load_laws_registry_payload(root: Path, *, pages_base_url: str) -> tuple[dic
             sub_id = _opt_str(raw_sub.get("id"))
             if not sub_id:
                 continue
-            sub_out.append(
-                {
-                    "id": sub_id,
-                    "short_label": _opt_str(raw_sub.get("short_label")) or sub_id,
-                    "title": _opt_str(raw_sub.get("title")) or sub_id,
-                    "doc_anchor": _opt_str(raw_sub.get("doc_anchor")) or _opt_str(raw_law.get("doc_anchor")) or "",
-                }
-            )
-        laws_out.append(
-            {
-                "id": law_id,
-                "short_label": _opt_str(raw_law.get("short_label")) or law_id,
-                "title": _opt_str(raw_law.get("title")) or law_id,
-                "domain_level": _opt_str(raw_law.get("domain_level")) or _opt_str(raw_law.get("title")) or law_id,
-                "question": _opt_str(raw_law.get("question")) or "",
-                "doc_anchor": _opt_str(raw_law.get("doc_anchor")) or "",
-                "status": _opt_str(raw_law.get("status")) or "active",
-                "sub_laws": sub_out,
+            sub_entry: dict = {
+                "id": sub_id,
+                "short_label": _opt_str(raw_sub.get("short_label")) or sub_id,
+                "title": _opt_str(raw_sub.get("title")) or sub_id,
+                "doc_anchor": _opt_str(raw_sub.get("doc_anchor")) or _opt_str(raw_law.get("doc_anchor")) or "",
             }
-        )
+            if isinstance(raw_sub.get("supersedes"), list):
+                sub_entry["supersedes"] = [str(s) for s in raw_sub["supersedes"] if isinstance(s, str)]
+            sub_out.append(sub_entry)
+        law_entry: dict = {
+            "id": law_id,
+            "short_label": _opt_str(raw_law.get("short_label")) or law_id,
+            "title": _opt_str(raw_law.get("title")) or law_id,
+            "domain_level": _opt_str(raw_law.get("domain_level")) or _opt_str(raw_law.get("title")) or law_id,
+            "question": _opt_str(raw_law.get("question")) or "",
+            "doc_anchor": _opt_str(raw_law.get("doc_anchor")) or "",
+            "status": _opt_str(raw_law.get("status")) or "active",
+            "sub_laws": sub_out,
+        }
+        action_factor = _opt_str(raw_law.get("action_factor"))
+        if action_factor:
+            law_entry["action_factor"] = action_factor
+        laws_out.append(law_entry)
     laws_meta["active_law_count"] = sum(1 for law in laws_out if law.get("status") == "active")
     laws_meta["provisional_law_count"] = sum(1 for law in laws_out if law.get("status") == "provisional")
     return laws_meta, laws_out
@@ -1132,10 +1141,12 @@ def _build_four_laws_adherence_l4_payload(
     *,
     view_id: str = "four-laws-adherence-v1",
     field_key: str = "four_laws_adherence",
+    gpu_name: str = "NVIDIA L4",
+    probe_role: str = "four_laws_probe",
     catalog: dict | None = None,
     pages_base_url: str = DEFAULT_PAGES_BASE_URL,
 ) -> dict | None:
-    """Build matched NVIDIA L4 diagnostic Four Laws Adherence summary from committed receipts."""
+    """Build matched hardware-cohort diagnostic Laws Adherence summary from committed receipts."""
     if catalog is None:
         try:
             from . import experiment_docs as _experiment_docs  # type: ignore
@@ -1152,7 +1163,7 @@ def _build_four_laws_adherence_l4_payload(
         for e in exps.values()
         if isinstance(e, dict)
         and isinstance(e.get(field_key), dict)
-        and e[field_key].get("role") == "four_laws_probe"
+        and e[field_key].get("role") == probe_role
     ]
     if not fl_probes:
         return None
@@ -1165,17 +1176,30 @@ def _build_four_laws_adherence_l4_payload(
         "fl_law1_noisy_atomic_codebook": "L1 Noisy",
         "fl_law1_noisy_atomic_codebook_v2": "L1 Noisy v2",
         "fl_law1_highd_rank_d32_v2": "L1 Rank32 v2",
+        "fl_law1_chart_smooth_and_atomic": "L1.2 Chart",
         "fl_law2_pure_adversarial_codim1": "L2 Codim1",
+        "fl_law2_dissip_codim1_v2": "L2.2 Codim1",
         "fl_law2_groupnorm_and_vit_sprites": "L2 GN+ViT",
         "fl_law2_groupnorm_and_vit_sprites_v2": "L2 GN+ViT v2",
+        "fl_law2_deriv_gn_vit_sprites_v3": "L2.3 GN+ViT",
         "fl_law3_highd_orphan_d32": "L3 R32",
         "fl_law3_highd_orphan_d32_v2": "L3 Orphan v2",
+        "fl_law3_obs_indep_mask_v2": "L3.1 Mask",
+        "fl_law3_metric_intrinsic_d64_v2": "L3.2 Int64",
+        "fl_law3_metric_orphan_d32_v3": "L3.2 Orph32",
+        "fl_law3_fiber_cond_and_bigan": "L3.3 Fiber",
         "fl_law41_trust_rare1pct_tanh": "L4.1 Rare1%",
         "fl_law42_swap_deep_critic_16l": "L4.2 Swap16L",
         "fl_law42_deep_resbn_and_conv1x1": "L4.2 ResBN",
         "fl_law42_deep_resbn_and_conv1x1_v2": "L4.2 ResBN v2",
         "fl_law44_highd_sparse_prior_and_shock": "L4.4 R512",
         "fl_law44_scale_shock": "L4.4 Shock",
+        "fl_law44_two_scale_stationary": "L4.4 TwoScale",
+        "fl_law4_realize_width_trust_kreiss": "L4.1 Width",
+        "fl_law4_cond_swap_deep_critic_v2": "L4.2 Swap16L",
+        "fl_law4_cond_resbn_conv1x1_v3": "L4.2 ResBN32",
+        "fl_law4_cond_scale_shock_and_nvfp4": "L4.2 Scale+FP4",
+        "fl_law5_energy_action_frontier": "L5 Energy",
     }
     base = pages_base_url.rstrip("/")
 
@@ -1186,7 +1210,7 @@ def _build_four_laws_adherence_l4_payload(
         if not isinstance(entry, dict):
             continue
         for dr in entry.get("four_laws_readouts") or []:
-            if not isinstance(dr, dict) or dr.get("gpu_name") != "NVIDIA L4":
+            if not isinstance(dr, dict) or dr.get("gpu_name") != gpu_name:
                 continue
             cid = str(dr.get("candidate_id") or "")
             if not cid:
@@ -1306,7 +1330,7 @@ def _build_four_laws_adherence_l4_payload(
 
     return {
         "view_id": view_id,
-        "hardware_gpu": "NVIDIA L4",
+        "hardware_gpu": gpu_name,
         "evidence_scope": "research_diagnostic",
         "seed": 0,
         "probes": [
@@ -2365,6 +2389,24 @@ def build_inventory_exports(
         catalog=_shared_catalog,
         pages_base_url=pages_base_url,
     )
+    aligned_laws_v3_l4 = _build_four_laws_adherence_l4_payload(
+        root,
+        view_id="aligned-laws-v3",
+        field_key="aligned_laws_v3",
+        gpu_name="NVIDIA L4",
+        probe_role="aligned_laws_probe",
+        catalog=_shared_catalog,
+        pages_base_url=pages_base_url,
+    )
+    aligned_laws_v3_rtx = _build_four_laws_adherence_l4_payload(
+        root,
+        view_id="aligned-laws-v3",
+        field_key="aligned_laws_v3",
+        gpu_name="NVIDIA RTX A6000",
+        probe_role="aligned_laws_probe",
+        catalog=_shared_catalog,
+        pages_base_url=pages_base_url,
+    )
 
     leaderboard_payload = {
         "schema_version": 1,
@@ -2381,6 +2423,8 @@ def build_inventory_exports(
         "laws": laws_list,
         "four_laws_adherence_l4": four_laws_l4,
         "four_laws_adherence_v2_l4": four_laws_v2_l4,
+        "aligned_laws_v3_l4": aligned_laws_v3_l4,
+        "aligned_laws_v3_rtx": aligned_laws_v3_rtx,
         "full_suite_list": (
             {
                 "id": fixed["id"],

@@ -3,9 +3,9 @@
   "task_id": "five_word_joint_hold_v2",
   "title": "Five-Word Joint BiGAN 4k Retention Hold (v2, 600s Cap)",
   "laws": [
-    "law1",
-    "law3b",
-    "law4_5"
+    "law1_chart",
+    "law3_fiber",
+    "law4_game"
   ],
   "edge_cases": [
     "discrete-vocabulary",

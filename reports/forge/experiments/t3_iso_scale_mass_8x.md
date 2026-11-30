@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3A](../LAWS_HUB.md#law3a) |
+| **Laws Tested** | [Law 3.2](../LAWS_HUB.md#law3_metric) |
 | **Edge Cases** | `theory-isolation` `multi-scale-width` `ray-length-ambiguity` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
@@ -24,7 +24,7 @@ Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 51
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3A: Unconditional W1 Ray-Length & Feature-Space Screening Identifiability](../LAWS_HUB.md#law3a)** ([Law 3A theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `theory-isolation`, `multi-scale-width`, `ray-length-ambiguity`
 
 ## Common Failure Mode

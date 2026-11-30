@@ -117,6 +117,9 @@ def expected_policy(task: dict) -> dict:
     elif adapter == "four_laws":
         from .four_laws import expected_sampling_law
         law = expected_sampling_law(task)
+    elif adapter == "aligned_laws":
+        from .aligned_laws_adapter import expected_sampling_law
+        law = expected_sampling_law(task)
     else:
         law = ADAPTER_POLICIES.get(adapter)
     if law is None:

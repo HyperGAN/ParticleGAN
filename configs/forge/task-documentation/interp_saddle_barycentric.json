@@ -3,7 +3,7 @@
   "task_id": "interp_saddle_barycentric",
   "title": "3D Non-Harmonic Saddle Sheet Barycentric Interpolation",
   "laws": [
-    "law1"
+    "law1_chart"
   ],
   "edge_cases": [
     "latent-interpolation",

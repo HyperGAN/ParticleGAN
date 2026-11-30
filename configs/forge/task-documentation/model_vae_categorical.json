@@ -3,8 +3,8 @@
   "task_id": "model_vae_categorical",
   "title": "Particle VAE (Categorical Posterior) Fidelity & KL Identity",
   "laws": [
-    "law1",
-    "law3b"
+    "law1_chart",
+    "law3_fiber"
   ],
   "edge_cases": [
     "variational-posterior",

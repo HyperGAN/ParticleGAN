@@ -3,10 +3,10 @@
   "task_id": "nash_unequal_width_hostile_imbalance",
   "title": "Extreme Nash Imbalance on Unequal-Width 4-Mode Mixture",
   "laws": [
-    "law2",
-    "law3a",
-    "law4_3",
-    "law4_5"
+    "law2_slope",
+    "law3_metric",
+    "law4_realize",
+    "law4_game"
   ],
   "edge_cases": [
     "hostile-nash-imbalance",

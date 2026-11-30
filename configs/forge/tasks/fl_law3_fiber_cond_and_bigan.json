@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "fl_law3_fiber_cond_and_bigan",
+  "description": "Simultaneously recover outer-5% conditional fiber mean and covariance across 4 drifting strata (Arm A: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55]) and continuous intra-mode round-trip reconstruction on a 4-mode joint BiGAN (Arm B: bigan_modes == 4, bigan_hq >= 0.88, bigan_recon_rmse <= 0.12).",
+  "adapter": "aligned_laws",
+  "retained_question_ids": [
+    "aligned-laws-fl_law3_fiber_cond_and_bigan"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law3_fiber_cond_and_bigan",
+    "steps": 1000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_components",
+    "resources": {
+      "num_particles": 64,
+      "z_dim": 2,
+      "batch_size": 64
+    },
+    "host_source": "benchmarks/toy_audit/api_aligned_laws_123.py",
+    "host_definition": {
+      "task_id": "fl_law3_fiber_cond_and_bigan",
+      "case_id": "fl_law3_fiber_cond_and_bigan",
+      "kind": "fl_law3_fiber_cond_and_bigan",
+      "law": "law3_fiber",
+      "title": "Law 3.3: Conditional Sparse-Tail Fibers + Continuous Joint BiGAN Inversion",
+      "goal": "Simultaneously recover outer-5% conditional fiber mean and covariance across 4 drifting strata (Arm A: cond_tail_mean_err <= 0.45, eig in [0.55, 1.55]) and continuous intra-mode round-trip reconstruction on a 4-mode joint BiGAN (Arm B: bigan_modes == 4, bigan_hq >= 0.88, bigan_recon_rmse <= 0.12).",
+      "target": "Paired twin: Arm A 4-stratum drifting conditional Gaussian Y|(t,c) ~ N(A_t c, Sigma_t) with B=64 (alpha*B/T = 0.8 < 1) + Arm B 4-mode continuous 2D BiGAN (G(z), E(x), D(x,z)).",
+      "execution_path": "public_components",
+      "resources": {
+        "num_particles": 64,
+        "z_dim": 2,
+        "batch_size": 64
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.1,
+        "standardize": false
+      },
+      "model": {
+        "family": "paired_cond_fiber_and_bigan",
+        "hidden": 64,
+        "layers": 2,
+        "strata": 4,
+        "cond_dim": 2,
+        "out_dim": 2
+      },
+      "steps": 1000,
+      "eval_samples": 2048,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law3_fiber_cond_and_bigan",
+    "eval_samples": 2048,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "cond_tail_mean_err",
+        "<=",
+        0.45
+      ],
+      [
+        "cond_tail_eig_min",
+        ">=",
+        0.55
+      ],
+      [
+        "cond_tail_eig_max",
+        "<=",
+        1.55
+      ],
+      [
+        "bigan_modes",
+        "==",
+        4
+      ],
+      [
+        "bigan_hq",
+        ">=",
+        0.88
+      ],
+      [
+        "bigan_recon_rmse",
+        "<=",
+        0.12
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "8b0bcb79dd662ed24453b77faab3ba662d450272f4be1b58e85c17f21aa51d53",
+      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

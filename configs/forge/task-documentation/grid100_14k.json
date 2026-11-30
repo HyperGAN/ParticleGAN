@@ -3,9 +3,9 @@
   "task_id": "grid100_14k",
   "title": "100-Mode Grid 14k Endurance Continuation",
   "laws": [
-    "law1",
-    "law4_4",
-    "law4_5"
+    "law1_metric",
+    "law4_cond",
+    "law4_game"
   ],
   "edge_cases": [
     "100-modes",

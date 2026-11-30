@@ -3,8 +3,8 @@
   "task_id": "grid100_mlp16_10k",
   "title": "100-Mode Grid with Deep 16-Layer Skip-Free MLP (10,000-Step Steady-State Budget)",
   "laws": [
-    "law4_2",
-    "law1"
+    "law4_cond",
+    "law1_metric"
   ],
   "edge_cases": [
     "deep-spectral-contraction",

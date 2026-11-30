@@ -3,8 +3,8 @@
   "task_id": "gaussian1d_smoke_v2",
   "title": "1D Gaussian Sustained Acquisition & Settling (5-Check Terminal KS)",
   "laws": [
-    "law2",
-    "law4_4"
+    "law2_slope",
+    "law4_cond"
   ],
   "edge_cases": [
     "scalar-1d",

@@ -93,7 +93,7 @@ def test_t3_beyond_horizon_init_task_card_sidecar_and_stationarity() -> None:
     assert sidecar.is_file()
     doc = json.loads(sidecar.read_text(encoding="utf-8"))
     assert doc["task_id"] == "t3_iso_beyond_horizon_init"
-    assert doc["laws"] == ["law3a"]
+    assert doc["laws"] == ["law3_metric"]
 
     # Stationarity proof: identical RNG state at steps 1, 300, 800 produces bit-exact identical target draws.
     draws = []
@@ -294,7 +294,7 @@ def test_fl_law44_two_scale_stationary_task_card_sidecar_and_scale_homothety() -
     assert sidecar.is_file()
     doc = json.loads(sidecar.read_text(encoding="utf-8"))
     assert doc["task_id"] == "fl_law44_two_scale_stationary"
-    assert doc["laws"] == ["law4_4"]
+    assert doc["laws"] == ["law4_cond"]
 
     # Exact 1e9x stationary homothety with identical RNG state (zero shock, zero rotation jump).
     g_lo = torch.Generator(device="cpu").manual_seed(31415)

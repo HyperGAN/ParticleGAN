@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law4_cond_resbn_conv1x1_v3",
+  "title": "Aligned Law 4.2 Probe (v3): Precision-Isomorphic 8-Block ResBN Linear vs Conv2d 1x1 Twins (width=32)",
+  "laws": [
+    "law4_cond",
+    "law4_game"
+  ],
+  "edge_cases": [
+    "resbn-8-blocks",
+    "linear-conv1x1-isomorphism",
+    "fp32-precision-parity",
+    "high-d-32"
+  ],
+  "intuition": "Repaired Law 4.2 2D-vs-4D operator isomorphism probe at width=32, dim=32, depth=8 so both ResBNLinearNet and ResBNConv1x1Net execute in identical FP32 precision without overriding any recipe precision policy, auditing both paired twins through components.build_trainer().",
+  "failure_mode": "Preconditioners that handle 2D Linear matrices differently from 4D 1x1 Conv2d kernels (or allow ResBN residual-branch variance blowup) diverge between twins and fail conv1x1_sw1 or conv1x1_sw1_abs_diff.",
+  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 500 updates, B=256, P=512, supersedes `fl_law42_deep_resbn_and_conv1x1_v2`).",
+  "diagram_kind": "deep_spectral_flow",
+  "custom_mermaid": null
+}

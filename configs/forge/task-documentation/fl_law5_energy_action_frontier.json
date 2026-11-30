@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law5_energy_action_frontier",
+  "title": "Aligned Law 5.1/5.2 Probe: 25-Mode Convergence Rate, 64x64 Conv State Economy & Cohort-Keyed J-to-PASS",
+  "laws": [
+    "law5_step",
+    "law5_action"
+  ],
+  "edge_cases": [
+    "energy-action-frontier",
+    "convergence-rate-gate",
+    "optimizer-state-bandwidth",
+    "cohort-isolated-nvml"
+  ],
+  "intuition": "First-class Law 5 physical work-efficiency anchor combining Arm A (25-mode 5x5 Gaussian grid gating quality AND first_pass_step_fraction <= 0.60) with Arm B (64x64x3 compact Conv2d DCGAN gating conv_opt_state_bytes_per_param <= 8.0) plus hardware-cohort-keyed NVML Joules-to-PASS gates.",
+  "failure_mode": "Bloated multi-buffer optimizers or 6x-slow learning rates inflate total Joules-to-PASS even when they eventually pass, while cheap zero-yield baselines fail the 25-mode quality gate; heterogeneous GPUs are never pooled and emit UNCALIBRATED_COHORT if no matching hardware profile is declared.",
+  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,000 updates Arm A + 100 updates Arm B, cohort-keyed NVML profiles).",
+  "diagram_kind": "dcgan_scaling",
+  "custom_mermaid": null
+}

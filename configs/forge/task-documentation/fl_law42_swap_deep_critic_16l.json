@@ -3,8 +3,8 @@
   "task_id": "fl_law42_swap_deep_critic_16l",
   "title": "Law 4.2 Probe: Swapped Depth Asymmetry (Shallow G vs Deep 16L Critic)",
   "laws": [
-    "law4_2",
-    "law2"
+    "law4_cond",
+    "law2_slope"
   ],
   "edge_cases": [
     "deep-critic-16l",

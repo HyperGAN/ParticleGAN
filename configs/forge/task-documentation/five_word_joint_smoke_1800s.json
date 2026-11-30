@@ -3,8 +3,9 @@
   "task_id": "five_word_joint_smoke_1800s",
   "title": "Five-Word Discrete Vocabulary Joint BiGAN Smoke (1800s Wall Cap)",
   "laws": [
-    "law1",
-    "law3b"
+    "law1_chart",
+    "law3_fiber",
+    "law5_action"
   ],
   "edge_cases": [
     "discrete-vocabulary",

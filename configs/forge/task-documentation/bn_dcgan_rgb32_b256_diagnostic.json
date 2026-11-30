@@ -3,11 +3,13 @@
   "task_id": "bn_dcgan_rgb32_b256_diagnostic",
   "title": "Radford 32x32 BN-DCGAN (B=256) Convergence Gate & Throughput Telemetry",
   "laws": [
-    "law2",
-    "law4_1",
-    "law4_2",
-    "law4_5",
-    "law5b"
+    "law2_slope",
+    "law2_deriv",
+    "law3_metric",
+    "law4_realize",
+    "law4_cond",
+    "law4_game",
+    "law5_step"
   ],
   "edge_cases": [
     "batchnorm-critic-mode",

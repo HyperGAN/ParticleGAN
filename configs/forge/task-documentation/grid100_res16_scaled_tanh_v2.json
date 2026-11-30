@@ -3,8 +3,8 @@
   "task_id": "grid100_res16_scaled_tanh_v2",
   "title": "100-Mode Grid with Clean Un-Neutered 16-Block ResNet + Scaled Tanh (v2)",
   "laws": [
-    "law4_1",
-    "law4_2"
+    "law4_realize",
+    "law4_cond"
   ],
   "edge_cases": [
     "deep-spectral-contraction",

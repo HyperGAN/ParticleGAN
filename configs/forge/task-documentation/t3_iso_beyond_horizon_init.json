@@ -3,7 +3,7 @@
   "task_id": "t3_iso_beyond_horizon_init",
   "title": "Law 3A Isolation: Stationary Beyond-Horizon Init Across 42.4-Sigma Valley (G = Identity)",
   "laws": [
-    "law3a"
+    "law3_metric"
   ],
   "edge_cases": [
     "theory-isolation",

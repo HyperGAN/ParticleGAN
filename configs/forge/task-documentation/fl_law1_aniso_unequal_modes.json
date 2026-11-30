@@ -4,7 +4,7 @@
   "title": "Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K)",
   "laws": [
     "law1",
-    "law1a"
+    "law1_metric"
   ],
   "edge_cases": [
     "anisotropic-10to1",

@@ -3,7 +3,7 @@
   "task_id": "fl_law5b_intrinsic_subspace_d64",
   "title": "Law 5B Probe: Haar-Rotated 2D Intrinsic Mixture in R^64 with Ambient Nuisance",
   "laws": [
-    "law5b"
+    "law3_metric"
   ],
   "edge_cases": [
     "intrinsic-subspace",

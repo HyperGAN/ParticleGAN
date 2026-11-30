@@ -3,9 +3,8 @@
   "task_id": "img_blobs4",
   "title": "8x8 Procedural Images: Four Corner Blobs",
   "laws": [
-    "law1",
-    "law1b",
-    "law2"
+    "law1_chart",
+    "law2_slope"
   ],
   "edge_cases": [
     "discrete-images-8x8",

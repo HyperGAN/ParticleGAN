@@ -3,8 +3,9 @@
   "task_id": "img_bars4",
   "title": "8x8 Procedural Images: Four Bar Positions",
   "laws": [
-    "law1",
-    "law2"
+    "law1_chart",
+    "law2_slope",
+    "law2_deriv"
   ],
   "edge_cases": [
     "discrete-images-8x8",

@@ -3,8 +3,8 @@
   "task_id": "rotated100",
   "title": "100-Mode Rotated Gaussian Grid",
   "laws": [
-    "law1",
-    "law2"
+    "law1_metric",
+    "law2_slope"
   ],
   "edge_cases": [
     "disconnected-support",

@@ -3,8 +3,8 @@
   "task_id": "vector_unequal_mass_v2",
   "title": "Unequal-Mass 4-Corner Mixture (2% Rare Mode, P=512, Core+Spill v4)",
   "laws": [
-    "law1",
-    "law3a"
+    "law1_metric",
+    "law3_metric"
   ],
   "edge_cases": [
     "rare-mode",

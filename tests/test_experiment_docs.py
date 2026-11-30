@@ -88,6 +88,22 @@ REVIEW_20261129_NEW_TASKS = frozenset({
     "fl_law5b_intrinsic_subspace_d64",
 })
 
+# Tasks intentionally added in the 2026-11-30 Aligned Laws (Schema v2 / aligned-laws-v3) update.
+REVIEW_20261130_ALIGNED_LAWS_TASKS = frozenset({
+    "fl_law1_chart_smooth_and_atomic",
+    "fl_law2_dissip_codim1_v2",
+    "fl_law2_deriv_gn_vit_sprites_v3",
+    "fl_law3_obs_indep_mask_v2",
+    "fl_law3_metric_intrinsic_d64_v2",
+    "fl_law3_metric_orphan_d32_v3",
+    "fl_law3_fiber_cond_and_bigan",
+    "fl_law4_cond_swap_deep_critic_v2",
+    "fl_law4_cond_resbn_conv1x1_v3",
+    "fl_law4_realize_width_trust_kreiss",
+    "fl_law4_cond_scale_shock_and_nvfp4",
+    "fl_law5_energy_action_frontier",
+})
+
 
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
@@ -105,7 +121,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 65
+    assert len(task_paths) == 77
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -113,7 +129,11 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
         current = json.loads(current_bytes.decode("utf-8"))
         assert task_execution_fingerprint(current)
         assert task_evaluation_fingerprint(current)
-        if path.stem in REVIEW_20261128_REVISED_TASKS or path.stem in REVIEW_20261129_NEW_TASKS:
+        if (
+            path.stem in REVIEW_20261128_REVISED_TASKS
+            or path.stem in REVIEW_20261129_NEW_TASKS
+            or path.stem in REVIEW_20261130_ALIGNED_LAWS_TASKS
+        ):
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
         dev_task = json.loads(dev_bytes.decode("utf-8"))
@@ -126,7 +146,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert len(task_ids) == 65
+    assert len(task_ids) == 77
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
@@ -171,7 +191,7 @@ def test_svg_generation_is_deterministic():
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
-    assert len(md_files) == 67
+    assert len(md_files) == 79
     anchor_cache: dict[Path, set[str]] = {}
     broken_links: list[str] = []
     math_issues: list[str] = []
@@ -323,7 +343,7 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
-    assert catalog["experiment_count"] == 65
+    assert catalog["experiment_count"] == 77
     assert catalog["full_suite_count"] == 60
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")

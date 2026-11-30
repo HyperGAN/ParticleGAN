@@ -3,7 +3,7 @@
   "task_id": "fl_law5a_masked_obs_recovery",
   "title": "Law 5A Probe: 4D Full-Spark Masked-Observation Recovery (3-of-4 Sensor Masks)",
   "laws": [
-    "law5a"
+    "law3_obs"
   ],
   "edge_cases": [
     "masked-observation",

@@ -32,17 +32,17 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
     summary = laws_registry.validate_laws_registry(ROOT)
     assert summary == {
         "status": "valid",
-        "schema_version": 1,
+        "schema_version": 2,
         "epistemic_status": "provisional_evolving",
         "laws": 5,
-        "sub_laws": 12,
+        "sub_laws": 13,
     }
 
     registry = laws_registry.load_laws(ROOT)
     assert registry is not None
     assert laws_registry.top_level_law_ids(ROOT) == ["law1", "law2", "law3", "law4", "law5"]
-    assert [law["id"] for law in laws_registry.active_laws(ROOT)] == ["law1", "law2", "law3", "law4"]
-    assert [law["id"] for law in laws_registry.provisional_laws(ROOT)] == ["law5"]
+    assert [law["id"] for law in laws_registry.active_laws(ROOT)] == ["law1", "law2", "law3", "law4", "law5"]
+    assert [law["id"] for law in laws_registry.provisional_laws(ROOT)] == []
     assert [law["id"] for law in laws_registry.laws_by_status(ROOT, ("active", "provisional"))] == [
         "law1", "law2", "law3", "law4", "law5"
     ]
@@ -53,17 +53,22 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
     by_id = {law["id"]: law for law in registry["laws"]}
     law5 = by_id["law5"]
     assert law5["short_label"] == "Law 5"
-    assert law5["title"] == "Observation & Statistical-Metric Identifiability"
-    assert law5["status"] == "provisional"
-    assert law5["doc_anchor"] == "law-5--observation--statistical-metric-identifiability"
-    assert [sub["id"] for sub in law5["sub_laws"]] == ["law5a", "law5b", "law5c"]
+    assert law5["title"] == "Finite-Action Physical Work Efficiency"
+    assert law5["status"] == "active"
+    assert law5["doc_anchor"] == "law-5--finite-action-physical-work-efficiency"
+    assert [sub["id"] for sub in law5["sub_laws"]] == ["law5_step", "law5_action"]
 
-    # Law 1A/1B sub-laws declared, Law 3B preserved for backward compatibility, Law 4 stays at 5 canonical sub-laws
-    assert [sub["id"] for sub in by_id["law1"]["sub_laws"]] == ["law1a", "law1b"]
-    assert [sub["id"] for sub in by_id["law3"]["sub_laws"]] == ["law3a", "law3b"]
-    assert [sub["id"] for sub in by_id["law4"]["sub_laws"]] == [
-        "law4_1", "law4_2", "law4_3", "law4_4", "law4_5"
-    ]
+    # Schema v2 non-overlapping sub-laws (2+3+3+3+2 = 13) with explicit legacy_aliases
+    assert [sub["id"] for sub in by_id["law1"]["sub_laws"]] == ["law1_metric", "law1_chart"]
+    assert [sub["id"] for sub in by_id["law2"]["sub_laws"]] == ["law2_slope", "law2_dissip", "law2_deriv"]
+    assert [sub["id"] for sub in by_id["law3"]["sub_laws"]] == ["law3_obs", "law3_metric", "law3_fiber"]
+    assert [sub["id"] for sub in by_id["law4"]["sub_laws"]] == ["law4_realize", "law4_cond", "law4_game"]
+    assert laws_registry.resolve_law_id(ROOT, "law5a") == ["law3_obs"]
+    assert laws_registry.resolve_law_id(ROOT, "law5b") == ["law3_metric"]
+    assert laws_registry.resolve_law_id(ROOT, "law5c") == ["law3_fiber"]
+    assert laws_registry.resolve_law_id(ROOT, "law3b") == ["law3_fiber"]
+    ep = laws_registry.energy_policy(ROOT)
+    assert isinstance(ep, dict) and ep["primary_metric"] == "joules_to_sustained_pass" and ep["cohort_isolated"] is True
 
 
 def test_four_laws_doc_anchors_links_and_required_amendments():
@@ -102,20 +107,21 @@ def test_four_laws_doc_anchors_links_and_required_amendments():
     assert audit["broken_links"] == []
     assert audit["missing_readouts"] == []
 
-    # Verify concrete Track C amendments and Provisional Law 5 formalization content
-    assert "### Law 5 — Observation & Statistical-Metric Identifiability" in doc_text
-    assert "Law 1A" in doc_text and "U_1" in doc_text and "U_2" in doc_text
-    assert "Law 1B" in doc_text and r"\rho_{\text{atom}}" in doc_text
-    assert r"s_{\text{data}}" in doc_text and "Law 2 × 4.4" in doc_text
+    # Verify concrete Schema v2 aligned laws content and preserved mathematical identities
+    assert "### Law 5 — Finite-Action Physical Work Efficiency" in doc_text
+    assert "### Law 3 — Observation, Metric & Fiber Identifiability" in doc_text
+    assert "Law 1.1" in doc_text and "U_1" in doc_text and "U_2" in doc_text
+    assert "Law 1.2" in doc_text and r"\rho_{\text{atom}}" in doc_text
+    assert r"s_{\text{data}}" in doc_text
     assert "dim > 1024" in doc_text and "dim > 16" in doc_text
     assert "Cross-Operator" in doc_text and "pathology-witnessed" in doc_text.lower()
     assert r"\Delta y_i" in doc_text and "shock-triggered" in doc_text.lower()
-    assert "Overarching Variational Meta-Objective" in doc_text or "overarching variational meta-objective" in doc_text.lower()
+    assert "Minimum-Action" in doc_text or "overarching variational meta-objective" in doc_text.lower()
     assert "../reports/axiom/axiom-v4-failure-analysis.md" in doc_text
-    # Ensure exact Law 5 population-vs-finite-batch distinction is preserved
+    # Ensure exact Law 3.1 population-vs-finite-batch distinction is preserved
     assert r"W_2^2(M_1 \odot X, M_2 \odot Y) = 0" in doc_text
     assert r"X^\star = p\,\mathbb{E}[Y]" in doc_text
-    # Ensure verified cross-architecture refinements are folded into Laws 4.1, 4.4, and 4.5 (not split into 4.6-4.8)
+    # Ensure verified cross-architecture refinements remain consolidated inside Law 4 (not split into 4.6-4.8)
     assert "Law 4.6" not in doc_text and "Law 4.7" not in doc_text and "Law 4.8" not in doc_text
     assert r"n_{\text{in,eff}}" in doc_text and "algebraically contradictory" in doc_text.lower()
     assert r"\frac{1 - \beta_1}{\sqrt{1 - \beta_2}}" in doc_text
@@ -157,14 +163,20 @@ def test_all_family_docs_and_downstream_loaders_accept_provisional_law5():
     assert axiom_doc["law_mechanisms"]["law5"]["status"] == "partial"
     assert "reports/axiom/axiom-v4-failure-analysis.md" in axiom_doc["sources"]
 
-    # Downstream callers load law5 with status="provisional" cleanly
+    # Downstream callers load active schema-v2 law5 + legacy_aliases cleanly
     exp_reg = experiment_docs.load_laws_registry(ROOT)
     exp_law5 = next(law for law in exp_reg["laws"] if law["id"] == "law5")
-    assert exp_law5["status"] == "provisional"
+    assert exp_law5["status"] == "active"
     by_id, parent_of = experiment_docs._law_lookup(exp_reg)
-    assert parent_of["law5a"] == "law5"
-    assert parent_of["law5b"] == "law5"
-    assert parent_of["law5c"] == "law5"
+    assert parent_of["law5_step"] == "law5"
+    assert parent_of["law5_action"] == "law5"
+    assert parent_of["law3_obs"] == "law3"
+    assert parent_of["law3_metric"] == "law3"
+    assert parent_of["law3_fiber"] == "law3"
+    # Legacy v1 aliases resolve cleanly to their canonical v2 parents
+    assert parent_of["law5a"] == "law3"
+    assert parent_of["law5b"] == "law3"
+    assert parent_of["law5c"] == "law3"
     assert parent_of["law3b"] == "law3"
     assert "law1a" in by_id and parent_of["law1a"] == "law1"
     assert "law1b" in by_id and parent_of["law1b"] == "law1"
@@ -173,9 +185,10 @@ def test_all_family_docs_and_downstream_loaders_accept_provisional_law5():
         ROOT, pages_base_url=hf_publish.DEFAULT_PAGES_BASE_URL
     )
     assert laws_meta["source"] == "configs/forge/laws.json"
+    assert laws_meta["schema_version"] == 2
     hf_law5 = next(law for law in laws_list if law["id"] == "law5")
-    assert hf_law5["status"] == "provisional"
-    assert hf_law5["doc_anchor"] == "law-5--observation--statistical-metric-identifiability"
+    assert hf_law5["status"] == "active"
+    assert hf_law5["doc_anchor"] == "law-5--finite-action-physical-work-efficiency"
 
 
 def test_semantic_math_controls_for_law1a_sketch_bias_and_law5_independent_mask_shrinkage():

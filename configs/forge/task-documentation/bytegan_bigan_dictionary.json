@@ -3,9 +3,8 @@
   "task_id": "bytegan_bigan_dictionary",
   "title": "ByteGAN BiGAN: 256-Byte Bidirectional 1-to-1 Dictionary",
   "laws": [
-    "law1",
-    "law1b",
-    "law3b"
+    "law1_chart",
+    "law3_fiber"
   ],
   "edge_cases": [
     "discrete-atomic",

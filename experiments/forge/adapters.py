@@ -338,6 +338,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "law5_probe":
         from .law5_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "aligned_laws":
+        from .aligned_laws_adapter import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "bn_dcgan_guard":
         from .bn_dcgan_guard import preflight
         return preflight(task, candidate, root=root)
@@ -1160,6 +1163,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "law5_probe":
         from .law5_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "aligned_laws":
+        from .aligned_laws_adapter import run
         return run(request, task, output_dir, device)
     if adapter == "bn_dcgan_guard":
         from .bn_dcgan_guard import run

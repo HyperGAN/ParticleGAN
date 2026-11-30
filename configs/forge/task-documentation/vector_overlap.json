@@ -3,8 +3,8 @@
   "task_id": "vector_overlap",
   "title": "Overlapping Bimodal Cloud (Unidentifiable Components)",
   "laws": [
-    "law2",
-    "law4_5"
+    "law2_dissip",
+    "law4_game"
   ],
   "edge_cases": [
     "overlapping-support",

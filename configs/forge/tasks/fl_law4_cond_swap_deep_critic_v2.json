@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "id": "fl_law4_cond_swap_deep_critic_v2",
+  "description": "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a deep 16L skip-free critic while proving the critic itself separates ring cores from valleys (critic_valley_auc >= 0.85), closing the direct-OT dead-critic loophole.",
+  "adapter": "aligned_laws",
+  "retained_question_ids": [
+    "aligned-laws-fl_law4_cond_swap_deep_critic_v2"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law4_cond_swap_deep_critic_v2",
+    "steps": 800,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.08,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 256,
+      "z_dim": 4,
+      "batch_size": 256
+    },
+    "host_source": "benchmarks/toy_audit/api_aligned_laws_45.py",
+    "host_definition": {
+      "task_id": "fl_law4_cond_swap_deep_critic_v2",
+      "case_id": "fl_law4_cond_swap_deep_critic_v2",
+      "kind": "fl_law4_cond_swap_deep_critic_v2",
+      "law": "law4_cond",
+      "title": "Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Held-Out Core-vs-Valley AUC",
+      "goal": "Learn an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a deep 16L skip-free critic while proving the critic itself separates ring cores from valleys (critic_valley_auc >= 0.85), closing the direct-OT dead-critic loophole.",
+      "target": "8-mode 2D Gaussian ring (R=2.5, sigma=0.08) with 3L G + 16L skip-free LeakyReLU D (fourier=0).",
+      "execution_path": "public_trainer",
+      "resources": {
+        "num_particles": 256,
+        "z_dim": 4,
+        "batch_size": 256
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.08,
+        "standardize": false
+      },
+      "model": {
+        "generator_family": "simple_mlp",
+        "g_hidden": 64,
+        "g_layers": 3,
+        "out_dim": 2,
+        "discriminator_family": "deep_skipfree_mlp",
+        "d_hidden": 64,
+        "d_layers": 16,
+        "fourier": 0
+      },
+      "steps": 800,
+      "eval_samples": 4096,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law4_cond_swap_deep_critic_v2",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "modes",
+        "==",
+        8
+      ],
+      [
+        "hq",
+        ">=",
+        0.85
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.12
+      ],
+      [
+        "valley_fraction",
+        "<=",
+        0.05
+      ],
+      [
+        "critic_valley_auc",
+        ">=",
+        0.85
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "decc60119be172e5ee765bab83570518739b297e8e224cca7b6abbf336534c63",
+      "experiments/forge/aligned_laws_adapter.py": "dec5a53d802aaa550b83c7e6c79c528234e5319b1f75e90bd00a4207f1b68f03"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

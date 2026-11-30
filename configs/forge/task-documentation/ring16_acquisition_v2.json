@@ -3,8 +3,8 @@
   "task_id": "ring16_acquisition_v2",
   "title": "16-Mode 2D Gaussian Ring Acquisition (Core+Spill v4, 24 Evals)",
   "laws": [
-    "law1",
-    "law2"
+    "law1_metric",
+    "law2_slope"
   ],
   "edge_cases": [
     "disconnected-support",

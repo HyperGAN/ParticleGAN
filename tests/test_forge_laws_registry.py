@@ -66,7 +66,7 @@ def _make_registry(tmp_path: Path, laws=None, **overrides):
 def test_committed_laws_registry_is_valid_and_matches_doc_anchors():
     summary = laws_registry.validate_laws_registry(ROOT)
     assert summary["status"] == "valid"
-    assert summary["schema_version"] == 1
+    assert summary["schema_version"] == 2
     assert summary["epistemic_status"] == "provisional_evolving"
     assert summary["laws"] >= 1
     data = laws_registry.load_laws(ROOT)
@@ -105,7 +105,7 @@ def test_laws_registry_supports_arbitrary_dynamic_law_ids(tmp_path):
 @pytest.mark.parametrize(
     "overrides, match",
     [
-        ({"schema_version": 2}, "schema_version"),
+        ({"schema_version": 99}, "schema_version"),
         ({"epistemic_status": "   "}, "epistemic_status"),
         ({"epigraph": "   "}, "epigraph"),
         ({"doc_path": "docs/missing.md"}, "existing repository file"),

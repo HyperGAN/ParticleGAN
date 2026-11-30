@@ -3,8 +3,9 @@
   "task_id": "img_bars4_residual16_v2",
   "title": "8x8 Procedural Images: Four Bar Positions (Residual-Upsample Width-16, recipe_owned_v1)",
   "laws": [
-    "law1",
-    "law2"
+    "law1_chart",
+    "law2_slope",
+    "law4_cond"
   ],
   "edge_cases": [
     "discrete-images-8x8",
