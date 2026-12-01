@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "id": "smooth-critic-conditions",
+  "status": "draft",
+  "hypothesis": "On the smooth ViT probe, Axiom v6 produces a penalty gradient aligned with the reverse-over-reverse reference when the critic has a measurable spatial slope.",
+  "conditions_of_applicability": [
+    {
+      "task_id": "fl_law2_deriv_smooth_vit",
+      "assumption": "The task constructs the smooth SiLU critic used in the derivative comparison.",
+      "task_field": [
+        "execution",
+        "host_definition",
+        "model",
+        "family"
+      ],
+      "equals": "smooth_silu_resnet_gn_vit_sprites32"
+    },
+    {
+      "task_id": "fl_law2_deriv_smooth_vit",
+      "assumption": "The final median whitened critic slope reaches the probe’s signal floor.",
+      "final_metric": "critic_whitened_slope_med",
+      "op": ">=",
+      "threshold": 0.001
+    }
+  ],
+  "prediction": {
+    "task_id": "fl_law2_deriv_smooth_vit",
+    "metric": "penalty_grad_cos_ror",
+    "op": ">=",
+    "threshold": 0.9,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "fl_law2_deriv_smooth_vit",
+    "metric": "penalty_grad_cos_ror",
+    "op": "<",
+    "threshold": 0.9,
+    "phase": "final"
+  },
+  "competing_explanation": "The estimator may remain biased even on smooth activations with a measurable critic signal.",
+  "candidate": "axiom-v6",
+  "control": {
+    "candidate_id": "unified-v14",
+    "task_map": {}
+  },
+  "scope": {
+    "view": "aligned-laws-v4",
+    "through_tier": 1,
+    "execution_backend": "cuda",
+    "cuda_model": "NVIDIA RTX A6000"
+  },
+  "campaign": {
+    "id": "smooth-critic-conditions",
+    "budget_seconds": 86400,
+    "candidate_budget_seconds": 86400
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "identity": {
+        "candidate_id": "axiom-v6",
+        "candidate_revision": "29cfbe70ecae527e0507ca1a8246bbbd6efaecd2a4274fbd1907e56f9866abb2"
+      },
+      "path": "reports/forge/records/readout-69f7d043a14e2780fb2cdd4a.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

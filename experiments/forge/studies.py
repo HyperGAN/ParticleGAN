@@ -12,6 +12,7 @@ from pathlib import Path
 
 from .contracts import canonical, identifier, positive_number, read_json, stable_hash
 from . import decision_contracts as decisions
+from . import study_conditions
 
 
 def study_path(root, study_id):
@@ -37,11 +38,13 @@ def validate_study(study):
     required = {"schema_version", "id", "status", "candidate", "control", "hypothesis", "scope",
                 "campaign", "max_rounds", "prior_evidence", "prediction", "falsifier",
                 "competing_explanation", "terminal_rules"}
-    if (not isinstance(study, dict) or set(study) != required
+    if (not isinstance(study, dict) or study.keys() - {"conditions_of_applicability"} != required
             or type(study.get("schema_version")) is not int or study["schema_version"] != 1
             or study.get("status") not in {"draft", "ready"}):
         raise ValueError("study requires schema_version 1 and its explicit human plan fields")
     canonical(study)
+    if "conditions_of_applicability" in study:
+        study_conditions.validate(study["conditions_of_applicability"])
     for key in ("id", "candidate"):
         identifier(study[key], f"study {key}")
     control = study["control"]
@@ -127,7 +130,9 @@ def _contract(study, expected, *, status):
                       "max_rounds": study["max_rounds"],
                       "candidate_budget_seconds": study["campaign"]["candidate_budget_seconds"],
                       "campaign_budget_seconds": study["campaign"]["budget_seconds"]},
-            **{key: deepcopy(study[key]) for key in ("prediction", "falsifier", "competing_explanation", "terminal_rules")}}
+            **{key: deepcopy(study[key]) for key in ("prediction", "falsifier", "competing_explanation", "terminal_rules")},
+            **({"conditions_of_applicability": deepcopy(study["conditions_of_applicability"])}
+               if "conditions_of_applicability" in study else {})}
 
 
 def contract_for(request):
@@ -172,6 +177,12 @@ def inspect_study(root, request):
                 "qualification_input": False, "causal_judgment": "requires_review"}
     expected = initial["expected"]
     evidence, blockers = [], []
+    conditions = study_conditions.check(study.get("conditions_of_applicability", []), request["tasks"], {})
+    for condition in conditions:
+        if condition["task_id"] not in expected["task_ids"]:
+            blockers.append(f"condition task {condition['task_id']} is outside the study scope")
+        elif "task_field" in condition and condition["status"] == "unmeasured":
+            blockers.append(f"condition task field does not resolve to a scalar: {condition['task_field']}")
     for declared in study["prior_evidence"]:
         item = deepcopy(declared)
         path = Path(root) / item["path"]
@@ -202,6 +213,7 @@ def inspect_study(root, request):
     receipt = {**review["receipt"], "study_sha256": stable_hash(study),
                "policy_fingerprint": request["policy_fingerprint"]}
     return {**review, "status": "BLOCKED" if blockers else "READY", "blockers": blockers,
+            **({"conditions_of_applicability": conditions} if conditions else {}),
             "expected": expected, "receipt": receipt}
 
 

@@ -20,6 +20,7 @@
 | **Experiment** | A comparison of declared recipe changes under a fixed protocol. |
 | **Run** | One execution of a recipe on a task. |
 | **Metric** | A numerical measurement of performance. |
+| **Condition of applicability** | An assumption under which a law or study makes a specific prediction. The task or probe establishes it by construction or measures it during a run. A study can declare which checks its prediction depends on. For example, the smooth ViT critic is fixed by the task, while its final median input slope is measured. [Worked Forge example](docs/forge-studies.md#conditions-of-applicability) |
 | **Gate** | A declared pass/fail requirement. |
 | **Baseline** | The reference recipe used for comparison. |
 | **Representative recipe** | A technique’s best observed complete recipe under the declared tasks, gates, and budgets. |

@@ -11,7 +11,7 @@ and freezes one finite campaign with stopping rules.
 | --- | --- | --- |
 | Candidate (`ideas/` or `configurations/`, schema 3) | Global recipe, mechanisms, capability requirements, compatibility claims | Resolved public recipe and source-bound candidate revision |
 | Task (`tasks/`, existing schema) | Host/data/model, initialization, prior, resources/updates, sampling, evaluator and sustained thresholds | Execution/evaluation fingerprints and ownership receipt |
-| Study (`studies/`, schema 1) | Candidate/control selection and task mapping, hypothesis, view/tier/backend, prior-evidence selectors, prediction/falsifier, finite campaign and terminal rules | Task membership, exact exercised delta, evidence hashes, source/protocol/runtime/job bindings and admission receipt |
+| Study (`studies/`, schema 1) | Candidate/control selection and task mapping, hypothesis, view/tier/backend, prior-evidence selectors, optional conditions of applicability, prediction/falsifier, finite campaign and terminal rules | Task membership, exact exercised delta, evidence hashes, source/protocol/runtime/job bindings and admission receipt |
 
 A study does not redefine task criteria or supply recipe overrides. Its campaign
 is the only authored definition of campaign and candidate caps. The task's
@@ -25,6 +25,44 @@ requirement, not an override of task initialization. Existing field ownership,
 public API preflight, fixed named streams and source/runtime cohorts still apply.
 Historical host optimizer constants remain labelled inactive provenance; active
 training values come from the resolved candidate/task binding.
+
+## Conditions of applicability
+
+A study can declare `conditions_of_applicability` when its prediction depends on
+an assumption about the task or the state reached during training. Each entry names
+the assumption, a task in the study scope, and an executable check. Forge treats
+all listed conditions as necessary for interpreting that study's prediction and
+falsifier. The task owns the measurements and its sustained quality gates.
+
+The [worked draft study](examples/smooth-critic-conditions.json) asks whether the
+penalty gradient on the [Law 2 smooth ViT probe](../configs/forge/tasks/fl_law2_deriv_smooth_vit.json)
+points in the same direction as a reverse-over-reverse reference gradient. It
+checks two assumptions before interpreting the measured gradient agreement.
+
+| Assumption | How Forge checks it | Why it matters |
+| --- | --- | --- |
+| The task constructs the smooth SiLU critic. | A `task_field` selects `execution.host_definition.model.family` from the frozen task and checks exact equality with `smooth_silu_resnet_gn_vit_sprites32`. | The claim assumes smooth activations. A different critic would test a different claim. |
+| The critic still supplies a measurable spatial signal. | A `final_metric` checks `critic_whitened_slope_med >= 0.001` on the selected numerical task row. | A nearly flat critic supplies little signal for comparing gradient directions. |
+
+The **prediction** concerns a third quantity, `penalty_grad_cos_ror >= 0.90`.
+For example, a final cosine of 0.85 with both conditions met would satisfy the
+falsifier. The same cosine with a median slope of 0.0002 would leave the
+conditional claim inconclusive. These values illustrate how to read the result.
+
+```sh
+python -m experiments.forge plan axiom-v6 --study docs/examples/smooth-critic-conditions.json
+```
+
+Inspect `study_binding.conditions_of_applicability` in the plan. A `task_field`
+is a list of object keys beginning with `execution` or `evaluation` and ending
+at a scalar. Planning checks that the field exists. A `final_metric` names a
+numerical metric from the task's final row and uses the same comparators as a
+study prediction. Its value becomes available at readout.
+
+The readout records the value and status of each condition. Missing or ambiguous
+evidence yields `incomplete`. With complete evidence, a `not_met` condition
+yields `inconclusive`, and all conditions `met` allow the usual prediction and
+falsifier decision. The task retains its own grade in every case.
 
 ## Complete small example
 
@@ -406,8 +444,9 @@ python -m experiments.forge readout bcap-pure-adam-example-v3 --study pure-bcap-
 Readout uses the saved queue request and compatible original receipts, not the
 current candidate/study JSON. Each study gets a separate record identity and
 prediction outcome. A prediction can be observed while scientific gates FAIL.
-Missing, nonfinite, invalid or conflicting evidence remains incomplete. A
-falsifier takes precedence; outcomes permit only stop/readout/review actions,
+Missing, nonfinite, invalid or conflicting evidence remains incomplete. Once
+all declared applicability conditions are met, the falsifier takes precedence.
+Outcomes permit only stop/readout/review actions,
 never automatic continuation or qualification. Shared receipts retain producer
 request/study IDs and original hashes/costs; overlapping readouts are not summed
 as additional training or independent experiments. Concluding one study does
