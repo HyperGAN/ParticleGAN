@@ -141,6 +141,12 @@ def test_four_laws_doc_anchors_links_and_required_amendments():
     assert r"\frac{1 + \beta_1}{(1 - \beta_1)^2}" in doc_text
     assert "closed-loop two-player" in doc_text.lower()
     assert "../reports/me-adam-bn-2026-11-28.md" in doc_text
+    # Ensure PR #694 mathematical & methodological corrections stay intact
+    assert "16 sub-laws (`3 + 3 + 4 + 4 + 2`)" in doc_text
+    assert r"N_x\mathcal{M}" in doc_text and r"V_\perp" in doc_text
+    assert r"D_a(x) = a(\lVert x\rVert_2^2 - R^2)" in doc_text
+    assert "parallel direct data-space transport" in doc_text.lower()
+    assert "prospective" in doc_text.lower() and "untouched task" in doc_text.lower()
 
     # Ensure core theory sections (Statement, Motivation, Mathematical Formulation, Operational Criteria) stay generic
     in_core = False

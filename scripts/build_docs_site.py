@@ -67,10 +67,12 @@ FALLBACK_LAWS_REGISTRY = {
             r"\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle"
         ),
         "scope_note": (
-            "Conceptual and dimensional diagnostic decomposition organizing the five active "
-            "failure-obstruction and work-efficiency factors (each dimensionless factor >= 1 "
-            "when well-defined). Explicitly NOT a proven universal physical energy lower bound "
-            "and NOT a global sufficiency theorem."
+            "Conceptual and dimensional organizing map of the five active failure-obstruction "
+            "and waste channels along a single adversarial pathway (each dimensionless factor "
+            ">= 1 when well-defined). Explicitly NOT a proven universal physical energy lower "
+            "bound, NOT a global sufficiency theorem, and NOT a strict series product when a "
+            "parallel direct data-space transport channel bypasses a collapsed critic; "
+            "cohort-isolated joules to sustained quality (J-to-Q) remains the primary empirical objective."
         ),
         "factors": {
             "chart_action": "Law 1: Representational & Chart Economy (A_WFR / A_min >= 1)",
