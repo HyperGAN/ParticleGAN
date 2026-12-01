@@ -3294,7 +3294,7 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
         "prior_regularizer": "coulomb",
         "optimizer_family": "wfr_core",
         "constraint_geometry_mode": "direction_blend",
-        "optimizer_smoothing": 0.0,
+        "optimizer_smoothing": 0.05,
         "lr": 0.0008,
         "d_lr_mult": 1.15,
         "prior_lr_mult": 50.0,

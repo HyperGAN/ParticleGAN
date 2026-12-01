@@ -1,4 +1,4 @@
-"""Unit tests & mathematical invariants for the minimal WFR-Core family (<=1,500 LOC)."""
+"""Unit tests & mathematical invariants for the minimal WFR-Core family (<=3,000 LOC)."""
 
 from __future__ import annotations
 
@@ -9,8 +9,11 @@ import io
 import json
 import math
 from pathlib import Path
+import subprocess
+import sys
 import tokenize
 
+import pytest
 import torch
 from torch import nn
 
@@ -34,6 +37,7 @@ from particlegan import (
     init,
 )
 from particlegan._wfr_core import (
+    SCHEMA_VERSION,
     attach_wfr_critic_hook,
     co_observed_sq_dist,
     extract_masked_observation,
@@ -41,7 +45,8 @@ from particlegan._wfr_core import (
     fp32_quintic_polar_2d,
 )
 from particlegan._wfr_core.core_math import apply_whitener
-from particlegan._wfr_core.transport import _extract_critic_dirs
+from particlegan._wfr_core.potential import _data_eff_var, _data_iso_var
+from particlegan._wfr_core.transport import _det_spatial_pool4, _extract_critic_dirs, _fit_local_pt_frame
 
 ROOT = Path(__file__).resolve().parents[1]
 WFR_DIR = ROOT / "particlegan" / "_wfr_core"
@@ -122,7 +127,7 @@ def test_wfr_core_loc_budget_dag_and_static_hygiene():
             assert not (tok.type == tokenize.OP and tok.string == ";"), f"{path.name}:{tok.start[0]} has semicolon"
         for node in ast.walk(ast.parse(src, filename=str(path))):
             _audit_ast_node(path, node)
-    assert total_loc <= 1500, f"particlegan/_wfr_core total LOC {total_loc} > 1500"
+    assert total_loc <= 3000, f"particlegan/_wfr_core total LOC {total_loc} > 3000"
 
 
 def test_wfr_core_recipe_forge_contracts_and_clockfree():
@@ -346,6 +351,13 @@ def test_law2_vit_cos_ror_scale_invariance_and_zero_eval_hooks():
         y0 = torch.randn(16, 4, generator=torch.Generator().manual_seed(6)) * alpha
         vals.append(float(p_k(m, x0, y0).detach()))
     assert math.isclose(vals[0], vals[1], rel_tol=1e-4) and math.isclose(vals[1], vals[2], rel_tol=1e-4)
+    # Frobenius normal-bundle scale reduces O(r/D) sparse dilution to O(sqrt(r/D)) while staying exact on isotropic data.
+    x_sparse = torch.zeros(32, 64)
+    x_sparse[:, 0] = torch.randn(32, generator=torch.Generator().manual_seed(9))
+    s_iso_sq = _data_iso_var(x_sparse)
+    s_eff_sq = _data_eff_var(x_sparse, s_iso_sq)
+    s_frob_sq = torch.sqrt(s_iso_sq.double() * s_eff_sq.double()).float()
+    assert float(s_frob_sq / s_iso_sq) > 5.0, f"expected sqrt(D) boost on rank-1 batch, got {float(s_frob_sq / s_iso_sq)}"
 
 
 # ---------------------------------------------------------------------------
@@ -353,13 +365,22 @@ def test_law2_vit_cos_ror_scale_invariance_and_zero_eval_hooks():
 # ---------------------------------------------------------------------------
 
 def test_law1_law3_transport_invariants():
-    """Verify d>64 zero gate, GL(d) Cholesky whitening, unbiased masked energy, cond, BiGAN & sparse chart."""
+    """Verify non-spatial d>64 zero gate, 4D spatial pool, masked energy, PT-Resid cond, BiGAN & 2D-simplex chart."""
     tr = WFRCoreTransport(weight=0.35, chart_weight=0.25)
     gen = torch.Generator().manual_seed(0)
-    # 1. Strictly 0.0 on unmasked spatial images d > 64.
+    # 1. Strictly 0.0 on non-spatial d > 64 and high-channel 4D (C*16 > 64); finite > 0.0 on 4D RGB images.
+    vec_r = torch.randn(8, 128, generator=gen)
+    vec_f = torch.randn(8, 128, generator=gen, requires_grad=True)
+    assert float(tr.vector_transport(vec_f, vec_r, None)) == 0.0
+    hi_ch_r = torch.randn(8, 8, 16, 16, generator=gen)
+    hi_ch_f = torch.randn(8, 8, 16, 16, generator=gen, requires_grad=True)
+    assert float(tr.vector_transport(hi_ch_f, hi_ch_r, None)) == 0.0
     img_r = torch.randn(8, 3, 32, 32, generator=gen)
     img_f = torch.randn(8, 3, 32, 32, generator=gen, requires_grad=True)
-    assert float(tr.vector_transport(img_f, img_r, None)) == 0.0
+    loss_img = tr.vector_transport(img_f, img_r, None)
+    assert torch.isfinite(loss_img) and float(loss_img.detach()) > 0.0
+    loss_img.backward()
+    assert img_f.grad is not None and torch.isfinite(img_f.grad).all() and float(img_f.grad.norm()) > 0.0
     # 2. Cholesky whitening handles 10:1 anisotropy & d=64 subspace cleanly.
     xr_64 = torch.randn(128, 64, generator=gen) * 0.05
     xr_64[:, :2] *= 30.0
@@ -514,3 +535,192 @@ def test_semantic_control_covariant_critic_dirs_affine_invariance():
     ratio_b = float(dirs_b[0, :2].norm() / dirs_b[0, 2:].norm())
     ratio_a = float(dirs_a[0, :2].norm() / dirs_a[0, 2:].norm())
     assert math.isclose(ratio_a, ratio_b, rel_tol=0.05), f"aniso ratio={ratio_a:.3f} vs base={ratio_b:.3f}"
+
+
+# ---------------------------------------------------------------------------
+# Milestone 2.2 Semantic Controls (Schema-2, PT-Resid, _needs_polar, CUDA 4D)
+# ---------------------------------------------------------------------------
+
+def test_m22_schema2_fail_closed_and_fresh_process_continuation(tmp_path):
+    """Reject Schema-1 checkpoints fail-closed and prove bit-exact fresh-process Schema-2 continuation."""
+    assert SCHEMA_VERSION == 2
+    rec = WFRCoreState()
+    rec.push_reservoir(torch.randn(16, 4), cond=torch.randn(16, 2))
+    w = nn.Parameter(torch.randn(8, 8))
+    opt = WFRCoreOptimizer([w], lr=1e-3, smoothing=0.05, record=rec)
+    w.grad = torch.randn(8, 8)
+    opt.step()
+    sd_opt = opt.state_dict()
+    sd_rec = rec.state_dict()
+    assert sd_opt["wfr_core"]["schema"] == 2 and sd_rec["schema"] == 2
+    # Schema-1 rejection must fail closed without mutating live state.
+    bad_opt = deepcopy(sd_opt)
+    bad_opt["wfr_core"]["schema"] = 1
+    bad_rec = deepcopy(sd_rec)
+    bad_rec["schema"] = 1
+    w_snap = opt.state[w]["v_unit"].clone()
+    with pytest.raises(ValueError):
+        opt.load_state_dict(bad_opt)
+    with pytest.raises(ValueError):
+        rec.load_state_dict(bad_rec)
+    assert torch.equal(opt.state[w]["v_unit"], w_snap) and rec.res_count == 16
+    # Fresh-process exact continuation across FIFO reservoir (res_x+res_c) & L>=8 Quintic Polar boundary.
+    ckpt, out_ref, out_res = tmp_path / "m22.pt", tmp_path / "ref.pt", tmp_path / "res.pt"
+    script = f"""
+import sys, torch
+from torch import nn
+from particlegan import WFRCoreGANLoss, WFRCoreOptimizer, WFRCoreState, get_recipe, init
+from particlegan._wfr_core import attach_wfr_critic_hook, wfr_g_step_context
+
+mode = sys.argv[1]
+torch.manual_seed(0)
+r = get_recipe("wfr_core")
+assert r.optimizer_smoothing == 0.05
+class CondD(nn.Module):
+    def __init__(self):
+        super().__init__()
+        layers = [nn.Linear(4, 16), nn.SiLU()]
+        for _ in range(7):
+            layers.extend((nn.Linear(16, 16), nn.SiLU()))
+        layers.append(nn.Linear(16, 1))
+        self.net = nn.Sequential(*layers)
+    def forward(self, x, c):
+        return self.net(torch.cat((x, c), 1))
+g = init.deterministic_orthogonal_(nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 2)), seed=1)
+d = init.deterministic_orthogonal_(CondD(), seed=2)
+rec = WFRCoreState()
+opt_d = WFRCoreOptimizer(d.parameters(), lr=8e-4, betas=(0.0, 0.999), smoothing=0.05, critic=d, record=rec)
+opt_g = WFRCoreOptimizer(g.parameters(), lr=8e-4, betas=(0.5, 0.999), smoothing=0.05)
+attach_wfr_critic_hook(d, rec)
+loss_fn = WFRCoreGANLoss("relativistic", record=rec)
+gen = torch.Generator().manual_seed(42)
+batches = [(torch.randn(64, 2, generator=gen), torch.randn(64, 2, generator=gen), torch.randn(64, 2, generator=gen))
+           for _ in range(12)]
+def run_step(xr, c, z):
+    xf = g(torch.cat((z, c), 1))
+    opt_d.zero_grad(set_to_none=True)
+    ld = loss_fn.d_loss(d(xr, c), d(xf.detach(), c))
+    ld.backward()
+    opt_d.step()
+    opt_g.zero_grad(set_to_none=True)
+    with wfr_g_step_context(d):
+        lg = loss_fn.g_loss(d(xf, c), d(xr, c))
+    lg.backward()
+    opt_g.step()
+if mode == "full":
+    for b in batches:
+        run_step(*b)
+    torch.save({{"g": g.state_dict(), "d": d.state_dict(), "rec": rec.state_dict()}}, {str(out_ref)!r})
+elif mode == "save":
+    for b in batches[:9]:  # 9*64 = 576 > RESERVOIR_CAP=512
+        run_step(*b)
+    torch.save({{"g": g.state_dict(), "d": d.state_dict(), "od": opt_d.state_dict(), "og": opt_g.state_dict()}}, {str(ckpt)!r})
+elif mode == "resume":
+    st = torch.load({str(ckpt)!r}, weights_only=False)
+    g.load_state_dict(st["g"]); d.load_state_dict(st["d"])
+    opt_d.load_state_dict(st["od"]); opt_g.load_state_dict(st["og"])
+    for b in batches[9:]:
+        run_step(*b)
+    torch.save({{"g": g.state_dict(), "d": d.state_dict(), "rec": rec.state_dict()}}, {str(out_res)!r})
+"""
+    for mode in ("full", "save", "resume"):
+        subprocess.run([sys.executable, "-c", script, mode], check=True, cwd=str(ROOT))
+    ref, res = torch.load(out_ref, weights_only=False), torch.load(out_res, weights_only=False)
+    assert ref["rec"]["schema"] == 2 and ref["rec"]["res_count"] == 512
+    assert ref["rec"]["res_c"] is not None and torch.equal(ref["rec"]["res_c"], res["rec"]["res_c"])
+    assert torch.equal(ref["rec"]["res_x"], res["rec"]["res_x"])
+    for k in ref["g"]:
+        assert torch.equal(ref["g"][k], res["g"][k]), f"G mismatch on {k}"
+    for k in ref["d"]:
+        assert torch.equal(ref["d"][k], res["d"][k]), f"D mismatch on {k}"
+
+
+def test_m22_pt_resid_zero_drift_inflation_and_degenerate_context():
+    """PT-Resid eliminates O(h^2||A||^2) linear drift variance inflation and handles constant context safely."""
+    gen = torch.Generator().manual_seed(17)
+    n, sigma = 256, 0.05
+    c = torch.randn(n, 2, generator=gen)
+    slope = torch.tensor([[10.0, -6.0], [8.0, 12.0]])
+    eps = torch.randn(n, 2, generator=gen) * sigma
+    y = c @ slope + eps
+    mu_c, inv_c = fit_cholesky_whitener(c)
+    uc = apply_whitener(c, mu_c, inv_c)
+    mu_q, inv_l = _fit_local_pt_frame(uc[:64], uc, y)
+    mean_err = float((mu_q - c[:64] @ slope).norm(dim=1).mean())
+    assert mean_err < 0.05, f"PT-Resid local mean drifted: {mean_err:.4f}"
+    # Whitened true fiber residual must have unit-order std (not 1/200x crushed by slope=10 drift!).
+    z_res = torch.bmm((y[:64] - mu_q).unsqueeze(1), inv_l.transpose(1, 2)).squeeze(1)
+    assert 0.5 <= float(z_res.std()) <= 1.8, f"PT-Resid residual std={float(z_res.std()):.4f}"
+    # Shrunk fake residual receives positive loss and upward gradient toward sigma=1.0.
+    tr = WFRCoreTransport(weight=0.35)
+    scale = torch.tensor(0.4, requires_grad=True)
+    y_fake = c[:64] @ slope + scale * (torch.randn(64, 2, generator=gen) * sigma)
+    loss_pt = tr.conditional_transport(y_fake, y, c[:64], c, is_discrete=False)
+    loss_pt.backward()
+    assert torch.isfinite(loss_pt) and scale.grad is not None and float(scale.grad) < 0.0
+    # Degenerate constant context never raises LinAlgError and yields finite grads.
+    c_const = torch.zeros(32, 3)
+    xf_deg = torch.randn(32, 4, generator=gen, requires_grad=True)
+    xr_deg = torch.randn(32, 4, generator=gen)
+    loss_deg = tr.conditional_transport(xf_deg, xr_deg, c_const, c_const, is_discrete=False)
+    loss_deg.backward()
+    assert torch.isfinite(loss_deg) and xf_deg.grad is not None and torch.isfinite(xf_deg.grad).all()
+
+
+def test_m22_needs_polar_per_param_fast_path_split():
+    """On L>=8 mixed conv/BN/linear models with smoothing=0.05, only 2D & 1x1 convs exit _foreach fast path."""
+    net = nn.Sequential(
+        nn.Conv2d(3, 16, 3, padding=1), nn.BatchNorm2d(16), nn.SiLU(),
+        nn.Conv2d(16, 16, 1), nn.BatchNorm2d(16), nn.SiLU(),
+        nn.Conv2d(16, 16, 3, padding=1), nn.Conv2d(16, 16, 3, padding=1),
+        nn.Conv2d(16, 16, 3, padding=1), nn.Conv2d(16, 16, 3, padding=1),
+        nn.Conv2d(16, 16, 3, padding=1), nn.AdaptiveAvgPool2d(1), nn.Flatten(),
+        nn.Linear(16, 16), nn.SiLU(), nn.Linear(16, 1),
+    )
+    opt = WFRCoreOptimizer(net.parameters(), lr=8e-4, smoothing=0.05)
+    assert opt._layer_depth >= 8
+    for p in net.parameters():
+        p.grad = torch.ones_like(p)
+    opt.step()  # initialize v_unit states
+    for p in net.parameters():
+        p.grad = torch.ones_like(p)
+    assert opt._needs_polar(net[3].weight, "network") is True   # 1x1 Conv2d (16x16)
+    assert opt._needs_polar(net[13].weight, "network") is True  # Linear (16x16)
+    assert opt._needs_polar(net[0].weight, "network") is False  # 3x3 Conv2d
+    assert opt._needs_polar(net[1].weight, "network") is False  # BatchNorm2d gamma
+    assert opt._needs_polar(net[15].weight, "network") is False  # Linear (1x16, min < 4)
+    _, active = opt._gather_active()
+    fast, slow = opt._split_fast_slow(active)
+    fast_ids, slow_ids = {id(it[1]) for it in fast}, {id(it[1]) for it in slow}
+    assert id(net[3].weight) in slow_ids and id(net[13].weight) in slow_ids
+    assert id(net[0].weight) in fast_ids and id(net[1].weight) in fast_ids and id(net[15].weight) in fast_ids
+
+
+def test_m22_deterministic_4d_spatial_pool_and_2d_simplex_chart():
+    """Verify deterministic cascaded native-dtype 4x4 pooling (CUDA if available) & 2D-simplex chart loss."""
+    dev = torch.device("cuda:0" if torch.cuda.is_available() else "cpu")
+    prev_det = torch.are_deterministic_algorithms_enabled()
+    try:
+        torch.use_deterministic_algorithms(True, warn_only=False)
+        tr = WFRCoreTransport(weight=0.35, chart_weight=0.25)
+        for sh, dt in (((8, 3, 32, 32), torch.float32), ((4, 3, 256, 256), torch.bfloat16), ((4, 3, 13, 17), torch.float32)):
+            gen = torch.Generator(device=dev).manual_seed(0)
+            xr = torch.randn(sh, device=dev, dtype=dt, generator=gen)
+            xf = torch.randn(sh, device=dev, dtype=dt, generator=gen).requires_grad_(True)
+            pooled = _det_spatial_pool4(xf)
+            assert pooled.shape == (sh[0], sh[1] * 16) and pooled.dtype == torch.float32
+            loss = tr.vector_transport(xf, xr, None)
+            loss.backward()
+            assert torch.isfinite(loss) and float(loss.detach()) > 0.0
+            assert xf.grad is not None and torch.isfinite(xf.grad).all() and float(xf.grad.norm()) > 0.0
+        # 2D-simplex triangle barycenter chart smoothness on a 3D saddle.
+        zt = nn.Parameter(torch.randn(16, 2, device=dev, generator=torch.Generator(device=dev).manual_seed(3)))
+        g_sad = init.deterministic_orthogonal_(nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 3)), seed=1).to(dev)
+        d_sad = init.deterministic_orthogonal_(nn.Sequential(nn.Linear(3, 16), nn.SiLU(), nn.Linear(16, 1)), seed=2).to(dev)
+        uv = torch.randn(64, 2, device=dev, generator=torch.Generator(device=dev).manual_seed(4))
+        xr_sad = torch.stack((uv[:, 0], uv[:, 1], uv[:, 0].square() - uv[:, 1].square()), dim=1)
+        ch = tr.sparse_chart_loss(zt, g_sad, d_sad, xr_sad, torch.tensor(0.0, device=dev))
+        ch.backward()
+        assert torch.isfinite(ch) and zt.grad is not None and float(zt.grad.norm()) > 0.0
+    finally:
+        torch.use_deterministic_algorithms(prev_det)

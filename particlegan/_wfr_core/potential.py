@@ -99,7 +99,9 @@ def _data_eff_var(x_real: Tensor, s_iso_sq: Tensor) -> Tensor:
     xc = x_real.detach().float().reshape(x_real.shape[0], -1)
     xc = xc - xc.mean(dim=0, keepdim=True)
     peak = xc.abs().amax().clamp_min(1e-30)
-    gram = torch.matmul(xc / peak, (xc / peak).T).double() / float(max(1, x_real.shape[0]))
+    xs = xc / peak
+    gram = (torch.matmul(xs.T, xs) if xs.shape[1] <= xs.shape[0] else torch.matmul(xs, xs.T)).double()
+    gram = gram / float(max(1, x_real.shape[0]))
     tr = gram.diagonal().sum()
     s_eff = (gram.square().sum() / tr.clamp_min(1e-30)) * peak.double().square()
     return torch.where(tr > 1e-30, s_eff, s_iso_sq.double()).float()
@@ -131,12 +133,13 @@ class WFRCorePenaltyKernel:
         af, kwf = _slice_extra(args, kwargs, bf, sf, b_reg)
         return xr, xf, ar, kwr, af, kwf, b_reg
     def _run_regime(self, live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, use_ror, bf16):
+        s_eff_sq = _data_eff_var(xr, s_iso_sq)
         if use_ror:
-            s_eff_sq = _data_eff_var(xr, s_iso_sq)
             dr, sqr = _ror_slope(live, xr, s_eff_sq, ar, kwr)
             df, sqf = _ror_slope(live, xf, s_eff_sq, af, kwf)
             return dr, df, sqr, sqf
-        vr, vf = _chord_iso_probes(xr, xf, s_iso_sq.sqrt(), self.chord_mix, phase)
+        s_frob = (s_iso_sq.double().clamp_min(1e-30).sqrt() * s_eff_sq.double().clamp_min(1e-30).sqrt()).sqrt().float()
+        vr, vf = _chord_iso_probes(xr, xf, s_frob, self.chord_mix, phase)
         if not ar and not kwr and not af and not kwf and xr.shape == xf.shape:
             br = xr.shape[0]
             dc, sqc = _fwad_slope(live, torch.cat((xr, xf), dim=0), torch.cat((vr, vf), dim=0), (), {}, bf16=bf16)

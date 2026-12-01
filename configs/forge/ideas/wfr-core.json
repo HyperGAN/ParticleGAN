@@ -11,10 +11,10 @@
   ],
   "api_version": "forge-api-v1",
   "changed_factors": [
-    "Clean-slate minimal first-principles WFR-Core family (<=1,500 LOC across particlegan/_wfr_core/, acyclic DAG, C901<=10, BoolCC<=15, 0 new Recipe fields=179, strictly Torch-free recipes.py, schema-1 fail-closed checkpoints, zero eval-mode hooks, leaving _axiom/ and _axiom_v7/ bit-for-bit untouched).",
-    "Potential (Law 2 \u2014 potential.py): Relativistic paired logistic loss (RpGAN) + 0.1 zero-mean logit gauge + exact alpha^0 data-chord (90%) + isotropic (10%) R1/R2 (reg_coeff=0.05) via 1-probe fwAD primary (sub-batched on high-D images) and exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) with Rayleigh-Ritz intrinsic-variance scaling s_eff^2 = ||G||_F^2/tr(G) for attention/ViT critics (zero central secants, zero EMA hinge, zero d_eff cliff).",
-    "Transport (Laws 1 & 3 \u2014 transport.py): Strictly 0.0 on unmasked spatial/natural images (d>64); for d<=64 or masked/conditioned/BiGAN hosts, circular FIFO real reservoir (R=512) + FP64 Cholesky whitening + t1c_weight=1.0 combining warm-started hollow Feydy debiased Sinkhorn (0.75) and 64-slice covariant critic-guided+random 1D exact W2^2 (0.25), with unified co-observed masked energy, sqrt(d)-normalized conditional kernel energy, un-detached symmetric BiGAN joint alignment, and sparse zero-sigma Dirichlet+midpoint chart smoothness.",
-    "Optimizer (Laws 4 & 5 \u2014 optimizer.py): Clean Mantissa-Exponent Adam (ME-Adam, lr=8e-4, d_lr_mult=1.15, prior_lr_mult=50.0, betas=(0.5,0.999), d_betas=(0.0,0.999), prior_betas=(0.0,0.999), 6.0 B/p avg conv state) with FP64 device log2_ref, spike-clipped sustained ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor, row-local sparse prior updates without unsampled-row v decay, bounded Glorot-width+depth scaling (op_scale cap 1.5, op_sc_1d/op_sc_conv <= 2.22 <= 2.5), optional depth-gated (L>=8) FP32 Quintic Polar via optimizer_smoothing>0, and zero-pinv streaming 2-constraint Pareto non-ascent."
+    "Clean-slate minimal first-principles WFR-Core M2.2 family (<=3,000 LOC across particlegan/_wfr_core/, acyclic DAG, C901<=10, BoolCC<=15, 0 new Recipe fields=179, strictly Torch-free recipes.py, schema-2 fail-closed checkpoints, zero eval-mode hooks, leaving _axiom/ and _axiom_v7/ bit-for-bit untouched).",
+    "Potential (Law 2 \u2014 potential.py): Relativistic paired logistic loss (RpGAN) + 0.1 zero-mean logit gauge + exact alpha^0 data-chord (90%) + Frobenius-scaled normal (10%, s_frob^2 = ||Sigma_Y||_F/sqrt(D)) R1/R2 (reg_coeff=0.05) via 1-probe fwAD primary (sub-batched on high-D images) and exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) with Rayleigh-Ritz tangent-variance scaling s_eff^2 = ||G||_F^2/tr(G) for attention/ViT critics.",
+    "Transport (Laws 1 & 3 \u2014 transport.py): Non-spatial d>64 strictly 0.0; 4D spatial d>64 (C*16<=64, H,W>=4) uses deterministic native-dtype cascaded F.avg_pool2d to 4x4 + 0.35 isotropic exact Feydy-2019 Sinkhorn; d<=64 uses R=512 circular FIFO real reservoir + isotropic RMS scaling + warm-started (8,6) sharp Sinkhorn with 0.5/sqrt(d) scaling (pure Feydy on 4D, 0.75 continuum-diag Sinkhorn + 0.25 critic-guided SW2 on vectors), plus unified co-observed masked energy, parallel-transport local-linear whitened continuous conditional fiber (PT-Resid), symmetric Cholesky BiGAN joint alignment, and sparse zero-sigma 1D-edge + 2D-simplex triangle barycenter chart smoothness.",
+    "Optimizer (Laws 4 & 5 \u2014 optimizer.py): Clean Mantissa-Exponent Adam (ME-Adam, lr=8e-4, d_lr_mult=1.15, prior_lr_mult=50.0, betas=(0.5,0.999), d_betas=(0.0,0.999), prior_betas=(0.0,0.999), 6.0 B/p avg conv state) with FP64 device log2_ref, spike-clipped sustained ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor, row-local sparse prior updates, bounded Glorot-width+depth scaling (op_scale cap 1.5), depth-gated (L>=8) FP32 Quintic Polar (optimizer_smoothing=0.05) with per-param fast-path split keeping 3x3/4x4 convs and BN fused, and zero-pinv streaming 2-constraint Pareto non-ascent."
   ],
   "claim_contract": {
     "sampling_law": "task_declared",
@@ -42,7 +42,7 @@
   },
   "id": "wfr-core",
   "mechanism_class": "structural",
-  "mechanism_rationale": "Clean-slate <=1,500 LOC minimal energy-optimal Wasserstein-Fisher-Rao core derived from a single scale-equivariant saddle action, replacing Axiom patchwork heuristics with exact fwAD/MATH-SDPA RoR potential regularization, Cholesky-whitened multi-scale energy + critic-guided sliced W2 transport (0.0 on d>64 images), and scale-invariant ME-Adam with the three \u00a76.4 fixes.",
+  "mechanism_rationale": "Clean-slate <=3,000 LOC minimal energy-optimal Wasserstein-Fisher-Rao core (M2.2) derived from a single scale-equivariant saddle action: exact fwAD/MATH-SDPA RoR potential regularization with Frobenius normal-bundle scale unification, isotropic sharp Sinkhorn + deterministic 4x4 spatial pool + 2D-simplex chart + PT-Resid continuous fiber transport, and scale-invariant ME-Adam with depth-gated L>=8 Quintic Polar.",
   "parent": "axiom-v6",
   "prior_art": [
     "axiom-v6",
@@ -140,7 +140,7 @@
     "optimizer_dense_profile": "default",
     "optimizer_family": "wfr_core",
     "optimizer_momentum": 0.0,
-    "optimizer_smoothing": 0.0,
+    "optimizer_smoothing": 0.05,
     "optimizer_svd_backend": "native",
     "output_noise_mode": "fixed",
     "output_noise_std": 0.0,

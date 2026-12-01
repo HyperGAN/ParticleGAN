@@ -37,6 +37,17 @@ def _can_update(record: WFRCoreState | None) -> bool:
     in_probe = getattr(record, "_in_probe", False) or getattr(record, "_in_protected_probe", False)
     return torch.is_grad_enabled() and not in_probe
 
+def _try_push_cont(fake_entry, real_entry, record: WFRCoreState) -> bool:
+    if not real_entry.has_cont_cond or fake_entry is None:
+        return False
+    _, xr_c, ctx_c = _split_cond_parts(fake_entry.parts, real_entry.parts)
+    if xr_c is None or ctx_c is None:
+        return False
+    xr_f = xr_c.detach().float().reshape(xr_c.shape[0], -1)
+    if xr_f.shape[1] <= 64:
+        record.push_reservoir(xr_f, cond=ctx_c)
+    return True
+
 class WFRCoreGANLoss(GANLoss):
     """Unified Relativistic Paired GAN loss + WFRCoreTransport adapter."""
     def __init__(self, loss="relativistic", *, labels=(0.0, 1.0, 1.0), weight=0.35, chart_weight=0.25, record=None):
@@ -51,7 +62,7 @@ class WFRCoreGANLoss(GANLoss):
         rec = re.record if (rec is None and re is not None) else rec
         re = rec._last_real_ref if (re is None and rec is not None) else re
         return fe, re, rec
-    def _push_real(self, real_entry, record: WFRCoreState | None) -> None:
+    def _push_real(self, fake_entry, real_entry, record: WFRCoreState | None) -> None:
         if real_entry is None or record is None or not _can_update(record):
             return
         pts = None if real_entry.parts is None else tuple(p.detach() for p in real_entry.parts)
@@ -61,13 +72,15 @@ class WFRCoreGANLoss(GANLoss):
         if xo is not None and mo is not None:
             record.push_reservoir(xo, mask=mo)
             return
+        if _try_push_cont(fake_entry, real_entry, record):
+            return
         flat = real_entry.x_in.detach().float().reshape(real_entry.x_in.shape[0], -1)
         if flat.shape[1] <= 64:
             record.push_reservoir(flat, cond=real_entry.cond)
     def d_loss(self, real_logits: Tensor, fake_logits: Tensor) -> Tensor:
         base = super().d_loss(real_logits, fake_logits)
-        _, real_entry, rec = self._resolve_pair(fake_logits, real_logits)
-        self._push_real(real_entry, rec)
+        fake_entry, real_entry, rec = self._resolve_pair(fake_logits, real_logits)
+        self._push_real(fake_entry, real_entry, rec)
         return base
     def _extra_transport(self, fake_logits: Tensor, fe, re, rec: WFRCoreState | None) -> Tensor:
         if fe is None or re is None or self.transport.weight == 0.0:
