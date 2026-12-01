@@ -95,16 +95,25 @@ def _fwad_slope(live, x: Tensor, v: Tensor, args, kwargs, *, bf16: bool = False)
         return p2, p2.new_zeros(x.shape[0])
     return p2, format_logits_2d(tangent, x.shape[0]).float().mean(dim=1).square()
 def _ror_slope(live, x: Tensor, s_iso_sq: Tensor, args, kwargs) -> tuple[Tensor, Tensor]:
+    with torch.no_grad():
+        xc = x.detach().float().reshape(x.shape[0], -1)
+        xc = xc - xc.mean(dim=0, keepdim=True)
+        peak = xc.abs().amax().clamp_min(1e-30)
+        gram = torch.matmul(xc / peak, (xc / peak).T).double() / float(max(1, x.shape[0]))
+        tr = gram.diagonal().sum()
+        s_eff_sq = torch.where(
+            tr > 1e-30, (gram.square().sum() / tr.clamp_min(1e-30)) * peak.double().square(), s_iso_sq.double()
+        ).float()
     with _math_sdpa_ctx():
         xg = x.detach().requires_grad_(True)
         logits = format_logits_2d(live(xg, *args, **kwargs), xg.shape[0]).float().mean(dim=1)
         grad_x = torch.autograd.grad(logits.sum(), xg, create_graph=True, retain_graph=True)[0]
     sq_norm = grad_x.float().reshape(xg.shape[0], -1).square().sum(dim=1)
-    return logits, sq_norm * s_iso_sq.to(sq_norm.device, sq_norm.dtype)
+    return logits, sq_norm * s_eff_sq.to(sq_norm.device, sq_norm.dtype)
 
 class WFRCorePenaltyKernel:
     """Scale-equivariant R1/R2 + zero-mean logit gauge kernel (zero EMA hinge / zero secants)."""
-    def __init__(self, *, record=None, coeff=1.0, kappa=1.0, gamma_gauge=1e-3, chord_mix=0.9):
+    def __init__(self, *, record=None, coeff=1.0, kappa=1.0, gamma_gauge=0.1, chord_mix=0.9):
         self.record = WFRCoreState() if record is None else record
         self.coeff = check_scalar(coeff, "coeff", lo=0.0)
         self.kappa = check_scalar(kappa, "kappa", lo=0.0, strict_lo=True)
@@ -167,34 +176,29 @@ class WFRCorePenaltyKernel:
 class WFRCoreCriticPenalty:
     """Public Recipe critic penalty adapter for WFR-Core."""
     ema_critic = None
-    def __init__(self, optimizer_or_recipe, optimizer=None, *, coeff=None, kappa=None, gamma_gauge=1e-3,
+    def __init__(self, optimizer_or_recipe, optimizer=None, *, coeff=None, kappa=None, gamma_gauge=0.1,
                  chord_mix=0.9, output=None, collect_stats=False):
         self.recipe, opt = (None, optimizer_or_recipe) if optimizer is None else (optimizer_or_recipe, optimizer)
         if not hasattr(opt, "param_groups"):
             raise TypeError("critic optimizer required")
         rec = getattr(opt, "record", None)
         rec = rec if isinstance(rec, WFRCoreState) else WFRCoreState()
-        self.optimizer = opt
-        opt.record = opt._wfr_record = rec
+        self.optimizer, opt.record, opt._wfr_record = opt, rec, rec
         self.critic = getattr(opt, "critic", None)
         if isinstance(self.critic, nn.Module):
             attach_wfr_critic_hook(self.critic, rec)
+        c_val = float(getattr(self.recipe, "reg_coeff", 1.0) if coeff is None else coeff)
+        k_val = float(getattr(self.recipe, "reg_kappa", 1.0) if kappa is None else kappa)
         self.regularizer = WFRCorePenaltyKernel(
-            record=rec,
-            coeff=float(getattr(self.recipe, "reg_coeff", 1.0) if coeff is None else coeff),
-            kappa=float(getattr(self.recipe, "reg_kappa", 1.0) if kappa is None else kappa),
-            gamma_gauge=gamma_gauge, chord_mix=chord_mix,
+            record=rec, coeff=c_val, kappa=k_val, gamma_gauge=gamma_gauge, chord_mix=chord_mix,
         )
-        self.initial_coeff = self.regularizer.coeff
-        self.output = output or first_tensor_output
-        self.collect_stats = bool(collect_stats)
-        self.last_stats: dict = {}
+        self.initial_coeff, self.output = self.regularizer.coeff, output or first_tensor_output
+        self.collect_stats, self.last_stats = bool(collect_stats), {}
     def __call__(self, critic, x_real: Tensor, x_fake: Tensor, *args, **kwargs) -> Tensor:
+        mod = critic if isinstance(critic, nn.Module) else self.critic
         pen, self.last_stats = self.regularizer.penalty(
             lambda x, *a, **kw: self.output(critic(x, *a, **kw)), x_real, x_fake, *args,
-            collect_stats=self.collect_stats,
-            critic_module=critic if isinstance(critic, nn.Module) else self.critic, **kwargs,
-        )
+            collect_stats=self.collect_stats, critic_module=mod, **kwargs)
         return pen
     def diagnostics(self) -> dict[str, float]:
         rec = self.regularizer.record

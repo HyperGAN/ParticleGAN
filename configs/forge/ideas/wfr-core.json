@@ -12,9 +12,9 @@
   "api_version": "forge-api-v1",
   "changed_factors": [
     "Clean-slate minimal first-principles WFR-Core family (<=1,500 LOC across particlegan/_wfr_core/, acyclic DAG, C901<=10, BoolCC<=15, 0 new Recipe fields=179, strictly Torch-free recipes.py, schema-1 fail-closed checkpoints, zero eval-mode hooks, leaving _axiom/ and _axiom_v7/ bit-for-bit untouched).",
-    "Potential (Law 2 \u2014 potential.py): Relativistic paired logistic loss (RpGAN) + tiny 1e-3 zero-mean logit gauge + exact alpha^0 data-chord (90%) + isotropic (10%) R1/R2 via 1-probe fwAD primary (sub-batched on high-D images) and exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) for attention/ViT critics (zero central secants, zero EMA hinge, zero d_eff cliff).",
-    "Transport (Laws 1 & 3 \u2014 transport.py): Strictly 0.0 on unmasked spatial/natural images (d>64); for d<=64 or masked/conditioned/BiGAN hosts, circular FIFO real reservoir (R=512) + FP64 Cholesky whitening + mild lambda_tr=0.35 combining conformal multi-scale U-stat energy distance and 64-slice critic-guided+random 1D exact W2^2, with unified co-observed masked energy, conditional kernel energy, symmetric BiGAN joint+NW alignment, and sparse zero-sigma Dirichlet+midpoint chart smoothness.",
-    "Optimizer (Laws 4 & 5 \u2014 optimizer.py): Clean Mantissa-Exponent Adam (ME-Adam, lr=3e-4, d_lr_mult=1.5, prior_lr_mult=2.0, betas=(0.5,0.999), cleanly ablatable beta1=0 at 4.0 B/p) with FP64 device log2_ref, spike-clipped sustained ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor preserving cross-step SNR braking, 5-line bounded Glorot-width+depth scaling (op_sc_1d/op_sc_conv <= 2.22 <= 2.5), optional depth-gated (L>=8) FP32 Quintic Polar via optimizer_smoothing>0, and zero-pinv streaming 2-constraint Pareto non-ascent."
+    "Potential (Law 2 \u2014 potential.py): Relativistic paired logistic loss (RpGAN) + 0.1 zero-mean logit gauge + exact alpha^0 data-chord (90%) + isotropic (10%) R1/R2 (reg_coeff=0.05) via 1-probe fwAD primary (sub-batched on high-D images) and exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) with Rayleigh-Ritz intrinsic-variance scaling s_eff^2 = ||G||_F^2/tr(G) for attention/ViT critics (zero central secants, zero EMA hinge, zero d_eff cliff).",
+    "Transport (Laws 1 & 3 \u2014 transport.py): Strictly 0.0 on unmasked spatial/natural images (d>64); for d<=64 or masked/conditioned/BiGAN hosts, circular FIFO real reservoir (R=512) + FP64 Cholesky whitening + t1c_weight=1.0 combining warm-started hollow Feydy debiased Sinkhorn (0.75) and 64-slice covariant critic-guided+random 1D exact W2^2 (0.25), with unified co-observed masked energy, sqrt(d)-normalized conditional kernel energy, un-detached symmetric BiGAN joint alignment, and sparse zero-sigma Dirichlet+midpoint chart smoothness.",
+    "Optimizer (Laws 4 & 5 \u2014 optimizer.py): Clean Mantissa-Exponent Adam (ME-Adam, lr=8e-4, d_lr_mult=1.15, prior_lr_mult=50.0, betas=(0.5,0.999), d_betas=(0.0,0.999), prior_betas=(0.0,0.999), 6.0 B/p avg conv state) with FP64 device log2_ref, spike-clipped sustained ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor, row-local sparse prior updates without unsampled-row v decay, bounded Glorot-width+depth scaling (op_scale cap 1.5, op_sc_1d/op_sc_conv <= 2.22 <= 2.5), optional depth-gated (L>=8) FP32 Quintic Polar via optimizer_smoothing>0, and zero-pinv streaming 2-constraint Pareto non-ascent."
   ],
   "claim_contract": {
     "sampling_law": "task_declared",
@@ -85,13 +85,13 @@
     "critic_r1_real": true,
     "critic_step_mode": "none",
     "d_betas": [
-      0.5,
+      0.0,
       0.999
     ],
     "d_eps": null,
     "d_guard_min_steps": 200,
     "d_guard_ratio": 0.0,
-    "d_lr_mult": 1.5,
+    "d_lr_mult": 1.15,
     "direct_particle_betas": [
       0.0,
       0.9
@@ -118,7 +118,7 @@
       1.0,
       1.0
     ],
-    "lr": 0.0003,
+    "lr": 0.0008,
     "lr_anneal_start": 0.6,
     "lr_control": "mobility",
     "lr_decay_rate": 0.96,
@@ -147,7 +147,7 @@
     "output_noise_warmup": 0.0,
     "particle_birth_death": false,
     "prior_betas": [
-      0.5,
+      0.0,
       0.999
     ],
     "prior_code_law": "table",
@@ -156,7 +156,7 @@
     "prior_coulomb_softening": 0.1,
     "prior_eps": null,
     "prior_l2": 0.0,
-    "prior_lr_mult": 2.0,
+    "prior_lr_mult": 50.0,
     "prior_proximal_strength": 0.0,
     "prior_reg": 0.0,
     "prior_reg_eps": 0.0001,
@@ -169,7 +169,7 @@
     "reg_anchor_min_decay": 0.9,
     "reg_anchor_weight": 0.0,
     "reg_arm": null,
-    "reg_coeff": 1.0,
+    "reg_coeff": 0.05,
     "reg_coeff_anneal_end": 0.2,
     "reg_coeff_end": null,
     "reg_every": 1,
@@ -239,7 +239,7 @@
     "t1c_grad_deconflict": 0.0,
     "t1c_halo_mult": 2.1,
     "t1c_multiscale_horizon": false,
-    "t1c_weight": 0.35,
+    "t1c_weight": 1.0,
     "table_release_rule": "any",
     "training_precision": "bf16_channels_last",
     "ucd_target": "class",

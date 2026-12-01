@@ -25,6 +25,7 @@ from particlegan import (
     DEFAULT_RECIPE,
     Recipe,
     WFRCoreCriticPenalty,
+    WFRCoreGANLoss,
     WFRCoreOptimizer,
     WFRCoreState,
     WFRCoreTransport,
@@ -39,6 +40,8 @@ from particlegan._wfr_core import (
     fit_cholesky_whitener,
     fp32_quintic_polar_2d,
 )
+from particlegan._wfr_core.core_math import apply_whitener
+from particlegan._wfr_core.transport import _extract_critic_dirs
 
 ROOT = Path(__file__).resolve().parents[1]
 WFR_DIR = ROOT / "particlegan" / "_wfr_core"
@@ -400,3 +403,109 @@ def test_law1_law3_transport_invariants():
     ch = tr.sparse_chart_loss(zt, g_net, d_net, torch.randn(32, 2, generator=gen), torch.tensor(0.0))
     ch.backward()
     assert torch.isfinite(ch) and zt.grad is not None
+
+
+# ---------------------------------------------------------------------------
+# Milestone 2.1 Semantic Controls (BiGAN grad, sparse prior, covariant SW2)
+# ---------------------------------------------------------------------------
+
+def test_semantic_control_bigan_joint_g_loss_un_detached_encoder_grad():
+    """WFRCoreGANLoss(weight=0.0).joint_g_loss must backprop non-zero grad into real_logits / E(x)."""
+    gen = torch.Generator().manual_seed(0)
+    g_net = init.deterministic_orthogonal_(nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2)), seed=1)
+    e_net = init.deterministic_orthogonal_(nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2)), seed=2)
+    d_net = init.deterministic_orthogonal_(nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 1)), seed=3)
+    loss_fn = WFRCoreGANLoss("relativistic", weight=0.0)
+    x_real = torch.randn(32, 2, generator=gen)
+    z_fake = torch.randn(32, 2, generator=gen)
+    # 1. joint_g_loss (BiGAN): BOTH G and E must receive finite non-zero adversarial gradients.
+    d_fake = d_net(torch.cat((g_net(z_fake), z_fake), dim=1))
+    d_real = d_net(torch.cat((x_real, e_net(x_real)), dim=1))
+    loss_j = loss_fn.joint_g_loss(d_fake, d_real)
+    loss_j.backward()
+    g_norm = sum(float(p.grad.norm()) for p in g_net.parameters() if p.grad is not None)
+    e_norm = sum(float(p.grad.norm()) for p in e_net.parameters() if p.grad is not None)
+    assert torch.isfinite(loss_j) and g_norm > 1e-4 and e_norm > 1e-4
+    # 2. Scalar g_loss must still detach real_logits (zero grad into E).
+    g_net.zero_grad(set_to_none=True)
+    e_net.zero_grad(set_to_none=True)
+    d_fake2 = d_net(torch.cat((g_net(z_fake), z_fake), dim=1))
+    d_real2 = d_net(torch.cat((x_real, e_net(x_real)), dim=1))
+    loss_fn.g_loss(d_fake2, d_real2).backward()
+    assert all(p.grad is None for p in e_net.parameters())
+
+
+def test_semantic_control_sparse_prior_row_locality_and_bp_step_invariance():
+    """Sparse sampled prior leaves unsampled z & v_unit bit-identical and avoids sqrt(P/B) inflation."""
+    gen = torch.Generator().manual_seed(7)
+    z0 = torch.randn(16, 4, generator=gen)
+    p = nn.Parameter(z0.clone())
+    opt = WFRCoreOptimizer([{"params": [p], "role": "prior", "lr": 0.04, "betas": (0.0, 0.999)}])
+    sampled = torch.tensor([0, 3], dtype=torch.long)
+    unsampled = torch.tensor([i for i in range(16) if i not in (0, 3)], dtype=torch.long)
+    opt.set_sampled_rows(p, sampled)
+    p.grad = torch.ones_like(p)
+    opt.step()
+    assert torch.equal(p.detach().index_select(0, unsampled), z0.index_select(0, unsampled))
+    v_unit = opt.state[p]["v_unit"]
+    assert torch.equal(v_unit.index_select(0, unsampled), torch.zeros_like(v_unit.index_select(0, unsampled)))
+    assert float((p.detach()[0] - z0[0]).norm()) > 0.01
+    # Schema-1 checkpoint round-trip preserves exact sparse next step.
+    p_copy = nn.Parameter(p.detach().clone())
+    opt_copy = WFRCoreOptimizer([{"params": [p_copy], "role": "prior", "lr": 0.04, "betas": (0.0, 0.999)}])
+    opt_copy.load_state_dict(deepcopy(opt.state_dict()))
+    next_rows = torch.tensor([1, 3], dtype=torch.long)
+    g_next = torch.randn(16, 4, generator=gen)
+    for par, o in ((p, opt), (p_copy, opt_copy)):
+        o.set_sampled_rows(par, next_rows)
+        par.grad = g_next.clone()
+        o.step()
+    assert torch.equal(p.detach(), p_copy.detach())
+    # B/P = 1/16 cyclic sampling matches B/P = 1 full-table step size (no sqrt(16)=4x inflation).
+    p_full = nn.Parameter(torch.zeros(16, 4))
+    p_sparse = nn.Parameter(torch.zeros(16, 4))
+    o_full = WFRCoreOptimizer([{"params": [p_full], "role": "prior", "lr": 0.04, "betas": (0.0, 0.999)}])
+    o_sparse = WFRCoreOptimizer([{"params": [p_sparse], "role": "prior", "lr": 0.04, "betas": (0.0, 0.999)}])
+    all_rows = torch.arange(16, dtype=torch.long)
+    for _ in range(10):
+        prev_f = p_full.detach()[0].clone()
+        o_full.set_sampled_rows(p_full, all_rows)
+        p_full.grad = torch.ones_like(p_full)
+        o_full.step()
+    d_full = float((p_full.detach()[0] - prev_f).norm())
+    d_sparse = 0.0
+    for step_idx in range(160):
+        row_id = step_idx % 16
+        prev_s = p_sparse.detach()[0].clone()
+        o_sparse.set_sampled_rows(p_sparse, torch.tensor([row_id], dtype=torch.long))
+        p_sparse.grad = torch.ones_like(p_sparse)
+        o_sparse.step()
+        if step_idx == 144:  # 10th visit of row 0
+            d_sparse = float((p_sparse.detach()[0] - prev_s).norm())
+    assert math.isclose(d_sparse, d_full, rel_tol=0.05), f"sparse={d_sparse:.5f} vs full={d_full:.5f}"
+
+
+def test_semantic_control_covariant_critic_dirs_affine_invariance():
+    """_extract_critic_dirs uses covariant L^T grad_x D (not L^-T) under 20:1 coordinate anisotropy."""
+    gen = torch.Generator().manual_seed(11)
+    scale = torch.tensor([10.0, 10.0, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5])
+    x_base = torch.randn(128, 8, generator=gen)
+    x_aniso = (x_base * scale).detach()
+    w_base = torch.tensor([1.0, -0.5, 0.2, 0.1, -0.1, 0.05, -0.05, 0.1])
+    w_aniso = w_base / scale
+    mu_b, inv_b = fit_cholesky_whitener(x_base)
+    mu_a, inv_a = fit_cholesky_whitener(x_aniso)
+    xb_in = x_base.detach().clone().requires_grad_(True)
+    xa_in = x_aniso.detach().clone().requires_grad_(True)
+    dirs_b = _extract_critic_dirs(xb_in, xb_in @ w_base, inv_b)
+    dirs_a = _extract_critic_dirs(xa_in, xa_in @ w_aniso, inv_a)
+    assert dirs_b is not None and dirs_a is not None
+    # Exact covariant inner-product invariance: u_a @ g_u_a matches u_b @ g_u_b (cos >= 0.9999).
+    proj_b = apply_whitener(x_base, mu_b, inv_b) @ dirs_b[0]
+    proj_a = apply_whitener(x_aniso, mu_a, inv_a) @ dirs_a[0]
+    cos = float(torch.dot(proj_b, proj_a) / (proj_b.norm() * proj_a.norm()))
+    assert cos >= 0.9999, f"covariant projection cosine {cos:.6f} < 0.9999"
+    # Intrinsic/nuisance weight ratio must stay invariant (catches 400x L^-1 inversion bug).
+    ratio_b = float(dirs_b[0, :2].norm() / dirs_b[0, 2:].norm())
+    ratio_a = float(dirs_a[0, :2].norm() / dirs_a[0, 2:].norm())
+    assert math.isclose(ratio_a, ratio_b, rel_tol=0.05), f"aniso ratio={ratio_a:.3f} vs base={ratio_b:.3f}"

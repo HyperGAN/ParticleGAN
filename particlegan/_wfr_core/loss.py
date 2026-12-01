@@ -85,26 +85,28 @@ class WFRCoreGANLoss(GANLoss):
                 fe.x_in, re.x_in, fe.cond, re.cond, is_discrete=True, record=rec
             )
         return self.transport.vector_transport(fe.x_in, re.x_in, fake_logits, record=rec)
+    def _rel_g_loss(self, fake_logits: Tensor, real_logits: Tensor, *, detach_real: bool) -> Tensor:
+        if self.loss == "relativistic" and fake_logits.shape[0] == real_logits.shape[0]:
+            pf = format_logits_2d(fake_logits, fake_logits.shape[0]).float().mean(dim=1)
+            r_src = real_logits.detach() if detach_real else real_logits
+            diff = pf - format_logits_2d(r_src, real_logits.shape[0]).float().mean(dim=1)
+            return F.softplus(-diff / torch.hypot(diff.new_ones(()), diff.detach().std(unbiased=False))).mean()
+        r_in = real_logits.detach() if (detach_real and self.loss == "relativistic") else real_logits
+        return super().g_loss(fake_logits, r_in)
     def g_loss(self, fake_logits: Tensor, real_logits: Tensor | None = None) -> Tensor:
         if real_logits is None:
             return super().g_loss(fake_logits, None)
-        if self.loss == "relativistic" and fake_logits.shape[0] == real_logits.shape[0]:
-            pf = format_logits_2d(fake_logits, fake_logits.shape[0]).float().mean(dim=1)
-            pr = format_logits_2d(real_logits.detach(), real_logits.shape[0]).float().mean(dim=1)
-            base = F.softplus(-(pf - pr)).mean()
-        else:
-            base = super().g_loss(fake_logits, real_logits.detach() if self.loss == "relativistic" else real_logits)
         fe, re, rec = self._resolve_pair(fake_logits, real_logits)
+        base = self._rel_g_loss(fake_logits, real_logits, detach_real=True)
         return base + self._extra_transport(fake_logits, fe, re, rec)
     def joint_g_loss(self, fake_logits: Tensor, real_logits: Tensor) -> Tensor:
         if not fake_logits.requires_grad or not real_logits.requires_grad:
             raise ValueError("joint_g_loss requires grads on both fake_logits and real_logits")
-        base = super().joint_g_loss(fake_logits, real_logits)
+        base = (self._rel_g_loss(fake_logits, real_logits, detach_real=False) if self.loss == "relativistic"
+                else super().joint_g_loss(fake_logits, real_logits))
         fe, re, rec = self._resolve_pair(fake_logits, real_logits)
         if fe is None or re is None or self.transport.weight == 0.0:
             return base
-        return base + self.transport.joint_bigan_transport(
-            fe.x_in, re.x_in, fake_logits, fake_parts=fe.parts, real_parts=re.parts, record=rec,
-        )
+        return base + self.transport.joint_bigan_transport(fe.x_in, re.x_in, fake_logits, record=rec)
 
 __all__ = ["WFRCoreGANLoss"]

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import torch
 from torch import Tensor
 import torch.nn.functional as F
@@ -12,15 +14,8 @@ from .core_math import (
 from .state import WFRCoreState, format_logits_2d
 
 _SCALES = (0.25, 1.0, 4.0)
-_SCALES_DEV: dict[torch.device, Tensor] = {}
 _MAX_DIRECT_DIM = 64
 _SW2_PROJS = 64
-def _scales_for(device: torch.device) -> Tensor:
-    t = _SCALES_DEV.get(device)
-    if t is None:
-        t = torch.tensor(_SCALES, device=device, dtype=torch.float32)
-        _SCALES_DEV[device] = t
-    return t
 def _median_knn_scale(d_rr_sq: Tensor) -> Tensor:
     n = d_rr_sq.shape[0]
     if n <= 1:
@@ -28,28 +23,52 @@ def _median_knn_scale(d_rr_sq: Tensor) -> Tensor:
     k = min(3, n - 1)
     kth = torch.topk(d_rr_sq.detach(), k + 1, dim=1, largest=False).values[:, -1]
     return torch.median(kth.clamp_min(1e-12).sqrt()).clamp_min(1e-3)
-def _multiscale_energy_distance(u_fake: Tensor, u_real: Tensor, *, max_pts: int = 128) -> Tensor:
-    if u_fake.shape[0] > max_pts:
-        u_fake = u_fake[:max_pts]
-    if u_real.shape[0] > max_pts:
-        u_real = u_real[:max_pts]
-    nf, nr = u_fake.shape[0], u_real.shape[0]
+def _sinkhorn_potentials(c_ab: Tensor, eps_hi: Tensor, eps_lo: Tensor, *, sym: bool = False) -> tuple[Tensor, Tensor]:
+    na, nb = c_ab.shape
+    ln_a, ln_b = math.log(float(na)), math.log(float(nb))
+    u, v = c_ab.new_zeros(na), c_ab.new_zeros(nb)
+    for idx, (eps, n_it) in enumerate(((eps_hi, 4 if sym else 5), (eps_lo, 3))):
+        if idx:
+            u, v = u * (eps_hi / eps_lo), v * (eps_hi / eps_lo)
+        k_ab = -c_ab / eps
+        for _ in range(n_it):
+            if sym:
+                u = 0.5 * (u + ln_a - torch.logsumexp(u.unsqueeze(0) + k_ab, dim=1))
+            else:
+                u = ln_b - torch.logsumexp(v.unsqueeze(0) + k_ab, dim=1)
+                v = ln_a - torch.logsumexp(u.unsqueeze(1) + k_ab, dim=0)
+    return (u, u) if sym else (u, v)
+def _sinkhorn_side(d_ab: Tensor, d_aa: Tensor, c_ab: Tensor, c_aa: Tensor, pot_b: Tensor, pot_a: Tensor,
+                   eps: Tensor, inv_2d: float) -> Tensor:
+    pi_ab = torch.softmax(pot_b.unsqueeze(0) - c_ab / eps, dim=1)
+    pi_aa = torch.softmax(pot_a.unsqueeze(0) - c_aa / eps, dim=1)
+    return ((pi_ab * d_ab).sum(1) - (pi_aa * d_aa).sum(1)).mean() * inv_2d
+def _debiased_sinkhorn(u_f: Tensor, u_r: Tensor, *, max_pts: int = 256) -> Tensor:
+    u_f, u_r = u_f[:max_pts], u_r[:max_pts]
+    nf, nr, dim = u_f.shape[0], u_r.shape[0], u_f.shape[1]
     if nf < 2 or nr < 2:
-        return u_fake.new_zeros(())
+        return u_f.new_zeros(())
+    inv_2d = 0.5 / float(dim)
+    f2, ur_d = u_f.square().sum(1, keepdim=True), u_r.detach()
+    r2 = ur_d.square().sum(1, keepdim=True)
+    d_fr = (f2 + r2.T - 2.0 * torch.matmul(u_f, ur_d.T)).clamp_min(0.0)
+    d_ff = (f2 + f2.detach().T - 2.0 * torch.matmul(u_f, u_f.detach().T)).clamp_min(0.0)
     with torch.no_grad():
-        ur = u_real.detach()
-        r2 = ur.square().sum(dim=1, keepdim=True)
-        d_rr = (r2 + r2.T - 2.0 * torch.matmul(ur, ur.T)).clamp_min_(0.0)
-        ell = _median_knn_scale(d_rr)
-        c = _scales_for(ur.device) * ell
-        c2 = c.square().view(len(_SCALES), 1, 1)
-        t_rr = ((d_rr.unsqueeze(0) + c2).sqrt_().sum(dim=(1, 2)) - float(nr) * c) / float(nr * (nr - 1))
-    f2 = u_fake.square().sum(dim=1, keepdim=True)
-    d_ff = (f2 + f2.T - 2.0 * torch.matmul(u_fake, u_fake.T)).clamp_min(0.0)
-    d_fr = (f2 + r2.T - 2.0 * torch.matmul(u_fake, ur.T)).clamp_min(0.0)
-    t_fr = (d_fr.unsqueeze(0) + c2).sqrt().mean(dim=(1, 2))
-    t_ff = ((d_ff.unsqueeze(0) + c2).sqrt().sum(dim=(1, 2)) - float(nf) * c) / float(nf * (nf - 1))
-    return ((2.0 * t_fr - t_ff - t_rr) / ell).mean().clamp_min(0.0)
+        c_fr, c_ff = d_fr.detach() * inv_2d, (d_ff.detach() * inv_2d).clone()
+        c_rr = ((r2 + r2.T - 2.0 * torch.matmul(ur_d, ur_d.T)).clamp_min_(0.0) * inv_2d)
+        c_ff.fill_diagonal_(1e6)
+        c_rr.fill_diagonal_(1e6)
+        med_c = torch.median(torch.topk(c_rr, min(3, nr - 1), dim=1, largest=False).values[:, -1])
+        eps_lo = (0.2 * med_c).clamp(0.008, 0.05)
+        eps_hi = (4.0 * eps_lo).clamp_min(0.05)
+        f, g = _sinkhorn_potentials(c_fr, eps_hi, eps_lo)
+        fs, _ = _sinkhorn_potentials(c_ff, eps_hi, eps_lo, sym=True)
+        gs = _sinkhorn_potentials(c_rr, eps_hi, eps_lo, sym=True)[0] if u_r.requires_grad else None
+    out = _sinkhorn_side(d_fr, d_ff, c_fr, c_ff, g, fs, eps_lo, inv_2d)
+    if gs is None:
+        return out
+    d_rf, d_rr = safe_sq_cdist(u_r, u_f.detach()), safe_sq_cdist(u_r, u_r.detach())
+    return 0.5 * (out + _sinkhorn_side(d_rf, d_rr, c_fr.T, c_rr, f, gs, eps_lo, inv_2d))
 def _extract_critic_dirs(x_fake: Tensor, fake_logits: Tensor | None, inv_l: Tensor) -> Tensor | None:
     if inv_l.shape[0] <= 4 or fake_logits is None or not fake_logits.requires_grad or not x_fake.requires_grad:
         return None
@@ -62,7 +81,7 @@ def _extract_critic_dirs(x_fake: Tensor, fake_logits: Tensor | None, inv_l: Tens
     g_flat = grad_x.detach().float().reshape(x_fake.shape[0], -1)
     if g_flat.shape[1] != inv_l.shape[0]:
         return None
-    gu = torch.matmul(g_flat, inv_l)
+    gu = torch.linalg.solve_triangular(inv_l.T, g_flat.T, upper=True).T
     norms = gu.norm(dim=1, keepdim=True)
     keep = torch.isfinite(norms.squeeze(1)) & (norms.squeeze(1) > 1e-8)
     return (gu[keep] / norms[keep])[: _SW2_PROJS // 2] if bool(keep.any()) else None
@@ -138,9 +157,7 @@ class WFRCoreTransport:
         self.weight = check_scalar(weight, "weight", lo=0.0)
         self.chart_weight = check_scalar(chart_weight, "chart_weight", lo=0.0)
     def _ref_pool(self, xr: Tensor, record: WFRCoreState | None) -> Tensor:
-        if record is None:
-            return xr.detach().float()
-        rx, _, _ = record.get_reservoir(xr.device)
+        rx = None if record is None else record.get_reservoir(xr.device)[0]
         return rx if (rx is not None and rx.shape[1] == xr.shape[1]) else xr.detach().float()
     def vector_transport(self, x_fake: Tensor, x_real: Tensor, fake_logits: Tensor | None, *, record=None) -> Tensor:
         bf, br, dim = x_fake.shape[0], x_real.shape[0], x_fake[0].numel()
@@ -149,10 +166,10 @@ class WFRCoreTransport:
         xf, xr = x_fake.float().reshape(bf, dim), x_real.detach().float().reshape(br, dim)
         ref = self._ref_pool(xr, record)
         mu, inv_l = fit_cholesky_whitener(ref)
-        u_f, u_r = apply_whitener(xf, mu, inv_l), apply_whitener(xr, mu, inv_l)
-        u_ref = apply_whitener(ref, mu, inv_l) if ref.shape[0] >= br else u_r
+        u_f = apply_whitener(xf, mu, inv_l)
+        u_ref = apply_whitener(ref if ref.shape[0] >= br else xr, mu, inv_l)
         dirs = _critic_guided_dirs(x_fake, fake_logits, inv_l, 0.0 if record is None else record.chord_phase)
-        return self.weight * (0.5 * _multiscale_energy_distance(u_f, u_r) + 0.5 * _sliced_w2(u_f, u_ref, dirs))
+        return self.weight * (0.75 * _debiased_sinkhorn(u_f, u_ref) + 0.25 * _sliced_w2(u_f, u_ref, dirs))
     def masked_transport(self, xf_obs: Tensor, mf: Tensor, xr_obs: Tensor, mr: Tensor, *, record=None) -> Tensor:
         if self.weight == 0.0 or xf_obs.shape[0] < 2 or xr_obs.shape[0] < 2:
             return xf_obs.new_zeros(())
@@ -172,51 +189,37 @@ class WFRCoreTransport:
         u_f, u_r = apply_whitener(xf, mu, inv_l), apply_whitener(xr, mu, inv_l)
         w_fr, w_ff, w_rr = _cond_kernel_weights(cf, cr, is_discrete=is_discrete)
         d_fr, d_ff, d_rr = safe_sq_cdist(u_f, u_r), safe_sq_cdist(u_f), safe_sq_cdist(u_r)
-        ell = _median_knn_scale(d_rr)
+        ell, inv_sd = _median_knn_scale(d_rr), 1.0 / math.sqrt(float(dim))
         acc = xf.new_zeros(())
         for mult in _SCALES:
             c2 = (mult * ell).square()
-            t_fr = 2.0 * _weighted_energy(d_fr, w_fr, c2)
-            t_self = _weighted_energy(d_ff, w_ff, c2) + _weighted_energy(d_rr, w_rr, c2)
-            acc = acc + (t_fr - t_self) / ell
+            acc = acc + (2.0 * _weighted_energy(d_fr, w_fr, c2)
+                         - _weighted_energy(d_ff, w_ff, c2) - _weighted_energy(d_rr, w_rr, c2)) * inv_sd
         return self.weight * (acc / float(len(_SCALES))).clamp_min(0.0)
     def joint_bigan_transport(self, joint_fake, joint_real, fake_logits, *, fake_parts=None, real_parts=None,
                               record=None) -> Tensor:
+        del fake_parts, real_parts
         dim = joint_fake[0].numel()
         if self.weight == 0.0 or joint_fake.shape[0] < 2 or joint_real.shape[0] < 2 or dim > _MAX_DIRECT_DIM * 2:
             return joint_fake.new_zeros(())
-        jf = joint_fake.float().reshape(joint_fake.shape[0], dim)
-        jr = joint_real.float().reshape(joint_real.shape[0], dim)
-        mu, inv_l = fit_cholesky_whitener(jr.detach())
+        jf, jr = joint_fake.float().reshape(-1, dim), joint_real.float().reshape(-1, dim)
+        mu, inv_l = fit_cholesky_whitener(torch.cat((jf.detach(), jr.detach()), dim=0))
         uf, ur = apply_whitener(jf, mu, inv_l), apply_whitener(jr, mu, inv_l)
         dirs = _critic_guided_dirs(joint_fake, fake_logits, inv_l, 0.0 if record is None else record.chord_phase)
-        total = 0.5 * _multiscale_energy_distance(uf, ur) + 0.5 * _sliced_w2(uf, ur, dirs)
-        if fake_parts is not None and real_parts is not None and len(fake_parts) == 2 and len(real_parts) == 2:
-            gx, zf, xr, ex = fake_parts[0].float(), fake_parts[1].float(), real_parts[0].float(), real_parts[1].float()
-            tau_x = (0.5 * _median_knn_scale(safe_sq_cdist(xr.detach()))).square().clamp_min(1e-4)
-            tau_z = (0.5 * _median_knn_scale(safe_sq_cdist(zf.detach()))).square().clamp_min(1e-4)
-            z_hat = torch.matmul(F.softmax(-0.5 * safe_sq_cdist(xr.detach(), gx.detach()) / tau_x, dim=1), zf.detach())
-            x_hat = torch.matmul(F.softmax(-0.5 * safe_sq_cdist(zf.detach(), ex.detach()) / tau_z, dim=1), xr.detach())
-            z_var = zf.detach().var(dim=0, unbiased=False).mean().clamp_min(1e-6)
-            x_var = xr.detach().var(dim=0, unbiased=False).mean().clamp_min(1e-6)
-            total = total + 0.25 * ((ex - z_hat).square().mean() / z_var + (gx - x_hat).square().mean() / x_var)
-        return self.weight * total
+        return self.weight * (0.75 * _debiased_sinkhorn(uf, ur) + 0.25 * _sliced_w2(uf, ur, dirs))
     def sparse_chart_loss(self, z_table: Tensor, gen_fn, critic_fn, real_batch: Tensor, d_real_mean: Tensor) -> Tensor:
         n = z_table.shape[0]
         if self.chart_weight == 0.0 or n < 4 or n > 128 or real_batch[0].numel() > _MAX_DIRECT_DIM:
             return z_table.new_zeros(())
-        z_det = z_table.detach().float()
+        z_det, k = z_table.detach().float(), min(3, n - 1)
         eye = torch.eye(n, device=z_det.device, dtype=torch.bool)
-        k = min(3, n - 1)
         nn_idx = torch.topk(safe_sq_cdist(z_det).masked_fill(eye, float("inf")), k, dim=1, largest=False).indices
-        src = torch.arange(n, device=z_det.device).unsqueeze(1).expand(-1, k).reshape(-1)
-        dst = nn_idx.reshape(-1)
+        src, dst = torch.arange(n, device=z_det.device).unsqueeze(1).expand(-1, k).reshape(-1), nn_idx.reshape(-1)
         keep = src < dst
         if not bool(keep.any()):
             return z_table.new_zeros(())
         src, dst = src[keep][:64], dst[keep][:64]
-        z_mid = 0.5 * (z_table[src] + z_table[dst])
-        gx_all = gen_fn(z_table).float().reshape(n, -1)
+        z_mid, gx_all = 0.5 * (z_table[src] + z_table[dst]), gen_fn(z_table).float().reshape(n, -1)
         xr_flat = real_batch.detach().float().reshape(real_batch.shape[0], -1)
         ell_r = _median_knn_scale(safe_sq_cdist(xr_flat))
         edge_x_sq = (gx_all[src] - gx_all[dst]).square().sum(dim=1)
