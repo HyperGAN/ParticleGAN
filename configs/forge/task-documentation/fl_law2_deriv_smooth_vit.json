@@ -3,8 +3,7 @@
   "task_id": "fl_law2_deriv_smooth_vit",
   "title": "Aligned Law 2.3 Probe: Smooth SiLU ResNet+GN+ViT Critic Mixed-AD Faithfulness",
   "laws": [
-    "law2_deriv",
-    "law2_slope"
+    "law2_deriv"
   ],
   "edge_cases": [
     "groupnorm-vit-critic",

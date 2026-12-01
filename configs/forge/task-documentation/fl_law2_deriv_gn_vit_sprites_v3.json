@@ -3,8 +3,7 @@
   "task_id": "fl_law2_deriv_gn_vit_sprites_v3",
   "title": "Aligned Law 2.1 Probe (v3): GroupNorm + Patch-4 ViT 32x32 RGB Sprites with Whitened Slope & Gauge",
   "laws": [
-    "law2_slope",
-    "law3_metric"
+    "law2_slope"
   ],
   "edge_cases": [
     "groupnorm-vit-critic",

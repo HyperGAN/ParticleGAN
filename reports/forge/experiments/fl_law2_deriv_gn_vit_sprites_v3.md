@@ -6,7 +6,7 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) · [Law 3.2](../LAWS_HUB.md#law3_metric) |
+| **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) |
 | **Edge Cases** | `groupnorm-vit-critic` `image-dimension-scaling` `whitened-slope-band` `logit-gauge-anchor` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -25,7 +25,6 @@ Calibrated Law 2.1 image-critic probe on 32x32x3 4-class RGB sprites with a ResN
 ## Laws & Edge Cases Targeted
 
 - **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `groupnorm-vit-critic`, `image-dimension-scaling`, `whitened-slope-band`, `logit-gauge-anchor`
 
 ## Common Failure Mode
