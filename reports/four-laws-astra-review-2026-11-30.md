@@ -1,0 +1,31 @@
+# Astra review of the Four Laws
+
+30 November 2026 · [Canonical document at the reviewed revision](https://github.com/HyperGAN/ParticleGAN/blob/f79a1ec0294ae122d9a8770dcb70fc78dafab256/docs/four-laws.md)
+
+I would use these laws to diagnose a missing mode. Can the generator put mass there? Does the critic exert a useful force? Can the trainer’s observations distinguish the desired target from another one? Do the coupled updates move toward it and settle? Those questions lead to different measurements even when the generated samples look identical. My confidence is highest where the document constructs two cases that a proposed mechanism cannot tell apart. Its ability to predict which trainer will succeed on a new task remains open.
+
+## Law 1 · Representation
+
+A continuous generator mapping a connected latent support onto two separated mode cores must also traverse the valley. The document gets a consequential distinction right. A Gaussian mixture has connected support, however empty the valley looks. The quantitative question is how steep the generator must become to cover both cores while assigning little mass between them. An engineer can examine mode coverage, valley mass, and generator slope together. I would keep that trade-off central. The proposed ratio of within-cluster spread to between-cluster spacing is a plausible way to choose a representation. Claiming that every successful trainer must compute that ratio would require a separate argument. [Law 1](../docs/four-laws.md#law-1--representational--chart-economy) · [Topology audit](four-laws-audit/p7-law1-topology-audit.md)
+
+## Law 2 · Critic forces
+
+**The identification of the manifold’s normal directions with the nullspace of the global data covariance needs a correction.** Take the repository’s uniform circle of radius $R$. Its covariance is $(R^2/2)I_2$, with trivial nullspace. At every point $x$ on the circle, however, $x/R$ is a unit normal. A critic $D_a(x)=a(\lVert x\rVert^2-R^2)$ makes the consequence explicit. Its logit is zero everywhere on the data for every $a$, while its radial derivative there is $2aR$. A diagnostic based on the global covariance kernel would miss that force for every $a$. The circle probe already measures the local radial gradient as an optional diagnostic. [Law 2 formulation](../docs/four-laws.md#L194-L207) · [Circle probe](../benchmarks/toy_audit/api_four_laws_123.py#L2216-L2241)
+
+I would state the geometric claim using the pointwise normal space $N_x\mathcal M$ and keep the covariance-kernel expression for the case where the support itself is affine and covariance is nondegenerate along it. When the claim concerns curvature in **critic parameter space**, specify which parameter perturbations change the normal component of the input gradient. That connects the penalty to the force it is meant to damp. [Mescheder, Geiger & Nowozin (2018)](https://proceedings.mlr.press/v80/mescheder18a.html)
+
+## Law 3 · Identifiability
+
+This is the strongest law. The audit constructs targets with different widths that share an optimal Wasserstein-1 critic, including its gradient on the generator’s support. Given that critic alone, a particle can know which direction to move while having no way to infer how far. Adjusting its learning rate cannot recover information absent from the observation. The same audit shows width recovery when the global transport problem is solved afresh on each batch and particles carry adaptive step history. I would lead with this pair of results and name the information available to the update in every impossibility claim. [Identifiability audit](four-laws-audit/p2-law3-identifiability.md)
+
+## Law 4 · Training dynamics
+
+The bounded Dirac-GAN that keeps orbiting after satisfying the original operational checks earns the requirement to examine the joint generator–critic dynamics. The present law also covers quantization, optimizer memory, width scaling, spectral conditioning, and competing objectives. That breadth makes retrospective attribution easy. The depth-swap audit shows how to make an attribution discriminating. On the recorded deep-generator task, conditioning the generator helped. On the pure-adversarial deep-critic task, critic-only conditioning recovered all eight modes, with a high-quality sample fraction of 0.795 versus 0.370 for generator-only conditioning. Those are within-task comparisons on different tasks. They motivate a prediction about where conditioning helps when depth causes collapse. [Game-dynamics counterexamples](four-laws-audit/p3-game-dynamics-counterexample.md) · [Depth-swap comparisons](four-laws-audit/p5-optimizer-asymmetry.md#L15-L26)
+
+## Law 5 and the energy claim
+
+I would keep joules to **sustained** quality as the comparison objective, with a declared gate and hardware cohort. I am less persuaded by the proposed product of five factors for energy to quality. In one diagnostic, a direct data-space transport loss let all five optimizer arms recover 16/16 modes despite a collapsed critic. How should the force factor and dynamical factor be measured in that case? The product would gain predictive content if its terms could be estimated separately before the run and used to forecast an energy ordering that could come out wrong. Until then, its clearest use is to organize questions about where work was spent. [Proposed factorization](../docs/four-laws.md#L30-L40) · [Direct-transport control](four-laws-audit/p5-optimizer-asymmetry.md#L26) · [Energy audit](four-laws-audit/p9-receipts-efficiency-audit.md)
+
+## What would change my confidence
+
+After the Law 2 correction, I would prioritize one prospective prediction. Before inspecting results on an untouched task, record the expected failure, a competing explanation, the measurement that distinguishes them, and one recipe change predicted to improve a named quality metric under the same task protocol and budget. Record what result would count against the diagnosis. Thirteen of the eighteen tasks in the long-horizon suite overlap the active screening views, and screening calibration remains blocked. A correct prediction on a genuinely new task would tell us more about the scientific reach of these laws than another retrospective pass count. [Qualification and holdout audit](four-laws-audit/p8-qualification-audit.md#L55-L69)
