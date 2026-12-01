@@ -94,22 +94,22 @@ def _fwad_slope(live, x: Tensor, v: Tensor, args, kwargs, *, bf16: bool = False)
     if tangent is None:
         return p2, p2.new_zeros(x.shape[0])
     return p2, format_logits_2d(tangent, x.shape[0]).float().mean(dim=1).square()
-def _ror_slope(live, x: Tensor, s_iso_sq: Tensor, args, kwargs) -> tuple[Tensor, Tensor]:
-    with torch.no_grad():
-        xc = x.detach().float().reshape(x.shape[0], -1)
-        xc = xc - xc.mean(dim=0, keepdim=True)
-        peak = xc.abs().amax().clamp_min(1e-30)
-        gram = torch.matmul(xc / peak, (xc / peak).T).double() / float(max(1, x.shape[0]))
-        tr = gram.diagonal().sum()
-        s_eff_sq = torch.where(
-            tr > 1e-30, (gram.square().sum() / tr.clamp_min(1e-30)) * peak.double().square(), s_iso_sq.double()
-        ).float()
+@torch.no_grad()
+def _data_eff_var(x_real: Tensor, s_iso_sq: Tensor) -> Tensor:
+    xc = x_real.detach().float().reshape(x_real.shape[0], -1)
+    xc = xc - xc.mean(dim=0, keepdim=True)
+    peak = xc.abs().amax().clamp_min(1e-30)
+    gram = torch.matmul(xc / peak, (xc / peak).T).double() / float(max(1, x_real.shape[0]))
+    tr = gram.diagonal().sum()
+    s_eff = (gram.square().sum() / tr.clamp_min(1e-30)) * peak.double().square()
+    return torch.where(tr > 1e-30, s_eff, s_iso_sq.double()).float()
+def _ror_slope(live, x: Tensor, scale_sq: Tensor, args, kwargs) -> tuple[Tensor, Tensor]:
     with _math_sdpa_ctx():
         xg = x.detach().requires_grad_(True)
         logits = format_logits_2d(live(xg, *args, **kwargs), xg.shape[0]).float().mean(dim=1)
         grad_x = torch.autograd.grad(logits.sum(), xg, create_graph=True, retain_graph=True)[0]
     sq_norm = grad_x.float().reshape(xg.shape[0], -1).square().sum(dim=1)
-    return logits, sq_norm * s_eff_sq.to(sq_norm.device, sq_norm.dtype)
+    return logits, sq_norm * scale_sq.to(sq_norm.device, sq_norm.dtype)
 
 class WFRCorePenaltyKernel:
     """Scale-equivariant R1/R2 + zero-mean logit gauge kernel (zero EMA hinge / zero secants)."""
@@ -132,8 +132,9 @@ class WFRCorePenaltyKernel:
         return xr, xf, ar, kwr, af, kwf, b_reg
     def _run_regime(self, live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, use_ror, bf16):
         if use_ror:
-            dr, sqr = _ror_slope(live, xr, s_iso_sq, ar, kwr)
-            df, sqf = _ror_slope(live, xf, s_iso_sq, af, kwf)
+            s_eff_sq = _data_eff_var(xr, s_iso_sq)
+            dr, sqr = _ror_slope(live, xr, s_eff_sq, ar, kwr)
+            df, sqf = _ror_slope(live, xf, s_eff_sq, af, kwf)
             return dr, df, sqr, sqf
         vr, vf = _chord_iso_probes(xr, xf, s_iso_sq.sqrt(), self.chord_mix, phase)
         if not ar and not kwr and not af and not kwf and xr.shape == xf.shape:

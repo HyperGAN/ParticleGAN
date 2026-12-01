@@ -315,6 +315,11 @@ def test_law2_vit_cos_ror_scale_invariance_and_zero_eval_hooks():
     xf = torch.randn(8, 3, 16, 16, generator=gen)
     cos_ror = _penalty_grad_cos_ror_probe(disc, pen, xr, xf, seed=0)
     assert cos_ror >= 0.99, f"ResNetGroupNormViTCritic cos_ror={cos_ror:.4f} < 0.99"
+    # Mismatched real-vs-fake scale & rank (20x+ s_eff ratio) must still share one real s_eff_sq -> cos_ror >= 0.99.
+    xr_lowrank = torch.randn(8, 3, 1, 1, generator=gen).expand(8, 3, 16, 16).clone() * 4.0
+    xf_iso = torch.randn(8, 3, 16, 16, generator=gen) * 0.2
+    cos_mismatch = _penalty_grad_cos_ror_probe(disc, pen, xr_lowrank, xf_iso, seed=1)
+    assert cos_mismatch >= 0.99, f"Mismatched-variance ViT cos_ror={cos_mismatch:.4f} < 0.99"
     # Zero eval-mode hook mutation & identical output to unhooked clone.
     disc_ref = deepcopy(disc)
     disc.eval()
