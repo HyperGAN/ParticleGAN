@@ -43,9 +43,11 @@ def _p8_historical_views_mirror(tmp_path: pathlib.Path) -> pathlib.Path:
 
 
 def test_four_laws_links_and_missing_receipts_repaired() -> None:
-    """Verify docs/four-laws.md + evidence ledger have 0 broken links / 0 missing readouts and historical missing files stay absent."""
+    """Verify canonical theory docs + evidence ledger have 0 broken links / 0 missing readouts and historical missing files stay absent."""
     res = audit_four_laws_links(ROOT)
     assert res["audited_documents"] == [
+        "docs/theory-laws.md",
+        "docs/theory-learnings.md",
         "docs/four-laws.md",
         "reports/four-laws-audit/evidence-ledger-and-revisions.md",
     ]
@@ -54,6 +56,7 @@ def test_four_laws_links_and_missing_receipts_repaired() -> None:
     assert res["existing_readout_count"] == res["unique_readout_prefixes"]
     assert res["broken_links"] == []
     assert res["missing_readouts"] == []
+    assert "readout-" not in (ROOT / "docs" / "theory-laws.md").read_text(encoding="utf-8")
 
     # Regression guard: historical missing files documented by P9 must never be silently fabricated on disk
     for historical_missing in (

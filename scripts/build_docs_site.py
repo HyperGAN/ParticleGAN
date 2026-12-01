@@ -1778,10 +1778,12 @@ def stage_docs_site(
     # Canonical Leaderboard Markdown
     _add_md("reports/forge/technique-inventory.md", "technique-inventory.md")
 
-    # Laws Hub + Four Laws + Four Laws Audit
+    # Laws Hub + Canonical Theory/Learnings + Legacy Four-Laws Stub + Audits
     has_laws_hub = (root / "reports/forge/LAWS_HUB.md").is_file()
     if has_laws_hub:
         _add_md("reports/forge/LAWS_HUB.md", "laws/index.md")
+    _add_md("docs/theory-laws.md", "laws/theory-laws.md")
+    _add_md("docs/theory-learnings.md", "laws/theory-learnings.md")
     _add_md("docs/four-laws.md", "laws/four-laws.md")
 
     audit_dir = root / "reports/four-laws-audit"
@@ -1983,8 +1985,12 @@ def stage_docs_site(
 
     # 6. Build dynamic navigation tree
     laws_nav: list = ["laws/index.md"]
+    if (docs_dir / "laws/theory-laws.md").is_file():
+        laws_nav.append({"Canonical Mathematical Theory": "laws/theory-laws.md"})
+    if (docs_dir / "laws/theory-learnings.md").is_file():
+        laws_nav.append({"Empirical Learnings & Postmortems": "laws/theory-learnings.md"})
     if (docs_dir / "laws/four-laws.md").is_file():
-        laws_nav.append({"Canonical Laws Formalization": "laws/four-laws.md"})
+        laws_nav.append({"Legacy Four-Laws Redirect": "laws/four-laws.md"})
     if audit_entries:
         audit_subnav: list = []
         if (docs_dir / "laws/audit/index.md").is_file():

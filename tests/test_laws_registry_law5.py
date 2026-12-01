@@ -13,6 +13,8 @@ from scripts.four_laws_audit.p9_verify_receipts import audit_four_laws_links
 
 ROOT = Path(__file__).resolve().parents[1]
 FOUR_LAWS_DOC = ROOT / "docs/four-laws.md"
+THEORY_LAWS_DOC = ROOT / "docs/theory-laws.md"
+THEORY_LEARNINGS_DOC = ROOT / "docs/theory-learnings.md"
 AXIOM_FAMILY_DOC = ROOT / "configs/forge/family-documentation/axiom.json"
 
 
@@ -85,85 +87,104 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
 
 
 def test_four_laws_doc_anchors_links_and_required_amendments():
-    doc_text = FOUR_LAWS_DOC.read_text(encoding="utf-8")
-    headings = _github_heading_slugs(doc_text)
+    stub_text = FOUR_LAWS_DOC.read_text(encoding="utf-8")
+    theory_text = THEORY_LAWS_DOC.read_text(encoding="utf-8")
+    learnings_text = THEORY_LEARNINGS_DOC.read_text(encoding="utf-8")
+    stub_headings = _github_heading_slugs(stub_text)
     registry = laws_registry.load_laws(ROOT)
     assert registry is not None
 
     for law in registry["laws"]:
-        assert law["doc_anchor"] in headings, f"missing anchor {law['doc_anchor']}"
+        assert law["doc_anchor"] in stub_headings, f"missing anchor {law['doc_anchor']}"
         for sub in law["sub_laws"]:
-            assert sub["doc_anchor"] in headings, f"missing sub-law anchor {sub['doc_anchor']}"
+            assert sub["doc_anchor"] in stub_headings, f"missing sub-law anchor {sub['doc_anchor']}"
 
-    # Verify every relative link and internal anchor in docs/four-laws.md resolves cleanly
-    stripped = re.sub(r"```.*?```", "", doc_text, flags=re.S)
+    # Verify every relative link and internal anchor across all three canonical theory docs resolves cleanly
     link_re = re.compile(r"!?\[(?:[^\]\[]|\[[^\]]*\])*\]\(([^)\s]+)\)")
-    anchor_cache: dict[Path, set[str]] = {FOUR_LAWS_DOC.resolve(): headings}
+    anchor_cache: dict[Path, set[str]] = {
+        FOUR_LAWS_DOC.resolve(): stub_headings,
+        THEORY_LAWS_DOC.resolve(): _github_heading_slugs(theory_text),
+        THEORY_LEARNINGS_DOC.resolve(): _github_heading_slugs(learnings_text),
+    }
     broken: list[str] = []
-    for target in link_re.findall(stripped):
-        if re.match(r"^[a-z]+:", target):
-            continue
-        file_part, _, anchor = target.partition("#")
-        dest = (FOUR_LAWS_DOC.parent / file_part).resolve() if file_part else FOUR_LAWS_DOC.resolve()
-        if not dest.exists():
-            broken.append(target)
-            continue
-        if anchor and dest.suffix == ".md" and not re.fullmatch(r"L\d+(?:-L\d+)?", anchor):
-            if dest not in anchor_cache:
-                anchor_cache[dest] = _github_heading_slugs(dest.read_text(encoding="utf-8"))
-            if anchor not in anchor_cache[dest]:
-                broken.append(f"{target} (missing anchor #{anchor})")
-    assert not broken, f"Broken links/anchors in docs/four-laws.md: {broken}"
+    for doc_path, text in (
+        (FOUR_LAWS_DOC, stub_text),
+        (THEORY_LAWS_DOC, theory_text),
+        (THEORY_LEARNINGS_DOC, learnings_text),
+    ):
+        stripped = re.sub(r"```.*?```", "", text, flags=re.S)
+        for target in link_re.findall(stripped):
+            if re.match(r"^[a-z]+:", target):
+                continue
+            file_part, _, anchor = target.partition("#")
+            dest = (doc_path.parent / file_part).resolve() if file_part else doc_path.resolve()
+            if not dest.exists():
+                broken.append(f"{doc_path.name}: {target}")
+                continue
+            if anchor and dest.suffix == ".md" and not re.fullmatch(r"L\d+(?:-L\d+)?", anchor):
+                if dest not in anchor_cache:
+                    anchor_cache[dest] = _github_heading_slugs(dest.read_text(encoding="utf-8"))
+                if anchor not in anchor_cache[dest]:
+                    broken.append(f"{doc_path.name}: {target} (missing anchor #{anchor})")
+    assert not broken, f"Broken links/anchors in canonical theory docs: {broken}"
 
-    # Verify P9 receipt-integrity link auditor passes cleanly on docs/four-laws.md + ledger
+    # Verify P9 receipt-integrity link auditor passes cleanly across canonical theory docs + ledger
     audit = audit_four_laws_links(ROOT)
     assert audit["broken_links"] == []
     assert audit["missing_readouts"] == []
 
-    # Verify concrete Schema v2 aligned laws content and preserved mathematical identities
-    assert "### Law 5 — Finite-Action Physical Work Efficiency" in doc_text
-    assert "### Law 3 — Observation, Metric & Fiber Identifiability" in doc_text
-    assert "Law 1.1" in doc_text and "U_1" in doc_text and "U_2" in doc_text
-    assert "Law 1.2" in doc_text and r"\rho_{\text{atom}}" in doc_text
-    assert r"s_{\text{data}}" in doc_text
-    assert "dim > 1024" in doc_text and "dim > 16" in doc_text
-    assert "Cross-Operator" in doc_text and "pathology-witnessed" in doc_text.lower()
-    assert r"\Delta y_i" in doc_text and "shock-triggered" in doc_text.lower()
-    assert "Minimum-Action" in doc_text or "overarching variational meta-objective" in doc_text.lower()
-    assert "../reports/axiom/axiom-v4-failure-analysis.md" in doc_text
-    # Ensure exact Law 3.1 population-vs-finite-batch distinction is preserved
-    assert r"W_2^2(M_1 \odot X, M_2 \odot Y) = 0" in doc_text
-    assert r"X^\star = p\,\mathbb{E}[Y]" in doc_text
-    # Ensure verified cross-architecture refinements remain consolidated inside Law 4 (not split into 4.6-4.8)
-    assert "Law 4.6" not in doc_text and "Law 4.7" not in doc_text and "Law 4.8" not in doc_text
-    assert r"n_{\text{in,eff}}" in doc_text and "algebraically contradictory" in doc_text.lower()
-    assert r"\frac{1 - \beta_1}{\sqrt{1 - \beta_2}}" in doc_text
-    assert r"\frac{1 + \beta_1}{(1 - \beta_1)^2}" in doc_text
-    assert "closed-loop two-player" in doc_text.lower()
-    assert "../reports/me-adam-bn-2026-11-28.md" in doc_text
+    # Verify refactored theory domains & preserved mathematical identities in docs/theory-laws.md
+    for semantic_id in (
+        "gauge-invariance",
+        "plug-in-bias",
+        "representational-chart",
+        "potential-force",
+        "identifiability",
+        "pullback-geometry",
+        "temporal-filtering",
+        "symplectic-game",
+        "energy-action",
+    ):
+        assert semantic_id in theory_text
+    assert "### Law 5 — Finite-Action Physical Work Efficiency" in stub_text
+    assert "### Law 3 — Observation, Metric & Fiber Identifiability" in stub_text
+    assert "U_1" in theory_text and "U_2" in theory_text
+    assert r"\rho_{\text{atom}}" in theory_text
+    assert r"s_{\text{data}}" in theory_text
+    assert "Cross-Operator" in theory_text and "pathology-witnessed" in theory_text.lower()
+    assert r"\Delta y_i" in theory_text and "shock-triggered" in theory_text.lower()
+    assert "overarching variational" in theory_text.lower()
+    assert r"W_2^2(M_1 \odot X, M_2 \odot Y) = 0" in theory_text
+    assert r"X^\star = p\,\mathbb{E}[Y]" in theory_text
+    assert "Law 4.6" not in theory_text and "Law 4.7" not in theory_text and "Law 4.8" not in theory_text
+    assert r"n_{\text{in,eff}}" in theory_text and "algebraically contradictory" in theory_text.lower()
+    assert r"\frac{1 - \beta_1}{\sqrt{1 - \beta_2}}" in theory_text
+    assert r"\frac{1 + \beta_1}{(1 - \beta_1)^2}" in theory_text
+    assert "closed-loop two-player" in theory_text.lower()
+    assert "16 non-overlapping sub-laws (`3 + 3 + 4 + 4 + 2`)" in theory_text
+    assert r"N_x\mathcal{M}" in theory_text and r"V_\perp" in theory_text
+    assert r"D_a(x) = a(\lVert x \rVert_2^2 - R^2)" in theory_text
+    assert "parallel direct data-space transport" in theory_text.lower()
+    assert "prospective" in theory_text.lower() and "untouched task" in theory_text.lower()
 
-    # Ensure core theory sections (Statement, Motivation, Mathematical Formulation, Operational Criteria) stay generic
-    in_core = False
-    forbidden_core_re = re.compile(
-        r"\b(?:ME-Adam|UnifiedV12Optimizer|AxiomPriorRegularizer|AxiomOptimizer|"
-        r"log2_damp|MoGParticlePrior|HighDRMSNormCritic|_ME_UP_CLAMP)\b"
+    # Verify empirical postmortems, dimension cutoffs & companion links migrated cleanly to docs/theory-learnings.md
+    assert "dim > 1024" in learnings_text and "dim > 16" in learnings_text
+    assert "../reports/axiom/axiom-v4-failure-analysis.md" in learnings_text
+    assert "../reports/me-adam-bn-2026-11-28.md" in learnings_text
+
+    # Strict full-file implementation independence guard on docs/theory-laws.md
+    forbidden_theory_re = re.compile(
+        r"(?:\b(?:ME-Adam|UnifiedV12Optimizer|AxiomPriorRegularizer|AxiomOptimizer|"
+        r"log2_damp|MoGParticlePrior|HighDRMSNormCritic|_ME_UP_CLAMP|"
+        r"unified-v\d+|axiom-v\d+|bcap-pure|rhbi-v\d+|empf-v\d+|rgdt-v\d+|"
+        r"law4-energy-v\d+|NashV3|readout-[0-9a-f]+)\b|\.py:\d+)"
     )
-    core_violations: list[str] = []
-    for lineno, line in enumerate(doc_text.splitlines(), 1):
-        if line.startswith(("### Law ", "## ")):
-            in_core = False
-        elif line.startswith("#### "):
-            in_core = line[5:].strip() in (
-                "Statement",
-                "Motivation",
-                "Mathematical Formulation",
-                "Operational Criteria",
-            )
-        elif in_core:
-            match = forbidden_core_re.search(line)
-            if match:
-                core_violations.append(f"L{lineno}: {match.group(0)}")
-    assert not core_violations, f"Concrete recipe/mechanism names leaked into generic law sections: {core_violations}"
+    violations: list[str] = []
+    for lineno, line in enumerate(theory_text.splitlines(), 1):
+        match = forbidden_theory_re.search(line)
+        if match:
+            violations.append(f"L{lineno}: {match.group(0)}")
+    assert not violations, f"Concrete recipe/implementation identifiers leaked into docs/theory-laws.md: {violations}"
 
 
 def test_all_family_docs_and_downstream_loaders_accept_provisional_law5():

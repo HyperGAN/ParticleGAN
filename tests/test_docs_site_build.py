@@ -116,6 +116,8 @@ def test_build_docs_site_skip_mkdocs_stages_portal_and_leaves_repo_clean(tmp_pat
         docs / "leaderboard.md",
         docs / "technique-inventory.md",
         docs / "laws/index.md",
+        docs / "laws/theory-laws.md",
+        docs / "laws/theory-learnings.md",
         docs / "laws/four-laws.md",
         docs / "laws/audit/index.md",
         docs / "families/index.md",
