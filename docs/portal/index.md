@@ -9,7 +9,7 @@ hide:
 <div class="portal-hero-grid">
   <div class="portal-hero-copy">
     <div class="portal-eyebrow">
-      <span class="portal-pill portal-pill-accent">PyTorch 2.6+</span>
+      <span class="portal-pill portal-pill-accent">PyTorch 2.13+</span>
       <span class="portal-pill">MIT License</span>
       <span class="portal-pill">Forge Reproducible Research</span>
     </div>
@@ -97,7 +97,7 @@ Supply ordinary `torch.nn.Module` networks. `GANTrainer` binds the recipe's opti
 === "Install"
 
     ```bash
-    # Core PyTorch library (Python 3.11+, PyTorch 2.6+)
+    # Core PyTorch library (Python 3.11+, PyTorch 2.13+)
     python -m pip install particlegan
 
     # From source with experiment & benchmark tooling
