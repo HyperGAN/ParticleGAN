@@ -50,51 +50,51 @@ This law taxonomy is a living scientific framework derived from current mathemat
 
 | Law | Status | Primary mechanism |
 | --- | --- | --- |
-| [Law 1: Representational Geometry](../../../docs/four-laws.md) | ✅ Addressed | Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger |
-| [Law 2: Potential Geometry](../../../docs/four-laws.md) | ✅ Addressed | Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge |
-| [Law 3: Transport Identifiability](../../../docs/four-laws.md) | ✅ Addressed | Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3A) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3B) |
-| [Law 4: Functional and Game Dynamics](../../../docs/four-laws.md) | ✅ Addressed | Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend |
-| [Law 5: Observation & Statistical-Metric Identifiability (provisional)](../../../docs/four-laws.md) | 🟡 Partial | Dimension-agnostic FP64 Halley/coupled-NS conditional fiber deconfounding (5C/3B) and kappa_struct natural-image transport gating; passes Law-5B intrinsic subspace (`fl_law5b_intrinsic_subspace_d64`) while partial-observation injectivity (5A) remains open |
+| [Law 1: Representational & Chart Economy](../../../docs/four-laws.md) | ✅ Addressed | Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/four-laws.md) | ✅ Addressed | Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/four-laws.md) | 🟡 Partial | Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3.2) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3.3); partial-observation injectivity (3.1) remains open in axiom-v6 |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/four-laws.md) | ✅ Addressed | Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend |
+| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/four-laws.md) | 🟡 Partial | Fused _foreach_* ME-Adam + zero-autograd.grad fwAD critic penalty + BF16 channels-last Conv2d (`41.93 ms/step` / `970.0 MiB` RTX A6000 `r256`, `5.41 J/step` L4 `r256`), offset by uniform-LR `J-to-PASS` slowdown and 7.99 B/param optimizer state in `axiom-v6` |
 
-### Law 1 — Representational Geometry (Addressed)
+### Law 1 — Representational & Chart Economy (Addressed)
 
-*Can the system represent the required probability measure efficiently and faithfully?*
+*Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
 
 - **Mechanism:** Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger
 - **How it works:** Maintains clock-free stationary hit confidence `n_k`, unbiased `b_k >= 1` anisotropic covariances with 100%-LTC merge/principal-axis split and Marchenko-Pastur shrinkage, continuous annular-gap ratio `rho_atom`, single GPU-vectorized Hamilton atomic commitment ledger (zero CPU bounce), and GL(D)-invariant Whitened Burg Log-Det pullback (`particlegan/_axiom/atlas.py`, `particlegan/_axiom/prior.py`). On `discriminator_stability` rev 22 (`NVIDIA L4`), passes `fl_law1_noisy_atomic_codebook_v2`, `fl_law1_highd_rank_d32_v2` (first selected family ever to pass!), `gaussian1d_smoke_v2`, `bytegan_hypercube8`, `bytegan_bigan_dictionary`, all three `native100` grids (`grid100`, `rotated100`, `staggered100`), `grid100_14k`, `five_word_joint_smoke_1800s`, and `five_word_joint_hold_v2`.
 - **Known limits:** Under uniform `lr=0.0002`, narrow short-horizon MLPs still fail `ring16_acquisition_v2`, `model_vae_categorical`, and `model_vae_hard` within rev-22 budgets, and `fl_law1_aniso_unequal_modes` remains an honest numerical FAIL.
 
-### Law 2 — Potential Geometry (Addressed)
+### Law 2 — Potential Force & Dissipation Geometry (Addressed)
 
-*Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?*
+*Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
 
 - **Mechanism:** Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge
 - **How it works:** Eliminates `torch.autograd.grad` and class-name sniffing in favor of `fwAD` primary + capability-based precision-aware central secant fallback, continuous element-budget probe sizing `K(d)` and `b_reg(B,d)`, U-statistic `d_eff` on vectors and `sqrt(dim_x)` scaling on 4D images with `dim_x > 256` (`particlegan/_axiom/critic.py`), zero-Jensen EMA hinge at `4*kappa^2`, and zero-mean logit gauge. Passes `fl_law2_pure_adversarial_codim1`, `bn_dcgan_rgb32_b256_diagnostic`, `precision_gaussian_fp32`, `precision_gaussian_mxfp8`, and `img_bars4_residual16_v2` on rev-22 `NVIDIA L4` while supporting `41.32` CIFAR-10 FID @ 100k.
 - **Known limits:** Fails `fl_law2_groupnorm_and_vit_sprites_v2` under GroupNorm + ViT critics and fails `precision_gaussian_nvfp4` under rev-22 uniform `lr=0.0002` budgets.
 
-### Law 3 — Transport Identifiability (Addressed)
+### Law 3 — Observation, Metric & Fiber Identifiability (Partial)
 
-*Does the learning system possess enough information to determine appropriate transport?*
+*Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
 
-- **Mechanism:** Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3A) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3B)
-- **How it works:** Replaces hard `dim > 1024/4096` cliffs with dimension-free feature projection `P_feat`, continuous distance-contrast confidence `kappa_struct` (0.50 natural-image cutoff), scale-invariant BI-vs-critic balance, conformal `k=3` horizon & `k=4` orphan rescue, smoothly `g_conn`-gated simplicial interpolation (`particlegan/_axiom/transport.py`), and an O(dc)xO(dx)-equivariant FP64 conditional fiber bank using Halley eigensplit, coupled-NS whitening, equilibrium-unbiased mean, and `C1` chi-squared tail guard (`particlegan/_axiom/fiber.py`). Passes `t3_iso_scale_mass_8x`, `t3_iso_beyond_horizon_init`, and 3/3 Tier-3 endurance (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`) on rev-22 `NVIDIA L4`.
-- **Known limits:** Fails `ddgan_gaussian_chain_v2` and `ae_ddgan_gaussian_chain_v2` (gating both bimodal DDGAN children), `fl_law3_highd_orphan_d32_v2`, `interp_sparse_arc`, `interp_saddle_barycentric`, and `interp_img_patch_shift` under rev-22 `NVIDIA L4` budgets.
+- **Mechanism:** Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3.2) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3.3); partial-observation injectivity (3.1) remains open in axiom-v6
+- **How it works:** Replaces hard `dim > 1024/4096` cliffs with dimension-free feature projection `P_feat`, continuous distance-contrast confidence `kappa_struct` (0.50 natural-image cutoff, passing `fl_law5b_intrinsic_subspace_d64` on rev-22 `NVIDIA L4`), scale-invariant BI-vs-critic balance, conformal `k=3` horizon & `k=4` orphan rescue, smoothly `g_conn`-gated simplicial interpolation (`particlegan/_axiom/transport.py`), and an O(dc)xO(dx)-equivariant FP64 conditional fiber bank using Halley eigensplit, coupled-NS whitening, equilibrium-unbiased mean, and `C1` chi-squared tail guard (`particlegan/_axiom/fiber.py`). Passes `t3_iso_scale_mass_8x`, `t3_iso_beyond_horizon_init`, `fl_law5b_intrinsic_subspace_d64`, and 3/3 Tier-3 endurance (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`) on rev-22 `NVIDIA L4`.
+- **Known limits:** Assumes complete uncorrupted observations rather than co-observed mask-consistent transport: fails Law 3.1 partial observation (`fl_law5a_masked_obs_recovery`, `model_misgan_four_mode`), fails both DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2`, gating both bimodal children), `fl_law3_highd_orphan_d32_v2`, `cgan_overlapping_classes`, `ring16_bigan_continuous` (discrete snapping `recon_rmse=0.210`), `interp_sparse_arc`, `interp_saddle_barycentric`, and `interp_img_patch_shift` under rev-22 `NVIDIA L4` budgets.
 
-### Law 4 — Functional and Game Dynamics (Addressed)
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Addressed)
 
-*Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?*
+*Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
 
 - **Mechanism:** Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend
 - **How it works:** Eliminates `_bn_net_ids` and architecture hacks with global `ME-Adam` (`lr=0.0002`, `d_lr_mult=1.0`, `prior_lr_mult=200.0`, `betas=(0.5, 0.999)`), FP32 `m_unit`/`v_unit` under a clamped-upward FP64 `log2_ref` (36-decade scale invariance + automatic SNR braking), fused `_foreach_*` kernels, prime-67 coprime odd-stride sketch chatter damping, `fork_rng`-isolated batch-RMS trust, and streaming zero-pinv `direction_blend` (`particlegan/_axiom/optimizer.py`, `particlegan/_axiom/state.py`). Passes `bn_dcgan_rgb32_b256_diagnostic`, `fl_law41_trust_rare1pct_tanh`, `fl_law42_swap_deep_critic_16l`, `fl_law44_two_scale_stationary`, `img_bars4_residual16_v2`, `nash_*`, and 3/3 Tier-3 endurance while achieving `41.32` CIFAR-10 FID @ 100k with zero `log2_damp` collapse.
 - **Known limits:** Uniform `lr=0.0002` without layer-width scaling advances narrow short-horizon MLPs more slowly than Glorot-scaled steps, failing deep `grid100_{mlp16_10k,res16_tanh,res16_scaled_tanh_v2}`, `fl_law42_deep_resbn_and_conv1x1_v2`, and `nash_unequal_width_hostile_imbalance` within rev-22 step budgets.
 
-### Law 5 — Observation & Statistical-Metric Identifiability (Partial · provisional law)
+### Law 5 — Finite-Action Physical Work Efficiency (Partial)
 
-*Is the target probability measure identifiable through the observation channel and statistical metric from finite batches?*
+*Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?*
 
-- **Mechanism:** Dimension-agnostic FP64 Halley/coupled-NS conditional fiber deconfounding (5C/3B) and kappa_struct natural-image transport gating; passes Law-5B intrinsic subspace (`fl_law5b_intrinsic_subspace_d64`) while partial-observation injectivity (5A) remains open
-- **How it works:** Partially addresses provisional Law 5 via its dimension-agnostic conditional fiber operator bank (Law 5C, unifying Law 3B) in `particlegan/_axiom/fiber.py` and distance-contrast feature-projection gating `kappa_struct` in `particlegan/_axiom/transport.py` (which disengages ambient Euclidean transport on natural-image and high-dimensional intrinsic-subspace regimes, passing `fl_law5b_intrinsic_subspace_d64` on rev-22 `NVIDIA L4`). Assumes complete uncorrupted observations rather than mask-consistent transport.
-- **Known limits:** Fails provisional Law-5A (`fl_law5a_masked_obs_recovery`) and all three active Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`), lacking public mask-aware MisGAN adapters for partial-observation injectivity.
+- **Mechanism:** Fused _foreach_* ME-Adam + zero-autograd.grad fwAD critic penalty + BF16 channels-last Conv2d (`41.93 ms/step` / `970.0 MiB` RTX A6000 `r256`, `5.41 J/step` L4 `r256`), offset by uniform-LR `J-to-PASS` slowdown and 7.99 B/param optimizer state in `axiom-v6`
+- **How it works:** Minimizes per-step high-resolution Conv2d cost (Law 5.1) via fused `_foreach_*` ME-Adam kernels, zero-`autograd.grad` 1-probe `fwAD` critic regularization, zero Conv2d Newton-Schulz, and GPU-vectorized Hamilton atomic ledgers — measuring `41.93 ms/step` / `970.0 MiB` (`380.7 img/s`) on RTX A6000 `dcgan_performance_r256` and `79.61 ms/step` / `5.41 J/step` on NVIDIA L4 `r256` (`reports/forge/studies/axiom-v6-l4-energy-benchmark.json`).
+- **Known limits:** Uniform `lr=0.0002` inflates finite-horizon `J-to-PASS` (Law 5.2) on narrow MLPs (`17,152 J` on NVIDIA L4 `grid100`, ~`11x` above early `axiom-v4` Glorot-scaled rates), rev-22 `ME-Adam` holds `7.99 B/param` (`178.2 MiB` on `r256`, `m_unit` + `v_unit`), `fiber.py` incurs GPU-to-CPU FP64 host syncs on conditional hosts, and `2*d_z` finite-difference pullback scales linearly with latent dimension.
 
 ## Update loop diagram
 
@@ -295,13 +295,13 @@ Shared experiments appear once in this list; the family numerator/denominator co
 | [ddgan_bimodal_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | matches recorded run |
 | [five_word_joint_smoke_1800s](axiom.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
-| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | matches recorded run |
-| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | matches recorded run |
+| [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
+| [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
+| [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
+| [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
+| [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
+| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | changed since run |
+| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
 | [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | PASS | matches recorded run |
 | [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | FAIL | matches recorded run |
 | [img_blobs4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | [clockfree_continuous](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | FAIL | matches recorded run |
@@ -351,16 +351,16 @@ Held at this tier (measured and shown, not counted):
 | --- | --- | --- | --- |
 | [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [cgan_overlapping_classes](axiom.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
-| [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
-| [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
+| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | changed since run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | changed since run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | changed since run |
+| [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | changed since run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | changed since run |
 | [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [grid100_res16_scaled_tanh_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [grid100_res16_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [img_bars4_residual16_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
-| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
+| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | changed since run |
 | [nash_unequal_width_hostile_imbalance](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
 | [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | matches recorded run |
@@ -392,6 +392,137 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | PASS | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [ring16_bigan_continuous](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | FAIL | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v3"></a>
+
+## aligned-laws-v3
+
+**aligned-laws-v3 — revision 1**. [View declaration](../../../configs/forge/views/aligned-laws-v3.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Aligned Laws v3 diagnostic suite pairs 14 aligned public-API falsification probes (2 retained Law 1.1 probes + 7 P1 probe repairs + 5 P2 new probes covering 100% of Schema v2 Laws 1-5 and all 13 non-overlapping sub-laws) with 8 key Forge anchors and 2 smoke prerequisites. Supplies cohort-isolated research diagnostic and NVML energy-action telemetry only; preserves four-laws-adherence-v1, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (24 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | PASS | matches recorded run |
+| [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | PASS | matches recorded run |
+| [bytegan_hypercube8](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | PASS | matches recorded run |
+| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | FAIL | changed since run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | PASS | changed since run |
+| [fl_law1_chart_smooth_and_atomic](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](axiom.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | PASS | matches recorded run |
+| [fl_law2_dissip_codim1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law2_deriv_gn_vit_sprites_v3](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
+| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | FAIL | changed since run |
+| [fl_law3_obs_indep_mask_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_intrinsic_d64_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law3_metric_orphan_d32_v3](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law3_fiber_cond_and_bigan](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_fiber_cond_and_bigan) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | FAIL | matches recorded run |
+| [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | diagnostic | FAIL | matches recorded run |
+| [fl_law4_realize_width_trust_kreiss](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_realize_width_trust_kreiss) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_resbn_conv1x1_v3](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law4_cond_scale_shock_and_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_r256](axiom.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | DIAG_PASS | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v4"></a>
+
+## aligned-laws-v4
+
+**aligned-laws-v4 — revision 1**. [View declaration](../../../configs/forge/views/aligned-laws-v4.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Aligned Laws v4 calibrated diagnostic suite pairs 17 non-overlapping public-API falsification probes (covering 100% of Schema v2 Laws 1-5 and all 16 decoupled sub-laws, with zero defective probes and zero cross-contaminating paired arms) with 8 key Forge anchors and 2 smoke prerequisites. Supplies cohort-isolated research diagnostic and post-NVML energy-action telemetry only; preserves aligned-laws-v3, four-laws-adherence-v1, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (27 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [zero_tanh_smoke](axiom.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | PASS | matches recorded run |
+| [grid100](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | PASS | matches recorded run |
+| [bytegan_hypercube8](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | PASS | matches recorded run |
+| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | FAIL | changed since run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | PASS | changed since run |
+| [fl_law1_chart_smooth_and_atomic](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](axiom.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | PASS | matches recorded run |
+| [fl_law2_dissip_codim1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law2_deriv_gn_vit_sprites_v3](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
+| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | FAIL | changed since run |
+| [fl_law3_obs_indep_mask_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_intrinsic_d64_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law3_metric_orphan_d32_v3](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law3_cond_fiber_tail](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_cond_fiber_tail) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_bigan_continuous_inv](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_bigan_continuous_inv) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | FAIL | matches recorded run |
+| [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | diagnostic | FAIL | matches recorded run |
+| [fl_law4_narrow_trust_kreiss](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law4_bn_conv_stability](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_bn_conv_stability) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_resbn_conv1x1_v3](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law4_cond_scale_shock_and_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_r256](axiom.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | DIAG_PASS | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
 
 <a name="cohort-cuda-09ccd56831f0-bcap_convolution_images"></a>
 
@@ -697,7 +828,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [staggered100](axiom.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | PASS | matches recorded run |
 | [nash_overpowered_generator_ring16](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | required | PASS | matches recorded run |
 | [nash_overpowered_critic_ring16](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | required | PASS | matches recorded run |
-| [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | required | PASS | matches recorded run |
+| [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | required | PASS | changed since run |
 | [bytegan_hypercube8](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | required | PASS | matches recorded run |
 | [interp_img_patch_shift](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | required | FAIL | matches recorded run |
 | [interp_saddle_barycentric](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | required | FAIL | matches recorded run |
@@ -706,12 +837,12 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | required | FAIL | matches recorded run |
 | [ddgan_bimodal_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2) | required | UNKNOWN | matches recorded run |
 | [ae_ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | required | FAIL | matches recorded run |
-| [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | required | PASS | matches recorded run |
-| [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | required | PASS | matches recorded run |
-| [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | required | PASS | matches recorded run |
-| [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | required | PASS | matches recorded run |
-| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | FAIL | matches recorded run |
-| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | PASS | matches recorded run |
+| [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | required | PASS | changed since run |
+| [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | required | PASS | changed since run |
+| [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | required | PASS | changed since run |
+| [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | required | PASS | changed since run |
+| [fl_law5a_masked_obs_recovery](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | FAIL | changed since run |
+| [fl_law5b_intrinsic_subspace_d64](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | PASS | changed since run |
 | [ae_ddgan_bimodal_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 
 </details>
@@ -740,22 +871,22 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
+| [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | changed since run |
 | [nash_unequal_width_hostile_imbalance](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | FAIL | matches recorded run |
 | [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | PASS | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | PASS | changed since run |
 | [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [grid100_res16_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | FAIL | matches recorded run |
-| [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
-| [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
-| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | changed since run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | changed since run |
+| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | FAIL | changed since run |
 | [grid100_res16_scaled_tanh_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [precision_gaussian_fp32](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | PASS | matches recorded run |
 | [precision_gaussian_mxfp8](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | PASS | matches recorded run |
 | [precision_gaussian_nvfp4](axiom.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | FAIL | matches recorded run |
 | [img_bars4_residual16_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
 | [cgan_overlapping_classes](axiom.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | FAIL | matches recorded run |
-| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
+| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | FAIL | changed since run |
 | [ring16_bigan_continuous](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | FAIL | matches recorded run |
 
 </details>
@@ -856,27 +987,27 @@ Calibration: **provisional**. Four Laws Adherence v2 diagnostic suite combines 1
 | [bytegan_bigan_dictionary](axiom.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | PASS | matches recorded run |
 | [interp_sparse_arc](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | FAIL | matches recorded run |
 | [interp_saddle_barycentric](axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | diagnostic | FAIL | matches recorded run |
-| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | FAIL | matches recorded run |
-| [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | PASS | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | PASS | matches recorded run |
+| [fl_law1_aniso_unequal_modes](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | FAIL | changed since run |
+| [fl_law1_noisy_atomic_codebook_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | PASS | changed since run |
+| [fl_law1_highd_rank_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | PASS | changed since run |
 | [img_bars4](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | FAIL | matches recorded run |
 | [img_stripes2](axiom.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | FAIL | matches recorded run |
 | [nash_overpowered_critic_ring16](axiom.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | PASS | matches recorded run |
 | [dcgan_performance_r256](axiom.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | PASS | matches recorded run |
-| [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | FAIL | matches recorded run |
+| [fl_law2_pure_adversarial_codim1](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | PASS | changed since run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | FAIL | changed since run |
 | [t3_iso_scale_mass_8x](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | PASS | matches recorded run |
 | [t3_iso_beyond_horizon_init](axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | PASS | matches recorded run |
 | [ring_extension_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | diagnostic | PASS | matches recorded run |
 | [ae_ddgan_gaussian_chain_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
-| [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | diagnostic | FAIL | matches recorded run |
+| [fl_law3_highd_orphan_d32_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | diagnostic | FAIL | changed since run |
 | [grid100_mlp16_10k](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | FAIL | matches recorded run |
 | [grid100_res16_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | diagnostic | FAIL | matches recorded run |
 | [clockfree_audit_measurement_v1](axiom.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | diagnostic | PASS | matches recorded run |
-| [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | diagnostic | PASS | matches recorded run |
-| [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | diagnostic | PASS | matches recorded run |
-| [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | diagnostic | FAIL | matches recorded run |
-| [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | diagnostic | PASS | matches recorded run |
+| [fl_law41_trust_rare1pct_tanh](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | diagnostic | PASS | changed since run |
+| [fl_law42_swap_deep_critic_16l](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | diagnostic | PASS | changed since run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | diagnostic | FAIL | changed since run |
+| [fl_law44_two_scale_stationary](axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | diagnostic | PASS | changed since run |
 
 </details>
 
@@ -986,7 +1117,7 @@ Calibration: **provisional**. Scoped research diagnostic; no ordinary qualificat
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | FAIL | matches recorded run |
+| [model_misgan_four_mode](axiom.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | FAIL | changed since run |
 
 </details>
 
@@ -1568,7 +1699,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [bn_dcgan_b256_diagnostic / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Recorded final metrics:
 
@@ -1706,7 +1837,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [bytegan_stretch / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [bytegan_stretch / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded final metrics:
 
@@ -1878,7 +2009,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`published_summary`, cohort match `
 
 Execution: **not run**.
 
-Used by: [dcgan_performance / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [dcgan_performance / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2033,7 +2164,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -2272,11 +2403,11 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law1_aniso_unequal_modes thresholds: mode_recall >= 1.0, precision >= 0.85, min_cov_eig_ratio >= 0.35, max_cov_eig_ratio <= 2.2
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. failed fl_law1_aniso_unequal_modes thresholds: mode_recall >= 1.0, precision >= 0.85, min_cov_eig_ratio >= 0.35, max_cov_eig_ratio <= 2.2
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded final metrics:
 
@@ -2317,6 +2448,43 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic"></a>
+
+### fl_law1_chart_smooth_and_atomic
+
+**fl_law1_chart_smooth_and_atomic: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law1_chart_smooth_and_atomic.json) · [Experiment page](../experiments/fl_law1_chart_smooth_and_atomic.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| endpoint_hq | >= 0.85 |
+| interp_hq | >= 0.8 |
+| interp_arc_bins | >= 22 |
+| midpoint_novelty | >= 0.2 |
+| saddle_bary_hq | >= 0.72 |
+| noisy_atom_recall | >= 0.94 |
+| noisy_mass_tv | <= 0.14 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 900 updates; timeout 600 seconds.
+
+Current measurement: particle_cloud prior (sigma 0); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2"></a>
 
 ### fl_law1_highd_rank_d32_v2
@@ -2326,11 +2494,11 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law1_highd_rank_d32_v2 gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law1_highd_rank_d32_v2 gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded final metrics:
 
@@ -2379,7 +2547,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2421,6 +2589,121 @@ Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3"></a>
+
+### fl_law2_deriv_gn_vit_sprites_v3
+
+**fl_law2_deriv_gn_vit_sprites_v3: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_deriv_gn_vit_sprites_v3.json) · [Experiment page](../experiments/fl_law2_deriv_gn_vit_sprites_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| critic_grad_finite | == 1 |
+| critic_whitened_slope_p99 | <= 4 |
+| critic_whitened_slope_med | >= 0.001 |
+| critic_logit_gauge_abs | <= 1 |
+| mode_coverage | >= 1 |
+| sprite_hq | >= 0.85 |
+| template_rmse | <= 0.12 |
+| mass_tv | <= 0.14 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit"></a>
+
+### fl_law2_deriv_smooth_vit
+
+**fl_law2_deriv_smooth_vit: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_deriv_smooth_vit.json) · [Experiment page](../experiments/fl_law2_deriv_smooth_vit.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| critic_grad_finite | == 1 |
+| critic_whitened_slope_p99 | <= 4 |
+| critic_whitened_slope_med | >= 0.001 |
+| critic_logit_gauge_abs | <= 1 |
+| penalty_grad_cos_ror | >= 0.9 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 600 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2"></a>
+
+### fl_law2_dissip_codim1_v2
+
+**fl_law2_dissip_codim1_v2: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law2_dissip_codim1_v2.json) · [Experiment page](../experiments/fl_law2_dissip_codim1_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| normal_rms_tail | <= 0.06 |
+| normal_harmonic_ptp | <= 0.1 |
+| critic_whitened_slope_p99 | <= 4 |
+| critic_whitened_slope_med | >= 0.001 |
+| critic_logit_gauge_abs | <= 1 |
+| manifold_mae | <= 0.06 |
+| manifold_coverage | >= 0.9375 |
+| angular_tv | <= 0.15 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2"></a>
 
 ### fl_law2_groupnorm_and_vit_sprites_v2
@@ -2430,7 +2713,7 @@ Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law2_groupnorm_and_vit_sprites_v2 thresholds: mode_coverage >= 1.0, sprite_hq >= 0.85, template_rmse <= 0.12, mass_tv <= 0.14
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. failed fl_law2_groupnorm_and_vit_sprites_v2 thresholds: mode_coverage >= 1.0, sprite_hq >= 0.85, template_rmse <= 0.12, mass_tv <= 0.14
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2486,7 +2769,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2531,6 +2814,108 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_bigan_continuous_inv"></a>
+
+### fl_law3_bigan_continuous_inv
+
+**fl_law3_bigan_continuous_inv: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_bigan_continuous_inv.json) · [Experiment page](../experiments/fl_law3_bigan_continuous_inv.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| bigan_modes | == 4 |
+| bigan_hq | >= 0.88 |
+| bigan_recon_rmse | <= 0.12 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_cond_fiber_tail"></a>
+
+### fl_law3_cond_fiber_tail
+
+**fl_law3_cond_fiber_tail: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_cond_fiber_tail.json) · [Experiment page](../experiments/fl_law3_cond_fiber_tail.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cond_tail_mean_err | <= 0.45 |
+| cond_tail_eig_min | >= 0.55 |
+| cond_tail_eig_max | <= 1.55 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_fiber_cond_and_bigan"></a>
+
+### fl_law3_fiber_cond_and_bigan
+
+**fl_law3_fiber_cond_and_bigan: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_fiber_cond_and_bigan.json) · [Experiment page](../experiments/fl_law3_fiber_cond_and_bigan.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cond_tail_mean_err | <= 0.45 |
+| cond_tail_eig_min | >= 0.55 |
+| cond_tail_eig_max | <= 1.55 |
+| bigan_modes | == 4 |
+| bigan_hq | >= 0.88 |
+| bigan_recon_rmse | <= 0.12 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2"></a>
 
 ### fl_law3_highd_orphan_d32_v2
@@ -2540,7 +2925,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law3_highd_orphan_d32_v2 thresholds: canon_plane_eig_min >= 0.25
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. failed fl_law3_highd_orphan_d32_v2 thresholds: canon_plane_eig_min >= 0.25
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2585,6 +2970,118 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2"></a>
+
+### fl_law3_metric_intrinsic_d64_v2
+
+**fl_law3_metric_intrinsic_d64_v2: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_metric_intrinsic_d64_v2.json) · [Experiment page](../experiments/fl_law3_metric_intrinsic_d64_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 5 |
+| orphan_recall | >= 0.5 |
+| intrinsic_hq | >= 0.85 |
+| intrinsic_core_eig_min | >= 0.3 |
+| mass_tv | <= 0.14 |
+| nuisance_rms_ratio | >= 0.6 |
+| nuisance_rms_ratio | <= 1.5 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3"></a>
+
+### fl_law3_metric_orphan_d32_v3
+
+**fl_law3_metric_orphan_d32_v3: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_metric_orphan_d32_v3.json) · [Experiment page](../experiments/fl_law3_metric_orphan_d32_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 5 |
+| orphan_recall | >= 0.5 |
+| precision | >= 0.85 |
+| mass_tv | <= 0.14 |
+| core_scale_ratio_err | <= 0.45 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2"></a>
+
+### fl_law3_obs_indep_mask_v2
+
+**fl_law3_obs_indep_mask_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law3_obs_indep_mask_v2.json) · [Experiment page](../experiments/fl_law3_obs_indep_mask_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 4 |
+| hq | >= 0.85 |
+| mass_tv | <= 0.14 |
+| off_plane_rms | <= 0.08 |
+| var_ratio_err | <= 0.2 |
+| center_shrinkage_err | <= 0.12 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh"></a>
 
 ### fl_law41_trust_rare1pct_tanh
@@ -2594,7 +3091,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2646,7 +3143,7 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law42_deep_resbn_and_conv1x1_v2 thresholds: sw1 <= 0.1, var_ratio_err <= 0.25, conv1x1_sw1 <= 0.1, conv1x1_sw1_abs_diff <= 0.015
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. failed fl_law42_deep_resbn_and_conv1x1_v2 thresholds: sw1 <= 0.1, var_ratio_err <= 0.25, conv1x1_sw1 <= 0.1, conv1x1_sw1_abs_diff <= 0.015
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2701,7 +3198,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law42_swap_deep_critic_16l gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law42_swap_deep_critic_16l gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2753,7 +3250,7 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2803,6 +3300,261 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_bn_conv_stability"></a>
+
+### fl_law4_bn_conv_stability
+
+**fl_law4_bn_conv_stability: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_bn_conv_stability.json) · [Experiment page](../experiments/fl_law4_bn_conv_stability.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| bn_conv_modes | == 4 |
+| bn_conv_hq | >= 0.85 |
+| bn_conv_mass_tv | <= 0.14 |
+| bn_conv_margin_in_band | == 1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3"></a>
+
+### fl_law4_cond_resbn_conv1x1_v3
+
+**fl_law4_cond_resbn_conv1x1_v3: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_resbn_conv1x1_v3.json) · [Experiment page](../experiments/fl_law4_cond_resbn_conv1x1_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| sw1 | <= 0.1 |
+| var_ratio_err | <= 0.25 |
+| conv1x1_sw1 | <= 0.1 |
+| conv1x1_sw1_abs_diff | <= 0.015 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 500 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4"></a>
+
+### fl_law4_cond_scale_shock_and_nvfp4
+
+**fl_law4_cond_scale_shock_and_nvfp4: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_scale_shock_and_nvfp4.json) · [Experiment page](../experiments/fl_law4_cond_scale_shock_and_nvfp4.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| low_scale_modes | == 4 |
+| low_scale_hq | >= 0.85 |
+| high_scale_modes | == 4 |
+| high_scale_hq | >= 0.85 |
+| scale_sw1_parity | <= 0.08 |
+| nvfp4_ks | <= 0.08 |
+| nvfp4_std_ratio | >= 0.85 |
+| nvfp4_std_ratio | <= 1.2 |
+| nvfp4_mean_err | <= 0.15 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 800 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2"></a>
+
+### fl_law4_cond_swap_deep_critic_v2
+
+**fl_law4_cond_swap_deep_critic_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v2.json) · [Experiment page](../experiments/fl_law4_cond_swap_deep_critic_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 8 |
+| hq | >= 0.85 |
+| mass_tv | <= 0.12 |
+| valley_fraction | <= 0.05 |
+| peak_critic_valley_auc | >= 0.85 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 800 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss"></a>
+
+### fl_law4_narrow_trust_kreiss
+
+**fl_law4_narrow_trust_kreiss: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_narrow_trust_kreiss.json) · [Experiment page](../experiments/fl_law4_narrow_trust_kreiss.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| narrow_modes | == 5 |
+| narrow_rare_recall | >= 0.45 |
+| narrow_mass_tv | <= 0.12 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_realize_width_trust_kreiss"></a>
+
+### fl_law4_realize_width_trust_kreiss
+
+**fl_law4_realize_width_trust_kreiss: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_realize_width_trust_kreiss.json) · [Experiment page](../experiments/fl_law4_realize_width_trust_kreiss.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| narrow_modes | == 5 |
+| narrow_rare_recall | >= 0.45 |
+| narrow_mass_tv | <= 0.12 |
+| bn_conv_modes | == 4 |
+| bn_conv_hq | >= 0.85 |
+| bn_conv_mass_tv | <= 0.14 |
+| bn_conv_margin_in_band | == 1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier"></a>
+
+### fl_law5_energy_action_frontier
+
+**fl_law5_energy_action_frontier: DIAG_PASS** *(recorded selected-cohort status: `UNKNOWN`; separate diagnostic pass does not alter qualification)*. [Current experiment declaration](../../../configs/forge/tasks/fl_law5_energy_action_frontier.json) · [Experiment page](../experiments/fl_law5_energy_action_frontier.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (DIAG_PASS)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match `separate_diagnostic_revision`, [readout-1daae7030712a4eef8be4fbe](../records/readout-1daae7030712a4eef8be4fbe.json); excluded from ordinary qualification and selected-cohort pass counts).
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 25 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.12 |
+| first_pass_step_fraction | <= 0.6 |
+| conv_opt_state_bytes_per_param | <= 8 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery"></a>
 
 ### fl_law5a_masked_obs_recovery
@@ -2812,7 +3564,7 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2863,7 +3615,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed)
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed)
 
 Actual task device: `0` (recorded execution receipt).
 
@@ -2919,7 +3671,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [clockfree_continuous / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -2971,7 +3723,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [clockfree_continuous / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metrics:
 
@@ -3117,7 +3869,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metrics:
 
@@ -3837,11 +4589,11 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed complete live curve and terminal suffix
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [misgan-bispf-research-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [misgan-bispf-research-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -4346,7 +5098,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4).
 
 Recorded final metric checks:
 
@@ -5064,7 +5816,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [clockfree_continuous / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](axiom.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metric checks:
 

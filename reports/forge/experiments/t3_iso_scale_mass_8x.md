@@ -99,6 +99,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/t3_iso_scale_mass_8x.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/t3_iso_scale_mass_8x.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_min_eigen_ratio >= 0.45 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_scale_mass_8x.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: hq >= 0.94, core_component_covariance_error <= 0.4 | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/t3_iso_scale_mass_8x.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 

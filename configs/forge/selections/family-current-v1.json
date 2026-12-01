@@ -867,8 +867,8 @@
   },
   "policy_fingerprint": "349e598d025eff027a724d15154a1ea8c4b97cf4a8d1b4860cf1e458c3646105",
   "previous_selection": {
-    "path": "configs/forge/selections/history/family-current-6d74daf7feb511ea49ec55b4c49ec75f215aaffca1d6db49825a9e5ca81960c3.json",
-    "sha256": "6d74daf7feb511ea49ec55b4c49ec75f215aaffca1d6db49825a9e5ca81960c3"
+    "path": "configs/forge/selections/history/family-current-36c117695cfd992b1d4709a62be2e2d91be20f8e26fc9fab6d3aaf0c2c7ac167.json",
+    "sha256": "36c117695cfd992b1d4709a62be2e2d91be20f8e26fc9fab6d3aaf0c2c7ac167"
   },
   "schema_version": 1,
   "scope": "whole_candidate_family_current",
@@ -1094,6 +1094,25 @@
       "source_digest": "657bae3d6b3eda80bcb035ca3d330496e5fe3ac20ff444fbd2f8d2b277e35f91",
       "task_keys_sha256": "575e7849d9a490a4b387504b2f9751021d2b330665cd72c700497b85daaacdee",
       "trainer_family": "unified"
+    },
+    {
+      "candidate_id": "wfr-core",
+      "candidate_revision": "b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1",
+      "cohort": "59f433735c7bab7e71bb00a0a6e680470c703c8b40a375edd0e9b6b09b42057a",
+      "execution_backend": "cuda",
+      "measurement_views": [
+        "discriminator_stability"
+      ],
+      "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+      "reason": "Promote wfr-core as the selected wfr_core configuration following ordinary clean-commit discriminator_stability CUDA measurement on NVIDIA RTX A6000 (5/11 Tier 1 PASS; 19/55 executed tasks PASS; honest numerical failures: ae_ddgan_gaussian_chain_v2, bn_dcgan_rgb32_b256_diagnostic, bytegan_bigan_dictionary, bytegan_hypercube8, ddgan_gaussian_chain_v2, fl_law1_aniso_unequal_modes, fl_law1_highd_rank_d32_v2, fl_law1_noisy_atomic_codebook_v2, fl_law2_pure_adversarial_codim1, fl_law3_highd_orphan_d32_v2, fl_law42_deep_resbn_and_conv1x1_v2, fl_law44_two_scale_stationary, fl_law5a_masked_obs_recovery, grid100, img_blobs4, img_intensity2, interp_img_patch_shift, interp_saddle_barycentric, interp_sparse_arc, model_ae_gan_multimodal, model_misgan_four_mode, model_vae_categorical, model_vae_hard, nash_overpowered_critic_ring16, nash_overpowered_generator_ring16, precision_gaussian_fp32, precision_gaussian_mxfp8, precision_gaussian_nvfp4, ring16_acquisition_v2, ring16_bigan_continuous, ring_extension_v2, rotated100, staggered100, t3_iso_beyond_horizon_init, t3_iso_scale_mass_8x, vector_unequal_mass_v2). Actual executed-policy qualification retains its exact source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
+      "recipe_sha256": "3d5eac34dd780fb6795b6c480902ba73f7ae021b1c14929873a8dab33f5a540d",
+      "rng_sha256": "ea1838dd2440d16754beb1e1d4f3066e9e4858a393fb6a7ae0e341e34a7a744a",
+      "runtime_cohort_sha256": "42a130a78fc32c9220dd9c0fb6ecb99d6f26199d26d0dcdf467caff9ab9e3162",
+      "scientific_row_sha256": "aae19df835a5af422584b0a7c0085c04522ba4bcda4435c786912a5db508f426",
+      "selection_kind": "current_measurement",
+      "source_digest": "77b18c0c2940eb5b92cd81a76384d0fa345263e3a0993babd29e2013a9171106",
+      "task_keys_sha256": "7ae6c6b3921c7492b6373f2d4ad1588685d3dd75f5de4c77363b6ac62e77a6ab",
+      "trainer_family": "wfr_core"
     }
   ],
   "view": "discriminator_stability"

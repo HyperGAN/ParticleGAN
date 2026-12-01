@@ -94,6 +94,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/t3_iso_beyond_horizon_init.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12 | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/t3_iso_beyond_horizon_init.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12, hq >= 0.92 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_beyond_horizon_init.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: hq >= 0.92 | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/t3_iso_beyond_horizon_init.gif) |
 
 ## Reproduce This Experiment
 

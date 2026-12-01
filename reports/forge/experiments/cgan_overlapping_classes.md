@@ -83,6 +83,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **WFR-Core** | `wfr-core` | **PASS** | recomputed cgan_overlapping_classes gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cgan_overlapping_classes.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | cgan_overlap requires an effective MoGParticlePrior(sigma=0.025) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed cgan_overlapping_classes thresholds: mean_center_err <= 0.12, min_cov_eig_ratio >= | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cgan_overlapping_classes.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |

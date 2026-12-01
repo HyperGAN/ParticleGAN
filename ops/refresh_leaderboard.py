@@ -43,7 +43,7 @@ DEFAULT_HF_DATASET = "HyperGAN/particlegan-forge-evidence"
 DEFAULT_HF_SPACE = "HyperGAN/particlegan-leaderboard"
 DEFAULT_PAGES_URL = "https://hypergan.github.io/ParticleGAN"
 DEFAULT_GITHUB_REPO = "HyperGAN/ParticleGAN"
-DEFAULT_COMPARISON_POLICY = "configs/forge/view-history/discriminator_stability-v9.json"
+DEFAULT_COMPARISON_POLICY: str | None = None
 DEFAULT_PUBLICATION_RECEIPT = "reports/forge/publications/inventory-latest.json"
 DEFAULT_MEDIA_STAGING = "runs/forge/leaderboard_media_staging"
 INVENTORY_URL = (
@@ -169,11 +169,18 @@ def _find_complete_occam_cohorts(root: Path) -> dict[str, list[dict[str, Any]]]:
     return complete
 
 
-def _find_occam_readout_for_candidate(root: Path, candidate_id: str) -> dict[str, Any] | None:
+def _find_occam_readout_for_candidate(
+    root: Path,
+    candidate_id: str,
+    *,
+    gpu_name: str = "",
+) -> dict[str, Any] | None:
     """Find a committed `r4-occam-ablation-v1` readout file for `candidate_id` if present."""
     records_dir = root / "reports/forge/records"
     if not records_dir.is_dir():
         return None
+    occam_total = len(_load_occam_task_ids(root))
+    scored_statuses = {"PASS", "FAIL", "INVALID", "ERROR"}
     matches: list[dict[str, Any]] = []
     for path in sorted(records_dir.glob("readout-*.json")):
         try:
@@ -182,22 +189,70 @@ def _find_occam_readout_for_candidate(root: Path, candidate_id: str) -> dict[str
             continue
         if doc.get("candidate_id") != candidate_id:
             continue
-        if doc.get("view_id") != "r4-occam-ablation-v1":
+        scope = (doc.get("study") or {}).get("scope") if isinstance(doc.get("study"), dict) else {}
+        view_id = doc.get("view_id") or doc.get("goal") or (scope or {}).get("view")
+        if view_id != "r4-occam-ablation-v1":
             continue
-        summary = doc.get("summary") if isinstance(doc.get("summary"), dict) else {}
-        passed = summary.get("passed")
-        total = summary.get("total") or summary.get("executed")
-        if isinstance(passed, int) and isinstance(total, int) and total >= 15:
+        readout_gpu = str((scope or {}).get("cuda_model") or "").strip()
+        task_results = doc.get("task_results")
+        if isinstance(task_results, list) and task_results:
+            passed = 0
+            executed = 0
+            timeouts = 0
+            for tr in task_results:
+                if not isinstance(tr, dict):
+                    continue
+                status = str(tr.get("gate_status") or tr.get("status") or "").upper()
+                raw_status = str(tr.get("raw_status") or "").lower()
+                if status not in {"PASS", "FAIL"} and (
+                    status in {"INCOMPLETE", "TIMEOUT"} or raw_status == "timeout"
+                ):
+                    timeouts += 1
+                    continue
+                if status == "PASS":
+                    passed += 1
+                if status in scored_statuses:
+                    executed += 1
+            if executed <= 0:
+                continue
+            not_run = max(0, occam_total - executed - timeouts) if occam_total else 0
+            prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
             matches.append(
                 {
+                    "name": path.name,
                     "path": path.relative_to(root).as_posix(),
                     "occam_pass": passed,
-                    "occam_executed": total,
+                    "occam_executed": executed,
+                    "occam_timeouts": timeouts,
+                    "occam_not_run": not_run,
+                    "hardware_gpu": readout_gpu,
+                    "source_commit": prov.get("source_origin_commit") or doc.get("source_origin_commit"),
+                }
+            )
+            continue
+        summary = doc.get("summary") if isinstance(doc.get("summary"), dict) else {}
+        passed_s = summary.get("passed")
+        total_s = summary.get("total") or summary.get("executed")
+        if isinstance(passed_s, int) and isinstance(total_s, int) and total_s > 0:
+            matches.append(
+                {
+                    "name": path.name,
+                    "path": path.relative_to(root).as_posix(),
+                    "occam_pass": passed_s,
+                    "occam_executed": total_s,
                     "occam_timeouts": int(summary.get("incomplete", 0) or 0),
+                    "occam_not_run": max(0, occam_total - total_s) if occam_total else 0,
+                    "hardware_gpu": readout_gpu,
                     "source_commit": doc.get("source_origin_commit"),
                 }
             )
-    return matches[-1] if matches else None
+    if not matches:
+        return None
+    if gpu_name:
+        gpu_matches = [m for m in matches if m.get("hardware_gpu") == gpu_name]
+        if gpu_matches:
+            return gpu_matches[-1]
+    return matches[-1]
 
 
 def _collect_study_energy_index(root: Path) -> set[tuple[str, str]]:
@@ -472,19 +527,24 @@ def build_curated_energy_study(
                 f"{chosen['occam_timeouts']} timeouts)"
             )
         else:
-            readout = _find_occam_readout_for_candidate(root, cid)
+            readout = _find_occam_readout_for_candidate(root, cid, gpu_name=gpu_name)
             if readout is not None:
                 item["occam_view"] = "r4-occam-ablation-v1"
                 item["occam_pass"] = readout["occam_pass"]
                 item["occam_executed"] = readout["occam_executed"]
                 item["occam_timeouts"] = readout["occam_timeouts"]
-                item["official_forge_readout"] = readout["path"]
+                if readout.get("hardware_gpu"):
+                    item["occam_hardware_gpu"] = readout["hardware_gpu"]
+                item["official_forge_readout"] = readout["name"]
+                nr = int(readout.get("occam_not_run") or 0)
+                nr_note = f", {nr} NOT_RUN" if nr else ""
                 occam_desc = (
-                    f"matched r4-occam-ablation-v1 {readout['path']} "
-                    f"({readout['occam_pass']}/{readout['occam_executed']} PASS)"
+                    f"matched {readout.get('hardware_gpu') or gpu_name or 'GPU'} r4-occam-ablation-v1 "
+                    f"({readout['path']}: {readout['occam_pass']}/{readout['occam_executed']} PASS, "
+                    f"{readout['occam_timeouts']} timeouts{nr_note})"
                 )
             else:
-                occam_desc = "no committed 16-task r4-occam-ablation-v1 cohort found yet"
+                occam_desc = "no committed r4-occam-ablation-v1 cohort found yet"
 
         util_before = r256.get("gpu_util_before")
         cont_label = "Contended (diagnostic)" if contended else "Uncontended"
@@ -717,7 +777,13 @@ def _parse_family_assignments(items: list[str]) -> dict[str, str]:
     return mapping
 
 
-def _auto_selection_reason(row: dict[str, Any], family_id: str, candidate_id: str) -> str:
+def _auto_selection_reason(
+    row: dict[str, Any],
+    family_id: str,
+    candidate_id: str,
+    *,
+    projected: bool = False,
+) -> str:
     tasks = list(row.get("tasks") or []) + list(row.get("nonrequired_tasks") or [])
     executed = [t for t in tasks if t.get("status") not in {"UNKNOWN", "NOT_MEASURED"}]
     passed = [t for t in executed if t.get("status") == "PASS"]
@@ -726,17 +792,27 @@ def _auto_selection_reason(row: dict[str, Any], family_id: str, candidate_id: st
     tier1 = (row.get("tiers") or {}).get("1") or {}
     t1_pass = tier1.get("passed", 0)
     t1_tot = tier1.get("total", 0)
-    gpu = ((row.get("runtime_cohort") or {}).get("compute_profile") or {}).get("model") or "CUDA"
+    rc = row.get("runtime_cohort") or {}
+    gpu = (
+        ((rc.get("compute_profiles") or {}).get("cuda") or {}).get("model")
+        or (rc.get("compute_profile") or {}).get("model")
+        or "CUDA"
+    )
     fail_clause = (
         f"; honest numerical failures: {', '.join(failed)}" if failed else "; 0 numerical failures"
     )
     inc_clause = f"; incomplete/timeout: {', '.join(incomplete)}" if incomplete else ""
+    tier1_label = "projected Tier 1 PASS" if projected else "Tier 1 PASS"
+    policy_clause = (
+        "Actual executed-policy qualification and comparison-policy projection retain their separate source-bound proofs"
+        if projected
+        else "Actual executed-policy qualification retains its exact source-bound proof"
+    )
     return (
         f"Promote {candidate_id} as the selected {family_id} configuration following ordinary "
         f"clean-commit discriminator_stability CUDA measurement on {gpu} "
-        f"({t1_pass}/{t1_tot} projected Tier 1 PASS; {len(passed)}/{len(executed)} executed tasks "
-        f"PASS{fail_clause}{inc_clause}). Actual executed-policy qualification and "
-        "comparison-policy projection retain their separate source-bound proofs; screening "
+        f"({t1_pass}/{t1_tot} {tier1_label}; {len(passed)}/{len(executed)} executed tasks "
+        f"PASS{fail_clause}{inc_clause}). {policy_clause}; screening "
         "calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated "
         "default_adoption claim."
     )
@@ -747,7 +823,7 @@ def promote_families(
     *,
     source_commit: str,
     family_map: dict[str, str],
-    comparison_policy: str = DEFAULT_COMPARISON_POLICY,
+    comparison_policy: str | None = DEFAULT_COMPARISON_POLICY,
     reasons: dict[str, str] | None = None,
     keep_canonical: bool = False,
     dry_run: bool = False,
@@ -778,6 +854,8 @@ def promote_families(
             raise ValueError(f"Unknown trainer family in configs/forge/trainer-families.json: {fam_id}")
 
     extra_regen_args: list[str] = []
+    if comparison_policy:
+        extra_regen_args.extend(["--comparison-policy", comparison_policy])
     if source_snapshot is not None:
         extra_regen_args.extend(["--source-snapshot", str(source_snapshot)])
     if study_commit is not None:
@@ -795,8 +873,6 @@ def promote_families(
             resolved_commit,
             "--device",
             "cuda",
-            "--comparison-policy",
-            comparison_policy,
             "--output-prefix",
             str(preview_prefix),
             *extra_regen_args,
@@ -823,7 +899,9 @@ def promote_families(
             )
         row = dict(cand_rows[0])
         row["trainer_family"] = fam_id
-        reason = reasons.get(fam_id) or _auto_selection_reason(row, fam_id, cid)
+        reason = reasons.get(fam_id) or _auto_selection_reason(
+            row, fam_id, cid, projected=bool(comparison_policy)
+        )
         pin = family_row_pin(
             row,
             selection_kind="current_measurement",
@@ -902,8 +980,6 @@ def promote_families(
         resolved_commit,
         "--device",
         "cuda",
-        "--comparison-policy",
-        comparison_policy,
         *extra_regen_args,
     ]
     for cid in candidates:
@@ -1517,7 +1593,7 @@ def build_parser() -> argparse.ArgumentParser:
     pr.add_argument(
         "--comparison-policy",
         default=DEFAULT_COMPARISON_POLICY,
-        help=f"Registered comparison policy (default: {DEFAULT_COMPARISON_POLICY})",
+        help="Optional registered older comparison policy (omit when promoting onto the current manifest view revision)",
     )
     pr.add_argument(
         "--keep-canonical",
