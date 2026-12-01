@@ -1008,12 +1008,12 @@ class GANTrainer:
             self.policy.observe_support(latent)
             fake = self._postprocess(self.prior, self._generate(self.G, latent, sigma_out, noise, rows=indices_d))
         self.policy.observe_critic_pair(real, fake)
+        self.opt_d.zero_grad()
         loss_d = self.loss.d_loss(critic(real), critic(fake))
         self.penalty.collect_stats = collect_stats
         penalty = self.penalty(critic, real, fake)
         penalty_stats = self.penalty.last_stats
         loss_d = loss_d + penalty
-        self.opt_d.zero_grad()
         loss_d.backward()
         self.opt_d.step()
         self.policy.after_critic_step()

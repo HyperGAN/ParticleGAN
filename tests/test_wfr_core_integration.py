@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,9 @@ import torch
 from torch import nn
 
 from benchmarks.toy_audit.api_four_laws_123 import ResNetGroupNormViTCritic
+from experiments.forge import adapters as forge_adapters
+from experiments.forge import aligned_laws_adapter
+from experiments.forge.mechanisms import MechanismAudit, mechanism_blockers
 from particlegan import (
     GANTrainer,
     ParticlePrior,
@@ -273,3 +277,107 @@ def test_wfr_core_cuda_deterministic_and_grid100_speed():
         assert torch.isfinite(lj) and xb_f.grad is not None and zb_r.grad is not None
     finally:
         torch.use_deterministic_algorithms(prev_det)
+
+
+def test_wfr_core_mechanism_audit_and_forge_adapter_smokes(tmp_path):
+    """Verify MechanismAudit attributes on WFRCoreOptimizer + 4-step smokes on Law 5 and grid100."""
+    recipe = get_recipe("wfr_core", total_steps=20, batch_size=16, num_particles=32, z_dim=2)
+    g, d = _make_mlp_pair(2, 2, hidden=32)
+    prior = init.deterministic_orthogonal_(recipe.make_prior(), seed=2)
+    trainer = GANTrainer(recipe, g, d, prior=prior, seed=0)
+    for attr in (
+        "ema_critic",
+        "anchor",
+        "guard",
+        "latent_damping",
+        "latent_history",
+        "direct_response",
+        "direct_history",
+    ):
+        assert hasattr(trainer.opt_d, attr) and getattr(trainer.opt_d, attr) is None
+        assert hasattr(trainer.opt_g, attr) and getattr(trainer.opt_g, attr) is None
+    audit = MechanismAudit(recipe, trainer.opt_d, [trainer.opt_g])
+    st = trainer.step(torch.randn(16, 2, generator=torch.Generator().manual_seed(0)), collect_stats=True)
+    audit.observe_penalty(st["penalty_stats"])
+    assert mechanism_blockers(audit.receipt()) == []
+
+    dev = "cuda:0" if torch.cuda.is_available() else "cpu"
+    cand = json.loads((ROOT / "configs/forge/ideas/wfr-core.json").read_text())
+    protocol = json.loads((ROOT / "configs/forge/protocols/screening.json").read_text())
+    req = {"candidate": cand, "protocol": protocol, "request_id": "test-wfr-smoke"}
+
+    # 4-step aligned_laws_adapter.run smoke on fl_law5_energy_action_frontier (primary + conv64 aux).
+    law5_task = json.loads((ROOT / "configs/forge/tasks/fl_law5_energy_action_frontier.json").read_text())
+    law5_task["id"] = "fl_law5_energy_action_frontier-software-prefix"
+    law5_task["execution"]["steps"] = 4
+    law5_task["execution"]["host_definition"]["steps"] = 4
+    law5_task["evaluation"]["observations"] = 2
+    law5_task["evaluation"]["eval_samples"] = 128
+    law5_res = aligned_laws_adapter.run(req, law5_task, tmp_path / "law5", dev)
+    guards = law5_res["evidence"]["guards"]
+    assert guards["all_finite"] is True
+    assert guards["hooks_exercised"] is True
+    assert mechanism_blockers(guards["mechanism_audit"]) == []
+    assert law5_res["evidence"]["live"]["conv_opt_state_bytes_per_param"] <= 8.0
+
+    # 4-step Forge native100 adapter smoke on grid100 (proves MechanismAudit has zero AttributeError).
+    grid_task = json.loads((ROOT / "configs/forge/tasks/grid100.json").read_text())
+    grid_task["execution"]["steps"] = 4
+    grid_task["execution"]["resources"] = {"num_particles": 512, "z_dim": 2, "batch_size": 128}
+    grid_task["evaluation"]["eval_interval"] = 4
+    grid_task["evaluation"]["early_eval_steps"] = [0, 4]
+    grid_task["evaluation"]["eval_samples"] = 512
+    grid_task["evaluation"]["holdout_samples"] = 512
+    grid_res = forge_adapters._native(req, grid_task, tmp_path / "grid100", dev)
+    assert grid_res["cost"]["completed_steps"] == 4
+    assert grid_res["evidence"]["guards"]["all_finite"] is True
+    assert mechanism_blockers(grid_res["evidence"]["guards"]["mechanism_audit"]) == []
+
+
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
+def test_wfr_core_bf16_channels_last_conv_bn_uses_fwad_without_ror_fallback():
+    """Verify Conv2d+BatchNorm2d critic under bf16_channels_last runs fwAD (never poisons _fwad_unsupported)."""
+    dev = torch.device("cuda:0")
+    recipe = get_recipe(
+        "wfr_core",
+        total_steps=20,
+        batch_size=8,
+        num_particles=32,
+        z_dim=16,
+        training_precision="bf16_channels_last",
+    )
+    g = init.deterministic_orthogonal_(
+        nn.Sequential(
+            nn.Unflatten(1, (16, 1, 1)),
+            nn.ConvTranspose2d(16, 64, 4, 1, 0, bias=False),
+            nn.BatchNorm2d(64),
+            nn.ReLU(inplace=True),
+            nn.ConvTranspose2d(64, 64, 4, 2, 1, bias=False),
+            nn.BatchNorm2d(64),
+            nn.ReLU(inplace=True),
+            nn.ConvTranspose2d(64, 3, 4, 2, 1, bias=False),
+            nn.Tanh(),
+        ),
+        seed=0,
+    ).to(dev)
+    d = init.deterministic_orthogonal_(
+        nn.Sequential(
+            nn.Conv2d(3, 64, 4, 2, 1, bias=False),
+            nn.LeakyReLU(0.2, inplace=True),
+            nn.Conv2d(64, 64, 4, 2, 1, bias=False),
+            nn.BatchNorm2d(64),
+            nn.LeakyReLU(0.2, inplace=True),
+            nn.Conv2d(64, 1, 4, 1, 0, bias=False),
+            nn.Flatten(),
+        ),
+        seed=1,
+    ).to(dev)
+    prior = init.deterministic_orthogonal_(recipe.make_prior(), seed=2).to(dev)
+    trainer = GANTrainer(recipe, g, d, prior=prior, seed=0)
+    assert trainer._noisy_D.bf16 is True
+    x_batch = torch.randn(8, 3, 16, 16, device=dev, generator=torch.Generator(device=dev).manual_seed(0))
+    for _ in range(4):
+        st = trainer.step(x_batch, collect_stats=True)
+        assert torch.isfinite(st["loss_d"]) and torch.isfinite(st["loss_g"])
+        assert st["penalty_stats"]["regime"] == "fwad"
+    assert trainer.penalty.regularizer._fwad_unsupported == set()

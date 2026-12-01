@@ -95,6 +95,7 @@ def _apply_param_deltas(params: list[Tensor], deltas: list[Tensor | None]) -> No
 class WFRCoreOptimizer(Optimizer):
     """Fused Mantissa-Exponent Adam with spike immunity, cold-coord floor & Glorot-depth scaling."""
     SCHEMA = SCHEMA_VERSION
+    ema_critic = anchor = guard = latent_damping = latent_history = direct_response = direct_history = None
     def __init__(self, params, *, lr=3e-4, betas=(0.5, 0.999), eps=1e-8, weight_decay=0.0, smoothing=0.0,
                  direction_blend=False, critic=None, record=None, amsgrad=False, **extra) -> None:
         del extra
@@ -115,10 +116,9 @@ class WFRCoreOptimizer(Optimizer):
             g.setdefault("sampled_rows_required", role in ("prior", "table"))
         self.family, self.smoothing = FORMULATION_ID, check_scalar(smoothing, "smoothing", lo=0.0)
         self.direction_blend = bool(direction_blend)
-        self.critic, self.ema_critic, self.anchor, self.guard, self.record = critic, None, None, None, record
+        self.critic, self.record = critic, record
         self._conv_layouts: dict[int, tuple[float, float, bool]] = {}
         self._sampled_rows: dict[Tensor, Tensor] = {}
-        self._v_l1: dict[Tensor, float] = {}
         self._protected: list[list[Tensor | None]] | None = None
         self.constraint_geometry_stats = dict(steps=0, projected_steps=0)
         self._layer_depth = max(1, sum(
@@ -229,16 +229,16 @@ class WFRCoreOptimizer(Optimizer):
             st["v_unit"].mul_(s1 * s1).clamp_(1e-30, 1e30)
             if b1 > 0.0:
                 st["m_unit"].mul_(s1).clamp_(-1e15, 1e15)
-        self._v_l1[p] = float(st["v_unit"].sum().item())
         op_sc, polar_ok = self._op_scale(p, group["role"])
         if self.smoothing > 0.0 and self._layer_depth >= 8 and polar_ok:
             upd = self._maybe_polar(upd)
         if group["weight_decay"] > 0.0 and group["role"] not in ("prior", "table") and p.ndim >= 2:
             upd = upd + group["weight_decay"] * p.detach().float()
         return (-group["lr"] * op_sc) * upd
-    def _foreach_fast_deltas(self, items: list) -> list[tuple[int, Tensor]]:
-        grads, v_list, sc_g, sc_v, b2_l, bc2_l, eps_l, neg_lr, s1_l, s2_l = ([] for _ in range(10))
-        m_idx, m_list, b1_l, one_m_b1, bc1_l = [], [], [], [], []
+    def _collect_fast_meta(self, items: list):
+        p_l, grads, v_l, sc_g, v_sc, b2_l = [], [], [], [], [], []
+        bc2_l, v_fl, eps_l, neg_lr, s1_l, s2_l = [], [], [], [], [], []
+        m_idx, m_l, b1_l, one_m_b1, bc1_l = [], [], [], [], []
         for pos, (slot, p, gr, g, g_rms, v_l1_new) in enumerate(items):
             st, (b1, b2) = self.state[p], g["betas"]
             st["step"] += 1
@@ -247,41 +247,50 @@ class WFRCoreOptimizer(Optimizer):
             is_sp = r_rms > 4.0
             shift = max(-1.0, min(0.5, math.log2(g_rms) - lref))
             st["log2_ref"], s1 = lref + shift, 2.0 ** (-shift)
-            s2 = s1 * s1
-            self._v_l1[p] = v_l1_new * s2
+            s2, bc2 = s1 * s1, 1.0 - (b2 ** st["step"])
+            p_l.append(p)
             grads.append(gr)
-            v_list.append(st["v_unit"])
+            v_l.append(st["v_unit"])
             sc_g.append(sc_in * (4.0 / r_rms if is_sp else 1.0))
-            sc_v.append(sc_in * (2.0 / r_rms if is_sp else 1.0) * math.sqrt(1.0 - b2))
+            v_sc.append((0.25 if is_sp else 1.0) * (1.0 - b2))
             b2_l.append(b2)
-            bc2_l.append(1.0 - (b2 ** st["step"]))
+            bc2_l.append(bc2)
+            v_fl.append(max(1e-30, 0.05 * v_l1_new / (p.numel() * bc2)))
             eps_l.append(g["eps"])
             neg_lr.append(-g["lr"] * self._op_scale(p, g["role"])[0])
             s1_l.append(s1)
             s2_l.append(s2)
             if b1 > 0.0:
                 m_idx.append(pos)
-                m_list.append(st["m_unit"])
+                m_l.append(st["m_unit"])
                 b1_l.append(b1)
                 one_m_b1.append(1.0 - b1)
                 bc1_l.append(1.0 - (b1 ** st["step"]))
-        g_eff, g_v = torch._foreach_mul(grads, sc_g), torch._foreach_mul(grads, sc_v)
-        torch._foreach_mul_(v_list, b2_l)
-        torch._foreach_addcmul_(v_list, g_v, g_v)
-        v_floors = [max(1e-30, 0.05 * it[5] / (it[1].numel() * bc2)) for it, bc2 in zip(items, bc2_l)]
-        denom = torch._foreach_clamp_min(torch._foreach_div(v_list, bc2_l), v_floors)
+        main = (p_l, grads, v_l, sc_g, v_sc, b2_l, bc2_l, v_fl, eps_l, neg_lr, s1_l, s2_l)
+        return main, (m_idx, m_l, b1_l, one_m_b1, bc1_l)
+    def _foreach_fast_deltas(self, items: list, *, inplace: bool = False) -> list[tuple[int, Tensor]]:
+        main, (m_idx, m_l, b1_l, one_m_b1, bc1_l) = self._collect_fast_meta(items)
+        p_l, grads, v_l, sc_g, v_sc, b2_l, bc2_l, v_fl, eps_l, neg_lr, s1_l, s2_l = main
+        g_eff = torch._foreach_mul(grads, sc_g)
+        torch._foreach_mul_(v_l, b2_l)
+        torch._foreach_addcmul_(v_l, g_eff, g_eff, v_sc)
+        denom = torch._foreach_div(v_l, bc2_l)
+        torch._foreach_clamp_min_(denom, v_fl)
         torch._foreach_sqrt_(denom)
         torch._foreach_add_(denom, eps_l)
         nums = list(g_eff)
-        if m_list:
-            torch._foreach_mul_(m_list, b1_l)
-            torch._foreach_add_(m_list, torch._foreach_mul([g_eff[i] for i in m_idx], one_m_b1))
-            for idx_m, mh in zip(m_idx, torch._foreach_div(m_list, bc1_l)):
+        if m_l:
+            torch._foreach_mul_(m_l, b1_l)
+            torch._foreach_add_(m_l, torch._foreach_mul([g_eff[i] for i in m_idx], one_m_b1))
+            for idx_m, mh in zip(m_idx, torch._foreach_div(m_l, bc1_l)):
                 nums[idx_m] = mh
-            torch._foreach_mul_(m_list, [s1_l[i] for i in m_idx])
-        torch._foreach_mul_(v_list, s2_l)
-        torch._foreach_clamp_min_(v_list, 1e-30)
-        torch._foreach_clamp_max_(v_list, 1e30)
+            torch._foreach_mul_(m_l, [s1_l[i] for i in m_idx])
+        torch._foreach_mul_(v_l, s2_l)
+        torch._foreach_clamp_min_(v_l, 1e-30)
+        torch._foreach_clamp_max_(v_l, 1e30)
+        if inplace:
+            torch._foreach_addcdiv_(p_l, nums, denom, neg_lr)
+            return []
         deltas = torch._foreach_div(nums, denom)
         torch._foreach_mul_(deltas, neg_lr)
         return [(it[0], d) for it, d in zip(items, deltas)]
@@ -314,23 +323,27 @@ class WFRCoreOptimizer(Optimizer):
             _apply_nonascent_proj(deltas, norms, lam)
     def _split_fast_slow(self, active: list) -> tuple[list, list]:
         no_polar = not (self.smoothing > 0.0 and self._layer_depth >= 8)
-        f32_ok, slow = [], []
+        f32_ok, g_list, v_list, slow = [], [], [], []
         for it in active:
             p, gr, g = it[1], it[2], it[3]
-            if no_polar and p.dtype == _F32 and gr.dtype == _F32 and g["weight_decay"] == 0.0 and p in self._v_l1:
+            st = self.state[p]
+            if no_polar and p.dtype == _F32 and gr.dtype == _F32 and g["weight_decay"] == 0.0 and "v_unit" in st:
                 f32_ok.append(it)
+                g_list.append(gr)
+                v_list.append(st["v_unit"])
             else:
                 slow.append(it)
         if not f32_ok:
             return [], slow
-        norms = torch.stack(torch._foreach_norm([it[2] for it in f32_ok])).tolist()
+        vals = torch.stack((*torch._foreach_norm(g_list), *torch._foreach_norm(v_list, ord=1))).tolist()
+        n = len(f32_ok)
         fast = []
-        for it, nm in zip(f32_ok, norms):
+        for it, nm, vl1 in zip(f32_ok, vals[:n], vals[n:]):
             g_rms = nm / math.sqrt(float(it[1].numel())) if math.isfinite(nm) else 0.0
             if 1e-15 < g_rms < 1e15:
                 b2, sc_in = it[3]["betas"][1], 2.0 ** (-float(self.state[it[1]]["log2_ref"]))
                 sv = sc_in * (2.0 / (g_rms * sc_in) if (g_rms * sc_in) > 4.0 else 1.0)
-                fast.append((*it, g_rms, b2 * self._v_l1[it[1]] + (1.0 - b2) * (sv * nm) ** 2))
+                fast.append((*it, g_rms, b2 * vl1 + (1.0 - b2) * (sv * nm) ** 2))
             else:
                 slow.append(it)
         return fast, slow
@@ -356,11 +369,12 @@ class WFRCoreOptimizer(Optimizer):
         deltas: list[Tensor | None] = [None] * len(params)
         try:
             fast, slow = self._split_fast_slow(active) if active else ([], [])
-            for slot, d in (self._foreach_fast_deltas(fast) if fast else ()):
+            need_proj = self.direction_blend and self._protected is not None
+            for slot, d in (self._foreach_fast_deltas(fast, inplace=not need_proj) if fast else ()):
                 deltas[slot] = d
             for slot, p, gr, g in slow:
                 deltas[slot] = self._compute_fallback_delta(p, gr, g)
-            if self.direction_blend and self._protected is not None:
+            if need_proj:
                 self._project_nonascent(deltas)
             _apply_param_deltas(params, deltas)
             if self.record is not None:
@@ -431,7 +445,6 @@ class WFRCoreOptimizer(Optimizer):
         }
         self.state.clear()
         self.state.update(new_state)
-        self._v_l1 = {p: float(st["v_unit"].sum().item()) for p, st in new_state.items() if "v_unit" in st}
     def _restore_meta(self, meta: dict, params: list[Tensor]) -> None:
         self.smoothing = float(meta["smoothing"])
         self._sampled_rows.clear()

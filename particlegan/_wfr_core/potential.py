@@ -21,22 +21,35 @@ def _math_sdpa_ctx():
         return
     with sdpa_kernel(SDPBackend.MATH):
         yield
+def _bn_dual_bf16_hook(_m, _i, out):
+    if isinstance(out, Tensor):
+        p, t = fwAD.unpack_dual(out)
+        if t is not None and (p.dtype != torch.bfloat16 or t.dtype != torch.bfloat16):
+            return fwAD.make_dual(p.to(torch.bfloat16), t.to(torch.bfloat16))
+    return out
+def _is_bf16_dual(x: Tensor, mod: nn.Module | None) -> bool:
+    ac = torch.is_autocast_enabled("cuda") and torch.get_autocast_dtype("cuda") == torch.bfloat16
+    return bool(x.is_cuda and (ac or getattr(mod, "bf16", False) or getattr(mod, "_wfr_core_bf16_autocast", False)))
 @contextmanager
-def _penalty_eval_ctx(critic_mod: nn.Module | None, record: WFRCoreState):
+def _penalty_eval_ctx(critic_mod: nn.Module | None, record: WFRCoreState, *, bf16_dual: bool = False):
     prev_pen = record._in_penalty
     record._in_penalty = True
-    bn_saved = []
-    if critic_mod is not None:
-        for mod in critic_mod.modules():
-            if isinstance(mod, nn.modules.batchnorm._BatchNorm) and mod.training and mod.track_running_stats:
-                bn_saved.append(mod)
-                mod.track_running_stats = False
+    bn_saved, hooks = [], []
+    for mod in (() if critic_mod is None else critic_mod.modules()):
+        is_bn = isinstance(mod, nn.modules.batchnorm._BatchNorm)
+        if is_bn:
+            bn_saved.append((mod, mod.training))
+            mod.eval()
+        if bf16_dual and (is_bn or isinstance(mod, nn.modules.instancenorm._InstanceNorm)):
+            hooks.append(mod.register_forward_hook(_bn_dual_bf16_hook))
     try:
         yield
     finally:
         record._in_penalty = prev_pen
-        for mod in bn_saved:
-            mod.track_running_stats = True
+        for h in hooks:
+            h.remove()
+        for mod, was_train in bn_saved:
+            mod.training = was_train
 def _cyclic_slice(tensor: Tensor, total: int, start: int, count: int) -> Tensor:
     if count >= total:
         return tensor
@@ -72,9 +85,11 @@ def _chord_iso_probes(x_real: Tensor, x_fake: Tensor, s_iso: Tensor, chord_mix: 
     xi_r = weyl_rademacher(tuple(x_real.shape), phase=phase, salt=11, device=x_real.device, dtype=x_real.dtype)
     xi_f = weyl_rademacher(tuple(x_fake.shape), phase=phase, salt=29, device=x_fake.device, dtype=x_fake.dtype)
     return w_c * chords + (w_i * sc) * xi_r, w_c * chords_f.to(x_fake.dtype) + (w_i * sc.to(x_fake.dtype)) * xi_f
-def _fwad_slope(live, x: Tensor, v: Tensor, args, kwargs) -> tuple[Tensor, Tensor]:
+def _fwad_slope(live, x: Tensor, v: Tensor, args, kwargs, *, bf16: bool = False) -> tuple[Tensor, Tensor]:
+    xd = x.detach().to(torch.bfloat16) if bf16 else x.detach()
+    vd = v.detach().to(xd.dtype)
     with fwAD.dual_level():
-        primal, tangent = fwAD.unpack_dual(live(fwAD.make_dual(x.detach(), v.detach()), *args, **kwargs))
+        primal, tangent = fwAD.unpack_dual(live(fwAD.make_dual(xd, vd), *args, **kwargs))
     p2 = format_logits_2d(primal, x.shape[0]).float().mean(dim=1)
     if tangent is None:
         return p2, p2.new_zeros(x.shape[0])
@@ -98,15 +113,15 @@ class WFRCorePenaltyKernel:
         self._fwad_unsupported: set[int] = set()
     def _subbatch(self, x_real: Tensor, x_fake: Tensor, args, kwargs, phase: float):
         br, bf = x_real.shape[0], x_fake.shape[0]
-        b_min = min(br, bf)
-        b_reg = min(b_min, 256) if max(1, x_real[0].numel()) <= 256 else min(b_min, max(8, b_min // 4))
+        b_min, dim = min(br, bf), max(1, x_real[0].numel())
+        b_reg = min(b_min, 256) if dim <= 256 else min(b_min, max(2, min(max(8, b_min // 4), 131_072 // dim)))
         sr = int(phase * br) % br if b_reg < br else 0
         sf = int(((phase + 0.5) % 1.0) * bf) % bf if b_reg < bf else 0
         xr, xf = _cyclic_slice(x_real.detach(), br, sr, b_reg), _cyclic_slice(x_fake.detach(), bf, sf, b_reg)
         ar, kwr = _slice_extra(args, kwargs, br, sr, b_reg)
         af, kwf = _slice_extra(args, kwargs, bf, sf, b_reg)
         return xr, xf, ar, kwr, af, kwf, b_reg
-    def _run_regime(self, live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, use_ror):
+    def _run_regime(self, live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, use_ror, bf16):
         if use_ror:
             dr, sqr = _ror_slope(live, xr, s_iso_sq, ar, kwr)
             df, sqf = _ror_slope(live, xf, s_iso_sq, af, kwf)
@@ -114,10 +129,10 @@ class WFRCorePenaltyKernel:
         vr, vf = _chord_iso_probes(xr, xf, s_iso_sq.sqrt(), self.chord_mix, phase)
         if not ar and not kwr and not af and not kwf and xr.shape == xf.shape:
             br = xr.shape[0]
-            dc, sqc = _fwad_slope(live, torch.cat((xr, xf), dim=0), torch.cat((vr, vf), dim=0), (), {})
+            dc, sqc = _fwad_slope(live, torch.cat((xr, xf), dim=0), torch.cat((vr, vf), dim=0), (), {}, bf16=bf16)
             return dc[:br], dc[br:], sqc[:br], sqc[br:]
-        dr, sqr = _fwad_slope(live, xr, vr, ar, kwr)
-        df, sqf = _fwad_slope(live, xf, vf, af, kwf)
+        dr, sqr = _fwad_slope(live, xr, vr, ar, kwr, bf16=bf16)
+        df, sqf = _fwad_slope(live, xf, vf, af, kwf, bf16=bf16)
         return dr, df, sqr, sqf
     def penalty(self, live, x_real: Tensor, x_fake: Tensor, *args, collect_stats=False, critic_module=None, **kwargs):
         if self.coeff == 0.0:
@@ -126,18 +141,19 @@ class WFRCorePenaltyKernel:
         phase = self.record.chord_phase
         self.record.chord_phase = (phase + PHI1) % 1.0
         mod = critic_module if isinstance(critic_module, nn.Module) else (live if isinstance(live, nn.Module) else None)
-        cid, s_iso_sq = id(live if mod is None else mod), _data_iso_var(x_real)
+        cid, s_iso_sq, bf16 = id(live if mod is None else mod), _data_iso_var(x_real), _is_bf16_dual(x_real, mod)
         xr, xf, ar, kwr, af, kwf, b_reg = self._subbatch(x_real, x_fake, args, kwargs, phase)
         use_ror = cid in self._fwad_unsupported
-        with _penalty_eval_ctx(mod, self.record):
-            if not use_ror:
-                try:
-                    dr, df, sqr, sqf = self._run_regime(live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, False)
-                except (NotImplementedError, RuntimeError, TypeError):
-                    self._fwad_unsupported.add(cid)
-                    use_ror = True
-            if use_ror:
-                dr, df, sqr, sqf = self._run_regime(live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, True)
+        if not use_ror:
+            try:
+                with _penalty_eval_ctx(mod, self.record, bf16_dual=bf16):
+                    dr, df, sqr, sqf = self._run_regime(live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, False, bf16)
+            except (NotImplementedError, RuntimeError, TypeError):
+                self._fwad_unsupported.add(cid)
+                use_ror = True
+        if use_ror:
+            with _penalty_eval_ctx(mod, self.record, bf16_dual=False):
+                dr, df, sqr, sqf = self._run_regime(live, xr, xf, ar, kwr, af, kwf, s_iso_sq, phase, True, False)
         slope = 0.5 * self.coeff * (sqr.mean() + sqf.mean())
         gauge = 0.5 * self.gamma_gauge * (dr.mean() + df.mean()).square()
         pen = slope + gauge
