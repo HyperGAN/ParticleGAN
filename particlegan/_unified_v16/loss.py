@@ -33,6 +33,15 @@ from .charts import (
     project_transport_features,
     update_streaming_charts,
 )
+from .obs_metric import (
+    compute_spatial_contrast_confidence,
+    estimate_intrinsic_subspace,
+    extract_complete_mask_conditioned_pair,
+    extract_masked_pair,
+    mask_conditioned_fiber_transport_loss,
+    masked_observation_transport_loss,
+    subspace_split_transport_loss,
+)
 
 
 _PHI1 = 0.6180339887498949
@@ -3218,11 +3227,22 @@ class UnifiedV16GANLoss(GANLoss):
 
     def d_loss(self, real_logits: torch.Tensor, fake_logits: torch.Tensor) -> torch.Tensor:
         base = super().d_loss(real_logits, fake_logits)
-        x_f, x_r, cond_f, cond_r, rec, has_cont_cond, _, _, captured = self._resolve_pair_parts(
+        x_f, x_r, cond_f, cond_r, rec, has_cont_cond, parts_f, parts_r, captured = self._resolve_pair_parts(
             fake_logits, real_logits
         )
-        if rec is not None and hasattr(rec, "observe_margin_and_scale") and not has_cont_cond:
-            if captured:
+        masked_pair = extract_masked_pair(x_f, parts_f, x_r, parts_r) if captured else None
+        complete_mask_pair = (
+            extract_complete_mask_conditioned_pair(x_f, parts_f, x_r, parts_r)
+            if (captured and masked_pair is None and not has_cont_cond and cond_f is None and cond_r is None)
+            else None
+        )
+        eff_cont_cond = has_cont_cond and masked_pair is None
+        if rec is not None and hasattr(rec, "observe_margin_and_scale") and not eff_cont_cond:
+            if masked_pair is not None:
+                rec.observe_margin_and_scale(real_logits, fake_logits, masked_pair[2], masked_pair[0])
+            elif complete_mask_pair is not None:
+                rec.observe_margin_and_scale(real_logits, fake_logits, complete_mask_pair[1], complete_mask_pair[0])
+            elif captured:
                 rec.observe_margin_and_scale(real_logits, fake_logits, x_r, x_f)
             else:
                 rec.observe_margin_and_scale(real_logits, fake_logits)
@@ -3234,7 +3254,7 @@ class UnifiedV16GANLoss(GANLoss):
                 if pair_d is not None:
                     return (1.0 - self.fibre_rel_blend) * base + self.fibre_rel_blend * pair_d
             return base
-        if self.conditional_fibre == "slack" and has_cont_cond:
+        if self.conditional_fibre == "slack" and eff_cont_cond:
             if self.fibre_rel_blend > 0.0:
                 b_r = real_logits.shape[0]
                 b_f = fake_logits.shape[0]
@@ -3252,9 +3272,19 @@ class UnifiedV16GANLoss(GANLoss):
                     pair_d = F.softplus(f_flat - r_flat).mean()
                     return (1.0 - self.fibre_rel_blend) * base + self.fibre_rel_blend * pair_d
             return base
-        if self.conditional_fibre == "calibrated" and has_cont_cond:
+        if self.conditional_fibre == "calibrated" and eff_cont_cond:
             return base
-        if not has_cont_cond and self._exceeds_transport_dim(x_r):
+        low_contrast_spatial = (
+            not eff_cont_cond
+            and masked_pair is None
+            and _has_spatial_dims(x_r)
+            and int(x_r[0].numel()) > 256
+            and compute_spatial_contrast_confidence(
+                project_transport_features(x_r.detach(), max_spatial=self.t1c.max_spatial)
+            )
+            < 0.05
+        )
+        if not eff_cont_cond and (self._exceeds_transport_dim(x_r) or low_contrast_spatial):
             if self.loss == "non_saturating" and self.t1c.weight > 0.0 and self.fibre_rel_blend > 0.0:
                 pair_d = self._scalar_pair_relativistic(real_logits, fake_logits)
                 if pair_d is not None:
@@ -3295,6 +3325,47 @@ class UnifiedV16GANLoss(GANLoss):
 
         b_f = fake_logits.shape[0]
         b_r = real_logits.shape[0]
+        allow_ell = torch.is_grad_enabled() and not getattr(rec, "_in_protected_probe", False)
+
+        # 0. Law 3.1 partial/masked observation co-observed transport (BEFORE fiber/ambient routing):
+        masked_pair = extract_masked_pair(x_f, parts_f, x_r, parts_r)
+        if masked_pair is not None:
+            self.t1c._discrete_prior_step = False
+            self.t1c._simplicial_active_step = False
+            if rec is not None and hasattr(rec, "_simplicial_step"):
+                rec._simplicial_step = False
+            return masked_observation_transport_loss(
+                self.t1c,
+                masked_pair[0],
+                masked_pair[1],
+                masked_pair[2],
+                masked_pair[3],
+                fake_logits,
+                real_logits,
+                record=rec,
+                allow_ell_update=allow_ell,
+            )
+
+        # 0b. Law 3.1 / 3.3a complete mask-conditioned imputation transport ([x_complete, m]):
+        if not has_cont_cond and cond_f is None and cond_r is None:
+            complete_mask_pair = extract_complete_mask_conditioned_pair(x_f, parts_f, x_r, parts_r)
+            if complete_mask_pair is not None:
+                self.t1c._discrete_prior_step = False
+                self.t1c._simplicial_active_step = False
+                if rec is not None and hasattr(rec, "_simplicial_step"):
+                    rec._simplicial_step = False
+                return mask_conditioned_fiber_transport_loss(
+                    self.t1c,
+                    complete_mask_pair[0],
+                    complete_mask_pair[1],
+                    complete_mask_pair[2],
+                    complete_mask_pair[3],
+                    fake_logits,
+                    real_logits,
+                    record=rec,
+                    allow_ell_update=allow_ell,
+                    macro_slack_weight=self.macro_slack_weight,
+                )
 
         # 1. Continuous-conditioned fibers (DDGAN / AE-DDGAN / residual_student):
         if self.conditional_fibre == "calibrated" and has_cont_cond:
@@ -3343,10 +3414,18 @@ class UnifiedV16GANLoss(GANLoss):
                 return self.t1c.weight * rel_term
             return self.t1c.weight * super().g_loss(fake_logits, real_logits)
 
-        # 2. High-dimensional domains (dim > 4096 on spatial tensors, or dim > 1024 on flat vectors):
+        # 2. High-dimensional / low-contrast spatial domains:
         dim = max(1, x_r[0].numel()) if b_r > 0 else 0
         has_spatial = _has_spatial_dims(x_r)
-        if self._exceeds_transport_dim(x_r):
+        low_contrast_spatial = (
+            has_spatial
+            and dim > 256
+            and compute_spatial_contrast_confidence(
+                project_transport_features(x_r.detach(), max_spatial=self.t1c.max_spatial)
+            )
+            < 0.05
+        )
+        if self._exceeds_transport_dim(x_r) or low_contrast_spatial:
             self.t1c._discrete_prior_step = False
             self.t1c._simplicial_active_step = False
             if rec is not None and hasattr(rec, "_t1c_disc_gate"):
@@ -3360,20 +3439,48 @@ class UnifiedV16GANLoss(GANLoss):
                     return self.t1c.weight * ((1.0 - self.fibre_rel_blend) * base_g + self.fibre_rel_blend * pair_g)
             return self.t1c.weight * base_g
 
-        allow_ell = torch.is_grad_enabled() and not getattr(rec, "_in_protected_probe", False)
         is_flat_vec = x_f.ndim >= 2 and not _has_spatial_dims(x_f) and not has_spatial
 
-        # 3. H_0-connectedness-gated chart coupling + zero-eigh orphan macro-transport:
+        # 3. H_0-connectedness-gated chart coupling + intrinsic-subspace & zero-eigh orphan macro-transport:
         is_discrete = bool(self.t1c._discrete_prior_step)
         is_simplicial = bool(self.t1c._simplicial_active_step)
         if rec is not None and hasattr(rec, "_simplicial_step"):
             rec._simplicial_step = is_simplicial
+
+        # 3a. Law 3.2 rotation-invariant intrinsic-subspace split for high-D low-intrinsic-rank vectors:
+        if (
+            is_flat_vec
+            and not is_simplicial
+            and cond_f is None
+            and cond_r is None
+            and 12 <= dim <= 256
+            and b_f >= 16
+            and b_r >= 16
+        ):
+            subspace = estimate_intrinsic_subspace(x_r.detach().reshape(b_r, -1))
+            if subspace is not None and subspace.g_sub > 0.5:
+                self.t1c._discrete_prior_step = False
+                self.t1c._simplicial_active_step = False
+                return subspace_split_transport_loss(
+                    self.t1c,
+                    x_f,
+                    x_r,
+                    fake_logits,
+                    real_logits,
+                    subspace=subspace,
+                    record=rec,
+                    allow_ell_update=allow_ell,
+                    discrete_step=is_discrete,
+                    macro_slack_weight=self.macro_slack_weight,
+                    macro_loss_fn=v16_zero_eigh_bipartite_deficit_macro_loss,
+                    publish_thermal_fn=_publish_thermal,
+                )
+
         saved_cw = self.t1c.chart_weight
 
         g_conn_fwd = 0.0
         if (is_simplicial and saved_cw > 0.0) or (
             self.macro_slack_weight > 0.0
-            and is_discrete
             and not is_simplicial
             and cond_f is None
             and cond_r is None
@@ -3407,7 +3514,6 @@ class UnifiedV16GANLoss(GANLoss):
 
         if (
             self.macro_slack_weight > 0.0
-            and is_discrete
             and not is_simplicial
             and cond_f is None
             and cond_r is None

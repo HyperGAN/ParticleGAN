@@ -1032,7 +1032,11 @@ class GANTrainer:
             use_unified_v16_pb = False
             if recipe.prior_regularizer == "unified_v16" and recipe.t1_pullback_weight > 0.0:
                 from ._unified_v16 import should_use_unified_v16_pullback
-                use_unified_v16_pb = should_use_unified_v16_pullback(self, real, latent, indices)
+                from ._unified_v16.obs_metric import extract_masked_observation
+                use_unified_v16_pb = (
+                    should_use_unified_v16_pullback(self, real, latent, indices)
+                    and extract_masked_observation(real)[0] is None
+                )
             use_unified_v15_pb = False
             if recipe.prior_regularizer == "unified_v15" and recipe.t1_pullback_weight > 0.0:
                 from ._unified_v15 import should_use_unified_v15_pullback
