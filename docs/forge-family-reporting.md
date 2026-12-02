@@ -67,6 +67,16 @@ are scientific working hypotheses subject to revision, splitting, merging, or
 replacement as new evidence emerges; renderers and validators always read law
 definitions dynamically from `configs/forge/laws.json`.
 
+To keep experiments decoupled from law reorganizations,
+[`configs/forge/capabilities.json`](../configs/forge/capabilities.json)
+(validated by `experiments/forge/capabilities.py` during
+`python -m experiments.forge validate`, documented in
+[`docs/forge-capabilities.md`](forge-capabilities.md)) defines problem-side
+learning capabilities (`Law ↔ Capability ↔ Experiment`). Tasks declare disjoint
+`isolates` and `exercises` capability lists, while `configs/forge/laws.json`
+binds sub-laws and cross-cutting principles (`gauge-invariance`, `plug-in-bias`)
+to the capabilities they govern.
+
 ## Generated page layout
 
 - **Leaderboard (`reports/forge/technique-inventory.md`)**: opens with a quick
