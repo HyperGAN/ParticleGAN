@@ -33,6 +33,14 @@ from .charts import (
     project_transport_features,
     update_streaming_charts,
 )
+from .fibers import (
+    compute_eb_cond_fiber_loss,
+    continuous_bigan_fiber_loss,
+    discrete_cond_fiber_energy_loss,
+    evaluate_eb_cond_fiber_stratum,
+    same_class_ell_quantile,
+    split_embedded_discrete_strata,
+)
 
 
 _PHI1 = 0.6180339887498949
@@ -910,7 +918,24 @@ class _UnifiedV16CouplingBase(nn.Module):
         in_probe = bool(getattr(record, "_in_protected_probe", False)) if record is not None else False
         can_mutate = bool(allow_ell_update and grad_enabled and not in_probe)
 
-        ell = self._update_ell(y_real, record=record, allow_update=allow_ell_update)
+        if (not symmetric) and allow_ell_update and cond_fake is not None and cond_real is not None:
+            q_cls = same_class_ell_quantile(
+                y_real,
+                cond_real,
+                self.nn_quantile,
+                akt_horizon=self.akt_horizon,
+                akt_mode=self.akt_mode,
+                max_spatial=self.max_spatial,
+            )
+            if q_cls is not None:
+                ell_cur_f32, init_cur = self._get_ell_tensor(y_real.device, record)
+                new_ell_f32 = q_cls if not init_cur else ((1.0 - self.beta_ell) * ell_cur_f32 + self.beta_ell * q_cls)
+                self._set_ell_tensor(new_ell_f32, record)
+                ell = new_ell_f32.clamp_min(1e-6).to(dtype=y_real.dtype)
+            else:
+                ell = self._update_ell(y_real, record=record, allow_update=allow_ell_update)
+        else:
+            ell = self._update_ell(y_real, record=record, allow_update=allow_ell_update)
 
         y_target = y_real if symmetric else y_real.detach()
         x_proj = project_transport_features(x_fake, max_spatial=self.max_spatial)
@@ -1374,6 +1399,30 @@ class _UnifiedV16CouplingBase(nn.Module):
             coord_total = coord_total + debias_yy
             critic_total = critic_total + local_real_slack
 
+        if (not symmetric) and cond_fake is not None and cond_real is not None:
+            disc_e_loss, disc_res = discrete_cond_fiber_energy_loss(
+                x_fake, y_real, cond_fake, cond_real, weight=0.45
+            )
+            coord_total = coord_total + disc_e_loss
+            if (
+                can_mutate
+                and self.thermal_tau > 0.0
+                and disc_res is not None
+                and record is not None
+                and hasattr(record, "observe_t1c_thermal")
+            ):
+                s_obs_c = record.observe_t1c_thermal(
+                    disc_res[0],
+                    disc_res[1],
+                    disc_res[2],
+                    disc_res[3],
+                    disc_res[4],
+                    self.thermal_tau,
+                    shock_mu_ratio=self.thermal_shock_mu,
+                    r_tail=0.0,
+                )
+                _publish_thermal(record, x_fake.device, s_obs_c)
+
         total = coord_total + critic_total
         if self.thermal_tau > 0.0 and record is not None:
             if (
@@ -1642,6 +1691,20 @@ class _UnifiedV16CouplingBase(nn.Module):
                         if s_therm_j < 1.0 and loss.requires_grad and not getattr(d_fake, "_t1c_thermally_scaled", False):
                             loss = loss * s_therm_j + loss.detach() * (1.0 - s_therm_j)
                         loss = loss + cb_loss
+
+        if cond_fake is None and cond_real is None and self.weight > 0.0:
+            can_mutate_b = bool(
+                allow_ell_update
+                and torch.is_grad_enabled()
+                and not (record is not None and getattr(record, "_in_protected_probe", False))
+            )
+            cont_bigan_loss = continuous_bigan_fiber_loss(
+                x_fake,
+                y_real,
+                record=record,
+                allow_state_update=can_mutate_b,
+            )
+            loss = loss + self.weight * cont_bigan_loss
 
         if not return_metrics:
             return loss, {}
@@ -2811,7 +2874,9 @@ def unified_v16_conditional_loss(
     )
 
     with torch.no_grad():
-        same_t = discrete_pair_mask(cond_disc, cond_disc, b_n, b_n)
+        c_raw32 = c_cont.detach().reshape(b_n, -1).float()
+        c_f32, disc_eff = split_embedded_discrete_strata(c_raw32, cond_disc)
+        same_t = discrete_pair_mask(disc_eff, disc_eff, b_n, b_n)
         if same_t is None:
             same_t = torch.ones((b_n, b_n), dtype=torch.bool, device=orig_dev)
         m_hollow = same_t.clone()
@@ -2821,13 +2886,12 @@ def unified_v16_conditional_loss(
         if not bool(m_valid.any()):
             return x_fake[:0].sum()
 
-        c_f32 = c_cont.detach().reshape(b_n, -1).float()
         x_det32 = x_flat.detach().float()
         y_det32 = y_flat.float()
         d_c = int(c_f32.shape[1])
 
         cpu = torch.device("cpu")
-        strata_groups = _group_strata_cpu(b_n, cond_disc)
+        strata_groups = _group_strata_cpu(b_n, disc_eff)
         cxy_cpu64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=cpu, dtype=torch.float64)
         c_cpu64 = cxy_cpu64[:, :d_c]
         x_cpu64 = cxy_cpu64[:, d_c : d_c + dim]
@@ -2844,6 +2908,11 @@ def unified_v16_conditional_loss(
 
         pending_updates: List[Tuple[Tuple[int, ...], torch.Tensor, float]] = []
         r_op_worst = 0.0
+        r_ring_worst = 0.0
+        eb_frames: List[Dict[str, Any]] = []
+        eb_mhat_dev = torch.zeros((b_n, dim), dtype=torch.float32, device=orig_dev)
+        eb_g_row = torch.zeros((b_n, 1), dtype=torch.float32, device=orig_dev)
+        eb_g_mass = 0.0
 
         if bank is not None:
             for key, idx_cpu in strata_groups:
@@ -2884,18 +2953,35 @@ def unified_v16_conditional_loss(
                     r_stratum = float(q["mean_err_sq"])
                     if r_stratum > r_op_worst:
                         r_op_worst = r_stratum
+
+                    st_b = bank.strata.get(key)
+                    if st_b is not None:
+                        idx_d = idx_cpu.to(device=orig_dev)
+                        eb_info = evaluate_eb_cond_fiber_stratum(
+                            st_b, idx_d, c_f32[idx_d], y_det32[idx_d], b_n=b_n
+                        )
+                        if eb_info is not None:
+                            g_d = float(eb_info["g_drift"])
+                            eb_mhat_dev[idx_d] = eb_info["mu_eb"]
+                            eb_g_row[idx_d] = g_d
+                            eb_g_mass += g_d * float(eb_info["s_mass"])
+                            if float(eb_info["r_ring_ex"]) > r_ring_worst:
+                                r_ring_worst = float(eb_info["r_ring_ex"])
+                            eb_frames.append(eb_info)
                 pending_updates.append((key, idx_cpu, z_innov))
 
         if bool(has_op_row.all()):
             m_hat32 = m_pool_cpu.to(device=orig_dev)
         else:
             z_pool32 = 0.5 * (x_det32 + y_det32)
-            m_hat_fallback32 = _zero_shrinkage_pooled_mean(c_f32, z_pool32, cond_disc)
+            m_hat_fallback32 = _zero_shrinkage_pooled_mean(c_f32, z_pool32, disc_eff)
             if bool(has_op_row.any()):
                 gate_dev = m_pool_gate.to(device=orig_dev)
                 m_hat32 = gate_dev * m_pool_cpu.to(device=orig_dev) + (1.0 - gate_dev) * m_hat_fallback32
             else:
                 m_hat32 = m_hat_fallback32
+        if eb_frames:
+            m_hat32 = eb_g_row * eb_mhat_dev + (1.0 - eb_g_row) * m_hat32
 
         if bank is not None and allow_state_update:
             for key, idx_cpu, z_innov in pending_updates:
@@ -2955,14 +3041,17 @@ def unified_v16_conditional_loss(
         w_imq_dt = w_imq_sym.to(x_flat.dtype)
 
         has_any_op = bool(has_op_row.any())
+        use_bank_op = has_any_op and (not eb_frames or eb_g_mass < 0.9999)
+        use_bank_cov_op = use_bank_op and cov_op_weight > 0.0
         if has_any_op:
-            if cov_op_weight > 0.0:
+            if use_bank_cov_op:
                 op_ecov_dev = op_ecov_w.to(device=orig_dev)
                 op_epos_dev, op_eneg_dev = sym_eigensplit_zero_eigh(op_ecov_dev)
             op_w_mat_dev = op_w_mat.to(device=orig_dev)
             op_dm_w_dev = op_dm_w.to(device=orig_dev)
             op_mx_dev = op_mx.to(device=orig_dev)
             op_row_w_dev = op_row_w.to(device=orig_dev)
+            op_bank_row_w_dev = op_row_w_dev * (1.0 - eb_g_row.squeeze(1)) if eb_frames else op_row_w_dev
 
     x_f32 = x_flat.float()
     xw = (x_f32 - m_hat32) * w_coord
@@ -2994,21 +3083,25 @@ def unified_v16_conditional_loss(
     loss_imq = (w_imq_dt * psi_xy_t).sum() - 0.5 * (w_imq_dt * psi_xx_t).sum()
 
     loss_op = x_flat.new_zeros(())
-    if has_any_op and (mean_op_weight > 0.0 or cov_op_weight > 0.0):
+    if use_bank_op and (mean_op_weight > 0.0 or use_bank_cov_op):
         inv_dim = 1.0 / float(dim)
         x_w = torch.einsum("nij,nj->ni", op_w_mat_dev, x_f32)
         if mean_op_weight > 0.0:
             mean_inner = (x_w * op_dm_w_dev).sum(dim=-1) * inv_dim
-            loss_mean = (op_row_w_dev * mean_inner).mean()
+            loss_mean = (op_bank_row_w_dev * mean_inner).mean()
             loss_op = loss_op + float(mean_op_weight) * loss_mean.to(dtype=x_flat.dtype)
-        if cov_op_weight > 0.0:
+        if use_bank_cov_op:
             rx_w = torch.einsum("nij,nj->ni", op_w_mat_dev, x_f32 - op_mx_dev)
             cov_pos = 0.5 * torch.einsum("ni,nij,nj->n", rx_w, op_epos_dev, rx_w) * inv_dim
             rx_norm_sq = rx_w.square().sum(dim=-1, keepdim=True) / float(dim)
             rx_sat = rx_w * torch.rsqrt(1.0 + 0.25 * rx_norm_sq)
             cov_neg = 0.5 * torch.einsum("ni,nij,nj->n", rx_sat, op_eneg_dev, rx_sat) * inv_dim
-            loss_cov = (op_row_w_dev * (cov_pos + cov_neg)).mean()
+            loss_cov = (op_bank_row_w_dev * (cov_pos + cov_neg)).mean()
             loss_op = loss_op + float(cov_op_weight) * loss_cov.to(dtype=x_flat.dtype)
+
+    if eb_frames:
+        loss_eb = compute_eb_cond_fiber_loss(x_f32, eb_frames).to(dtype=x_flat.dtype)
+        loss_op = loss_op + loss_eb
 
     if (
         record is not None
@@ -3034,18 +3127,27 @@ def unified_v16_conditional_loss(
             num_c = (w_imq_sym * (2.0 * psi_xy_d - psi_xx_d - psi_yy)).sum()
             den_c = (w_imq_sym * psi_yy).sum().clamp_min(1e-8)
             r_imq = max(-0.5, min(0.5, float((num_c / den_c).item())))
-            r_cond = r_imq + min(0.5, 0.11 * max(0.0, float(r_op_worst) - 0.10))
+            g_eb = min(1.0, max(0.0, float(eb_g_mass)))
+            r_bank_term = min(0.5, 0.11 * max(0.0, float(r_op_worst) - 0.10))
+            r_eb_term = min(0.5, 0.12 * float(r_ring_worst))
+            r_cond = r_imq + (1.0 - g_eb) * r_bank_term + g_eb * r_eb_term
             if not record.t1c_cond_initialized:
                 record.t1c_cond_ema = max(0.18, r_cond)
                 record.t1c_cond_initialized = True
             else:
-                record.t1c_cond_ema = 0.99 * float(record.t1c_cond_ema) + 0.01 * r_cond
-            u_cond = min(1.0, max(0.0, (0.050 - max(0.0, float(record.t1c_cond_ema))) / 0.024))
+                ema_a = 0.01 + g_eb * (0.025 - 0.01)
+                record.t1c_cond_ema = (1.0 - ema_a) * float(record.t1c_cond_ema) + ema_a * r_cond
+            s_hi = 0.050 + g_eb * (0.100 - 0.050)
+            s_lo = 0.026 + g_eb * (0.032 - 0.026)
+            sc_floor = 0.15 + g_eb * (0.25 - 0.15)
+            u_cond = min(1.0, max(0.0, (s_hi - max(0.0, float(record.t1c_cond_ema))) / max(1e-4, s_hi - s_lo)))
             s_cond = u_cond * u_cond * (3.0 - 2.0 * u_cond)
             if hasattr(record, "_step_scale"):
-                record._step_scale = float(1.0 - 0.85 * s_cond)
+                record._step_scale = float(1.0 - (1.0 - sc_floor) * s_cond)
 
-    imq_scale = float(imq_active_scale) if (has_any_op and (mean_op_weight > 0.0 or cov_op_weight > 0.0)) else 1.0
+    base_imq_scale = float(imq_active_scale) if (has_any_op and (mean_op_weight > 0.0 or cov_op_weight > 0.0)) else 1.0
+    g_eb_s = min(1.0, max(0.0, float(eb_g_mass))) if eb_frames else 0.0
+    imq_scale = (1.0 - g_eb_s) * base_imq_scale + g_eb_s * 0.70
     return (imq_scale * loss_imq + loss_op).clamp(-fmax, fmax).to(x_flat.dtype)
 
 
