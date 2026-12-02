@@ -121,6 +121,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.149` | 1.12 kJ (J-to-PASS) | all_pairs_interp_hq=0.2583, edge_count=29, endpoint_arc_bins=16, endpoint_hq=1 | [d1c05b29fa3d412696cc1262fb16f0c7.json](../technique-receipts/d1c05b29fa3d412696cc1262fb16f0c7.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 1.60 kJ (J-to-PASS) | all_pairs_interp_hq=0.275, edge_count=28, endpoint_arc_bins=15, endpoint_hq=0.9375 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 699 J (J-to-PASS) | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [9d153996853845f6857a612a78c068e8.json](../technique-receipts/9d153996853845f6857a612a78c068e8.json) |
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 791 J (J-to-PASS) | all_pairs_interp_hq=0.2727, edge_count=23, endpoint_arc_bins=12, endpoint_hq=1 | [2cf9fb2d4e58433d9716dc985644f28a.json](../technique-receipts/2cf9fb2d4e58433d9716dc985644f28a.json) |

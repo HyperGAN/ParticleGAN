@@ -120,6 +120,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.176` | 3.40 kJ (J-to-PASS) | center_shrinkage_err=0.001036, final_min_margin=0.1765, finite_fraction=1, hq=1 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.495` | 1.87 kJ | center_shrinkage_err=0.0151, final_min_margin=0.07996, finite_fraction=1, hq=0.918 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-0.921` | 2.14 kJ | center_shrinkage_err=0.03815, final_min_margin=-0.4603, finite_fraction=1, hq=0.9717 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-6.598` | 6.33 kJ | center_shrinkage_err=0.9094, final_min_margin=-6.578, finite_fraction=1, hq=0 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |

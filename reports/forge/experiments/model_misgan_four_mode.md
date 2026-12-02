@@ -139,6 +139,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | — | 17.71 kJ | ambiguous_hq=0.002686, ambiguous_mass_tv=0.9717, ambiguous_query_coverage=0, ambiguous_std_ratio=0.03889 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | — | 4.59 kJ | ambiguous_hq=0.04663, ambiguous_mass_tv=0.3728, ambiguous_query_coverage=0.25, ambiguous_std_ratio=0.8028 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | — | 15.14 kJ | ambiguous_hq=0.772, ambiguous_mass_tv=0.1917, ambiguous_query_coverage=1, ambiguous_std_ratio=0.8871 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | — | 15.43 kJ | ambiguous_hq=0.9553, ambiguous_mass_tv=0.304, ambiguous_query_coverage=1, ambiguous_std_ratio=0.804 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | — | 5.25 kJ | ambiguous_hq=0.0004883, ambiguous_mass_tv=0.2617, ambiguous_query_coverage=1, ambiguous_std_ratio=0.302 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -149,6 +150,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 13.08 kJ | ambiguous_hq=0, ambiguous_mass_tv=0.9568, ambiguous_query_coverage=0, ambiguous_std_ratio=0.05609 | [2f51fc8ff2b14843988566361b1defab.json](../technique-receipts/2f51fc8ff2b14843988566361b1defab.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | — | 9.97 kJ | ambiguous_hq=0.9946, ambiguous_mass_tv=0.499, ambiguous_query_coverage=0, ambiguous_std_ratio=0.07955 | [b3edd48585bc46da96dc6b3ee70eb6eb.json](../technique-receipts/b3edd48585bc46da96dc6b3ee70eb6eb.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | — | 11.43 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [8ab138ff2ee747d0bebbaa12271a756b.json](../technique-receipts/8ab138ff2ee747d0bebbaa12271a756b.json) |
 
 ## Reproduce This Experiment
 

@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1273. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1274. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -6388,6 +6388,22 @@ On adaptation through Tier 3 under complete_current_tier, rgdt-v1 passes all Tie
 
 [Record and receipt provenance](records/readout-48516a300c5fb79e2db8ccff.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v16 · readout-48782dd838eebf6031607db8
+
+**Scope:** research_diagnostic; scientific; revision `592d733ce823c1bca6b84cb6625a436c6fa7005be1e399e3a5c260f688131214`.
+
+Final polished unchanged global unified-v16 (35090c655, Five-Laws capability-complete upgrade over unified-v15): collect matched NVIDIA RTX A6000 aligned-laws-v4 receipts across all 27 tasks for LAWS_HUB.md (protocol seed 0).
+
+**Observed:** {'FAIL': 6, 'PASS': 21}; wall seconds 3418.063; mechanism `structural`.
+
+fl_law1_highd_rank_d32_v2: modes=5, precision=0.98112, mass_tv=0.014785; fl_law1_aniso_unequal_modes: modes=8, precision=0.98218, mass_tv=0.021729
+
+15/17 aligned-laws-v4 probes PASS (21/27 total) on NVIDIA RTX A6000 (seed 0, uncontended NVML): Law 1 3/3, Law 2 2/3 (smooth_vit passed 7/8 terminal checks, final +0.0721, single step-500 blip 0.8843 vs 0.90), Law 3 5/5 (from 0/5 on unified-v15), Law 4 4/5 (swap_deep_critic Cross-Law Leak 2), Law 5 1/1 (4.09 kJ total / 1.26 kJ to sustained PASS). Amortized 7.74 kJ/PASS and 9.37 kJ wasted.
+
+**Next:** Complete matched 67-task NVIDIA L4 discriminator_stability rev-23 sweep and local RTX A6000 cap_* probe certification on 35090c655, refresh LAWS_HUB.md and technique-inventory.md, and merge into develop.
+
+[Record and receipt provenance](records/readout-48782dd838eebf6031607db8.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### empf-v7 · readout-4901963885d977da23e139ba
 
 **Scope:** current; scientific; revision `e9cb4e9e9d26179d1fa70cf52b42cee045c9c8e67238b78e5c0c28ac0d8fda8e`.
@@ -12514,4 +12530,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `bf3d7cc554c306298cdce5aac7e2f51f27ed28e43cd24f42f355d8d39631863d`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `b16f38dd2a6cd556b60a87d775ea008de952f47346ba0bad6e9557dd6077f46b`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

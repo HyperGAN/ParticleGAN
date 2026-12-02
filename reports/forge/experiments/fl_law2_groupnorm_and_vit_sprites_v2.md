@@ -128,6 +128,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.176` | 2.39 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.233, critic_grad_med=0.1456, final_min_margin=0.1765 | [2f0d217984964101a1ca37e17f5e2e55.json](../technique-receipts/2f0d217984964101a1ca37e17f5e2e55.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.176` | 2.60 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.01645, critic_grad_med=0.01417, final_min_margin=0.1765 | [2f8e681955d8404193fa9d6f01cb7c36.json](../technique-receipts/2f8e681955d8404193fa9d6f01cb7c36.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 4.16 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.07964, critic_grad_med=0.0748, finite_fraction=1 | [6322361c3df24c49891b7bd190724a7a.json](../technique-receipts/6322361c3df24c49891b7bd190724a7a.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | `+0.000` | 4.08 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.07964, critic_grad_med=0.0748, finite_fraction=1 | [dc6a4c59c26841bb9bb56f349dd67ab2.json](../technique-receipts/dc6a4c59c26841bb9bb56f349dd67ab2.json) |

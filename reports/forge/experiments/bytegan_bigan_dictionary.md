@@ -129,6 +129,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.716` | 5.22 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.06402, encoder_particle_bijection_bytes=256 | [2a12b082f7594a44abc09bff3380859f.json](../technique-receipts/2a12b082f7594a44abc09bff3380859f.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf15177b` | **PASS** | — | 3.67 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.02651, encoder_particle_bijection_bytes=256 | [1c03cc0a55be4b7fa0ff45c147888d23.json](../technique-receipts/1c03cc0a55be4b7fa0ff45c147888d23.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 10.48 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.02731, encoder_particle_bijection_bytes=256 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 7.05 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.04101, encoder_particle_bijection_bytes=256 | [f87a93ee439047e4a28ad44ce88c53d1.json](../technique-receipts/f87a93ee439047e4a28ad44ce88c53d1.json) |

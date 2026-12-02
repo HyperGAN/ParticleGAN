@@ -132,6 +132,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | — | 93.78 kJ | abs_cov_trace_bias=0.1274, accuracy_score=1.218, center_max_sigma=2.443, center_rms_sigma=0.3778 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | — | 122.88 kJ | mass_tv=0.03856, n=100000, precision=0.9812, precision_gap=0.007671 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | — | 110.96 kJ | abs_cov_trace_bias=0.04413, accuracy_score=0.4742, center_max_sigma=0.1314, center_rms_sigma=0.06019 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -144,6 +145,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 56.08 kJ | abs_cov_trace_bias=0.1008, accuracy_score=0.9011, center_max_sigma=1.169, center_rms_sigma=0.2158 | [6e0f567211b64696b8a089a3be78eb62.json](../technique-receipts/6e0f567211b64696b8a089a3be78eb62.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **FAIL** | — | 98.63 kJ | mass_tv=0.1227, n=100000, precision=0.8631, precision_gap=0.1258 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `unified-v11` | `unified` | NVIDIA L4 | `c6f6651e` | **FAIL** | — | 57.18 kJ | abs_cov_trace_bias=0.08587, accuracy_score=0.6673, center_max_sigma=0.1359, center_rms_sigma=0.06022 | [2cb8fa00299a4723abd6fc4e6b5d950f.json](../technique-receipts/2cb8fa00299a4723abd6fc4e6b5d950f.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | — | 81.51 kJ | abs_cov_trace_bias=0.04131, accuracy_score=0.52, center_max_sigma=1.075, center_rms_sigma=0.1312 | [371e1ca0b6754cbfa9d1df6ff7c00056.json](../technique-receipts/371e1ca0b6754cbfa9d1df6ff7c00056.json) |
 
 ## Reproduce This Experiment
 

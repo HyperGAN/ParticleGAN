@@ -122,6 +122,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.120` | 1.21 kJ (J-to-PASS) | barycenter_hq=0.8065, barycenter_novelty=0.5151, barycenter_surface_mae=0.06583, edge_midpoint_surface_mae=0.05742 | [3ba793f8570c465bab553b2e4aa42ba0.json](../technique-receipts/3ba793f8570c465bab553b2e4aa42ba0.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **FAIL** | — | 18.63 kJ | barycenter_hq=0.7639, barycenter_novelty=0.5804, barycenter_surface_mae=0.0694, edge_midpoint_surface_mae=0.06456 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 4.26 kJ | barycenter_hq=0.7667, barycenter_novelty=0.7984, barycenter_surface_mae=0.08857, edge_midpoint_surface_mae=0.06244 | [71dd726ba4154fbda839a04e7a901e07.json](../technique-receipts/71dd726ba4154fbda839a04e7a901e07.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **FAIL** | — | 7.96 kJ | barycenter_hq=0.7553, barycenter_novelty=0.542, barycenter_surface_mae=0.07243, edge_midpoint_surface_mae=0.06318 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
