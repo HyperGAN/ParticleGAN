@@ -656,6 +656,11 @@ def _guards(task, evidence):
             if isinstance(host_def, dict) and isinstance(host_def.get("aux_prior"), dict)
             else None
         )
+        paired_arm_scope = host_def.get("paired_arm_scope") if isinstance(host_def, dict) else None
+        aux_active_roles_by_scope = {
+            ("public_trainer_with_equilibrium_critic_arm", "eq_normal"): frozenset({"discriminator"}),
+            ("public_trainer_with_pure_adversarial_arm", "pure_rot"): frozenset({"generator", "discriminator"}),
+        }
         for aux_name, aux_entry in sorted(aux_trainers_guard.items()):
             if not isinstance(aux_entry, dict):
                 return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} guard summary must be an object")
@@ -669,12 +674,16 @@ def _guards(task, evidence):
                 return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} expected_steps diverges from declared task budget")
             if type(declared_aux) is int and len(aux_trainers_guard) == 1 and aux_steps != min(task_steps, declared_aux):
                 return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} expected_steps diverges from declared aux_steps")
+            active_aux_roles = aux_active_roles_by_scope.get((paired_arm_scope, aux_name))
             for role in expected.get("optimizer_roles", []):
                 count = aux_updates.get(role)
                 if type(count) is not int or count < 0:
                     return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing valid {role} optimizer update count")
-                expected_count = (expected_prior_updates(task, evidence, aux_steps)
-                                  if role == "prior" else aux_steps)
+                if active_aux_roles is not None and role not in active_aux_roles:
+                    expected_count = 0
+                else:
+                    expected_count = (expected_prior_updates(task, evidence, aux_steps)
+                                      if role == "prior" else aux_steps)
                 if count == 0 and expected_count != 0:
                     return _verdict("FAIL", f"aux_trainer {aux_name!r} {role} did not perform an intended optimizer update")
                 if (expected.get("exact_optimizer_updates") or expected_count == 0) and count != expected_count:
