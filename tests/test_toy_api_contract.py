@@ -163,19 +163,26 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
         "fl_law4_cond_scale_shock_and_nvfp4",
         "fl_law5_energy_action_frontier",
     }
+    capability_probes = {
+        "cap_curved_normal_dissipation",
+        "cap_temporal_shock_and_cold_wakeup",
+        "cap_pure_adversarial_rotation",
+    }
     assert gan_stretch <= cases.keys()
     assert four_laws_stretch <= cases.keys()
     assert bn_dcgan_guard <= cases.keys()
     assert law5_probes <= cases.keys()
     assert aligned_laws_probes <= cases.keys()
+    assert capability_probes <= cases.keys()
     historical = {name: case for name, case in cases.items()
                   if case["provider"] not in api_contract.MODEL_PROVIDERS
                   and name not in gan_stretch
                   and name not in four_laws_stretch
                   and name not in bn_dcgan_guard
                   and name not in law5_probes
-                  and name not in aligned_laws_probes}
+                  and name not in aligned_laws_probes
+                  and name not in capability_probes}
     assert len(historical) == 186
-    assert len(cases) == 235  # Eight model cases, scoped MisGAN, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, and seventeen Aligned Laws v3/v4 probes.
+    assert len(cases) == 238  # Eight model cases, scoped MisGAN, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, seventeen Aligned Laws v3/v4 probes, and three Capability-Gap probes.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())

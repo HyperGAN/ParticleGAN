@@ -424,6 +424,33 @@ def principle_to_capabilities(
     return out
 
 
+def theory_domains_list(
+    root: Path | str,
+    load=None,
+    *,
+    laws_reg: dict | None = None,
+) -> list[dict]:
+    """Return ordered canonical refactored theory domains declared in ``configs/forge/laws.json``."""
+    reg = _resolve_laws_reg(root, load=load, laws_reg=laws_reg)
+    if not reg:
+        return []
+    raw = reg.get("theory_domains")
+    return deepcopy(list(raw)) if isinstance(raw, list) else []
+
+
+def theory_domain_to_capabilities(
+    root: Path | str,
+    load=None,
+    *,
+    laws_reg: dict | None = None,
+) -> dict[str, list[str]]:
+    """Map each canonical theory domain ID in ``laws.json`` to its capability IDs."""
+    out: dict[str, list[str]] = {}
+    for domain in theory_domains_list(root, load=load, laws_reg=laws_reg):
+        out[domain["id"]] = list(domain.get("capabilities") or [])
+    return out
+
+
 def law_to_capabilities(
     root: Path | str,
     load=None,
@@ -465,7 +492,7 @@ def capability_to_laws(
     laws_reg: dict | None = None,
     cap_reg: dict | None = None,
 ) -> dict[str, dict[str, list[str]]]:
-    """Invert ``laws.json`` bindings into ``cap_id -> {laws, sub_laws, principles}``.
+    """Invert ``laws.json`` bindings into ``cap_id -> {laws, sub_laws, principles, theory_domains}``.
 
     Every list preserves ``laws.json`` declaration order.
     """
@@ -475,11 +502,21 @@ def capability_to_laws(
     mapping: dict[str, dict[str, list[str]]] = {}
     if creg:
         for cap in creg.get("capabilities") or ():
-            mapping[cap["id"]] = {"laws": [], "sub_laws": [], "principles": []}
+            mapping[cap["id"]] = {
+                "laws": [],
+                "sub_laws": [],
+                "principles": [],
+                "theory_domains": [],
+            }
 
     def _slot(cid: str) -> dict[str, list[str]]:
         if cid not in mapping:
-            mapping[cid] = {"laws": [], "sub_laws": [], "principles": []}
+            mapping[cid] = {
+                "laws": [],
+                "sub_laws": [],
+                "principles": [],
+                "theory_domains": [],
+            }
         return mapping[cid]
 
     if lreg:
@@ -503,6 +540,12 @@ def capability_to_laws(
                 slot = _slot(cid)
                 if pid not in slot["principles"]:
                     slot["principles"].append(pid)
+        for domain in lreg.get("theory_domains") or ():
+            did = domain["id"]
+            for cid in domain.get("capabilities") or ():
+                slot = _slot(cid)
+                if did not in slot["theory_domains"]:
+                    slot["theory_domains"].append(did)
 
     return mapping
 
@@ -513,12 +556,12 @@ def deduce_task_laws(
     *,
     laws_reg: dict | None = None,
 ) -> dict[str, list[str]]:
-    """Deduce laws, sub-laws, and cross-cutting principles purely from a task's capabilities.
+    """Deduce laws, sub-laws, principles, and theory domains purely from a task's capabilities.
 
     All returned lists follow ``laws.json`` declaration order. ``exercised_*`` lists
     are strictly disjoint from ``isolated_*`` lists so each pair partitions ``all_*``
-    (or ``principles``). Gracefully returns empty lists when ``capabilities_block``
-    is ``None``/empty or ``laws.json`` has no capability bindings.
+    (or ``principles`` / ``theory_domains``). Gracefully returns empty lists when
+    ``capabilities_block`` is ``None``/empty or ``laws.json`` has no capability bindings.
     """
     empty: dict[str, list[str]] = {
         "isolated_laws": [],
@@ -530,6 +573,9 @@ def deduce_task_laws(
         "principles": [],
         "isolated_principles": [],
         "exercised_principles": [],
+        "theory_domains": [],
+        "isolated_theory_domains": [],
+        "exercised_theory_domains": [],
     }
     if not capabilities_block or not isinstance(capabilities_block, dict):
         return empty
@@ -587,6 +633,19 @@ def deduce_task_laws(
             exercised_principles.append(pid)
             principles.append(pid)
 
+    theory_domains: list[str] = []
+    isolated_theory_domains: list[str] = []
+    exercised_theory_domains: list[str] = []
+    for domain in reg.get("theory_domains") or ():
+        did = domain["id"]
+        d_caps = set(domain.get("capabilities") or ())
+        if d_caps & iso_caps:
+            isolated_theory_domains.append(did)
+            theory_domains.append(did)
+        elif d_caps & exe_caps:
+            exercised_theory_domains.append(did)
+            theory_domains.append(did)
+
     return {
         "isolated_laws": isolated_laws,
         "exercised_laws": exercised_laws,
@@ -597,6 +656,9 @@ def deduce_task_laws(
         "principles": principles,
         "isolated_principles": isolated_principles,
         "exercised_principles": exercised_principles,
+        "theory_domains": theory_domains,
+        "isolated_theory_domains": isolated_theory_domains,
+        "exercised_theory_domains": exercised_theory_domains,
     }
 
 
@@ -607,10 +669,10 @@ def deduce_law_experiments(
     laws_reg: dict | None = None,
     cap_reg: dict | None = None,
 ) -> dict:
-    """Deduce per-law, per-sub-law, per-principle, and per-capability task coverage.
+    """Deduce per-law, per-sub-law, per-principle, per-theory-domain, and per-capability coverage.
 
-    Every entry in ``by_law``, ``by_sub_law``, ``by_principle``, and ``by_capability``
-    is ``{"isolates": [...], "exercises": [...]}`` (disjoint, sorted task IDs).
+    Every entry in ``by_law``, ``by_sub_law``, ``by_principle``, ``by_theory_domain``,
+    and ``by_capability`` is ``{"isolates": [...], "exercises": [...]}`` (disjoint, sorted task IDs).
     Also surfaces ``unisolated_capabilities`` (0-isolated blind spots),
     ``unexercised_capabilities`` (0-isolated and 0-exercised), and
     ``compound_multi_law_tasks`` (tasks spanning >= 2 distinct top-level laws).
@@ -621,6 +683,7 @@ def deduce_law_experiments(
     by_law: dict[str, dict[str, list[str]]] = {}
     by_sub_law: dict[str, dict[str, list[str]]] = {}
     by_principle: dict[str, dict[str, list[str]]] = {}
+    by_theory_domain: dict[str, dict[str, list[str]]] = {}
     by_capability: dict[str, dict[str, list[str]]] = {}
 
     if creg:
@@ -639,6 +702,10 @@ def deduce_law_experiments(
         for principle in lreg.get("principles") or ():
             by_principle[principle["id"]] = {"isolates": [], "exercises": []}
             for cid in principle.get("capabilities") or ():
+                by_capability.setdefault(cid, {"isolates": [], "exercises": []})
+        for domain in lreg.get("theory_domains") or ():
+            by_theory_domain[domain["id"]] = {"isolates": [], "exercises": []}
+            for cid in domain.get("capabilities") or ():
                 by_capability.setdefault(cid, {"isolates": [], "exercises": []})
 
     compound_multi_law_tasks: list[str] = []
@@ -675,6 +742,10 @@ def deduce_law_experiments(
             by_principle[pid]["isolates"].append(task_id)
         for pid in deduced["exercised_principles"]:
             by_principle[pid]["exercises"].append(task_id)
+        for did in deduced["isolated_theory_domains"]:
+            by_theory_domain[did]["isolates"].append(task_id)
+        for did in deduced["exercised_theory_domains"]:
+            by_theory_domain[did]["exercises"].append(task_id)
 
         if len(deduced["all_laws"]) >= 2:
             compound_multi_law_tasks.append(task_id)
@@ -692,6 +763,7 @@ def deduce_law_experiments(
         "by_law": by_law,
         "by_sub_law": by_sub_law,
         "by_principle": by_principle,
+        "by_theory_domain": by_theory_domain,
         "by_capability": by_capability,
         "unisolated_capabilities": unisolated_capabilities,
         "unexercised_capabilities": unexercised_capabilities,

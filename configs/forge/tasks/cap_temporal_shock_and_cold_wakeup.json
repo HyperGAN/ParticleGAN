@@ -1,0 +1,141 @@
+{
+  "schema_version": 1,
+  "id": "cap_temporal_shock_and_cold_wakeup",
+  "description": "Recover distribution fidelity rapidly after an abrupt 1000x mid-run coordinate scale shock (10.0 -> 0.01 at step 401) and bound output overshoot during a late sparse cold-coordinate wakeup (x_2 silent for 400 steps then active at step 401).",
+  "adapter": "capability_probe",
+  "retained_question_ids": [
+    "capability-filter_nonstationary_shocks_and_cold_wakeups"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "cap_temporal_shock_and_cold_wakeup",
+    "steps": 1000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.05,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 2,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_capability_probes.py",
+    "host_definition": {
+      "task_id": "cap_temporal_shock_and_cold_wakeup",
+      "case_id": "cap_temporal_shock_and_cold_wakeup",
+      "kind": "cap_temporal_shock_and_cold_wakeup",
+      "law": "law4_cond",
+      "capability": "filter_nonstationary_shocks_and_cold_wakeups",
+      "title": "Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup",
+      "goal": "Recover distribution fidelity rapidly after an abrupt 1000x mid-run coordinate scale shock (10.0 -> 0.01 at step 401) and bound output overshoot during a late sparse cold-coordinate wakeup (x_2 silent for 400 steps then active at step 401).",
+      "target": "Paired non-stationary 2D toys: Arm A 4-corner Gaussian jumping from scale 10.0 to 0.01 at step 401; Arm B 2-to-4 corner Gaussian whose second coordinate stays zero through step 400 before activating symmetrically at step 401.",
+      "execution_path": "public_trainer",
+      "nonstationary_scope": "explicit_temporal_filtering_probe",
+      "shift_step": 401,
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 2,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.05,
+        "standardize": false
+      },
+      "model": {
+        "family": "paired_nonstationary_mlp",
+        "hidden": 64,
+        "layers": 2,
+        "dim": 2,
+        "fourier": 0
+      },
+      "steps": 1000,
+      "eval_samples": 1024,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "cap_temporal_shock_and_cold_wakeup",
+    "eval_samples": 1024,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "shock_modes",
+        "==",
+        4
+      ],
+      [
+        "shock_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "shock_var_ratio_err",
+        "<=",
+        0.3
+      ],
+      [
+        "wakeup_modes",
+        "==",
+        4
+      ],
+      [
+        "wakeup_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "wakeup_excursion_ratio",
+        "<=",
+        3.5
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_capability_probes.py": "6b2a01ab3547762b7853b797084115a06d4fa5e1273b2325e4eec61dffda531a",
+      "experiments/forge/capability_probe_adapter.py": "78fb0f27f3e77912c760b94d01644e848d18080c057ba086f9322596164c2eca"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

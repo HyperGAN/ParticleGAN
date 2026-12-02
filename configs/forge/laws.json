@@ -62,6 +62,148 @@
       ]
     }
   ],
+  "theory_domains": [
+    {
+      "id": "representational-chart",
+      "kind": "law",
+      "title": "Representational and Chart Economy",
+      "domain_scope": "generative",
+      "question": "Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "31-representational-chart-representational-and-chart-economy",
+      "operational_laws": [
+        "law1",
+        "law1_aniso",
+        "law1_highd_rank",
+        "law1_chart"
+      ],
+      "capabilities": [
+        "represent_disconnected_multimodal_support",
+        "recover_anisotropic_local_covariance",
+        "preserve_highd_full_rank_covariance",
+        "interpolate_smooth_curved_manifold",
+        "resolve_noisy_discrete_atomic_support"
+      ]
+    },
+    {
+      "id": "potential-force",
+      "kind": "law",
+      "title": "Potential Force and Dissipation Geometry",
+      "domain_scope": "adversarial",
+      "question": "Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
+      "operational_laws": [
+        "law2",
+        "law2_slope",
+        "law2_dissip",
+        "law2_deriv"
+      ],
+      "capabilities": [
+        "maintain_scale_equivariant_critic_slope",
+        "sustain_manifold_normal_dissipation",
+        "preserve_mixed_derivative_faithfulness"
+      ]
+    },
+    {
+      "id": "identifiability",
+      "kind": "law",
+      "title": "Observation, Metric, and Fiber Identifiability",
+      "domain_scope": "generative",
+      "question": "Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
+      "operational_laws": [
+        "law3",
+        "law3_obs",
+        "law3_metric",
+        "law3_cond_fiber",
+        "law3_bigan_inv"
+      ],
+      "capabilities": [
+        "recover_partially_observed_distribution",
+        "resolve_multiscale_and_intrinsic_subspace_metric",
+        "transport_across_beyond_horizon_valleys",
+        "deconfound_conditional_fiber_and_tails",
+        "invert_bidirectional_encoder_fibers"
+      ]
+    },
+    {
+      "id": "pullback-geometry",
+      "kind": "law",
+      "title": "Pullback Geometry and Operator Conditioning",
+      "domain_scope": "general_dl",
+      "question": "Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "34-pullback-geometry-pullback-geometry-and-operator-conditioning",
+      "operational_laws": [
+        "law4",
+        "law4_narrow_trust",
+        "law4_bn_conv",
+        "law4_cond"
+      ],
+      "capabilities": [
+        "control_functional_trust_and_kreiss_transients",
+        "preserve_operator_and_norm_realization_parity",
+        "recover_deep_spectral_conditioning"
+      ]
+    },
+    {
+      "id": "temporal-filtering",
+      "kind": "law",
+      "title": "Online Temporal Filtering and Scale Memory",
+      "domain_scope": "general_dl",
+      "question": "Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "35-temporal-filtering-online-temporal-filtering-and-scale-memory",
+      "operational_laws": [
+        "law4",
+        "law4_cond"
+      ],
+      "capabilities": [
+        "preserve_multi_decade_scale_homogeneity",
+        "filter_nonstationary_shocks_and_cold_wakeups",
+        "preserve_clockfree_restart_invariance",
+        "tolerate_low_precision_quantization_noise"
+      ]
+    },
+    {
+      "id": "symplectic-game",
+      "kind": "law",
+      "title": "Symplectic Multi-Player and Multi-Objective Game Dynamics",
+      "domain_scope": "adversarial",
+      "question": "Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics",
+      "operational_laws": [
+        "law4",
+        "law4_game"
+      ],
+      "capabilities": [
+        "contract_pure_adversarial_rotation",
+        "maintain_two_player_timescale_balance",
+        "resolve_multi_objective_pareto_conflict"
+      ]
+    },
+    {
+      "id": "energy-action",
+      "kind": "action_functional",
+      "title": "Energy-Optimal Learning (J-to-Q)",
+      "domain_scope": "variational_work",
+      "question": "Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "41-formal-variational-objective-energy-action",
+      "operational_laws": [
+        "law5",
+        "law5_step",
+        "law5_action"
+      ],
+      "capabilities": [
+        "minimize_per_step_compute_and_memory_overhead",
+        "minimize_finite_horizon_energy_to_quality"
+      ]
+    }
+  ],
   "legacy_aliases": {
     "law1a": [
       "law1_aniso",

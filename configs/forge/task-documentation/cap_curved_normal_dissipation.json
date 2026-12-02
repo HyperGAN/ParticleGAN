@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_curved_normal_dissipation",
+  "title": "Capability Probe: Curved-Manifold Equilibrium Normal-Bundle Dissipation (S^1_R)",
+  "laws": [
+    "law2_dissip",
+    "law2_slope",
+    "law1_chart"
+  ],
+  "capabilities": {
+    "isolates": [
+      "sustain_manifold_normal_dissipation"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "interpolate_smooth_curved_manifold"
+    ]
+  },
+  "edge_cases": [
+    "curved-codim1-normal-bundle",
+    "zero-covariance-nullspace",
+    "direct-ot-bypass-closed",
+    "mean-canceling-orbit"
+  ],
+  "intuition": "Simple two-arm public-API toy probe isolating curved-manifold equilibrium normal-bundle dissipation on S^1_R (R=1.5, where ker(Sigma_Y) = {0}): pairs unmodified GANTrainer on S^1_R with a synchronous equilibrium critic arm initialized at the exact normal-bundle mode D_a(x) = a(||x||^2 - R^2) (vanishing identically on S^1_R with sub-threshold whitened slope 0.25 < 1), gating eq_normal_grad_decay <= 0.65 alongside non-canceling radial RMS, harmonic peak-to-peak oscillation, and critic slope floor.",
+  "failure_mode": "Pure upper-cap penalties with mu_D = 0 below threshold kappa, global covariance-nullspace projectors (since ker(Sigma_Y) = {0} on curved S^1_R), or direct-OT crutches with an undamped critic fail eq_normal_grad_decay <= 0.65; dead collapsed critics fail critic_whitened_slope_med >= 0.005; undamped radial orbits fail normal_rms_tail or normal_harmonic_ptp.",
+  "protocol_notes": "Public-API capability-gap probe (1,000 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

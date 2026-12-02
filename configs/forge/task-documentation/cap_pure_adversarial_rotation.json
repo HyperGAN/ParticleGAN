@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_pure_adversarial_rotation",
+  "title": "Capability Probe: Pure Adversarial Symplectic Rotational Contraction (Zero-OT)",
+  "laws": [
+    "law4_game",
+    "law2_slope",
+    "law2_dissip"
+  ],
+  "capabilities": {
+    "isolates": [
+      "contract_pure_adversarial_rotation"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "sustain_manifold_normal_dissipation"
+    ]
+  },
+  "edge_cases": [
+    "pure-adversarial-rotation",
+    "zero-ot-bypass-closed",
+    "symplectic-limit-cycle",
+    "momentum-stability-ceiling"
+  ],
+  "intuition": "Simple two-arm public-API toy probe isolating pure adversarial symplectic rotational contraction without direct data-space OT crutches: pairs an unmodified live GANTrainer 2D Gaussian equilibrium run with a synchronous zero-OT 2D bilinear Dirac-Gaussian minimax game driven strictly by the recipe's make_optimizers, GANLoss(recipe.loss), make_critic_penalty, and UpdatePolicy, gating terminal phase-space radius contraction, tail orbit peak-to-peak decay, and final equilibrium error.",
+  "failure_mode": "Recipes lacking either equilibrium dissipation or explicit game-contractive updates (extragradient, OGDA, negative momentum), or using excessive positive momentum that shrinks the Schur-Cohn rotational stability ceiling, orbit indefinitely or diverge on the zero-OT rotational arm (failing rot_radius_ratio, rot_tail_ptp, or rot_final_theta_err) even when direct data-space OT solves the live arm.",
+  "protocol_notes": "Public-API capability-gap probe (800 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}
