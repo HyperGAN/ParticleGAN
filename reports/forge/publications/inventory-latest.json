@@ -4,7 +4,7 @@
   "files": {
     "README.md": {
       "bytes": 3966,
-      "sha256": "4d7c06710aacf5defa9d72c042020ad4c626a7a2d2b57711ae303d0028930a5e"
+      "sha256": "a654f6bb6e13a7b12012f7aefe2d294cec409dd5d16d827cf26441c2df9aa5da"
     },
     "data/attempts.parquet": {
       "bytes": 58245,
@@ -17,15 +17,15 @@
       "sha256": "2c6493e3feda6d996f3b5d8409dfbd364be3d346e1de15587e951ea20d32322c"
     },
     "data/leaderboard.json": {
-      "bytes": 2467134,
+      "bytes": 2594586,
       "families": 13,
-      "sha256": "bc24f0751fe47b98abcd0b380c412f588958f0ac54700ca4704a52ee7ca8c1cd",
-      "tasks": 1066
+      "sha256": "da619e0fbe0070360d9ebf55e4e79250a051fd89df836db8c320ffccbd47eea4",
+      "tasks": 1105
     },
     "data/leaderboard.parquet": {
-      "bytes": 27320,
+      "bytes": 27332,
       "rows": 13,
-      "sha256": "3cded1388e13b92149f5aed85689941d17edca8a15c9e02ee532760e930c152a"
+      "sha256": "985873c4f02c5eb1f3af3a2fc386e52bc9d536fdfbad4a3180cce71fd46cfde8"
     },
     "data/receipts.parquet": {
       "bytes": 1083775,
@@ -33,10 +33,10 @@
       "sha256": "8410130f4aab6558991b4516cdf82af7817f81ad8f9551576c9a472a5eb3c4fa"
     }
   },
-  "git_source_commit": "d20ab2005cd45d540b9e5a55f3d94d210a053101",
-  "hf_revision": "fdf5c56d65ef203898db88283877b2ff70a3540f",
+  "git_source_commit": "4ed6b898b8b220bef01f6b1b5560d96e372aba30",
+  "hf_revision": "e117817374aca00e2fdccc0c6b741ffa7d42f5b2",
   "inventory": true,
-  "published_at": "2026-12-01T10:21:14Z",
+  "published_at": "2026-12-02T07:41:11Z",
   "qualification_input": false,
   "qualification_reuse": false,
   "repo": "HyperGAN/particlegan-forge-evidence",
