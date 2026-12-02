@@ -213,6 +213,7 @@ def test_unified_v16_no_forbidden_primitives_and_forge_wiring():
         "bank.py",
         "charts.py",
         "critic.py",
+        "fibers.py",
         "loss.py",
         "obs_metric.py",
         "optimizer.py",
@@ -235,7 +236,7 @@ def test_unified_v16_no_forbidden_primitives_and_forge_wiring():
     assert sig["mechanisms"]["unified_v16_pullback"] is True
 
     audit = clockfree.source_audit(asdict(recipe), {})
-    for name in ("atomic.py", "bank.py", "charts.py", "critic.py", "loss.py", "optimizer.py", "penalty.py", "prior.py"):
+    for name in ("atomic.py", "bank.py", "charts.py", "critic.py", "fibers.py", "loss.py", "optimizer.py", "penalty.py", "prior.py"):
         assert f"particlegan/_unified_v16/{name}" in audit["source_sha256"]
 
     tasks = views.load_tasks(REPO_ROOT)

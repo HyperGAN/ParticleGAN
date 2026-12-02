@@ -40,6 +40,8 @@ _STRATUM_KEYS = frozenset({
     "ring_y",
 })
 _BANK_PACKET_KEYS = frozenset({"schema", "d_c", "d_x", "strata"})
+_BIGAN_STATE_KEYS = frozenset({"phase", "prev_r", "prev_dr", "flip_ema", "min_ema", "step_scale"})
+_BANK_PACKET_KEYS_WITH_BIGAN = _BANK_PACKET_KEYS | {"bigan_state"}
 
 
 @torch.no_grad()
@@ -289,10 +291,39 @@ def _validate_ring_tensor(val: Any, expected_cols: int, name: str) -> torch.Tens
     return val
 
 
+def _validate_bigan_state(state: Any) -> Dict[str, Any]:
+    if not isinstance(state, dict) or set(state) != _BIGAN_STATE_KEYS:
+        raise ValueError("invalid unified_v16 bank bigan_state keys")
+    phase = state["phase"]
+    if isinstance(phase, bool) or not isinstance(phase, (int, float)) or not math.isfinite(phase) or not (0.0 <= float(phase) < 1.0):
+        raise ValueError("invalid unified_v16 bigan_state phase")
+    prev_r = state["prev_r"]
+    if prev_r is not None and (isinstance(prev_r, bool) or not isinstance(prev_r, (int, float)) or not math.isfinite(prev_r)):
+        raise ValueError("invalid unified_v16 bigan_state prev_r")
+    prev_dr = state["prev_dr"]
+    if isinstance(prev_dr, bool) or not isinstance(prev_dr, (int, float)) or not math.isfinite(prev_dr):
+        raise ValueError("invalid unified_v16 bigan_state prev_dr")
+    flip_ema = state["flip_ema"]
+    if isinstance(flip_ema, bool) or not isinstance(flip_ema, (int, float)) or not math.isfinite(flip_ema) or not (0.0 <= float(flip_ema) <= 1.0):
+        raise ValueError("invalid unified_v16 bigan_state flip_ema")
+    min_ema = state["min_ema"]
+    if isinstance(min_ema, bool) or not isinstance(min_ema, (int, float)) or not math.isfinite(min_ema) or float(min_ema) < 0.0:
+        raise ValueError("invalid unified_v16 bigan_state min_ema")
+    step_scale = state["step_scale"]
+    if isinstance(step_scale, bool) or not isinstance(step_scale, (int, float)) or not math.isfinite(step_scale) or not (0.0 < float(step_scale) <= 1.0):
+        raise ValueError("invalid unified_v16 bigan_state step_scale")
+    return state
+
+
 def validate_v16_bank_packet(packet: Any) -> Dict[str, Any]:
     """Strictly validate a serialized ``UnifiedV16CondFiberBank`` checkpoint packet."""
-    if not isinstance(packet, dict) or set(packet) != _BANK_PACKET_KEYS:
+    if not isinstance(packet, dict):
         raise ValueError("invalid unified_v16 bank packet keys")
+    pkeys = set(packet)
+    if pkeys != _BANK_PACKET_KEYS and pkeys != _BANK_PACKET_KEYS_WITH_BIGAN:
+        raise ValueError("invalid unified_v16 bank packet keys")
+    if "bigan_state" in packet:
+        _validate_bigan_state(packet["bigan_state"])
     if type(packet["schema"]) is not int or packet["schema"] != _UNIFIED_V16_BANK_SCHEMA:
         raise ValueError("unsupported unified_v16 bank schema")
     d_c = packet["d_c"]
@@ -376,11 +407,26 @@ class UnifiedV16CondFiberBank:
         self.d_c: Optional[int] = None
         self.d_x: Optional[int] = None
         self.strata: Dict[Tuple[int, ...], Dict[str, Any]] = {}
+        self.bigan_state: Optional[Dict[str, Any]] = None
 
     def reset(self) -> None:
         self.d_c = None
         self.d_x = None
         self.strata = {}
+        self.bigan_state = None
+
+    def get_or_init_bigan_state(self) -> Dict[str, Any]:
+        """Return persistent checkpointed Law 3.3b continuous-BiGAN settling state."""
+        if self.bigan_state is None:
+            self.bigan_state = {
+                "phase": 0.0,
+                "prev_r": None,
+                "prev_dr": 0.0,
+                "flip_ema": 0.0,
+                "min_ema": 0.35,
+                "step_scale": 1.0,
+            }
+        return self.bigan_state
 
     def copy(self) -> "UnifiedV16CondFiberBank":
         dup = UnifiedV16CondFiberBank(
@@ -403,6 +449,7 @@ class UnifiedV16CondFiberBank:
             }
             for key, st in self.strata.items()
         }
+        dup.bigan_state = dict(self.bigan_state) if self.bigan_state is not None else None
         return dup
 
     def to_packet(self) -> Dict[str, Any]:
@@ -429,12 +476,23 @@ class UnifiedV16CondFiberBank:
                 "ring_x": st["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
                 "ring_y": st["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
             })
-        return {
+        packet: Dict[str, Any] = {
             "schema": _UNIFIED_V16_BANK_SCHEMA,
             "d_c": self.d_c,
             "d_x": self.d_x,
             "strata": entries,
         }
+        if self.bigan_state is not None:
+            bs = self.bigan_state
+            packet["bigan_state"] = {
+                "phase": float(bs["phase"]),
+                "prev_r": None if bs["prev_r"] is None else float(bs["prev_r"]),
+                "prev_dr": float(bs["prev_dr"]),
+                "flip_ema": float(bs["flip_ema"]),
+                "min_ema": float(bs["min_ema"]),
+                "step_scale": float(bs["step_scale"]),
+            }
+        return packet
 
     def load_packet(self, packet: Dict[str, Any]) -> None:
         validate_v16_bank_packet(packet)
@@ -462,6 +520,18 @@ class UnifiedV16CondFiberBank:
                 "ring_x": entry["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
                 "ring_y": entry["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
             }
+        if "bigan_state" in packet:
+            bs = packet["bigan_state"]
+            self.bigan_state = {
+                "phase": float(bs["phase"]),
+                "prev_r": None if bs["prev_r"] is None else float(bs["prev_r"]),
+                "prev_dr": float(bs["prev_dr"]),
+                "flip_ema": float(bs["flip_ema"]),
+                "min_ema": float(bs["min_ema"]),
+                "step_scale": float(bs["step_scale"]),
+            }
+        else:
+            self.bigan_state = None
 
     @torch.no_grad()
     def query_stratum(
