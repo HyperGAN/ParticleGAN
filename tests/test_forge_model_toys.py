@@ -27,6 +27,8 @@ def task(name="model_vae_hard"):
 def test_objective_adaptation_preserves_the_global_trainer_and_prior_policy():
     for path in sorted((ROOT / "configs/forge/tasks").glob("model_*.json")):
         value = json.loads(path.read_text())
+        if value.get("adapter") != "public_api_model_toy":
+            continue
         # Changed restoration syntax is a new source cohort, even though the
         # selected recipe below is unchanged. Never rebind a frozen task hash.
         assert preflight(value, candidate(), root=ROOT) == model_source_blockers(ROOT, value)

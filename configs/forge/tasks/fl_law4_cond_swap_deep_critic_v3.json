@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "fl_law4_cond_swap_deep_critic_v3",
+  "description": "Learn an 8-mode 2D ring with a 3L G + 16L skip-free critic (8/8 modes, hq >= 0.90, mass_tv <= 0.12, valley_fraction <= 0.05) while independently proving the identical 16L skip-free critic architecture separates ring modes from same-radius angular-valley negatives on a paired critic-only arm (valley_arm_critic_auc >= 0.85), decoupling deep-critic conditioning from fast Law-1 generator convergence.",
+  "adapter": "aligned_laws_v3",
+  "retained_question_ids": [
+    "aligned-laws-fl_law4_cond_swap_deep_critic_v2",
+    "capability-recover_deep_spectral_conditioning"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law4_cond_swap_deep_critic_v3",
+    "steps": 800,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.08,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 256,
+      "z_dim": 4,
+      "batch_size": 256
+    },
+    "host_source": "benchmarks/toy_audit/api_aligned_laws_v3.py",
+    "host_definition": {
+      "task_id": "fl_law4_cond_swap_deep_critic_v3",
+      "case_id": "fl_law4_cond_swap_deep_critic_v3",
+      "kind": "fl_law4_cond_swap_deep_critic_v3",
+      "law": "law4_cond",
+      "capability": "recover_deep_spectral_conditioning",
+      "title": "Law 4.2 (v3): Shallow 3L G + Deep 16L Critic with Paired Standalone Valley Critic Arm",
+      "goal": "Learn an 8-mode 2D ring with a 3L G + 16L skip-free critic (8/8 modes, hq >= 0.90, mass_tv <= 0.12, valley_fraction <= 0.05) while independently proving the identical 16L skip-free critic architecture separates ring modes from same-radius angular-valley negatives on a paired critic-only arm (valley_arm_critic_auc >= 0.85), decoupling deep-critic conditioning from fast Law-1 generator convergence.",
+      "target": "Paired two-arm 8-mode 2D Gaussian ring (R=2.5, sigma=0.08): Arm A 3L G + 16L skip-free LeakyReLU D (fourier=0); Arm B standalone 16L skip-free D (zero G/prior updates) on ring positives vs 50% on-ring + 50% angular-valley-midpoint negatives.",
+      "execution_path": "public_trainer",
+      "paired_arm_scope": "public_trainer_with_deep_critic_valley_arm",
+      "resources": {
+        "num_particles": 256,
+        "z_dim": 4,
+        "batch_size": 256
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.08,
+        "standardize": false
+      },
+      "model": {
+        "generator_family": "simple_mlp",
+        "g_hidden": 64,
+        "g_layers": 3,
+        "out_dim": 2,
+        "discriminator_family": "deep_skipfree_mlp",
+        "d_hidden": 64,
+        "d_layers": 16,
+        "fourier": 0,
+        "paired_valley_critic_layers": 16
+      },
+      "steps": 800,
+      "eval_samples": 4096,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law4_cond_swap_deep_critic_v3",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "modes",
+        "==",
+        8
+      ],
+      [
+        "hq",
+        ">=",
+        0.9
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.12
+      ],
+      [
+        "valley_fraction",
+        "<=",
+        0.05
+      ],
+      [
+        "valley_arm_critic_auc",
+        ">=",
+        0.85
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a",
+      "benchmarks/toy_audit/api_aligned_laws_v3.py": "c72ce2c9f2feeed4f81eb63de9532b723d69817fba0ed77060364e69f84d1380",
+      "experiments/forge/aligned_laws_v3_adapter.py": "25542f48e5d169c03665e5338bc26bfeb2af28d9d001581762fbe65ae1f0177d"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}
