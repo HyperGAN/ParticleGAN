@@ -6,7 +6,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2.2](../LAWS_HUB.md#law2_dissip) · [Law 4.3](../LAWS_HUB.md#law4_game) |
+| **Laws Tested** | [Law 1.2](../LAWS_HUB.md#law1_chart) *(exercises)* · [Law 2.2](../LAWS_HUB.md#law2_dissip) *(exercises)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation), [`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation), [`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) |
 | **Edge Cases** | `codimension-1-manifold` `normal-orbit-cycles` `zero-thickness-support` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -22,10 +23,25 @@ Directly falsifies pure upper-bound Lipschitz caps (mu_D = 0): trains a smooth S
 > [!NOTE]
 > **Protocol notes:** Four Laws Adherence diagnostic probe (1,200 updates, smooth SiLU MLP generator & critic).
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
+
+### Exercises (Contextual)
+
+- **[`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation) — Dimension-Independent Equilibrium Normal-Bundle Dissipation** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Supply non-vanishing equilibrium critic curvature (mu_D > 0) along pointwise normal-bundle directions N_x M = (T_x M)^perp — including curved codimension-1 manifolds where the global covariance nullspace ker(Sigma_Y) = {0} — without O(1/d_amb) dilution at high ambient dimension.
+- **[`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation) — Pure Adversarial Symplectic Rotational Contraction** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Contract skew-symmetric rotational minimax orbits around adversarial equilibria (including overlapping or codimension-1 supports) without persistent limit cycles or momentum-shrunk stability ceiling divergence.
+- **[`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) — Smooth Curved-Manifold Tangent & Barycentric Interpolation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Maintain smooth tangent-chart and barycentric interpolation along connected curved manifolds and continuous spatial shifts without straight off-manifold chord ghosts or discrete granularity jumps.
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 2.2: Dimension-Independent Equilibrium Normal Dissipation](../LAWS_HUB.md#law2_dissip)** ([Law 2.2 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Exercises` ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 2.2: Dimension-Independent Equilibrium Normal Dissipation](../LAWS_HUB.md#law2_dissip)** — `Exercises` ([Law 2.2 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `codimension-1-manifold`, `normal-orbit-cycles`, `zero-thickness-support`
 
 ## Common Failure Mode
@@ -146,3 +162,4 @@ This page was assembled read-only from the following versioned inputs without al
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/fl_law2_pure_adversarial_codim1.json](../../../configs/forge/task-documentation/fl_law2_pure_adversarial_codim1.json)
 - **Read-only Python AST source:** [benchmarks/toy_audit/api_four_laws_123.py](../../../benchmarks/toy_audit/api_four_laws_123.py) (AST symbols: `__doc__`, `THRESHOLDS`, `SPECS`)
 - **Read-only Python AST source:** [experiments/forge/four_laws.py](../../../experiments/forge/four_laws.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

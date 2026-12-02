@@ -6,7 +6,9 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3.1](../LAWS_HUB.md#law3_obs) |
+| **Laws Tested** | [Law 3.1](../LAWS_HUB.md#law3_obs) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) · **Exercises:** *(none)* |
+| **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `masked-observation` `observation-injectivity` `4d-subspace` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
@@ -22,9 +24,22 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 > [!NOTE]
 > **Protocol notes:** Stationary Tier-2 required Law 5A probe (1,200 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated RNGs, zero complete training rows, actual-training goal.gif).
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
+
+### Exercises (Contextual)
+
+- *(None)*
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** ([Law 3.1 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `masked-observation`, `observation-injectivity`, `4d-subspace`
 
 ## Common Failure Mode
@@ -136,3 +151,4 @@ This page was assembled read-only from the following versioned inputs without al
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/fl_law5a_masked_obs_recovery.json](../../../configs/forge/task-documentation/fl_law5a_masked_obs_recovery.json)
 - **Read-only Python AST source:** [benchmarks/toy_audit/api_law5.py](../../../benchmarks/toy_audit/api_law5.py) (AST symbols: `__doc__`, `THRESHOLDS`, `SPECS`, `EXPERIMENT_DOC`)
 - **Read-only Python AST source:** [experiments/forge/law5_adapter.py](../../../experiments/forge/law5_adapter.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

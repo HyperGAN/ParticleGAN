@@ -6,7 +6,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3.3b](../LAWS_HUB.md#law3_bigan_inv) |
+| **Laws Tested** | [Law 3.3b](../LAWS_HUB.md#law3_bigan_inv) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`invert_bidirectional_encoder_fibers`](../LAWS_HUB.md#cap-invert_bidirectional_encoder_fibers) · **Exercises:** *(none)* |
 | **Edge Cases** | `continuous-bigan-inversion` `discrete-center-snapping` `joint-encoder-discriminator` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -22,9 +23,21 @@ Standalone Law 3.3b bidirectional fiber inversion probe training a 4-mode contin
 > [!NOTE]
 > **Protocol notes:** Aligned Laws v4 standalone probe (`aligned-laws-v4`, 1,000 updates, B=64, P=64, public_components; decoupled from conditional tail fibers).
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`invert_bidirectional_encoder_fibers`](../LAWS_HUB.md#cap-invert_bidirectional_encoder_fibers) — Bidirectional Encoder Fiber Inversion & Posterior Preservation** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Maintain faithful bidirectional encoder-generator correspondence (E(x) <-> G(z)), including continuous intra-mode round-trip inversion G(E(x)) approx x without centroid snapping, discrete 1-to-1 bijection, and variational/autoencoder posterior non-collapse and KL-ELBO identity.
+
+### Exercises (Contextual)
+
+- *(None)*
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.3b: Bidirectional Continuous Fiber Inversion](../LAWS_HUB.md#law3_bigan_inv)** ([Law 3.3b theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.3b: Bidirectional Continuous Fiber Inversion](../LAWS_HUB.md#law3_bigan_inv)** — `Isolates` ([Law 3.3b theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `continuous-bigan-inversion`, `discrete-center-snapping`, `joint-encoder-discriminator`
 
 ## Common Failure Mode
@@ -130,3 +143,4 @@ This page was assembled read-only from the following versioned inputs without al
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/fl_law3_bigan_continuous_inv.json](../../../configs/forge/task-documentation/fl_law3_bigan_continuous_inv.json)
 - **Read-only Python AST source:** [benchmarks/toy_audit/api_aligned_laws_123.py](../../../benchmarks/toy_audit/api_aligned_laws_123.py) (AST symbols: `__doc__`, `THRESHOLDS`, `SPECS`)
 - **Read-only Python AST source:** [experiments/forge/aligned_laws_adapter.py](../../../experiments/forge/aligned_laws_adapter.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)
