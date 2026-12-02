@@ -96,6 +96,18 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed bytegan_hypercube8 thresholds: valid_particle_fraction == 1.0, valid_unique_bytes = | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/bytegan_hypercube8.gif) |
+
+### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v4` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and historical `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.968` | 10.68 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.9683, finite_fraction=1, latent_nn_hamming_mean=1 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
+| `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | `+0.603` | 6.23 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6337, finite_fraction=1, latent_nn_hamming_mean=1.031 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.285` | 6.01 kJ | collision_count=68, final_min_margin=-0.2852, finite_fraction=1, latent_nn_hamming_mean=0.5195 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-0.832` | 11.50 kJ | collision_count=213, final_min_margin=-0.832, finite_fraction=1, latent_nn_hamming_mean=0.07422 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 

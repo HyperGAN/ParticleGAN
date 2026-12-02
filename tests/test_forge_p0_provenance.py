@@ -16,8 +16,10 @@ from experiments.forge import adapters, four_laws, views
 from experiments.forge.api import CapabilityError
 from experiments.forge.experiment_docs import (
     LAWS_HUB_REL,
+    _load_aligned_laws_v4_readouts,
     _load_four_laws_readouts,
     build_experiment_catalog,
+    render_experiment_page,
     render_laws_hub,
     validate_four_laws_row_coherence,
 )
@@ -532,3 +534,146 @@ def test_four_laws_audits_paired_aux_trainers_and_views_enforces_guards(
     tampered_updates = deepcopy(synth)
     tampered_updates["evidence"]["guards"]["aux_trainers"][aux_name]["optimizer_updates"]["generator"] = 0
     assert views.grade_result(full_task, tampered_updates)["status"] == "FAIL"
+
+
+def test_aligned_laws_v4_readouts_surface_in_laws_hub_without_altering_v1_v2_rows(tmp_path: Path) -> None:
+    """Official Forge aligned-laws-v4 readouts/receipts render in their own LAWS_HUB section
+    and experiment-page table without altering any historical four-laws-adherence-v1/v2 rows."""
+    # Seed minimal workspace with laws, views, family registry, and two aligned-laws-v4 probes
+    # (one overlapping with four-laws-adherence-v2, one v4-exclusive).
+    (tmp_path / "docs").mkdir(parents=True)
+    (tmp_path / "docs/four-laws.md").write_text(
+        "# Laws\n\n## Law 1 — Representational & Chart Economy\n\n## Law 2 — Potential Force & Dissipation Geometry\n",
+        encoding="utf-8",
+    )
+    for rel in (
+        "configs/forge/laws.json",
+        "configs/forge/trainer-families.json",
+        "configs/forge/views/aligned-laws-v4.json",
+        "configs/forge/views/four-laws-adherence-v2.json",
+        "configs/forge/tasks/fl_law1_aniso_unequal_modes.json",
+        "configs/forge/tasks/fl_law2_deriv_smooth_vit.json",
+        "configs/forge/task-documentation/fl_law1_aniso_unequal_modes.json",
+        "configs/forge/task-documentation/fl_law2_deriv_smooth_vit.json",
+    ):
+        dst = tmp_path / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes((ROOT / rel).read_bytes())
+
+    # 1. Historical four-laws-adherence-v2 receipt for axiom-v6 on NVIDIA L4 (must stay untouched!).
+    _write_receipt(
+        tmp_path,
+        "11111111111111111111111111111111.json",
+        candidate_id="axiom-v6",
+        candidate_revision="legacy_v2_l4_rev",
+        task_id="fl_law1_aniso_unequal_modes",
+        status="FAIL",
+        min_margin=-0.59,
+        joules_total=4500.0,
+        recorded_at="2026-11-29T10:00:00Z",
+        view_revision=2,
+        gpu_name="NVIDIA L4",
+    )
+
+    # 2. Official Forge aligned-laws-v4 readout JSON for axiom-v6 on NVIDIA RTX A6000.
+    records_dir = tmp_path / "reports/forge/records"
+    records_dir.mkdir(parents=True, exist_ok=True)
+    al4_readout = {
+        "schema_version": 1,
+        "record_type": "readout",
+        "candidate_id": "axiom-v6",
+        "candidate_revision": "al4_rtx_rev_aaa",
+        "study_id": "axiom-v6-aligned-laws-v4-rtx-study",
+        "recorded_at": "2026-12-01T01:00:00Z",
+        "study": {
+            "id": "axiom-v6-aligned-laws-v4-rtx-study",
+            "scope": {
+                "view": "aligned-laws-v4",
+                "through_tier": 1,
+                "execution_backend": "cuda",
+                "cuda_model": "NVIDIA RTX A6000",
+            },
+        },
+        "task_results": [
+            {
+                "task_id": "fl_law1_aniso_unequal_modes",
+                "gate_status": "FAIL",
+                "metrics": {"min_margin": -0.32},
+                "evaluator_summary": {"minimum_stable_checks": 5, "passed": False, "terminal_passed": 0},
+                "cost": {"energy": {"gpu_name": "NVIDIA RTX A6000", "joules_total": 8840.0}},
+            },
+            {
+                "task_id": "fl_law2_deriv_smooth_vit",
+                "gate_status": "PASS",
+                "metrics": {"min_margin": 0.21},
+                "evaluator_summary": {"minimum_stable_checks": 5, "passed": True, "terminal_passed": 5},
+                "cost": {
+                    "energy": {
+                        "gpu_name": "NVIDIA RTX A6000",
+                        "joules_total": 3100.0,
+                        "joules_to_sustained_pass": 1800.0,
+                    }
+                },
+            },
+        ],
+    }
+    (records_dir / "readout-al4axiomv6.json").write_text(json.dumps(al4_readout, indent=2), encoding="utf-8")
+
+    # 3. Official Forge aligned-laws-v4 technique-receipt for wfr-core on NVIDIA RTX A6000.
+    wfr_rec = {
+        "schema_version": 1,
+        "candidate_id": "wfr-core",
+        "candidate_revision": "al4_rtx_rev_wfr",
+        "campaign_id": "wfr-core-aligned-laws-v4-rtx-study",
+        "recorded_at": "2026-12-01T02:00:00Z",
+        "task_results": [
+            {
+                "task_id": "fl_law2_deriv_smooth_vit",
+                "status": "PASS",
+                "gate_status": "PASS",
+                "metrics": {"min_margin": 0.11},
+                "evaluator_summary": {"minimum_stable_checks": 5, "passed": True, "terminal_passed": 5},
+                "cost": {
+                    "energy": {
+                        "gpu_name": "NVIDIA RTX A6000",
+                        "joules_total": 2200.0,
+                        "joules_to_sustained_pass": 1100.0,
+                    }
+                },
+            }
+        ],
+    }
+    (tmp_path / "reports/forge/technique-receipts/wfr_al4_receipt.json").write_text(
+        json.dumps(wfr_rec, indent=2), encoding="utf-8"
+    )
+
+    legacy = _load_four_laws_readouts(tmp_path)
+    al4 = _load_aligned_laws_v4_readouts(tmp_path)
+
+    # Historical v2 L4 row is completely untouched and never receives RTX aligned-laws-v4 entries.
+    assert len(legacy["fl_law1_aniso_unequal_modes"]) == 1
+    assert legacy["fl_law1_aniso_unequal_modes"][0]["candidate_revision"] == "legacy_v2_l4_rev"
+    assert legacy["fl_law1_aniso_unequal_modes"][0]["min_margin"] == pytest.approx(-0.59)
+    assert "fl_law2_deriv_smooth_vit" not in legacy
+
+    # Dedicated aligned-laws-v4 loader captures both readout-*.json and technique-receipts/*.json.
+    assert {r["candidate_id"] for r in al4["fl_law2_deriv_smooth_vit"]} == {"axiom-v6", "wfr-core"}
+    assert [r["candidate_revision"] for r in al4["fl_law1_aniso_unequal_modes"]] == ["al4_rtx_rev_aaa"]
+
+    # LAWS_HUB renders dedicated Aligned Laws v4 RTX A6000 leaderboard AND preserves historical v2 L4 row.
+    catalog = build_experiment_catalog(tmp_path)
+    hub = render_laws_hub(tmp_path, catalog)
+    assert "## Aligned Laws v4 Diagnostic Leaderboard (NVIDIA RTX A6000 Cohort)" in hub
+    assert "`wfr-core` | `wfr_core`" in hub
+    assert "## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)" in hub
+    v2_section = hub.split("## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)")[1].split("<a id=")[0]
+    assert "`legacy_v`" in v2_section
+    assert "`-0.59`" in v2_section
+    assert "`wfr-core`" not in v2_section
+
+    # Experiment page displays Aligned Laws v4 and Four Laws v1/v2 in distinct labeled sections.
+    aniso_page = render_experiment_page(tmp_path, catalog["experiments"]["fl_law1_aniso_unequal_modes"], catalog)
+    assert "### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)" in aniso_page
+    assert "### Four Laws Adherence Diagnostic Receipts (Separate Cohort)" in aniso_page
+    assert "readout-al4axiomv6.json" in aniso_page
+    assert "11111111111111111111111111111111.json" in aniso_page

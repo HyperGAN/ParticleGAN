@@ -1149,6 +1149,41 @@ def _public_critic_observables(
         disc.zero_grad(set_to_none=True)
 
 
+def _public_circle_normal_critic_observables(
+    disc: nn.Module,
+    x_circle: torch.Tensor,
+) -> dict[str, float]:
+    """Read-only pointwise radial normal-bundle telemetry ``|grad_x D(x) . n_hat(x)|`` on S^1_R."""
+    was_training = disc.training
+    disc.eval()
+    dev = x_circle.device
+    devices = ([torch.cuda.current_device()] if dev.index is None else [dev.index]) if dev.type == "cuda" else []
+    fallback = {"critic_normal_grad_med": 999.0, "critic_normal_grad_p99": 999.0}
+    try:
+        xc = x_circle.detach().float()
+        if xc.ndim != 2 or xc.shape[1] != 2 or len(xc) == 0 or not torch.isfinite(xc).all():
+            return fallback
+        with torch.random.fork_rng(devices=devices), torch.enable_grad():
+            x_req = xc.clone().requires_grad_(True)
+            logits = disc(x_req)
+            if logits.ndim > 1:
+                logits = logits.reshape(logits.shape[0], -1).mean(dim=-1)
+            if not torch.isfinite(logits).all():
+                return fallback
+            grad_x = torch.autograd.grad(logits.sum(), x_req, create_graph=False, retain_graph=False)[0]
+        if not torch.isfinite(grad_x).all():
+            return fallback
+        n_hat = xc / xc.norm(dim=1, keepdim=True).clamp_min(1e-6)
+        radial = (grad_x.detach() * n_hat).sum(dim=1).abs()
+        return {
+            "critic_normal_grad_med": float(torch.median(radial).item()),
+            "critic_normal_grad_p99": float(torch.quantile(radial, 0.99).item()),
+        }
+    finally:
+        disc.train(was_training)
+        disc.zero_grad(set_to_none=True)
+
+
 def _rebind_cloned_penalty_critic(p_clone: Any, d_clone: nn.Module) -> None:
     """Rebind module identity maps on deep-copied critic penalties (CriticPenalty / UnifiedV15CriticPenalty)."""
     if hasattr(p_clone, "critic"):
@@ -1506,7 +1541,9 @@ def score_fl_law2_dissip_codim1_v2(
             task_id,
             {"finite_fraction": ff, "normal_rms_tail": 9.9, "normal_harmonic_ptp": 9.9,
              "critic_whitened_slope_p99": 999.0, "critic_whitened_slope_med": 0.0,
-             "critic_logit_gauge_abs": 999.0, "manifold_mae": 9.9, "manifold_coverage": 0.0, "angular_tv": 1.0},
+             "critic_logit_gauge_abs": 999.0, "critic_normal_grad_med": 999.0,
+             "critic_normal_grad_p99": 999.0, "manifold_mae": 9.9,
+             "manifold_coverage": 0.0, "angular_tv": 1.0},
             _make_fallback_scatter("Law 2.2: Codim-1 circle (R=1.5)", ref, lim=2.5),
         )
     r = pts.norm(dim=1)
@@ -1542,6 +1579,8 @@ def score_fl_law2_dissip_codim1_v2(
         "critic_whitened_slope_p99": float(c_obs.get("critic_whitened_slope_p99", 999.0)),
         "critic_whitened_slope_med": float(c_obs.get("critic_whitened_slope_med", 0.0)),
         "critic_logit_gauge_abs": float(c_obs.get("critic_logit_gauge_abs", 999.0)),
+        "critic_normal_grad_med": float(c_obs.get("critic_normal_grad_med", 0.0)),
+        "critic_normal_grad_p99": float(c_obs.get("critic_normal_grad_p99", 0.0)),
         "manifold_mae": manifold_mae,
         "manifold_coverage": manifold_coverage,
         "angular_tv": angular_tv,
@@ -2604,7 +2643,11 @@ class AlignedLaws123Fixture:
             with torch.no_grad():
                 samples = self.trainer.sample(eval_n, output_noise=False, generator=eval_gen)
             ref = sample_codim1_target(min(eval_n, 1024), ref_gen)
-            c_obs = _public_critic_observables(self.trainer.D, ref[:128].to(self.device), samples[:128].to(self.device))
+            x_ref = ref[:128].to(self.device)
+            c_obs = {
+                **_public_critic_observables(self.trainer.D, x_ref, samples[:128].to(self.device)),
+                **_public_circle_normal_critic_observables(self.trainer.D, x_ref),
+            }
             return score_fl_law2_dissip_codim1_v2(
                 samples, quadrant_history=self._quadrant_history, critic_obs=c_obs, reference=ref,
             )

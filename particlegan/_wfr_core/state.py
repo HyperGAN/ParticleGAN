@@ -1,4 +1,4 @@
-"""WFR-Core L0/L1 schema-1 state, circular FIFO reservoir, weak refs & mask detection."""
+"""WFR-Core L0/L1 schema-2 state, circular FIFO reservoir, weak refs & mask detection."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from torch import Tensor, nn
 
 from .core_math import check_scalar
 
-SCHEMA_VERSION, FORMULATION_ID, RESERVOIR_CAP = 1, "wfr_core", 512
+SCHEMA_VERSION, FORMULATION_ID, RESERVOIR_CAP = 2, "wfr_core", 512
 _STATE_KEYS = frozenset({
     "schema", "formulation", "calls", "observed_steps", "chord_phase",
     "ema_data_scale", "res_cursor", "res_count", "res_x", "res_c", "res_m",
@@ -209,7 +209,7 @@ def validate_wfr_state_dict(state: dict) -> dict:
     return state
 
 class WFRCoreState:
-    """Clock-free schema-1 state with circular FIFO real reservoir (R=512)."""
+    """Clock-free schema-2 state with circular FIFO real reservoir (R=512)."""
     SCHEMA = SCHEMA_VERSION
     validate_state_dict = staticmethod(validate_wfr_state_dict)
     def __init__(self) -> None:

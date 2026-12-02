@@ -331,15 +331,20 @@ class WFRCoreOptimizer(Optimizer):
         if bool((lam > 0.0).any()):
             self.constraint_geometry_stats["projected_steps"] += 1
             _apply_nonascent_proj(deltas, norms, lam)
-    def _is_fast(self, p: Tensor, gr: Tensor, g: dict, no_polar: bool) -> bool:
+    def _needs_polar(self, p: Tensor, role: str) -> bool:
+        if self.smoothing <= 0.0 or self._layer_depth < 8 or not self._op_scale(p, role)[1]:
+            return False
+        return (p.ndim == 2 and min(p.shape) >= 4) or (
+            p.ndim == 4 and p.shape[2] == 1 and p.shape[3] == 1 and min(p.shape[0], p.shape[1]) >= 4
+        )
+    def _is_fast(self, p: Tensor, gr: Tensor, g: dict) -> bool:
         is_sp_p = g["role"] in ("prior", "table") and p in self._sampled_rows
         ok_dt = p.dtype == _F32 and gr.dtype == _F32 and g["weight_decay"] == 0.0
-        return not is_sp_p and no_polar and ok_dt and "v_unit" in self.state[p]
+        return not is_sp_p and not self._needs_polar(p, g["role"]) and ok_dt and "v_unit" in self.state[p]
     def _split_fast_slow(self, active: list) -> tuple[list, list]:
-        no_polar = not (self.smoothing > 0.0 and self._layer_depth >= 8)
         f32_ok, g_list, v_list, slow = [], [], [], []
         for it in active:
-            if self._is_fast(it[1], it[2], it[3], no_polar):
+            if self._is_fast(it[1], it[2], it[3]):
                 f32_ok.append(it)
                 g_list.append(it[2])
                 v_list.append(self.state[it[1]]["v_unit"])

@@ -1,0 +1,3233 @@
+{
+  "attempt_ids": [
+    "141c13162f9d4ea3b445b2e5a63ba6c2",
+    "1f89b6eb2f574483a7c147ae0334d82a",
+    "21631ec185914054ae6fcd587b703d0f",
+    "2bc3cf3d031540d6afc72831fce4e545",
+    "4084679b81194986bf50b2f865f424f5",
+    "6ba096d975f2428ea2214b549ca94506",
+    "a24e8ef4148e40b682f246b51e5f6119",
+    "a3ae773b002c4dad9a59e5b2f4dc6e00",
+    "a7855991017540dfb20c64a8c3d4c8ac",
+    "aa872023139e41cfb99eb114f8055e25",
+    "b733e0fbcfb647de8313b2540725480b",
+    "cd142653bd3648d8a70f0f0d1e04036a",
+    "d8695ea108fb453c8cd968626b06343d"
+  ],
+  "candidate_id": "wfr-core",
+  "candidate_revision": "b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "Clean-commit NVIDIA RTX A6000 r4-occam-ablation-v1 diagnostic cohort for wfr-core (5/13 executed PASS, 0 timeouts, 1 dep-blocked NOT_RUN). Links directly to wfr-core uncontended NVML Pareto energy benchmark on NVIDIA RTX A6000.",
+  "conclusion": "5 PASS, 8 FAIL, 1 NOT_RUN on r4-occam-ablation-v1 (14 tasks, NVIDIA RTX A6000 @ d20ab2005; 0 ERROR/INCOMPLETE/TIMEOUT). PASS: five_word_joint_smoke_1800s, gaussian1d_smoke_v2, img_bars4, vector_unequal_width, zero_tanh_smoke. FAIL: ddgan_gaussian_chain_v2, grid100, nash_overpowered_critic_ring16, nash_overpowered_generator_ring16, ring16_acquisition_v2, t3_iso_beyond_horizon_init, t3_iso_scale_mass_8x, vector_unequal_mass_v2. NOT_RUN: grid100_mlp16_10k (dep-blocked by grid100=FAIL).",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "141c13162f9d4ea3b445b2e5a63ba6c2",
+        "1f89b6eb2f574483a7c147ae0334d82a",
+        "21631ec185914054ae6fcd587b703d0f",
+        "2bc3cf3d031540d6afc72831fce4e545",
+        "4084679b81194986bf50b2f865f424f5",
+        "6ba096d975f2428ea2214b549ca94506",
+        "a24e8ef4148e40b682f246b51e5f6119",
+        "a3ae773b002c4dad9a59e5b2f4dc6e00",
+        "a7855991017540dfb20c64a8c3d4c8ac",
+        "aa872023139e41cfb99eb114f8055e25",
+        "b733e0fbcfb647de8313b2540725480b",
+        "cd142653bd3648d8a70f0f0d1e04036a",
+        "d8695ea108fb453c8cd968626b06343d"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "425e796a8129de7b92ad07f48771c48bbc7913bf0bc4fe74056c2ec3a07fa9e4",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "request_missing_evidence",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 16
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 16
+        }
+      },
+      "outcome": "incomplete",
+      "provenance": [
+        {
+          "attempt_id": "141c13162f9d4ea3b445b2e5a63ba6c2",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "a8b0e39d7862788a3537b8ca9e3fa76a55ab443944dfde7bfc9fb857a1ca5bb0",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "1f89b6eb2f574483a7c147ae0334d82a",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "717e35855a25f6ea799150d4dfeb7184fbe2a41e1e92fd6686ed09f02ba9bb2d",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "21631ec185914054ae6fcd587b703d0f",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "4c359a48b37b477e1153ffcb6b9c65b9842e1f221d2616269facbb902f2493ec",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "2bc3cf3d031540d6afc72831fce4e545",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "2d9970f6707e7aa84e9f0c3ac17014b0e82044d503c6d2bbc429a22cad3ff8c9",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "4084679b81194986bf50b2f865f424f5",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "7c1c9bd87bf40164f07d184a69f1fa9e9f67ae8e77f438247e0c3f62099c7878",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "6ba096d975f2428ea2214b549ca94506",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "2489f0b812c2ee97c3488e0e5e5b7b8ec15d0cadf79190fd3724342405811886",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "a24e8ef4148e40b682f246b51e5f6119",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "b1f1b2707d7c92facf89aea58e608e0923811dc8b97bcd0be565606d17a68854",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "a3ae773b002c4dad9a59e5b2f4dc6e00",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "46b619324f2b40ee63c50b84745fb18518d9499c840ef1415d5b8210eabcd593",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "a7855991017540dfb20c64a8c3d4c8ac",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "2d211eda25f9e31b03d05e12306544996aeb36d95da8a2ecd1febe80b8dec0c9",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "aa872023139e41cfb99eb114f8055e25",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "8263c894c39b127bb0fbd8b0ac651348da4fa2cfdfb79845159020f96524ba9e",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "b733e0fbcfb647de8313b2540725480b",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "fa9a4a7659a159d5e09cee728d84edac3c98ea7fbea7fb651a6e99d9a983c82d",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "cd142653bd3648d8a70f0f0d1e04036a",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "4f423b745941c9ab70ffebe5419b0ecfd8d09c68df405c3e9f07a0c8898c1639",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "d8695ea108fb453c8cd968626b06343d",
+          "producer_request_id": "079bb681fde212d6fcc5483f",
+          "producer_study_id": "wfr-core-occam-rtx-study",
+          "result_hash": "a0fe54aaad5f408f3332b8a4bbbc7ea38b57e01b19d621ae9df2f7d172161208",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "6c7e2a61d707f185c06eb5108296742a9d61fb4d75d8a64aa4ce51f8a22b94c7",
+        "contract_sha256": "425e796a8129de7b92ad07f48771c48bbc7913bf0bc4fe74056c2ec3a07fa9e4",
+        "control_binding_sha256": "9e165fbff13442fd55473da2d7e3f5f712901a99a2bbfa483ee40a31b60bae0f",
+        "policy_fingerprint": "be6a63c4e80843b8c5e62384b5e623637a23182b29ce8f16eb1f80df027f6542",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "be99bb468979ec90a54754ab98921d5d1843dd0e6b88d445ce730afff0afc593"
+      },
+      "study_id": "wfr-core-occam-rtx-study",
+      "study_sha256": "be99bb468979ec90a54754ab98921d5d1843dd0e6b88d445ce730afff0afc593"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "r4-occam-ablation-v1",
+  "hypothesis": "Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate across all tasks of r4-occam-ablation-v1 (through tier 1, NVIDIA RTX A6000, protocol seed 0).",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Link this official r4-occam-ablation-v1 readout to reports/forge/studies/rtx-a6000-wfr-core-energy-benchmark.json for honest Pareto frontier reporting.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "141c13162f9d4ea3b445b2e5a63ba6c2",
+        "result_hash": "a8b0e39d7862788a3537b8ca9e3fa76a55ab443944dfde7bfc9fb857a1ca5bb0",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "1f89b6eb2f574483a7c147ae0334d82a",
+        "result_hash": "717e35855a25f6ea799150d4dfeb7184fbe2a41e1e92fd6686ed09f02ba9bb2d",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "21631ec185914054ae6fcd587b703d0f",
+        "result_hash": "4c359a48b37b477e1153ffcb6b9c65b9842e1f221d2616269facbb902f2493ec",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "2bc3cf3d031540d6afc72831fce4e545",
+        "result_hash": "2d9970f6707e7aa84e9f0c3ac17014b0e82044d503c6d2bbc429a22cad3ff8c9",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "4084679b81194986bf50b2f865f424f5",
+        "result_hash": "7c1c9bd87bf40164f07d184a69f1fa9e9f67ae8e77f438247e0c3f62099c7878",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "6ba096d975f2428ea2214b549ca94506",
+        "result_hash": "2489f0b812c2ee97c3488e0e5e5b7b8ec15d0cadf79190fd3724342405811886",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "a24e8ef4148e40b682f246b51e5f6119",
+        "result_hash": "b1f1b2707d7c92facf89aea58e608e0923811dc8b97bcd0be565606d17a68854",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "a3ae773b002c4dad9a59e5b2f4dc6e00",
+        "result_hash": "46b619324f2b40ee63c50b84745fb18518d9499c840ef1415d5b8210eabcd593",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "a7855991017540dfb20c64a8c3d4c8ac",
+        "result_hash": "2d211eda25f9e31b03d05e12306544996aeb36d95da8a2ecd1febe80b8dec0c9",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "aa872023139e41cfb99eb114f8055e25",
+        "result_hash": "8263c894c39b127bb0fbd8b0ac651348da4fa2cfdfb79845159020f96524ba9e",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "b733e0fbcfb647de8313b2540725480b",
+        "result_hash": "fa9a4a7659a159d5e09cee728d84edac3c98ea7fbea7fb651a6e99d9a983c82d",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "cd142653bd3648d8a70f0f0d1e04036a",
+        "result_hash": "4f423b745941c9ab70ffebe5419b0ecfd8d09c68df405c3e9f07a0c8898c1639",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "d8695ea108fb453c8cd968626b06343d",
+        "result_hash": "a0fe54aaad5f408f3332b8a4bbbc7ea38b57e01b19d621ae9df2f7d172161208",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-b7e0d82e145221132f4b2e1f",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/141c13162f9d4ea3b445b2e5a63ba6c2/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 28800,
+      "candidate_budget_seconds": 28800,
+      "id": "wfr-core-occam-rtx-study"
+    },
+    "candidate": "wfr-core",
+    "competing_explanation": "If wfr-core M2.2 misses any numerical gate or latency bound on r4-occam-ablation-v1, the affected task will record a faithful numerical FAIL.",
+    "control": {
+      "candidate_id": "axiom-v6",
+      "task_map": {}
+    },
+    "falsifier": {
+      "metric": "modes",
+      "op": "<",
+      "phase": "final",
+      "task_id": "ring16_acquisition_v2",
+      "threshold": 16
+    },
+    "hypothesis": "Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate across all tasks of r4-occam-ablation-v1 (through tier 1, NVIDIA RTX A6000, protocol seed 0).",
+    "id": "wfr-core-occam-rtx-study",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "modes",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "ring16_acquisition_v2",
+      "threshold": 16
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "default_adoption": false,
+          "scope": "whole_candidate_family_current"
+        },
+        "path": "configs/forge/selections/family-current-v1.json",
+        "selector": [],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "cuda_model": "NVIDIA RTX A6000",
+      "execution_backend": "cuda",
+      "through_tier": 1,
+      "view": "r4-occam-ablation-v1"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "wfr-core-occam-rtx-study",
+  "study_sha256": "be99bb468979ec90a54754ab98921d5d1843dd0e6b88d445ce730afff0afc593",
+  "task_results": [
+    {
+      "compatibility_key": "49e48ba2923468ab814efb69da6940c5c43f4e4a9c63ceda6545fbfb7fd52f48",
+      "cost": {
+        "adapter_loop_seconds": 15.620774178300053,
+        "adapter_seconds": 16.02729366114363,
+        "charged_task": "gaussian1d_smoke_v2",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 75.65313418383202,
+          "checkpoint_joules": {
+            "1000": 1207.1060000061989,
+            "125": 203.29399999976158,
+            "167": 256.44999998807907,
+            "209": 309.4659999907017,
+            "250": 354.6389999985695,
+            "292": 399.9950000047684,
+            "334": 446.1439999938011,
+            "375": 491.35199999809265,
+            "417": 536.852999985218,
+            "42": 104.37999999523163,
+            "459": 583.0659999847412,
+            "500": 636.1969999969006,
+            "542": 682.8519999980927,
+            "584": 728.6149999797344,
+            "625": 775.2039999961853,
+            "667": 821.9160000085831,
+            "709": 867.3840000033379,
+            "750": 913.0429999828339,
+            "792": 967.169999986887,
+            "834": 1013.9219999909401,
+            "84": 149.81799998879433,
+            "875": 1059.9339999854565,
+            "917": 1105.8680000007153,
+            "959": 1152.4169999957085
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 149.81799998879433,
+          "cumulative_joules_to_sustained_pass": 354.6389999985695,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 84,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.2071060000061988,
+          "joules_to_first_pass": 149.81799998879433,
+          "joules_to_sustained_pass": 354.6389999985695,
+          "joules_total": 1207.1060000061989,
+          "sustained_pass_step": 250
+        },
+        "execution_seconds": 22.433292095083743,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 15.156883140094578,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.007721707224845886
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.00834674434736371
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 15.140814688522369
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 16.9295606976375,
+        "wall_seconds": 22.433292095083743
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 1.0,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 1000,
+          "first_pass_step": 84,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 22,
+          "passing_suffix": 5,
+          "stable_from_seconds": null,
+          "stable_from_step": 834
+        },
+        "metric_checks": {
+          "cdf_ks": {
+            "margin": 0.017871398018435528,
+            "metric": "cdf_ks",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.032128601981564475
+          },
+          "finite_fraction": {
+            "margin": -0.0,
+            "metric": "finite_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 1.0,
+            "value": 1.0
+          },
+          "mean_error_sigma": {
+            "margin": 0.14736528271459975,
+            "metric": "mean_error_sigma",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.052634717285400257
+          },
+          "sample_count": {
+            "margin": 0,
+            "metric": "sample_count",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4096,
+            "value": 4096
+          },
+          "std_ratio": {
+            "margin": 0.15279233955018778,
+            "metric": "std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.2,
+            "value": 1.0472076604498122
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cdf_ks": 0.032128601981564475,
+        "finite_fraction": 1.0,
+        "mean": 2.0263173586427,
+        "mean_error_sigma": 0.052634717285400257,
+        "sample_count": 4096,
+        "std": 0.5236038302249061,
+        "std_ratio": 1.0472076604498122,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "gaussian1d_smoke_v2"
+    },
+    {
+      "compatibility_key": "0f8e941ddcedcba6b794df9239490bf637cea954444df33758833c66b506039a",
+      "cost": {
+        "adapter_loop_seconds": 51.69103199010715,
+        "adapter_seconds": 56.23408595705405,
+        "charged_task": "ddgan_gaussian_chain_v2",
+        "completed_steps": 2500,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 85.78758923556461,
+          "checkpoint_joules": {
+            "0": 32.131999999284744,
+            "1042": 1851.0719999969006,
+            "105": 255.19600000977516,
+            "1146": 2030.9079999923706,
+            "1250": 2212.2790000140667,
+            "1355": 2394.530000001192,
+            "1459": 2585.770000010729,
+            "1563": 2770.1310000121593,
+            "1667": 2953.6969999969006,
+            "1771": 3137.1800000071526,
+            "1875": 3322.127000004053,
+            "1980": 3515.1780000030994,
+            "2084": 3699.532000005245,
+            "209": 439.0329999923706,
+            "2188": 3884.2150000035763,
+            "2292": 4069.613999992609,
+            "2396": 4255.921000003815,
+            "2500": 4460.328999996185,
+            "313": 607.9740000069141,
+            "417": 784.8530000150204,
+            "521": 955.4850000143051,
+            "625": 1133.2739999890327,
+            "730": 1312.016999989748,
+            "834": 1490.9009999930859,
+            "938": 1671.2350000143051
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.9273488000035286,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 4818.3720000088215,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 62.6419313182123,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 2500,
+          "encoder": 0,
+          "generator": 2500,
+          "prior": 2500
+        },
+        "runner_seconds": 57.15323392720893,
+        "wall_seconds": 62.6419313182123
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 2.0,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": null,
+          "first_pass_step": null,
+          "minimum_stable_checks": 1,
+          "observations": 24,
+          "passing_observations": 0,
+          "passing_suffix": 0,
+          "stable_from_seconds": null,
+          "stable_from_step": null
+        },
+        "metric_checks": {
+          "final_covariance_eigen_max": {
+            "margin": 0.26569466289612564,
+            "metric": "final_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.1343053371038743
+          },
+          "final_covariance_eigen_min": {
+            "margin": 0.27201759474055964,
+            "metric": "final_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9220175947405597
+          },
+          "final_normalized_mean": {
+            "margin": 0.001010171037626989,
+            "metric": "final_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.248989828962373
+          },
+          "final_projection_cdf": {
+            "margin": 0.03649421432691258,
+            "metric": "final_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.08350578567308742
+          },
+          "panel_count": {
+            "margin": 0,
+            "metric": "panel_count",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 8,
+            "value": 8
+          },
+          "samples_per_panel": {
+            "margin": 0,
+            "metric": "samples_per_panel",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 2048,
+            "value": 2048
+          },
+          "t1_q0_covariance_eigen_max": {
+            "margin": -0.14408588617275253,
+            "metric": "t1_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 1.4,
+            "value": 1.5440858861727524
+          },
+          "t1_q0_covariance_eigen_min": {
+            "margin": 0.5806199064592832,
+            "metric": "t1_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.4,
+            "value": 0.9806199064592832
+          },
+          "t1_q0_normalized_mean": {
+            "margin": -0.0965567151741758,
+            "metric": "t1_q0_normalized_mean",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.45,
+            "value": 0.5465567151741758
+          },
+          "t1_q0_projection_cdf": {
+            "margin": 0.03927843009663162,
+            "metric": "t1_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.26,
+            "value": 0.2207215699033684
+          },
+          "t1_q1_covariance_eigen_max": {
+            "margin": 0.2257615039860057,
+            "metric": "t1_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.1742384960139942
+          },
+          "t1_q1_covariance_eigen_min": {
+            "margin": 0.34849485547949854,
+            "metric": "t1_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.4,
+            "value": 0.7484948554794986
+          },
+          "t1_q1_normalized_mean": {
+            "margin": 0.11308929035512033,
+            "metric": "t1_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.45,
+            "value": 0.3369107096448797
+          },
+          "t1_q1_projection_cdf": {
+            "margin": 0.08935254381699465,
+            "metric": "t1_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.26,
+            "value": 0.17064745618300536
+          },
+          "t2_q0_covariance_eigen_max": {
+            "margin": 0.43494346088144975,
+            "metric": "t2_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.9650565391185502
+          },
+          "t2_q0_covariance_eigen_min": {
+            "margin": 0.08391042575017904,
+            "metric": "t2_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.6,
+            "value": 0.683910425750179
+          },
+          "t2_q0_normalized_mean": {
+            "margin": -0.11333426109039146,
+            "metric": "t2_q0_normalized_mean",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.35,
+            "value": 0.46333426109039144
+          },
+          "t2_q0_projection_cdf": {
+            "margin": -0.009229491669446643,
+            "metric": "t2_q0_projection_cdf",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.2,
+            "value": 0.20922949166944665
+          },
+          "t2_q1_covariance_eigen_max": {
+            "margin": 0.5289786086910403,
+            "metric": "t2_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.8710213913089596
+          },
+          "t2_q1_covariance_eigen_min": {
+            "margin": 0.03479282130213568,
+            "metric": "t2_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.6,
+            "value": 0.6347928213021357
+          },
+          "t2_q1_normalized_mean": {
+            "margin": 0.19016103075802135,
+            "metric": "t2_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.35,
+            "value": 0.15983896924197863
+          },
+          "t2_q1_projection_cdf": {
+            "margin": 0.10741729159818159,
+            "metric": "t2_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.09258270840181843
+          },
+          "t3_q0_covariance_eigen_max": {
+            "margin": 0.42997547858935203,
+            "metric": "t3_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.9700245214106479
+          },
+          "t3_q0_covariance_eigen_min": {
+            "margin": 0.30082398712094904,
+            "metric": "t3_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9508239871209491
+          },
+          "t3_q0_normalized_mean": {
+            "margin": 0.017903223742155666,
+            "metric": "t3_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.23209677625784433
+          },
+          "t3_q0_projection_cdf": {
+            "margin": 0.020737153237802453,
+            "metric": "t3_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.09926284676219754
+          },
+          "t3_q1_covariance_eigen_max": {
+            "margin": 0.43595171904861096,
+            "metric": "t3_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.964048280951389
+          },
+          "t3_q1_covariance_eigen_min": {
+            "margin": 0.25412898491552727,
+            "metric": "t3_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9041289849155273
+          },
+          "t3_q1_normalized_mean": {
+            "margin": 0.2069576837516032,
+            "metric": "t3_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.0430423162483968
+          },
+          "t3_q1_projection_cdf": {
+            "margin": 0.09103759001141182,
+            "metric": "t3_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.028962409988588178
+          },
+          "t4_q0_covariance_eigen_max": {
+            "margin": 0.36566163637121707,
+            "metric": "t4_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0343383636287828
+          },
+          "t4_q0_covariance_eigen_min": {
+            "margin": 0.3484089330085376,
+            "metric": "t4_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9984089330085376
+          },
+          "t4_q0_normalized_mean": {
+            "margin": 0.22417159837337694,
+            "metric": "t4_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.02582840162662305
+          },
+          "t4_q0_projection_cdf": {
+            "margin": 0.0996302053053536,
+            "metric": "t4_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.020369794694646393
+          },
+          "t4_q1_covariance_eigen_max": {
+            "margin": 0.3813770481661971,
+            "metric": "t4_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0186229518338028
+          },
+          "t4_q1_covariance_eigen_min": {
+            "margin": 0.30476990982624064,
+            "metric": "t4_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9547699098262407
+          },
+          "t4_q1_normalized_mean": {
+            "margin": 0.22318619257932848,
+            "metric": "t4_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.026813807420671517
+          },
+          "t4_q1_projection_cdf": {
+            "margin": 0.09227787496105794,
+            "metric": "t4_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.027722125038942058
+          }
+        },
+        "passed": false,
+        "shortfall": 0.018090752662616807,
+        "status": "FAIL"
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "final_covariance_eigen_max": 1.1343053371038743,
+        "final_covariance_eigen_min": 0.9220175947405597,
+        "final_normalized_mean": 0.248989828962373,
+        "final_projection_cdf": 0.08350578567308742,
+        "panel_count": 8,
+        "samples_per_panel": 2048,
+        "step": 2500,
+        "t1_q0_covariance_eigen_max": 1.5440858861727524,
+        "t1_q0_covariance_eigen_min": 0.9806199064592832,
+        "t1_q0_normalized_mean": 0.5465567151741758,
+        "t1_q0_projection_cdf": 0.2207215699033684,
+        "t1_q1_covariance_eigen_max": 1.1742384960139942,
+        "t1_q1_covariance_eigen_min": 0.7484948554794986,
+        "t1_q1_normalized_mean": 0.3369107096448797,
+        "t1_q1_projection_cdf": 0.17064745618300536,
+        "t2_q0_covariance_eigen_max": 0.9650565391185502,
+        "t2_q0_covariance_eigen_min": 0.683910425750179,
+        "t2_q0_normalized_mean": 0.46333426109039144,
+        "t2_q0_projection_cdf": 0.20922949166944665,
+        "t2_q1_covariance_eigen_max": 0.8710213913089596,
+        "t2_q1_covariance_eigen_min": 0.6347928213021357,
+        "t2_q1_normalized_mean": 0.15983896924197863,
+        "t2_q1_projection_cdf": 0.09258270840181843,
+        "t3_q0_covariance_eigen_max": 0.9700245214106479,
+        "t3_q0_covariance_eigen_min": 0.9508239871209491,
+        "t3_q0_normalized_mean": 0.23209677625784433,
+        "t3_q0_projection_cdf": 0.09926284676219754,
+        "t3_q1_covariance_eigen_max": 0.964048280951389,
+        "t3_q1_covariance_eigen_min": 0.9041289849155273,
+        "t3_q1_normalized_mean": 0.0430423162483968,
+        "t3_q1_projection_cdf": 0.028962409988588178,
+        "t4_q0_covariance_eigen_max": 1.0343383636287828,
+        "t4_q0_covariance_eigen_min": 0.9984089330085376,
+        "t4_q0_normalized_mean": 0.02582840162662305,
+        "t4_q0_projection_cdf": 0.020369794694646393,
+        "t4_q1_covariance_eigen_max": 1.0186229518338028,
+        "t4_q1_covariance_eigen_min": 0.9547699098262407,
+        "t4_q1_normalized_mean": 0.026813807420671517,
+        "t4_q1_projection_cdf": 0.027722125038942058,
+        "worst_transition_cdf": 0.2207215699033684
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "ddgan_gaussian_chain_v2"
+    },
+    {
+      "compatibility_key": "93b8d87b4a44eb5a0dcd6241ba803f28014c5b8023d586b1d6d00f87f2c6dbc7",
+      "cost": {
+        "adapter_loop_seconds": 40.313436969183385,
+        "adapter_seconds": 40.82450623298064,
+        "charged_task": "nash_overpowered_critic_ring16",
+        "completed_steps": 1600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 84.84398767673477,
+          "checkpoint_joules": {
+            "0": 20.657999992370605,
+            "1000": 1802.8089999854565,
+            "1067": 1909.503999978304,
+            "1134": 2025.3630000054836,
+            "1200": 2141.947999984026,
+            "1267": 2258.2769999802113,
+            "1334": 2384.1239999830723,
+            "134": 310.80499997735023,
+            "1400": 2508.6579999923706,
+            "1467": 2625.432999998331,
+            "1534": 2742.9790000021458,
+            "1600": 2859.5289999842644,
+            "200": 423.88299998641014,
+            "267": 537.1609999835491,
+            "334": 650.8159999847412,
+            "400": 764.4429999887943,
+            "467": 878.1279999911785,
+            "534": 992.7549999952316,
+            "600": 1107.1189999878407,
+            "667": 1220.5629999935627,
+            "67": 183.05099999904633,
+            "734": 1334.938999980688,
+            "800": 1449.8499999940395,
+            "867": 1563.91400000453,
+            "934": 1687.444000005722
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 2.160954374987632,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 3457.5269999802113,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 47.92415679991245,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1600,
+          "generator": 1600,
+          "prior": 1600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 31.46212214557454,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 25,
+              "seconds": 0.47650050837546587
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.008824126794934273
+            },
+            "training_updates": {
+              "calls": 1600,
+              "seconds": 30.97679751040414
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 41.932598827872425,
+        "wall_seconds": 47.92415679991245
+      },
+      "evaluator_summary": {
+        "final_min_margin": -0.08631392750813038,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -0.2946176209620067,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "component_core_covariance_error": 1.0645876489579678,
+        "component_core_covariance_errors": [
+          0.7507603168487549,
+          0.6750784516334534,
+          0.9454108476638794,
+          0.5158567428588867,
+          1.2822643518447876,
+          1.4130738973617554,
+          1.2029634714126587,
+          1.1396484375,
+          1.0514137744903564,
+          0.799596905708313,
+          1.3577947616577148,
+          1.059327244758606,
+          1.28183114528656,
+          1.1860398054122925,
+          1.0420054197311401,
+          1.3303368091583252
+        ],
+        "component_core_eigen_ratios": [
+          1.0132120847702026,
+          1.039141297340393,
+          1.7377409934997559,
+          1.2451393604278564,
+          1.5949002504348755,
+          1.107574462890625,
+          1.2610219717025757,
+          0.9391549825668335,
+          0.8529170155525208,
+          0.7754414081573486,
+          2.060673952102661,
+          1.1977331638336182,
+          1.6181302070617676,
+          1.2913256883621216,
+          1.7586599588394165,
+          1.3103725910186768
+        ],
+        "component_core_min_eigen_ratio": 0.7754414081573486,
+        "component_counts": [
+          249,
+          229,
+          268,
+          225,
+          218,
+          298,
+          279,
+          273,
+          266,
+          185,
+          267,
+          258,
+          281,
+          237,
+          241,
+          322
+        ],
+        "component_covariance_error": 2.722399689257145,
+        "component_covariance_errors": [
+          1.2677247524261475,
+          0.7512322068214417,
+          2.288092851638794,
+          4.0277228355407715,
+          1.5702155828475952,
+          2.067192316055298,
+          1.7767305374145508,
+          1.2147879600524902,
+          3.358459949493408,
+          0.8683456778526306,
+          2.438361167907715,
+          8.583105087280273,
+          7.974033832550049,
+          2.1084249019622803,
+          1.2629361152648926,
+          2.0010292530059814
+        ],
+        "component_mass": [
+          0.060791015625,
+          0.055908203125,
+          0.0654296875,
+          0.054931640625,
+          0.05322265625,
+          0.07275390625,
+          0.068115234375,
+          0.066650390625,
+          0.06494140625,
+          0.045166015625,
+          0.065185546875,
+          0.06298828125,
+          0.068603515625,
+          0.057861328125,
+          0.058837890625,
+          0.07861328125
+        ],
+        "component_min_eigen_ratio": 0.9564870595932007,
+        "component_resolved": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "component_spill": [
+          0.16465863585472107,
+          0.07423580437898636,
+          0.24253731966018677,
+          0.23111110925674438,
+          0.20642201602458954,
+          0.15436241030693054,
+          0.19713261723518372,
+          0.12087912112474442,
+          0.25563910603523254,
+          0.07027027010917664,
+          0.2808988690376282,
+          0.23643410205841064,
+          0.2562277615070343,
+          0.236286923289299,
+          0.11618257313966751,
+          0.21118012070655823
+        ],
+        "covariance_error": 0.07514098286628723,
+        "final_min_margin": -0.08631392750813038,
+        "finite_fraction": 1.0,
+        "hq": 0.805908203125,
+        "hq_component_counts": [
+          208,
+          212,
+          203,
+          173,
+          173,
+          252,
+          224,
+          240,
+          198,
+          172,
+          192,
+          197,
+          209,
+          181,
+          213,
+          254
+        ],
+        "mass_tv": 0.05078125,
+        "max_component_spill": 0.2808988690376282,
+        "mean_error": 0.022659214213490486,
+        "min_hq_mass_ratio": 0.671875,
+        "min_margin": -0.2946176209620067,
+        "min_mass_ratio": 0.72265625,
+        "modes": 16,
+        "resolved_core_covariance_error": 0.0,
+        "resolved_core_min_eigen_ratio": 1.0,
+        "resolved_max_component_spill": 0.0,
+        "sample_count": 4096,
+        "step": 1600,
+        "suffix_min_margin": -0.2946176209620067,
+        "sw1_normalized": 0.030988898071857188,
+        "target_mass": [
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625
+        ],
+        "target_scale": 3.0029242038726807
+      },
+      "raw_status": "completed",
+      "reason": "failed nash_overpowered_critic_ring16 thresholds: hq >= 0.8, component_core_covariance_error <= 0.98",
+      "task_id": "nash_overpowered_critic_ring16"
+    },
+    {
+      "compatibility_key": "7b82660f2111f369263984c2c7433295e87a2c23fb34b6fad3e7070ad66955c0",
+      "cost": {
+        "adapter_loop_seconds": 19.30043254001066,
+        "adapter_seconds": 19.57102867681533,
+        "charged_task": "t3_iso_beyond_horizon_init",
+        "completed_steps": 800,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 89.44139134306559,
+          "checkpoint_joules": {
+            "100": 208.58100000023842,
+            "134": 262.0199999809265,
+            "167": 316.4359999895096,
+            "200": 371.1069999933243,
+            "234": 426.3649999797344,
+            "267": 472.53799998760223,
+            "300": 518.0799999833107,
+            "334": 564.3299999833107,
+            "34": 117.64800000190735,
+            "367": 610.1489999890327,
+            "400": 655.2409999966621,
+            "434": 710.447999984026,
+            "467": 756.9469999969006,
+            "500": 803.1219999790192,
+            "534": 848.3689999878407,
+            "567": 903.613999992609,
+            "600": 949.2909999787807,
+            "634": 994.8259999752045,
+            "667": 1050.6939999759197,
+            "67": 163.4069999754429,
+            "700": 1096.1780000030994,
+            "734": 1142.8479999899864,
+            "767": 1188.9739999771118,
+            "800": 1244.4259999990463
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 2.179759999997914,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 1743.807999998331,
+          "sustained_pass_step": null
+        },
+        "eval_seconds": 0.05659592850133777,
+        "execution_seconds": 25.95459916209802,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 20.522336305119097,
+        "train_seconds": 13.374391552526504,
+        "wall_seconds": 25.95459916209802
+      },
+      "evaluator_summary": {
+        "final_min_margin": -0.15930706521739135,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -0.2866847826086957,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "core_component_covariance_error": 0.5234620552502703,
+        "core_min_eigen_ratio": 0.4432857370142418,
+        "critic_grad_med": 0.044804397970438004,
+        "final_min_margin": -0.15930706521739135,
+        "finite_fraction": 1.0,
+        "hq": 0.7734375,
+        "init_control_modes": 2,
+        "mass_tv": 0.0546875,
+        "min_margin": -0.2866847826086957,
+        "modes": 4,
+        "step": 800,
+        "suffix_min_margin": -0.2866847826086957
+      },
+      "raw_status": "completed",
+      "reason": "failed t3_iso_beyond_horizon_init thresholds: hq >= 0.92",
+      "task_id": "t3_iso_beyond_horizon_init"
+    },
+    {
+      "compatibility_key": "35bc4336912e5800af6c714cb735cd698e0a02d26a3a9be37a674e32da8e7779",
+      "cost": {
+        "adapter_loop_seconds": 116.86927329888567,
+        "adapter_seconds": 117.17407856183127,
+        "charged_task": "grid100",
+        "completed_steps": 7000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 86.96789069641177,
+          "checkpoint_joules": {
+            "0": 28.47299998998642,
+            "1": 57.15999999642372,
+            "10": 87.13899999856949,
+            "100": 226.43099999427795,
+            "1000": 1475.9650000035763,
+            "1250": 1819.567000001669,
+            "1500": 2174.122999995947,
+            "1750": 2528.2719999849796,
+            "2000": 2881.3050000071526,
+            "2250": 3222.5699999928474,
+            "25": 111.69099998474121,
+            "250": 437.0509999990463,
+            "2500": 3564.782000005245,
+            "2750": 3907.8849999904633,
+            "3000": 4260.065999984741,
+            "3250": 4604.773999989033,
+            "3500": 4966.398000001907,
+            "3750": 5321.831000000238,
+            "4000": 5686.675999999046,
+            "4250": 6044.04699999094,
+            "4500": 6404.8499999940395,
+            "4750": 6776.25,
+            "50": 152.6089999973774,
+            "500": 776.972000002861,
+            "5000": 7156.901999980211,
+            "5250": 7531.586999982595,
+            "5500": 7897.498999983072,
+            "5750": 8267.48299998045,
+            "6000": 8620.463999986649,
+            "6250": 8982.722000002861,
+            "6500": 9369.345999985933,
+            "6750": 9733.437000006437,
+            "7000": 10107.208000004292,
+            "750": 1125.277999997139
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.4548872857136386,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 10184.21099999547,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 124.541979779955,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 7000,
+          "generator": 7000,
+          "prior": 7000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 113.45314919017255,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 35,
+              "seconds": 4.448321085888892
+            },
+            "sampling": {
+              "calls": 70,
+              "seconds": 0.10795046109706163
+            },
+            "training_updates": {
+              "calls": 7000,
+              "seconds": 108.8968776431866
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 118.09015467204154,
+        "wall_seconds": 124.541979779955
+      },
+      "evaluator_summary": {
+        "coverage_status": "FAIL",
+        "final_metrics": {
+          "abs_cov_trace_bias": 0.7971175903763117,
+          "accuracy_pass": false,
+          "accuracy_score": 6.090757969247839,
+          "all_finite": true,
+          "center_max_sigma": 1.852416371482351,
+          "center_rms_sigma": 0.9515268190162504,
+          "cov_frob_rms": 0.9242595602377548,
+          "cov_trace_bias": 0.7971175903763117,
+          "frozen_pass": false,
+          "mass_tv": 0.09489999999999998,
+          "n": 20000,
+          "passed": false,
+          "precision": 0.3036,
+          "precision_gap": 0.6852910034617578,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.4021022084592129,
+          "valid_n": 20000,
+          "within_radius_n": 6072
+        },
+        "holdout_ema_metrics": {
+          "abs_cov_trace_bias": null,
+          "accuracy_pass": false,
+          "accuracy_score": null,
+          "all_finite": true,
+          "center_max_sigma": null,
+          "center_rms_sigma": null,
+          "cov_frob_rms": null,
+          "cov_trace_bias": null,
+          "frozen_pass": false,
+          "mass_tv": 0.11136,
+          "n": 100000,
+          "passed": false,
+          "precision": 0.04203,
+          "precision_gap": 0.9468610034617577,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": null,
+          "valid_n": 100000,
+          "within_radius_n": 4203
+        },
+        "holdout_metrics": {
+          "abs_cov_trace_bias": 0.8115877790108967,
+          "accuracy_pass": false,
+          "accuracy_score": 5.940922798835111,
+          "all_finite": true,
+          "center_max_sigma": 1.458338173847132,
+          "center_rms_sigma": 0.8695593242782098,
+          "cov_frob_rms": 0.8707794802990998,
+          "cov_trace_bias": 0.8115877790108967,
+          "frozen_pass": false,
+          "mass_tv": 0.08902,
+          "n": 100000,
+          "passed": false,
+          "precision": 0.30378,
+          "precision_gap": 0.6851110034617578,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.3926540046869506,
+          "valid_n": 100000,
+          "within_radius_n": 30378
+        },
+        "oracle_metrics": {
+          "abs_cov_trace_bias": 0.0002794449587595338,
+          "accuracy_pass": true,
+          "accuracy_score": 0.11341721050570538,
+          "all_finite": true,
+          "center_max_sigma": 0.10090990917529204,
+          "center_rms_sigma": 0.041737606908836516,
+          "cov_frob_rms": 0.05610274287219167,
+          "cov_trace_bias": 0.0002794449587595338,
+          "frozen_pass": true,
+          "mass_tv": 0.012260000000000004,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98914,
+          "precision_gap": 0.0002489965382422854,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.001514120982308409,
+          "valid_n": 100000,
+          "within_radius_n": 98914
+        },
+        "passed": false,
+        "problem": "grid100",
+        "reason": "coverage, sustained live accuracy, or independent holdout failed",
+        "status": "FAIL",
+        "terminal_summary": {
+          "checks": 5,
+          "passing_checks": 0,
+          "status_counts": {
+            "FAIL": 5
+          }
+        }
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "abs_cov_trace_bias": 0.8115877790108967,
+        "accuracy_pass": false,
+        "accuracy_score": 5.940922798835111,
+        "all_finite": true,
+        "center_max_sigma": 1.458338173847132,
+        "center_rms_sigma": 0.8695593242782098,
+        "cov_frob_rms": 0.8707794802990998,
+        "cov_trace_bias": 0.8115877790108967,
+        "frozen_pass": false,
+        "mass_tv": 0.08902,
+        "n": 100000,
+        "passed": false,
+        "precision": 0.30378,
+        "precision_gap": 0.6851110034617578,
+        "problem": "grid100",
+        "protocol": "toy100-accuracy-v1",
+        "radial_ks": 0.3926540046869506,
+        "valid_n": 100000,
+        "within_radius_n": 30378
+      },
+      "raw_status": "completed",
+      "reason": "coverage, sustained live accuracy, or independent holdout failed",
+      "task_id": "grid100"
+    },
+    {
+      "compatibility_key": "8e5b2194a63da2d4e37af5db62c2fb8e68ca5e246e844e7289e34f3356f9ef2f",
+      "cost": {
+        "adapter_loop_seconds": 24.73525050515309,
+        "adapter_seconds": 25.072598493658006,
+        "charged_task": "ring16_acquisition_v2",
+        "completed_steps": 1600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 77.79673966347764,
+          "checkpoint_joules": {
+            "1000": 1230.4379999935627,
+            "1067": 1308.781999975443,
+            "1134": 1394.3009999990463,
+            "1200": 1473.0489999949932,
+            "1267": 1559.0699999928474,
+            "1334": 1630.2909999787807,
+            "134": 213.47900000214577,
+            "1400": 1709.3569999933243,
+            "1467": 1787.8939999938011,
+            "1534": 1866.6069999933243,
+            "1600": 1937.4399999976158,
+            "200": 306.00999999046326,
+            "267": 383.78999999165535,
+            "334": 462.5469999909401,
+            "400": 533.4939999878407,
+            "467": 611.7399999797344,
+            "534": 690.0109999775887,
+            "600": 768.0949999988079,
+            "667": 846.3519999980927,
+            "67": 135.7339999973774,
+            "734": 916.3759999871254,
+            "800": 994.7989999949932,
+            "867": 1074.2159999907017,
+            "934": 1152.6110000014305
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.2155156249925494,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 1944.824999988079,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 31.390943050850183,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1600,
+          "generator": 1600,
+          "prior": 1600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 23.91747123328969,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.4736156743019819
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.007627978455275297
+            },
+            "training_updates": {
+              "calls": 1600,
+              "seconds": 23.43622758053243
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 25.996417263057083,
+        "wall_seconds": 31.390943050850183
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 2.0,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": null,
+          "first_pass_step": null,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 0,
+          "passing_suffix": 0,
+          "stable_from_seconds": null,
+          "stable_from_step": null
+        },
+        "metric_checks": {
+          "component_core_covariance_error": {
+            "margin": -0.004785448312759399,
+            "metric": "component_core_covariance_error",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.5,
+            "value": 0.5047854483127594
+          },
+          "component_core_min_eigen_ratio": {
+            "margin": 0.5896578192710876,
+            "metric": "component_core_min_eigen_ratio",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.15,
+            "value": 0.7396578192710876
+          },
+          "hq": {
+            "margin": 0.05161132812500002,
+            "metric": "hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.85,
+            "value": 0.901611328125
+          },
+          "mass_tv": {
+            "margin": 0.11240234375,
+            "metric": "mass_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.15,
+            "value": 0.03759765625
+          },
+          "max_component_spill": {
+            "margin": -0.12525772750377656,
+            "metric": "max_component_spill",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.05,
+            "value": 0.17525772750377655
+          },
+          "modes": {
+            "margin": 0,
+            "metric": "modes",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 16,
+            "value": 16
+          },
+          "sample_count": {
+            "margin": 0,
+            "metric": "sample_count",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4096,
+            "value": 4096
+          }
+        },
+        "passed": false,
+        "shortfall": 0.2870815566607884,
+        "status": "FAIL"
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "component_core_covariance_error": 0.5047854483127594,
+        "component_core_covariance_errors": [
+          0.161248117685318,
+          0.5025151968002319,
+          0.3043365180492401,
+          0.4745323359966278,
+          0.3558860719203949,
+          0.6564812660217285,
+          0.4130615293979645,
+          0.33137109875679016,
+          0.9103753566741943,
+          0.9819866418838501,
+          0.3867644667625427,
+          0.6679965257644653,
+          0.8078595995903015,
+          0.5597777962684631,
+          0.37051084637641907,
+          0.1918638050556183
+        ],
+        "component_core_eigen_ratios": [
+          0.8466971516609192,
+          1.0601526498794556,
+          0.8273098468780518,
+          1.0124402046203613,
+          0.959692120552063,
+          1.282473087310791,
+          1.137669324874878,
+          0.8606715202331543,
+          0.987294614315033,
+          1.206932544708252,
+          0.8072877526283264,
+          1.0509403944015503,
+          1.0505884885787964,
+          0.9137139916419983,
+          0.7396578192710876,
+          0.797690212726593
+        ],
+        "component_core_min_eigen_ratio": 0.7396578192710876,
+        "component_counts": [
+          245,
+          239,
+          279,
+          273,
+          213,
+          291,
+          255,
+          262,
+          222,
+          294,
+          227,
+          241,
+          255,
+          283,
+          253,
+          264
+        ],
+        "component_covariance_error": 0.8441484095528722,
+        "component_covariance_errors": [
+          1.2487138509750366,
+          1.163948893547058,
+          0.3043365180492401,
+          0.7827162146568298,
+          0.4088643491268158,
+          1.5861587524414062,
+          0.44693523645401,
+          0.5273699760437012,
+          1.4995280504226685,
+          1.558397650718689,
+          0.5358704924583435,
+          1.0016429424285889,
+          0.9952157139778137,
+          0.8743242621421814,
+          0.37051084637641907,
+          0.20184080302715302
+        ],
+        "component_mass": [
+          0.059814453125,
+          0.058349609375,
+          0.068115234375,
+          0.066650390625,
+          0.052001953125,
+          0.071044921875,
+          0.062255859375,
+          0.06396484375,
+          0.05419921875,
+          0.07177734375,
+          0.055419921875,
+          0.058837890625,
+          0.062255859375,
+          0.069091796875,
+          0.061767578125,
+          0.064453125
+        ],
+        "component_min_eigen_ratio": 0.7396578192710876,
+        "component_resolved": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "component_spill": [
+          0.12653061747550964,
+          0.12133891135454178,
+          0.025089606642723083,
+          0.08058608323335648,
+          0.028169013559818268,
+          0.17525772750377655,
+          0.062745101749897,
+          0.05343511328101158,
+          0.15315315127372742,
+          0.17006802558898926,
+          0.14537444710731506,
+          0.1369294673204422,
+          0.13333334028720856,
+          0.09187278896570206,
+          0.023715414106845856,
+          0.0416666679084301
+        ],
+        "covariance_error": 0.03161301463842392,
+        "hq": 0.901611328125,
+        "hq_component_counts": [
+          214,
+          210,
+          272,
+          251,
+          207,
+          240,
+          239,
+          248,
+          188,
+          244,
+          194,
+          208,
+          221,
+          257,
+          247,
+          253
+        ],
+        "mass_tv": 0.03759765625,
+        "max_component_spill": 0.17525772750377655,
+        "mean_error": 0.008605745621025562,
+        "min_hq_mass_ratio": 0.734375,
+        "min_mass_ratio": 0.83203125,
+        "modes": 16,
+        "resolved_core_covariance_error": 0.0,
+        "resolved_core_min_eigen_ratio": 1.0,
+        "resolved_max_component_spill": 0.0,
+        "sample_count": 4096,
+        "step": 1600,
+        "sw1_normalized": 0.02053516323152902,
+        "target_mass": [
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625
+        ],
+        "target_scale": 3.0029242038726807
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "ring16_acquisition_v2"
+    },
+    {
+      "compatibility_key": "416b4268a2137b73ac601dfa452563f1f9663334899885360a7780fabb410f95",
+      "cost": {
+        "adapter_loop_seconds": 36.98121498618275,
+        "adapter_seconds": 37.479506650939584,
+        "charged_task": "nash_overpowered_generator_ring16",
+        "completed_steps": 1600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 81.01116955745894,
+          "checkpoint_joules": {
+            "0": 19.80399999022484,
+            "1000": 1545.7659999728203,
+            "1067": 1646.3989999890327,
+            "1134": 1746.6239999830723,
+            "1200": 1847.3689999878407,
+            "1267": 1939.1279999911785,
+            "1334": 2040.3069999814034,
+            "134": 274.71199998259544,
+            "1400": 2142.0239999890327,
+            "1467": 2235.905000001192,
+            "1534": 2346.712999999523,
+            "1600": 2448.8709999918938,
+            "200": 373.561999976635,
+            "267": 472.5789999961853,
+            "334": 571.9179999828339,
+            "400": 662.6539999842644,
+            "467": 762.3769999742508,
+            "534": 862.141999989748,
+            "600": 953.7439999878407,
+            "667": 1053.2829999923706,
+            "67": 161.22399997711182,
+            "734": 1152.7569999992847,
+            "800": 1252.7719999849796,
+            "867": 1353.503999978304,
+            "934": 1445.9339999854565
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.8937618749961258,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 3030.018999993801,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 44.69201587093994,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1600,
+          "generator": 1600,
+          "prior": 1600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 28.31205133209005,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 25,
+              "seconds": 0.49066749727353454
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.019957085605710745
+            },
+            "training_updates": {
+              "calls": 1600,
+              "seconds": 27.801426749210805
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 38.605226865038276,
+        "wall_seconds": 44.69201587093994
+      },
+      "evaluator_summary": {
+        "final_min_margin": -1.0,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -1.0,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "component_core_covariance_error": 1.534011099487543,
+        "component_core_covariance_errors": [
+          1.4841303825378418,
+          1.145137906074524,
+          0.8270987868309021,
+          1.4621403217315674,
+          2.46824049949646,
+          0.8455275297164917,
+          1.011263370513916,
+          1.0,
+          1.8345471620559692,
+          1.0,
+          0.8904998302459717,
+          2.027614116668701,
+          2.4269397258758545,
+          1.3946194648742676,
+          2.5657801628112793,
+          2.1606383323669434
+        ],
+        "component_core_eigen_ratios": [
+          0.17896394431591034,
+          0.6714850664138794,
+          0.8919247984886169,
+          1.3105037212371826,
+          1.8546361923217773,
+          1.515105962753296,
+          0.8129966259002686,
+          0.0,
+          0.7815884351730347,
+          0.0,
+          0.7629864811897278,
+          2.8127732276916504,
+          0.3594350516796112,
+          0.8880486488342285,
+          1.7658061981201172,
+          0.5023411512374878
+        ],
+        "component_core_min_eigen_ratio": 0.0,
+        "component_counts": [
+          325,
+          264,
+          275,
+          275,
+          258,
+          198,
+          223,
+          172,
+          212,
+          115,
+          311,
+          366,
+          205,
+          378,
+          221,
+          298
+        ],
+        "component_covariance_error": 6.840842306613922,
+        "component_covariance_errors": [
+          2.9547483921051025,
+          4.454429626464844,
+          3.5923397541046143,
+          4.631083965301514,
+          10.477665901184082,
+          8.067017555236816,
+          7.240423679351807,
+          3.8228094577789307,
+          4.9576520919799805,
+          14.113165855407715,
+          3.9157984256744385,
+          4.476565361022949,
+          14.327079772949219,
+          8.54474925994873,
+          7.816376686096191,
+          6.06157112121582
+        ],
+        "component_mass": [
+          0.079345703125,
+          0.064453125,
+          0.067138671875,
+          0.067138671875,
+          0.06298828125,
+          0.04833984375,
+          0.054443359375,
+          0.0419921875,
+          0.0517578125,
+          0.028076171875,
+          0.075927734375,
+          0.08935546875,
+          0.050048828125,
+          0.09228515625,
+          0.053955078125,
+          0.07275390625
+        ],
+        "component_min_eigen_ratio": 0.3068110942840576,
+        "component_resolved": [
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false,
+          false
+        ],
+        "component_spill": [
+          0.23999999463558197,
+          0.6401515007019043,
+          0.7818182110786438,
+          0.7018181681632996,
+          0.8798449635505676,
+          0.7828282713890076,
+          0.9372197389602661,
+          0.9941860437393188,
+          0.9905660152435303,
+          0.991304337978363,
+          0.9196141362190247,
+          0.45628416538238525,
+          0.9414634108543396,
+          0.9391534328460693,
+          0.6063348650932312,
+          0.5469798445701599
+        ],
+        "covariance_error": 0.1554223597049713,
+        "final_min_margin": -1.0,
+        "finite_fraction": 1.0,
+        "hq": 0.258056640625,
+        "hq_component_counts": [
+          247,
+          95,
+          60,
+          82,
+          31,
+          43,
+          14,
+          1,
+          2,
+          1,
+          25,
+          199,
+          12,
+          23,
+          87,
+          135
+        ],
+        "mass_tv": 0.10888671875,
+        "max_component_spill": 0.9941860437393188,
+        "mean_error": 0.17010372877120972,
+        "min_hq_mass_ratio": 0.00390625,
+        "min_margin": -1.0,
+        "min_mass_ratio": 0.44921875,
+        "modes": 6,
+        "resolved_core_covariance_error": 0.0,
+        "resolved_core_min_eigen_ratio": 1.0,
+        "resolved_max_component_spill": 0.0,
+        "sample_count": 4096,
+        "step": 1600,
+        "suffix_min_margin": -1.0,
+        "sw1_normalized": 0.12121900906990032,
+        "target_mass": [
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625,
+          0.0625
+        ],
+        "target_scale": 3.0029242038726807
+      },
+      "raw_status": "completed",
+      "reason": "failed nash_overpowered_generator_ring16 thresholds: modes == 16, hq >= 0.72, component_core_covariance_error <= 1.28, component_core_min_eigen_ratio >= 0.15, sw1_normalized <= 0.12",
+      "task_id": "nash_overpowered_generator_ring16"
+    },
+    {
+      "compatibility_key": "2daae4e8857ceb2a9feaf84395587461691b5aa56307c801c4c45a18f70803d3",
+      "cost": {
+        "adapter_loop_seconds": 19.226466205902398,
+        "adapter_seconds": 19.561775621958077,
+        "charged_task": "vector_unequal_width",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 84.8614925388144,
+          "checkpoint_joules": {
+            "100": 212.7030000090599,
+            "1000": 1377.7000000178814,
+            "1050": 1447.2080000042915,
+            "1100": 1516.636000007391,
+            "1150": 1585.8519999980927,
+            "1200": 1653.8530000150204,
+            "150": 272.4880000054836,
+            "200": 340.9539999961853,
+            "250": 408.89800000190735,
+            "300": 469.05500000715256,
+            "350": 537.2650000154972,
+            "400": 597.4570000171661,
+            "450": 664.7339999973774,
+            "50": 145.12700000405312,
+            "500": 733.1850000023842,
+            "550": 792.4490000009537,
+            "600": 860.8350000083447,
+            "650": 930.1120000183582,
+            "700": 990.5360000133514,
+            "750": 1051.0189999938011,
+            "800": 1119.9449999928474,
+            "850": 1179.5250000059605,
+            "900": 1247.9230000078678,
+            "950": 1316.7919999957085
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 340.9539999961853,
+          "cumulative_joules_to_sustained_pass": 597.4570000171661,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 200,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.3782108333458503,
+          "joules_to_first_pass": 340.9539999961853,
+          "joules_to_sustained_pass": 597.4570000171661,
+          "joules_total": 1653.8530000150204,
+          "sustained_pass_step": 400
+        },
+        "execution_seconds": 25.767772891093045,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 18.578459973912686,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.6229266691952944
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.007547927089035511
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 17.947985377628356
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 20.528315430041403,
+        "wall_seconds": 25.767772891093045
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.3333333333333333,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 400,
+          "first_pass_step": 200,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 21,
+          "passing_suffix": 21,
+          "stable_from_seconds": null,
+          "stable_from_step": 200
+        },
+        "metric_checks": {
+          "component_covariance_error": {
+            "margin": 0.580017963796854,
+            "metric": "component_covariance_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.85,
+            "value": 0.269982036203146
+          },
+          "component_min_eigen_ratio": {
+            "margin": 0.675004756450653,
+            "metric": "component_min_eigen_ratio",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.15,
+            "value": 0.8250047564506531
+          },
+          "hq": {
+            "margin": 0.12998046875000002,
+            "metric": "hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.85,
+            "value": 0.97998046875
+          },
+          "mass_tv": {
+            "margin": 0.13583984375,
+            "metric": "mass_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.15,
+            "value": 0.01416015625
+          },
+          "sw1_normalized": {
+            "margin": 0.14787958859529346,
+            "metric": "sw1_normalized",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.18,
+            "value": 0.03212041140470654
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "component_core_covariance_error": 0.24098481982946396,
+        "component_core_covariance_errors": [
+          0.1602620631456375,
+          0.3126923739910126,
+          0.30373647809028625,
+          0.1872483640909195
+        ],
+        "component_core_eigen_ratios": [
+          0.9211161136627197,
+          0.8250047564506531,
+          1.2147740125656128,
+          0.9209292531013489
+        ],
+        "component_core_min_eigen_ratio": 0.8250047564506531,
+        "component_counts": [
+          997,
+          993,
+          1059,
+          1047
+        ],
+        "component_covariance_error": 0.269982036203146,
+        "component_covariance_errors": [
+          0.20518650114536285,
+          0.3126923739910126,
+          0.30373647809028625,
+          0.25831279158592224
+        ],
+        "component_mass": [
+          0.243408203125,
+          0.242431640625,
+          0.258544921875,
+          0.255615234375
+        ],
+        "component_min_eigen_ratio": 0.8250047564506531,
+        "component_resolved": [
+          true,
+          true,
+          true,
+          true
+        ],
+        "component_spill": [
+          0.03209628909826279,
+          0.01812688820064068,
+          0.010387158021330833,
+          0.020057305693626404
+        ],
+        "covariance_error": 0.048048920929431915,
+        "hq": 0.97998046875,
+        "mass_tv": 0.01416015625,
+        "max_component_spill": 0.03209628909826279,
+        "mean_error": 0.027976570650935173,
+        "min_mass_ratio": 0.9697265625,
+        "noise_floor": {
+          "draws": 16,
+          "eval_draw_contract": "fixed_v1",
+          "kind": "vector",
+          "metrics": {
+            "component_covariance_error": {
+              "margin_oracle_std": 53.06670573598891,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 73.32240067260038,
+              "oracle_mean": 0.04858772183069959,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.010929978707977269,
+              "threshold": 0.85
+            },
+            "component_min_eigen_ratio": {
+              "margin_oracle_std": 32.13005771872731,
+              "op": ">=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 37.15749600269603,
+              "oracle_mean": 0.9306237623095512,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.02100851365907196,
+              "threshold": 0.15
+            },
+            "covariance_error": {
+              "oracle_draws": 16,
+              "oracle_mean": 0.013382338627707213,
+              "oracle_std": 0.006411725394390787
+            },
+            "hq": {
+              "margin_oracle_std": 70.32303149296104,
+              "op": ">=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 74.92955989889082,
+              "oracle_mean": 0.988494873046875,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.0018483342653254414,
+              "threshold": 0.85
+            },
+            "mass_tv": {
+              "margin_oracle_std": 37.52385293536119,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 38.33313804539774,
+              "oracle_mean": 0.01123046875,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.0036200931707092688,
+              "threshold": 0.15
+            },
+            "mean_error": {
+              "oracle_draws": 16,
+              "oracle_mean": 0.03234279865864664,
+              "oracle_std": 0.010599210776127075
+            },
+            "sw1_normalized": {
+              "margin_oracle_std": 21.758315788600076,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 23.155747227571183,
+              "oracle_mean": 0.022622820309285047,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.00679646301818878,
+              "threshold": 0.18
+            }
+          },
+          "oracle_all_gates_pass_fraction": 1.0,
+          "oracle_seed_rule": "derived_seed('oracle-noise-floor-v1', 'vector', reference_seed, draw)",
+          "projection_seed": 992,
+          "reference_seed": 991,
+          "sample_count": 4096,
+          "sw1_projections": 32,
+          "unscored_gates": [],
+          "version": "oracle-noise-floor-v1"
+        },
+        "resolved_core_covariance_error": 0.24098481982946396,
+        "resolved_core_min_eigen_ratio": 0.8250047564506531,
+        "resolved_max_component_spill": 0.03209628909826279,
+        "sample_count": 4096,
+        "step": 1200,
+        "sw1_finite_n_bias": 0.022622820309285047,
+        "sw1_normalized": 0.03212041140470654,
+        "sw1_projections": 32,
+        "target_mass": [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ],
+        "target_scale": 2.1343955993652344
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "vector_unequal_width"
+    },
+    {
+      "compatibility_key": "49dfd5e48936212b26836ce6c5562d9a7cf93782e610b324f12c33b207ca7d90",
+      "cost": {
+        "adapter_loop_seconds": 239.23091575922444,
+        "adapter_seconds": 239.51279534585774,
+        "charged_task": "five_word_joint_smoke_1800s",
+        "completed_steps": 20001,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 101.33285839278007,
+          "checkpoint_joules": {
+            "10001": 11701.50600001216,
+            "10834": 12716.300999999046,
+            "11668": 13736.939999997616,
+            "12501": 14761.159000009298,
+            "13334": 15790.062999993563,
+            "14168": 16823.016999989748,
+            "15001": 17873.469999998808,
+            "15835": 18920.122999995947,
+            "16668": 19979.383000016212,
+            "1667": 1972.5119999945164,
+            "17501": 21068.397000014782,
+            "18335": 22118.226999998093,
+            "19168": 23170.008000016212,
+            "20001": 24254.405999988317,
+            "2501": 2904.826999992132,
+            "3334": 3827.5329999923706,
+            "4167": 4777.321999996901,
+            "5001": 5728.627000004053,
+            "5834": 6688.891999989748,
+            "6667": 7694.42199999094,
+            "7501": 8674.784999996424,
+            "8334": 9670.5530000031,
+            "834": 1021.2939999997616,
+            "9168": 10672.925000011921
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1972.5119999945164,
+          "cumulative_joules_to_sustained_pass": 5728.627000004053,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 1667,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.2131280935956184,
+          "joules_to_first_pass": 1972.5119999945164,
+          "joules_to_sustained_pass": 5728.627000004053,
+          "joules_total": 24263.77500000596,
+          "sustained_pass_step": 5001
+        },
+        "execution_seconds": 246.0570441391319,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "new_optimizer_updates": 20001,
+        "optimizer_updates": {
+          "discriminator": 20001,
+          "encoder": 20001,
+          "generator": 20001,
+          "prior": 20001
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 234.52932222979143,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.584041332360357
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 20001,
+              "seconds": 233.94528089743108
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 240.47640044428408,
+        "wall_seconds": 246.0570441391319
+      },
+      "evaluator_summary": {
+        "confirmed_checks": 14,
+        "endpoint_passed": true,
+        "first_confirmed_step": 1667,
+        "observations": 24,
+        "passing_observations": 14
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "completed_steps": 20001.0,
+        "mass_apple": 0.1982421875,
+        "mass_berry": 0.1953125,
+        "mass_grape": 0.1875,
+        "mass_lemon": 0.2109375,
+        "mass_melon": 0.2080078125,
+        "mass_tv": 0.018945312500000006,
+        "minimum_reconstruction_token_probability": 0.9998952150344849,
+        "modes": 5,
+        "output_noise_added": 0.0,
+        "policy_latent_perturbation": 0.0,
+        "quality_fraction": 1.0,
+        "reconstruction_exact": 1,
+        "reconstruction_nll": 2.055223649336876e-05,
+        "sample_count": 1024,
+        "served_averaged": 0.0,
+        "step": 20001
+      },
+      "raw_status": "completed",
+      "reason": "any scheduled full joint pass plus independent same-state confirmation",
+      "task_id": "five_word_joint_smoke_1800s"
+    },
+    {
+      "compatibility_key": "198425a71fbf7864ce9d10cf7b26a3405c68a9dd3ce7e4834407981a1eef66dc",
+      "cost": {
+        "adapter_loop_seconds": 17.919603399001062,
+        "adapter_seconds": 18.23792669782415,
+        "charged_task": "zero_tanh_smoke",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 84.68124498615153,
+          "checkpoint_joules": {
+            "1000": 1538.3320000171661,
+            "125": 244.71400001645088,
+            "167": 320.1840000152588,
+            "209": 380.2600000202656,
+            "250": 440.375,
+            "292": 499.5130000114441,
+            "334": 558.6170000135899,
+            "375": 619.0430000126362,
+            "417": 687.2759999930859,
+            "42": 118.61399999260902,
+            "459": 746.7899999916553,
+            "500": 805.819000005722,
+            "542": 865.7319999933243,
+            "584": 926.466000020504,
+            "625": 987.3320000171661,
+            "667": 1047.6290000081062,
+            "709": 1107.2000000178814,
+            "750": 1167.2670000195503,
+            "792": 1227.9210000038147,
+            "834": 1297.0980000197887,
+            "84": 185.858000010252,
+            "875": 1357.4390000104904,
+            "917": 1417.5929999947548,
+            "959": 1477.3320000171661
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1297.0980000197887,
+          "cumulative_joules_to_sustained_pass": 1538.3320000171661,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 834,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.538332000017166,
+          "joules_to_first_pass": 1297.0980000197887,
+          "joules_to_sustained_pass": 1538.3320000171661,
+          "joules_total": 1538.3320000171661,
+          "sustained_pass_step": 1000
+        },
+        "execution_seconds": 24.5068097631447,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 17.47423483291641,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.012016128282994032
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.0073914555832743645
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 17.45482724905014
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 19.167541864328086,
+        "wall_seconds": 24.5068097631447
+      },
+      "evaluator_summary": {
+        "metric_checks": {
+          "mean_abs_error": {
+            "margin": 0.00041118647903203975,
+            "metric": "mean_abs_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.005,
+            "value": 0.00458881352096796
+          },
+          "p99_abs_error": {
+            "margin": 0.004638047516345979,
+            "metric": "p99_abs_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.025,
+            "value": 0.020361952483654022
+          },
+          "rms_error": {
+            "margin": 0.003703397922217846,
+            "metric": "rms_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.01,
+            "value": 0.006296602077782154
+          },
+          "saturated_fraction": {
+            "margin": -0.0,
+            "metric": "saturated_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 0.0,
+            "value": 0.0
+          }
+        },
+        "passed": true
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "mean_abs_error": 0.00458881352096796,
+        "p99_abs_error": 0.020361952483654022,
+        "rms_error": 0.006296602077782154,
+        "sample_count": 4096,
+        "saturated_fraction": 0.0,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed the declared final zero-tanh bounds",
+      "task_id": "zero_tanh_smoke"
+    },
+    {
+      "compatibility_key": "34ab299f911c7eaa736769c731aa5f0364702eedf38e48f3426415dfcfe03a5c",
+      "cost": {
+        "adapter_loop_seconds": 12.557054893113673,
+        "adapter_seconds": 12.871673497837037,
+        "charged_task": "img_bars4",
+        "completed_steps": 600,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 84.38508671017088,
+          "checkpoint_joules": {
+            "100": 239.07400000095367,
+            "125": 282.1130000054836,
+            "150": 324.0679999887943,
+            "175": 367.3739999830723,
+            "200": 409.0499999821186,
+            "225": 451.5460000038147,
+            "25": 111.61399999260902,
+            "250": 494.6929999887943,
+            "275": 536.7939999997616,
+            "300": 570.9300000071526,
+            "325": 614.2579999864101,
+            "350": 657.4459999799728,
+            "375": 700.5269999802113,
+            "400": 743.680999994278,
+            "425": 787.3869999945164,
+            "450": 822.5300000011921,
+            "475": 865.5569999814034,
+            "50": 154.16400000452995,
+            "500": 908.3969999849796,
+            "525": 951.2649999856949,
+            "550": 993.7249999940395,
+            "575": 1036.6839999854565,
+            "600": 1080.0679999887943,
+            "75": 196.4519999921322
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 239.07400000095367,
+          "cumulative_joules_to_sustained_pass": 409.0499999821186,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 100,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.8001133333146573,
+          "joules_to_first_pass": 239.07400000095367,
+          "joules_to_sustained_pass": 409.0499999821186,
+          "joules_total": 1080.0679999887943,
+          "sustained_pass_step": 200
+        },
+        "execution_seconds": 19.14511159202084,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 12.129236809443682,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.028127980884164572
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.008287851698696613
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 12.092820976860821
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 13.80775190424174,
+        "wall_seconds": 19.14511159202084
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.3333333333333333,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 200,
+          "first_pass_step": 100,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 21,
+          "passing_suffix": 21,
+          "stable_from_seconds": null,
+          "stable_from_step": 100
+        },
+        "metric_checks": {
+          "hq": {
+            "margin": 0.09999999999999998,
+            "metric": "hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 1.0
+          },
+          "modes": {
+            "margin": 0,
+            "metric": "modes",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4,
+            "value": 4
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "distribution_tv": 0.03125,
+        "hq": 1.0,
+        "mean_rmse": 0.0032682858873158693,
+        "mode_fractions": [
+          0.25,
+          0.21875,
+          0.25,
+          0.28125
+        ],
+        "modes": 4,
+        "quality_mode_fractions": [
+          0.25,
+          0.21875,
+          0.25,
+          0.28125
+        ],
+        "step": 600
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "img_bars4"
+    },
+    {
+      "compatibility_key": "209d0fd0fb275612bfbad137ecd5a19cdec5310bbec86af99003c4914d359054",
+      "cost": {
+        "adapter_loop_seconds": 18.503199071157724,
+        "adapter_seconds": 18.725749778095633,
+        "charged_task": "t3_iso_scale_mass_8x",
+        "completed_steps": 800,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 78.47505303515116,
+          "checkpoint_joules": {
+            "100": 175.82499998807907,
+            "134": 223.6909999847412,
+            "167": 272.76099997758865,
+            "200": 320.7800000011921,
+            "234": 361.3449999988079,
+            "267": 402.4679999947548,
+            "300": 443.63599997758865,
+            "334": 483.6130000054836,
+            "34": 94.25799998641014,
+            "367": 524.6189999878407,
+            "400": 565.6959999799728,
+            "434": 605.822999984026,
+            "467": 646.3829999864101,
+            "500": 687.5889999866486,
+            "534": 728.9679999947548,
+            "567": 769.8240000009537,
+            "600": 810.6410000026226,
+            "634": 851.6999999880791,
+            "667": 891.9740000069141,
+            "67": 134.9860000014305,
+            "700": 941.5569999814034,
+            "734": 982.9759999811649,
+            "767": 1024.3540000021458,
+            "800": 1064.4969999790192
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.829839999973774,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 1463.8719999790192,
+          "sustained_pass_step": null
+        },
+        "eval_seconds": 0.07320899236947298,
+        "execution_seconds": 25.16890262439847,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 19.69174481695518,
+        "train_seconds": 12.927841593511403,
+        "wall_seconds": 25.16890262439847
+      },
+      "evaluator_summary": {
+        "final_min_margin": -0.6834154495271598,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -0.8348671163696574,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "core_component_covariance_error": 0.757536952287222,
+        "core_min_eigen_ratio": 0.8569006987439777,
+        "critic_grad_med": 0.044632717967033386,
+        "final_min_margin": -0.6834154495271598,
+        "finite_fraction": 1.0,
+        "full_component_covariance_error": 1.8549321931201919,
+        "hq": 0.88671875,
+        "mass_tv": 0.022968746721744537,
+        "min_margin": -0.8348671163696574,
+        "modes": 4,
+        "step": 800,
+        "suffix_min_margin": -0.8348671163696574
+      },
+      "raw_status": "completed",
+      "reason": "failed t3_iso_scale_mass_8x thresholds: hq >= 0.94, core_component_covariance_error <= 0.45",
+      "task_id": "t3_iso_scale_mass_8x"
+    },
+    {
+      "compatibility_key": "58c4850ceb1d73901801837a97dee42b9ec1102d8bcd21979ebce4c2341618e7",
+      "cost": {
+        "adapter_loop_seconds": 19.546572546008974,
+        "adapter_seconds": 19.881181785836816,
+        "charged_task": "vector_unequal_mass_v2",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 77.36177851987415,
+          "checkpoint_joules": {
+            "100": 189.3619999885559,
+            "1000": 1282.2899999916553,
+            "1050": 1344.6180000007153,
+            "1100": 1406.6689999997616,
+            "1150": 1468.6899999976158,
+            "1200": 1531.9209999740124,
+            "150": 259.4109999835491,
+            "200": 320.11599999666214,
+            "250": 382.4719999730587,
+            "300": 444.8569999933243,
+            "350": 500.1859999895096,
+            "400": 554.7349999845028,
+            "450": 624.5649999976158,
+            "50": 127.32499998807907,
+            "500": 679.3869999945164,
+            "550": 741.3259999752045,
+            "600": 803.7959999740124,
+            "650": 866.7589999735355,
+            "700": 929.7679999768734,
+            "750": 992.2689999938011,
+            "800": 1047.2769999802113,
+            "850": 1110.2549999952316,
+            "900": 1164.9469999969006,
+            "950": 1219.5879999995232
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 929.7679999768734,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 700,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.276600833311677,
+          "joules_to_first_pass": 929.7679999768734,
+          "joules_to_sustained_pass": null,
+          "joules_total": 1531.9209999740124,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 26.03426563180983,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 18.897672884631902,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.6236919276416302
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.007831659633666277
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 18.266149297356606
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 20.800113255158067,
+        "wall_seconds": 26.03426563180983
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 2.0,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": null,
+          "first_pass_step": 700,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 3,
+          "passing_suffix": 0,
+          "stable_from_seconds": null,
+          "stable_from_step": null
+        },
+        "metric_checks": {
+          "component_core_covariance_error": {
+            "margin": -0.07139258086681366,
+            "metric": "component_core_covariance_error",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.5,
+            "value": 0.5713925808668137
+          },
+          "component_core_min_eigen_ratio": {
+            "margin": 0.03434244394302369,
+            "metric": "component_core_min_eigen_ratio",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.15,
+            "value": 0.18434244394302368
+          },
+          "hq": {
+            "margin": 0.09262695312500002,
+            "metric": "hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.85,
+            "value": 0.942626953125
+          },
+          "mass_tv": {
+            "margin": 0.13710937239229679,
+            "metric": "mass_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.15,
+            "value": 0.012890627607703209
+          },
+          "max_component_spill": {
+            "margin": -0.1886363595724106,
+            "metric": "max_component_spill",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.05,
+            "value": 0.23863635957241058
+          },
+          "min_mass_ratio": {
+            "margin": 0.7265625,
+            "metric": "min_mass_ratio",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.9765625
+          },
+          "sw1_normalized": {
+            "margin": 0.12230533444682916,
+            "metric": "sw1_normalized",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.18,
+            "value": 0.057694665553170835
+          }
+        },
+        "passed": false,
+        "shortfall": 0.30611216596194674,
+        "status": "FAIL"
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "component_core_covariance_error": 0.5713925808668137,
+        "component_core_covariance_errors": [
+          0.2454543113708496,
+          0.48050686717033386,
+          0.49319931864738464,
+          1.0664098262786865
+        ],
+        "component_core_eigen_ratios": [
+          0.9632578492164612,
+          1.284293293952942,
+          0.9708006978034973,
+          0.18434244394302368
+        ],
+        "component_core_min_eigen_ratio": 0.18434244394302368,
+        "component_counts": [
+          2200,
+          1239,
+          569,
+          88
+        ],
+        "component_covariance_error": 1.7572046369314194,
+        "component_covariance_errors": [
+          0.2454543113708496,
+          0.6402961015701294,
+          0.7554963231086731,
+          5.387571811676025
+        ],
+        "component_mass": [
+          0.537109375,
+          0.302490234375,
+          0.138916015625,
+          0.021484375
+        ],
+        "component_min_eigen_ratio": 0.9632578492164612,
+        "component_resolved": [
+          true,
+          true,
+          true,
+          false
+        ],
+        "component_spill": [
+          0.004090908914804459,
+          0.09443099051713943,
+          0.1546572893857956,
+          0.23863635957241058
+        ],
+        "covariance_error": 0.12362583726644516,
+        "hq": 0.942626953125,
+        "mass_tv": 0.012890627607703209,
+        "max_component_spill": 0.23863635957241058,
+        "mean_error": 0.07215652614831924,
+        "min_mass_ratio": 0.9765625,
+        "noise_floor": {
+          "draws": 16,
+          "eval_draw_contract": "fixed_v1",
+          "kind": "vector",
+          "metrics": {
+            "component_core_covariance_error": {
+              "margin_oracle_std": -3.7083971981575155,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 21.67477430473444,
+              "oracle_mean": 0.08272590700653382,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.019251600368559343,
+              "threshold": 0.5
+            },
+            "component_core_min_eigen_ratio": {
+              "margin_oracle_std": 0.3213455610251687,
+              "op": ">=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 6.143755320162321,
+              "oracle_mean": 0.8065877929329872,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.10687075879767292,
+              "threshold": 0.15
+            },
+            "covariance_error": {
+              "oracle_draws": 16,
+              "oracle_mean": 0.03590691240970045,
+              "oracle_std": 0.011337437883263461
+            },
+            "hq": {
+              "margin_oracle_std": 50.11374558307555,
+              "op": ">=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 74.92955989889082,
+              "oracle_mean": 0.988494873046875,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.0018483342653254414,
+              "threshold": 0.85
+            },
+            "mass_tv": {
+              "margin_oracle_std": 41.55423131145673,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 42.84484814108016,
+              "oracle_mean": 0.008632200537249446,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.003299528545351649,
+              "threshold": 0.15
+            },
+            "max_component_spill": {
+              "margin_oracle_std": -43.33969075037259,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 8.009400142954417,
+              "oracle_mean": 0.015139020164497197,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.004352508204521254,
+              "threshold": 0.05
+            },
+            "mean_error": {
+              "oracle_draws": 16,
+              "oracle_mean": 0.02094255347037688,
+              "oracle_std": 0.00859417063572251
+            },
+            "min_mass_ratio": {
+              "margin_oracle_std": 37.9495361510832,
+              "op": ">=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 36.83620122741052,
+              "oracle_mean": 0.9552471563220024,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.019145490925302433,
+              "threshold": 0.25
+            },
+            "sw1_normalized": {
+              "margin_oracle_std": 21.88956509938286,
+              "op": "<=",
+              "oracle_draws": 16,
+              "oracle_margin_oracle_std": 29.243864571557985,
+              "oracle_mean": 0.016603394324950917,
+              "oracle_pass_fraction": 1.0,
+              "oracle_std": 0.005587380740162688,
+              "threshold": 0.18
+            }
+          },
+          "oracle_all_gates_pass_fraction": 1.0,
+          "oracle_seed_rule": "derived_seed('oracle-noise-floor-v1', 'vector', reference_seed, draw)",
+          "projection_seed": 992,
+          "reference_seed": 991,
+          "sample_count": 4096,
+          "sw1_projections": 32,
+          "unscored_gates": [],
+          "version": "oracle-noise-floor-v1"
+        },
+        "resolved_core_covariance_error": 0.4063868323961894,
+        "resolved_core_min_eigen_ratio": 0.9632578492164612,
+        "resolved_max_component_spill": 0.1546572893857956,
+        "sample_count": 4096,
+        "step": 1200,
+        "sw1_finite_n_bias": 0.016603394324950917,
+        "sw1_normalized": 0.057694665553170835,
+        "sw1_projections": 32,
+        "target_mass": [
+          0.550000011920929,
+          0.30000001192092896,
+          0.12999999523162842,
+          0.019999999552965164
+        ],
+        "target_scale": 1.7593294382095337
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "vector_unequal_mass_v2"
+    }
+  ]
+}

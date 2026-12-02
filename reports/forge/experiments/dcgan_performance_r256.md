@@ -78,6 +78,7 @@ flowchart LR
 
 | Family | Candidate | Device | Status | Median ms/step | Images/s | Peak Allocated MiB | Family Report |
 | --- | --- | --- | :---: | ---: | ---: | ---: | --- |
+| **WFR-Core** | `wfr-core` | NVIDIA RTX A6000 | **COMPLETE** | 41.67 | 380.1 | 892.8 | [WFR-Core](../families/wfr_core.md) |
 | **Axiom** | `axiom-v6` | NVIDIA RTX A6000 | **COMPLETE** | 41.93 | 380.7 | 970.0 | [Axiom](../families/axiom.md) |
 | **Unified** | `unified-v15` | NVIDIA RTX A6000 | **COMPLETE** | 42.81 | 372.7 | 1147.6 | [Unified](../families/unified.md) |
 | **EMPF** | `empf-v8` | NVIDIA RTX A6000 | `COMPLETED` | 129.72 | 123.4 | 1435.4 | [EMPF](../families/empf.md) |
@@ -90,6 +91,17 @@ flowchart LR
 | **BISPF** | `bispf-optimized-quintic-v1` | NVIDIA RTX A6000 | `COMPLETED` | 341.38 | 46.9 | 2087.3 | [BISPF](../families/bispf.md) |
 | **RHBI** | `rhbi-v12` | NVIDIA RTX A6000 | `COMPLETED` | 590.59 | 27.1 | 3706.6 | [RHBI](../families/rhbi.md) |
 | **bcap-dualnorm** | `recipe-prior-refactor-bcap-pure-v1` | NVIDIA RTX A6000 | `COMPLETED` | 3116.94 | 5.0 | 2086.3 | [bcap-dualnorm](../families/bcap-dualnorm.md) |
+
+### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v4` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and historical `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | — | 574 J | completed_updates=13, finite_update_fraction=1, first_update_ms=821.4, images_per_second=365.9 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **PASS** | — | 6.77 kJ | completed_updates=13, finite_update_fraction=1, first_update_ms=4013, images_per_second=5.038 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
+| `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | — | 732 J | completed_updates=13, finite_update_fraction=1, first_update_ms=762.5, images_per_second=169.6 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | — | 605 J | completed_updates=13, finite_update_fraction=1, first_update_ms=728.1, images_per_second=380.1 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 

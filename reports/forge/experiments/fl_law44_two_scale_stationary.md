@@ -97,6 +97,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed fl_law44_two_scale_stationary thresholds: low_hq >= 0.85, high_modes == 4, high_hq | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law44_two_scale_stationary.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -106,6 +107,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | `+0.000` | 1.28 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.03739, finite_fraction=1, high_hq=0.9937, high_mass_tv=0.01611 | [92cb9860e9404257afd137a03f8272ad.json](../technique-receipts/92cb9860e9404257afd137a03f8272ad.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | `+0.000` | 2.03 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.007413, finite_fraction=1, high_hq=0.9995, high_mass_tv=0.005859 | [82811fcbcc634e15abffa282dc959a17.json](../technique-receipts/82811fcbcc634e15abffa282dc959a17.json) |
+| `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.617` | 2.65 kJ | diag_scale_sw1_abs_diff=0.2008, final_min_margin=-0.6174, finite_fraction=1, high_hq=0.3252 | [3bf0f7f509244c9e9befe906897e61a5.json](../technique-receipts/3bf0f7f509244c9e9befe906897e61a5.json) |
 
 ## Reproduce This Experiment
 

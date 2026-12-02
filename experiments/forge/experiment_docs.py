@@ -76,10 +76,12 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
             r"\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle"
         ),
         "scope_note": (
-            "Conceptual and dimensional diagnostic decomposition organizing the five active "
-            "failure-obstruction and work-efficiency factors (each dimensionless factor >= 1 "
-            "when well-defined). Explicitly NOT a proven universal physical energy lower bound "
-            "and NOT a global sufficiency theorem."
+            "Conceptual and dimensional organizing map of the five active failure-obstruction "
+            "and waste channels along a single adversarial pathway (each dimensionless factor "
+            ">= 1 when well-defined). Explicitly NOT a proven universal physical energy lower "
+            "bound, NOT a global sufficiency theorem, and NOT a strict series product when a "
+            "parallel direct data-space transport channel bypasses a collapsed critic; "
+            "cohort-isolated joules to sustained quality (J-to-Q) remains the primary empirical objective."
         ),
         "factors": {
             "chart_action": "Law 1: Representational & Chart Economy (A_WFR / A_min >= 1)",
@@ -762,37 +764,51 @@ def _load_family_results(root: Path) -> tuple[dict[str, list[dict[str, Any]]], d
 
 
 def _resolve_candidate_family_map(root: Path) -> dict[str, str]:
-    """Map candidate_id -> trainer_family from configs/forge/ideas/*.json (read-only)."""
+    """Map candidate_id -> trainer_family from configs/forge/ideas/*.json and trainer-families.json (read-only)."""
     mapping: dict[str, str] = {}
     ideas_dir = root / "configs/forge/ideas"
-    if not ideas_dir.is_dir():
-        return mapping
-    for path in sorted(ideas_dir.glob("*.json")):
+    if ideas_dir.is_dir():
+        for path in sorted(ideas_dir.glob("*.json")):
+            try:
+                doc = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(doc, dict):
+                continue
+            cid = str(doc.get("id") or path.stem)
+            fam = str(doc.get("trainer_family") or "").strip()
+            if not fam:
+                if cid.startswith("minimal"):
+                    fam = "minimal"
+                elif cid.startswith("unified"):
+                    fam = "unified"
+                elif cid.startswith("rhbi"):
+                    fam = "rhbi"
+                elif cid.startswith("empf"):
+                    fam = "empf"
+                elif cid.startswith("bispf"):
+                    fam = "bispf"
+                elif cid.startswith("atlas"):
+                    fam = "atlas"
+                elif cid.startswith("axiom"):
+                    fam = "axiom"
+                elif cid.startswith(("wfr-core", "wfr_core")):
+                    fam = "wfr_core"
+            if fam:
+                mapping[cid] = fam
+    reg_path = root / "configs/forge/trainer-families.json"
+    if reg_path.is_file():
         try:
-            doc = json.loads(path.read_text(encoding="utf-8"))
+            reg = json.loads(reg_path.read_text(encoding="utf-8"))
         except Exception:
-            continue
-        if not isinstance(doc, dict):
-            continue
-        cid = str(doc.get("id") or path.stem)
-        fam = str(doc.get("trainer_family") or "").strip()
-        if not fam:
-            if cid.startswith("minimal"):
-                fam = "minimal"
-            elif cid.startswith("unified"):
-                fam = "unified"
-            elif cid.startswith("rhbi"):
-                fam = "rhbi"
-            elif cid.startswith("empf"):
-                fam = "empf"
-            elif cid.startswith("bispf"):
-                fam = "bispf"
-            elif cid.startswith("atlas"):
-                fam = "atlas"
-            elif cid.startswith("axiom"):
-                fam = "axiom"
-        if fam:
-            mapping[cid] = fam
+            reg = {}
+        for fam_entry in (reg.get("families") or []) + (reg.get("historical_families") or []):
+            if not isinstance(fam_entry, dict) or not isinstance(fam_entry.get("id"), str):
+                continue
+            fid = fam_entry["id"]
+            for cid in list(fam_entry.get("candidates") or []) + list(fam_entry.get("current_presentation_candidates") or []):
+                if isinstance(cid, str) and cid and cid not in mapping:
+                    mapping[cid] = fid
     return mapping
 
 
@@ -1190,7 +1206,13 @@ def _load_four_laws_readouts(
             origin_commit = str(prov.get("source_origin_commit") or doc.get("source_origin_commit") or "").strip()
             explicit_ts = _parse_receipt_timestamp(doc)
             view_rev = _extract_view_revision(doc)
+            scope = (doc.get("study") or {}).get("scope") if isinstance(doc.get("study"), dict) else {}
+            doc_view = str(doc.get("view") or (scope or {}).get("view") or "")
             campaign_id = str(doc.get("campaign_id") or "")
+            study_id = str(doc.get("study_id") or "")
+            # Keep dedicated aligned-laws-v4 cohorts isolated from historical v1/v2 rows.
+            if doc_view == "aligned-laws-v4" or "aligned-laws-v4" in campaign_id or "aligned-laws-v4" in study_id:
+                continue
             is_colab = campaign_id.startswith("colab-catchup-")
             fam = fam_map.get(cand, "")
             rel = path.relative_to(root).as_posix()
@@ -1279,6 +1301,260 @@ def _load_four_laws_readouts(
         for rev, task_entries in rev_map.items():
             for tid, ranked in task_entries.items():
                 grouped[_suite_group(tid)][rev][tid] = ranked
+        for _group_name, group_rev_map in sorted(grouped.items()):
+            chosen, _cohort_kind, _revs = _resolve_coherent_candidate_entries(
+                group_rev_map, selected_rev=selected_revs.get(cand)
+            )
+            for tid, entry in sorted(chosen.items()):
+                entry.pop("effective_ts", None)
+                by_task[tid].append(entry)
+
+    for tid in by_task:
+        by_task[tid].sort(
+            key=lambda r: (
+                0 if r["status"] == "PASS" else (1 if r["status"] == "FAIL" else 2),
+                -(r["min_margin"] if isinstance(r["min_margin"], (int, float)) else -1e9),
+                r["candidate_id"],
+                r.get("gpu_name", ""),
+            )
+        )
+    return by_task
+
+
+def _load_aligned_laws_v4_readouts(
+    root: Path,
+    v4_task_ids: set[str] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Scan official Forge ``aligned-laws-v4`` readouts and receipts in their own isolated cohort.
+
+    Never alters historical ``four-laws-adherence-v1`` / ``v2`` rows; enforces strict
+    provenance-recency ordering and single-revision coherence per ``(candidate_id, gpu_name)``.
+    """
+    by_task: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    fam_map = _resolve_candidate_family_map(root)
+    selected_revs = _load_selected_revisions(root)
+    raw_entries: list[dict[str, Any]] = []
+    commits_seen: set[str] = set()
+    allowed = v4_task_ids or set()
+
+    def _collect(
+        *,
+        tid: str,
+        fam: str,
+        cand: str,
+        cand_rev: str,
+        origin_commit: str,
+        explicit_ts: float,
+        view_revision: int,
+        gpu: str,
+        status: str,
+        metrics: dict[str, Any],
+        eval_summary: dict[str, Any],
+        en: dict[str, Any],
+        readout_rel: str,
+        source_kind_rank: int,
+    ) -> None:
+        eff_mm, final_mm, suffix_legacy, term_passed, min_stable = _effective_readout_margin(
+            status, metrics, eval_summary
+        )
+        jt = en.get("joules_total")
+        jt_val = float(jt) if isinstance(jt, (int, float)) and not isinstance(jt, bool) else None
+        jtp = en.get("joules_to_sustained_pass")
+        if jtp is None:
+            jtp = en.get("joules_to_first_pass")
+        jtp_val = float(jtp) if isinstance(jtp, (int, float)) and not isinstance(jtp, bool) else None
+        if origin_commit:
+            commits_seen.add(origin_commit)
+        raw_entries.append(
+            {
+                "task_id": tid,
+                "family_id": fam,
+                "candidate_id": cand,
+                "candidate_revision": cand_rev,
+                "source_origin_commit": origin_commit,
+                "explicit_ts": explicit_ts,
+                "view_revision": view_revision,
+                "gpu_name": gpu,
+                "status": status,
+                "min_margin": eff_mm,
+                "final_min_margin": final_mm,
+                "suffix_only_legacy_fail": suffix_legacy,
+                "terminal_passed": term_passed,
+                "minimum_stable_checks": min_stable,
+                "joules_total": jt_val,
+                "joules_to_pass": jtp_val,
+                "metrics": _summarize_metrics_dict(metrics),
+                "readout": readout_rel,
+                "source_view": "aligned-laws-v4",
+                "_source_kind_rank": source_kind_rank,
+            }
+        )
+
+    records_dir = root / "reports/forge/records"
+    if records_dir.is_dir():
+        for path in sorted(records_dir.glob("readout-*.json"), reverse=True):
+            try:
+                text = path.read_text(encoding="utf-8")
+            except OSError:
+                continue
+            if "aligned-laws-v4" not in text:
+                continue
+            try:
+                doc = json.loads(text)
+            except Exception:
+                continue
+            scope = (doc.get("study") or {}).get("scope") if isinstance(doc.get("study"), dict) else {}
+            view_id = doc.get("view") or (scope or {}).get("view")
+            if view_id != "aligned-laws-v4":
+                continue
+            cand = str(doc.get("candidate_id") or (doc.get("candidate") or {}).get("id") or path.stem)
+            cand_rev = str(doc.get("candidate_revision") or "").strip()
+            prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+            src = doc.get("source") if isinstance(doc.get("source"), dict) else {}
+            origin_commit = str(
+                prov.get("source_origin_commit")
+                or doc.get("source_origin_commit")
+                or src.get("origin_commit")
+                or ""
+            ).strip()
+            explicit_ts = _parse_receipt_timestamp(doc)
+            view_rev = _extract_view_revision(doc)
+            fam = str(doc.get("trainer_family") or (doc.get("candidate") or {}).get("trainer_family") or fam_map.get(cand, ""))
+            default_gpu = str((scope or {}).get("cuda_model") or "")
+            rel = path.relative_to(root).as_posix()
+            for tr in doc.get("task_results") or []:
+                if not isinstance(tr, dict):
+                    continue
+                tid = str(tr.get("task_id") or "")
+                if not tid:
+                    continue
+                status = str(tr.get("gate_status") or tr.get("status") or "UNKNOWN").upper()
+                metrics = tr.get("metrics") if isinstance(tr.get("metrics"), dict) else {}
+                eval_summary = tr.get("evaluator_summary") if isinstance(tr.get("evaluator_summary"), dict) else {}
+                cost = tr.get("cost") if isinstance(tr.get("cost"), dict) else {}
+                en = cost.get("energy") if isinstance(cost.get("energy"), dict) else {}
+                gpu = str(en.get("gpu_name") or default_gpu or "")
+                _collect(
+                    tid=tid,
+                    fam=fam,
+                    cand=cand,
+                    cand_rev=cand_rev,
+                    origin_commit=origin_commit,
+                    explicit_ts=explicit_ts,
+                    view_revision=view_rev,
+                    gpu=gpu,
+                    status=status,
+                    metrics=metrics,
+                    eval_summary=eval_summary,
+                    en=en,
+                    readout_rel=rel,
+                    source_kind_rank=1,
+                )
+
+    receipts_dir = root / "reports/forge/technique-receipts"
+    if receipts_dir.is_dir():
+        for path in sorted(receipts_dir.glob("*.json")):
+            try:
+                doc = json.loads(path.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if not isinstance(doc, dict):
+                continue
+            cand = str(doc.get("candidate_id") or "")
+            if not cand:
+                continue
+            scope = (doc.get("study") or {}).get("scope") if isinstance(doc.get("study"), dict) else {}
+            doc_view = str(doc.get("view") or (scope or {}).get("view") or "")
+            campaign_id = str(doc.get("campaign_id") or "")
+            study_id = str(doc.get("study_id") or "")
+            is_v4_doc = (
+                doc_view == "aligned-laws-v4"
+                or "aligned-laws-v4" in campaign_id
+                or "aligned-laws-v4" in study_id
+            )
+            cand_rev = str(doc.get("candidate_revision") or "").strip()
+            prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+            origin_commit = str(prov.get("source_origin_commit") or doc.get("source_origin_commit") or "").strip()
+            explicit_ts = _parse_receipt_timestamp(doc)
+            view_rev = _extract_view_revision(doc)
+            fam = fam_map.get(cand, "")
+            default_gpu = str(
+                (scope or {}).get("cuda_model")
+                or ("NVIDIA L4" if "-l4-" in campaign_id else ("NVIDIA RTX A6000" if "-rtx-" in campaign_id else ""))
+            )
+            rel = path.relative_to(root).as_posix()
+            for tr in doc.get("task_results") or []:
+                if not isinstance(tr, dict):
+                    continue
+                tid = str(tr.get("task_id") or "")
+                if not tid:
+                    continue
+                if not ((is_v4_doc and (not allowed or tid in allowed)) or tid in _ALIGNED_V4_EXCLUSIVE_PROBES):
+                    continue
+                status = str(tr.get("gate_status") or tr.get("status") or "UNKNOWN").upper()
+                metrics = tr.get("metrics") if isinstance(tr.get("metrics"), dict) else {}
+                eval_summary = tr.get("evaluator_summary") if isinstance(tr.get("evaluator_summary"), dict) else {}
+                cost = tr.get("cost") if isinstance(tr.get("cost"), dict) else {}
+                en = cost.get("energy") if isinstance(cost.get("energy"), dict) else {}
+                gpu = str(en.get("gpu_name") or default_gpu or "")
+                _collect(
+                    tid=tid,
+                    fam=fam,
+                    cand=cand,
+                    cand_rev=cand_rev,
+                    origin_commit=origin_commit,
+                    explicit_ts=explicit_ts,
+                    view_revision=view_rev,
+                    gpu=gpu,
+                    status=status,
+                    metrics=metrics,
+                    eval_summary=eval_summary,
+                    en=en,
+                    readout_rel=rel,
+                    source_kind_rank=0,
+                )
+
+    if not raw_entries:
+        return by_task
+
+    commit_ts_map = _resolve_git_commit_timestamps(root, commits_seen)
+    by_cand_gpu_rev: dict[tuple[str, str], dict[str, dict[str, tuple[tuple[Any, ...], dict[str, Any]]]]] = defaultdict(
+        lambda: defaultdict(dict)
+    )
+    for entry in raw_entries:
+        cand = entry["candidate_id"]
+        gpu = entry.get("gpu_name") or ""
+        rev = entry.get("candidate_revision") or ""
+        tid = entry["task_id"]
+        commit = entry.get("source_origin_commit") or ""
+        commit_ts = float(commit_ts_map.get(commit, 0))
+        effective_ts = max(commit_ts, float(entry.pop("explicit_ts", 0.0)))
+        entry["effective_ts"] = effective_ts
+        status = entry["status"]
+        status_rank = 2 if status in {"PASS", "FAIL"} else (1 if status == "BLOCKED" else 0)
+        energy_rank = 1 if isinstance(entry.get("joules_total"), (int, float)) else 0
+        source_kind_rank = int(entry.pop("_source_kind_rank", 0))
+        rank = (
+            status_rank,
+            effective_ts,
+            int(entry.get("view_revision", 0)),
+            energy_rank,
+            source_kind_rank,
+            entry["readout"],
+        )
+        rev_bucket = by_cand_gpu_rev[(cand, gpu)][rev]
+        prev = rev_bucket.get(tid)
+        if prev is None or rank > prev[0]:
+            rev_bucket[tid] = (rank, entry)
+
+    for (cand, _gpu), rev_map in sorted(by_cand_gpu_rev.items()):
+        grouped: dict[str, dict[str, dict[str, tuple[tuple[Any, ...], dict[str, Any]]]]] = defaultdict(
+            lambda: defaultdict(dict)
+        )
+        for rev, task_entries in rev_map.items():
+            for tid, ranked in task_entries.items():
+                group = "aligned_v4_probes" if tid.startswith("fl_law") else "aligned_v4_anchors"
+                grouped[group][rev][tid] = ranked
         for _group_name, group_rev_map in sorted(grouped.items()):
             chosen, _cohort_kind, _revs = _resolve_coherent_candidate_entries(
                 group_rev_map, selected_rev=selected_revs.get(cand)
@@ -1685,7 +1961,13 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         for a in (views.get(vid) or {}).get("assignments", [])
         if isinstance(a, dict) and isinstance(a.get("task"), str)
     }
+    v4_view_tasks = {
+        a["task"]
+        for a in (views.get("aligned-laws-v4") or {}).get("assignments", [])
+        if isinstance(a, dict) and isinstance(a.get("task"), str)
+    }
     fl_readouts = _load_four_laws_readouts(root, fl_task_ids=fl_view_tasks)
+    al4_readouts = _load_aligned_laws_v4_readouts(root, v4_task_ids=v4_view_tasks)
     api_gifs = _load_api_contract_gifs(root)
     family_law_mechs = _load_family_law_mechanisms(root)
 
@@ -1820,6 +2102,13 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         thresholds = _extract_thresholds(task, ast_thresh)
         mermaid_src = generate_mermaid_diagram(task, editorial)
 
+        task_fl = list(fl_readouts.get(tid, []))
+        task_al4 = list(al4_readouts.get(tid, []))
+        seen_fl_keys = {(dr["candidate_id"], dr.get("gpu_name") or "") for dr in task_fl}
+        combined_fl = task_fl + [
+            dr for dr in task_al4 if (dr["candidate_id"], dr.get("gpu_name") or "") not in seen_fl_keys
+        ]
+
         experiments[tid] = {
             "task_id": tid,
             "task_path": task_rel,
@@ -1848,7 +2137,8 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "page_relpath": f"{EXPERIMENTS_DIR_REL.as_posix()}/{tid}.md",
             "family_results": family_results.get(tid, []),
             "scaling_results": scaling_by_task.get(tid, []),
-            "four_laws_readouts": fl_readouts.get(tid, []),
+            "four_laws_readouts": combined_fl,
+            "aligned_laws_v4_readouts": task_al4,
             "problem_definition": problem_defs.get(tid),
             "api_contract_gif": api_gifs.get(tid),
             "ast_sources": ast_records,
@@ -2100,22 +2390,27 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
                 f"{_status_badge(fr['status'])} | {_md_cell(fr['metrics']) or '—'} | {fam_link} | {media} |"
             )
         lines.append("")
-    elif not entry["four_laws_readouts"]:
+    legacy_fl_readouts = [
+        dr for dr in (entry.get("four_laws_readouts") or []) if dr.get("source_view") != "aligned-laws-v4"
+    ]
+    al4_page_readouts = list(entry.get("aligned_laws_v4_readouts") or [])
+
+    if not entry["family_results"] and not legacy_fl_readouts and not al4_page_readouts:
         lines.extend([
             "No selected-family cohort cells are recorded for this task in the current `reports/forge/technique-inventory.json`.",
             "",
         ])
 
-    if entry["four_laws_readouts"]:
+    def _emit_diag_receipt_table(heading: str, subtitle: str, rows: list[dict[str, Any]]) -> None:
         lines.extend([
-            "### Four Laws Adherence Diagnostic Receipts (Separate Cohort)",
+            heading,
             "",
-            "*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*",
+            subtitle,
             "",
             "| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |",
             "| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |",
         ])
-        for dr in entry["four_laws_readouts"]:
+        for dr in rows:
             rec_link = _rel_link(root, page_path, dr["readout"], Path(dr["readout"]).name)
             rev_short = (dr.get("candidate_revision") or "")[:8] or "—"
             if isinstance(dr.get("min_margin"), (int, float)):
@@ -2135,6 +2430,20 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
                 f"{mm_s} | {_md_cell(en_s)} | {_md_cell(dr['metrics']) or '—'} | {rec_link} |"
             )
         lines.append("")
+
+    if al4_page_readouts:
+        _emit_diag_receipt_table(
+            "### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)",
+            "*Official Forge `aligned-laws-v4` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and historical `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*",
+            al4_page_readouts,
+        )
+
+    if legacy_fl_readouts:
+        _emit_diag_receipt_table(
+            "### Four Laws Adherence Diagnostic Receipts (Separate Cohort)",
+            "*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*",
+            legacy_fl_readouts,
+        )
 
     if entry.get("api_contract_gif"):
         gif_link = _rel_link(root, page_path, entry["api_contract_gif"], "Actual-training reference GIF")
@@ -2383,7 +2692,7 @@ def _render_four_laws_l4_leaderboard(
         if not entry:
             continue
         for dr in entry.get("four_laws_readouts") or []:
-            if dr.get("gpu_name") != "NVIDIA L4":
+            if dr.get("source_view") == "aligned-laws-v4" or dr.get("gpu_name") != "NVIDIA L4":
                 continue
             cid = dr["candidate_id"]
             by_cand[cid][tid] = dr
@@ -2658,6 +2967,8 @@ def _render_aligned_laws_cohort(
     title_prefix: str = "Aligned Laws v3",
     sub_law_count: int = 13,
     require_any_probe: frozenset[str] | None = None,
+    readouts_key: str = "four_laws_readouts",
+    exclude_source_view: str | None = None,
 ) -> list[str]:
     """Render one hardware-cohort-isolated Aligned Laws leaderboard (never pools GPUs)."""
     by_cand: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
@@ -2666,7 +2977,9 @@ def _render_aligned_laws_cohort(
         entry = exps.get(pid)
         if not entry:
             continue
-        for dr in entry.get("four_laws_readouts") or []:
+        for dr in entry.get(readouts_key) or []:
+            if exclude_source_view and dr.get("source_view") == exclude_source_view:
+                continue
             if dr.get("gpu_name") != gpu_name:
                 continue
             cid = dr["candidate_id"]
@@ -2751,12 +3064,20 @@ def _render_aligned_laws_v3_cohort(
     gpu_name: str,
 ) -> list[str]:
     return _render_aligned_laws_cohort(
-        exps, probe_ids, law_of, gpu_name=gpu_name, view_id="aligned-laws-v3", title_prefix="Aligned Laws v3", sub_law_count=13
+        exps,
+        probe_ids,
+        law_of,
+        gpu_name=gpu_name,
+        view_id="aligned-laws-v3",
+        title_prefix="Aligned Laws v3",
+        sub_law_count=13,
+        readouts_key="four_laws_readouts",
+        exclude_source_view="aligned-laws-v4",
     )
 
 
 def _render_aligned_laws_v4_leaderboards(exps: dict[str, dict[str, Any]]) -> list[str]:
-    """Render cohort-isolated Aligned Laws v4 leaderboards once v4-exclusive readouts exist."""
+    """Render hardware-cohort-isolated Aligned Laws v4 leaderboards from dedicated v4 readouts."""
     probes = [
         e for e in exps.values()
         if e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe"
@@ -2766,8 +3087,14 @@ def _render_aligned_laws_v4_leaderboards(exps: dict[str, dict[str, Any]]) -> lis
     probes.sort(key=lambda e: (str(e["aligned_laws_v4"].get("law") or ""), e["task_id"]))
     probe_ids = [e["task_id"] for e in probes]
     law_of = {e["task_id"]: str(e["aligned_laws_v4"].get("law") or "") for e in probes}
+    extra_gpus = sorted({
+        str(dr.get("gpu_name") or "")
+        for pid in probe_ids
+        for dr in ((exps.get(pid) or {}).get("aligned_laws_v4_readouts") or [])
+        if str(dr.get("gpu_name") or "") not in {"", "NVIDIA L4", "NVIDIA RTX A6000"}
+    })
     out: list[str] = []
-    for gpu_name in ("NVIDIA L4", "NVIDIA RTX A6000"):
+    for gpu_name in ("NVIDIA L4", "NVIDIA RTX A6000", *extra_gpus):
         out.extend(
             _render_aligned_laws_cohort(
                 exps,
@@ -2777,7 +3104,8 @@ def _render_aligned_laws_v4_leaderboards(exps: dict[str, dict[str, Any]]) -> lis
                 view_id="aligned-laws-v4",
                 title_prefix="Aligned Laws v4",
                 sub_law_count=16,
-                require_any_probe=_ALIGNED_V4_EXCLUSIVE_PROBES,
+                require_any_probe=None,
+                readouts_key="aligned_laws_v4_readouts",
             )
         )
     return out
@@ -2894,6 +3222,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         probing = sorted(
             (e for e in exps.values() if lid in e["top_laws"]),
             key=lambda e: (
+                0 if (e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe") else 1,
                 0 if e["in_full_suite"] else 1,
@@ -2909,10 +3238,13 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         for e in probing:
             tid = e["task_id"]
             doc = e["documentation"]
+            al4 = e.get("aligned_laws_v4")
             al3 = e.get("aligned_laws_v3")
             fl = e["four_laws_adherence"]
             ds = e["discriminator_stability"]
-            if al3 and al3.get("role") == "aligned_laws_probe":
+            if al4 and al4.get("role") == "aligned_laws_probe":
+                role = "Aligned Laws v4 Probe"
+            elif al3 and al3.get("role") == "aligned_laws_probe":
                 role = "Aligned Laws v3 Probe"
             elif fl and fl.get("role") == "four_laws_probe":
                 role = "Four Laws Probe"

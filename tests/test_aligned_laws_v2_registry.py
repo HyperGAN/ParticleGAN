@@ -254,7 +254,7 @@ def test_docs_anchors_links_generic_core_guard_and_glossary() -> None:
 def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
     fam_summary = family_documentation.validate_family_documentation(ROOT)
     assert fam_summary["status"] == "valid"
-    assert fam_summary["families"] == 43
+    assert fam_summary["families"] == 44
 
     canonical_ids = set(laws_registry.all_law_ids(ROOT))
     legacy_ids = set(EXPECTED_LEGACY_ALIASES)

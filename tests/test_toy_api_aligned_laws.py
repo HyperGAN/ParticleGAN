@@ -408,3 +408,50 @@ def test_scale_shock_restores_scale_matched_output_generator() -> None:
         hi_rms = float(fx.aux_trainers["high_scale"].sample(64, output_noise=False).pow(2).mean().sqrt().item())
     assert lo_rms < 1e-3, f"low_scale init RMS too large (cold-shrinkage trap): {lo_rms}"
     assert hi_rms > 1e1, f"high_scale init RMS too small: {hi_rms}"
+
+
+def test_codim1_circle_counterexample_normal_bundle_telemetry() -> None:
+    """PR #694 Law 2 circle counterexample: full-rank Sigma_Y with vanishing logits yet |2aR| normal force."""
+    radius = al123._CODIM1_RADIUS
+    g = torch.Generator().manual_seed(694)
+    pts = al123.sample_codim1_target(512, g)
+
+    # Global covariance on S^1_R is (R^2 / 2) I_2 -> strictly full rank (trivial ker(Sigma_Y) = {0})
+    centered = pts - pts.mean(dim=0, keepdim=True)
+    cov = (centered.T @ centered) / float(len(pts))
+    eigvals = torch.linalg.eigvalsh(cov)
+    assert float(eigvals.min().item()) > 0.8 * (0.5 * radius * radius)
+
+    class _CircleRadialCritic(torch.nn.Module):
+        def __init__(self, coeff: float) -> None:
+            super().__init__()
+            self.coeff = float(coeff)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.coeff * (x.pow(2).sum(dim=1) - (radius * radius))
+
+    a = 1.25
+    radial_critic = _CircleRadialCritic(a)
+    with torch.no_grad():
+        assert float(radial_critic(pts).abs().max().item()) <= 1e-6
+
+    obs = al123._public_circle_normal_critic_observables(radial_critic, pts)
+    expected = 2.0 * abs(a) * radius
+    assert obs["critic_normal_grad_med"] == pytest.approx(expected, rel=1e-5)
+    assert obs["critic_normal_grad_p99"] == pytest.approx(expected, rel=1e-5)
+
+    zero_obs = al123._public_circle_normal_critic_observables(_CircleRadialCritic(0.0), pts)
+    assert zero_obs["critic_normal_grad_med"] == pytest.approx(0.0, abs=1e-7)
+    assert zero_obs["critic_normal_grad_p99"] == pytest.approx(0.0, abs=1e-7)
+
+    # Live fixture emits finite non-negative normal-bundle telemetry without mutating RNG or D.training
+    fx = al123.build_case("fl_law2_dissip_codim1_v2", device="cpu", seed=0, recipe_name="axiom", max_steps=4)
+    fx.step()
+    was_train = fx.trainer.D.training
+    rng_before = torch.get_rng_state().clone()
+    live_obs = fx.observe(n=64, seed=10000)
+    assert torch.equal(rng_before, torch.get_rng_state())
+    assert fx.trainer.D.training is was_train
+    for key in ("critic_normal_grad_med", "critic_normal_grad_p99"):
+        val = live_obs["metrics"][key]
+        assert math.isfinite(val) and 0.0 <= val < 999.0

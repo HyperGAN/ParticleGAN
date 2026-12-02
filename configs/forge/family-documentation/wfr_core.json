@@ -1,28 +1,29 @@
 {
-  "overview": "WFR-Core (`preset=\"wfr_core\"`, candidate `wfr-core`, clean-slate `<=1,500 LOC` acyclic 6-module package under `particlegan/_wfr_core/` plus facade `particlegan/wfr_core.py`, zero legacy sibling imports, zero `svd`/`eigh`/`pinv`/`torch.compile`/weighted-`bincount`, zero eval-mode hooks, zero new `Recipe` fields = 179 exact, strictly clock-free schema-1 checkpointing) implements a unified scale-equivariant Wasserstein-Fisher-Rao saddle action coupling Relativistic Paired GAN (RpGAN), exact `fwAD` + `SDPBackend.MATH` RoR potential regularization, Cholesky-whitened conformal multi-scale energy + critic-guided sliced `W_2^2` transport (strictly `0.0` on unmasked spatial images `d > 64`), and clean Mantissa-Exponent Adam (`ME-Adam`, `lr=3e-4`, `d_lr_mult=1.5`, `prior_lr_mult=2.0`, `betas=(0.5, 0.999)`). `DEFAULT_RECIPE = \"axiom\"` remains untouched and `default_adoption: false` applies pending full Forge screening and calibration.",
-  "symbols": "$G$ is the generator, $D$ the raw-score critic, $P$ the task prior in $\\mathbb{R}^{d_z}$, $x$ a real batch, $y = G(z)$ a generated batch, $\\mathcal{R}$ the circular FIFO real reservoir ($R=512$, checkpointed in schema 1), $(L, \\mu)$ the FP64 Cholesky whitening factor of $\\Sigma_{\\mathcal{R}} + 10^{-4}(\\mathrm{tr}(\\Sigma_{\\mathcal{R}})/d)I$, $u = L^{-1}(x - \\mu)$ whitened coordinates, and $(m_{\\mathrm{unit}}, v_{\\mathrm{unit}}, \\log_2 s_{\\mathrm{ref}})$ the ME-Adam FP32 moment mantissas and shared FP64 device exponent.",
+  "overview": "WFR-Core M2.2 (`preset=\"wfr_core\"`, candidate `wfr-core`, clean-slate `1,655 LOC` across 7 acyclic modules under `particlegan/_wfr_core/` plus 33 LOC facade `particlegan/wfr_core.py`, zero legacy sibling imports, zero `svd`/`eigh`/`pinv`/`torch.compile`/weighted-`bincount`, zero eval-mode hooks, zero new `Recipe` fields = 179 exact, strictly clock-free `SCHEMA_VERSION = 2` checkpointing) implements a unified scale-equivariant Wasserstein-Fisher-Rao saddle action coupling Relativistic Paired GAN (RpGAN), exact `fwAD` + Frobenius normal-bundle probe + `SDPBackend.MATH` Rayleigh-Ritz RoR potential regularization, isotropic sharp debiased Sinkhorn + deterministic 4x4 spatial pool + 2D-simplex chart + PT-Resid continuous conditional fiber transport, and Mantissa-Exponent Adam (`ME-Adam`, `lr=8e-4`, `d_lr_mult=1.15`, `prior_lr_mult=50.0`, `betas=(0.5, 0.999)`, `d_betas=prior_betas=(0.0, 0.999)`, `6.0 B/p` avg conv state) with depth-gated (`L>=8`) FP32 Quintic Polar (`optimizer_smoothing=0.05`). `DEFAULT_RECIPE = \"axiom\"` remains untouched and `default_adoption: false` applies pending full official Forge screening and calibration.",
+  "symbols": "$G$ is the generator, $D$ the raw-score critic, $P$ the task prior in $\\mathbb{R}^{d_z}$, $x$ a real batch, $y = G(z)$ a generated batch, $\\mathcal{R}$ the circular FIFO real reservoir ($R=512$, checkpointed in `SCHEMA_VERSION = 2`), $(s_{\\mathrm{iso}}^2, s_{\\mathrm{eff}}^2)$ the isotropic and Rayleigh-Ritz tangent variances yielding Frobenius normal scale $s_{\\mathrm{frob}} = (s_{\\mathrm{iso}} s_{\\mathrm{eff}})^{1/2}$, $\\mathcal{S}_{\\varepsilon}$ warm-started `(8, 6)` debiased sharp Sinkhorn divergence over isotropically standardized or locally parallel-transported coordinates, and $(m_{\\mathrm{unit}}, v_{\\mathrm{unit}}, \\log_2 s_{\\mathrm{ref}})$ the ME-Adam FP32 mantissas and shared FP64 device exponent.",
   "pseudocode": [
-    "Fix one unchanged global clock-free recipe (`preset=\"wfr_core\"`, RpGAN, ME-Adam lr=3e-4, d_lr_mult=1.5, prior_lr_mult=2.0, betas=(0.5, 0.999), strictly constant learning rates).",
+    "Fix one unchanged global clock-free recipe (`preset=\"wfr_core\"`, RpGAN, ME-Adam lr=8e-4, d_lr_mult=1.15, prior_lr_mult=50.0, betas=(0.5, 0.999), d_betas=prior_betas=(0.0, 0.999), optimizer_smoothing=0.05, strictly constant learning rates).",
     "For each task-owned training update:",
-    "  Evaluate D(x) and D(stop_grad(y)) under RpGAN loss and push real low-D (d<=64) or masked/conditioned batches into the circular FIFO real reservoir (R=512).",
-    "  Compute scale-equivariant R1/R2 penalty + 1e-3 zero-mean logit gauge using 1-probe data-chord (90%) + isotropic (10%) fwAD (sub-batched on high-D images) with exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) for attention/ViT critics.",
-    "  Step D via WFRCoreOptimizer (ME-Adam with spike-clipped ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor, and bounded Glorot-width+depth scaling).",
-    "  With D fixed in G-step mode, evaluate RpGAN g_loss plus WFRCoreTransport (strictly 0.0 on unmasked d>64 images; for d<=64 or masked/conditioned/BiGAN hosts, mild lambda_tr=0.35 Cholesky-whitened multi-scale U-statistic energy distance + 64-slice critic-guided/random 1D W2^2, or co-observed masked / conditional kernel / symmetric BiGAN joint extensions, plus sparse zero-sigma k=3-NN Dirichlet + midpoint chart smoothness).",
-    "  Project conflicting protected losses via streaming zero-pinv 1x1/2x2 non-ascent QP and step G, trainable prior P, and optional encoder E via WFRCoreOptimizer."
+    "  Evaluate D(x) and D(stop_grad(y)) under RpGAN loss and push real low-D (d<=64), masked (x, mask), or continuous-conditioned (x, c) batches into the circular FIFO real reservoir (R=512, SCHEMA_VERSION=2).",
+    "  Compute scale-equivariant R1/R2 penalty (reg_coeff=0.05) + 0.1 zero-mean logit gauge using 1-probe data-chord (90%) + Frobenius-scaled normal (10%, s_frob = sqrt(s_iso * s_eff)) fwAD (sub-batched on d>256 images) with exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) sharing real-only Rayleigh-Ritz s_eff^2 for attention/ViT critics.",
+    "  Step D via WFRCoreOptimizer (ME-Adam with d_betas=(0.0, 0.999), spike-clipped ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor, bounded Glorot-width+depth scaling capped at 1.5, and depth-gated L>=8 FP32 Quintic Polar on 2D/1x1 layers).",
+    "  With D fixed in G-step mode, evaluate RpGAN g_loss plus WFRCoreTransport (0.0 on non-spatial d>64; 0.35*lambda_tr exact Feydy Sinkhorn on cascaded 4x4 spatial pools for 4D d>64 with C*16<=64; lambda_tr=0.35 isotropic warm-started (8,6) sharp Sinkhorn with pure Feydy on 4D d<=64 or 0.75 continuum-diag Sinkhorn + 0.25 64-slice critic-guided SW2 on d<=64 vectors; unified co-observed masked energy, PT-Resid local-linear whitened continuous conditional fiber, symmetric Cholesky BiGAN joint alignment, and sparse zero-sigma 1D-edge + 2D-simplex triangle barycenter chart smoothness).",
+    "  Project conflicting protected losses via streaming zero-pinv 1x1/2x2 non-ascent QP and step G, trainable prior P (row-local sparse updates), and optional encoder E via WFRCoreOptimizer."
   ],
   "training_details": {
-    "loss": "Relativistic paired logistic loss (`loss=\"relativistic\"`, RpGAN) augmented with mild `lambda_tr=0.35` WFRCoreTransport (`0.0` on unmasked `d > 64` spatial/natural images; Cholesky-whitened multi-scale U-statistic energy distance + 64-slice critic-guided/random 1D `W_2^2` for `d <= 64`, with unified co-observed masked energy, conditional kernel energy, symmetric BiGAN joint + continuous Nadaraya-Watson alignment, and sparse zero-sigma `k=3`-NN Dirichlet + in-manifold midpoint critic loss).",
-    "optimizer": "WFRCoreOptimizer (`optimizer_family=\"wfr_core\"`, `particlegan/_wfr_core/optimizer.py`): clean Mantissa-Exponent Adam (`betas=d_betas=prior_betas=(0.5, 0.999)` at `8.0 B/p`, cleanly ablatable `beta1=0` at `4.0 B/p` with zero `m_unit` allocation) with device FP64 `log2_ref`, 4x spike-clipped sustained ramp tracking, homogeneous `0.05 * mean(v_hat)` cold-coordinate variance floor preserving cross-step SNR equilibrium braking, 5-line bounded Glorot-width+depth rule (`rms(delta_1d)/rms(delta_conv) <= 2.22 <= 2.5`), optional depth-gated (`L>=8`) FP32 Quintic Polar when `optimizer_smoothing > 0`, and zero-pinv streaming 2-constraint Pareto non-ascent.",
-    "learning_rates": "Strictly constant (`lr_floor=1.0`, `network_lr_floor=1.0`): global base LR `3e-4`, critic multiplier `1.5`, prior multiplier `2.0`, modulated per layer by bounded Glorot width `clamp(sqrt(512 / fan_avg), 0.45, 3.0)` and depth `1 / sqrt(max(1, L / 4))` with zero step-count annealing.",
+    "loss": "Relativistic paired logistic loss (`loss=\"relativistic\"`, RpGAN) augmented with `lambda_tr=0.35` WFRCoreTransport: strictly `0.0` on unmasked non-spatial `d > 64`; deterministic cascaded `F.avg_pool2d` to `4x4` + `0.35 * lambda_tr` exact Feydy-2019 debiased sharp Sinkhorn on 4D spatial images with `d > 64` and `C*16 <= 64`; isotropic warm-started `(8, 6)` sharp debiased Sinkhorn (`diag_med=False` on 4D `d <= 64`, `0.75` continuum-diagonal `diag_med=True` Sinkhorn + `0.25` 64-slice critic-guided/random `W_2^2` on `d <= 64` vectors); co-observed masked multi-scale energy; PT-Resid local-linear ridge-whitened continuous conditional fiber Sinkhorn (`k <= 48`) and discrete conditional kernel energy; symmetric Cholesky BiGAN joint Sinkhorn+SW2; and `chart_weight=0.25` sparse zero-sigma `k=3`-NN 1D-edge + 2D-simplex triangle barycenter chart smoothness.",
+    "optimizer": "WFRCoreOptimizer (`optimizer_family=\"wfr_core\"`, `particlegan/_wfr_core/optimizer.py`): clean Mantissa-Exponent Adam (`betas=(0.5, 0.999)`, `d_betas=(0.0, 0.999)`, `prior_betas=(0.0, 0.999)`, `~6.0 B/p` average conv optimizer state across G and D with zero `m_unit` allocated whenever `beta1 == 0`) with device FP64 `log2_ref`, 4x spike-clipped sustained ramp tracking, homogeneous `0.05 * mean(v_hat)` cold-coordinate variance floor preserving cross-step SNR braking, row-local sparse prior updates, bounded Glorot-width+depth scaling (`op_scale` capped at `1.5`), depth-gated (`L>=8`) FP32 Quintic Polar (`optimizer_smoothing=0.05`) on 2D Linear and 4D `1x1` Conv2d layers with per-param fast-path split keeping `3x3`/`4x4` convs and BN fused, and zero-pinv streaming 2-constraint Pareto non-ascent.",
+    "learning_rates": "Strictly constant (`lr_floor=1.0`, `network_lr_floor=1.0`): global base LR `8e-4`, critic multiplier `1.15`, prior multiplier `50.0`, modulated per layer by bounded Glorot width and depth (`op_scale` capped at `1.5`) with zero step-count annealing.",
     "gradient_clipping": "None. Spike immunity operates through ME-Adam's 4x relative RMS clipping outside the `beta2` EMA and clamped `log2_ref` shifts without hard gradient clipping or step-size damping collapse.",
-    "critic_penalty": "Scale-equivariant R1/R2 potential regularizer (`critic_formulation=\"wfr_core\"`, `reg_coeff=1.0`, `gamma_gauge=1e-3`, `chord_mix=0.9`, `reg_every=1`): 1-probe `fwAD` primary on 90% real data-chords + 10% isotropic Rademacher probes (sub-batched `max(8, B//4)` for `d > 256`) plus exact `torch.autograd.grad` RoR fallback inside `sdpa_kernel(SDPBackend.MATH)` when `fwAD` is unsupported (e.g. ViT SDPA), with zero central secants, zero EMA hinge, and zero `d_eff` cliffs.",
-    "damping_and_guards": "Strictly clock-free schema-1 checkpointed state (`WFRCoreState`: circular FIFO real reservoir `R=512`, `chord_phase`, `ema_data_scale`; `WFRCoreOptimizer`: FP32 mantissas, FP64 `log2_ref`, optional pending Pareto normals). Fail-closed validation rejects schema/key/dtype/NaN mismatches and forbids `m_unit` when `beta1 == 0`. Zero eval-mode forward hooks, zero `log2_damp`, zero `eval_probe_forward` trust backtracking.",
+    "critic_penalty": "Scale-equivariant R1/R2 potential regularizer (`critic_formulation=\"wfr_core\"`, `reg_coeff=0.05`, `gamma_gauge=0.1`, `chord_mix=0.9`, `reg_every=1`): 1-probe `fwAD` primary on 90% real data-chords + 10% Frobenius-scaled normal probes (`s_frob = sqrt(s_iso * s_eff)`, sub-batched `max(8, B//4)` for `d > 256`) plus exact `torch.autograd.grad` RoR fallback inside `sdpa_kernel(SDPBackend.MATH)` sharing real-only Rayleigh-Ritz `s_eff^2 = ||G||_F^2 / tr(G)` across real/fake slopes when `fwAD` is unsupported (e.g. ViT SDPA), with zero central secants, zero EMA hinge, and zero `d_eff` cliffs.",
+    "damping_and_guards": "Strictly clock-free `SCHEMA_VERSION = 2` checkpointed state (`WFRCoreState`: circular FIFO real reservoir `R=512` for `(res_x, res_c, res_m)`, `chord_phase`, `ema_data_scale`; `WFRCoreOptimizer`: FP32 mantissas, FP64 `log2_ref`, optional pending Pareto normals). Fail-closed validation rejects schema-1 or mismatched keys/dtypes/NaNs and forbids `m_unit` when `beta1 == 0`. Zero eval-mode forward hooks, zero `log2_damp`, zero `eval_probe_forward` trust backtracking.",
     "noise": "Zero scheduled additive critic-input or generator-output training noise (`input_noise_std=0.0`, `output_noise_std=0.0`). Task-declared MoG intrinsic sigma and serving contracts are preserved unchanged.",
     "averaging": "Generator EMA decay=`0.995` declared in recipe metadata with `serve_average=0.0`; all evaluations score live unaveraged weights."
   },
   "configuration_notes": [
-    "Minimal first-principles package: 6 acyclic modules under `particlegan/_wfr_core/` (`core_math.py`, `state.py`, `potential.py`, `transport.py`, `optimizer.py`, `loss.py`) plus `__init__.py` and facade `particlegan/wfr_core.py`, strictly `<= 1,500 LOC`, Ruff `C901 <= 10`, Radon `BoolCC <= 15`, `<= 120` chars/line, zero semicolons, zero `svd`/`eigh`/`pinv`/`torch.compile`/weighted-`bincount`, zero legacy sibling imports, and zero new `Recipe` fields (179 exact).",
-    "Opt-in research family (`preset=\"wfr_core\"`, candidate `wfr-core`): leaves `DEFAULT_RECIPE = \"axiom\"`, `particlegan/_axiom/`, and `particlegan/_axiom_v7/` bit-for-bit untouched; `default_adoption: false` applies until Forge screening and calibration complete."
+    "Minimal first-principles M2.2 package: 7 acyclic modules under `particlegan/_wfr_core/` (`__init__.py`, `core_math.py`, `state.py`, `potential.py`, `transport.py`, `optimizer.py`, `loss.py`, exact `1,655 LOC`) plus 33 LOC facade `particlegan/wfr_core.py`, well inside the `<= 3,000 LOC` ceiling with Ruff `C901 <= 10`, Radon `BoolCC <= 15`, `<= 120` chars/line, zero semicolons, zero `svd`/`eigh`/`pinv`/`torch.compile`/weighted-`bincount`, zero legacy sibling imports, strictly Torch-free `particlegan/recipes.py`, and zero new `Recipe` fields (179 exact).",
+    "Opt-in research family (`preset=\"wfr_core\"`, candidate `wfr-core`, `SCHEMA_VERSION = 2`): leaves `DEFAULT_RECIPE = \"axiom\"`, `particlegan/_axiom/`, and `particlegan/_axiom_v7/` bit-for-bit untouched; `default_adoption: false` applies until full official Forge screening and calibration complete.",
+    "Honest open Law 1.1 gaps: global isotropic standardization (`_iso_standardize`) omits per-mode local anisotropic covariance / Burg metric matching and explicit prototype splitting (`prior_regularizer=\"coulomb\"`, `prior_reg=0.0`), leaving strongly anisotropic or full-32D covariance probes (`fl_law1_aniso_unequal_modes`, `fl_law1_highd_rank_d32_v2`, `t3_iso_scale_mass_8x`) as explicit open Law 1.1 frontiers."
   ],
   "references": [
     {
@@ -31,14 +32,19 @@
       "component": "Relativistic paired logistic adversarial objective (RpGAN) forming the Fisher-Rao potential coupling."
     },
     {
+      "title": "Interpolating between Optimal Transport and MMD using Sinkhorn Divergences",
+      "url": "https://arxiv.org/abs/1810.08278",
+      "component": "Debiased Sinkhorn divergence used in WFRCoreTransport across low-D vectors, 4x4 pooled spatial images, PT-Resid conditional fibers, and joint BiGAN coupling."
+    },
+    {
       "title": "Energy Statistics: A Class of Statistics Based on Distances",
       "url": "https://doi.org/10.1016/j.jspi.2013.03.018",
-      "component": "Strictly positive-definite multi-scale U-statistic energy distance and co-observed masked extension."
+      "component": "Strictly positive-definite multi-scale U-statistic energy distance for co-observed masked and discrete conditional transport."
     },
     {
       "title": "Adam: A Method for Stochastic Optimization",
       "url": "https://arxiv.org/abs/1412.6980",
-      "component": "Generalized into scale-invariant Mantissa-Exponent Adam (ME-Adam) with spike-clipped ramp tracking, homogeneous cold-coordinate floor, and SNR braking."
+      "component": "Generalized into scale-invariant Mantissa-Exponent Adam (ME-Adam) with spike-clipped ramp tracking, homogeneous cold-coordinate floor, SNR braking, and depth-gated Quintic Polar."
     }
   ],
   "sources": [
@@ -56,54 +62,54 @@
   ],
   "equations": [
     {
-      "label": "Scale-Equivariant Data-Chord + Isotropic Potential Penalty",
-      "latex": "R_{\\mathrm{WFR}}(D) = \\frac{\\lambda_D}{2}\\left(\\mathbb{E}[(v_r^\\top \\nabla_x D)^2] + \\mathbb{E}[(v_f^\\top \\nabla_y D)^2]\\right) + \\frac{\\gamma}{2}(\\bar{D}_r + \\bar{D}_f)^2",
-      "explanation": "Evaluated via 1-probe fwAD on v = sqrt(0.9)(x_i - x_perm)/sqrt(2) + sqrt(0.1)sqrt(tr(Sigma)/d)xi with exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) when fwAD is unsupported."
+      "label": "Scale-Equivariant Data-Chord + Frobenius Normal-Bundle Potential Penalty",
+      "latex": "R_{\\mathrm{WFR}}(D) = \\frac{\\lambda_D}{2}\\left(\\mathbb{E}[(v_r^\\top \\nabla_x D)^2] + \\mathbb{E}[(v_f^\\top \\nabla_y D)^2]\\right) + \\frac{\\gamma}{2}(\\bar{D}_r + \\bar{D}_f)^2,\\quad s_{\\mathrm{frob}} = (s_{\\mathrm{iso}}\\,s_{\\mathrm{eff}})^{1/2}",
+      "explanation": "Evaluated via 1-probe fwAD on 90% real data-chords + 10% Frobenius-scaled normal probes (reg_coeff=0.05, gamma=0.1) with exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) sharing real-only Rayleigh-Ritz s_eff^2 = ||G||_F^2 / tr(G) when fwAD is unsupported."
     },
     {
-      "label": "Cholesky-Whitened Multi-Scale Energy + Critic-Guided Sliced W2 Transport",
-      "latex": "\\mathcal{T}(P, Q) = \\frac{\\lambda_{\\mathrm{tr}}}{2}\\left(\\frac{1}{3}\\sum_{s\\in\\{0.25,1,4\\}} \\frac{\\mathcal{E}_{s\\ell}(L^{-1}P, L^{-1}Q)}{\\ell} + \\frac{1}{64}\\sum_{k=1}^{64} W_2^2(\\theta_k^\\top L^{-1}P, \\theta_k^\\top L^{-1}Q)\\right)",
-      "explanation": "Strictly 0.0 on unmasked spatial images (d>64); full-rank GL(d)-invariant via FP64 Cholesky whitening on the R=512 FIFO reservoir with 32 normalized L^T grad_x D + 32 random whitened projections."
+      "label": "Isotropic Sharp Debiased Sinkhorn + Critic-Guided SW2 & PT-Resid Fiber Transport",
+      "latex": "\\mathcal{T}(P, Q) = \\lambda_{\\mathrm{tr}}\\left(0.75\\,\\mathcal{S}_{\\varepsilon_{\\mathrm{lo}}}(\\tilde{P}, \\tilde{Q}) + 0.25\\,\\frac{1}{64}\\sum_{k=1}^{64} W_2^2(\\theta_k^\\top \\tilde{P}, \\theta_k^\\top \\tilde{Q})\\right)",
+      "explanation": "Uses R=512 FIFO reservoir isotropic RMS standardization with warm-started (8,6) sharp Sinkhorn scaled by 0.5/sqrt(d) on d<=64 vectors (pure Feydy Sinkhorn on 4D d<=64 and deterministic 4x4 spatial pools for 4D d>64 with C*16<=64; 0.0 on non-spatial d>64), extended to PT-Resid local-linear whitened continuous conditional fibers and 1D-edge + 2D-simplex sparse chart smoothness."
     },
     {
-      "label": "Mantissa-Exponent Adam (ME-Adam) with Bounded Glorot-Depth Scaling",
+      "label": "Mantissa-Exponent Adam (ME-Adam) with Bounded Glorot-Depth Scaling & L>=8 Polar",
       "latex": "\\tilde{g}_t = \\mathrm{ldexp}(g_t, -\\log_2 s_{\\mathrm{ref}}),\\quad \\Delta\\theta_t = -\\eta\\,s_{\\mathrm{op}}(p)\\,\\frac{\\hat{m}_t}{\\sqrt{\\max(\\hat{v}_t, 0.05\\,\\bar{v}_t)} + \\varepsilon}",
-      "explanation": "Clips >4x single-step gradient spikes outside beta2 EMA, preserves cross-step SNR braking and 76-decade scale invariance, caps cold-coordinate wakeups homogeneously, and keeps rms(delta_1d)/rms(delta_conv) <= 2.22."
+      "explanation": "Clips >4x single-step gradient spikes outside beta2 EMA, preserves cross-step SNR braking and 76-decade scale invariance, uses d_betas=prior_betas=(0.0, 0.999) (6.0 B/p avg conv state), caps op_scale at 1.5, and applies depth-gated (L>=8) FP32 Quintic Polar (optimizer_smoothing=0.05) only to 2D Linear / 1x1 Conv2d layers."
     }
   ],
   "law_mechanisms": {
     "law1": {
-      "status": "addressed",
-      "mechanism": "Cholesky-whitened multi-scale U-statistic energy distance + 64-slice critic-guided/random 1D W2^2 + sparse zero-sigma k=3-NN Dirichlet & in-manifold midpoint chart smoothness",
-      "how_it_works": "Replaces PrototypeAtlas and finite-difference pullback with a 512-point circular FIFO real reservoir, FP64 Cholesky whitening (Sigma_R + 1e-4*(tr/d)*I), unbiased multi-scale U-statistic energy distance at {0.25, 1, 4}*ell, 64-slice critic-guided + random 1D exact W2^2, and 15-LOC in-manifold-weighted k=3-NN Dirichlet + midpoint critic smoothness on discrete zero-sigma priors.",
-      "known_limits": "Pending full Forge aligned-laws-v4 empirical screening; defaults to prior_regularizer=\"coulomb\" with prior_reg=0.0 (zero extra prior-backward overhead on GANs, cleanly overrideable when VAE/AE hosts set prior_reg > 0) rather than explicit prototype splitting."
+      "status": "partial",
+      "mechanism": "Isotropic warm-started (8,6) sharp debiased Sinkhorn + 64-slice critic-guided SW2 (d<=64) + 4x4 spatial pooled Feydy Sinkhorn (4D d>64) + sparse zero-sigma 1D-edge & 2D-simplex triangle barycenter chart smoothness",
+      "how_it_works": "Replaces PrototypeAtlas and finite-difference pullback with a 512-point circular FIFO real reservoir, isotropic RMS standardization, warm-started (8,6) sharp debiased Sinkhorn (pure Feydy on 4D images and cascaded 4x4 spatial pools; 0.75 continuum-diag Sinkhorn + 0.25 64-slice critic-guided/Weyl-random W2^2 on vectors), and k=3-NN in-manifold 1D-edge Dirichlet + 2D-simplex triangle barycenter curvature/critic smoothness on discrete zero-sigma priors.",
+      "known_limits": "Open Law 1.1 gaps: global isotropic scaling omits per-mode local anisotropic covariance / Burg metric matching and explicit prototype splitting (prior_regularizer=\"coulomb\", prior_reg=0.0 default), so strongly anisotropic multi-mode and high-D full-rank covariance tasks (fl_law1_aniso_unequal_modes, fl_law1_highd_rank_d32_v2, t3_iso_scale_mass_8x) remain honest open frontiers pending official Forge screening."
     },
     "law2": {
       "status": "addressed",
-      "mechanism": "RpGAN + 1e-3 zero-mean logit gauge + exact alpha^0 data-chord (90%) + isotropic (10%) fwAD R1/R2 with exact SDPBackend.MATH autograd.grad RoR fallback",
-      "how_it_works": "Eliminates central secants, EMA hinges, and d_eff/dim_x cliffs. Computes exact directional derivatives via 1-probe fwAD on MLPs/ConvNets (sub-batched on d>256) and falls back automatically to exact torch.autograd.grad RoR inside sdpa_kernel(SDPBackend.MATH) when fwAD is unsupported (ViT SDPA), achieving exact alpha^0 scale invariance and cos_ror >= 0.99 on GroupNorm+ViT critics with zero eval-mode hooks.",
-      "known_limits": "Pending full Forge empirical verification across all Law-2 tasks and high-resolution spatial critics."
+      "mechanism": "RpGAN + 0.1 zero-mean logit gauge + exact alpha^0 data-chord (90%) and Frobenius-scaled normal (10%) fwAD R1/R2 (reg_coeff=0.05) with shared real-only Rayleigh-Ritz SDPBackend.MATH RoR fallback",
+      "how_it_works": "Eliminates central secants, EMA hinges, and d_eff/dim_x cliffs. Computes exact directional derivatives via 1-probe fwAD on MLPs/ConvNets using Frobenius normal scale s_frob = sqrt(s_iso * s_eff) (sub-batched on d>256) and falls back automatically to exact torch.autograd.grad RoR inside sdpa_kernel(SDPBackend.MATH) sharing real-only Rayleigh-Ritz tangent variance s_eff^2 across real/fake slopes for attention/ViT critics.",
+      "known_limits": "Pending full official Forge aligned-laws-v4 and discriminator_stability screening across all Law-2 tasks and high-resolution spatial critics."
     },
     "law3": {
       "status": "addressed",
-      "mechanism": "Unified transport functional covering unbiased co-observed masked energy, conditional kernel energy on (x, c) pairs, and symmetric BiGAN joint energy + continuous Nadaraya-Watson local alignment",
-      "how_it_works": "Detects strict zero-imputed binary masks via extract_masked_observation for disjoint-pair-safe co_observed_sq_dist (zero shrinkage bias, zero NaNs); handles discrete and continuous conditioning via whitened local kernel energy distance without CPU syncs; aligns BiGAN (G(z), z) and (x, E(x)) continuously without discrete snapping.",
-      "known_limits": "Transport is intentionally gated to 0.0 on unmasked unconditioned non-BiGAN images with d > 64 so spatial image GANs learn purely through RpGAN + exact R1/R2."
+      "mechanism": "Unified transport covering co-observed masked energy, PT-Resid local-linear whitened continuous conditional fiber Sinkhorn, discrete conditional kernel energy, and symmetric Cholesky BiGAN Sinkhorn+SW2",
+      "how_it_works": "Detects strict zero-imputed binary masks via extract_masked_observation for disjoint-pair-safe co_observed_sq_dist backed by the R=512 (x, mask) FIFO reservoir; fits k<=48 ridge-regularized FP64 Cholesky local linear frames + residual whiteners (PT-Resid) for continuous conditional fibers without CPU syncs; aligns BiGAN (G(z), z) and (x, E(x)) continuously via Cholesky-whitened Sinkhorn + SW2.",
+      "known_limits": "Transport is gated to 0.0 on unmasked non-spatial d>64 tasks and on 4D images with C*16 > 64; full official Forge Law-3 cohort receipts are pending clean-commit execution."
     },
     "law4": {
       "status": "addressed",
-      "mechanism": "Clean ME-Adam with 4x spike-clipped ramp tracking, homogeneous 0.05*v_mean cold-coordinate floor, bounded Glorot-width+depth scaling, optional L>=8 FP32 Quintic Polar, and zero-pinv Pareto non-ascent",
-      "how_it_works": "Fixes all three ME-Adam §6.4 issues while preserving exact cross-step SNR equilibrium braking, 76-decade scale invariance, 1e4x single-step spike immunity, and rms(delta_1d) <= 2.22 * rms(delta_conv) across all widths and depths, without log2_damp collapse or eval_probe_forward trust loops.",
-      "known_limits": "Default preset uses betas=(0.5, 0.999) (8.0 B/param); beta1=0 (4.0 B/param) and L>=8 Quintic Polar (optimizer_smoothing>0) are cleanly ablatable overrides pending empirical comparison."
+      "mechanism": "Clean ME-Adam (betas=(0.5,0.999), d_betas=prior_betas=(0.0,0.999)) with 4x spike-clipped ramp tracking, 0.05*v_mean floor, bounded Glorot-depth scaling (cap 1.5), L>=8 FP32 Quintic Polar (0.05), and zero-pinv Pareto non-ascent",
+      "how_it_works": "Preserves cross-step SNR equilibrium braking, 76-decade scale invariance, 1e4x single-step spike immunity, and row-local sparse prior updates without log2_damp collapse or eval_probe_forward trust loops; applies FP32 Quintic Polar only to deep (L>=8) 2D Linear and 4D 1x1 Conv2d layers while keeping 3x3/4x4 convs and BN on the fused _foreach fast path.",
+      "known_limits": "Full official Forge screening on deep 16-layer MLP/ResNet and scale-shock/NVFP4 tasks is pending clean-commit execution."
     },
     "law5": {
       "status": "addressed",
-      "mechanism": "Minimal <=1,500 LOC core, 0.0 transport overhead on d>64 images, device-resident FP64 log2_ref (zero per-param CPU syncs), 1-probe sub-batched fwAD, and BF16 channels-last Conv2d training",
-      "how_it_works": "Sheds PrototypeAtlas, CondFiberBank, Sinkhorn loops, 2*d_z pullback finite differences, and eval_probe_forward trust replays, using fused _foreach_* ME-Adam and sub-batched 1-probe fwAD to cut RTX A6000 grid100 step time by ~18x vs axiom-v6 and ~59x vs unified-v15 while keeping lean per-step compute/memory on high-resolution Conv2d/ViT critics.",
-      "known_limits": "Uncontended NVML J-to-PASS and DCGAN r256 throughput measurements require Milestone 3 screening runs."
+      "mechanism": "Compact 1,655 LOC core, 6.0 B/p avg conv optimizer state (zero D/prior m_unit), device-resident FP64 log2_ref, per-param fused _foreach fast path, 1-probe sub-batched fwAD, and BF16 channels-last Conv2d",
+      "how_it_works": "Sheds PrototypeAtlas, CondFiberBank, 2*d_z pullback finite differences, and eval_probe_forward trust replays; uses d_betas=(0.0,0.999) and prior_betas=(0.0,0.999) to avoid momentum allocations on critic/prior while keeping 3x3/4x4 convs fused for lean step time and low J-to-PASS energy.",
+      "known_limits": "Official uncontended NVML J-to-PASS and DCGAN r256 throughput cohort receipts require clean-commit Forge screening runs."
     }
   },
-  "mermaid_diagram": "flowchart TD\n    Data[\"Real batch x & Prior z ~ P\"] --> Gen[\"Generator y = G(z)\"]\n    Data --> CritD[\"RpGAN Critic D(x), D(stop_grad(y)) + R=512 FIFO Reservoir\"]\n    Gen --> CritD\n    CritD --> Law2[\"Law 2: Data-Chord fwAD / MATH-SDPA Exact RoR R1+R2 + 1e-3 Gauge\"]\n    Law2 --> StepD[\"Law 4: ME-Adam D Step (Glorot+Depth, Spike-Clipped, SNR-Braking)\"]\n    StepD --> Resample[\"Resample z ~ P, Recompute y = G(z)\"]\n    Resample --> Law13[\"Laws 1 & 3: Cholesky Multi-Scale Energy + 64-Slice Critic SW2 (0 on d>64)\"]\n    Law13 --> Blend[\"Law 4: Streaming Zero-Pinv 2-Constraint Non-Ascent Projection\"]\n    Blend --> StepG[\"Law 4/5: ME-Adam G & P Step\"]\n    StepG --> Data",
+  "mermaid_diagram": "flowchart TD\n    Data[\"Real batch x & Prior z ~ P\"] --> Gen[\"Generator y = G(z)\"]\n    Data --> CritD[\"RpGAN Critic D(x), D(stop_grad(y)) + R=512 FIFO Reservoir (Schema 2)\"]\n    Gen --> CritD\n    CritD --> Law2[\"Law 2: Data-Chord + Frobenius Normal fwAD / MATH-SDPA Exact RoR R1+R2 + 0.1 Gauge\"]\n    Law2 --> StepD[\"Law 4: ME-Adam D Step (d_betas=(0,0.999), Glorot+Depth, L>=8 Polar)\"]\n    StepD --> Resample[\"Resample z ~ P, Recompute y = G(z)\"]\n    Resample --> Law13[\"Laws 1 & 3: Sharp Sinkhorn + 64-Slice SW2 / 4x4 Pool / PT-Resid / 2D-Simplex Chart\"]\n    Law13 --> Blend[\"Law 4: Streaming Zero-Pinv 2-Constraint Non-Ascent Projection\"]\n    Blend --> StepG[\"Law 4/5: ME-Adam G & Sparse Prior P Step\"]\n    StepG --> Data",
   "quickstart": {
     "preset": "wfr_core",
     "snippet": [
@@ -111,7 +117,7 @@
       "from torch import nn",
       "from particlegan import BatchDistanceDiscriminator, GANTrainer, get_recipe, init",
       "",
-      "# Minimal first-principles WFR-Core family (<=1,500 LOC, RpGAN + fwAD/MATH-SDPA RoR + ME-Adam).",
+      "# Minimal first-principles WFR-Core M2.2 family (1,655 LOC, RpGAN + fwAD/MATH-SDPA RoR + Sharp Sinkhorn + ME-Adam).",
       "recipe = get_recipe('wfr_core', total_steps=1000)",
       "G = init.deterministic_orthogonal_(nn.Sequential(",
       "    nn.Linear(recipe.z_dim, 64), nn.LeakyReLU(0.2), nn.Linear(64, 2)), seed=0)",

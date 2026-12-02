@@ -93,7 +93,7 @@ def test_wfr_core_fail_closed_checkpoint_validation_and_bf16_fp32_state():
     w.grad = torch.randn(8, 8, dtype=torch.bfloat16)
     opt.step()
     sd = opt.state_dict()
-    assert sd["wfr_core"]["schema"] == SCHEMA_VERSION == 1
+    assert sd["wfr_core"]["schema"] == SCHEMA_VERSION == 2
     assert sd["state"][0]["v_unit"].dtype == torch.float32
     assert sd["state"][0]["log2_ref"].dtype == torch.float64
     assert "m_unit" not in sd["state"][0]
@@ -107,7 +107,7 @@ def test_wfr_core_fail_closed_checkpoint_validation_and_bf16_fp32_state():
     # Reject bad schemas, missing/extra keys, NaN, and m_unit when beta1==0.
     live_snap = deepcopy(opt2.state_dict())
     bad_cases = []
-    for bad_schema in (0, 2, 999):
+    for bad_schema in (0, 1, 999):
         c = deepcopy(sd)
         c["wfr_core"]["schema"] = bad_schema
         bad_cases.append(c)

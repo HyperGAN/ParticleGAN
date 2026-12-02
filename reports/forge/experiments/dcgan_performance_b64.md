@@ -79,6 +79,7 @@ flowchart LR
 | Family | Candidate | Device | Status | Median ms/step | Images/s | Peak Allocated MiB | Family Report |
 | --- | --- | --- | :---: | ---: | ---: | ---: | --- |
 | **Unified** | `unified-v15` | NVIDIA RTX A6000 | **COMPLETE** | 24.38 | 2591.3 | 359.3 | [Unified](../families/unified.md) |
+| **WFR-Core** | `wfr-core` | NVIDIA RTX A6000 | **COMPLETE** | 24.44 | 2494.6 | 271.4 | [WFR-Core](../families/wfr_core.md) |
 | **Axiom** | `axiom-v6` | NVIDIA RTX A6000 | **COMPLETE** | 25.31 | 2522.2 | 283.0 | [Axiom](../families/axiom.md) |
 | **EMPF** | `empf-v8` | NVIDIA RTX A6000 | `COMPLETED` | 38.62 | 1658.4 | 390.4 | [EMPF](../families/empf.md) |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | NVIDIA RTX A6000 | `COMPLETED` | 61.29 | 1038.7 | 582.0 | [GAN v3 release 0.7](../families/release07-gan-v3.md) |
