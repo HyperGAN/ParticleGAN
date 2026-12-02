@@ -11,9 +11,9 @@
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* · [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `low-precision-quantization` `mxfp8` `scalar-1d` |
-| **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
+| **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `transfer_vector` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -90,7 +90,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `discriminator_stability` (T4 stretch) |
+| Assigned Views | `discriminator_stability` (T2 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 

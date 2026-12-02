@@ -11,9 +11,9 @@
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(isolates)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `groupnorm-vit-critic` `double-backward-ad` `mixed-derivative-bias` `smooth-silu-sdpa` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law2_deriv_smooth_vit` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `600` steps |
@@ -84,7 +84,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=smooth_silu_resnet_gn_vit_sprites32, image_size=32, channels=3, gen_channels=32, critic_channels=16, vit_dim=32, vit_heads=4, patch_size=4` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v4` (T1 diagnostic), `discriminator_stability` (T2 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -134,7 +134,7 @@ flowchart LR
 ```bash
 # Validate this task declaration and inspect planned dependencies
 python -m experiments.forge validate
-python -m experiments.forge plan --view aligned-laws-v4 --candidate unified-v12 --tasks fl_law2_deriv_smooth_vit
+python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law2_deriv_smooth_vit
 ```
 
 **Declaration & Source Files:**

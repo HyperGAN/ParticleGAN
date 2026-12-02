@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **82 tasks**; **82 assigned** to at least one view; **0 unassigned**. Showing **20/20 views**.
+Catalog: **85 tasks**; **85 assigned** to at least one view; **0 unassigned**. Showing **20/20 views**.
 
-Declared priors across the catalog: **63 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **66 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -42,7 +42,7 @@ This report follows changing declarations and published evidence; it selects no 
 | [bytegan_stretch](../../configs/forge/views/bytegan_stretch.json) | 1 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [clockfree_continuous](../../configs/forge/views/clockfree_continuous.json) | 6 | 5 required | 11 required | 2 required | 0 tasks | provisional |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
-| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 22 | 11 required, 1 stretch | 28 required, 1 stretch | 3 required | 16 stretch, 1 diagnostic | provisional |
+| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 23 | 11 required, 4 stretch | 28 required, 8 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [host_profile_transfer](../../configs/forge/views/host_profile_transfer.json) | 7 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
@@ -429,7 +429,7 @@ No tasks assigned.
 
 ## discriminator_stability
 
-Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 22; goal: `discriminator_stability`.
+Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 23; goal: `discriminator_stability`.
 
 Declared calibration status: **provisional**.
 
@@ -439,7 +439,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 1: smoke
 
-11 required, 1 stretch.
+11 required, 4 stretch.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -455,10 +455,13 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [gaussian1d_smoke_v2](../../configs/forge/tasks/gaussian1d_smoke_v2.json) | required | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-gaussian1d-acquisition) | transfer_vector / transfer_sustained | 1000 | 180 | — |
 | [zero_tanh_smoke](../../configs/forge/tasks/zero_tanh_smoke.json) | required | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-zero-tanh-smoke) | transfer_vector / zero_tanh_smoke | 1000 | 120 | — |
 | [t3_iso_beyond_horizon_init](../../configs/forge/tasks/t3_iso_beyond_horizon_init.json) | stretch: frontier stretch benchmark beyond the required suite | ParticlePrior (sigma=0; not sampled) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-t3-iso-beyond-horizon-init) | t3_isolation / t3_iso_beyond_horizon_init | 800 | 300 | — |
+| [cap_curved_normal_dissipation](../../configs/forge/tasks/cap_curved_normal_dissipation.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-curved-normal-dissipation) | capability_probe / cap_curved_normal_dissipation | 1000 | 300 | — |
+| [cap_temporal_shock_and_cold_wakeup](../../configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-temporal-shock-and-cold-wakeup) | capability_probe / cap_temporal_shock_and_cold_wakeup | 1000 | 300 | — |
+| [cap_pure_adversarial_rotation](../../configs/forge/tasks/cap_pure_adversarial_rotation.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-pure-adversarial-rotation) | capability_probe / cap_pure_adversarial_rotation | 800 | 300 | — |
 
 ### Tier 2: quality
 
-28 required, 1 stretch.
+28 required, 8 stretch, 1 diagnostic.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -491,6 +494,14 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [fl_law5a_masked_obs_recovery](../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) | required | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law5a-masked-obs-recovery) | law5_probe / fl_law5a_masked_obs_recovery | 1200 | 300 | — |
 | [fl_law5b_intrinsic_subspace_d64](../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) | required | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law5b-intrinsic-subspace-d64) | law5_probe / fl_law5b_intrinsic_subspace_d64 | 1000 | 300 | — |
 | [ae_ddgan_bimodal_chain_v2](../../configs/forge/tasks/ae_ddgan_bimodal_chain_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-api-model-ae-ddgan-bimodal-chain-v2) | public_api_model_toy_v2 / transfer_sustained | 5000 | 900 | [ae_ddgan_gaussian_chain_v2](../../configs/forge/tasks/ae_ddgan_gaussian_chain_v2.json) (gate) |
+| [fl_law1_highd_rank_d32_v2](../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law1-highd-rank-d32-v2) | four_laws / fl_law1_highd_rank_d32_v2 | 1400 | 900 | — |
+| [fl_law42_deep_resbn_and_conv1x1_v2](../../configs/forge/tasks/fl_law42_deep_resbn_and_conv1x1_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law42-deep-resbn-and-conv1x1-v2) | four_laws / fl_law42_deep_resbn_and_conv1x1_v2 | 500 | 600 | — |
+| [precision_gaussian_mxfp8](../../configs/forge/tasks/precision_gaussian_mxfp8.json) | [stretch: frontier stretch benchmark beyond the required suite](precision-stretch/README.md#precision-stretch) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
+| [precision_gaussian_nvfp4](../../configs/forge/tasks/precision_gaussian_nvfp4.json) | [stretch: frontier stretch benchmark beyond the required suite](precision-stretch/README.md#precision-stretch) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
+| [fl_law2_deriv_smooth_vit](../../configs/forge/tasks/fl_law2_deriv_smooth_vit.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law2-deriv-smooth-vit) | aligned_laws / fl_law2_deriv_smooth_vit | 600 | 900 | — |
+| [fl_law4_cond_swap_deep_critic_v2](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-swap-deep-critic-v2) | aligned_laws / fl_law4_cond_swap_deep_critic_v2 | 800 | 600 | — |
+| [fl_law5_energy_action_frontier](../../configs/forge/tasks/fl_law5_energy_action_frontier.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law5-energy-action-frontier) | aligned_laws / fl_law5_energy_action_frontier | 1000 | 900 | — |
+| [precision_gaussian_fp32](../../configs/forge/tasks/precision_gaussian_fp32.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
 
 ### Tier 3: endurance
 
@@ -504,23 +515,18 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 4: stress_and_formulations
 
-16 stretch, 1 diagnostic. Nothing here is counted in required qualification; this tier's status is STRETCH and never blocks view-level PASS or later tiers.
+12 stretch. Nothing here is counted in required qualification; this tier's status is STRETCH and never blocks view-level PASS or later tiers.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [fl_law3_highd_orphan_d32_v2](../../configs/forge/tasks/fl_law3_highd_orphan_d32_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law3-highd-orphan-d32-v2) | four_laws / fl_law3_highd_orphan_d32_v2 | 1200 | 600 | — |
 | [nash_unequal_width_hostile_imbalance](../../configs/forge/tasks/nash_unequal_width_hostile_imbalance.json) | [stretch: frontier stretch benchmark beyond the required suite](studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-nash-unequal-width-hostile-imbalance) | imbalance_nash / nash_unequal_width_hostile_imbalance | 1100 | 300 | — |
 | [bytegan_bigan_dictionary](../../configs/forge/tasks/bytegan_bigan_dictionary.json) | [stretch: frontier stretch benchmark beyond the required suite](bytegan-stretch/README.md#bytegan_bigan_dictionary) | ParticlePrior (sigma=0) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-bytegan-bigan-dictionary) | bytegan_bigan / bytegan_bigan_dictionary | 6000 | 900 | — |
-| [fl_law1_highd_rank_d32_v2](../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law1-highd-rank-d32-v2) | four_laws / fl_law1_highd_rank_d32_v2 | 1400 | 900 | — |
 | [grid100_mlp16_10k](../../configs/forge/tasks/grid100_mlp16_10k.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid100) | native100 / native_accuracy | 10000 | 5400 | [grid100](../../configs/forge/tasks/grid100.json) (gate) |
 | [grid100_res16_tanh](../../configs/forge/tasks/grid100_res16_tanh.json) | [stretch: frontier stretch benchmark beyond the required suite](test-dispositions-20261015/README.md#unresolved) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid100) | native100 / native_accuracy | 7000 | 3600 | [grid100](../../configs/forge/tasks/grid100.json) (gate) |
-| [fl_law42_deep_resbn_and_conv1x1_v2](../../configs/forge/tasks/fl_law42_deep_resbn_and_conv1x1_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law42-deep-resbn-and-conv1x1-v2) | four_laws / fl_law42_deep_resbn_and_conv1x1_v2 | 500 | 600 | — |
 | [fl_law2_groupnorm_and_vit_sprites_v2](../../configs/forge/tasks/fl_law2_groupnorm_and_vit_sprites_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law2-groupnorm-and-vit-sprites-v2) | four_laws / fl_law2_groupnorm_and_vit_sprites_v2 | 1600 | 1500 | — |
 | [fl_law1_aniso_unequal_modes](../../configs/forge/tasks/fl_law1_aniso_unequal_modes.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law1-aniso-unequal-modes) | four_laws / fl_law1_aniso_unequal_modes | 1500 | 600 | — |
 | [grid100_res16_scaled_tanh_v2](../../configs/forge/tasks/grid100_res16_scaled_tanh_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid100) | native100 / native_accuracy | 7000 | 3600 | [grid100](../../configs/forge/tasks/grid100.json) (gate) |
-| [precision_gaussian_fp32](../../configs/forge/tasks/precision_gaussian_fp32.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
-| [precision_gaussian_mxfp8](../../configs/forge/tasks/precision_gaussian_mxfp8.json) | [stretch: frontier stretch benchmark beyond the required suite](precision-stretch/README.md#precision-stretch) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
-| [precision_gaussian_nvfp4](../../configs/forge/tasks/precision_gaussian_nvfp4.json) | [stretch: frontier stretch benchmark beyond the required suite](precision-stretch/README.md#precision-stretch) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
 | [img_bars4_residual16_v2](../../configs/forge/tasks/img_bars4_residual16_v2.json) | stretch: frontier stretch benchmark beyond the required suite | ParticlePrior (sigma=0) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-img-bars4) | transfer_image / transfer_sustained | 600 | 1800 | — |
 | [cgan_overlapping_classes](../../configs/forge/tasks/cgan_overlapping_classes.json) | [stretch: frontier stretch benchmark beyond the required suite](test-dispositions-20261015/README.md#unresolved) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cgan-overlapping-classes) | cgan_overlap / cgan_overlapping_classes | 3000 | 600 | — |
 | [model_misgan_four_mode](../../configs/forge/tasks/model_misgan_four_mode.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-model-misgan-four-mode) | public_api_model_toy / transfer_sustained | 1200 | 1800 | — |
@@ -1617,6 +1623,109 @@ Related public-API demonstrations, with their own recorded contracts:
 | Variant / actual-training GIF | What this variant tests | Recorded prior code path | Recorded result / failed bounds | Recipe / compute / source | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | [api-bytegan-hypercube8](../toy_audit/api_contract/bytegan/media/api-bytegan-hypercube8.gif) | Learn all 256 uniform uint8 bytes on {-1, +1}^8 with an exact-capacity zero-sigma ParticlePrior (256 particles, z_dim=8) in a crisp 1-to-1 bijection without collisions or barycentric ghosts. Scope: Public API stretch variant: exact-capacity zero-sigma ParticlePrior 256-byte hypercube bijection | ParticlePrior (sigma=0) | COMPLETE / FAIL; 4000/4000 updates; valid_particle_fraction == 1.0, valid_unique_bytes == 256 | unified-v12 / cuda:0 / 57443bbe93c3 | [definition](../toy_audit/api_contract/bytegan/publication.json); [readout](../toy_audit/api_contract/bytegan/publication.json); [recipe and provenance](../toy_audit/api_contract/bytegan/publication.json) |
+
+### Experiment: cap-curved-normal-dissipation
+
+Sustain genuine equilibrium normal-bundle critic dissipation on the curved codimension-1 circle S^1_R (R=1.5, ker(Sigma_Y)={0}) without direct-OT or dead-critic bypasses (eq_normal_grad_decay <= 0.65, critic_whitened_slope_med >= 0.005, normal_rms_tail <= 0.08, normal_harmonic_ptp <= 0.14, manifold_coverage >= 0.9375).
+
+Forge declarations: [cap_curved_normal_dissipation](../../configs/forge/tasks/cap_curved_normal_dissipation.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_curved_normal_dissipation](../../configs/forge/tasks/cap_curved_normal_dissipation.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| normal_rms_tail | <= 0.08 |
+| normal_harmonic_ptp | <= 0.14 |
+| manifold_coverage | >= 0.9375 |
+| critic_whitened_slope_med | >= 0.005 |
+| critic_whitened_slope_p99 | <= 12 |
+| critic_logit_gauge_abs | <= 1.5 |
+| eq_normal_grad_decay | <= 0.65 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-pure-adversarial-rotation
+
+Contract a canonical 2D pure-adversarial symplectic rotational game without direct data-space transport crutches (rot_radius_ratio <= 0.45, rot_tail_ptp <= 0.15, rot_final_theta_err <= 0.35) alongside live 2D Gaussian equilibrium convergence.
+
+Forge declarations: [cap_pure_adversarial_rotation](../../configs/forge/tasks/cap_pure_adversarial_rotation.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_pure_adversarial_rotation](../../configs/forge/tasks/cap_pure_adversarial_rotation.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| live_mean_err | <= 0.15 |
+| live_std_ratio_err | <= 0.3 |
+| critic_logit_gauge_abs | <= 1.5 |
+| rot_radius_ratio | <= 0.45 |
+| rot_tail_ptp | <= 0.15 |
+| rot_final_theta_err | <= 0.35 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-temporal-shock-and-cold-wakeup
+
+Recover distribution fidelity rapidly after an abrupt 1000x mid-run coordinate scale shock (10.0 -> 0.01 at step 401) and bound output overshoot during a late sparse cold-coordinate wakeup (x_2 silent for 400 steps then active at step 401).
+
+Forge declarations: [cap_temporal_shock_and_cold_wakeup](../../configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_temporal_shock_and_cold_wakeup](../../configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| shock_modes | == 4 |
+| shock_hq | >= 0.85 |
+| shock_var_ratio_err | <= 0.3 |
+| wakeup_modes | == 4 |
+| wakeup_hq | >= 0.85 |
+| wakeup_excursion_ratio | <= 3.5 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
 
 ### Experiment: cgan-overlapping-classes
 
@@ -4211,6 +4320,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `f4ff962ea87f66fc670caf4c14bcfa78772d4b654cfd98da80bb92f31db0197b`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `ab289d2b45873b4282a06eadb2c4857bdb3cae1235e177f9aeb400bb1ced8cb7`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `9ff5c2bdf788b15c7f0aa37703a7f222788dccafaef3812422c240b6946fd646`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `e64fd8fb507bae304374092ab6888c49d2295d549468f9a47781405fd58a5c8d`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

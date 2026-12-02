@@ -12,7 +12,7 @@
 | **Edge Cases** | `latent-interpolation` `zero-sigma-prior` `continuous-manifold` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `particle_interpolation` / `interp_sparse_arc` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `900` steps |

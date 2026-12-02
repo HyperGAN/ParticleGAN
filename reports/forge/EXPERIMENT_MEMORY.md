@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1273. Inventory coverage: incomplete. Unresolved import items: 7.
+Records: 1273. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -12514,4 +12514,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `996aa637bea8c075c2a5f4745e4ce4cee86656387dd3808eebe3cf3546d02029`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `bf3d7cc554c306298cdce5aac7e2f51f27ed28e43cd24f42f355d8d39631863d`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

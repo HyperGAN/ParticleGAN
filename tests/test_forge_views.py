@@ -115,11 +115,11 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
     ]
     assert len(smoke) == 11
-    # Rev 22 adopts complete 5-law / 12-sub-law Tier 1+2 required coverage; rev 21 is archived byte-for-byte.
-    assert stability["revision"] == 22 and stability["previous_revision"]["revision"] == 21
+    # Rev 23 achieves 25/25 capability and complete law isolation in Tier 1+2 (required+stretch); rev 22 is archived byte-for-byte.
+    assert stability["revision"] == 23 and stability["previous_revision"]["revision"] == 22
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [1, 1, 0, 16])):
+    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 8, 0, 12])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())
@@ -157,7 +157,7 @@ def test_default_plan_and_report_include_acquisition_smoke_without_new_views():
     assert not {"ring16_acquisition", "five_word_joint"} & {row["id"] for row in report["views"]}
     view = next(row for row in report["views"] if row["id"] == "discriminator_stability")
     smoke = next(row for row in view["tiers"] if row["qualification_tier"] == 1)
-    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 0, "stretch": 1}
+    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 0, "stretch": 4}
     reported = {row["id"]: row for row in smoke["tasks"]}
     for name, updates, timeout in (("gaussian1d_smoke_v2", 1000, 180),
                                    ("ring16_acquisition_v2", 1600, 600),

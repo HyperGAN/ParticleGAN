@@ -13,7 +13,7 @@
 | **Edge Cases** | `theory-isolation` `beyond-horizon-init` `screening-horizon` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `t3_isolation` / `t3_iso_beyond_horizon_init` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `800` steps |

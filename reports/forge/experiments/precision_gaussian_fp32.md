@@ -11,7 +11,7 @@
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `precision-control` `scalar-1d` `fp32-baseline` |
-| **Primary View (`discriminator_stability`)** | Tier 4 (diagnostic) |
+| **Primary View (`discriminator_stability`)** | Tier 2 (diagnostic) |
 | **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `transfer_vector` / `transfer_sustained` |
@@ -81,7 +81,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
-| Assigned Views | `discriminator_stability` (T4 diagnostic) |
+| Assigned Views | `discriminator_stability` (T2 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

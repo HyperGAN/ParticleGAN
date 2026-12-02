@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "discriminator_stability",
-  "revision": 22,
+  "revision": 23,
   "goal": "discriminator_stability",
   "assignments": [
     {
@@ -80,6 +80,42 @@
         "reason": "frontier",
         "summary": "Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1."
       }
+    },
+    {
+      "task": "cap_curved_normal_dissipation",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Curved S^1_R circle manifold (ker(Sigma_Y)={0}) paired with an equilibrium normal-bundle critic arm isolating sustain_manifold_normal_dissipation (Law 2.2 / potential-force).",
+        "graduation": "Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 12
+    },
+    {
+      "task": "cap_temporal_shock_and_cold_wakeup",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering).",
+        "graduation": "Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 13
+    },
+    {
+      "task": "cap_pure_adversarial_rotation",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Live 2D Gaussian GANTrainer paired with a zero-OT bilinear rotational arm isolating contract_pure_adversarial_rotation (Law 4.3 / symplectic-game).",
+        "graduation": "Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 14
     },
     {
       "task": "vector_unequal_width",
@@ -262,6 +298,94 @@
       }
     },
     {
+      "task": "fl_law1_highd_rank_d32_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "order": 29,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching."
+      }
+    },
+    {
+      "task": "fl_law42_deep_resbn_and_conv1x1_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "order": 30,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015."
+      }
+    },
+    {
+      "task": "precision_gaussian_mxfp8",
+      "qualification_tier": 2,
+      "order": 31,
+      "importance": "stretch",
+      "stretch": {
+        "reason": "frontier",
+        "summary": "Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic?",
+        "explanation": "reports/forge/precision-stretch/README.md#precision-stretch",
+        "graduation": "Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass."
+      }
+    },
+    {
+      "task": "precision_gaussian_nvfp4",
+      "qualification_tier": 2,
+      "order": 32,
+      "importance": "stretch",
+      "stretch": {
+        "reason": "frontier",
+        "summary": "Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic?",
+        "explanation": "reports/forge/precision-stretch/README.md#precision-stretch",
+        "graduation": "Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass."
+      }
+    },
+    {
+      "task": "fl_law2_deriv_smooth_vit",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Aligned Law 2.3 smooth ViT critic probe (600 steps) isolating preserve_mixed_derivative_faithfulness (Law 2.3 / potential-force).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 33
+    },
+    {
+      "task": "fl_law4_cond_swap_deep_critic_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Aligned Law 4.2 16-layer skip-free deep critic probe with peak trajectory valley ROC-AUC (800 steps) isolating recover_deep_spectral_conditioning (Law 4.2 / pullback-geometry).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 34
+    },
+    {
+      "task": "fl_law5_energy_action_frontier",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Aligned Law 5 energy-to-quality and per-step overhead frontier probe (1000 steps) isolating minimize_per_step_compute_and_memory_overhead and minimize_finite_horizon_energy_to_quality (Law 5 / energy-action).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 35
+    },
+    {
+      "task": "precision_gaussian_fp32",
+      "qualification_tier": 2,
+      "importance": "diagnostic",
+      "order": 36
+    },
+    {
       "task": "ring_extension_v2",
       "qualification_tier": 3,
       "importance": "required",
@@ -317,21 +441,10 @@
       }
     },
     {
-      "task": "fl_law1_highd_rank_d32_v2",
-      "qualification_tier": 4,
-      "importance": "stretch",
-      "order": 3,
-      "stretch": {
-        "schema": "forge_stretch_v1",
-        "reason": "frontier",
-        "summary": "Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching."
-      }
-    },
-    {
       "task": "grid100_mlp16_10k",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 4,
+      "order": 3,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -342,7 +455,7 @@
       "task": "grid100_res16_tanh",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 5,
+      "order": 4,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -351,21 +464,10 @@
       }
     },
     {
-      "task": "fl_law42_deep_resbn_and_conv1x1_v2",
-      "qualification_tier": 4,
-      "importance": "stretch",
-      "order": 6,
-      "stretch": {
-        "schema": "forge_stretch_v1",
-        "reason": "frontier",
-        "summary": "Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015."
-      }
-    },
-    {
       "task": "fl_law2_groupnorm_and_vit_sprites_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 7,
+      "order": 5,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -376,7 +478,7 @@
       "task": "fl_law1_aniso_unequal_modes",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 8,
+      "order": 6,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -387,7 +489,7 @@
       "task": "grid100_res16_scaled_tanh_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 9,
+      "order": 7,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -395,40 +497,10 @@
       }
     },
     {
-      "task": "precision_gaussian_fp32",
-      "qualification_tier": 4,
-      "importance": "diagnostic",
-      "order": 10
-    },
-    {
-      "task": "precision_gaussian_mxfp8",
-      "qualification_tier": 4,
-      "order": 11,
-      "importance": "stretch",
-      "stretch": {
-        "reason": "frontier",
-        "summary": "Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic?",
-        "explanation": "reports/forge/precision-stretch/README.md#precision-stretch",
-        "graduation": "Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass."
-      }
-    },
-    {
-      "task": "precision_gaussian_nvfp4",
-      "qualification_tier": 4,
-      "order": 12,
-      "importance": "stretch",
-      "stretch": {
-        "reason": "frontier",
-        "summary": "Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic?",
-        "explanation": "reports/forge/precision-stretch/README.md#precision-stretch",
-        "graduation": "Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass."
-      }
-    },
-    {
       "task": "img_bars4_residual16_v2",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 13,
+      "order": 8,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -437,7 +509,7 @@
     },
     {
       "importance": "stretch",
-      "order": 14,
+      "order": 9,
       "qualification_tier": 4,
       "task": "cgan_overlapping_classes",
       "stretch": {
@@ -451,7 +523,7 @@
       "task": "model_misgan_four_mode",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 15,
+      "order": 10,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -462,7 +534,7 @@
       "task": "ring16_bigan_continuous",
       "qualification_tier": 4,
       "importance": "stretch",
-      "order": 16,
+      "order": 11,
       "stretch": {
         "schema": "forge_stretch_v1",
         "reason": "frontier",
@@ -481,10 +553,10 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-11-29 Complete Law & Tier 1/2 Coverage (rev 22): archive rev 21 byte-for-byte; promote 4 fast hermetic 2/2-passing Four-Laws probes (fl_law1_noisy_atomic_codebook_v2, fl_law41_trust_rare1pct_tanh, fl_law42_swap_deep_critic_16l, fl_law44_two_scale_stationary) from Tier 4 Stretch to Tier 2 Required; add 2 simplified standalone public-API Provisional Law 5 probes (fl_law5a_masked_obs_recovery, fl_law5b_intrinsic_subspace_d64) to Tier 2 Required so passing Tier 1 + Tier 2 Required covers all 5 laws and all 12 canonical sub-laws.",
+  "policy_change_reason": "2026-12-02 Complete Tier 1/2 Capability & Law Coverage (rev 23): archive rev 22 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add the 3 fast capability-gap isolating toys (cap_curved_normal_dissipation, cap_temporal_shock_and_cold_wakeup, cap_pure_adversarial_rotation) to Tier 1 stretch; move 4 fast Tier 4 stretch capability isolators (fl_law1_highd_rank_d32_v2, fl_law42_deep_resbn_and_conv1x1_v2, precision_gaussian_mxfp8, precision_gaussian_nvfp4, plus paired diagnostic precision_gaussian_fp32) to Tier 2 stretch/diagnostic and add 3 fast aligned_laws capability isolators (fl_law2_deriv_smooth_vit, fl_law4_cond_swap_deep_critic_v2, fl_law5_energy_action_frontier) to Tier 2 stretch so Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 canonical problem-side capabilities and all 5 laws / 16 sub-laws / 2 principles / 7 canonical theory domains.",
   "previous_revision": {
-    "revision": 21,
-    "archive": "configs/forge/view-history/discriminator_stability-v21.json",
-    "policy_fingerprint": "726758344fe2c9afaed616f0b3e1d4037da3ff498d3bcd640267f7dca2f4bfd4"
+    "revision": 22,
+    "archive": "configs/forge/view-history/discriminator_stability-v22.json",
+    "policy_fingerprint": "349e598d025eff027a724d15154a1ea8c4b97cf4a8d1b4860cf1e458c3646105"
   }
 }

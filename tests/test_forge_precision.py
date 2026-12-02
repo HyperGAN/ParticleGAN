@@ -19,7 +19,8 @@ def task(format):
 
 def test_precision_is_optional_and_preserves_every_original_required_assignment():
     view = load_view(ROOT, "discriminator_stability")
-    v21 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v22 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v21 = json.loads((ROOT / v22["previous_revision"]["archive"]).read_text())
     v20 = json.loads((ROOT / v21["previous_revision"]["archive"]).read_text())
     v19 = json.loads((ROOT / v20["previous_revision"]["archive"]).read_text())
     v18 = json.loads((ROOT / v19["previous_revision"]["archive"]).read_text())
@@ -27,7 +28,7 @@ def test_precision_is_optional_and_preserves_every_original_required_assignment(
     v16 = json.loads((ROOT / v17["previous_revision"]["archive"]).read_text())
     v15 = json.loads((ROOT / v16["previous_revision"]["archive"]).read_text())
     v14 = json.loads((ROOT / v15["previous_revision"]["archive"]).read_text())
-    assert view["revision"] == 22 and v21["revision"] == 21 and v20["revision"] == 20
+    assert view["revision"] == 23 and v22["revision"] == 22 and v21["revision"] == 21 and v20["revision"] == 20
     assert [a for a in v20["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
     assert [a for a in v19["assignments"] if not a["task"].startswith("nash_")] == v18["assignments"]
     assert [a for a in v18["assignments"] if not a["task"].startswith("t3_iso_")] == v17["assignments"]
