@@ -710,3 +710,68 @@ def deconflicted_chart_routing(
     target_halo = r_halo_all[target_idx]
     route_weight = torch.maximum(g_valley_row, g_rebal_row)
     return target_c, target_halo, route_weight, absent_shield, next_fake_mass
+
+
+def simplicial_debiased_vertex_ot(
+    c_phys_vy: torch.Tensor,
+    c_phys_vv: torch.Tensor,
+    m_p: int,
+    b_r: int,
+    *,
+    c_phys_yy: Optional[torch.Tensor] = None,
+    eps_rel: float = 0.08,
+    iters: int = 10,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Spread-deficit-gated Feydy-debiased Sinkhorn vertex transport (Law 1.2 / Principle B).
+
+    Computes ``<P_vy, C_vy> - w_self * <P_vv, C_vv>`` at shared entropic temperature
+    ``eps_rel * mean(C_vy)`` using detached Sinkhorn plans (envelope theorem). The debiasing
+    weight ``w_self in [0, 0.5]`` is driven by the unbiased two-sample off-diagonal spread ratio
+    ``E_{v!=v'}[C_vv] / E_{y!=y'}[C_yy]`` (falling back to ``E_{v!=v'}[C_vv] / E[C_vy]`` when
+    ``c_phys_yy`` is omitted): it reaches full ``0.5`` when vertices collapse toward the
+    geometric median (e.g. sparse shifted patches collapsing to zero) and smoothly turns off
+    once vertex pairwise spread matches real support spread (preserving interior manifold
+    vertices and converged finite-M charts).
+    """
+    with torch.no_grad():
+        c_mean = c_phys_vy.detach().float().mean().clamp_min(1e-6)
+        inv_temp = 1.0 / (float(eps_rel) * c_mean)
+        L_vy = -c_phys_vy.detach().float() * inv_temp
+        log_a = L_vy.new_full((m_p,), -math.log(float(m_p)))
+        log_b = L_vy.new_full((b_r,), -math.log(float(b_r)))
+        u_v = torch.zeros_like(log_a)
+        v_v = torch.zeros_like(log_b)
+        for _ in range(iters):
+            v_v = log_b - torch.logsumexp(L_vy + u_v.unsqueeze(1), dim=0)
+            u_v = log_a - torch.logsumexp(L_vy + v_v.unsqueeze(0), dim=1)
+        P_vy = torch.exp(L_vy + u_v.unsqueeze(1) + v_v.unsqueeze(0)).to(c_phys_vy.dtype)
+
+        c_vv_det = c_phys_vv.detach().float()
+        if m_p >= 2:
+            c_vv_off = c_vv_det.sum() / float(m_p * (m_p - 1))
+            if c_phys_yy is not None and b_r >= 2:
+                c_ref = (c_phys_yy.detach().float().sum() / float(b_r * (b_r - 1))).clamp_min(1e-6)
+            else:
+                c_ref = c_mean
+            spread_ratio = c_vv_off / c_ref
+            u_col = ((0.92 - spread_ratio) / 0.25).clamp(0.0, 1.0)
+            w_self = 0.5 * (u_col * u_col * (3.0 - 2.0 * u_col))
+        else:
+            w_self = c_mean.new_zeros(())
+
+        if float(w_self.item()) > 1e-5:
+            L_vv = -c_vv_det * inv_temp
+            u_s = torch.zeros_like(log_a)
+            for _ in range(iters):
+                u_s = 0.5 * (u_s + log_a - torch.logsumexp(L_vv + u_s.unsqueeze(0), dim=1))
+            P_vv = torch.exp(L_vv + u_s.unsqueeze(1) + u_s.unsqueeze(0))
+            P_vv.fill_diagonal_(0.0)
+            P_vv = P_vv.to(c_phys_vv.dtype)
+        else:
+            P_vv = None
+
+    cross_ot = (P_vy * c_phys_vy).sum()
+    if P_vv is None:
+        return cross_ot, P_vy
+    self_ot = (P_vv * c_phys_vv).sum()
+    return cross_ot - w_self.to(cross_ot.dtype) * self_ot, P_vy

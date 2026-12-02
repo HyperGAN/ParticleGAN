@@ -31,6 +31,7 @@ from .charts import (
     deterministic_spatial_pool2d,
     project_chart_features,
     project_transport_features,
+    simplicial_debiased_vertex_ot,
     update_streaming_charts,
 )
 
@@ -2109,18 +2110,12 @@ class _UnifiedV16CouplingBase(nn.Module):
         if g_conn > 1e-4 and chart_weight > 0.0:
             if x_verts_live is not None:
                 c_phys_vy, _ = self._born_infeld_pair_fp32(x_verts_live, y_flat, ell)
+                c_phys_vv, _ = self._born_infeld_pair_fp32(x_verts_live, x_verts_live, ell)
                 with torch.no_grad():
-                    c_mean = c_phys_vy.detach().float().mean().clamp_min(1e-6)
-                    L_vy = -(c_phys_vy.detach().float() / c_mean) / 0.08
-                    log_a = L_vy.new_full((m_p,), -math.log(float(m_p)))
-                    log_b = L_vy.new_full((b_r,), -math.log(float(b_r)))
-                    u_v = torch.zeros_like(log_a)
-                    v_v = torch.zeros_like(log_b)
-                    for _ in range(10):
-                        v_v = log_b - torch.logsumexp(L_vy + u_v.unsqueeze(1), dim=0)
-                        u_v = log_a - torch.logsumexp(L_vy + v_v.unsqueeze(0), dim=1)
-                    P_vy = torch.exp(L_vy + u_v.unsqueeze(1) + v_v.unsqueeze(0)).to(c_phys_vy.dtype)
-                vert_ot_loss = (P_vy * c_phys_vy).sum()
+                    c_phys_yy, _ = self._born_infeld_pair_fp32(y_flat, y_flat, ell)
+                vert_ot_loss, P_vy = simplicial_debiased_vertex_ot(
+                    c_phys_vy, c_phys_vv, m_p, b_r, c_phys_yy=c_phys_yy
+                )
                 if g_curve > 1e-4:
                     with torch.no_grad():
                         d_yy_m = torch.cdist(y_u, y_u, p=2.0)
@@ -2417,18 +2412,12 @@ class _UnifiedV16CouplingV4Base(_UnifiedV16CouplingBase):
         if g_conn > 1e-4 and chart_weight > 0.0:
             if x_verts_live is not None:
                 c_phys_vy, _ = self._born_infeld_pair_fp32(x_verts_live, y_flat, ell)
+                c_phys_vv, _ = self._born_infeld_pair_fp32(x_verts_live, x_verts_live, ell)
                 with torch.no_grad():
-                    c_mean = c_phys_vy.detach().float().mean().clamp_min(1e-6)
-                    L_vy = -(c_phys_vy.detach().float() / c_mean) / 0.08
-                    log_a = L_vy.new_full((m_p,), -math.log(float(m_p)))
-                    log_b = L_vy.new_full((b_r,), -math.log(float(b_r)))
-                    u_v = torch.zeros_like(log_a)
-                    v_v = torch.zeros_like(log_b)
-                    for _ in range(10):
-                        v_v = log_b - torch.logsumexp(L_vy + u_v.unsqueeze(1), dim=0)
-                        u_v = log_a - torch.logsumexp(L_vy + v_v.unsqueeze(0), dim=1)
-                    P_vy = torch.exp(L_vy + u_v.unsqueeze(1) + v_v.unsqueeze(0)).to(c_phys_vy.dtype)
-                vert_ot_loss = (P_vy * c_phys_vy).sum()
+                    c_phys_yy, _ = self._born_infeld_pair_fp32(y_flat, y_flat, ell)
+                vert_ot_loss, P_vy = simplicial_debiased_vertex_ot(
+                    c_phys_vy, c_phys_vv, m_p, b_r, c_phys_yy=c_phys_yy
+                )
                 if g_curve > 1e-4:
                     with torch.no_grad():
                         d_yy_m = torch.cdist(y_u, y_u, p=2.0)

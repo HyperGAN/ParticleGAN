@@ -121,6 +121,184 @@ def _principal_eigenpair(cov: torch.Tensor, fallback_dir: torch.Tensor) -> Tuple
     return lam1, v1
 
 
+def _smoothstep01(x: torch.Tensor) -> torch.Tensor:
+    u = x.clamp(0.0, 1.0)
+    return u * u * (3.0 - 2.0 * u)
+
+
+@torch.no_grad()
+def _cov_shrink_mp(cov: torch.Tensor, n_eff: torch.Tensor) -> torch.Tensor:
+    """Marchenko-Pastur + Wishart-excess SPD shrinkage toward isotropic variance (zero eigh/svd/pinv)."""
+    dim = int(cov.shape[-1])
+    sym = 0.5 * (cov.float() + cov.float().transpose(-2, -1))
+    iso_var = torch.diagonal(sym, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(1e-24)
+    n_cov = (n_eff.float() / 3.0).clamp_min(1.0)
+    gam = float(dim) / n_cov
+    mix_mp = _smoothstep01((gam - 0.25) / 0.75)
+    e_iso = float(dim + 1) / n_cov
+    e_obs = ((sym / iso_var.view(-1, 1, 1)).square().sum(dim=(-2, -1)) / float(dim) - 1.0).clamp_min(0.0)
+    mix_wish = _smoothstep01((2.2 * e_iso - e_obs) / (1.2 * e_iso).clamp_min(1e-6)) * _smoothstep01((gam - 0.05) / 0.20)
+    mix = torch.maximum(mix_mp, mix_wish).clamp(1e-4, 1.0)
+    eye_d = torch.eye(dim, device=cov.device, dtype=torch.float32)
+    return (1.0 - mix.view(-1, 1, 1)) * sym + (mix * iso_var).view(-1, 1, 1) * eye_d.unsqueeze(0)
+
+
+@torch.no_grad()
+def _weyl_rademacher(
+    shape: Tuple[int, ...],
+    *,
+    phase: float,
+    salt: int,
+    device: torch.device,
+    dtype: torch.dtype,
+) -> torch.Tensor:
+    """Deterministic clock-free +/-1 Rademacher probe tensor with zero RNG mutation."""
+    total = math.prod(shape) if shape else 1
+    if total == 0:
+        return torch.empty(shape, device=device, dtype=dtype)
+    seed = (int(math.floor((float(phase) % 1.0) * 1073741824.0)) + int(salt) * 7919) & 0xFFFFFFFF
+    val = (
+        torch.arange(total, device=device, dtype=torch.int64) * 2654435761 + seed * 3266489917 + 374761393
+    ) & 0xFFFFFFFF
+    val = ((val ^ (val >> 15)) * 2246822519) & 0xFFFFFFFF
+    val = ((val ^ (val >> 13)) * 3266489917) & 0xFFFFFFFF
+    return torch.where(((val ^ (val >> 16)) & 1) == 0, 1.0, -1.0).to(dtype).reshape(shape)
+
+
+@torch.no_grad()
+def _cholesky_spd_safe(cov: torch.Tensor) -> torch.Tensor:
+    """Zero-eigh/svd/pinv SPD Cholesky factor with relative scale-invariant regularization."""
+    sym = 0.5 * (cov.float() + cov.float().transpose(-2, -1))
+    dim = int(sym.shape[-1])
+    iso_var = torch.diagonal(sym, dim1=-2, dim2=-1).mean(dim=-1, keepdim=True).clamp_min(1e-24).unsqueeze(-1)
+    eye_d = torch.eye(dim, device=sym.device, dtype=torch.float32)
+    chol, info = torch.linalg.cholesky_ex(sym + (1e-4 * iso_var) * eye_d.unsqueeze(0))
+    return torch.where((info != 0).view(-1, 1, 1), iso_var.sqrt() * eye_d.unsqueeze(0), chol)
+
+
+def _whitened_burg_pullback_v16(
+    gen_fn: Any,
+    mu_det: torch.Tensor,
+    sigma_z: float,
+    target_cov: torch.Tensor,
+    row_w: torch.Tensor,
+    *,
+    phase: float = 0.0,
+    eps_g: Optional[torch.Tensor] = None,
+    dx_det: Optional[torch.Tensor] = None,
+    comp_id: Optional[torch.Tensor] = None,
+    num_comp: int = 0,
+) -> Tuple[torch.Tensor, torch.Tensor]:
+    """O(d_x)-equivariant Cholesky-whitened Burg Log-Det pullback (Law 1.1b, zero eigh/svd/pinv).
+
+    Uses Born-Infeld-compressed exact Cholesky Burg divergence ``tr(G) - log det(G) - r`` for
+    ``d_z <= max(d_x, 16)`` (with ``(d_z / d_x) * W^T W`` total-variance conservation when
+    ``d_x > d_z``), and an unbiased 2-probe Weyl-Rademacher U-statistic for larger ``d_z``.
+    When matched ``(eps_g, dx_det)`` are provided, applies per-component finite-radius curvature
+    compensation ``gamma_c = clamp(E[||J eps||^2] / E[||dx||^2], 1.0, 2.0)`` so high-D concave
+    MLP bending at Gaussian radius ``sqrt(d_z) * sigma_z`` does not shrink actual pushforward rank.
+    """
+    batch_n, dim_z = int(mu_det.shape[0]), int(mu_det.shape[1])
+    dim_x = int(target_cov.shape[-1])
+    use_exact = dim_z <= max(dim_x, 16)
+    sub_n = min(batch_n, max(32, 2048 // max(1, dim_z))) if use_exact else min(batch_n, 256)
+    mu_sub = mu_det[:sub_n]
+
+    if use_exact:
+        dirs = torch.eye(dim_z, device=mu_sub.device, dtype=mu_sub.dtype).unsqueeze(0).expand(sub_n, dim_z, dim_z)
+    else:
+        d1 = _weyl_rademacher((sub_n, 1, dim_z), phase=phase, salt=1, device=mu_sub.device, dtype=mu_sub.dtype)
+        d2 = _weyl_rademacher((sub_n, 1, dim_z), phase=phase, salt=2, device=mu_sub.device, dtype=mu_sub.dtype)
+        dirs = torch.cat((d1, d2), dim=1) * (float(dim_z) ** -0.5)
+
+    num_dirs = int(dirs.shape[1])
+    offset = float(sigma_z) * dirs
+    mu_exp = mu_sub.unsqueeze(1)
+    pts = torch.cat(
+        ((mu_exp + offset).reshape(sub_n * num_dirs, dim_z), (mu_exp - offset).reshape(sub_n * num_dirs, dim_z)),
+        dim=0,
+    )
+    out = gen_fn(pts).reshape(2, sub_n, num_dirs, dim_x)
+    out = out.float() if out.element_size() < 4 else out
+    jac = (0.5 * (out[0] - out[1])).float().transpose(-2, -1)  # [sub_n, dim_x, num_dirs]
+
+    with torch.no_grad():
+        chol_tgt = _cholesky_spd_safe(target_cov[:sub_n])
+        if use_exact and eps_g is not None and dx_det is not None:
+            eps_sub = eps_g[:sub_n].detach().float()
+            dx_sub = dx_det[:sub_n].detach().float()
+            tang_v = torch.bmm(jac.detach(), eps_sub.unsqueeze(-1)).squeeze(-1).square().mean(dim=-1)
+            real_v = dx_sub.square().mean(dim=-1)
+            if comp_id is not None and num_comp > 0:
+                cid_sub = comp_id[:sub_n]
+                sum_c = tang_v.new_zeros((num_comp, 3))
+                sum_c.index_add_(
+                    0,
+                    cid_sub,
+                    torch.stack((tang_v.new_ones((sub_n,)), tang_v, real_v), dim=-1),
+                )
+                cnt_c = sum_c[:, 0]
+                gamma_c = torch.where(
+                    (cnt_c >= 4.0) & (sum_c[:, 2] > 1e-18),
+                    (sum_c[:, 1] / sum_c[:, 2].clamp_min(1e-24)).clamp(1.0, 2.0),
+                    cnt_c.new_ones((num_comp,)),
+                )
+                gamma_sub = gamma_c[cid_sub]
+            else:
+                sum_r = real_v.sum()
+                gamma_s = (tang_v.sum() / sum_r.clamp_min(1e-24)).clamp(1.0, 2.0) if float(sum_r.item()) > 1e-18 else tang_v.new_ones(())
+                gamma_sub = gamma_s.expand(sub_n)
+            chol_tgt = chol_tgt * gamma_sub.sqrt().view(sub_n, 1, 1)
+
+    whitened = torch.linalg.solve_triangular(chol_tgt, jac, upper=False)
+    w_sub = row_w[:sub_n].float()
+
+    if use_exact:
+        rank = min(dim_x, dim_z)
+        if dim_x <= dim_z:
+            gram = torch.bmm(whitened, whitened.transpose(-2, -1))
+        else:
+            gram = (float(dim_z) / float(dim_x)) * torch.bmm(whitened.transpose(-2, -1), whitened)
+        gram = 0.5 * (gram + gram.transpose(-2, -1))
+        eye_r = torch.eye(rank, device=whitened.device, dtype=torch.float32)
+        chol_g = torch.linalg.cholesky(gram + 1e-3 * eye_r.unsqueeze(0))
+        logdet = 2.0 * torch.diagonal(chol_g, dim1=-2, dim2=-1).clamp_min(1e-12).log().sum(dim=-1)
+        burg = (torch.diagonal(gram, dim1=-2, dim2=-1).sum(dim=-1) - logdet - float(rank) * (1.0 - math.log(1.001))) / float(rank)
+        burg_bi = 4.0 * (torch.sqrt(1.0 + 0.5 * burg.clamp_min(0.0)) - 1.0)
+        with torch.no_grad():
+            frob_err = (gram.detach() - eye_r.unsqueeze(0)).square().sum(dim=(-2, -1)).sqrt() / math.sqrt(float(rank))
+            burg_err = (2.0 * burg.detach().clamp_min(0.0)).sqrt()
+            err_hd = torch.maximum(frob_err, burg_err)
+        return 4.5 * (w_sub * burg_bi).mean(), err_hd
+
+    scale = math.sqrt(float(dim_z))
+    vec_a = whitened[:, :, 0] * scale
+    vec_b = whitened[:, :, 1] * scale
+    u_sq = ((vec_a * vec_b).sum(dim=-1).square() - vec_a.square().sum(dim=-1) - vec_b.square().sum(dim=-1) + float(dim_x)) / float(dim_x)
+    null_floor = float(max(0, dim_x - dim_z)) / float(dim_x)
+    u_err = u_sq - null_floor
+    with torch.no_grad():
+        frob_err = u_err.detach().mean().clamp_min(0.0).sqrt().expand(sub_n)
+    return 2.25 * (w_sub * u_err).mean(), frob_err
+
+
+@torch.no_grad()
+def _is_masked_observation_pair(real: torch.Tensor) -> bool:
+    """Intrinsic detection of concatenated masked observations ``[x * m, m]`` (Law 3.1 handoff)."""
+    if real.ndim != 2 or int(real.shape[1]) < 4 or (int(real.shape[1]) % 2) != 0 or len(real) == 0:
+        return False
+    half = int(real.shape[1]) // 2
+    x_obs = real[:, :half].detach().float()
+    mask = real[:, half:].detach().float()
+    if not bool(((mask == 0.0) | (mask == 1.0)).all().item()):
+        return False
+    if not (bool((mask == 0.0).any().item()) and bool((mask == 1.0).any().item())):
+        return False
+    if float(((1.0 - mask) * x_obs).abs().amax().item()) > 1e-6:
+        return False
+    return bool(((x_obs != 0.0) & (x_obs != 1.0)).any().item())
+
+
 @torch.no_grad()
 def _compute_pythagorean_smoothed_cells_v16(
     proto_c: torch.Tensor,
@@ -128,16 +306,18 @@ def _compute_pythagorean_smoothed_cells_v16(
     proto_w: torch.Tensor,
     *,
     eye_k: Optional[torch.Tensor] = None,
+    proto_hits: Optional[torch.Tensor] = None,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """Exact anisotropic Law-of-Total-Covariance coalescence with directional isolation gates.
 
     Returns ``(c_bar, cov_bar, sigma_bar, w_mat, iso_coal, multicell_coal)``:
     - ``cov_bar[i] = sum_j w_mat[i, j] * (proto_cov[j] + (c_j - c_bar[i])(c_j - c_bar[i])^T)``
       achieving exact 0% covariance Frobenius error on coalesced anisotropic modes.
-    - Directional sibling variance ``u_ij^T Sigma u_ij`` eliminates the isotropic ``kappa* = 8.665``
-      disconnection cliff while preserving exact parity on isotropic Gaussian lattices.
-    - ``iso_coal`` identifies ALL externally isolated modes (``1 <= |C| <= 4``);
-      ``multicell_coal`` identifies multi-prototype coalesced modes (``2 <= |C| <= 4``).
+    - For ``dim == 2``, preserves bit-exact v15 directional sibling and isolation geometry.
+    - For ``dim > 2`` (Law 1.1b high-D covariance conservation), applies Marchenko-Pastur SPD
+      shrinkage, 2-pass halo absorption, and dimension-free 1D Fisher inter-component isolation
+      (``q_inter = dist / (6.0 * sig_ext_dir)`` alongside ``q_intra``) so high-D full-rank modes
+      coalesce cleanly without ``sqrt(d)`` isolation blowup.
     """
     k, dim = proto_c.shape
     if eye_k is None or eye_k.shape != (k, k) or eye_k.device != proto_c.device:
@@ -152,8 +332,11 @@ def _compute_pythagorean_smoothed_cells_v16(
     d_cc = diff_cc.square().sum(dim=-1).clamp_min(0.0).sqrt()
     u_cc = diff_cc / d_cc.clamp_min(1e-15).unsqueeze(-1)
 
+    hits = proto_hits.float().clamp_min(1.0) if proto_hits is not None else proto_w.new_ones((k,))
+    cov_for_dir = _cov_shrink_mp(proto_cov, hits) if dim > 2 else proto_cov
+
     # Directional std along inter-centroid vector u_ij (identically sqrt(v_i) when isotropic):
-    v_dir_i = torch.einsum("ijd,ide,ije->ij", u_cc, proto_cov, u_cc).clamp_min(1e-24)
+    v_dir_i = torch.einsum("ijd,ide,ije->ij", u_cc, cov_for_dir, u_cc).clamp_min(1e-24)
     sig_dir_i = v_dir_i.sqrt()
     sig_dir_j = sig_dir_i.transpose(0, 1)
     sig_dir_max = torch.maximum(sig_dir_i, sig_dir_j)
@@ -180,20 +363,51 @@ def _compute_pythagorean_smoothed_cells_v16(
     within_cov = torch.einsum("ij,jde->ide", cand_w, proto_cov)
     between_cov = torch.einsum("ij,ijd,ije->ide", cand_w, cand_diff, cand_diff)
     cand_cov = within_cov + between_cov
-    cand_var = torch.diagonal(cand_cov, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(1e-24)
 
-    # Directional external isolation check (reduces bit-exact to ext_d >= 4.2*sqrt(D)*cand_sig when isotropic):
-    sig_ext_dir = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt()
-    ext_ratio = (d_cc / (4.2 * sqrt_d * sig_ext_dir).clamp_min(1e-12)).masked_fill(adj > 0.5, float("inf")).min(dim=1).values
-    node_isolated = ext_ratio >= 1.0
-    comp_isolated = (adj @ (~node_isolated).float()) < 0.5
+    if dim > 2:
+        # Pass 2: absorb halo sub-prototypes using pass-1 coalesced directional covariance.
+        sig_dir_p1 = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt().transpose(0, 1)
+        scale_compat = sig_tr_max <= (2.2 * sig_tr_min)
+        halo_absorb = (d_cc <= (2.6 * sqrt_d * sig_dir_p1)) & ((comp_size >= 1.5) & cand_coalesce).unsqueeze(0) & scale_compat
+        adj = ((adj > 0.5) | halo_absorb | halo_absorb.transpose(0, 1)).float()
+        for _ in range(6):
+            adj = ((adj @ adj) > 0).float()
+        comp_size = adj.sum(dim=1)
+        cand_coalesce = (comp_size >= 1.0) & (comp_size < float(k))
+        cand_mask = torch.where(cand_coalesce.unsqueeze(1) & cand_coalesce.unsqueeze(0), adj, eye_k)
+        cand_w = cand_mask * proto_w.clamp_min(1e-12).unsqueeze(0)
+        cand_w.div_(cand_w.sum(dim=1, keepdim=True).clamp_min(1e-12))
+        cand_c = cand_w @ proto_c
+        cand_diff = proto_c.unsqueeze(0) - cand_c.unsqueeze(1)
+        cand_cov = torch.einsum("ij,jde->ide", cand_w, proto_cov) + torch.einsum("ij,ijd,ije->ide", cand_w, cand_diff, cand_diff)
+        cand_cov = 0.5 * (cand_cov + cand_cov.transpose(-2, -1))
 
-    iso_coal = cand_coalesce & comp_isolated
-    # Zero-sync majority isolation guard: prevent tiny isolated fragments from flipping global
-    # isolated-mode scheduling while the majority of prototypes cover uncoalesced continuous mass.
-    iso_coal = iso_coal & (iso_coal.float().mean() >= 0.5)
+        # Dimension-free 1D Fisher inter-component isolation + intra-component diameter check.
+        sig_ext_dir = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt()
+        q_intra = d_cc / (4.2 * sqrt_d * sig_ext_dir).clamp_min(1e-12)
+        q_inter = d_cc / (6.0 * sig_ext_dir).clamp_min(1e-12)
+        intra_ok = (adj @ (~((q_intra * adj).amax(dim=1) <= 1.0)).float()) < 0.5
+        inter_ok = (adj @ (~(q_inter.masked_fill(adj > 0.5, float("inf")).amin(dim=1) >= 1.0)).float()) < 0.5
+        comp_isolated = intra_ok & inter_ok
+        iso_coal = cand_coalesce & comp_isolated
+        iso_coal = iso_coal & ((proto_w * iso_coal.float()).sum() >= 0.70)
+        comp_n_eff = (adj @ hits).clamp_min(1.0)
+        cand_cov = _cov_shrink_mp(cand_cov, comp_n_eff)
+        cand_var = torch.diagonal(cand_cov, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(1e-24)
+    else:
+        cand_var = torch.diagonal(cand_cov, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(1e-24)
+        # Directional external isolation check (reduces bit-exact to ext_d >= 4.2*sqrt(D)*cand_sig when isotropic):
+        sig_ext_dir = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt()
+        ext_ratio = (d_cc / (4.2 * sqrt_d * sig_ext_dir).clamp_min(1e-12)).masked_fill(adj > 0.5, float("inf")).min(dim=1).values
+        node_isolated = ext_ratio >= 1.0
+        comp_isolated = (adj @ (~node_isolated).float()) < 0.5
+
+        iso_coal = cand_coalesce & comp_isolated
+        # Zero-sync majority isolation guard: prevent tiny isolated fragments from flipping global
+        # isolated-mode scheduling while the majority of prototypes cover uncoalesced continuous mass.
+        iso_coal = iso_coal & (iso_coal.float().mean() >= 0.5)
+
     multicell_coal = (comp_size > 1.5) & iso_coal
-
     w_mat = torch.where(iso_coal.unsqueeze(1), cand_w, eye_k)
     c_bar = torch.where(iso_coal.unsqueeze(1), cand_c, proto_c)
     cov_bar = torch.where(iso_coal.view(k, 1, 1), cand_cov, proto_cov)
@@ -637,14 +851,10 @@ class UnifiedV16PriorRegularizer(nn.Module):
         global_moments = mean_error + var_loss + cov_loss
         scale_w = fb._applied_weight(is_small_latent)
         s = _read_thermal(fb.thermal_source, rows.device)
-        if s <= FROZEN_THERMAL_SCALE:
-            out = scale_w * (global_moments + eff_repel_weight * repel_loss + gates.sbnp_local_iso_weight * local_iso_loss)
-            if gates.active("sbnp_thermal_full") and d <= gates.sbnp_thermal_full_max_dim and out.requires_grad:
-                out = out * s + out.detach() * (1.0 - s)
-            return out, cov
-        if global_moments.requires_grad and s < 1.0:
-            global_moments = global_moments * s + global_moments.detach() * (1.0 - s)
-        return scale_w * (global_moments + eff_repel_weight * repel_loss + gates.sbnp_local_iso_weight * local_iso_loss), cov
+        out = scale_w * (global_moments + eff_repel_weight * repel_loss + gates.sbnp_local_iso_weight * local_iso_loss)
+        if out.requires_grad and s < 1.0:
+            out = out * s + out.detach() * (1.0 - s)
+        return out, cov
 
     def forward(self, rows: torch.Tensor) -> torch.Tensor:
         reused_cov: Optional[torch.Tensor] = None
@@ -684,10 +894,7 @@ class UnifiedV16PriorRegularizer(nn.Module):
         scale_w = self.fallback._applied_weight(self.fallback._is_small_latent(n, d))
         s = _read_thermal(self.thermal_source, rows.device)
         term = scale_w * active_iso
-        if term.requires_grad and (
-            (s <= FROZEN_THERMAL_SCALE and self.fallback.gates.active("sbnp_thermal_full") and d <= self.fallback.gates.sbnp_thermal_full_max_dim)
-            or (s < 1.0 and d > 4)
-        ):
+        if term.requires_grad and s < 1.0:
             term = term * s + term.detach() * (1.0 - s)
         return out + term
 
@@ -853,10 +1060,15 @@ class UnifiedV16PriorRegularizer(nn.Module):
             (float(dim) * _quantile_1d_fast(self.proto_var, 0.5).clamp_min(1e-24)).sqrt(),
         ).clamp_min(1e-12)
         is_scale_spike_t = (r_batch_rob / r_proto_rob) > 3.0
+        # Symmetric causal downward scale-drop detector (95th-percentile batch radius vs prototype
+        # cloud radius): fires only when the entire batch contracts >= 8x (never on stationary
+        # multi-scale mixtures whose 95th percentile spans the large-scale modes).
+        r_batch_q95 = _quantile_1d_fast((x - x_med).norm(dim=-1), 0.95).clamp_min(1e-12)
+        is_scale_drop_t = has_spread_t & ((r_batch_q95 / r_proto_rob) < 0.12)
 
         r2p_t = torch.where(has_spread_t, torch.sqrt(d2_min.mean() / pair_spread).double(), raw_spread.new_zeros((), dtype=torch.float64))
         shock_raw64 = ((r2p_t - 0.45) / 0.35).clamp(0.0, 1.0)
-        shock_t64 = torch.where(is_scale_spike_t, shock_raw64.new_zeros(()), shock_raw64)
+        shock_t64 = torch.where(is_scale_spike_t | is_scale_drop_t, shock_raw64.new_zeros(()), shock_raw64)
         self.proto_hits = torch.where(
             shock_t64 > 0.25,
             (self.proto_hits * (1.0 - 0.8 * shock_t64).float()).clamp_min(1.0),
@@ -865,8 +1077,9 @@ class UnifiedV16PriorRegularizer(nn.Module):
 
         alpha_w_t64 = 0.02 + 0.48 * (shock_t64 * shock_t64)
         alpha_w_t = alpha_w_t64.float()
-        self.proto_w = (1.0 - alpha_w_t64).float() * self.proto_w + alpha_w_t * b_w
-        self.proto_w = self.proto_w / self.proto_w.sum().clamp_min(1e-12)
+        next_proto_w = (1.0 - alpha_w_t64).float() * self.proto_w + alpha_w_t * b_w
+        next_proto_w = next_proto_w / next_proto_w.sum().clamp_min(1e-12)
+        self.proto_w = torch.where(is_scale_drop_t, self.proto_w, next_proto_w)
 
         hit = b_cnt > 0
         b_cnt_safe = b_cnt.clamp_min(1.0)
@@ -884,28 +1097,42 @@ class UnifiedV16PriorRegularizer(nn.Module):
         # prototypes, smoothly annealing to 0.045 once settled (zero one-sided shrinkage bias).
         alpha_base_c = (0.045 + 0.16 / torch.sqrt(self.proto_hits)).clamp_max(0.22)
         alpha_cov_t = (alpha_base_c + (0.48 * (shock_t64 * shock_t64)).float()).clamp_max(0.60).view(k, 1, 1)
-        self.proto_cov = torch.where(
+        next_proto_cov = torch.where(
             hit.view(k, 1, 1),
             (1.0 - alpha_cov_t) * self.proto_cov + alpha_cov_t * cov_est,
             self.proto_cov,
         )
+        # During a genuine global downward scale shock, contract prototype geometry smoothly by 0.5x
+        # (variance by 0.25x) toward x_med without injecting stale (x - c_prev)^2 into proto_cov.
+        drop_cov = 0.25 * self.proto_cov + (var_floor * eye_d.unsqueeze(0))
+        self.proto_cov = torch.where(is_scale_drop_t, drop_cov, next_proto_cov)
+        self.push_cov = torch.where(
+            is_scale_drop_t,
+            0.25 * self.push_cov + (var_floor * eye_d.unsqueeze(0)),
+            self.push_cov,
+        )
         self.proto_var = torch.diagonal(self.proto_cov, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(var_floor)
+        if self.v_push is not None:
+            self.v_push = torch.where(is_scale_drop_t, (0.25 * self.v_push).clamp_min(var_floor), self.v_push)
+        self.psi = torch.where(is_scale_drop_t, 0.25 * self.psi, self.psi)
 
         new_hits = (self.proto_hits + b_cnt).clamp_max(2000.0)
-        self.proto_hits = torch.where(hit, new_hits, self.proto_hits)
+        next_hits = torch.where(hit, new_hits, self.proto_hits)
+        self.proto_hits = torch.where(is_scale_drop_t, (0.5 * self.proto_hits).clamp_min(1.0), next_hits)
         base_c = (0.035 + 0.25 / torch.sqrt(self.proto_hits)) + (0.38 * (shock_t64 * shock_t64)).float()
         alpha_c = (base_c * (b_cnt / (b_cnt + 2.0))).clamp_max(0.50).unsqueeze(1)
         step_c = alpha_c * (b_mean - c_prev)
         step_c_norm = step_c.norm(dim=-1, keepdim=True).clamp_min(1e-24)
         step_c_cap = (0.5 * r_proto_rob) / step_c_norm
         step_c = torch.where(is_scale_spike_t, step_c * step_c_cap.clamp_max(1.0), step_c)
-        self.proto_c = torch.where(hit.unsqueeze(1), c_prev + step_c, c_prev)
+        next_proto_c = torch.where(hit.unsqueeze(1), c_prev + step_c, c_prev)
+        self.proto_c = torch.where(is_scale_drop_t, x_med + 0.5 * (c_prev - x_med), next_proto_c)
 
         med_v = self.proto_var.median().clamp_min(var_floor)
         if dim == 2:
             lam_max_k = _sym_eig2x2_exact(self.proto_cov)[0]
         else:
-            lam_max_k = torch.diagonal(self.proto_cov, dim1=-2, dim2=-1).sum(dim=-1).clamp_min(var_floor)
+            lam_max_k = self.proto_var.clamp_min(var_floor)
         v_loc_max = torch.maximum(lam_max_k[assign], lam_max_k.median().clamp_min(var_floor))
 
         mean_w = 1.0 / float(k)
@@ -913,7 +1140,7 @@ class UnifiedV16PriorRegularizer(nn.Module):
         uncovered_ratio = d2_min / torch.maximum(36.0 * float(dim) * v_loc_max, 1e-3 * pair_spread)
         max_ur, worst_j = uncovered_ratio.max(dim=0)
         do_uncovered_t = (
-            (max_ur > 1.0) & has_spread_t & (~is_scale_spike_t)
+            (max_ur > 1.0) & has_spread_t & (~is_scale_spike_t) & (~is_scale_drop_t)
             if k >= 8
             else raw_spread.new_zeros((), dtype=torch.bool)
         )
@@ -931,7 +1158,7 @@ class UnifiedV16PriorRegularizer(nn.Module):
         )
         any_dead_t = dead.any()
         do_split_t = (
-            (~do_uncovered_t) & has_spread_t & (any_dead_t | need_gersho_split_t)
+            (~do_uncovered_t) & (~is_scale_drop_t) & has_spread_t & (any_dead_t | need_gersho_split_t)
             if k >= 2
             else raw_spread.new_zeros((), dtype=torch.bool)
         )
@@ -1321,7 +1548,9 @@ def should_use_unified_v16_pullback(
         return False
     if recipe.encoder_mode != "none" or recipe.conditioning != "scalar":
         return False
-    if real.ndim != 2 or not (1 <= int(real.shape[1]) <= 16):
+    if real.ndim != 2 or not (1 <= int(real.shape[1]) <= 64):
+        return False
+    if _is_masked_observation_pair(real):
         return False
     if int(real.shape[1]) >= 2 and _has_positive_prior_sigma(trainer.prior):
         return True
@@ -1506,7 +1735,7 @@ def unified_v16_pullback_step(
         idx_k, eye_k = reg._get_k_helpers(k_proto, yr.device)
         assert reg.proto_cov is not None
         c_bar_all, cov_bar_all, sigma_bar_all, w_mat_all, iso_coal, multicell_coal = _compute_pythagorean_smoothed_cells_v16(
-            reg.proto_c, reg.proto_cov, reg.proto_w, eye_k=eye_k
+            reg.proto_c, reg.proto_cov, reg.proto_w, eye_k=eye_k, proto_hits=reg.proto_hits
         )
         sig_floor_t = (1e-5 * r_macro_safe).clamp_min(1e-12)
         sigma_cell_med = _quantile_1d_fast(sigma_bar_all, 0.35).clamp_min(sig_floor_t)
@@ -1837,6 +2066,22 @@ def unified_v16_pullback_step(
                     torch.zeros_like(sm_a[:, 1:]),
                 )
                 xi_ac = xi_all - xi_am[ledger_assigned]
+                # Bound tail outliers & standardize per-component variance so small-count minority
+                # modes (e.g. w=0.02, n_p~10) never overshoot target variance or spill past 3*sigma.
+                xi_rad = xi_ac.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+                xi_ac = xi_ac * (torch.minimum(xi_rad, xi_rad.new_full((), 1.85)) / xi_rad)
+                sm_a2 = xi_ac.new_zeros((m_c_n, dim))
+                sm_a2.index_add_(0, ledger_assigned, xi_ac)
+                xi_am2 = torch.where(
+                    cnt_a.unsqueeze(1) >= 2.0,
+                    sm_a2 / cnt_a.clamp_min(1.0).unsqueeze(1),
+                    torch.zeros_like(sm_a2),
+                )
+                xi_ac = xi_ac - xi_am2[ledger_assigned]
+                sm_var = xi_ac.new_zeros((m_c_n, dim))
+                sm_var.index_add_(0, ledger_assigned, xi_ac.square())
+                xi_std = (sm_var / (cnt_a - 1.0).clamp_min(1.0).unsqueeze(1)).clamp_min(1e-4).sqrt()
+                xi_ac = torch.where(cnt_a[ledger_assigned].unsqueeze(1) >= 6.0, xi_ac / xi_std[ledger_assigned], xi_ac)
                 ve_a = v_mu_eig_cand[ledger_uniq_reps[ledger_assigned]]
                 s1_a, s2_a = ve_a[:, 0].sqrt(), ve_a[:, 1].sqrt()
                 ct_a, st_a = ve_a[:, 2], ve_a[:, 3]
@@ -1860,14 +2105,40 @@ def unified_v16_pullback_step(
                 in_mode_all.to(fake_flat.dtype),
                 sat_all.new_ones(len(ledger_assigned)),
             )
-        sq_ot_all = (x_ctr_all_grad - y_ot_all).square().sum(dim=-1)
-        loss_g_ot = (ot_inlier_w * sat_all * inv_w_all * (torch.sqrt(sc_ot_all.square() + sq_ot_all) - sc_ot_all) / ot_scale_dt).mean()
+        if dim > 2 and ledger_uniq_reps is not None:
+            # Dimension-free GL(d)-equivariant Mahalanobis Born-Infeld pullback (Law 1.1b):
+            # smooth quadratic core up to radius 0.5*sqrt(dim)*sigma_k with O(1) gradient norm,
+            # eliminating high-D razor-sharp L1 sign-flip chatter across narrow modes.
+            with torch.no_grad():
+                comp_chol_ot = _cholesky_spd_safe(cov_bar_all[ledger_uniq_reps])
+                scale_fac_ot = (sigma_cell_med / ot_scale_dt.float().clamp_min(1e-12)).clamp_max(1.0).sqrt()
+            ew_all = torch.linalg.solve_triangular(
+                comp_chol_ot[ledger_assigned],
+                (x_ctr_all_grad.float() - y_ot_all.float()).unsqueeze(-1),
+                upper=False,
+            ).squeeze(-1)
+            sqrt_d_ot = math.sqrt(float(dim))
+            bi_all = (torch.sqrt(0.25 * float(dim) + ew_all.square().sum(dim=-1)) - 0.5 * sqrt_d_ot) / sqrt_d_ot
+            loss_g_ot = (
+                ot_inlier_w.float() * sat_all.float() * inv_w_all.float() * bi_all * scale_fac_ot
+            ).mean().to(fake_flat.dtype)
+        else:
+            sq_ot_all = (x_ctr_all_grad - y_ot_all).square().sum(dim=-1)
+            loss_g_ot = (ot_inlier_w * sat_all * inv_w_all * (torch.sqrt(sc_ot_all.square() + sq_ot_all) - sc_ot_all) / ot_scale_dt).mean()
     else:
         x_ot_src = x_ctr_flat if all_coal_flag else (fake_flat if not any_coal_i_flag else torch.where(is_coal_i.unsqueeze(1), x_ctr_flat, fake_flat))
         sq_ot = (x_ot_src - y_ot).square().sum(dim=-1)
         sc_ot_dt = (ledger_comp_sig[batch_comp].to(fake_flat.dtype) if (use_ledger and ledger_comp_sig is not None) else sc_med_dt)
         ot_row_w = (w_sat_vec * inv_w_i) if use_ledger else w_sat_vec
-        loss_g_ot = (ot_row_w * (torch.sqrt(sc_ot_dt.square() + sq_ot) - sc_ot_dt) / ot_scale_dt).mean()
+        if dim > 2:
+            sqrt_d_ot = math.sqrt(float(dim))
+            r_huber_ot = (0.5 * sqrt_d_ot) * sc_ot_dt.float()
+            bi_ot = (torch.sqrt(r_huber_ot.square() + sq_ot.float()) - r_huber_ot) / (
+                sqrt_d_ot * ot_scale_dt.float().clamp_min(1e-12)
+            )
+            loss_g_ot = (ot_row_w.float() * bi_ot).mean().to(fake_flat.dtype)
+        else:
+            loss_g_ot = (ot_row_w * (torch.sqrt(sc_ot_dt.square() + sq_ot) - sc_ot_dt) / ot_scale_dt).mean()
     excess_bound = F.relu(fake_flat.float().abs() - y_bound) / bound_scale_f
     loss_g_ot = loss_g_ot + (4.0 * (torch.sqrt(1.0 + excess_bound.square()) - 1.0).mean()).to(fake_flat.dtype)
 
@@ -1894,10 +2165,11 @@ def unified_v16_pullback_step(
                 #   down to dx_minor = 0 (eliminating rank-1 pancake collapse & 1/kappa^2 blindness).
                 with torch.no_grad():
                     lam1_2, lam2_2, c_th2, s_th2 = _sym_eig2x2_exact(cov_eff_i[:m_iso])
-                    is_aniso_i = iso_coal[target_p_G[:m_iso]] & ((lam1_2 / lam2_2) > 1.8)
+                    lam2_2_safe = torch.maximum(lam2_2, 1e-4 * lam1_2)
+                    is_aniso_i = iso_coal[target_p_G[:m_iso]] & ((lam1_2 / lam2_2_safe) > 1.8)
                     iso_var2 = sc_sub2.detach().float().square().clamp_min(1e-24)
                     t_lam1 = torch.where(is_aniso_i, lam1_2, iso_var2)
-                    t_lam2 = torch.where(is_aniso_i, lam2_2, iso_var2)
+                    t_lam2 = torch.where(is_aniso_i, lam2_2_safe, iso_var2)
                     inv_s1 = t_lam1.rsqrt().to(fake_flat.dtype)
                     inv_s2 = t_lam2.rsqrt().to(fake_flat.dtype)
                     c_dt2 = torch.where(is_aniso_i, c_th2, c_th2.new_ones(())).to(fake_flat.dtype)
@@ -1960,7 +2232,8 @@ def unified_v16_pullback_step(
                 # exact Riemannian log-covariance straight-through pullback (sigma_target cancels
                 # identically in d/d(dx) -> perfectly conditioned across 10:1 ellipses & 1e-5x scale).
                 use_qmc_iso = (
-                    x_ctr_all_grad is not None
+                    dim == 2
+                    and x_ctr_all_grad is not None
                     and ledger_assigned is not None
                     and ledger_uniq_reps is not None
                     and ledger_comp_cov is not None
@@ -2053,26 +2326,28 @@ def unified_v16_pullback_step(
                 if dim == 2:
                     with torch.no_grad():
                         lam1, lam2, c_th, s_th = _sym_eig2x2_exact(iso_cov_eff)
-                        if v_mu_eig_cand is not None and any_v_mu_star_flag:
-                            x_c_iso = x_ctr_all_grad.detach().float() if (use_qmc_iso and x_ctr_all_grad is not None) else x_ctr_det
-                            pk_vm = torch.cat((iso_valid_w.unsqueeze(1), iso_valid_w.unsqueeze(1) * x_c_iso), dim=1)
-                            sm_vm = x_c_iso.new_zeros((k_proto, 1 + dim))
-                            sm_vm.index_add_(0, iso_cid, pk_vm)
-                            cnt_vm = sm_vm[:, 0]
-                            mean_vm = sm_vm[:, 1:] / cnt_vm.clamp_min(1.0).unsqueeze(1)
-                            dx_vm = x_c_iso - mean_vm[iso_cid]
-                            p1_vm = (c_th * dx_vm[:, 0] + s_th * dx_vm[:, 1]).square()
-                            p2_vm = (-s_th * dx_vm[:, 0] + c_th * dx_vm[:, 1]).square()
-                            sm_v2 = x_c_iso.new_zeros((k_proto, 2))
-                            sm_v2.index_add_(0, iso_cid, iso_valid_w.unsqueeze(1) * torch.stack((p1_vm, p2_vm), dim=-1))
-                            cnt_v_i = cnt_vm[iso_cid]
-                            ve_i = v_mu_eig_cand[iso_target_p]
-                            use_vm = (cnt_v_i >= 6.0) & (torch.maximum(ve_i[:, 0], ve_i[:, 1]) > 0.0)
-                            den_vm = (cnt_v_i - 1.0).clamp_min(1.0)
-                            vm1_i = torch.where(use_vm, sm_v2[iso_cid, 0] / den_vm, lam1.new_zeros(()))
-                            vm2_i = torch.where(use_vm, sm_v2[iso_cid, 1] / den_vm, lam2.new_zeros(()))
-                            lam1 = torch.maximum(0.25 * lam1, 0.995 * lam1 - vm1_i)
-                            lam2 = torch.maximum(0.25 * lam2, 0.995 * lam2 - vm2_i)
+                        lam2 = torch.maximum(lam2, 1e-4 * lam1)
+                        # Exact Law of Total Covariance: always subtract actual inlier center variance
+                        # on near-isotropic multi-particle components (no discontinuous ve_i > 0 cliff).
+                        x_c_iso = x_ctr_all_grad.detach().float() if (use_qmc_iso and x_ctr_all_grad is not None) else x_ctr_det
+                        pk_vm = torch.cat((iso_valid_w.unsqueeze(1), iso_valid_w.unsqueeze(1) * x_c_iso), dim=1)
+                        sm_vm = x_c_iso.new_zeros((k_proto, 1 + dim))
+                        sm_vm.index_add_(0, iso_cid, pk_vm)
+                        cnt_vm = sm_vm[:, 0]
+                        mean_vm = sm_vm[:, 1:] / cnt_vm.clamp_min(1.0).unsqueeze(1)
+                        dx_vm = x_c_iso - mean_vm[iso_cid]
+                        p1_vm = (c_th * dx_vm[:, 0] + s_th * dx_vm[:, 1]).square()
+                        p2_vm = (-s_th * dx_vm[:, 0] + c_th * dx_vm[:, 1]).square()
+                        sm_v2 = x_c_iso.new_zeros((k_proto, 2))
+                        sm_v2.index_add_(0, iso_cid, iso_valid_w.unsqueeze(1) * torch.stack((p1_vm, p2_vm), dim=-1))
+                        cnt_v_i = cnt_vm[iso_cid]
+                        near_iso_vm = (lam1 / lam2) <= 1.8
+                        use_vm = (cnt_v_i >= 4.0) & iso_coal[iso_target_p] & near_iso_vm
+                        den_vm = (cnt_v_i - 1.0).clamp_min(1.0)
+                        vm1_i = torch.where(use_vm, sm_v2[iso_cid, 0] / den_vm, lam1.new_zeros(()))
+                        vm2_i = torch.where(use_vm, sm_v2[iso_cid, 1] / den_vm, lam2.new_zeros(()))
+                        lam1 = torch.maximum(0.25 * lam1, 0.995 * lam1 - vm1_i)
+                        lam2 = torch.maximum(0.25 * lam2, 0.995 * lam2 - vm2_i)
                         inv_s1 = lam1.rsqrt()
                         inv_s2 = lam2.rsqrt()
                         s00, s01, s11 = s_i[:, 0, 0], s_i[:, 0, 1], s_i[:, 1, 1]
@@ -2101,20 +2376,30 @@ def unified_v16_pullback_step(
                     quad_i = 0.5 * (m00 * u0.square() + 2.0 * m01 * u0 * u1 + m11 * u1.square())
                     loss_g_iso = (iso_row_w * (riem_val + (quad_i - quad_i.detach()))).mean()
                 else:
+                    # High-D O(d)-equivariant Cholesky-whitened Burg Log-Det pullback (Law 1.1b).
+                    def _gen_flat_pb(z_in: torch.Tensor) -> torch.Tensor:
+                        return trainer._postprocess(
+                            trainer.prior, trainer._generate(trainer.G, z_in, 0.0, noise)
+                        ).reshape(len(z_in), -1)
+
+                    pb_phase = float(reg.phase)
+                    reg.phase = (reg.phase + _PHI1) % 1.0
+                    burg_loss, frob_err_hd = _whitened_burg_pullback_v16(
+                        _gen_flat_pb,
+                        mu_det,
+                        sigma_z,
+                        iso_cov_eff,
+                        iso_row_w,
+                        phase=pb_phase,
+                        eps_g=eps_g,
+                        dx_det=dx_ker.detach(),
+                        comp_id=iso_cid,
+                        num_comp=k_proto,
+                    )
                     with torch.no_grad():
-                        t_diag = torch.diagonal(iso_cov_eff, dim1=-2, dim2=-1).clamp_min(1e-24)
-                        s_diag = torch.diagonal(s_i, dim1=-2, dim2=-1).clamp_min(1e-24)
-                        mu_d = s_diag / t_diag
-                        lm_d = torch.log(mu_d.clamp(1e-3, 1e3)).clamp(-2.5, 2.5)
-                        me_d = (lm_d / mu_d.clamp_min(0.05)).to(dx_ker.dtype)
-                        inv_sd = t_diag.rsqrt().to(dx_ker.dtype)
-                        riem_val = (0.5 * lm_d.square().mean(dim=-1)).to(dx_ker.dtype)
-                        riem_d = lm_d.square().mean(dim=-1).sqrt()
-                        cur_riem64 = (0.60 * riem_d.mean() + 0.40 * _quantile_1d_fast(riem_d, 0.92)).clamp_max(5.0).double()
-                        reg._iso_err_ema_t = 0.94 * prev_iso_err64 + 0.06 * cur_riem64
-                    u_d = dx_ker * inv_sd
-                    quad_i = 0.5 * (me_d * u_d.square()).mean(dim=-1)
-                    loss_g_iso = (iso_row_w * (riem_val + (quad_i - quad_i.detach()))).mean()
+                        cur_hd64 = (0.60 * frob_err_hd.mean() + 0.40 * _quantile_1d_fast(frob_err_hd, 0.92)).clamp_max(5.0).double()
+                        reg._iso_err_ema_t = 0.94 * prev_iso_err64 + 0.06 * cur_hd64
+                    loss_g_iso = burg_loss.to(dx_ker.dtype)
     else:
         loss_g_iso = fake_flat.new_zeros(())
 
@@ -2191,6 +2476,9 @@ def unified_v16_pullback_step(
             if dim == 2 and int(mu_det.shape[1]) == 2:
                 iso_gate64 = ((iso_err64 - 0.28) / 0.45).clamp(0.0, 1.0)
                 iso_gain = 0.20
+            elif dim > 2:
+                iso_gate64 = ((iso_err64 - 0.15) / 0.30).clamp(0.0, 1.0)
+                iso_gain = 1.0
             else:
                 iso_gate64 = ((iso_err64 - 0.22) / 0.45).clamp(0.0, 1.0)
                 iso_gain = 0.28
@@ -2340,6 +2628,20 @@ def unified_v16_pullback_step(
                         torch.zeros_like(xi_u_sum),
                     )
                     xi_uc = xi_u - xi_u_mean[cid_u]
+                    xi_urad = xi_uc.norm(dim=-1, keepdim=True).clamp_min(1e-8)
+                    xi_uc = xi_uc * (torch.minimum(xi_urad, xi_urad.new_full((), 1.85)) / xi_urad)
+                    sums_u2 = xi_uc.new_zeros((k_proto, dim))
+                    sums_u2.index_add_(0, cid_u, xi_uc)
+                    xi_um2 = torch.where(
+                        cnt_u.unsqueeze(1) >= 2.0,
+                        sums_u2 / cnt_u.clamp_min(1.0).unsqueeze(1),
+                        torch.zeros_like(sums_u2),
+                    )
+                    xi_uc = xi_uc - xi_um2[cid_u]
+                    sums_uvar = xi_uc.new_zeros((k_proto, dim))
+                    sums_uvar.index_add_(0, cid_u, xi_uc.square())
+                    xi_ustd = (sums_uvar / (cnt_u - 1.0).clamp_min(1.0).unsqueeze(1)).clamp_min(1e-4).sqrt()
+                    xi_uc = torch.where(cnt_u[cid_u].unsqueeze(1) >= 6.0, xi_uc / xi_ustd[cid_u], xi_uc)
                     ve_u = v_mu_eig_cand[k_star]
                     s1_u, s2_u = ve_u[:, 0].sqrt(), ve_u[:, 1].sqrt()
                     ct_u, st_u = ve_u[:, 2], ve_u[:, 3]
@@ -2365,8 +2667,16 @@ def unified_v16_pullback_step(
             mu_raw_u = base_prior.z[u_rows]
             if has_sigma and n_u >= 2:
                 mu_c = mu_raw_u - mu_raw_u.mean(dim=0, keepdim=True)
-                mu_std = (mu_c.square().mean(dim=0) + 1e-6).sqrt()
-                loss_mu_iso = F.relu(reg._get_ema_t("iso_ema", yr.device).to(mu_std.dtype) - mu_std).square().mean()
+                iso_tgt_dt = reg._get_ema_t("iso_ema", yr.device).to(mu_c.dtype)
+                if dim > 2:
+                    # O(d_z)-invariant total RMS spread: K < d_z isolated modes span at most a
+                    # (K-1)-dim subspace, so coordinate-wise std >= iso_ema cannot hold without
+                    # un-condensing wide modes and fighting full-rank pullback isometry.
+                    mu_rms = (mu_c.square().mean() + 1e-6).sqrt()
+                    loss_mu_iso = F.relu(iso_tgt_dt - mu_rms).square()
+                else:
+                    mu_std = (mu_c.square().mean(dim=0) + 1e-6).sqrt()
+                    loss_mu_iso = F.relu(iso_tgt_dt - mu_std).square().mean()
             else:
                 loss_mu_iso = x_u.new_zeros(())
 
