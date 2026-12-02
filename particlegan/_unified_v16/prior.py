@@ -285,6 +285,8 @@ def _whitened_burg_pullback_v16(
 @torch.no_grad()
 def _is_masked_observation_pair(real: torch.Tensor) -> bool:
     """Intrinsic detection of concatenated masked observations ``[x * m, m]`` (Law 3.1 handoff)."""
+    if real.ndim >= 3 and all(int(s) == 1 for s in real.shape[2:]):
+        real = real.reshape(real.shape[0], real.shape[1])
     if real.ndim != 2 or int(real.shape[1]) < 4 or (int(real.shape[1]) % 2) != 0 or len(real) == 0:
         return False
     half = int(real.shape[1]) // 2
@@ -1542,17 +1544,28 @@ def should_use_unified_v16_pullback(
     indices: torch.Tensor,
 ) -> bool:
     """Intrinsic geometric predicate for Unified-v16 Pullback + Rail-Escape + Laguerre Condensation."""
-    del latent, indices
+    del indices
     recipe = trainer.recipe
     if recipe.prior_regularizer != "unified_v16" or float(recipe.t1_pullback_weight) <= 0.0:
         return False
     if recipe.encoder_mode != "none" or recipe.conditioning != "scalar":
         return False
-    if real.ndim != 2 or not (1 <= int(real.shape[1]) <= 64):
+    # Principle A gauge invariance: treat singleton-spatial (B, D, 1, 1) identically to (B, D).
+    is_vector_like = real.ndim == 2 or (real.ndim >= 3 and all(int(s) == 1 for s in real.shape[2:]))
+    if not is_vector_like:
+        return False
+    dim = int(real.shape[1])
+    if not (1 <= dim <= 64):
+        return False
+    # Differential-geometry rank guard: in high ambient dimension (dim > 16), a generator chart
+    # G: R^{d_z} -> R^{d_x} with d_z < d_x is strictly rank-deficient in ambient space and must
+    # route to Law 3.2 intrinsic-subspace split transport rather than full-rank ambient pullback.
+    z_dim = int(latent.shape[-1]) if latent is not None and latent.ndim >= 2 else dim
+    if dim > 16 and z_dim < dim:
         return False
     if _is_masked_observation_pair(real):
         return False
-    if int(real.shape[1]) >= 2 and _has_positive_prior_sigma(trainer.prior):
+    if dim >= 2 and _has_positive_prior_sigma(trainer.prior):
         return True
     is_pm = _is_point_mass_batch(real)
     reg = getattr(trainer, "prior_regularizer", None)

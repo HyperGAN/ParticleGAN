@@ -791,7 +791,7 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
             use_chord = (
                 self.chord_weight > 0.0
                 and not is_conditioned
-                and x_real.ndim <= 2
+                and not _has_spatial_dims(x_real)
                 and dim >= 2
                 and x_real.shape == x_fake.shape
                 and x_real.dtype == x_fake.dtype
