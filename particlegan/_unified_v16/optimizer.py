@@ -63,6 +63,7 @@ _PEAK_GROWTH_CAP = 4.0  # Legacy cap retained for reference; v16 uses exact 2x H
 _FAST_RATIO_LO = 0.50  # Huber-clamped downward ratio per step (0.5^10 = 1/1024 -> tracks 1000x drop in 10 steps)
 _FAST_RATIO_HI = 2.00  # Huber-clamped upward ratio per step (1-step spike <= 2x, 2-step 1e9 spike <= 4x vs v15 16x)
 _NONSTAT_PEAK_DECAY = 0.85  # Smooth downward peak relaxation gated strictly by non-magnitude shift/residual signals
+_SPIKE_LOCK_RATIO = 8.0  # Stationary off-manifold relaxation floor: cures 500x spike locks without erasing 1x..8x settling memory
 _DEEP_CRITIC_MIN_LAYERS = 8  # Depth-gated Polar-Then-Settle threshold (0 Critic NS on shallow & spatial Conv2d critics)
 _REL_SMOOTH_MAX = 0.50
 _REL_SMOOTH_GEN = 1.0  # Two-player mean-Frobenius settling multiplier for generators/encoders
@@ -111,6 +112,7 @@ def _update_scale_envelope_f(
     cur_sv: float,
     p_dec: float,
     relax_gate: float = 0.0,
+    off_gate: float = 0.0,
 ) -> Tuple[float, float]:
     """Exact degree-1, clock-free Huber-clamped fast scale + non-magnitude shock-relaxing peak envelope (0 B/p)."""
     if fast_prev <= 0.0:
@@ -127,7 +129,15 @@ def _update_scale_envelope_f(
     if peak_prev <= 0.0:
         return fast_new, fast_new
     p_eff = min(p_dec, 1.0 - (1.0 - _NONSTAT_PEAK_DECAY) * relax_gate) if relax_gate > 0.0 else p_dec
-    peak_new = max(peak_prev * p_eff, fast_new)
+    peak_cand = peak_prev * p_eff
+    if off_gate > 0.0:
+        floor_off = _SPIKE_LOCK_RATIO * fast_new
+        if peak_prev > floor_off:
+            p_off = min(p_dec, 1.0 - (1.0 - _NONSTAT_PEAK_DECAY) * off_gate)
+            peak_off = max(peak_prev * p_off, floor_off)
+            if peak_off < peak_cand:
+                peak_cand = peak_off
+    peak_new = max(peak_cand, fast_new)
     return peak_new, fast_new
 
 
@@ -151,6 +161,7 @@ def _update_scale_envelope_t(
     valid: torch.Tensor,
     p_dec: float,
     relax_gate: float = 0.0,
+    off_gate: float = 0.0,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Exact degree-1, 1e-37-safe zero-sync device-tensor Huber-clamped fast scale + shock-relaxing peak envelope."""
     cur_safe = torch.where(valid, cur_sv, peak_prev.new_zeros(()))
@@ -161,7 +172,13 @@ def _update_scale_envelope_t(
     fast_new = torch.where(fast_ok, fast_cand, fast_prev)
 
     p_eff = min(p_dec, 1.0 - (1.0 - _NONSTAT_PEAK_DECAY) * relax_gate) if relax_gate > 0.0 else p_dec
-    peak_cand = torch.where(peak_prev > 1e-38, torch.maximum(peak_prev * p_eff, fast_new), fast_new)
+    peak_dec = peak_prev * p_eff
+    if off_gate > 0.0:
+        floor_off = _SPIKE_LOCK_RATIO * fast_new
+        p_off = min(p_dec, 1.0 - (1.0 - _NONSTAT_PEAK_DECAY) * off_gate)
+        peak_off = torch.where(peak_prev > floor_off, torch.maximum(peak_prev * p_off, floor_off), peak_prev)
+        peak_dec = torch.minimum(peak_dec, peak_off)
+    peak_cand = torch.where(peak_prev > 1e-38, torch.maximum(peak_dec, fast_new), fast_new)
     peak_ok = valid & torch.isfinite(peak_cand)
     peak_new = torch.where(peak_ok, peak_cand, peak_prev)
     return peak_new, fast_new
@@ -1368,15 +1385,18 @@ class UnifiedV16Optimizer(UnifiedV11EquilibratedOptimizer):
             d_depth_sc = 1.0
             if is_critic_opt:
                 n_deep_critic = 0
+                has_spatial_critic_conv = False
                 for grp_c in self.param_groups:
                     if self._player(grp_c["role"]) != "critic":
                         continue
                     for p_c in grp_c["params"]:
-                        if (not self._is_spatial_conv(p_c)) and p_c.ndim >= 2:
+                        if self._is_spatial_conv(p_c):
+                            has_spatial_critic_conv = True
+                        elif p_c.ndim >= 2:
                             _, _, m_c_dim, _, _ = self._cached_dense_metrics(p_c)
                             if m_c_dim >= 2:
                                 n_deep_critic += 1
-                if n_deep_critic >= _DEEP_CRITIC_MIN_LAYERS:
+                if (not has_spatial_critic_conv) and n_deep_critic >= _DEEP_CRITIC_MIN_LAYERS:
                     use_deep_critic_polar = True
                     d_depth_sc = 1.0 / math.sqrt(float(n_deep_critic) / 4.0)
 
@@ -1582,7 +1602,7 @@ class UnifiedV16Optimizer(UnifiedV11EquilibratedOptimizer):
 
             # Law 4.2 degree-0 non-stationary shock, covariant scale gauge transport & off-manifold peak relaxation (0 extra syncs):
             shock_gate = 0.0
-            relax_gate = 0.0
+            off_gate = 0.0
             cov_down_gate = 0.0
             cov_r_step = 1.0
             if rec is not None:
@@ -1621,7 +1641,8 @@ class UnifiedV16Optimizer(UnifiedV11EquilibratedOptimizer):
                         mg_gate = _smoothstep01((cur_m - 1.00) / 0.50) if math.isfinite(cur_m) else 0.0
                     else:
                         mg_gate = 0.0
-                    relax_gate = max(shock_gate, pr_gate, mg_gate)
+                    off_gate = max(pr_gate, mg_gate)
+            relax_gate = shock_gate
 
             gen_v4_mult_f = (
                 (v4_g_scale_f * v4_pre_g_f)
@@ -1664,7 +1685,9 @@ class UnifiedV16Optimizer(UnifiedV11EquilibratedOptimizer):
                 if "fast_rms" in st:
                     fast_prev = float(st["fast_rms"].item())
                     del st["fast_rms"]
-                peak_new, fast_new = _update_scale_envelope_f(peak_prev, fast_prev, cur_sv, p_dec, relax_gate)
+                peak_new, fast_new = _update_scale_envelope_f(
+                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, 0.0 if is_critic_opt else off_gate
+                )
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
                 peak_frob_vals_f.append(peak_new * sv_denom_sqrt)
@@ -1695,7 +1718,9 @@ class UnifiedV16Optimizer(UnifiedV11EquilibratedOptimizer):
                 if "fast_rms" in st:
                     fast_prev = float(st["fast_rms"].item())
                     del st["fast_rms"]
-                peak_new, fast_new = _update_scale_envelope_f(peak_prev, fast_prev, cur_sv, p_dec, relax_gate)
+                peak_new, fast_new = _update_scale_envelope_f(
+                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, 0.0 if is_critic_opt else off_gate
+                )
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
                 peak_frob_vals_f.append(peak_new * sv_denom_sqrt)
@@ -1829,7 +1854,8 @@ class UnifiedV16Optimizer(UnifiedV11EquilibratedOptimizer):
                             (), float(st_s.get("fast_rms_val", float(st_s.get("peak_rms_val", 0.0))))
                         )
                     pk_s, fk_s = _update_scale_envelope_t(
-                        st_s["peak_rms"], st_s["fast_rms"], csv_s, fin_s & torch.isfinite(csv_s), p_dec, relax_gate
+                        st_s["peak_rms"], st_s["fast_rms"], csv_s, fin_s & torch.isfinite(csv_s), p_dec,
+                        relax_gate, 0.0 if is_critic_opt else off_gate,
                     )
                     st_s["peak_rms"].copy_(pk_s)
                     st_s["fast_rms"].copy_(fk_s)
