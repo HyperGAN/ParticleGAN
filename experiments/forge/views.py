@@ -1099,6 +1099,12 @@ ALIGNED_LAWS_EVALUATOR_KINDS = frozenset({
     "fl_law5_energy_action_frontier",
 })
 
+CAPABILITY_PROBE_EVALUATOR_KINDS = frozenset({
+    "cap_curved_normal_dissipation",
+    "cap_temporal_shock_and_cold_wakeup",
+    "cap_pure_adversarial_rotation",
+})
+
 
 _EXACT_CEILING_METRICS = frozenset({
     "finite_fraction",
@@ -1314,6 +1320,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         aligned_check = aligned_laws_grade(task, evidence)
         if aligned_check is not None:
             return _verdict(*aligned_check)
+    if task.get("adapter") == "capability_probe":
+        from .capability_probe_adapter import grade as capability_probe_grade
+        cap_check = capability_probe_grade(task, evidence)
+        if cap_check is not None:
+            return _verdict(*cap_check)
     from .tier1_policy import is_policy_task
     if is_policy_task(task) and task["adapter"] != "clockfree_audit":
         from .tier1_policy import validate_evidence
@@ -1342,7 +1353,8 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
-               **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS}}
+               **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:
         return _verdict("BLOCKED", f"unsupported evaluator {task['evaluation']['kind']}")

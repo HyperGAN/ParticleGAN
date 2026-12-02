@@ -440,6 +440,34 @@ def _normalize_principles_stdlib(laws_reg: dict) -> list[dict]:
     return out
 
 
+def _normalize_theory_domains_stdlib(laws_reg: dict) -> list[dict]:
+    """Extract normalized canonical refactored theory domains from a loaded laws registry (stdlib-only)."""
+    if not isinstance(laws_reg, dict) or not isinstance(laws_reg.get("theory_domains"), list):
+        return []
+    default_doc_path = _opt_str(laws_reg.get("doc_path")) or "docs/theory-laws.md"
+    out: list[dict] = []
+    for raw_d in laws_reg["theory_domains"]:
+        if not isinstance(raw_d, dict):
+            continue
+        did = _opt_str(raw_d.get("id"))
+        if not did:
+            continue
+        out.append(
+            {
+                "id": did,
+                "kind": _opt_str(raw_d.get("kind")) or "law",
+                "title": _opt_str(raw_d.get("title")) or did,
+                "domain_scope": _opt_str(raw_d.get("domain_scope")) or "",
+                "question": _opt_str(raw_d.get("question")) or "",
+                "doc_path": _opt_str(raw_d.get("doc_path")) or default_doc_path,
+                "doc_anchor": _opt_str(raw_d.get("doc_anchor")) or "",
+                "operational_laws": _clean_str_list_stdlib(raw_d.get("operational_laws")),
+                "capabilities": _clean_str_list_stdlib(raw_d.get("capabilities")),
+            }
+        )
+    return out
+
+
 def _deduce_principles_stdlib(caps_obj: dict, principles_list: list[dict]) -> list[str]:
     cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
     if not cap_set or not principles_list:
@@ -1080,6 +1108,7 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
     energy_rows = _collect_study_energy_stdlib(root, cand_to_family)
     laws_reg = load_laws_registry(root)
     principles_list = _normalize_principles_stdlib(laws_reg)
+    theory_domains_list = _normalize_theory_domains_stdlib(laws_reg)
     capabilities_list = load_capabilities_registry(root)
 
     return {
@@ -1093,6 +1122,7 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
         "view_revision": int(publication.get("view_revision") or 0),
         "declared_view_revisions": {v["id"]: int(v.get("revision", 0)) for v in summed if "id" in v},
         "principles": principles_list,
+        "theory_domains": theory_domains_list,
         "capabilities": capabilities_list,
         "full_suite_list": (
             {
@@ -1159,6 +1189,8 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
         payload["laws"] = laws_reg.get("laws", [])
     if "principles" not in payload:
         payload["principles"] = _normalize_principles_stdlib(laws_reg)
+    if "theory_domains" not in payload:
+        payload["theory_domains"] = _normalize_theory_domains_stdlib(laws_reg)
     if "capabilities" not in payload:
         payload["capabilities"] = load_capabilities_registry(root)
     if not payload.get("laws_meta"):
@@ -1198,6 +1230,7 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
     tasks_cfg_dir = root / "configs/forge/tasks"
     exp_assets_dir = root / "reports/forge/experiments/assets"
     principles_payload = payload.get("principles") if isinstance(payload.get("principles"), list) else []
+    theory_domains_payload = payload.get("theory_domains") if isinstance(payload.get("theory_domains"), list) else []
     for td in payload.get("task_definitions", []):
         tid = td.get("task_id", "")
         inline_doc: dict = {}
@@ -1234,6 +1267,8 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
                 td["capabilities"] = {"isolates": [], "exercises": []}
         if "derived_principles" not in td or not isinstance(td.get("derived_principles"), list):
             td["derived_principles"] = _deduce_principles_stdlib(td["capabilities"], principles_payload)
+        if "derived_theory_domains" not in td or not isinstance(td.get("derived_theory_domains"), list):
+            td["derived_theory_domains"] = _deduce_principles_stdlib(td["capabilities"], theory_domains_payload)
         if not td.get("laws") and (td["capabilities"]["isolates"] or td["capabilities"]["exercises"]):
             td["laws"] = _deduce_laws_stdlib(td["capabilities"], laws_reg)
         svg_path = exp_assets_dir / f"{tid}.svg"

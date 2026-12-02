@@ -18,7 +18,7 @@ PROFILE_ADAPTERS = {"image_profile": {"transfer_image"},
                     "native_profile": {"native100", "native100_continuation"}}
 SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
-    "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws",
+    "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "capability_probe",
 }
 
 
@@ -143,6 +143,9 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
             elif adapter == "aligned_laws":
                 from .aligned_laws_adapter import aligned_laws_context
                 aligned_laws_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
+            elif adapter == "capability_probe":
+                from .capability_probe_adapter import capability_probe_context
+                capability_probe_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
             else:
                 from .api import task_formulation_context
                 task_formulation_context(reference_candidate, task, device="cpu", root=root)

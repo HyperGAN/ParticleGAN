@@ -54,26 +54,27 @@ Rather than forcing distinct phenomena into a rigid sequential count, the theory
 
 The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) remains stable on its **five active operational groupings (`law1`–`law5`) comprising 16 non-overlapping sub-laws (`3 + 3 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch):
 
-| Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (16) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
-| :--- | :--- | :--- | :--- | :--- |
-| **`representational-chart`** (§3.1) | Low-D anisotropic local metric & mass/variance conservation | `law1` → `law1_aniso` (1.1a) | `law1a`, `law1_metric` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
-| **`representational-chart`** (§3.1) | High-D ($`d \ge 32`$) full-rank unbiased covariance sketching | `law1` → `law1_highd_rank` (1.1b) | `law1a`, `law1_metric` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
-| **`representational-chart`** (§3.1) | Discrete–continuous chart duality & phase continuity | `law1` → `law1_chart` (1.2) | `law1b` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
-| **`potential-force`** (§3.2) | Scale-equivariant whitened slope & additive logit gauge | `law2` → `law2_slope` (2.1) | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
-| **`potential-force`** (§3.2) | Dimension-independent pointwise normal-bundle dissipation | `law2` → `law2_dissip` (2.2) | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
-| **`potential-force`** (§3.2) | Unbiased mixed second-order derivative faithfulness | `law2` → `law2_deriv` (2.3) | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
-| **`identifiability`** (§3.3) | Partial & corrupted observation injectivity / co-observed coupling | `law3` → `law3_obs` (3.1) | `law5a` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
-| **`identifiability`** (§3.3) | Intrinsic/feature-space scale & non-local transport identifiability | `law3` → `law3_metric` (3.2) | `law3a`, `law5b` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
-| **`identifiability`** (§3.3) | Conditional fiber & outer-tail midpoint deconfounding | `law3` → `law3_cond_fiber` (3.3a) | `law3b`, `law5c`, `law3_fiber` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
-| **`identifiability`** (§3.3) | Bidirectional continuous fiber inversion | `law3` → `law3_bigan_inv` (3.3b) | `law3b`, `law5c`, `law3_fiber` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
-| **`pullback-geometry`** (§3.4) | Width- & trust-calibrated functional realization & Kreiss control | `law4` → `law4_narrow_trust` (4.1a) | `law4_1`, `law4_realize` | [`theory-learnings.md` §3.4](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) |
-| **`pullback-geometry`** (§3.4) | BatchNorm & convolutional operator stability & 1D affine parity | `law4` → `law4_bn_conv` (4.1b) | `law4_3`, `law4_realize` | [`theory-learnings.md` §3.4](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) |
-| **`pullback-geometry`** (§3.4) & **`temporal-filtering`** (§3.5) | Pathology-witnessed spectral conditioning & homogeneous scale/quantization memory | `law4` → `law4_cond` (4.2) | `law4_2`, `law4_4` | [`theory-learnings.md` §3.4](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning), [§3.5](theory-learnings.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) |
-| **`symplectic-game`** (§3.6) | Coupled multi-player timescale balance & Pareto non-ascent | `law4` → `law4_game` (4.3) | `law4_5` | [`theory-learnings.md` §3.6](theory-learnings.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) |
-| **`energy-action`** (§4) | Per-step compute, AD dispatch & memory-sync economy | `law5` → `law5_step` (5.1) | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
-| **`energy-action`** (§4) | Finite-horizon `J-to-Q` & amortized suite yield | `law5` → `law5_action` (5.2) | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
+| Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (16) | Problem-Side Capabilities (`configs/forge/capabilities.json`) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **`representational-chart`** (§3.1) | Low-D anisotropic local metric & mass/variance conservation | `law1` → `law1_aniso` (1.1a) | `represent_disconnected_multimodal_support`, `recover_anisotropic_local_covariance` | `law1a`, `law1_metric` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
+| **`representational-chart`** (§3.1) | High-D ($`d \ge 32`$) full-rank unbiased covariance sketching | `law1` → `law1_highd_rank` (1.1b) | `preserve_highd_full_rank_covariance` | `law1a`, `law1_metric` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
+| **`representational-chart`** (§3.1) | Discrete–continuous chart duality & phase continuity | `law1` → `law1_chart` (1.2) | `interpolate_smooth_curved_manifold`, `resolve_noisy_discrete_atomic_support` | `law1b` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
+| **`potential-force`** (§3.2) | Scale-equivariant whitened slope & additive logit gauge | `law2` → `law2_slope` (2.1) | `maintain_scale_equivariant_critic_slope` | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
+| **`potential-force`** (§3.2) | Dimension-independent pointwise normal-bundle dissipation | `law2` → `law2_dissip` (2.2) | `sustain_manifold_normal_dissipation` | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
+| **`potential-force`** (§3.2) | Unbiased mixed second-order derivative faithfulness | `law2` → `law2_deriv` (2.3) | `preserve_mixed_derivative_faithfulness` | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
+| **`identifiability`** (§3.3) | Partial & corrupted observation injectivity / co-observed coupling | `law3` → `law3_obs` (3.1) | `recover_partially_observed_distribution` | `law5a` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
+| **`identifiability`** (§3.3) | Intrinsic/feature-space scale & non-local transport identifiability | `law3` → `law3_metric` (3.2) | `resolve_multiscale_and_intrinsic_subspace_metric`, `transport_across_beyond_horizon_valleys` | `law3a`, `law5b` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
+| **`identifiability`** (§3.3) | Conditional fiber & outer-tail midpoint deconfounding | `law3` → `law3_cond_fiber` (3.3a) | `deconfound_conditional_fiber_and_tails` | `law3b`, `law5c`, `law3_fiber` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
+| **`identifiability`** (§3.3) | Bidirectional continuous fiber inversion | `law3` → `law3_bigan_inv` (3.3b) | `invert_bidirectional_encoder_fibers` | `law3b`, `law5c`, `law3_fiber` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
+| **`pullback-geometry`** (§3.4) | Width- & trust-calibrated functional realization & Kreiss control | `law4` → `law4_narrow_trust` (4.1a) | `control_functional_trust_and_kreiss_transients` | `law4_1`, `law4_realize` | [`theory-learnings.md` §3.4](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) |
+| **`pullback-geometry`** (§3.4) | BatchNorm & convolutional operator stability & 1D affine parity | `law4` → `law4_bn_conv` (4.1b) | `preserve_operator_and_norm_realization_parity` | `law4_3`, `law4_realize` | [`theory-learnings.md` §3.4](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) |
+| **`pullback-geometry`** (§3.4) | Pathology-witnessed rotated spectral conditioning | `law4` → `law4_cond` (4.2, spectral) | `recover_deep_spectral_conditioning` | `law4_2` | [`theory-learnings.md` §3.4](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) |
+| **`temporal-filtering`** (§3.5) | Homogeneous scale memory, shock/wakeup filtering, clock-free restart & low-precision tolerance | `law4` → `law4_cond` (4.2, temporal) | `preserve_multi_decade_scale_homogeneity`, `filter_nonstationary_shocks_and_cold_wakeups`, `preserve_clockfree_restart_invariance`, `tolerate_low_precision_quantization_noise` | `law4_4` | [`theory-learnings.md` §3.5](theory-learnings.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) |
+| **`symplectic-game`** (§3.6) | Coupled multi-player rotation, timescale balance & Pareto non-ascent | `law4` → `law4_game` (4.3) | `contract_pure_adversarial_rotation`, `maintain_two_player_timescale_balance`, `resolve_multi_objective_pareto_conflict` | `law4_5` | [`theory-learnings.md` §3.6](theory-learnings.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) |
+| **`energy-action`** (§4) | Per-step compute, AD dispatch & memory-sync economy | `law5` → `law5_step` (5.1) | `minimize_per_step_compute_and_memory_overhead` | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
+| **`energy-action`** (§4) | Finite-horizon `J-to-Q` & amortized suite yield | `law5` → `law5_action` (5.2) | `minimize_finite_horizon_energy_to_quality` | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 
-**Problem-side capability disintermediation (`Law ↔ Capability ↔ Experiment`):** To let the theoretical laws and cross-cutting principles above evolve independently of individual task definitions, Forge mediates bindings through an intermediate catalog of observable, implementation-independent **problem-side capabilities** ([`configs/forge/capabilities.json`](../configs/forge/capabilities.json); overview in [`docs/forge-capabilities.md`](forge-capabilities.md)). Tasks declare which capabilities they `isolate` (discriminating without cross-law bypass shortcuts) versus `exercise` (contextually), while [`configs/forge/laws.json`](../configs/forge/laws.json) binds each sub-law and cross-cutting principle to the capabilities it governs — enabling automatic deduction of task-to-law mappings and explicit detection of unisolated blind spots whenever the law taxonomy is refined or split.
+**Problem-side capability disintermediation (`Law ↔ Capability ↔ Experiment`):** To let the theoretical laws and cross-cutting principles above evolve independently of individual task definitions, Forge mediates bindings through an intermediate catalog of **25 observable, implementation-independent problem-side capabilities** ([`configs/forge/capabilities.json`](../configs/forge/capabilities.json); overview in [`docs/forge-capabilities.md`](forge-capabilities.md)). Together, the seven canonical theory domains (`representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, and `energy-action`) form a complete disjoint partition of all 25 capabilities (`5 + 3 + 5 + 3 + 4 + 3 + 2 = 25`), while both cross-cutting principles (`gauge-invariance` and `plug-in-bias`) bind directly to the subset of capabilities governed by their symmetry and estimation obstructions. Tasks declare which capabilities they `isolate` (discriminating without cross-law bypass shortcuts) versus `exercise` (contextually), while [`configs/forge/laws.json`](../configs/forge/laws.json) binds every operational sub-law, cross-cutting principle, and canonical theory domain (`theory_domains`) to the capabilities it governs — enabling automatic deduction of task-to-law mappings and explicit detection of unisolated blind spots whenever the law taxonomy is refined or split.
 
 ---
 
@@ -95,6 +96,8 @@ Let $`\mathcal{G}`$ denote a symmetry group acting on data coordinates, latent c
 6. **Singular-basis equivariance ([§3.4](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)):** Spectral preconditioning of matrix gradients $`G = U \Sigma V^\top`$ must act equivariantly under $`G \mapsto Q_L G Q_R^\top`$ ($`Q_L \in O(m), Q_R \in O(n)`$), amplifying collapsed subdominant singular modes along their true rotated singular basis rather than along coordinate axes.
 7. **Trajectory degree-0 gradient scaling & strict state homogeneity ([§3.5](#35-temporal-filtering-online-temporal-filtering-and-scale-memory)):** Rescaling an entire gradient history $`(g_1, \dots, g_t) \mapsto (c g_1, \dots, c g_t)`$ ($`c > 0`$) should leave causal stateful updates invariant ($`U_t(c g_1, \dots, c g_t) = U_t(g_1, \dots, g_t)`$), which forbids unscaled additive constants ($`\varepsilon > 0`$) in optimizer, prior, or critic-scale state.
 
+*Problem-side capabilities governed (7):* `recover_anisotropic_local_covariance`, `maintain_scale_equivariant_critic_slope`, `resolve_multiscale_and_intrinsic_subspace_metric`, `control_functional_trust_and_kreiss_transients`, `preserve_operator_and_norm_realization_parity`, `recover_deep_spectral_conditioning`, `preserve_multi_decade_scale_homogeneity`.
+
 ### Principle B (`plug-in-bias`) — Finite-Sample Nonlinear Estimation (Plug-in) Bias
 
 **Principle:** *Substituting a finite-sample, low-rank, or stochastically probed unbiased estimator $`\hat{\theta}`$ into a nonlinear functional $`\Psi(\hat{\theta})`$ generically incurs systematic bias $`\mathbb{E}[\Psi(\hat{\theta})] \neq \Psi(\mathbb{E}[\hat{\theta}])`$, variance-driven shrinkage, or rare-event blindness whenever sample count or probe rank is small relative to ambient dimension, mode count, or stratum count.*
@@ -113,6 +116,8 @@ with exact Jensen sign reversals whenever $`\Psi`$ is strictly concave ($`\nabla
 4. **Sparse-stratum outer-tail leverage starvation ([§3.3](#33-identifiability-observation-metric-and-fiber-identifiability)):** Under $`T`$ conditional strata and batch size $`B`$, outer-$`\alpha`$ tails receive only $`\mathbb{E}[n_{t,\alpha}] \approx \alpha B / T`$ samples per batch; when $`\alpha B / T \lesssim 1`$, single-batch local regression suffers $`\Omega(p/n_t)`$ leverage inflation and hat-matrix attenuation, requiring cross-batch statistical aggregation and equal-weight midpoint residualization.
 5. **Small probe-batch rare-mode blindness & nullspace leakage ([§3.4](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)):** Evaluating realized functional displacement on a probe batch of size $`B_p`$ misses minority modes of probability mass $`p`$ with probability $`(1 - p)^{B_p}`$, dilutes single-mode spikes by $`1/\sqrt{B_p}`$ under unweighted RMS, and leaves an unmonitored probe-Jacobian nullspace of dimension at least $`P - B_p d_{\text{out}}`$.
 
+*Problem-side capabilities governed (5):* `preserve_highd_full_rank_covariance`, `preserve_mixed_derivative_faithfulness`, `recover_partially_observed_distribution`, `deconfound_conditional_fiber_and_tails`, `control_functional_trust_and_kreiss_transients`.
+
 ---
 
 ## 3. Modular Learning Laws
@@ -124,7 +129,8 @@ Each law below follows a uniform seven-part theoretical specification (*Statemen
 ### 3.1 [`representational-chart`] Representational and Chart Economy
 
 *Scope: Generative Pushforward Models · Registry mapping: `law1` (`law1_aniso`, `law1_highd_rank`, `law1_chart`)*  
-*Fundamental question: Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+*Fundamental question: Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*  
+*Problem-side capabilities governed (5):* `represent_disconnected_multimodal_support`, `recover_anisotropic_local_covariance`, `preserve_highd_full_rank_covariance`, `interpolate_smooth_curved_manifold`, `resolve_noisy_discrete_atomic_support`.
 
 #### Statement
 
@@ -214,7 +220,8 @@ $$
 ### 3.2 [`potential-force`] Potential Force and Dissipation Geometry
 
 *Scope: Uniquely Adversarial · Registry mapping: `law2` (`law2_slope`, `law2_dissip`, `law2_deriv`)*  
-*Fundamental question: Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?*
+*Fundamental question: Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?*  
+*Problem-side capabilities governed (3):* `maintain_scale_equivariant_critic_slope`, `sustain_manifold_normal_dissipation`, `preserve_mixed_derivative_faithfulness`.
 
 #### Statement
 
@@ -300,7 +307,8 @@ $$
 ### 3.3 [`identifiability`] Observation, Metric, and Fiber Identifiability
 
 *Scope: Generative Statistical & Transport Models · Registry mapping: `law3` (`law3_obs`, `law3_metric`, `law3_cond_fiber`, `law3_bigan_inv`)*  
-*Fundamental question: Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+*Fundamental question: Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*  
+*Problem-side capabilities governed (5):* `recover_partially_observed_distribution`, `resolve_multiscale_and_intrinsic_subspace_metric`, `transport_across_beyond_horizon_valleys`, `deconfound_conditional_fiber_and_tails`, `invert_bidirectional_encoder_fibers`.
 
 #### Statement
 
@@ -388,7 +396,8 @@ $$
 ### 3.4 [`pullback-geometry`] Pullback Geometry and Operator Conditioning
 
 *Scope: General Deep Networks + Adversarial Force-Field Sensitivity · Registry mapping: `law4` (`law4_narrow_trust`, `law4_bn_conv`, and the spectral/operator component of `law4_cond`)*  
-*Fundamental question: Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?*
+*Fundamental question: Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?*  
+*Problem-side capabilities governed (3):* `control_functional_trust_and_kreiss_transients`, `preserve_operator_and_norm_realization_parity`, `recover_deep_spectral_conditioning`.
 
 #### Statement
 
@@ -478,7 +487,8 @@ $$
 ### 3.5 [`temporal-filtering`] Online Temporal Filtering and Scale Memory
 
 *Scope: General Online Deep Optimization & Adaptive Priors · Registry mapping: `law4` (scale, transient & quantization component of `law4_cond`)*  
-*Fundamental question: Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?*
+*Fundamental question: Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?*  
+*Problem-side capabilities governed (4):* `preserve_multi_decade_scale_homogeneity`, `filter_nonstationary_shocks_and_cold_wakeups`, `preserve_clockfree_restart_invariance`, `tolerate_low_precision_quantization_noise`.
 
 #### Statement
 
@@ -568,7 +578,8 @@ $$
 ### 3.6 [`symplectic-game`] Symplectic Multi-Player and Multi-Objective Game Dynamics
 
 *Scope: Uniquely Adversarial & Multi-Objective Optimization · Registry mapping: `law4` (`law4_game`)*  
-*Fundamental question: Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?*
+*Fundamental question: Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?*  
+*Problem-side capabilities governed (3):* `contract_pure_adversarial_rotation`, `maintain_two_player_timescale_balance`, `resolve_multi_objective_pareto_conflict`.
 
 #### Statement
 
@@ -663,6 +674,9 @@ Clear dynamical reasoning requires separating five properties that are frequentl
 ## 4. Overarching Variational Action Functional: Energy-Optimal Learning
 
 ### 4.1 Formal Variational Objective (`energy-action`)
+
+*Scope: Overarching Variational Physical Cost Functional · Registry mapping: `law5` (`law5_step`, `law5_action`)*  
+*Problem-side capabilities governed (2):* `minimize_per_step_compute_and_memory_overhead`, `minimize_finite_horizon_energy_to_quality`.
 
 Raw wall-clock throughput (`ms/step`) or raw per-step energy (`J/step`) is a deeply flawed optimization objective: a dead, frozen, or nonconvergent algorithm achieves minimal `J/step` while delivering zero learning yield and infinite energy-to-quality. Conversely, an algorithm that satisfies the six mathematical laws asymptotically while burning order-of-magnitude excess steps, stalling on host–device synchronizations, dispatching the wrong autodiff mode for the active architecture, or holding avoidable optimizer state bandwidth fails physical efficiency in finite budgets.
 

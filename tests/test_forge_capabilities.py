@@ -542,6 +542,9 @@ def test_laws_registry_optional_fields_graceful_fallback_and_cross_validation(tm
         "principles": [],
         "isolated_principles": [],
         "exercised_principles": [],
+        "theory_domains": [],
+        "isolated_theory_domains": [],
+        "exercised_theory_domains": [],
     }
     assert capabilities.deduce_task_laws(tmp_path, None)["all_laws"] == []
 
@@ -675,6 +678,9 @@ def test_rbac_disintermediation_shifts_laws_with_zero_task_edits(tmp_path: Path)
         "principles": ["gauge-invariance", "scale-symmetry"],
         "isolated_principles": ["gauge-invariance"],
         "exercised_principles": ["scale-symmetry"],
+        "theory_domains": [],
+        "isolated_theory_domains": [],
+        "exercised_theory_domains": [],
     }
 
 
@@ -771,7 +777,41 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     with pytest.raises(ValueError, match="missing required 'capabilities'"):
         capabilities.audit_task_capability_law_alignment(tmp_path, require_all_annotated=True)
 
-    # Also runs cleanly on the live repository (before/after all sidecars are annotated)
-    repo_audit = capabilities.audit_task_capability_law_alignment(ROOT)
-    assert repo_audit["total_tasks"] == 82
-    assert len(repo_audit["coverage"]["by_capability"]) == 25
+    # Also runs cleanly on the live repository with complete 25/25 capability & 7-domain coverage!
+    repo_audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
+    assert repo_audit["total_tasks"] == 85
+    assert repo_audit["annotated_tasks"] == 85
+    assert repo_audit["unannotated_tasks"] == []
+    cov = repo_audit["coverage"]
+    assert len(cov["by_capability"]) == 25
+    assert cov["unisolated_capabilities"] == []
+    assert cov["unexercised_capabilities"] == []
+
+    # Verify all 7 canonical refactored theory domains form a complete disjoint partition of all 25 capabilities
+    domains = laws_registry.theory_domains(ROOT)
+    assert [d["id"] for d in domains] == [
+        "representational-chart",
+        "potential-force",
+        "identifiability",
+        "pullback-geometry",
+        "temporal-filtering",
+        "symplectic-game",
+        "energy-action",
+    ]
+    domain_cap_lists = [d["capabilities"] for d in domains]
+    flat_domain_caps = [cid for sub in domain_cap_lists for cid in sub]
+    assert len(flat_domain_caps) == len(set(flat_domain_caps)) == 25
+    assert set(flat_domain_caps) == set(capabilities.capability_ids(ROOT))
+    for dom in domains:
+        assert len(cov["by_theory_domain"][dom["id"]]["isolates"]) >= 1
+
+    # Verify every operational law, sub-law, principle, and theory domain is described by >= 1 capability
+    lreg = laws_registry.load_laws(ROOT)
+    assert lreg is not None
+    law_caps = capabilities.law_to_capabilities(ROOT, laws_reg=lreg)
+    for law in lreg["laws"]:
+        assert law_caps.get(law["id"]), f"law {law['id']} lacks capabilities"
+        for sub in law["sub_laws"]:
+            assert sub.get("capabilities"), f"sub-law {sub['id']} lacks capabilities"
+    for princ in lreg.get("principles") or ():
+        assert princ.get("capabilities"), f"principle {princ['id']} lacks capabilities"

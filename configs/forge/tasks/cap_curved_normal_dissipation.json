@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "id": "cap_curved_normal_dissipation",
+  "description": "Sustain genuine equilibrium normal-bundle critic dissipation on the curved codimension-1 circle S^1_R (R=1.5, ker(Sigma_Y)={0}) without direct-OT or dead-critic bypasses (eq_normal_grad_decay <= 0.65, critic_whitened_slope_med >= 0.005, normal_rms_tail <= 0.08, normal_harmonic_ptp <= 0.14, manifold_coverage >= 0.9375).",
+  "adapter": "capability_probe",
+  "retained_question_ids": [
+    "capability-sustain_manifold_normal_dissipation"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "cap_curved_normal_dissipation",
+    "steps": 1000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.05,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 2,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_capability_probes.py",
+    "host_definition": {
+      "task_id": "cap_curved_normal_dissipation",
+      "case_id": "cap_curved_normal_dissipation",
+      "kind": "cap_curved_normal_dissipation",
+      "law": "law2_dissip",
+      "capability": "sustain_manifold_normal_dissipation",
+      "title": "Capability Probe: Curved-Manifold Equilibrium Normal-Bundle Dissipation (S^1_R)",
+      "goal": "Sustain genuine equilibrium normal-bundle critic dissipation on the curved codimension-1 circle S^1_R (R=1.5, ker(Sigma_Y)={0}) without direct-OT or dead-critic bypasses (eq_normal_grad_decay <= 0.65, critic_whitened_slope_med >= 0.005, normal_rms_tail <= 0.08, normal_harmonic_ptp <= 0.14, manifold_coverage >= 0.9375).",
+      "target": "Zero-thickness curved 2D circle S^1_R (R=1.5) paired with an exact equilibrium radial normal-bundle critic perturbation D_a(x) = a(||x||^2 - R^2) initialized at sub-threshold whitened normal slope 0.25 < 1.",
+      "execution_path": "public_trainer",
+      "paired_arm_scope": "public_trainer_with_equilibrium_critic_arm",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 2,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.05,
+        "standardize": false
+      },
+      "model": {
+        "family": "smooth_silu_curved_normal",
+        "hidden": 64,
+        "layers": 2,
+        "dim": 2,
+        "radius": 1.5
+      },
+      "steps": 1000,
+      "eval_samples": 1024,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "cap_curved_normal_dissipation",
+    "eval_samples": 1024,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "normal_rms_tail",
+        "<=",
+        0.08
+      ],
+      [
+        "normal_harmonic_ptp",
+        "<=",
+        0.14
+      ],
+      [
+        "manifold_coverage",
+        ">=",
+        0.9375
+      ],
+      [
+        "critic_whitened_slope_med",
+        ">=",
+        0.005
+      ],
+      [
+        "critic_whitened_slope_p99",
+        "<=",
+        12.0
+      ],
+      [
+        "critic_logit_gauge_abs",
+        "<=",
+        1.5
+      ],
+      [
+        "eq_normal_grad_decay",
+        "<=",
+        0.65
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_capability_probes.py": "6b2a01ab3547762b7853b797084115a06d4fa5e1273b2325e4eec61dffda531a",
+      "experiments/forge/capability_probe_adapter.py": "78fb0f27f3e77912c760b94d01644e848d18080c057ba086f9322596164c2eca"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

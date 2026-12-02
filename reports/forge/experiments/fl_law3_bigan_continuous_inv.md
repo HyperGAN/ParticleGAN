@@ -8,6 +8,7 @@
 | --- | --- |
 | **Laws Tested** | [Law 3.3b](../LAWS_HUB.md#law3_bigan_inv) *(isolates)* |
 | **Problem Capabilities** | **Isolates:** [`invert_bidirectional_encoder_fibers`](../LAWS_HUB.md#cap-invert_bidirectional_encoder_fibers) · **Exercises:** *(none)* |
+| **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Edge Cases** | `continuous-bigan-inversion` `discrete-center-snapping` `joint-encoder-discriminator` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -38,6 +39,7 @@ Standalone Law 3.3b bidirectional fiber inversion probe training a 4-mode contin
 ## Laws & Edge Cases Targeted
 
 - **[Law 3.3b: Bidirectional Continuous Fiber Inversion](../LAWS_HUB.md#law3_bigan_inv)** — `Isolates` ([Law 3.3b theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `continuous-bigan-inversion`, `discrete-center-snapping`, `joint-encoder-discriminator`
 
 ## Common Failure Mode

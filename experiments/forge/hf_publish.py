@@ -1106,6 +1106,53 @@ def _load_principles_payload(root: Path) -> list[dict]:
     return out
 
 
+def _load_theory_domains_payload(root: Path) -> list[dict]:
+    """Load optional canonical refactored theory domains from ``configs/forge/laws.json``."""
+    laws_path = root / "configs/forge/laws.json"
+    if not laws_path.is_file():
+        return []
+    doc: dict | None = None
+    try:
+        from . import laws_registry as _laws_registry  # type: ignore
+
+        loaded = _laws_registry.load_laws(root)
+        if isinstance(loaded, dict):
+            doc = loaded
+    except Exception:
+        doc = None
+    if doc is None:
+        try:
+            loaded = read_json(laws_path)
+            if isinstance(loaded, dict):
+                doc = loaded
+        except Exception:
+            doc = None
+    if not isinstance(doc, dict) or not isinstance(doc.get("theory_domains"), list):
+        return []
+    default_doc_path = _opt_str(doc.get("doc_path")) or "docs/theory-laws.md"
+    out: list[dict] = []
+    for raw_d in doc["theory_domains"]:
+        if not isinstance(raw_d, dict):
+            continue
+        did = _opt_str(raw_d.get("id"))
+        if not did:
+            continue
+        out.append(
+            {
+                "id": did,
+                "kind": _opt_str(raw_d.get("kind")) or "law",
+                "title": _opt_str(raw_d.get("title")) or did,
+                "domain_scope": _opt_str(raw_d.get("domain_scope")) or "",
+                "question": _opt_str(raw_d.get("question")) or "",
+                "doc_path": _opt_str(raw_d.get("doc_path")) or default_doc_path,
+                "doc_anchor": _opt_str(raw_d.get("doc_anchor")) or "",
+                "operational_laws": _clean_str_list(raw_d.get("operational_laws")),
+                "capabilities": _clean_str_list(raw_d.get("capabilities")),
+            }
+        )
+    return out
+
+
 def _load_capabilities_registry_payload(root: Path) -> list[dict]:
     """Load problem-side capabilities from ``configs/forge/capabilities.json`` with safe fallback."""
     cap_path = root / "configs/forge/capabilities.json"
@@ -1713,6 +1760,7 @@ def _enrich_task_definitions(
     default_candidate: str = "unified-v11",
     catalog: dict | None = None,
     principles: list[dict] | None = None,
+    theory_domains: list[dict] | None = None,
     laws_list: list[dict] | None = None,
 ) -> list[dict]:
     """Attach optional documentation, contract, diagram, and portal metadata to task definitions.
@@ -1798,6 +1846,10 @@ def _enrich_task_definitions(
             derived_principles = _clean_str_list(cat_entry["derived_principles"])
         else:
             derived_principles = _deduce_principles_from_payload(capabilities_obj, principles)
+        if isinstance(cat_entry.get("derived_theory_domains"), list) and isinstance(cat_entry.get("capabilities"), dict):
+            derived_theory_domains = _clean_str_list(cat_entry["derived_theory_domains"])
+        else:
+            derived_theory_domains = _deduce_principles_from_payload(capabilities_obj, theory_domains)
         laws = _clean_str_list(cat_entry.get("laws") or doc_block.get("laws"))
         if not laws and (capabilities_obj["isolates"] or capabilities_obj["exercises"]):
             if isinstance(cat_entry.get("derived_laws"), list) and cat_entry["derived_laws"]:
@@ -1843,6 +1895,7 @@ def _enrich_task_definitions(
                 "laws": laws,
                 "capabilities": capabilities_obj,
                 "derived_principles": derived_principles,
+                "derived_theory_domains": derived_theory_domains,
                 "edge_cases": edge_cases,
                 "intuition": intuition,
                 "failure_mode": failure_mode,
@@ -1887,6 +1940,7 @@ def build_inventory_exports(
     media_by_family_task, media_by_attempt_task, media_meta_by_family_task = _collect_media_with_manifest(root, progress)
     laws_meta, laws_list = _load_laws_registry_payload(root, pages_base_url=pages_base_url)
     principles_list = _load_principles_payload(root)
+    theory_domains_list = _load_theory_domains_payload(root)
     capabilities_list = _load_capabilities_registry_payload(root)
 
     fixed = load_fixed_test_list(root)
@@ -1931,6 +1985,7 @@ def build_inventory_exports(
         default_candidate=default_probe_candidate,
         catalog=_shared_catalog,
         principles=principles_list,
+        theory_domains=theory_domains_list,
         laws_list=laws_list,
     )
     task_def_by_id = {d["task_id"]: d for d in task_defs}
@@ -2607,6 +2662,7 @@ def build_inventory_exports(
         "laws_meta": laws_meta,
         "laws": laws_list,
         "principles": principles_list,
+        "theory_domains": theory_domains_list,
         "capabilities": capabilities_list,
         "four_laws_adherence_l4": four_laws_l4,
         "four_laws_adherence_v2_l4": four_laws_v2_l4,

@@ -20,6 +20,8 @@ from .contracts import read_json
 LAWS_REGISTRY = Path("configs/forge/laws.json")
 SUPPORTED_SCHEMA_VERSIONS = frozenset({1, 2})
 VALID_LAW_STATUSES = frozenset({"active", "provisional", "superseded", "merged", "deprecated"})
+VALID_THEORY_DOMAIN_KINDS = frozenset({"law", "action_functional"})
+VALID_THEORY_DOMAIN_SCOPES = frozenset({"general_dl", "generative", "adversarial", "variational_work"})
 VALID_MECHANISM_STATUSES = ("addressed", "partial", "unaddressed", "not_applicable")
 _LAW_ID = re.compile(r"[a-z][a-z0-9_-]*")
 _CAPABILITY_ID = re.compile(r"[a-z][a-z0-9_]*")
@@ -91,6 +93,84 @@ def _validate_principles(raw, seen_law_ids: set[str]) -> list[dict]:
             _safe_relative_path(entry["doc_path"], f"principle {pid} doc_path")
         _validate_capability_refs(
             entry["capabilities"], f"principle {pid} capabilities", allow_empty=False
+        )
+        out.append(deepcopy(entry))
+    return out
+
+
+def _validate_theory_domains(raw, seen_law_ids: set[str], seen_principle_ids: set[str]) -> list[dict]:
+    if not isinstance(raw, list):
+        raise ValueError("laws registry: theory_domains must be a list")
+    required = {
+        "id",
+        "kind",
+        "title",
+        "domain_scope",
+        "question",
+        "doc_anchor",
+        "operational_laws",
+        "capabilities",
+    }
+    optional = {"doc_path"}
+    seen_domains: set[str] = set()
+    out: list[dict] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ValueError("laws registry: each theory_domain entry must be a JSON object")
+        keys = set(entry)
+        missing = required - keys
+        extra = keys - (required | optional)
+        if missing or extra:
+            raise ValueError(
+                f"laws registry: theory_domain entry fields mismatch "
+                f"(missing={sorted(missing)}, unexpected={sorted(extra)})"
+            )
+        did = _nonempty_text(entry["id"], "theory_domain id")
+        if not _LAW_ID.fullmatch(did):
+            raise ValueError(f"laws registry: invalid theory_domain id {did!r}")
+        if did in seen_domains:
+            raise ValueError(f"laws registry: duplicate theory_domain id {did!r}")
+        if did in seen_law_ids or did in seen_principle_ids:
+            raise ValueError(
+                f"laws registry: theory_domain id {did!r} collides with active law or principle id"
+            )
+        seen_domains.add(did)
+        kind = _nonempty_text(entry["kind"], f"theory_domain {did} kind")
+        if kind not in VALID_THEORY_DOMAIN_KINDS:
+            raise ValueError(
+                f"laws registry: theory_domain {did} kind {kind!r} must be one of "
+                f"{sorted(VALID_THEORY_DOMAIN_KINDS)}"
+            )
+        scope = _nonempty_text(entry["domain_scope"], f"theory_domain {did} domain_scope")
+        if scope not in VALID_THEORY_DOMAIN_SCOPES:
+            raise ValueError(
+                f"laws registry: theory_domain {did} domain_scope {scope!r} must be one of "
+                f"{sorted(VALID_THEORY_DOMAIN_SCOPES)}"
+            )
+        _nonempty_text(entry["title"], f"theory_domain {did} title")
+        _nonempty_text(entry["question"], f"theory_domain {did} question")
+        anchor = _nonempty_text(entry["doc_anchor"], f"theory_domain {did} doc_anchor")
+        if not _ANCHOR.fullmatch(anchor):
+            raise ValueError(f"laws registry: invalid doc_anchor {anchor!r} for theory_domain {did}")
+        if "doc_path" in entry:
+            _safe_relative_path(entry["doc_path"], f"theory_domain {did} doc_path")
+        op_laws = entry["operational_laws"]
+        if not isinstance(op_laws, list) or not op_laws:
+            raise ValueError(f"laws registry: theory_domain {did} operational_laws must be a nonempty list")
+        seen_ops: set[str] = set()
+        for oid in op_laws:
+            otext = _nonempty_text(oid, f"theory_domain {did} operational_laws entry")
+            if otext not in seen_law_ids:
+                raise ValueError(
+                    f"laws registry: theory_domain {did} operational_laws references unknown id {otext!r}"
+                )
+            if otext in seen_ops:
+                raise ValueError(
+                    f"laws registry: duplicate operational_laws id {otext!r} in theory_domain {did}"
+                )
+            seen_ops.add(otext)
+        _validate_capability_refs(
+            entry["capabilities"], f"theory_domain {did} capabilities", allow_empty=False
         )
         out.append(deepcopy(entry))
     return out
@@ -276,7 +356,7 @@ def _validate_registry_document(document: dict) -> dict:
     optional_top: set[str] = set()
     if schema_version == 2:
         required_top |= {"variational_principle", "energy_policy", "legacy_aliases"}
-        optional_top |= {"principles"}
+        optional_top |= {"principles", "theory_domains"}
     keys_top = set(document)
     missing_top = required_top - keys_top
     extra_top = keys_top - (required_top | optional_top)
@@ -362,8 +442,12 @@ def _validate_registry_document(document: dict) -> dict:
         _validate_variational_principle(document["variational_principle"], action_factors)
         _validate_energy_policy(document["energy_policy"])
         _validate_legacy_aliases(document["legacy_aliases"], seen_ids, superseded_pairs)
+        seen_principle_ids: set[str] = set()
         if "principles" in document:
-            _validate_principles(document["principles"], seen_ids)
+            validated_principles = _validate_principles(document["principles"], seen_ids)
+            seen_principle_ids = {p["id"] for p in validated_principles}
+        if "theory_domains" in document:
+            _validate_theory_domains(document["theory_domains"], seen_ids, seen_principle_ids)
 
     return deepcopy(document)
 
@@ -395,6 +479,12 @@ def _validate_capability_bindings_against_catalog(root: Path, registry: dict) ->
             if cid not in valid_caps:
                 raise ValueError(
                     f"laws registry: principle {principle['id']} references unknown capability id {cid!r}"
+                )
+    for domain in registry.get("theory_domains") or ():
+        for cid in domain.get("capabilities") or ():
+            if cid not in valid_caps:
+                raise ValueError(
+                    f"laws registry: theory_domain {domain['id']} references unknown capability id {cid!r}"
                 )
 
 
@@ -494,6 +584,15 @@ def principles(root: Path | str, load=None) -> list[dict]:
     return deepcopy(list(raw)) if isinstance(raw, list) else []
 
 
+def theory_domains(root: Path | str, load=None) -> list[dict]:
+    """Return ordered canonical refactored theory domains from ``laws.json`` if declared."""
+    registry = load_laws(root, load=load)
+    if registry is None:
+        return []
+    raw = registry.get("theory_domains")
+    return deepcopy(list(raw)) if isinstance(raw, list) else []
+
+
 def validate_laws_registry(root: Path | str) -> dict:
     """Validate the evolving laws registry and verify its backing document paths and anchors."""
     root = Path(root)
@@ -508,23 +607,27 @@ def validate_laws_registry(root: Path | str) -> dict:
         raise ValueError(f"laws registry: doc_path must be an existing repository file: {registry['doc_path']}")
 
     slug_cache: dict[Path, set[str]] = {}
-    for principle in registry.get("principles") or ():
-        p_doc_rel = principle.get("doc_path") or registry["doc_path"]
-        p_resolved = (root / p_doc_rel).resolve()
-        if not p_resolved.is_relative_to(root_resolved) or not p_resolved.is_file():
-            raise ValueError(
-                f"laws registry: principle {principle['id']} doc_path must be an existing "
-                f"repository file: {p_doc_rel}"
-            )
-        if p_resolved not in slug_cache:
-            slug_cache[p_resolved] = _github_heading_slugs(
-                p_resolved.read_text(encoding="utf-8")
-            )
-        if principle["doc_anchor"] not in slug_cache[p_resolved]:
-            raise ValueError(
-                f"laws registry: principle {principle['id']} doc_anchor "
-                f"#{principle['doc_anchor']} not found in {p_doc_rel}"
-            )
+    for section_label, entries in (
+        ("principle", registry.get("principles") or ()),
+        ("theory_domain", registry.get("theory_domains") or ()),
+    ):
+        for entry in entries:
+            e_doc_rel = entry.get("doc_path") or registry["doc_path"]
+            e_resolved = (root / e_doc_rel).resolve()
+            if not e_resolved.is_relative_to(root_resolved) or not e_resolved.is_file():
+                raise ValueError(
+                    f"laws registry: {section_label} {entry['id']} doc_path must be an existing "
+                    f"repository file: {e_doc_rel}"
+                )
+            if e_resolved not in slug_cache:
+                slug_cache[e_resolved] = _github_heading_slugs(
+                    e_resolved.read_text(encoding="utf-8")
+                )
+            if entry["doc_anchor"] not in slug_cache[e_resolved]:
+                raise ValueError(
+                    f"laws registry: {section_label} {entry['id']} doc_anchor "
+                    f"#{entry['doc_anchor']} not found in {e_doc_rel}"
+                )
 
     sub_count = sum(len(law["sub_laws"]) for law in registry["laws"])
     return {

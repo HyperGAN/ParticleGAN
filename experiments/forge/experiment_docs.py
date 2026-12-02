@@ -372,6 +372,9 @@ def _empty_deduced_laws() -> dict[str, list[str]]:
         "principles": [],
         "isolated_principles": [],
         "exercised_principles": [],
+        "theory_domains": [],
+        "isolated_theory_domains": [],
+        "exercised_theory_domains": [],
     }
 
 
@@ -392,6 +395,15 @@ def _principles_list(root: Path, *, laws_reg: dict[str, Any]) -> list[dict[str, 
     if not isinstance(raw, list):
         return []
     return [dict(p) for p in raw if isinstance(p, dict) and isinstance(p.get("id"), str)]
+
+
+def _theory_domains_list(root: Path, *, laws_reg: dict[str, Any]) -> list[dict[str, Any]]:
+    if _capabilities is not None:
+        return list(_capabilities.theory_domains_list(root, laws_reg=laws_reg))
+    raw = laws_reg.get("theory_domains")
+    if not isinstance(raw, list):
+        return []
+    return [dict(d) for d in raw if isinstance(d, dict) and isinstance(d.get("id"), str)]
 
 
 def _law_to_capabilities_map(root: Path, *, laws_reg: dict[str, Any]) -> dict[str, list[str]]:
@@ -428,14 +440,18 @@ def _capability_to_laws_map(
     if isinstance(cap_reg, dict):
         for cap in cap_reg.get("capabilities") or []:
             if isinstance(cap, dict) and isinstance(cap.get("id"), str):
-                mapping.setdefault(cap["id"], {"laws": [], "sub_laws": [], "principles": []})
+                mapping.setdefault(
+                    cap["id"], {"laws": [], "sub_laws": [], "principles": [], "theory_domains": []}
+                )
     for law in laws_reg.get("laws", []) or []:
         if not isinstance(law, dict) or not isinstance(law.get("id"), str):
             continue
         lid = law["id"]
         for cid in law.get("capabilities") or []:
             if isinstance(cid, str) and cid:
-                slot = mapping.setdefault(cid, {"laws": [], "sub_laws": [], "principles": []})
+                slot = mapping.setdefault(
+                    cid, {"laws": [], "sub_laws": [], "principles": [], "theory_domains": []}
+                )
                 if lid not in slot["laws"]:
                     slot["laws"].append(lid)
         for sub in law.get("sub_laws") or []:
@@ -444,7 +460,9 @@ def _capability_to_laws_map(
             sid = sub["id"]
             for cid in sub.get("capabilities") or []:
                 if isinstance(cid, str) and cid:
-                    slot = mapping.setdefault(cid, {"laws": [], "sub_laws": [], "principles": []})
+                    slot = mapping.setdefault(
+                        cid, {"laws": [], "sub_laws": [], "principles": [], "theory_domains": []}
+                    )
                     if lid not in slot["laws"]:
                         slot["laws"].append(lid)
                     if sid not in slot["sub_laws"]:
@@ -453,9 +471,20 @@ def _capability_to_laws_map(
         pid = str(princ["id"])
         for cid in princ.get("capabilities") or []:
             if isinstance(cid, str) and cid:
-                slot = mapping.setdefault(cid, {"laws": [], "sub_laws": [], "principles": []})
+                slot = mapping.setdefault(
+                    cid, {"laws": [], "sub_laws": [], "principles": [], "theory_domains": []}
+                )
                 if pid not in slot["principles"]:
                     slot["principles"].append(pid)
+    for dom in _theory_domains_list(root, laws_reg=laws_reg):
+        did = str(dom["id"])
+        for cid in dom.get("capabilities") or []:
+            if isinstance(cid, str) and cid:
+                slot = mapping.setdefault(
+                    cid, {"laws": [], "sub_laws": [], "principles": [], "theory_domains": []}
+                )
+                if did not in slot["theory_domains"]:
+                    slot["theory_domains"].append(did)
     return mapping
 
 
@@ -514,10 +543,20 @@ def _deduce_task_laws(
             iso_princs.append(pid)
         elif ex_caps & p_caps:
             ex_princs.append(pid)
+    iso_doms: list[str] = []
+    ex_doms: list[str] = []
+    for dom in _theory_domains_list(root, laws_reg=laws_reg):
+        did = str(dom["id"])
+        d_caps = set(dom.get("capabilities") or [])
+        if iso_caps & d_caps:
+            iso_doms.append(did)
+        elif ex_caps & d_caps:
+            ex_doms.append(did)
     # Preserve laws.json declaration order for all_* unions.
     iso_law_set, ex_law_set = set(iso_laws), set(ex_laws)
     iso_sub_set, ex_sub_set = set(iso_subs), set(ex_subs)
     iso_p_set, ex_p_set = set(iso_princs), set(ex_princs)
+    iso_d_set, ex_d_set = set(iso_doms), set(ex_doms)
     all_laws = [
         str(law["id"])
         for law in (laws_reg.get("laws") or [])
@@ -535,6 +574,11 @@ def _deduce_task_laws(
         for p in _principles_list(root, laws_reg=laws_reg)
         if str(p["id"]) in (iso_p_set | ex_p_set)
     ]
+    all_doms = [
+        str(d["id"])
+        for d in _theory_domains_list(root, laws_reg=laws_reg)
+        if str(d["id"]) in (iso_d_set | ex_d_set)
+    ]
     return {
         "isolated_laws": iso_laws,
         "exercised_laws": ex_laws,
@@ -545,6 +589,9 @@ def _deduce_task_laws(
         "principles": all_princs,
         "isolated_principles": iso_princs,
         "exercised_principles": ex_princs,
+        "theory_domains": all_doms,
+        "isolated_theory_domains": iso_doms,
+        "exercised_theory_domains": ex_doms,
     }
 
 
@@ -577,6 +624,10 @@ def _deduce_law_experiments(
         str(p["id"]): {"isolates": [], "exercises": []}
         for p in _principles_list(root, laws_reg=laws_reg)
     }
+    by_theory_domain: dict[str, dict[str, list[str]]] = {
+        str(d["id"]): {"isolates": [], "exercises": []}
+        for d in _theory_domains_list(root, laws_reg=laws_reg)
+    }
     by_capability: dict[str, dict[str, list[str]]] = {}
     if isinstance(cap_reg, dict):
         for cap in cap_reg.get("capabilities") or []:
@@ -604,6 +655,10 @@ def _deduce_law_experiments(
             by_principle.setdefault(pid, {"isolates": [], "exercises": []})["isolates"].append(tid)
         for pid in ded["exercised_principles"]:
             by_principle.setdefault(pid, {"isolates": [], "exercises": []})["exercises"].append(tid)
+        for did in ded["isolated_theory_domains"]:
+            by_theory_domain.setdefault(did, {"isolates": [], "exercises": []})["isolates"].append(tid)
+        for did in ded["exercised_theory_domains"]:
+            by_theory_domain.setdefault(did, {"isolates": [], "exercises": []})["exercises"].append(tid)
         if len(ded["all_laws"]) >= 2:
             compound_multi_law.append(tid)
     unisolated = [cid for cid, bucket in by_capability.items() if not bucket["isolates"]]
@@ -612,6 +667,7 @@ def _deduce_law_experiments(
         "by_law": by_law,
         "by_sub_law": by_sub_law,
         "by_principle": by_principle,
+        "by_theory_domain": by_theory_domain,
         "by_capability": by_capability,
         "unisolated_capabilities": unisolated,
         "unexercised_capabilities": unexercised,
@@ -2265,8 +2321,9 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
     cap_to_laws_map = _capability_to_laws_map(root, laws_reg=laws_registry, cap_reg=cap_registry)
     law_to_caps_map = _law_to_capabilities_map(root, laws_reg=laws_registry)
     principles_meta = _principles_list(root, laws_reg=laws_registry)
+    theory_domains_meta = _theory_domains_list(root, laws_reg=laws_registry)
     has_law_cap_bindings = any(
-        bool(v.get("laws") or v.get("sub_laws") or v.get("principles"))
+        bool(v.get("laws") or v.get("sub_laws") or v.get("principles") or v.get("theory_domains"))
         for v in cap_to_laws_map.values()
     )
 
@@ -2486,6 +2543,9 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "derived_principles": list(deduced["principles"]),
             "isolated_principles": list(deduced["isolated_principles"]),
             "exercised_principles": list(deduced["exercised_principles"]),
+            "derived_theory_domains": list(deduced["theory_domains"]),
+            "isolated_theory_domains": list(deduced["isolated_theory_domains"]),
+            "exercised_theory_domains": list(deduced["exercised_theory_domains"]),
             "effective_laws": effective_laws,
             "top_laws": top_laws,
             "thresholds": thresholds,
@@ -2530,6 +2590,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         "capability_to_laws": cap_to_laws_map,
         "law_to_capabilities": law_to_caps_map,
         "principles": principles_meta,
+        "theory_domains": theory_domains_meta,
         "has_law_cap_bindings": has_law_cap_bindings,
         "capability_deduction": capability_deduction,
         "family_law_mechanisms": family_law_mechs,
@@ -2605,6 +2666,11 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         for p in (catalog.get("principles") or [])
         if isinstance(p, dict) and isinstance(p.get("id"), str)
     }
+    domain_by_id: dict[str, dict[str, Any]] = {
+        str(d["id"]): d
+        for d in (catalog.get("theory_domains") or [])
+        if isinstance(d, dict) and isinstance(d.get("id"), str)
+    }
     task_caps = entry.get("capabilities") if isinstance(entry.get("capabilities"), dict) else None
     uses_cap = entry.get("law_binding_source") == "capabilities"
     effective_laws = (
@@ -2615,6 +2681,8 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
     iso_law_set = set(entry.get("isolated_sub_laws") or []) | set(entry.get("isolated_laws") or [])
     derived_principles = list(entry.get("derived_principles") or [])
     iso_princ_set = set(entry.get("isolated_principles") or [])
+    derived_domains = list(entry.get("derived_theory_domains") or [])
+    iso_domain_set = set(entry.get("isolated_theory_domains") or [])
 
     # Badges & tier labels
     ds = entry["discriminator_stability"]
@@ -2666,6 +2734,16 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             for c in task_caps.get("exercises") or []
         ) or "*(none)*"
         lines.append(f"| **Problem Capabilities** | **Isolates:** {iso_cap_links} · **Exercises:** {ex_cap_links} |")
+    if derived_domains:
+        d_badges = " · ".join(
+            (
+                f"[`{did}`](../LAWS_HUB.md#domain-{did}) *({'isolates' if did in iso_domain_set else 'exercises'})*"
+                if did in domain_by_id
+                else f"`{did}`"
+            )
+            for did in derived_domains
+        )
+        lines.append(f"| **Theory Domains** | {d_badges} |")
     if derived_principles:
         p_badges = " · ".join(
             f"[`{pid}`](../LAWS_HUB.md#principle-{pid})" if pid in princ_by_id else f"`{pid}`"
@@ -2766,6 +2844,24 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             )
     else:
         lines.append("- General Forge infrastructure / prerequisite check across laws.")
+    if derived_domains:
+        for did in derived_domains:
+            dmeta = domain_by_id.get(did)
+            d_role = "Isolates" if did in iso_domain_set else "Exercises"
+            if dmeta:
+                d_doc_path = dmeta.get("doc_path") or doc_path_laws
+                d_anchor = dmeta.get("doc_anchor")
+                d_tlink = (
+                    _rel_link(root, page_path, d_doc_path, f"{did} theory", d_anchor)
+                    if (root / d_doc_path).is_file()
+                    else None
+                )
+                t_part = f" ({d_tlink})" if d_tlink else ""
+                lines.append(
+                    f"- **Theory Domain [{dmeta.get('title', did)}](../LAWS_HUB.md#domain-{did})** (`{did}`) — `{d_role}`{t_part} — {dmeta.get('question', '')}"
+                )
+            else:
+                lines.append(f"- **Theory Domain `{did}`** — `{d_role}`")
     if derived_principles:
         for pid in derived_principles:
             pmeta = princ_by_id.get(pid)
@@ -3671,11 +3767,15 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         p for p in (catalog.get("principles") or []) if isinstance(p, dict) and isinstance(p.get("id"), str)
     ]
     princ_id_set = {p["id"] for p in principles}
+    theory_domains = [
+        d for d in (catalog.get("theory_domains") or []) if isinstance(d, dict) and isinstance(d.get("id"), str)
+    ]
     has_law_cap_bindings = bool(catalog.get("has_law_cap_bindings"))
     cap_deduction = catalog.get("capability_deduction") if isinstance(catalog.get("capability_deduction"), dict) else None
     by_law_ded = (cap_deduction or {}).get("by_law") or {}
     by_sub_ded = (cap_deduction or {}).get("by_sub_law") or {}
     by_princ_ded = (cap_deduction or {}).get("by_principle") or {}
+    by_dom_ded = (cap_deduction or {}).get("by_theory_domain") or {}
     by_cap_ded = (cap_deduction or {}).get("by_capability") or {}
 
     nav_links: list[str] = [
@@ -3742,6 +3842,40 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             )
     lines.append("")
 
+    if theory_domains and cap_deduction is not None:
+        lines.extend([
+            "## Canonical Theory Domains (`docs/theory-laws.md`)",
+            "",
+            "Refactored implementation-independent theory domains from `docs/theory-laws.md` "
+            "(each fully described by a disjoint partition of problem-side capabilities in `configs/forge/laws.json`, "
+            "with experiment coverage derived automatically via `Law ↔ Capability ↔ Experiment` disintermediation):",
+            "",
+            "| Theory Domain | Kind / Scope | Bound Capabilities | Isolating | Exercising | Theory |",
+            "| --- | :---: | --- | ---: | ---: | --- |",
+        ])
+        for dom in theory_domains:
+            did = dom["id"]
+            d_doc_path = dom.get("doc_path") or doc_path
+            d_anchor = dom.get("doc_anchor")
+            d_tlink = (
+                _rel_link(root, hub_path, d_doc_path, f"`{did}`", d_anchor)
+                if (root / d_doc_path).is_file()
+                else f"`{did}`"
+            )
+            d_caps = [
+                f"[`{c}`](#cap-{c})" if c in cap_id_set else f"`{c}`"
+                for c in (dom.get("capabilities") or [])
+            ]
+            dbucket = by_dom_ded.get(did) or {"isolates": [], "exercises": []}
+            d_iso = len(dbucket.get("isolates") or [])
+            d_ex = len(dbucket.get("exercises") or [])
+            kind_scope = f"`{dom.get('kind', 'law')}` · `{dom.get('domain_scope', '—')}`"
+            lines.append(
+                f'| <a id="domain-{did}"></a>**{_md_cell(dom.get("title", did))}** (`{did}`) | {kind_scope} | '
+                f'{", ".join(d_caps) or "—"} | {d_iso} | {d_ex} | {d_tlink} |'
+            )
+        lines.append("")
+
     if cap_list:
         unisolated_caps = list((cap_deduction or {}).get("unisolated_capabilities") or [])
         cap_guide_note = (
@@ -3763,6 +3897,13 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
                 "> [!WARNING]",
                 f"> **Coverage Blind Spots ({len(unisolated_caps)} capabilities with 0 isolating experiments):** {blind_str}. "
                 "These capabilities currently have no standalone discriminating probe without bypass shortcuts.",
+                "",
+            ])
+        else:
+            lines.extend([
+                "> [!TIP]",
+                f"> **Complete Capability Coverage ({len(cap_list)}/{len(cap_list)} capabilities isolated — 0 blind spots):** "
+                "Every canonical problem-side capability has at least one standalone discriminating experiment.",
                 "",
             ])
         lines.extend([
@@ -3976,6 +4117,8 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
                 role = "Aligned Laws v3 Probe"
             elif fl and fl.get("role") == "four_laws_probe":
                 role = "Four Laws Probe"
+            elif e["adapter"] == "capability_probe":
+                role = "Capability Probe"
             elif ds:
                 role = f"T{ds['tier']} {ds['importance']}"
             elif e["in_full_suite"]:
