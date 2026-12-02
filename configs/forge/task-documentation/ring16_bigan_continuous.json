@@ -3,9 +3,17 @@
   "task_id": "ring16_bigan_continuous",
   "title": "16-Mode Ring Continuous Joint BiGAN",
   "laws": [
-    "law1",
-    "law3b"
+    "law1_aniso",
+    "law3_bigan_inv"
   ],
+  "capabilities": {
+    "isolates": [
+      "invert_bidirectional_encoder_fibers"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "bidirectional-encoder",
     "ring-mixture",

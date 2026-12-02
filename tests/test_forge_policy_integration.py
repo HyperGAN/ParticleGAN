@@ -80,7 +80,7 @@ def test_policy_applicability_blocks_before_construction_or_task_reservation():
         FormulationContext(recipe_preset="e22")
     with pytest.raises(CapabilityError, match="UpdatePolicy lifecycle"):
         FormulationContext(recipe_preset="e22", prior=CLOUD, execution_path="public_components")
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     candidate = {"recipe_preset": "atlas", "prior": CLOUD,
                  "resolved_recipe": Recipe.from_dict({}).to_dict()}
     assert any("policy-aware task" in x for x in task_policy_blockers(task, candidate))

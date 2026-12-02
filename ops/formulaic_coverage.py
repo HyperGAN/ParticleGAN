@@ -42,10 +42,8 @@ STRETCH_FIXTURE_CASE_IDS = {
     "misgan_mcar_p80_anchored": "api-misgan-mcar-p80-anchored",
     "pacgan_unequal_mass": "api-pacgan-unequal-mass",
     "pacgan8_grid100": "api-pacgan8-grid100",
-    "ring16_bigan_continuous": "api-ring16-bigan-continuous",
     "alice_spiral_bigan": "api-alice-spiral-bigan",
     "infogan_anisotropic_modes": "api-infogan-anisotropic-modes",
-    "cgan_overlapping_classes": "api-cgan-overlapping-classes",
     "cramer_energy_overlap": "api-cramer-energy-overlap",
     "cyclegan_unpaired_constellation": "api-cyclegan-unpaired-constellation",
 }

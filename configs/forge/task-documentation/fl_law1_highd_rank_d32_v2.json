@@ -3,8 +3,19 @@
   "task_id": "fl_law1_highd_rank_d32_v2",
   "title": "Law 1 Probe v2: Full-32D Intra-Mode Covariance Rank (P=512)",
   "laws": [
-    "law1"
+    "law1_highd_rank",
+    "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_highd_full_rank_covariance"
+    ],
+    "exercises": [
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "transport_across_beyond_horizon_valleys",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "high-dimensional",
     "intra-mode-rank",

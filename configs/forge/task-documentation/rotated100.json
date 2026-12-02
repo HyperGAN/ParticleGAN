@@ -3,9 +3,17 @@
   "task_id": "rotated100",
   "title": "100-Mode Rotated Gaussian Grid",
   "laws": [
-    "law1",
-    "law2"
+    "law1_aniso",
+    "law2_slope"
   ],
+  "capabilities": {
+    "isolates": [
+      "represent_disconnected_multimodal_support"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "disconnected-support",
     "100-modes",

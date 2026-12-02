@@ -3,10 +3,21 @@
   "task_id": "nash_overpowered_critic_ring16",
   "title": "Extreme Nash Imbalance: >600x Overpowered Tilted Critic (D >> G)",
   "laws": [
-    "law2",
-    "law4_3",
-    "law4_5"
+    "law2_dissip",
+    "law4_narrow_trust",
+    "law4_game"
   ],
+  "capabilities": {
+    "isolates": [
+      "maintain_two_player_timescale_balance",
+      "control_functional_trust_and_kreiss_transients"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "represent_disconnected_multimodal_support",
+      "contract_pure_adversarial_rotation"
+    ]
+  },
   "edge_cases": [
     "hostile-nash-imbalance",
     "off-manifold-init",

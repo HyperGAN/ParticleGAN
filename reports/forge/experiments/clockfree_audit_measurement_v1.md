@@ -6,11 +6,13 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 4.4](../LAWS_HUB.md#law4_4) |
+| **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_cond) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) · **Exercises:** *(none)* |
+| **Theory Domains** | [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(isolates)* |
 | **Edge Cases** | `clock-invariance` `restart-parity` `state-hygiene` |
-| **Primary View (`discriminator_stability`)** | Tier 1 (diagnostic) |
-| **Four Laws Adherence Role** | law4 (anchor) |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Primary View (`discriminator_stability`)** | Tier 1 (required) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `clockfree_audit` / `clockfree_parity` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `24` steps |
@@ -22,9 +24,22 @@ Diagnostic measurement version of `clockfree_audit` that executes all four clock
 > [!NOTE]
 > **Protocol notes:** Tier-1 diagnostic and Four Laws Adherence Law 4 anchor; pins `clockfree_audit.json` verbatim.
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
+
+### Exercises (Contextual)
+
+- *(None)*
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.4: Trajectory Scale vs. Settling](../LAWS_HUB.md#law4_4)** ([Law 4.4 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **Theory Domain [Online Temporal Filtering and Scale Memory](../LAWS_HUB.md#domain-temporal-filtering)** (`temporal-filtering`) — `Isolates` ([temporal-filtering theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?
 - **Edge-case tags:** `clock-invariance`, `restart-parity`, `state-hygiene`
 
 ## Common Failure Mode
@@ -71,7 +86,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Architecture | `fourier=2, hidden=16, layers=2` |
-| Assigned Views | `clockfree_continuous` (T1 required), `discriminator_stability` (T1 diagnostic), `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic), `lazy_cadence_coverage` (T1 diagnostic), `prior-ablation-full-suite-v1` (T1 diagnostic), `t4-strange-architectures-v1` (T1 diagnostic) |
+| Assigned Views | `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `t4-strange-architectures-v1` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -89,41 +104,44 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/atlas/atlas-particle-normal-v4/clockfree_audit_measurement_v1.gif) |
-| **Axiom** | `axiom-v5` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v4/clockfree_audit_measurement_v1.gif) |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/pure-bcap/media/023915c9fd7c/clockfree_audit_measurement_v1.gif) |
-| **BISPF** | `bispf-optimized-quintic-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/bispf-optimized/quality-media/clockfree_audit_measurement_v1.gif) |
-| **EMPF** | `empf-v8` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/clockfree_audit_measurement_v1.gif) |
-| **RHBI** | `rhbi-v12` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/clockfree_audit_measurement_v1.gif) |
-| **Unified** | `unified-v15` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v11/clockfree_audit_measurement_v1.gif) |
-| **E22** | `e22` | `BLOCKED` | Skipped incompatible test: clockfree_audit_measurement_v1: clean/live scoring has no decla | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | step_label changed the update or common-prefix state | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/clockfree_audit_measurement_v1.gif) |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | step_label changed the update or common-prefix state | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/clockfree_audit_measurement_v1.gif) |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | step_label changed the update or common-prefix state | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/clockfree_audit_measurement_v1.gif) |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | step_label changed the update or common-prefix state | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/clockfree_audit_measurement_v1.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/atlas/atlas-particle-normal-v4/clockfree_audit_measurement_v1.gif) |
+| **Axiom** | `axiom-v6` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/clockfree_audit_measurement_v1.gif) |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/clockfree_audit_measurement_v1.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/clockfree_audit_measurement_v1.gif) |
+| **EMPF** | `empf-v8` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/clockfree_audit_measurement_v1.gif) |
+| **RHBI** | `rhbi-v12` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/clockfree_audit_measurement_v1.gif) |
+| **Unified** | `unified-v15` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/clockfree_audit_measurement_v1.gif) |
+| **WFR-Core** | `wfr-core` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/clockfree_audit_measurement_v1.gif) |
+| **E22** | `e22` | `BLOCKED` | clockfree_audit_measurement_v1: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | step_label changed the update or common-prefix state | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/clockfree_audit_measurement_v1.gif) |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | step_label changed the update or common-prefix state | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/clockfree_audit_measurement_v1.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | step_label changed the update or common-prefix state | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/clockfree_audit_measurement_v1.gif) |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | step_label changed the update or common-prefix state | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/clockfree_audit_measurement_v1.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | **PASS** | — | 86 J | parity_comparisons=4 | [d3334937b6e843ba81beea44234c16e0.json](../technique-receipts/d3334937b6e843ba81beea44234c16e0.json) |
-| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 342 J | parity_comparisons=4 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `axiom-v5` | `axiom` | NVIDIA L4 | **PASS** | — | 96 J | parity_comparisons=4 | [4d9753e5f98247948dc89273a928373b.json](../technique-receipts/4d9753e5f98247948dc89273a928373b.json) |
-| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 185 J | parity_comparisons=4 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
-| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **PASS** | — | 61 J | parity_comparisons=4 | [788efc59e03743b79c2adbb4d123539f.json](../technique-receipts/788efc59e03743b79c2adbb4d123539f.json) |
-| `empf-v8` | `empf` | NVIDIA L4 | **PASS** | — | 61 J | parity_comparisons=4 | [eca7afc3fd684cf6bdf1c8ee0ea922c4.json](../technique-receipts/eca7afc3fd684cf6bdf1c8ee0ea922c4.json) |
-| `law4-energy-v11` | `unified` | NVIDIA L4 | **PASS** | — | 76 J | parity_comparisons=4 | [764aa2f860084bb79dc376e84b46b560.json](../technique-receipts/764aa2f860084bb79dc376e84b46b560.json) |
-| `minimal-v2` | `minimal` | NVIDIA L4 | **PASS** | — | 112 J | parity_comparisons=4 | [f93d7a2caf7b458b9a62d99f4b5bac66.json](../technique-receipts/f93d7a2caf7b458b9a62d99f4b5bac66.json) |
-| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | **PASS** | — | 48 J | parity_comparisons=4 | [f7301189384a46f6bce812a4b1252903.json](../technique-receipts/f7301189384a46f6bce812a4b1252903.json) |
-| `unified-v11` | `unified` | NVIDIA L4 | **PASS** | — | 99 J | parity_comparisons=4 | [6465bbfccfb847b188ffe8d796b9f56d.json](../technique-receipts/6465bbfccfb847b188ffe8d796b9f56d.json) |
-| `unified-v12` | `unified` | NVIDIA L4 | **PASS** | — | 88 J | parity_comparisons=4 | [df76048f9461415b85ea0d921e20f419.json](../technique-receipts/df76048f9461415b85ea0d921e20f419.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 82 J | parity_comparisons=4 | [ba8a49489ca843a59874808a8c96d150.json](../technique-receipts/ba8a49489ca843a59874808a8c96d150.json) |
-| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | **FAIL** | — | 52 J | — | [a78c0d4a97f04c479bd5ee10ed7a5816.json](../technique-receipts/a78c0d4a97f04c479bd5ee10ed7a5816.json) |
-| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | **FAIL** | — | 52 J | — | [d1d114df069e498ea8226728aad1c7c7.json](../technique-receipts/d1d114df069e498ea8226728aad1c7c7.json) |
-| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | **FAIL** | — | 45 J | — | [5f3bd9897e9343cea1a22a18352fb27b.json](../technique-receipts/5f3bd9897e9343cea1a22a18352fb27b.json) |
-| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | **FAIL** | — | 48 J | — | [fe1fbd2f3b38436fab6f21cf52243ce3.json](../technique-receipts/fe1fbd2f3b38436fab6f21cf52243ce3.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | `b85fab7f` | **PASS** | — | 88 J | parity_comparisons=4 | [02cea5f8108f458cb4ba773379fe8a6e.json](../technique-receipts/02cea5f8108f458cb4ba773379fe8a6e.json) |
+| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 342 J | parity_comparisons=4 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
+| `axiom-v5` | `axiom` | NVIDIA L4 | `b63d3c0d` | **PASS** | — | 120 J | parity_comparisons=4 | [a3745a0e1b004aaaa5925f3609676ef2.json](../technique-receipts/a3745a0e1b004aaaa5925f3609676ef2.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 148 J | parity_comparisons=4 | [c8cc8c89edde42a08204b3cbcbf79c05.json](../technique-receipts/c8cc8c89edde42a08204b3cbcbf79c05.json) |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 185 J | parity_comparisons=4 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
+| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `965fc8f0` | **PASS** | — | 63 J | parity_comparisons=4 | [9972ce079bfd4e819394a65269fec2f9.json](../technique-receipts/9972ce079bfd4e819394a65269fec2f9.json) |
+| `empf-v8` | `empf` | NVIDIA L4 | `901ea8f3` | **PASS** | — | 66 J | parity_comparisons=4 | [16281b1549d34d3983f9a75dc88a4aee.json](../technique-receipts/16281b1549d34d3983f9a75dc88a4aee.json) |
+| `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 76 J | parity_comparisons=4 | [764aa2f860084bb79dc376e84b46b560.json](../technique-receipts/764aa2f860084bb79dc376e84b46b560.json) |
+| `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **PASS** | — | 112 J | parity_comparisons=4 | [f93d7a2caf7b458b9a62d99f4b5bac66.json](../technique-receipts/f93d7a2caf7b458b9a62d99f4b5bac66.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `ab69cbd5` | **PASS** | — | 53 J | parity_comparisons=4 | [f067607db4a7460a8083e24942647c28.json](../technique-receipts/f067607db4a7460a8083e24942647c28.json) |
+| `rhbi-v12` | `rhbi` | NVIDIA L4 | `6dcc6e50` | **PASS** | — | 77 J | parity_comparisons=4 | [cb8d592efccb441ba4f9bc4748817198.json](../technique-receipts/cb8d592efccb441ba4f9bc4748817198.json) |
+| `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 88 J | parity_comparisons=4 | [df76048f9461415b85ea0d921e20f419.json](../technique-receipts/df76048f9461415b85ea0d921e20f419.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 104 J | parity_comparisons=4 | [afd769e9e74b4c6589e6ec0a4fe142a2.json](../technique-receipts/afd769e9e74b4c6589e6ec0a4fe142a2.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 108 J | parity_comparisons=4 | [818e8bd8a20d4296b229817d182eca80.json](../technique-receipts/818e8bd8a20d4296b229817d182eca80.json) |
+| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `08c3d754` | **FAIL** | — | 57 J | — | [b18d2f813f4d480284c28682171a503e.json](../technique-receipts/b18d2f813f4d480284c28682171a503e.json) |
+| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | `2dfa4d81` | **FAIL** | — | 56 J | — | [3ab00aec6eb8478bac415e1c1da17437.json](../technique-receipts/3ab00aec6eb8478bac415e1c1da17437.json) |
+| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `ae60fe82` | **FAIL** | — | 48 J | — | [6b3380a68d794fdfb95625bec64fcbf1.json](../technique-receipts/6b3380a68d794fdfb95625bec64fcbf1.json) |
+| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `e9b4ef6a` | **FAIL** | — | 53 J | — | [ebc6818b717440d48a490acb2c55d020.json](../technique-receipts/ebc6818b717440d48a490acb2c55d020.json) |
 
 ## Reproduce This Experiment
 
@@ -143,3 +161,4 @@ This page was assembled read-only from the following versioned inputs without al
 
 - **Task contract JSON:** [configs/forge/tasks/clockfree_audit_measurement_v1.json](../../../configs/forge/tasks/clockfree_audit_measurement_v1.json)
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/clockfree_audit_measurement_v1.json](../../../configs/forge/task-documentation/clockfree_audit_measurement_v1.json)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

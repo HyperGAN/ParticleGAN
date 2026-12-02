@@ -17,18 +17,45 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_public_default_matches_every_selected_candidate_field_except_label():
-    axiom_candidate = json.loads((ROOT / "configs/forge/ideas/axiom-v6.json").read_text())
+    unified_v16_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v16.json").read_text())
     actual = json.loads(json.dumps(asdict(get_recipe())))
-    assert DEFAULT_RECIPE == actual["name"] == "axiom"
-    for field, value in axiom_candidate["recipe_overrides"].items():
+    assert DEFAULT_RECIPE == actual["name"] == "unified_v16"
+    for field, value in unified_v16_candidate["recipe_overrides"].items():
         if field != "name":
             assert actual[field] == value, field
-    assert get_recipe() == get_recipe("axiom")
+    assert get_recipe() == get_recipe("unified_v16")
     assert Recipe.from_dict(get_recipe().to_dict()) == get_recipe()
-    assert actual["optimizer_family"] == "axiom"
-    assert actual["critic_formulation"] == "axiom"
-    assert actual["prior_regularizer"] == "axiom"
+    assert actual["optimizer_family"] == "unified_v16_equil"
+    assert actual["critic_formulation"] == "unified_v16"
+    assert actual["prior_regularizer"] == "unified_v16"
     assert actual["training_precision"] == "bf16_channels_last"
+    # Explicit axiom (0.14.0 default) matches every non-label axiom-v6 candidate field.
+    axiom_candidate = json.loads((ROOT / "configs/forge/ideas/axiom-v6.json").read_text())
+    axiom_actual = json.loads(json.dumps(asdict(get_recipe("axiom"))))
+    for field, value in axiom_candidate["recipe_overrides"].items():
+        if field != "name":
+            assert axiom_actual[field] == value, field
+    assert axiom_actual["optimizer_family"] == "axiom"
+    assert axiom_actual["critic_formulation"] == "axiom"
+    assert axiom_actual["prior_regularizer"] == "axiom"
+    # Explicit axiom_v7 candidate matches every non-label recipe field without changing DEFAULT_RECIPE.
+    v7_candidate = json.loads((ROOT / "configs/forge/ideas/axiom-v7.json").read_text())
+    v7_actual = json.loads(json.dumps(asdict(get_recipe("axiom_v7"))))
+    for field, value in v7_candidate["recipe_overrides"].items():
+        if field != "name":
+            assert v7_actual[field] == value, field
+    assert v7_actual["optimizer_family"] == "axiom_v7"
+    assert v7_actual["critic_formulation"] == "axiom_v7"
+    assert v7_actual["prior_regularizer"] == "axiom_v7"
+    # Explicit wfr_core candidate matches every non-label recipe field without changing DEFAULT_RECIPE.
+    wfr_candidate = json.loads((ROOT / "configs/forge/ideas/wfr-core.json").read_text())
+    wfr_actual = json.loads(json.dumps(asdict(get_recipe("wfr_core"))))
+    for field, value in wfr_candidate["recipe_overrides"].items():
+        if field != "name":
+            assert wfr_actual[field] == value, field
+    assert wfr_actual["optimizer_family"] == "wfr_core"
+    assert wfr_actual["critic_formulation"] == "wfr_core"
+    assert get_recipe("axiom_v6").to_dict() == {**get_recipe("axiom").to_dict(), "name": "axiom_v6"}
     # Explicit unified_v15, unified_v12, unified_v11, empf, rhbi_optimized, bispf_optimized, historical snapshot restoration, and presets keep their meaning.
     v15_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v15.json").read_text())
     v15_actual = json.loads(json.dumps(asdict(get_recipe("unified_v15"))))
@@ -75,7 +102,7 @@ def test_public_default_matches_every_selected_candidate_field_except_label():
     assert get_recipe("bispf").prior_reg == .05
 
 
-@pytest.mark.parametrize("name", ["gan", "axiom", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
+@pytest.mark.parametrize("name", ["gan", "unified_v16", "axiom", "axiom_v6", "axiom_v7", "wfr_core", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
 def test_plain_fields_match_validated_recipe(name):
     assert get_recipe_fields(name) == asdict(get_recipe(name))
 
@@ -95,9 +122,9 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 values = module.get_recipe_fields('ae_gan', z_dim=3)
 assert values['name'] == 'ae_gan'
-assert values['z_dim'] == 3 and values['optimizer_family'] == 'axiom'
-assert values['critic_formulation'] == 'axiom'
-assert values['prior_regularizer'] == 'axiom'
+assert values['z_dim'] == 3 and values['optimizer_family'] == 'unified_v16_equil'
+assert values['critic_formulation'] == 'unified_v16'
+assert values['prior_regularizer'] == 'unified_v16'
 assert values['constraint_geometry_mode'] == 'direction_blend'
 assert values['training_precision'] == 'bf16_channels_last'
 assert 'torch' not in sys.modules and 'particlegan' not in sys.modules

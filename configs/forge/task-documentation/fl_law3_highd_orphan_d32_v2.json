@@ -3,8 +3,17 @@
   "task_id": "fl_law3_highd_orphan_d32_v2",
   "title": "Law 3A Probe v2: Pure High-D Non-Local Orphan Transport in Haar-Rotated R^32",
   "laws": [
-    "law3a"
+    "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [
+      "transport_across_beyond_horizon_valleys"
+    ],
+    "exercises": [
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "high-dimensional",
     "distant-orphan-mode",

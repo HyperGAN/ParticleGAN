@@ -25,6 +25,8 @@ ENERGY_SUMMARY_KEYS = (
     "joules_total",
     "joules_per_step",
     "avg_power_watts",
+    "idle_power_watts",
+    "dynamic_joules_total",
     "first_pass_step",
     "sustained_pass_step",
     "joules_to_first_pass",
@@ -212,6 +214,7 @@ class EnergyMonitor:
         self._sampler_thread: threading.Thread | None = None
         self._energy_backend: str | None = None
         self._measured_joules: float | None = None
+        self._idle_power_watts: float | None = None
         self._checkpoint_joules: dict[str, float] = {}
         self._registered_active = False
 
@@ -318,6 +321,46 @@ class EnergyMonitor:
         except Exception:
             return None
         return None
+
+    def measure_idle_power_watts(
+        self,
+        duration_s: float = 2.0,
+        *,
+        sample_interval_s: float = 0.1,
+        sleeper: Callable[[float], None] | None = None,
+    ) -> float | None:
+        """Measure observer-only pre-run idle GPU power baseline in Watts.
+
+        Never touches PyTorch RNG streams or CUDA execution; degrades cleanly to
+        ``None`` when NVML is unavailable or power telemetry is unreadable.
+        """
+        if not self.available or self._nvml is None:
+            self._idle_power_watts = None
+            return None
+        dur = max(0.0, float(duration_s))
+        interval = max(0.005, float(sample_interval_s))
+        sleep_fn = time.sleep if sleeper is None else sleeper
+        samples: list[float] = []
+        first = self.power_watts()
+        if first is not None:
+            samples.append(first)
+        if dur > 0.0:
+            n_steps = max(1, int(math.ceil(dur / interval)))
+            step_s = dur / float(n_steps)
+            for _ in range(n_steps):
+                sleep_fn(step_s)
+                w = self.power_watts()
+                if w is not None:
+                    samples.append(w)
+        if not samples:
+            self._idle_power_watts = None
+            return None
+        self._idle_power_watts = float(statistics.median(samples))
+        return self._idle_power_watts
+
+    @property
+    def idle_power_watts(self) -> float | None:
+        return self._idle_power_watts
 
     def _poll_power_loop(self) -> None:
         while not self._stop_event.is_set():
@@ -453,6 +496,7 @@ class EnergyMonitor:
         gpu_name: str | None = None,
         contended: bool | None = None,
         wall_seconds: float | None = None,
+        idle_power_watts: float | None = None,
     ) -> dict[str, Any] | None:
         if not self.available or self._measured_joules is None:
             return None
@@ -460,6 +504,7 @@ class EnergyMonitor:
         effective_gpu = gpu_name or self._gpu_name
         effective_contended = self.inferred_contended if contended is None else contended
         effective_checkpoints = checkpoint_joules if checkpoint_joules is not None else self.checkpoint_joules
+        effective_idle = self._idle_power_watts if idle_power_watts is None else idle_power_watts
         return compute_energy_summary(
             self._measured_joules,
             effective_wall,
@@ -470,6 +515,7 @@ class EnergyMonitor:
             gpu_name=effective_gpu,
             contended=effective_contended,
             energy_backend=self._energy_backend,
+            idle_power_watts=effective_idle,
         )
 
     def shutdown(self) -> None:
@@ -504,6 +550,7 @@ def compute_energy_summary(
     contended: bool | None = None,
     energy_backend: str | None = None,
     checkpoint_joules: dict[int | str, float] | list[Any] | None = None,
+    idle_power_watts: float | None = None,
 ) -> dict[str, Any]:
     """Compute standardized hardware energy and J-to-PASS telemetry summary.
 
@@ -519,10 +566,16 @@ def compute_energy_summary(
     fp_step = _valid_step(first_pass_step, allow_zero=True)
     sp_step = _valid_step(sustained_pass_step, allow_zero=True)
     checkpoints = _normalize_checkpoint_joules(checkpoint_joules)
+    idle_w = _finite_nonneg(idle_power_watts)
 
     joules_per_step = (joules_total / float(steps)) if (joules_total is not None and steps is not None) else None
     avg_power_watts = (
         (joules_total / wall_s) if (joules_total is not None and wall_s is not None and wall_s > 0.0) else None
+    )
+    dynamic_joules_total = (
+        max(0.0, joules_total - idle_w * wall_s)
+        if (joules_total is not None and idle_w is not None and wall_s is not None)
+        else None
     )
     cum_j_fp = _lookup_checkpoint_joules(checkpoints, fp_step)
     cum_j_sp = _lookup_checkpoint_joules(checkpoints, sp_step)
@@ -554,6 +607,8 @@ def compute_energy_summary(
         "joules_total": joules_total,
         "joules_per_step": joules_per_step,
         "avg_power_watts": avg_power_watts,
+        "idle_power_watts": idle_w,
+        "dynamic_joules_total": dynamic_joules_total,
         "first_pass_step": fp_step,
         "sustained_pass_step": sp_step,
         "joules_to_first_pass": joules_to_first_pass,

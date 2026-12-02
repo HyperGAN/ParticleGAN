@@ -8,10 +8,10 @@ from pathlib import Path
 import pytest
 import torch
 
-from benchmarks.toy_audit.api_images import WordFixture, word_bank, score_words, word_oracle_controls
+from benchmarks.toy_audit.api_images import WordFixture, word_oracle_controls
 from experiments.forge.adapters import adapter_preflight
 from experiments.forge.contracts import read_json
-from experiments.forge.views import grade_result, load_tasks, load_view
+from experiments.forge.views import grade_result, load_view
 from experiments.forge.word_adapter import run_word, word_context
 
 
@@ -29,7 +29,8 @@ def one_cpu_thread():
 
 
 def request():
-    task = load_tasks(ROOT)["five_word_joint_acquisition"]
+    from tests.retired_forge_fixtures import load_retired_task
+    task = load_retired_task("five_word_joint_acquisition")
     candidate = read_json(ROOT / "configs/forge/ideas/five-word-joint-ka2-v1.json")
     return {"candidate": candidate, "candidate_revision": "software-validation-only",
             "protocol": {"seed": 0}, "tasks": {task["id"]: task}}, task
@@ -236,12 +237,13 @@ def test_joint_prior_optimizer_honors_distinct_prior_betas(optimizer_family):
 
 
 def test_joint_acquisition_is_required_smoke_after_existing_prerequisites():
+    from tests.retired_forge_fixtures import load_retired_task
     view = load_view(ROOT, "discriminator_stability")
-    tier1 = [row["task"] for row in view["assignments"] if row["qualification_tier"] == 1]
-    assert tier1[:4] == ["gaussian1d_smoke", "two_pole", "unused_token_hold", "ae_gan_hold"]
-    assert next(row for row in view["assignments"] if row["task"] == "five_word_joint_smoke") == {
-        "task": "five_word_joint_smoke", "qualification_tier": 1, "importance": "required", "order": 5}
-    task = load_tasks(ROOT)["five_word_joint_acquisition"]
+    tier1 = [row["task"] for row in view["assignments"] if row["qualification_tier"] == 1 and row["importance"] == "required"]
+    assert "gaussian1d_smoke_v2" in tier1 and "zero_tanh_smoke" in tier1
+    smoke_assign = next(row for row in view["assignments"] if row["task"] == "five_word_joint_smoke_1800s")
+    assert smoke_assign["qualification_tier"] == 2 and smoke_assign["importance"] == "required"
+    task = load_retired_task("five_word_joint_acquisition")
     assert task["execution"]["steps"] == 20001
     assert task["execution"]["original_schedule_horizon"] == 20000
     assert task["resources"]["timeout_seconds"] == 900
@@ -258,7 +260,6 @@ def test_report_joins_word_example_through_its_explicit_retained_question():
 
 def test_failed_renderer_preserves_source_observations_and_state_without_training(tmp_path, monkeypatch):
     import importlib.util
-    from types import SimpleNamespace
     import numpy as np
     import signal
     import sys
@@ -284,6 +285,18 @@ def test_failed_renderer_preserves_source_observations_and_state_without_trainin
     monkeypatch.setattr(module, "run_word", completed_adapter)
     monkeypatch.setattr(module, "grade_result", lambda *args: {"gate_status": "INCOMPLETE"})
     monkeypatch.setattr(module, "render_gif", failed_renderer)
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    monkeypatch.setattr(module, "load_tasks", lambda root=ROOT: load_tasks_with_retired(root))
+    orig_inspect = module.inspect_source
+    monkeypatch.setattr(
+        module,
+        "inspect_source",
+        lambda root, extra_paths=None, **kw: orig_inspect(
+            root,
+            extra_paths=[p for p in (extra_paths or ()) if (Path(root) / p).is_file()],
+            **kw,
+        ),
+    )
     monkeypatch.setattr(torch, "use_deterministic_algorithms", lambda *args: None)
     monkeypatch.setattr(sys, "argv", [str(path), "--output", str(output)])
     previous_handler = signal.getsignal(signal.SIGALRM)

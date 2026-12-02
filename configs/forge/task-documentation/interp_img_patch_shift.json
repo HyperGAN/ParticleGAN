@@ -3,9 +3,18 @@
   "task_id": "interp_img_patch_shift",
   "title": "8x8 Continuous Patch-Shift Latent Interpolation",
   "laws": [
-    "law1",
-    "law2"
+    "law1_chart",
+    "law2_slope"
   ],
+  "capabilities": {
+    "isolates": [
+      "interpolate_smooth_curved_manifold"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_operator_and_norm_realization_parity"
+    ]
+  },
   "edge_cases": [
     "latent-interpolation",
     "discrete-images-8x8",

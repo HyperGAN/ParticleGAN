@@ -34,24 +34,20 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert payload["dataset_repo"] == DEFAULT_HF_REPO
     assert payload["summary"]["selected_families"] == len(exports["leaderboard_rows"])
     assert payload["summary"]["selected_families"] >= 10
-    assert payload["summary"]["full_suite_tests"] == 59
-    assert payload["summary"]["counted_view_requirements"] == 115
+    assert payload["summary"]["full_suite_tests"] == 66
+    assert payload["summary"]["counted_view_requirements"] == 107
     assert len(exports["receipt_rows"]) > 100
     assert len(exports["attempt_rows"]) > 100
     assert len(exports["energy_rows"]) >= 10
     assert payload["summary"]["energy_benchmark_rows"] == len(exports["energy_rows"])
     assert len(payload["energy_benchmarks"]) == len(exports["energy_rows"])
-    fl_l4 = payload["four_laws_adherence_l4"]
-    assert isinstance(fl_l4, dict) and fl_l4["hardware_gpu"] == "NVIDIA L4"
-    fl_cands = {row["candidate_id"]: row for row in fl_l4["rows"]}
-    assert "axiom-v4" in fl_cands and fl_cands["axiom-v4"]["family_id"] == "axiom"
-    assert fl_cands["axiom-v4"]["bytegan_pass"] == 2 and fl_cands["axiom-v4"]["bytegan_measured"] == 2
-    assert fl_cands["unified-v14"]["bytegan_pass"] == 2 and fl_cands["unified-v14"]["bytegan_measured"] == 2
+    # four-laws-adherence-v1 is archived; four-laws-adherence-v2 carries the 10 stationary probes.
+    assert payload["four_laws_adherence_l4"] is None
     fl_v2 = payload["four_laws_adherence_v2_l4"]
     assert isinstance(fl_v2, dict) and fl_v2["hardware_gpu"] == "NVIDIA L4"
     assert fl_v2["view_id"] == "four-laws-adherence-v2"
     assert len(fl_v2["probes"]) == 10
-    assert isinstance(fl_v2["rows"], list)
+    assert isinstance(fl_v2["rows"], list) and len(fl_v2["rows"]) > 0
 
     # Verify committed law4-phase2-energy-benchmark.json entries are exported faithfully.
     v3 = next(row for row in exports["energy_rows"] if row["candidate_id"] == "law4-energy-v3")
@@ -153,31 +149,32 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
     assert unified["candidate_id"] == "unified-v15"
-    assert unified["tier1_pass"] == 27 and unified["tier1_total"] == 27
-    assert unified["total_pass"] == 103 and unified["total_required"] == 115
-    assert unified["full_suite_pass"] == 44 and unified["full_suite_total"] == 59
-    assert unified["stretch_total_pass"] == 51 and unified["stretch_total"] == 70
+    assert unified["tier1_pass"] == 26 and unified["tier1_total"] == 28
+    assert unified["total_pass"] == 90 and unified["total_required"] == 107
+    assert unified["full_suite_pass"] == 43 and unified["full_suite_total"] == 66
+    assert unified["stretch_total_pass"] == 10 and unified["stretch_total"] == 24
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] == pytest.approx(12.4707, rel=1e-3)
+    assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 
     axiom = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "axiom")
-    assert axiom["candidate_id"] == "axiom-v5"
-    assert axiom["tier1_pass"] == 27 and axiom["tier1_total"] == 27
-    assert axiom["total_pass"] == 102 and axiom["total_required"] == 115
-    assert axiom["full_suite_pass"] == 45 and axiom["full_suite_total"] == 59
-    assert axiom["stretch_total_pass"] == 53 and axiom["stretch_total"] == 70
+    assert axiom["candidate_id"] == "axiom-v6"
+    assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
+    assert axiom["total_pass"] == 57 and axiom["total_required"] == 107
+    assert axiom["full_suite_pass"] == 29 and axiom["full_suite_total"] == 66
+    assert axiom["stretch_total_pass"] == 5 and axiom["stretch_total"] == 24
     assert axiom["stale"] is False
-    assert axiom["r256_joules_per_step"] == pytest.approx(8.2543, rel=1e-3)
+    assert axiom["r256_joules_per_step"] == pytest.approx(5.41478, rel=1e-3)
+    assert axiom["grid100_j_to_pass"] is not None
 
     # Incompatible study commits must never populate unrelated pinned families (e.g., RHBI).
     rhbi = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "rhbi")
     assert rhbi["r256_joules_per_step"] is None
 
     bcap = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "bcap-pure")
-    assert bcap["stale"] is True
-    assert bcap["total_pass"] == 71 and bcap["total_required"] == 115
+    assert bcap["stale"] is False
+    assert bcap["total_pass"] == 16 and bcap["total_required"] == 107
 
 
 def test_dataset_card_has_valid_yaml_configs(committed_exports):
@@ -475,16 +472,16 @@ def test_export_leaderboard_json_enriches_committed_inventory():
     assert isinstance(unified["law_mechanisms"], dict)
     assert isinstance(unified["tags"], list) and len(unified["tags"]) >= 1
 
-    ring16 = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition")
-    assert ring16["pages_url"] == f"{DEFAULT_PAGES_BASE_URL}/experiments/ring16_acquisition/"
+    ring16 = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition_v2")
+    assert ring16["pages_url"] == f"{DEFAULT_PAGES_BASE_URL}/experiments/ring16_acquisition_v2/"
     assert ring16["steps"] == 1600
     assert ring16["prior_summary"] and "mog" in ring16["prior_summary"]
     assert ring16["model_summary"] and "transfer_vector" in ring16["model_summary"]
     assert ring16["thresholds"]["modes"] == ">= 16"
     assert ring16["thresholds"]["hq"] == ">= 0.85"
     assert ring16["mermaid"] and "flowchart " in ring16["mermaid"]
-    assert ring16["task_config_path"] == "configs/forge/tasks/ring16_acquisition.json"
-    assert "probe" in ring16["reproduction_cmd"] and "ring16_acquisition" in ring16["reproduction_cmd"]
+    assert ring16["task_config_path"] == "configs/forge/tasks/ring16_acquisition_v2.json"
+    assert "probe" in ring16["reproduction_cmd"] and "ring16_acquisition_v2" in ring16["reproduction_cmd"]
     fl_law1 = next(t for t in payload["task_definitions"] if t["task_id"] == "fl_law1_aniso_unequal_modes")
     assert "law1" in fl_law1["laws"]
     assert fl_law1["svg_inline"] and fl_law1["svg_inline"].startswith("<svg")
@@ -578,7 +575,7 @@ def test_export_leaderboard_json_reads_dynamic_laws_family_mechanisms_and_task_d
 
     task_doc_dir = tmp_path / "configs/forge/task-documentation"
     task_doc_dir.mkdir(parents=True)
-    (task_doc_dir / "ring16_acquisition.json").write_text(
+    (task_doc_dir / "ring16_acquisition_v2.json").write_text(
         json.dumps(
             {
                 "title": "Ring-16 Mode Acquisition",
@@ -593,14 +590,14 @@ def test_export_leaderboard_json_reads_dynamic_laws_family_mechanisms_and_task_d
 
     tasks_dir = tmp_path / "configs/forge/tasks"
     tasks_dir.mkdir(parents=True)
-    (tasks_dir / "ring16_acquisition.json").write_text(
-        (REPO_ROOT / "configs/forge/tasks/ring16_acquisition.json").read_text()
+    (tasks_dir / "ring16_acquisition_v2.json").write_text(
+        (REPO_ROOT / "configs/forge/tasks/ring16_acquisition_v2.json").read_text()
     )
 
     svg_dir = tmp_path / "reports/forge/experiments/assets"
     svg_dir.mkdir(parents=True)
     sample_svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="40"/></svg>'
-    (svg_dir / "ring16_acquisition.svg").write_text(sample_svg)
+    (svg_dir / "ring16_acquisition_v2.svg").write_text(sample_svg)
 
     payload = export_leaderboard_json(tmp_path, generated_at="2026-11-24T00:00:00Z")
     assert payload["laws_meta"]["source"] == "configs/forge/laws.json"
@@ -615,13 +612,13 @@ def test_export_leaderboard_json_reads_dynamic_laws_family_mechanisms_and_task_d
     assert unified["quickstart"]["preset"] == "unified_v11"
     assert "synthetic-tag" in unified["tags"]
 
-    ring = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition")
+    ring = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition_v2")
     assert ring["title"] == "Ring-16 Mode Acquisition"
     assert ring["laws"] == ["law_a", "law_b1"]
     assert ring["edge_cases"] == ["disconnected-support", "16-mode-ring"]
     assert ring["intuition"].startswith("Tests whether all 16 modes")
     assert ring["failure_mode"] == "Mode dropping or filament bridges between modes."
-    assert ring["svg_relpath"] == "reports/forge/experiments/assets/ring16_acquisition.svg"
+    assert ring["svg_relpath"] == "reports/forge/experiments/assets/ring16_acquisition_v2.svg"
     assert ring["svg_inline"] == sample_svg
 
 
@@ -700,3 +697,143 @@ def test_receipt_energy_uses_r256_median_ms_and_complete_occam_cohorts(tmp_path)
     partial = by_cid["cand-partial"]
     assert partial["occam_pass"] is None
     assert partial["occam_executed"] is None
+
+
+def test_export_leaderboard_json_exports_capabilities_principles_and_derived_task_bindings(tmp_path):
+    """hf_publish exports top-level capabilities/principles and per-task capabilities + derived_principles."""
+    reports_dir = tmp_path / "reports/forge"
+    reports_dir.mkdir(parents=True)
+    inv_doc = json.loads((REPO_ROOT / "reports/forge/technique-inventory.json").read_text())
+    (reports_dir / "technique-inventory.json").write_text(json.dumps(inv_doc))
+
+    cfg_dir = tmp_path / "configs/forge"
+    cfg_dir.mkdir(parents=True)
+    (cfg_dir / "capabilities.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "epistemic_status": "provisional_evolving",
+                "doc_path": "docs/forge-capabilities.md",
+                "description": "Synthetic capabilities.",
+                "capabilities": [
+                    {
+                        "id": "recover_aniso_cov",
+                        "title": "Recover Anisotropic Covariance",
+                        "description": "Problem-side anisotropic covariance recovery.",
+                        "domain_scope": "generative",
+                        "primary_observables": ["cov_frob_err"],
+                        "bypass_risks": [],
+                        "theory_anchors": ["docs/theory-laws.md#representational-chart"],
+                    },
+                    {
+                        "id": "sustain_normal_dissip",
+                        "title": "Sustain Normal Dissipation",
+                        "description": "Problem-side normal-bundle dissipation.",
+                        "domain_scope": "adversarial",
+                        "primary_observables": ["normal_curvature"],
+                        "bypass_risks": ["direct_ot"],
+                        "theory_anchors": ["docs/theory-laws.md#potential-force"],
+                    },
+                ],
+            }
+        )
+    )
+    (cfg_dir / "laws.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "epistemic_status": "provisional_evolving",
+                "epigraph": "Evolving epigraph.",
+                "epistemic_note": "Evolving note.",
+                "doc_path": "docs/four-laws.md",
+                "variational_principle": {
+                    "name": "Synthetic Work",
+                    "equation_latex": "E",
+                    "scope_note": "Conceptual.",
+                    "factors": {"f1": "L1"},
+                },
+                "energy_policy": {
+                    "telemetry_source": "nvml",
+                    "primary_metric": "joules_to_sustained_pass",
+                    "secondary_metrics": ["joules_per_step"],
+                    "cohort_isolated": True,
+                    "idle_baseline_required": True,
+                    "rate_miss_separate_from_collapse": True,
+                },
+                "legacy_aliases": {},
+                "principles": [
+                    {
+                        "id": "gauge-invariance",
+                        "title": "Coordinate & Gauge Invariance",
+                        "question": "Is learning gauge invariant?",
+                        "doc_path": "docs/theory-laws.md",
+                        "doc_anchor": "principle-a-gauge-invariance",
+                        "capabilities": ["recover_aniso_cov"],
+                    }
+                ],
+                "laws": [
+                    {
+                        "id": "law1",
+                        "short_label": "Law 1",
+                        "title": "Chart Economy",
+                        "domain_level": "Chart",
+                        "action_factor": "f1",
+                        "question": "Can the chart represent the support?",
+                        "doc_anchor": "law-1",
+                        "status": "active",
+                        "sub_laws": [
+                            {
+                                "id": "law1_aniso",
+                                "short_label": "Law 1.1a",
+                                "title": "Anisotropic Metric",
+                                "doc_anchor": "law-1",
+                                "supersedes": [],
+                                "capabilities": ["recover_aniso_cov"],
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    task_docs_dir = cfg_dir / "task-documentation"
+    task_docs_dir.mkdir(parents=True)
+    (task_docs_dir / "ring16_acquisition_v2.json").write_text(
+        json.dumps(
+            {
+                "title": "Ring-16 Mode Acquisition",
+                "laws": ["law1_aniso"],
+                "capabilities": {
+                    "isolates": ["recover_aniso_cov"],
+                    "exercises": ["sustain_normal_dissip"],
+                },
+                "edge_cases": ["ring-mixture"],
+                "intuition": "Tests 16-mode ring acquisition.",
+                "failure_mode": "Mode dropping.",
+                "protocol_notes": "Synthetic fixture.",
+            }
+        )
+    )
+    tasks_dir = cfg_dir / "tasks"
+    tasks_dir.mkdir(parents=True)
+    (tasks_dir / "ring16_acquisition_v2.json").write_text(
+        (REPO_ROOT / "configs/forge/tasks/ring16_acquisition_v2.json").read_text()
+    )
+
+    payload = export_leaderboard_json(tmp_path, generated_at="2026-12-01T00:00:00Z")
+    assert [c["id"] for c in payload["capabilities"]] == ["recover_aniso_cov", "sustain_normal_dissip"]
+    assert [p["id"] for p in payload["principles"]] == ["gauge-invariance"]
+    assert payload["principles"][0]["doc_path"] == "docs/theory-laws.md"
+    assert payload["laws"][0]["sub_laws"][0]["capabilities"] == ["recover_aniso_cov"]
+
+    ring = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition_v2")
+    assert ring["capabilities"] == {
+        "isolates": ["recover_aniso_cov"],
+        "exercises": ["sustain_normal_dissip"],
+    }
+    assert ring["derived_principles"] == ["gauge-invariance"]
+
+    # Unannotated task gets clean empty capability and derived_principles defaults.
+    unannotated = next(t for t in payload["task_definitions"] if t["task_id"] != "ring16_acquisition_v2")
+    assert unannotated["capabilities"] == {"isolates": [], "exercises": []}
+    assert unannotated["derived_principles"] == []

@@ -62,13 +62,18 @@ def test_registration_drift_rejected_before_queue_admission(tmp_path, change):
 
 def test_historical_round_rejects_changed_task_before_admission(tmp_path):
     # Current training source can change without rewriting this historical round.
-    definition = read_json(ROOT / DRIVER.ROUND)
     from experiments.forge.views import load_tasks
-    tasks = load_tasks(ROOT)
+    from tests.retired_forge_fixtures import restore_retired_configs
+
+    checkout = tmp_path / "checkout"
+    shutil.copytree(ROOT / "configs/forge", checkout / "configs/forge")
+    restore_retired_configs(checkout, tasks=True, variants=True, views=True, overwrite=False)
+    definition = read_json(checkout / DRIVER.ROUND)
+    tasks = load_tasks(checkout)
     assert any(stable_hash(tasks[name]) != row["task_definition_sha256"][name]
                for row in definition["candidate_roster"] for name in row["task_ids"])
     with pytest.raises(ValueError, match="task definition changed after roster freeze"):
-        DRIVER.requests(ROOT, tmp_path / "queue")
+        DRIVER.requests(checkout, tmp_path / "queue")
     assert not (tmp_path / "queue").exists()
 
 

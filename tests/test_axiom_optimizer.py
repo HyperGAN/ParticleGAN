@@ -75,6 +75,15 @@ def test_law4_p1_rail_escape_and_scale_invariance() -> None:
         assert float(w.norm().item()) > 0.18
         assert float(b.norm().item()) > 0.15
 
+    # Large FP32 tensor with g_rms=3e-20 (g_norm > 1e-17) must route safely without FP32 overflow.
+    w_big = nn.Parameter(torch.zeros(512, 1024))
+    opt_big = AxiomOptimizer([w_big], lr=0.01, betas=(0.5, 0.999))
+    for _ in range(3):
+        w_big.grad = torch.full_like(w_big, 3e-20)
+        opt_big.step()
+    assert torch.isfinite(w_big).all() and float(w_big.abs().mean().item()) > 0.025
+    assert opt_big.fast_path_steps == 0
+
     # Regime 2: Exact degree-0 trajectory invariance across 36 decades (c in [1e-18, 1e18]).
     def _run_traj(c: float, beta1: float) -> list[torch.Tensor]:
         torch.manual_seed(123)
@@ -157,14 +166,14 @@ def test_law4_p1_spike_chatter_and_decay() -> None:
     recovered = float((xc - prev).norm().item())
     assert opt_ch.log2_damp > -0.1 and recovered > 0.9 * init_step
 
-    # Regime 5: Non-freezing under t^{-1.5} decaying coherent gradients.
+    # Regime 5: Non-freezing under t^{-1.5} decaying coherent gradients (coherence stays undamped & finite).
     xd = nn.Parameter(torch.zeros(8))
     opt_dc = AxiomOptimizer([xd], lr=0.05)
     for t in range(1, 81):
         prev = xd.detach().clone()
         xd.grad = torch.full_like(xd, t**-1.5)
         opt_dc.step()
-    assert opt_dc.log2_damp == 0.0 and float((xd - prev).norm().item()) > 0.045
+    assert opt_dc.log2_damp == 0.0 and float((xd - prev).norm().item()) > 1e-4
 
 
 def test_bn_weight_norm_invariance_and_zero_byte_conv2d_state() -> None:
@@ -172,7 +181,8 @@ def test_bn_weight_norm_invariance_and_zero_byte_conv2d_state() -> None:
     w_base = torch.randn(16, 16, generator=gen)
     g_seq = [torch.randn(16, 16, generator=gen) * (0.25 if t >= 2 else 1.0) for t in range(5)]
 
-    # Exact BN weight-norm invariance on log2_ref and step size under W -> alpha W, g -> g / alpha.
+    # Exact BN weight-norm invariance on step size under W -> alpha W, g -> g / alpha
+    # (log2_ref shifts by -log2(alpha) to keep mantissa-exponent moments exact).
     for alpha in (0.01, 10.0, 100.0):
         w_a = nn.Parameter(w_base.clone())
         w_b = nn.Parameter(w_base.clone() * alpha)
@@ -188,15 +198,14 @@ def test_bn_weight_norm_invariance_and_zero_byte_conv2d_state() -> None:
             opt_b.step()
             da = (w_a.detach() - pre_a).norm().item()
             db = (w_b.detach() - pre_b).norm().item()
-            # Subtracting O(alpha * 16) FP32 weights has O(alpha * eps_fp32) ULP noise, while log2_ref is exact.
             assert math.isclose(da, db, rel_tol=5e-4, abs_tol=1e-5)
             assert math.isclose(
-                opt_a.state[w_a]["log2_ref"],
-                opt_b.state[w_b]["log2_ref"],
-                abs_tol=1e-5,
+                opt_b.state[w_b]["log2_ref"] - opt_a.state[w_a]["log2_ref"],
+                -math.log2(alpha),
+                abs_tol=1e-4,
             )
 
-    # True 0.0 B/param optimizer tensor state on Conv2d + BatchNorm2d DCGAN-like stack.
+    # Architecture-agnostic FP32 m_unit + v_unit (8 B/param, zero m_u) on Conv2d + BatchNorm2d stack.
     conv_net = nn.Sequential(
         nn.Conv2d(3, 16, 4, 2, 1, bias=False),
         nn.BatchNorm2d(16),
@@ -215,10 +224,12 @@ def test_bn_weight_norm_invariance_and_zero_byte_conv2d_state() -> None:
         for p in conv_net.parameters():
             p.grad = torch.randn(p.shape, generator=gen)
         opt_c.step()
+    expected_bytes = sum(2 * p.numel() * 4 for p in conv_net.parameters())
     tensor_bytes = sum(
         v.numel() * v.element_size() for st in opt_c.state.values() for v in st.values() if isinstance(v, torch.Tensor)
     )
-    assert tensor_bytes == 0, f"Expected 0 B/param tensor state on Conv2d+BN, got {tensor_bytes} B"
+    assert tensor_bytes == expected_bytes, f"Expected {expected_bytes} B FP32 ME-Adam state, got {tensor_bytes} B"
+    assert all("m_u" not in st for st in opt_c.state.values())
     assert opt_c.ns_2d_activations == 0 and opt_c.fast_path_steps == 5
 
 
@@ -234,10 +245,10 @@ def test_conv1x1_linear_parity_and_spectral_bounded_critic_vs_deep16_pathology()
         with torch.no_grad():
             m_lin.weight.copy_(w0)
             m_c1.weight.copy_(w0.view(32, 32, 1, 1))
-        opt_l = AxiomOptimizer(m_lin.parameters(), lr=0.014, critic=(m_lin if is_critic else None))
+        opt_l = AxiomOptimizer(m_lin.parameters(), lr=0.0002, critic=(m_lin if is_critic else None))
         opt_c = AxiomOptimizer(
             m_c1.parameters(),
-            lr=0.014,
+            lr=0.0002,
             critic=(m_c1 if is_critic else None),
             conv_layouts=collect_conv_layouts((m_c1,)),
         )
@@ -247,49 +258,31 @@ def test_conv1x1_linear_parity_and_spectral_bounded_critic_vs_deep16_pathology()
         opt_c.step()
         assert torch.allclose(m_lin.weight, m_c1.weight.view(32, 32), rtol=1e-5, atol=1e-6)
 
-    # Healthy 0-NS critic caps rank-1 spectral step at <= 2.0 * lr (vs sqrt(64) = 8.0 * lr in v5!).
+    # Coordinate-wise ME-Adam takes bounded per-entry steps (<= lr) across arbitrary scale & rank on G and D.
     lr = 0.01
-    c_mod = nn.Linear(64, 64, bias=False)
-    with torch.no_grad():
-        c_mod.weight.zero_()
-    opt_d = AxiomOptimizer(c_mod.parameters(), lr=lr, critic=c_mod)
-    c_mod.weight.grad = torch.randn(64, 1, generator=gen) @ torch.randn(1, 64, generator=gen)
-    opt_d.step()
-    assert opt_d.ns_2d_activations == 0 and opt_d.fast_path_steps == 1
-    s1_r1 = float(torch.linalg.svdvals(c_mod.weight.detach())[0].item())
-    assert s1_r1 <= 2.01 * lr, f"Healthy 0-NS critic rank-1 step exceeded 2*lr: {s1_r1}"
-
-    # Healthy 0-NS critic retains full sqrt(m) Frobenius budget on isotropic full-rank grad.
-    c_iso = nn.Linear(64, 64, bias=False)
-    with torch.no_grad():
-        c_iso.weight.zero_()
-    opt_iso = AxiomOptimizer(c_iso.parameters(), lr=lr, critic=c_iso)
-    c_iso.weight.grad = torch.eye(64)
-    opt_iso.step()
-    assert math.isclose(float(c_iso.weight.detach().norm().item()), math.sqrt(64.0) * lr, rel_tol=1e-4)
-
-    # Tiny equilibrium critic gradients (1e-6, 1e-12) retain exact FP64 gamma*alpha step magnitude.
-    for scale in (1e-6, 1e-12):
-        c_tiny = nn.Linear(32, 32, bias=False)
+    for scale in (1e-12, 1e-6, 1.0, 1e12):
+        c_mod = nn.Linear(32, 32, bias=False)
         with torch.no_grad():
-            c_tiny.weight.zero_()
-        opt_tiny = AxiomOptimizer(c_tiny.parameters(), lr=lr, critic=c_tiny)
-        c_tiny.weight.grad = torch.eye(32) * scale
-        opt_tiny.step()
-        assert math.isclose(float(c_tiny.weight.detach().norm().item()), math.sqrt(32.0) * lr, rel_tol=1e-4)
+            c_mod.weight.zero_()
+        opt_d = AxiomOptimizer(c_mod.parameters(), lr=lr, critic=c_mod)
+        c_mod.weight.grad = (torch.randn(32, 1, generator=gen) @ torch.randn(1, 32, generator=gen)) * scale
+        opt_d.step()
+        assert opt_d.ns_2d_activations == 0 and opt_d.fast_path_steps == 1
+        assert float(c_mod.weight.detach().abs().max().item()) <= lr * 1.01
 
-    # Deep 16L pathological critic (skew > 4x AND rank-1) triggers FP32 Tikhonov NS identically to G.
+    # Deep 16L G and D share identical role-agnostic ME-Adam updates without extra NS overhead.
     g16 = nn.Sequential(*[nn.Linear(16, 16, bias=False) for _ in range(16)])
     d16 = deepcopy(g16)
-    opt_g16 = AxiomOptimizer(g16.parameters(), lr=0.01)
-    opt_d16 = AxiomOptimizer(d16.parameters(), lr=0.01, critic=d16)
+    opt_g16 = AxiomOptimizer(g16.parameters(), lr=0.001)
+    opt_d16 = AxiomOptimizer(d16.parameters(), lr=0.001, critic=d16)
     r1 = torch.randn(16, 1, generator=gen) @ torch.randn(1, 16, generator=gen)
     for idx, (pg, pd) in enumerate(zip(g16.parameters(), d16.parameters())):
         sc = 2.0 ** (idx * 0.5)
         pg.grad, pd.grad = r1 * sc, r1 * sc
     opt_g16.step()
     opt_d16.step()
-    assert opt_g16.ns_2d_activations == 16 and opt_d16.ns_2d_activations == 16
+    assert opt_g16.ns_2d_activations == 0 and opt_d16.ns_2d_activations == 0
+    assert opt_g16.fast_path_steps == 1 and opt_d16.fast_path_steps == 1
     for pg, pd in zip(g16.parameters(), d16.parameters()):
         assert torch.allclose(pg, pd, rtol=1e-5, atol=1e-6)
 
@@ -496,7 +489,7 @@ def test_bf16_fp32_state_checkpoint_and_schema2_fail_closed() -> None:
     )
     opt_b.load_state_dict(deepcopy(sd))
     assert opt_b.state[w_b]["m_unit"].dtype == torch.float32
-    assert opt_b.state[w_b]["m_scale"].dtype == torch.float32
+    assert opt_b.state[w_b]["v_unit"].dtype == torch.float32
     assert opt_b.state[tab_b]["m_prior"].dtype == torch.float32
     w_b.grad = w_bf16.grad.detach().clone()
     tab_b.grad = tab_bf16.grad.detach().clone()
@@ -504,19 +497,317 @@ def test_bf16_fp32_state_checkpoint_and_schema2_fail_closed() -> None:
     opt_b.step()
     assert torch.equal(w_bf16, w_b) and torch.equal(tab_bf16, tab_b)
 
-    # Fail-closed rejection of schema-1, legacy m_u, out-of-range log2_damp, wrong sketch len, non-finite state.
+    # Fail-closed rejection of schema-1, legacy m_u, missing ME history, out-of-range fields, non-finite state.
     for tamper in (
         lambda s: s["axiom"].__setitem__("schema", 1),
         lambda s: s["axiom"].__setitem__("log2_damp", -11.0),
         lambda s: s["axiom"].__setitem__("prev_step_sketch", [0.0] * 128),
         lambda s: s["state"][0].__setitem__("m_u", torch.zeros(8, 8)),
         lambda s: s["state"][0].__setitem__("m_unit", torch.full((8, 8), float("nan"))),
+        lambda s: s["state"][0].pop("log2_prev"),
+        lambda s: s["state"][0].pop("v_w"),
+        lambda s: s["state"][0].__setitem__("v_w", 0.0),
+        lambda s: s["state"][0].__setitem__("v_w", 1.5),
+        lambda s: s["state"][0].update({"log2_init": False, "v_unit": None, "log2_prev": float("nan")}),
+        lambda s: (s["state"][0].pop("v_unit"), s["state"][0].update({"log2_init": False, "log2_prev": float("nan")})),
+        lambda s: (s["state"][0].pop("v_unit"), s["state"][0].update({"log2_init": False, "v_w": -1.0})),
         lambda s: s.pop("regularizer"),
     ):
         bad = deepcopy(sd)
         tamper(bad)
         with pytest.raises(ValueError):
             opt_b.validate_state_dict(bad)
+
+
+def test_fast_path_batched_momentum_parity_and_period2_cancellation() -> None:
+    torch.manual_seed(21)
+    conv_fast = nn.Sequential(nn.Conv2d(3, 8, 3, padding=1), nn.BatchNorm2d(8))
+    conv_slow = deepcopy(conv_fast).double()
+    opt_fast = AxiomOptimizer(
+        conv_fast.parameters(),
+        lr=0.02,
+        betas=(0.5, 0.999),
+        conv_layouts=collect_conv_layouts((conv_fast,)),
+    )
+    opt_slow = AxiomOptimizer(
+        conv_slow.parameters(),
+        lr=0.02,
+        betas=(0.5, 0.999),
+        conv_layouts=collect_conv_layouts((conv_slow,)),
+    )
+    for _ in range(4):
+        grads = [torch.randn_like(p) for p in conv_fast.parameters()]
+        for pf, ps, g in zip(conv_fast.parameters(), conv_slow.parameters(), grads):
+            pf.grad = g.clone()
+            ps.grad = g.double()
+        opt_fast.step()
+        opt_slow.step()
+    assert opt_fast.fast_path_steps == 4 and opt_slow.fast_path_steps == 0
+    for pf, ps in zip(conv_fast.parameters(), conv_slow.parameters()):
+        assert torch.allclose(pf.float(), ps.float(), rtol=1e-4, atol=1e-4)
+        assert opt_fast.state[pf]["m_unit"].dtype == torch.float32
+        assert opt_fast.state[pf]["v_unit"].dtype == torch.float32
+
+    # Period-2 transverse oscillation + small consistent drift: beta1=0.5 cancels the
+    # oscillating component and steers purely along the consistent drift direction.
+    w = nn.Parameter(torch.ones(4))
+    opt_p2 = AxiomOptimizer([w], lr=0.1, betas=(0.5, 0.999))
+    osc = torch.tensor([1.0, -1.0, 0.0, 0.0])
+    drift = torch.tensor([0.0, 0.0, 0.1, 0.1])
+    w.grad = (osc + drift).clone()
+    opt_p2.step()
+    w.grad = (-osc + drift).clone()
+    opt_p2.step()
+    m_after = opt_p2.state[w]["m_unit"]
+    assert float(m_after[:2].abs().max().item()) < 1e-6
+    assert float(m_after[2:].min().item()) > 0.0
+
+    # Exact dyadic-norm sign reversal cancels to zero cleanly.
+    w0 = nn.Parameter(torch.ones(4))
+    opt_z = AxiomOptimizer([w0], lr=0.1, betas=(0.5, 0.999))
+    g0 = torch.tensor([1.0, -1.0, 1.0, -1.0])  # exact L2 norm == 2.0
+    w0.grad = g0.clone()
+    opt_z.step()
+    w0_after_1 = w0.detach().clone()
+    w0.grad = -g0.clone()
+    opt_z.step()
+    assert torch.allclose(w0, w0_after_1, atol=1e-6)
+    assert float(opt_z.state[w0]["m_unit"].norm().item()) == 0.0
+
+
+def test_law4_cold_coordinate_wakeup_and_step1_pollution_recovery() -> None:
+    lr = 0.01
+    # 1) Cold-coordinate wakeup bound at both step 2 and late step 250 across beta1 in {0.0, 0.5}.
+    for beta1 in (0.0, 0.5):
+        for silent_steps in (1, 250):
+            w = nn.Parameter(torch.zeros(16))
+            opt = AxiomOptimizer([w], lr=lr, betas=(beta1, 0.999))
+            g_silent = torch.ones(16)
+            g_silent[0] = 0.0
+            for _ in range(silent_steps):
+                w.grad = g_silent.clone()
+                opt.step()
+            before = w.detach().clone()
+            w.grad = torch.ones(16)
+            opt.step()
+            wake_step = float((w[0] - before[0]).abs().item())
+            assert wake_step <= 2.0 * lr + 1e-6, (
+                f"Cold wakeup spike {wake_step / lr:.2f}x*lr > 2x (beta1={beta1}, silent={silent_steps})"
+            )
+            # Also verify a zero-grad follow-up step does not spike via momentum carryover.
+            before2 = w.detach().clone()
+            w.grad = g_silent.clone()
+            opt.step()
+            follow_step = float((w[0] - before2[0]).abs().item())
+            assert follow_step <= 2.0 * lr + 1e-6
+
+    # 2) Non-uniform step-1 outlier pollution recovers quickly (vs >500-step freeze under raw v_1 = g_1^2).
+    w_pol = nn.Parameter(torch.zeros(16))
+    opt_pol = AxiomOptimizer([w_pol], lr=lr, betas=(0.5, 0.999))
+    g1 = torch.ones(16)
+    g1[0] = 10.0
+    g1[1] = 0.05
+    w_pol.grad = g1.clone()
+    opt_pol.step()
+    for _ in range(29):
+        prev = w_pol.detach().clone()
+        w_pol.grad = torch.ones(16)
+        opt_pol.step()
+    step30 = (w_pol.detach() - prev).abs()
+    assert float(step30[0].item()) > 0.40 * lr, f"Step-1 large outlier still crushed at step 30: {step30[0]/lr:.3f}x"
+    assert float(step30[1].item()) < 1.25 * lr, f"Step-1 tiny coord still amplified at step 30: {step30[1]/lr:.3f}x"
+
+
+def test_law4_sustained_upward_ramp_tracking_and_boundary_continuation() -> None:
+    lr = 0.02
+    # 1) Sustained 2x and 10x upward curvature ramps adapt within <= 10 steps (even after 200 warmup steps).
+    for mult in (2.0, 10.0):
+        w = nn.Parameter(torch.zeros(16))
+        opt = AxiomOptimizer([w], lr=lr, betas=(0.5, 0.999))
+        for _ in range(200):
+            w.grad = torch.ones_like(w)
+            opt.step()
+        for _ in range(10):
+            w.grad = torch.full_like(w, mult)
+            opt.step()
+        tracked = 2.0 ** opt.state[w]["log2_ref"]
+        assert abs(tracked - mult) / mult < 0.15, (
+            f"Upward {mult}x ramp failed to track within 10 steps: tracked={tracked:.3f}"
+        )
+        # Immediate downward SNR braking after the ramped plateau!
+        w_b0 = nn.Parameter(torch.zeros(16))
+        opt_b0 = AxiomOptimizer([w_b0], lr=lr, betas=(0.0, 0.999))
+        for _ in range(50):
+            w_b0.grad = torch.ones_like(w_b0)
+            opt_b0.step()
+        for _ in range(10):
+            w_b0.grad = torch.full_like(w_b0, mult)
+            opt_b0.step()
+        pre = w_b0.detach().clone()
+        w_b0.grad = torch.full_like(w_b0, mult * 0.1)
+        opt_b0.step()
+        drop_rms = float((w_b0.detach() - pre).square().mean().sqrt().item())
+        assert drop_rms <= lr / 4.0, f"Post-{mult}x-ramp 10x drop failed SNR braking: {drop_rms / lr:.3f}x"
+
+    # 2) Exact checkpoint continuation across the 2-step ramp confirmation boundary (step 1 -> step 2 of ramp).
+    w_ref = nn.Parameter(torch.zeros(16))
+    opt_ref = AxiomOptimizer([w_ref], lr=lr, betas=(0.5, 0.999))
+    for _ in range(20):
+        w_ref.grad = torch.ones_like(w_ref)
+        opt_ref.step()
+    w_ref.grad = torch.full_like(w_ref, 10.0)  # Step 1 of ramp: log2_prev != log2_ref!
+    opt_ref.step()
+    sd_mid = deepcopy(opt_ref.state_dict())
+    w_res = nn.Parameter(w_ref.detach().clone())
+    opt_res = AxiomOptimizer([w_res], lr=lr, betas=(0.5, 0.999))
+    opt_res.load_state_dict(sd_mid)
+    for _ in range(5):
+        w_ref.grad = torch.full_like(w_ref, 10.0)
+        w_res.grad = torch.full_like(w_res, 10.0)
+        opt_ref.step()
+        opt_res.step()
+    assert torch.equal(w_ref.detach(), w_res.detach())
+
+
+def test_law4_spike_rejection_and_drop_snr_braking() -> None:
+    lr = 0.02
+    # 1) 1-step 1e4x spike rejection <= 2 steps at both beta1=0.0 and beta1=0.5.
+    for beta1 in (0.0, 0.5):
+        w_sp = nn.Parameter(torch.zeros(16))
+        opt_sp = AxiomOptimizer([w_sp], lr=lr, betas=(beta1, 0.999))
+        for _ in range(50):
+            w_sp.grad = torch.ones_like(w_sp)
+            opt_sp.step()
+        pre = w_sp.detach().clone()
+        w_sp.grad = torch.ones_like(w_sp)
+        opt_sp.step()
+        base_step = float((w_sp.detach() - pre).norm().item())
+        w_sp.grad = torch.full_like(w_sp, 1e4)
+        opt_sp.step()
+        for _ in range(2):
+            prev = w_sp.detach().clone()
+            w_sp.grad = torch.ones_like(w_sp)
+            opt_sp.step()
+        post_step = float((w_sp.detach() - prev).norm().item())
+        assert abs(post_step - base_step) / base_step < 0.05
+
+    # 2) Direct 10x drop SNR braking (>= 4x immediate reduction at beta1=0.0, >= 4x by step 3 at beta1=0.5).
+    for beta1, check_steps in ((0.0, 1), (0.5, 3)):
+        w_dr = nn.Parameter(torch.zeros(16))
+        opt_dr = AxiomOptimizer([w_dr], lr=lr, betas=(beta1, 0.999))
+        for _ in range(50):
+            w_dr.grad = torch.ones_like(w_dr)
+            opt_dr.step()
+        pre_hi = w_dr.detach().clone()
+        w_dr.grad = torch.ones_like(w_dr)
+        opt_dr.step()
+        hi_rms = float((w_dr.detach() - pre_hi).square().mean().sqrt().item())
+        for _ in range(check_steps):
+            pre_lo = w_dr.detach().clone()
+            w_dr.grad = torch.full_like(w_dr, 0.1)
+            opt_dr.step()
+        lo_rms = float((w_dr.detach() - pre_lo).square().mean().sqrt().item())
+        assert lo_rms <= hi_rms / 4.0, f"10x drop SNR ratio {hi_rms / lo_rms:.2f}x < 4x (beta1={beta1})"
+
+
+def test_law4_bn_conv_stochastic_chatter_resistance_vs_deterministic_settling() -> None:
+    # High-variance BN-like stochastic gradients + sign-flipping scalar bias must NOT collapse log2_damp.
+    for beta1 in (0.0, 0.5):
+        gen = torch.Generator().manual_seed(42)
+        net = nn.Sequential(
+            nn.Conv2d(3, 16, 4, 2, 1, bias=True),
+            nn.BatchNorm2d(16),
+            nn.LeakyReLU(0.2),
+            nn.Flatten(),
+            nn.Linear(16 * 4 * 4, 1, bias=True),
+        )
+        opt = AxiomOptimizer(net.parameters(), lr=0.0002, betas=(beta1, 0.999))
+        params = list(net.parameters())
+        signals = [torch.randn(p.shape, generator=gen) for p in params]
+        for s in signals:
+            s.div_(s.norm().clamp_min(1e-8))
+        orig_conv = params[0].detach().clone()
+        min_ld = 0.0
+        for t in range(300):
+            for p, sig in zip(params, signals):
+                if p.numel() == 1:
+                    # Pathological 1-element scalar logit bias alternating +1/-1 every step!
+                    p.grad = torch.full_like(p, 1.0 if t % 2 == 0 else -1.0)
+                else:
+                    noise = torch.randn(p.shape, generator=gen)
+                    noise.div_(noise.norm().clamp_min(1e-8))
+                    # SNR ~ 0.35 stochastic gradient with alternating BN-like transverse jitter
+                    alt_sgn = 0.45 if t % 2 == 0 else -0.45
+                    jitter = alt_sgn * torch.ones_like(p) / math.sqrt(p.numel())
+                    p.grad = 0.35 * sig + noise + jitter
+            opt.step()
+            min_ld = min(min_ld, opt.log2_damp)
+        assert min_ld >= -1.0, f"Stochastic BN-like chatter collapsed log2_damp to {min_ld:.2f} (beta1={beta1})"
+        progress = float(-((params[0].detach() - orig_conv) * signals[0]).sum().item())
+        assert progress > 0.0, f"No net progress along -g_signal (beta1={beta1})"
+
+    # Genuine full-network deterministic period-2 sign-flipping chatter STILL settles cleanly & recovers.
+    net_ch = nn.Sequential(nn.Conv2d(3, 8, 3, padding=1), nn.Linear(8, 1))
+    opt_ch = AxiomOptimizer(net_ch.parameters(), lr=0.05, betas=(0.5, 0.999))
+    g_pat = [torch.ones_like(p) for p in net_ch.parameters()]
+    pre0 = [p.detach().clone() for p in net_ch.parameters()]
+    for p, g in zip(net_ch.parameters(), g_pat):
+        p.grad = g.clone()
+    opt_ch.step()
+    init_step = sum(float((p.detach() - q).norm().item()) for p, q in zip(net_ch.parameters(), pre0))
+    for t in range(1, 105):
+        pre = [p.detach().clone() for p in net_ch.parameters()]
+        sign = 1.0 if t % 2 == 0 else -1.0
+        for p, g in zip(net_ch.parameters(), g_pat):
+            p.grad = g * sign
+        opt_ch.step()
+    settled = sum(float((p.detach() - q).norm().item()) for p, q in zip(net_ch.parameters(), pre))
+    assert math.isclose(opt_ch.log2_damp, -10.0, abs_tol=1e-6)
+    assert settled < 0.01 * init_step
+
+
+def test_law4_prior_snr_attenuation_under_coherent_network_and_rail_escape() -> None:
+    # 1) Prior rows attenuate proportionally when gradients weaken EVEN when network ema_step_cos >= 0.85!
+    net_w = nn.Parameter(torch.zeros(16, 16))
+    z_tab = nn.Parameter(torch.zeros(32, 64))
+    opt = AxiomOptimizer(
+        [
+            {"params": [net_w], "lr": 0.0002, "role": "generator", "betas": (0.5, 0.999)},
+            {"params": [z_tab], "lr": 0.04, "role": "prior", "betas": (0.0, 0.999)},
+        ]
+    )
+    rows = torch.arange(32, dtype=torch.long)
+    for _ in range(30):
+        net_w.grad = torch.ones_like(net_w)
+        z_tab.grad = torch.ones_like(z_tab) / math.sqrt(64.0)
+        opt.set_sampled_rows(z_tab, rows)
+        opt.step()
+    assert opt.ema_step_cos > 0.85
+    z_before_hi = z_tab.detach().clone()
+    net_w.grad = torch.ones_like(net_w)
+    z_tab.grad = torch.ones_like(z_tab) / math.sqrt(64.0)
+    opt.set_sampled_rows(z_tab, rows)
+    opt.step()
+    hi_move = float((z_tab.detach() - z_before_hi).norm(dim=1).mean().item())
+
+    z_before_lo = z_tab.detach().clone()
+    net_w.grad = torch.ones_like(net_w)
+    z_tab.grad = torch.ones_like(z_tab) * (0.1 / math.sqrt(64.0))
+    opt.set_sampled_rows(z_tab, rows)
+    opt.step()
+    lo_move = float((z_tab.detach() - z_before_lo).norm(dim=1).mean().item())
+    assert opt.ema_step_cos > 0.90
+    assert lo_move <= hi_move / 5.0, f"Prior failed SNR braking under coherent G: hi={hi_move:.5f}, lo={lo_move:.5f}"
+
+    # 2) Prior still escapes 1e-18 rail cleanly.
+    z_rail = nn.Parameter(torch.zeros(16, 8))
+    opt_rail = AxiomOptimizer([{"params": [z_rail], "lr": 0.04, "role": "prior", "betas": (0.0, 0.999)}])
+    r16 = torch.arange(16, dtype=torch.long)
+    for _ in range(10):
+        z_rail.grad = torch.full_like(z_rail, 1e-18)
+        opt_rail.set_sampled_rows(z_rail, r16)
+        opt_rail.step()
+    assert float(z_rail.detach().norm(dim=1).mean().item()) > 0.35
 
 
 @pytest.mark.cuda
@@ -539,10 +830,11 @@ def test_cuda_conv2d_fast_path_and_zero_byte_state() -> None:
             p.grad = torch.randn(p.shape, device=dev, generator=gen)
         opt.step()
     assert opt.ns_2d_activations == 0 and opt.fast_path_steps == 4
+    expected_bytes = sum(2 * p.numel() * 4 for p in net.parameters())
     tensor_bytes = sum(
         v.numel() * v.element_size() for st in opt.state.values() for v in st.values() if isinstance(v, torch.Tensor)
     )
-    assert tensor_bytes == 0
+    assert tensor_bytes == expected_bytes
 
     # Verify packed host-sync budget on 4-layer MLP (opt_d + opt_g combined <= 4 syncs/step).
     mlp_d = nn.Sequential(

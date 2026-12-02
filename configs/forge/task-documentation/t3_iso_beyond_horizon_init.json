@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "task_id": "t3_iso_beyond_horizon_init",
+  "title": "Law 3A Isolation: Stationary Beyond-Horizon Init Across 42.4-Sigma Valley (G = Identity)",
+  "laws": [
+    "law3_metric"
+  ],
+  "capabilities": {
+    "isolates": [
+      "transport_across_beyond_horizon_valleys"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
+  "edge_cases": [
+    "theory-isolation",
+    "beyond-horizon-init",
+    "screening-horizon"
+  ],
+  "intuition": "Stationary companion to t3_iso_scale_mass_8x (replacing mid-run shift t3_iso_horizon_saddle_shift): with G = nn.Identity(), 128 zero-sigma particles, and a smooth SiLU critic (critic_grad_med <= 1.0), presents a fixed 4-mode orthogonal R^4 target (+-1.5 e1, +-1.5 e2, sigma=0.05, 42.4-sigma valley) from step 1 while initializing step-0 particles strictly on +-1.5 e1 (preserved via init.KEEP).",
+  "failure_mode": "Beyond-horizon screening traps particles on the initial +-1.5 e1 modes (remaining at 2/4 modes with mass_tv ~ 0.50) because local critic gradients vanish or cancel across the empty 42.4-sigma orthogonal valley.",
+  "protocol_notes": "Tier-1 stretch benchmark (G = nn.Identity, 800 stationary updates, step-0 +-1.5 e1 init preserved via init.KEEP).",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

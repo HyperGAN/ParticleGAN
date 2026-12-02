@@ -3,9 +3,18 @@
   "task_id": "model_vae_categorical",
   "title": "Particle VAE (Categorical Posterior) Fidelity & KL Identity",
   "laws": [
-    "law1",
-    "law3b"
+    "law1_chart",
+    "law3_bigan_inv"
   ],
+  "capabilities": {
+    "isolates": [
+      "invert_bidirectional_encoder_fibers",
+      "resolve_multi_objective_pareto_conflict"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "variational-posterior",
     "posterior-collapse",

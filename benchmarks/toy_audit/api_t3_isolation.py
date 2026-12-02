@@ -12,9 +12,12 @@ and verify Theory 2 explicitly at every observation via a smooth C^infinity
 1. ``t3_iso_scale_mass_8x``: 4-mode heteroscedastic Gaussian mixture in R^2
    with 8x mode-width disparity (sigma = [0.04, 0.08, 0.16, 0.32]) and 6x
    unequal mode weights (pi = [0.48, 0.26, 0.18, 0.08]).
-2. ``t3_iso_horizon_saddle_shift``: 2 -> 4 equidistant orthogonal mode expansion
-   in R^4 at step 300 (+-1.5 e_1 -> (+-1.5 e_1, +-1.5 e_2), sigma = 0.05,
-   42.4-sigma inter-mode valley) with a paired step-300 frozen control.
+2. ``t3_iso_beyond_horizon_init``: stationary 4-mode equidistant orthogonal
+   Gaussian mixture in R^4 ((+-1.5 e_1, +-1.5 e_2), sigma = 0.05, 42.4-sigma
+   inter-mode valley) from step 1 with zero mid-run shift, initialized at step 0
+   strictly on +-1.5 e_1 and preserved via ``init.KEEP``.
+3. ``t3_iso_horizon_saddle_shift`` (legacy non-stationary shift, retained only
+   until view retirement): 2 -> 4 orthogonal mode expansion at step 300.
 """
 from __future__ import annotations
 
@@ -61,6 +64,12 @@ SADDLE_POST_MEANS = (
 )
 SADDLE_POST_WEIGHTS = (0.25, 0.25, 0.25, 0.25)
 
+BEYOND_HORIZON_INIT_MEANS = SADDLE_PRE_MEANS
+BEYOND_HORIZON_TARGET_MEANS = SADDLE_POST_MEANS
+BEYOND_HORIZON_TARGET_WEIGHTS = SADDLE_POST_WEIGHTS
+BEYOND_HORIZON_SIGMA = SADDLE_SIGMA
+BEYOND_HORIZON_INIT_SEED_OFFSET = 20261128
+
 PRIOR_EXCEPTION_REASON = (
     "Direct data-space zero-sigma ParticlePrior with parameterless G = nn.Identity() "
     "required to eliminate Theory-1 continuous generator topology completely while isolating Theory-3 dynamics."
@@ -75,6 +84,14 @@ THRESHOLDS: dict[str, list[list[Any]]] = {
         ["hq", ">=", 0.94],
         ["core_component_covariance_error", "<=", 0.45],
         ["core_min_eigen_ratio", ">=", 0.45],
+    ],
+    "t3_iso_beyond_horizon_init": [
+        ["finite_fraction", "==", 1.0],
+        ["critic_grad_med", "<=", 1.0],
+        ["init_control_modes", "==", 2],
+        ["modes", "==", 4],
+        ["mass_tv", "<=", 0.12],
+        ["hq", ">=", 0.92],
     ],
     "t3_iso_horizon_saddle_shift": [
         ["finite_fraction", "==", 1.0],
@@ -102,6 +119,25 @@ HOST_DEFINITIONS: dict[str, dict[str, Any]] = {
         },
         "steps": 800,
     },
+    "t3_iso_beyond_horizon_init": {
+        "case_id": "api-t3-iso-beyond-horizon-init",
+        "kind": "t3_iso_beyond_horizon_init",
+        "target": "Stationary R^4 4-mode orthogonal Gaussian mixture (+-1.5 e_1, +-1.5 e_2, sigma=0.05, 42.4-sigma valley) from step 1 with step-0 particles initialized on +-1.5 e_1 via init.KEEP",
+        "resources": {"num_particles": 128, "z_dim": 4, "batch_size": 128},
+        "model": {
+            "generator": "nn.Identity (0 trainable parameters; direct data-space ParticlePrior)",
+            "discriminator_family": "smooth_silu_mlp",
+            "hidden": 64,
+            "layers": 2,
+            "in_dim": 4,
+        },
+        "initial_prior_modes": [
+            [1.5, 0.0, 0.0, 0.0],
+            [-1.5, 0.0, 0.0, 0.0],
+        ],
+        "initial_prior_sigma": BEYOND_HORIZON_SIGMA,
+        "steps": 800,
+    },
     "t3_iso_horizon_saddle_shift": {
         "case_id": "api-t3-iso-horizon-saddle-shift",
         "kind": "t3_iso_horizon_saddle_shift",
@@ -127,6 +163,66 @@ def scale_mass_parameters(device: str | torch.device = "cpu") -> tuple[torch.Ten
     means = raw - (weights.unsqueeze(1) * raw).sum(dim=0, keepdim=True)
     sigmas = torch.tensor(SCALE_MASS_SIGMAS, dtype=torch.float32, device=dev)
     return weights, means, sigmas
+
+
+def beyond_horizon_target_parameters(
+    device: str | torch.device = "cpu",
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Fixed stationary 4-mode target (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1 (zero shift)."""
+    dev = torch.device(device)
+    weights = torch.tensor(BEYOND_HORIZON_TARGET_WEIGHTS, dtype=torch.float32, device=dev)
+    means = torch.tensor(BEYOND_HORIZON_TARGET_MEANS, dtype=torch.float32, device=dev)
+    sigmas = torch.full((len(weights),), BEYOND_HORIZON_SIGMA, dtype=torch.float32, device=dev)
+    return weights, means, sigmas
+
+
+def beyond_horizon_init_locations(
+    num_particles: int = 128,
+    z_dim: int = 4,
+    *,
+    seed: int = 0,
+    device: str | torch.device = "cpu",
+) -> torch.Tensor:
+    """Deterministic step-0 particle cloud on +-1.5 e_1 in R^4 (zero global RNG mutation)."""
+    n = int(num_particles)
+    dim = int(z_dim)
+    if n < 2 or dim != 4:
+        raise ValueError("t3_iso_beyond_horizon_init requires num_particles >= 2 and z_dim == 4")
+    gen = torch.Generator(device="cpu").manual_seed(int(seed) + BEYOND_HORIZON_INIT_SEED_OFFSET)
+    init_means = torch.tensor(BEYOND_HORIZON_INIT_MEANS, dtype=torch.float32, device="cpu")
+    half = n // 2
+    idx = torch.cat(
+        (
+            torch.zeros((half,), dtype=torch.long),
+            torch.ones((n - half,), dtype=torch.long),
+        )
+    )
+    noise = torch.randn((n, dim), generator=gen, device="cpu", dtype=torch.float32)
+    pts = init_means[idx] + BEYOND_HORIZON_SIGMA * noise
+    return pts.to(device=torch.device(device), dtype=torch.float32)
+
+
+def build_beyond_horizon_init_prior(
+    num_particles: int = 128,
+    z_dim: int = 4,
+    *,
+    seed: int = 0,
+    device: str | torch.device = "cpu",
+) -> ParticlePrior:
+    """Build a genuine zero-sigma ParticlePrior initialized on +-1.5 e_1 and preserved via init.KEEP."""
+    ctor_gen = torch.Generator(device="cpu").manual_seed(int(seed) + BEYOND_HORIZON_INIT_SEED_OFFSET)
+    prior = ParticlePrior(
+        num_particles=int(num_particles),
+        z_dim=int(z_dim),
+        learnable=True,
+        generator=ctor_gen,
+    )
+    z0 = beyond_horizon_init_locations(num_particles=int(num_particles), z_dim=int(z_dim), seed=int(seed), device="cpu")
+    with torch.no_grad():
+        prior.z.copy_(z0)
+    prior = prior.to(torch.device(device))
+    init.initialize_(prior, method="sample_distributions_v1", distributions={"z": init.KEEP})
+    return prior
 
 
 def saddle_shift_parameters(
@@ -175,6 +271,10 @@ def sample_target_for_kind(
 ) -> torch.Tensor:
     if kind == "t3_iso_scale_mass_8x":
         weights, means, sigmas = scale_mass_parameters(device)
+        return sample_mixture(weights, means, sigmas, n, generator, device=device)
+    if kind == "t3_iso_beyond_horizon_init":
+        del step  # Strictly stationary target from step 1 (zero mid-run shift).
+        weights, means, sigmas = beyond_horizon_target_parameters(device)
         return sample_mixture(weights, means, sigmas, n, generator, device=device)
     if kind == "t3_iso_horizon_saddle_shift":
         weights, means, sigmas = saddle_shift_parameters(step, device)
@@ -338,6 +438,7 @@ def score_t3_isolation_kind(
     critic_grad_med: float,
     pre_shift_hq: float | None = None,
     frozen_particles: torch.Tensor | None = None,
+    initial_particles: torch.Tensor | None = None,
 ) -> dict[str, Any]:
     pts_cpu = particles.detach().to(device="cpu", dtype=torch.float32)
     ref_cpu = reference.detach().to(device="cpu", dtype=torch.float32)
@@ -359,6 +460,37 @@ def score_t3_isolation_kind(
                 "target": ref_cpu[:, :2].numpy(),
                 "samples": pts_cpu[:, :2].numpy(),
                 "caption": "Direct ParticlePrior cloud vs 4-mode target (sigma=[0.04,0.08,0.16,0.32], pi=[0.48,0.26,0.18,0.08]).",
+            }
+        ]
+    elif kind == "t3_iso_beyond_horizon_init":
+        weights_t, means_t, sigmas_t = beyond_horizon_target_parameters("cpu")
+        post_base = _mixture_mode_metrics(pts_cpu, weights_t, means_t, sigmas_t, min_mode_share=0.125)
+        if initial_particles is None:
+            init_modes = 0
+        else:
+            init_cpu = initial_particles.detach().to(device="cpu", dtype=torch.float32)
+            init_eval = _mixture_mode_metrics(init_cpu, weights_t, means_t, sigmas_t, min_mode_share=0.125)
+            init_modes = int(init_eval["modes"])
+        metrics = {
+            "finite_fraction": post_base["finite_fraction"],
+            "critic_grad_med": float(critic_grad_med),
+            "init_control_modes": init_modes,
+            "modes": post_base["modes"],
+            "mass_tv": post_base["mass_tv"],
+            "hq": post_base["hq"],
+            "core_component_covariance_error": post_base["core_component_covariance_error"],
+            "core_min_eigen_ratio": post_base["core_min_eigen_ratio"],
+        }
+        views = [
+            {
+                "kind": "scatter",
+                "title": "Stationary Beyond-Horizon Init (42.4-Sigma Valley, G=Identity)",
+                "xlabel": "x",
+                "ylabel": "y",
+                "aspect": "equal",
+                "target": ref_cpu[:, :2].numpy(),
+                "samples": pts_cpu[:, :2].numpy(),
+                "caption": "Leading (x_1, x_2) plane of R^4 cloud on stationary 4-mode target (+-1.5 e_1, +-1.5 e_2) from step-0 +-1.5 e_1 init.",
             }
         ]
     elif kind == "t3_iso_horizon_saddle_shift":
@@ -431,7 +563,57 @@ def t3_isolation_oracle_controls() -> dict[str, dict[str, Any]]:
     impostor_col = sample_mixture(torch.tensor(SCALE_MASS_WEIGHTS), means_sm, collapsed_sigmas, 512, rng, device="cpu")
     c_sm_col = score_t3_isolation_kind("t3_iso_scale_mass_8x", impostor_col, ref_sm, critic_grad_med=0.35)
 
-    # 5. Saddle-shift oracle (4 post-shift modes + 2-mode frozen snapshot) -> PASS
+    # 5. Stationary beyond-horizon-init oracle (4 target modes + 2-mode step-0 init snapshot) -> PASS
+    ref_bh = sample_target_for_kind("t3_iso_beyond_horizon_init", 2048, rng, device="cpu")
+    oracle_bh = sample_target_for_kind("t3_iso_beyond_horizon_init", 128, rng, device="cpu")
+    init_bh = beyond_horizon_init_locations(128, 4, seed=0, device="cpu")
+    c_bh_pass = score_t3_isolation_kind(
+        "t3_iso_beyond_horizon_init",
+        oracle_bh,
+        ref_bh,
+        critic_grad_med=0.30,
+        initial_particles=init_bh,
+    )
+
+    # 6. Beyond-horizon trapped at step-0 2-mode init -> FAIL modes == 4 & mass_tv <= 0.12
+    c_bh_trapped = score_t3_isolation_kind(
+        "t3_iso_beyond_horizon_init",
+        init_bh,
+        ref_bh,
+        critic_grad_med=0.30,
+        initial_particles=init_bh,
+    )
+
+    # 7. Beyond-horizon sharp critic violation -> FAIL critic_grad_med <= 1.0
+    c_bh_sharp = score_t3_isolation_kind(
+        "t3_iso_beyond_horizon_init",
+        oracle_bh,
+        ref_bh,
+        critic_grad_med=2.40,
+        initial_particles=init_bh,
+    )
+
+    # 8. Beyond-horizon leaked 4-mode step-0 init (init.KEEP bypassed) -> FAIL init_control_modes == 2
+    c_bh_bad_init = score_t3_isolation_kind(
+        "t3_iso_beyond_horizon_init",
+        oracle_bh,
+        ref_bh,
+        critic_grad_med=0.30,
+        initial_particles=oracle_bh,
+    )
+
+    # 9. Beyond-horizon nonfinite particle -> fail-closed FAIL
+    nan_bh = oracle_bh.clone()
+    nan_bh[0, 0] = float("nan")
+    c_bh_nan = score_t3_isolation_kind(
+        "t3_iso_beyond_horizon_init",
+        nan_bh,
+        ref_bh,
+        critic_grad_med=0.30,
+        initial_particles=init_bh,
+    )
+
+    # 10. Saddle-shift oracle (4 post-shift modes + 2-mode frozen snapshot) -> PASS
     ref_sad = sample_target_for_kind("t3_iso_horizon_saddle_shift", 2048, rng, step=1000, device="cpu")
     oracle_pre = sample_target_for_kind("t3_iso_horizon_saddle_shift", 128, rng, step=300, device="cpu")
     oracle_post = sample_target_for_kind("t3_iso_horizon_saddle_shift", 128, rng, step=1000, device="cpu")
@@ -444,7 +626,7 @@ def t3_isolation_oracle_controls() -> dict[str, dict[str, Any]]:
         frozen_particles=oracle_pre,
     )
 
-    # 6. Saddle-trapped 2-of-4 post-shift cloud -> FAIL modes == 4 & mass_tv <= 0.12
+    # 11. Saddle-trapped 2-of-4 post-shift cloud -> FAIL modes == 4 & mass_tv <= 0.12
     c_sad_trapped = score_t3_isolation_kind(
         "t3_iso_horizon_saddle_shift",
         oracle_pre,
@@ -454,7 +636,7 @@ def t3_isolation_oracle_controls() -> dict[str, dict[str, Any]]:
         frozen_particles=oracle_pre,
     )
 
-    # 7. Nonfinite particle -> fail-closed FAIL
+    # 12. Nonfinite particle -> fail-closed FAIL
     nan_pts = oracle_post.clone()
     nan_pts[0, 0] = float("nan")
     c_sad_nan = score_t3_isolation_kind(
@@ -471,6 +653,11 @@ def t3_isolation_oracle_controls() -> dict[str, dict[str, Any]]:
         "scale_mass_uniform_impostor_fail": {**c_sm_unif, "expected_pass": False},
         "scale_mass_sharp_critic_fail": {**c_sm_sharp, "expected_pass": False},
         "scale_mass_collapsed_narrow_fail": {**c_sm_col, "expected_pass": False},
+        "beyond_horizon_oracle_pass": {**c_bh_pass, "expected_pass": True},
+        "beyond_horizon_trapped_2mode_fail": {**c_bh_trapped, "expected_pass": False},
+        "beyond_horizon_sharp_critic_fail": {**c_bh_sharp, "expected_pass": False},
+        "beyond_horizon_bad_init_4mode_fail": {**c_bh_bad_init, "expected_pass": False},
+        "beyond_horizon_nan_fail": {**c_bh_nan, "expected_pass": False},
         "saddle_shift_oracle_pass": {**c_sad_pass, "expected_pass": True},
         "saddle_shift_trapped_2mode_fail": {**c_sad_trapped, "expected_pass": False},
         "saddle_shift_nan_fail": {**c_sad_nan, "expected_pass": False},
@@ -520,14 +707,24 @@ class T3IsolationFixture:
 
         res = self.spec["resources"]
         if prior is None:
-            p_mod = ParticlePrior(
-                num_particles=int(res["num_particles"]),
-                z_dim=int(res["z_dim"]),
-                learnable=True,
-            )
-            init.deterministic_orthogonal_(p_mod, seed=int(seed) + 23)
+            if kind == "t3_iso_beyond_horizon_init":
+                p_mod = build_beyond_horizon_init_prior(
+                    num_particles=int(res["num_particles"]),
+                    z_dim=int(res["z_dim"]),
+                    seed=int(seed),
+                    device=self.device,
+                )
+            else:
+                p_mod = ParticlePrior(
+                    num_particles=int(res["num_particles"]),
+                    z_dim=int(res["z_dim"]),
+                    learnable=True,
+                )
+                init.deterministic_orthogonal_(p_mod, seed=int(seed) + 23)
         else:
             p_mod = prior
+            if kind == "t3_iso_beyond_horizon_init":
+                init.initialize_(p_mod, method="sample_distributions_v1", distributions={"z": init.KEEP})
         if type(p_mod) is not ParticlePrior:
             raise TypeError("Theory-3 isolation requires a zero-sigma ParticlePrior")
         self.prior = p_mod.to(self.device)
@@ -591,6 +788,11 @@ class T3IsolationFixture:
         )
         self.pre_shift_hq: float | None = None
         self.frozen_snapshot: torch.Tensor | None = None
+        self.initial_snapshot: torch.Tensor | None = (
+            self.prior.z.detach().to(device="cpu", dtype=torch.float32).clone()
+            if kind == "t3_iso_beyond_horizon_init"
+            else None
+        )
         self.last_update: dict[str, float] = {}
 
     @property
@@ -715,12 +917,13 @@ class T3IsolationFixture:
             critic_grad_med=grad_med,
             pre_shift_hq=self.pre_shift_hq,
             frozen_particles=self.frozen_snapshot,
+            initial_particles=self.initial_snapshot,
         )
 
     def state_dict(self) -> dict[str, Any]:
         loss_fallback = getattr(self.loss, "_fallback_ell", None)
         return {
-            "schema_version": 1,
+            "schema_version": 2,
             "kind": self.kind,
             "recipe": self.recipe.to_dict(),
             "max_steps": self.max_steps,
@@ -730,6 +933,7 @@ class T3IsolationFixture:
             "input_noise_rng": self.input_noise_generator.get_state(),
             "pre_shift_hq": self.pre_shift_hq,
             "frozen_snapshot": None if self.frozen_snapshot is None else self.frozen_snapshot.clone(),
+            "initial_snapshot": None if self.initial_snapshot is None else self.initial_snapshot.clone(),
             "loss_fallback_ell": None if loss_fallback is None else loss_fallback.detach().cpu().clone(),
         }
 
@@ -745,19 +949,23 @@ class T3IsolationFixture:
             "input_noise_rng",
             "pre_shift_hq",
             "frozen_snapshot",
+            "initial_snapshot",
             "loss_fallback_ell",
         }
         if not isinstance(state, dict) or set(state.keys()) != expected_keys:
             raise ValueError("invalid T3IsolationFixture checkpoint keys")
-        if state["schema_version"] != 1 or state["kind"] != self.kind:
+        if state["schema_version"] != 2 or state["kind"] != self.kind:
             raise ValueError("incompatible T3IsolationFixture checkpoint schema or kind")
         if state["recipe"] != self.recipe.to_dict() or state["max_steps"] != self.max_steps:
             raise ValueError("T3IsolationFixture checkpoint recipe or max_steps mismatch")
+        if self.kind == "t3_iso_beyond_horizon_init" and not isinstance(state["initial_snapshot"], torch.Tensor):
+            raise ValueError("t3_iso_beyond_horizon_init checkpoint requires initial_snapshot tensor")
         self.policy.load_state_dict(state["policy"])
         self.data_d_rng.set_state(state["data_d_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
         self.data_g_rng.set_state(state["data_g_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
         self.input_noise_generator.set_state(state["input_noise_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
         self.pre_shift_hq = state["pre_shift_hq"]
         self.frozen_snapshot = None if state["frozen_snapshot"] is None else state["frozen_snapshot"].clone()
+        self.initial_snapshot = None if state["initial_snapshot"] is None else state["initial_snapshot"].clone()
         if state["loss_fallback_ell"] is not None and hasattr(self.loss, "_fallback_ell"):
             self.loss._fallback_ell = state["loss_fallback_ell"].clone()

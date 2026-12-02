@@ -1,0 +1,155 @@
+<!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
+
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+
+# Aligned Law 3.2 Probe (v2): Haar-Rotated Multi-Scale 6:1 Skewed 5-Mode Subspace in R^64 + 62D Nuisance (`fl_law3_metric_intrinsic_d64_v2`)
+
+| Field | Value |
+| --- | --- |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 3.2](../LAWS_HUB.md#law3_metric) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric), [`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
+| **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
+| **Edge Cases** | `ambient-nuisance-62d` `multiscale-widths-4x` `unequal-mass-6to1` `distant-orphan-mode` |
+| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Adapter / Domain** | `aligned_laws` / `fl_law3_metric_intrinsic_d64_v2` |
+| **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
+| **Update Budget** | `1200` steps |
+
+## What This Experiment Tests
+
+Repaired Law 3.2 intrinsic-metric probe embedding 5 multi-scale (4x width span) 6:1 unequal-mass modes (including a distant 8% orphan) via a Haar rotation into R^64 alongside 62D orthogonal Gaussian nuisance (sigma_nuis=0.05), eliminating the plain-MLP loophole of uniform 4-corner d=64 mixtures.
+
+> [!NOTE]
+> **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,200 updates, B=128, P=256, supersedes `fl_law5b_intrinsic_subspace_d64`).
+
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
+- **[`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) — Non-Local Beyond-Horizon Orphan Mass Transport** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Reallocate stranded probability mass across wide empty valleys or orthogonal beyond-horizon orphan subspaces (e.g., > 40 sigma separation) where local gradients and fixed short-range neighborhoods vanish.
+
+### Exercises (Contextual)
+
+- **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+
+## Laws & Edge Cases Targeted
+
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Isolates` ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Isolates` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
+- **Edge-case tags:** `ambient-nuisance-62d`, `multiscale-widths-4x`, `unequal-mass-6to1`, `distant-orphan-mode`
+
+## Common Failure Mode
+
+Ambient Euclidean horizons scale with sqrt(62)*sigma_nuis and wash out narrow multi-scale core widths and the distant 8% orphan mode, either collapsing intrinsic_core_eig_min or dropping orphan_recall.
+
+## Visual Schematic
+
+![Target and protocol schematic for fl_law3_metric_intrinsic_d64_v2](assets/fl_law3_metric_intrinsic_d64_v2.svg)
+
+*Target & Protocol Schematic · not training output — generated deterministically from the declared task contract.*
+
+## Protocol & Architecture Diagram
+
+```mermaid
+flowchart LR
+    P["Prior: mog (sigma=0.05, P=256, z=8)"] --> G["Generator: 3L MLP (h=128)"]
+    G --> D["Critic D(x)"]
+    D --> Gate["Gate: fl_law3_metric_intrinsic_d64_v2 (1200 steps, 5 sustained)"]
+```
+
+## Task Contract & Numerical Gates
+
+### Execution & Sampling Contract
+
+| Contract Field | Declared Value |
+| --- | --- |
+| Initializer | `deterministic_orthogonal` |
+| Prior | `mog` (sigma=`0.05`, standardize=`False`) |
+| Update Budget | `1200` steps |
+| Batch Size | `128` |
+| Particles / Latent Dim | `P=256` / `z_dim=8` |
+| Sampling Law | `public_prior_without_output_noise` |
+| Evaluation Output Noise | `clean` |
+| Scoring Weights | `live` |
+| Architecture | `family=simple_mlp, hidden=128, layers=3, out_dim=64, in_dim=64, fourier=0` |
+| Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
+
+### Numerical Pass/Fail Thresholds
+
+| Metric | Operator | Threshold |
+| --- | :---: | ---: |
+| `finite_fraction` | `==` | `1.0` |
+| `modes` | `==` | `5` |
+| `orphan_recall` | `>=` | `0.5` |
+| `intrinsic_hq` | `>=` | `0.85` |
+| `intrinsic_core_eig_min` | `>=` | `0.3` |
+| `mass_tv` | `<=` | `0.14` |
+| `nuisance_rms_ratio` | `>=` | `0.6` |
+| `nuisance_rms_ratio` | `<=` | `1.5` |
+
+## Recorded Family Results
+
+> [!IMPORTANT]
+> Screening outcomes below come from recorded single-seed (`seed = 0`) Forge evidence. `NOT MEASURED`, `BLOCKED`, and `INCOMPATIBLE` are non-numerical states — not scientific failures — and confer no pass or qualification credit.
+
+| Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
+| --- | --- | :---: | --- | --- | --- |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | — |
+
+### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v4` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and historical `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.151` | 4.11 kJ (J-to-PASS) | final_min_margin=0.1506, finite_fraction=1, intrinsic_core_eig_min=0.4346, intrinsic_hq=0.978 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.091` | 4.09 kJ (J-to-PASS) | final_min_margin=0.09634, finite_fraction=1, intrinsic_core_eig_min=0.3336, intrinsic_hq=0.9319 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
+| `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.402` | 2.19 kJ | final_min_margin=0.06359, finite_fraction=1, intrinsic_core_eig_min=0.9895, intrinsic_hq=0.9041 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-1.000` | 4.93 kJ | final_min_margin=-0.5074, finite_fraction=1, intrinsic_core_eig_min=0.1478, intrinsic_hq=0.8608 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
+| `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-1.263` | 4.84 kJ | final_min_margin=-1.263, finite_fraction=1, intrinsic_core_eig_min=0.08027, intrinsic_hq=0.9309 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+
+## Reproduce This Experiment
+
+```bash
+# Validate this task declaration and inspect planned dependencies
+python -m experiments.forge validate
+python -m experiments.forge plan --view aligned-laws-v3 --candidate unified-v12 --tasks fl_law3_metric_intrinsic_d64_v2
+```
+
+**Declaration & Source Files:**
+
+- Task contract: [configs/forge/tasks/fl_law3_metric_intrinsic_d64_v2.json](../../../configs/forge/tasks/fl_law3_metric_intrinsic_d64_v2.json)
+- Source code: [benchmarks/toy_audit/api_aligned_laws_123.py](../../../benchmarks/toy_audit/api_aligned_laws_123.py)
+- Source code: [experiments/forge/aligned_laws_adapter.py](../../../experiments/forge/aligned_laws_adapter.py)
+
+## Annotation Provenance
+
+This page was assembled read-only from the following versioned inputs without altering any task execution/evaluation fingerprint:
+
+- **Task contract JSON:** [configs/forge/tasks/fl_law3_metric_intrinsic_d64_v2.json](../../../configs/forge/tasks/fl_law3_metric_intrinsic_d64_v2.json)
+- **Editorial task documentation sidecar:** [configs/forge/task-documentation/fl_law3_metric_intrinsic_d64_v2.json](../../../configs/forge/task-documentation/fl_law3_metric_intrinsic_d64_v2.json)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_aligned_laws_123.py](../../../benchmarks/toy_audit/api_aligned_laws_123.py) (AST symbols: `__doc__`, `THRESHOLDS`, `SPECS`)
+- **Read-only Python AST source:** [experiments/forge/aligned_laws_adapter.py](../../../experiments/forge/aligned_laws_adapter.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

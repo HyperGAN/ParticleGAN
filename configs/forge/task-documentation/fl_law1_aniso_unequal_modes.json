@@ -3,8 +3,16 @@
   "task_id": "fl_law1_aniso_unequal_modes",
   "title": "Law 1 Probe: 8-Mode 10:1 Anisotropic Ellipses & 4:1 Skew (B_f < K)",
   "laws": [
-    "law1"
+    "law1",
+    "law1_aniso"
   ],
+  "capabilities": {
+    "isolates": [
+      "recover_anisotropic_local_covariance",
+      "represent_disconnected_multimodal_support"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "anisotropic-10to1",
     "small-batch-starvation",

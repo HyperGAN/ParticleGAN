@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law5b_intrinsic_subspace_d64",
+  "title": "Law 5B Probe: Haar-Rotated 2D Intrinsic Mixture in R^64 with Ambient Nuisance",
+  "laws": [
+    "law3_metric"
+  ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "resolve_multiscale_and_intrinsic_subspace_metric"
+    ]
+  },
+  "edge_cases": [
+    "intrinsic-subspace",
+    "high-dimensional",
+    "haar-rotated-64d"
+  ],
+  "intuition": "Simplified standalone public-API Law 5B probe isolating d_amb >> d_int (32x ambient-to-intrinsic ratio): embeds a 4-mode 2D corner Gaussian (sigma_int=0.08) via a fixed Haar orthogonal rotation Q in O(64) into R^64 plus 62D isotropic orthogonal nuisance noise (sigma_nuis=0.05, RMS ~ 5x sigma_int), crossing legacy ambient dim > 16 cutoffs without Conv/ViT/orphan confounds.",
+  "failure_mode": "Coordinate-aligned regularizers, ambient L2 concentration, or hardcoded dim > 16 cutoffs collapse intrinsic 2D modes, distort mode masses, or collapse/explode the 62D orthogonal nuisance floor.",
+  "protocol_notes": "Stationary Tier-2 required Law 5B probe (1,000 updates, B=128, P=256, z_dim=8, MoG prior sigma=0.05, public GANTrainer, protocol seed 0, deterministic_orthogonal_ init, isolated RNGs, actual-training goal.gif).",
+  "diagram_kind": "highd_manifold",
+  "custom_mermaid": null
+}

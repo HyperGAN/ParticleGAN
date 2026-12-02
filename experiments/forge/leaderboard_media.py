@@ -40,6 +40,7 @@ _COHORT_RANK = {
     "selected_cohort": 0,
     "colab_replay_media": 1,
     "matched_candidate_replay": 2,
+    "historical_family_media": 3,
 }
 
 
@@ -376,6 +377,41 @@ def _manifest_entry(
     return entry
 
 
+def _reconcile_existing_items(
+    existing_items: list[dict[str, Any]],
+    by_fam: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Re-evaluate prior index entries against the currently selected family cohorts."""
+    reconciled: list[dict[str, Any]] = []
+    for raw in existing_items:
+        if not isinstance(raw, dict):
+            continue
+        item = dict(raw)
+        fid = str(item.get("family_id") or "")
+        fam_info = by_fam.get(fid)
+        if fam_info is not None:
+            tid = str(item.get("task_id") or "")
+            cid = str(item.get("candidate_id") or "")
+            aid = str(item.get("attempt_id") or "")
+            sel_cid = str(fam_info.get("candidate_id") or "")
+            sel_aids = set(fam_info.get("attempt_ids") or ())
+            coh_grade = (fam_info.get("tasks", {}).get(tid) or {}).get("status")
+            if cid != sel_cid:
+                if item.get("cohort_match") in {"selected_cohort", "colab_replay_media", "matched_candidate_replay"}:
+                    item["cohort_match"] = "historical_family_media"
+            elif aid not in sel_aids and item.get("cohort_match") == "selected_cohort":
+                item["cohort_match"] = "matched_candidate_replay"
+            if coh_grade is not None:
+                item["selected_cohort_grade"] = coh_grade
+                item["grade_matches_selected"] = (
+                    True
+                    if coh_grade in {"UNKNOWN", "NOT_RUN", ""}
+                    else str(item.get("recorded_grade") or "").upper() == str(coh_grade).upper()
+                )
+        reconciled.append(item)
+    return reconciled
+
+
 def _merge_items(existing: list[dict[str, Any]], incoming: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Deduplicate by `(family_id, task_id)`, preferring exact selected-cohort visual media."""
     def _priority(item: dict[str, Any]) -> tuple[int, int, int, str]:
@@ -658,7 +694,7 @@ def ingest_rendered_media_dirs(
     by_fam, cand_to_fam = _selected_family_maps(root)
 
     existing_doc = load_leaderboard_media_index(root)
-    existing_items = existing_doc.get("items", [])
+    existing_items = _reconcile_existing_items(existing_doc.get("items", []), by_fam)
 
     candidates: list[tuple[dict[str, Any], Path, Path]] = []
     skipped = 0

@@ -22,10 +22,13 @@ _FORMULATION_BF16_ATTRS = {
     "unified_v4": "_unified_v4_bf16_autocast",
     "unified_v11": "_unified_v4_bf16_autocast",
     "unified_v15": "_unified_v4_bf16_autocast",
+    "unified_v16": "_unified_v4_bf16_autocast",
     "r4_autograd_critic": "_unified_v4_bf16_autocast",
     "t4_nash_v3": "_nash_v3_bf16_autocast",
     "minimal": "_minimal_bf16_autocast",
     "axiom": "_axiom_bf16_autocast",
+    "axiom_v7": "_axiom_v7_bf16_autocast",
+    "wfr_core": "_wfr_core_bf16_autocast",
 }
 
 _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
@@ -41,7 +44,7 @@ _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
 })
 _FLOAT_OUTPUT_COUPLED_PREFIXES = ("_rhbi", "_t1c", "_rgdt", "_axiom")
 _HIGHRES_SIMPLICIAL_4D_FORMULATIONS = frozenset({"unified", "unified_v4", "r4_autograd_critic", "cond_fiber"})
-_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "axiom"})
+_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "unified_v16", "axiom", "axiom_v7", "wfr_core"})
 
 
 def _resolve_training_precision(training_precision):
@@ -182,6 +185,8 @@ def float_output(value):
                     setattr(result, f"{prefix}_cont_cond", bool(getattr(result, f"{prefix}_cont_cond", False)))
                     if not hasattr(result, f"{prefix}_parts"):
                         setattr(result, f"{prefix}_parts", None)
+        from ._wfr_core.state import propagate_wfr_capture
+        propagate_wfr_capture(value, result)
         return result
     if isinstance(value, tuple):
         converted = tuple(float_output(item) for item in value)
@@ -214,6 +219,8 @@ def critic_source_context(critic, source):
     formulation hooks still match ``source`` during critic penalty evaluation.
     """
     from ._axiom.state import axiom_source_context
+    from ._axiom_v7.state import axiom_v7_source_context
+    from ._wfr_core.state import wfr_source_context
 
     target = critic
     if target is not None and not hasattr(target, "_t2_record"):
@@ -228,7 +235,7 @@ def critic_source_context(critic, source):
         prev_t2 = getattr(target, "_t2_pending_source_key", sentinel)
         target._t2_pending_source_key = _tensor_identity_key(source)
     try:
-        with axiom_source_context(critic, source):
+        with axiom_source_context(critic, source), axiom_v7_source_context(critic, source), wfr_source_context(critic, source):
             yield
     finally:
         if has_t2:
@@ -299,8 +306,10 @@ def critic_g_step_mode(critic, *, restore_training=True):
     """
     saved_modes = [(module, module.training) for module in critic.modules()] if restore_training else None
     state = _enter_critic_g_step_mode(critic)
+    from ._wfr_core.state import wfr_g_step_context
     try:
-        yield critic
+        with wfr_g_step_context(critic):
+            yield critic
     finally:
         _exit_critic_g_step_mode(critic, state)
         if saved_modes is not None:
@@ -342,12 +351,21 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
     elif formulation == "unified_v15":
         from ._unified_v15 import bind_unified_v15_record
         bind_unified_v15_record(record, loss, prior_regularizer)
+    elif formulation == "unified_v16":
+        from ._unified_v16 import bind_unified_v16_record
+        bind_unified_v16_record(record, loss, prior_regularizer)
     elif formulation == "cond_fiber":
         from .cond_fiber import bind_cond_fiber_record
         bind_cond_fiber_record(record, loss, prior_regularizer)
     elif formulation == "axiom":
         from ._axiom.state import bind_axiom_record
         bind_axiom_record(record, loss, prior_regularizer)
+    elif formulation == "axiom_v7":
+        from ._axiom_v7.state import bind_axiom_v7_record
+        bind_axiom_v7_record(record, loss, prior_regularizer)
+    elif formulation == "wfr_core":
+        from ._wfr_core.state import bind_wfr_core_record
+        bind_wfr_core_record(record, loss, prior_regularizer)
     elif formulation == "rhbi":
         from .rhbi import bind_rhbi_record
         bind_rhbi_record(record, loss, prior_regularizer)
@@ -373,7 +391,7 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
         from .t1_coupling import bind_t1_coupling_record
         bind_t1_coupling_record(record, loss, prior_regularizer)
     if (
-        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "axiom", "minimal")
+        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "unified_v16", "axiom", "axiom_v7", "minimal")
         and prior_regularizer is not None
         and getattr(prior_regularizer, "_bound_device", None) is None
         and generator is not None
@@ -472,7 +490,11 @@ class InputNoise(nn.Module):
                         overwrite=True,
                     )
             from ._axiom.state import override_axiom_capture_input
+            from ._axiom_v7.state import override_axiom_v7_capture_input
+            from ._wfr_core.state import override_wfr_capture_input
             override_axiom_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
+            override_axiom_v7_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
+            override_wfr_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
         return out
 
 
@@ -695,7 +717,7 @@ class GANTrainer:
             raise TypeError("require_latent_damping must be a boolean or None")
         # The recipe picks the regularization formulation; its
         # step-time work runs inside these optimizers' step().
-        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom") else deepcopy(self.D)
+        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core") else deepcopy(self.D)
         self.opt_g, self.opt_d = recipe.make_optimizers(
             self.G, self.D, self.prior, ema_critic=ema_critic,
             require_latent_damping=require_latent_damping, **self.optimizer_options)
@@ -940,7 +962,22 @@ class GANTrainer:
         had_instance_step = "step" in self.opt_g.__dict__
         prev_instance_step = self.opt_g.__dict__.get("step")
         base_step = self.opt_g.step
+        initial_count = (
+            self._gradient_response.packet["count"]
+            if self._gradient_response.packet is not None
+            else 0
+        )
         def wrapped_step(*args, **kwargs):
+            # Pullback helpers that handle `_gradient_response` inline (e.g.
+            # unified_v16_pullback_step with bind_v4_modulation) call observe()
+            # before opt_g.step(); avoid applying gradient response twice.
+            current_count = (
+                self._gradient_response.packet["count"]
+                if self._gradient_response.packet is not None
+                else 0
+            )
+            if current_count > initial_count:
+                return base_step(*args, **kwargs)
             return self._step_with_gradient_response(base_step, *args, **kwargs)
         self.opt_g.step = wrapped_step
         try:
@@ -990,12 +1027,12 @@ class GANTrainer:
             self.policy.observe_support(latent)
             fake = self._postprocess(self.prior, self._generate(self.G, latent, sigma_out, noise, rows=indices_d))
         self.policy.observe_critic_pair(real, fake)
+        self.opt_d.zero_grad()
         loss_d = self.loss.d_loss(critic(real), critic(fake))
         self.penalty.collect_stats = collect_stats
         penalty = self.penalty(critic, real, fake)
         penalty_stats = self.penalty.last_stats
         loss_d = loss_d + penalty
-        self.opt_d.zero_grad()
         loss_d.backward()
         self.opt_d.step()
         self.policy.after_critic_step()
@@ -1007,6 +1044,14 @@ class GANTrainer:
         ):
             self.G.train()
             latent, indices = self._sample_training_prior(len(real))
+            use_unified_v16_pb = False
+            if recipe.prior_regularizer == "unified_v16" and recipe.t1_pullback_weight > 0.0:
+                from ._unified_v16 import should_use_unified_v16_pullback
+                from ._unified_v16.obs_metric import extract_masked_observation
+                use_unified_v16_pb = (
+                    should_use_unified_v16_pullback(self, real, latent, indices)
+                    and extract_masked_observation(real)[0] is None
+                )
             use_unified_v15_pb = False
             if recipe.prior_regularizer == "unified_v15" and recipe.t1_pullback_weight > 0.0:
                 from ._unified_v15 import should_use_unified_v15_pullback
@@ -1015,6 +1060,10 @@ class GANTrainer:
             if recipe.prior_regularizer == "axiom" and recipe.t1_pullback_weight > 0.0:
                 from ._axiom.prior import should_use_axiom_pullback
                 use_axiom_pb = should_use_axiom_pullback(self, real)
+            use_axiom_v7_pb = False
+            if recipe.prior_regularizer == "axiom_v7" and recipe.t1_pullback_weight > 0.0:
+                from ._axiom_v7.prior import should_use_axiom_v7_pullback
+                use_axiom_v7_pb = should_use_axiom_v7_pullback(self, real)
             use_unified_v11_pb = False
             if recipe.prior_regularizer == "unified_v11" and recipe.t1_pullback_weight > 0.0:
                 from ._unified_v11 import should_use_unified_v11_pullback
@@ -1038,7 +1087,22 @@ class GANTrainer:
             if recipe.prior_regularizer == "unified" and recipe.t1_pullback_weight > 0.0:
                 from ._unified import should_use_unified_pullback
                 use_unified_pb = should_use_unified_pullback(self, real, latent, indices)
-            if use_unified_v15_pb:
+            if use_unified_v16_pb:
+                from ._unified_v16 import unified_v16_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v16_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_unified_v15_pb:
                 from ._unified_v15 import unified_v15_pullback_step
                 simplex_loss = None
                 loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v15_pullback_step(
@@ -1060,6 +1124,24 @@ class GANTrainer:
                     rec_ax_pb._simplicial_step = False
                 simplex_loss = None
                 loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = axiom_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_axiom_v7_pb:
+                from ._axiom_v7.prior import axiom_v7_pullback_step
+                rec_ax_pb = getattr(self.opt_d, "record", None)
+                if rec_ax_pb is not None and hasattr(rec_ax_pb, "_simplicial_step"):
+                    rec_ax_pb._simplicial_step = False
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = axiom_v7_pullback_step(
                     self,
                     real,
                     generator_real,
@@ -1209,6 +1291,23 @@ class GANTrainer:
                     is_axiom_atomic = bool(
                         use_simplex and recipe.rhbi_simplex_chart_weight > 0.0 and not simplicial_active
                     )
+                elif recipe.effective_critic_formulation == "axiom_v7":
+                    from ._axiom_v7.transport import prepare_axiom_v7_transport_step
+                    rec_ax_step = getattr(self.opt_d, "record", None)
+                    base_p = unwrap_prior(self.prior)
+                    simplicial_active = prepare_axiom_v7_transport_step(
+                        prim_op,
+                        rec_ax_step,
+                        real,
+                        prior_table=getattr(base_p, "z", None),
+                        batch_rows=indices,
+                        is_discrete_prior=(self.prior_noise_generator is None),
+                        use_simplex=use_simplex,
+                        simplex_chart_weight=recipe.rhbi_simplex_chart_weight,
+                    )
+                    is_axiom_atomic = bool(
+                        use_simplex and recipe.rhbi_simplex_chart_weight > 0.0 and not simplicial_active
+                    )
                 elif prim_op is not None and hasattr(prim_op, "bind_discrete_prior_step"):
                     simplicial_active = (
                         use_simplex
@@ -1273,10 +1372,23 @@ class GANTrainer:
                 if recipe.kinetic_transport_local_weight:
                     loss_g = loss_g + transport_local
                 simplex_loss = None
-                if use_simplex and not is_axiom_atomic and prim_op is not None:
+                if use_simplex and recipe.effective_critic_formulation == "wfr_core" and hasattr(self.loss, "transport"):
                     raw_base = unwrap_prior(self.prior).z
                     base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
-                    if recipe.effective_critic_formulation == "axiom":
+                    simplex_loss = self.loss.transport.sparse_chart_loss(
+                        base_table,
+                        lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
+                        critic,
+                        real_g,
+                        real_logits.detach().float().mean(),
+                    )
+                    if simplex_loss.requires_grad:
+                        aux_terms.append(simplex_loss)
+                    loss_g = loss_g + simplex_loss
+                elif use_simplex and not is_axiom_atomic and prim_op is not None:
+                    raw_base = unwrap_prior(self.prior).z
+                    base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
+                    if recipe.effective_critic_formulation in ("axiom", "axiom_v7"):
                         simplex_loss = recipe.rhbi_simplex_weight * prim_op.simplicial_manifold_loss(
                             base_table,
                             lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
@@ -1337,7 +1449,7 @@ class GANTrainer:
                             if rec is not None:
                                 rec._in_protected_probe = prev_probe
                 use_axiom_single_bw = (
-                    recipe.optimizer_family == "axiom"
+                    recipe.optimizer_family in ("axiom", "axiom_v7", "wfr_core")
                     and recipe.constraint_geometry_mode == "direction_blend"
                     and hasattr(self.opt_g, "backward_with_protected")
                     and not self._prior_penalty

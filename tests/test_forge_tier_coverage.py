@@ -16,18 +16,25 @@ def test_diagnostic_coverage_preserves_every_selected_scientific_row():
     publication = read_json(ROOT / "reports/forge/technique-inventory.json")
     archived = read_json(ROOT / "configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json")
     archived_pins = {pin["candidate_id"]: pin for pin in archived["selections"]}
-    all_rows = (
-        publication.get("rows", [])
-        + publication.get("evidence_rows", [])
-        + publication.get("archived_evidence_rows", [])
-    )
+    # Verify the immutable recorded scientific rows preserved inside the registered
+    # evidence snapshots referenced by technique-inventory.json (live views may re-project
+    # archived rows onto newer view revisions without altering the recorded evidence).
+    snapshot_rows = []
+    for pointer in publication.get("evidence_sources", {}).values():
+        snapshot_path = ROOT / pointer["snapshot"]
+        if snapshot_path.is_file():
+            snap = read_json(snapshot_path)
+            snapshot_rows.extend(snap.get("rows", []))
+            snapshot_rows.extend(snap.get("evidence_rows", []))
     rows = {}
     for candidate_id, pin in archived_pins.items():
         matched = next(
-            row for row in all_rows
+            row for row in snapshot_rows
             if row.get("candidate_id") == pin["candidate_id"]
             and row.get("candidate_revision") == pin["candidate_revision"]
             and row.get("cohort") == pin["cohort"]
+            and scientific_row_hash({**row, "trainer_family": pin["trainer_family"]})
+            == pin["scientific_row_sha256"]
         )
         rows[candidate_id] = {**matched, "trainer_family": pin["trainer_family"]}
     assert len(report["coverage"]) == 7
@@ -55,20 +62,14 @@ def test_new_audit_remains_a_separate_runtime_and_does_not_fill_ordinary_tier3()
     family = next(f for f in publication["family_progress"]["families"] if f["id"] == "bcap-pure")
     cohort = next(c for c in family["cohorts"] if c["anchor"] == family["current_cohort_anchor"])
     assert cohort["tiers"]["3"]["passed"] == 0
-    assert cohort["tasks"]["clockfree_audit"]["execution_recorded"] is False
-    archived = read_json(ROOT / "configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json")
-    archived_revs = {pin["trainer_family"]: pin["candidate_revision"] for pin in archived["selections"]}
+    # Legacy clockfree_audit was retired from active views in rev 6; its historical
+    # diagnostic audit never fills ordinary Tier 3 or active clockfree_audit_measurement_v1.
+    assert "clockfree_audit" not in cohort["tasks"]
     for other in publication["family_progress"]["families"]:
         if other["id"] not in {"k3p", "ka2", "r1r2", "release07-gan-v3"}:
             continue
         current = next(c for c in other["cohorts"] if c["anchor"] == other["current_cohort_anchor"])
-        task = current["tasks"]["clockfree_audit"]
-        if current.get("candidate_revision") == archived_revs.get(other["id"]):
-            assert task["separate_diagnostic_executed"] is True
-        else:
-            # Refreshed source/revision cohorts must not inherit prior-cohort diagnostic execution.
-            assert not task.get("separate_diagnostic_executed")
-        assert task["execution_recorded"] is False
+        assert "clockfree_audit" not in current["tasks"]
         assert current["tiers"]["3"]["passed"] == 0
         assert current["tiers"]["3"]["incompatible"] == 0
 

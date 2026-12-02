@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "task_id": "gaussian1d_smoke_v2",
+  "title": "1D Gaussian Sustained Acquisition & Settling (5-Check Terminal KS)",
+  "laws": [
+    "law2_slope",
+    "law4_cond"
+  ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_multi_decade_scale_homogeneity",
+      "contract_pure_adversarial_rotation"
+    ]
+  },
+  "edge_cases": [
+    "scalar-1d",
+    "sustained-settling",
+    "ks-cdf-gate"
+  ],
+  "intuition": "Tier-1 1D Gaussian sanity and stationary settling gate on N(2, 0.5^2) over 1,000 updates: requires the final 5 consecutive checks (out of 24) and live endpoint to satisfy mean, std, and full CDF bounds (KS <= 0.05), filling stationary 1D settling coverage without transient single-check passes or 48x training_digest overhead.",
+  "failure_mode": "Broken critic scaling, NaN divergence, variance collapse, or late-budget undamped minimax oscillation after passing briefly early in training.",
+  "protocol_notes": "Tier-1 required task (v2): transfer_sustained with 24 observations, 5-check terminal suffix, MoG sigma=0.1, 180s cap, exact optimizer/RNG/mechanism guards.",
+  "diagram_kind": "gaussian_1d_shift",
+  "custom_mermaid": null
+}

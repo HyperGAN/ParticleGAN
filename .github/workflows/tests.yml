@@ -57,7 +57,7 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - name: Install CPU PyTorch
-        run: python -m pip install 'torch>=2.6,<3' 'torchvision>=0.21,<1' --index-url https://download.pytorch.org/whl/cpu
+        run: python -m pip install 'torch>=2.13,<3' 'torchvision>=0.28,<1' --index-url https://download.pytorch.org/whl/cpu
       - name: Install project and test dependencies
         run: python -m pip install -e '.[dev,experiments,images,lunar,hf]'
       - name: Validate dependency installation
@@ -148,10 +148,10 @@ jobs:
           assert MoGParticlePrior(sigma=0.1).sample(2)[0].shape == (2, 4)
           assert DDGAN().steps == 4
           default = get_recipe()
-          assert DEFAULT_RECIPE == "axiom"
-          assert default.optimizer_family == "axiom"
-          assert default.critic_formulation == "axiom"
-          assert default.prior_regularizer == "axiom"
+          assert DEFAULT_RECIPE == "unified_v16"
+          assert default.optimizer_family == "unified_v16_equil"
+          assert default.critic_formulation == "unified_v16"
+          assert default.prior_regularizer == "unified_v16"
           assert default.training_precision == "bf16_channels_last"
           assert default == get_recipe(DEFAULT_RECIPE)
           assert Recipe(**get_recipe_fields()) == default
@@ -197,7 +197,7 @@ jobs:
         run: |
           python -m pip wheel --no-deps . --wheel-dir /tmp/particlegan-base-wheel
           python -m venv /tmp/particlegan-base-env
-          /tmp/particlegan-base-env/bin/python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+          /tmp/particlegan-base-env/bin/python -m pip install 'torch>=2.13,<3' --index-url https://download.pytorch.org/whl/cpu
           /tmp/particlegan-base-env/bin/python -m pip install /tmp/particlegan-base-wheel/*.whl
           /tmp/particlegan-base-env/bin/python -m pip check
       - name: Import both public packages outside the checkout
@@ -241,7 +241,7 @@ jobs:
           python-version: "3.11"
       - name: Install exact minimum base versions
         run: |
-          python -m pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install 'torch==2.13.0' --index-url https://download.pytorch.org/whl/cpu
           python -m pip install 'numpy==1.26.0'
       - name: Build and install the base wheel without experiment extras
         run: |

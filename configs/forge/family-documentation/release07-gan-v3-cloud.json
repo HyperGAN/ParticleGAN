@@ -57,7 +57,6 @@
   ],
   "sources": [
     "configs/forge/ideas/release07-gan-v3-cloud-v1.json",
-    "configs/forge/tasks/grid100_release07_cloud_named_v1.json",
     "configs/toy100/release07_public_default_host.json",
     "reports/forge/studies/FORMULATION_COMPARISON_CONTINUATION.md",
     "particlegan/grad_regularizers.py",

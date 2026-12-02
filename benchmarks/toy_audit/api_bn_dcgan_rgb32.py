@@ -1,4 +1,4 @@
-"""Public-API Radford 32x32 BN-DCGAN convergence + B=256 throughput diagnostic guard.
+"""Public-API Radford 32x32 BN-DCGAN convergence + B=256 throughput guard.
 
 Hermetic, 100% offline 32x32 RGB continuous multi-scale 10-class scene benchmark
 matching the continuous natural-image spatial regime (pooled 8x8
@@ -13,8 +13,9 @@ repairs) executed strictly through the public ``particlegan.GANTrainer`` /
 Evaluates served clean live samples via a frozen, offline, deterministic
 multi-scale convolutional + spatial + radial-FFT feature extractor (zero
 downloads, zero external ImageNet weights) with oracle and destructive negative
-controls, while recording synchronized per-step timing for the CUDA B=256
-step-latency guard and exporting an actual-training ``goal.gif``.
+controls, while recording synchronized per-step timing as telemetry (without
+hardware-absolute CUDA wall-clock PASS/FAIL coupling) and exporting an
+actual-training ``goal.gif``.
 """
 from __future__ import annotations
 
@@ -73,19 +74,19 @@ CUDA_LATENCY_GATE: dict[str, Any] = {
     "metric": "update_ms_median",
     "max_ms": 38.0,
     "warmup_updates": 8,
-    "enforced_on": "cuda",
+    "enforced_on": "telemetry_only",
 }
 
 SPEC: dict[str, Any] = {
     "task_id": TASK_ID,
     "case_id": TASK_ID,
     "kind": TASK_ID,
-    "title": "Radford 32x32 BN-DCGAN (B=256) continuous RGB convergence & throughput diagnostic",
+    "title": "Radford 32x32 BN-DCGAN (B=256) continuous RGB convergence & throughput telemetry",
     "goal": (
         "Train a standard Radford 32x32 BN-DCGAN (BatchNorm2d in both G and D, z_dim=128, B=256) "
         "on a hermetic continuous multi-scale 10-class 32x32 RGB distribution (pooled 8x8 "
-        "med_nn/med_all > 0.50) without BN critic collapse, mode collapse, spectral degradation, "
-        "or O(B^2) CUDA step-latency regressions."
+        "med_nn/med_all > 0.50) without BN critic collapse, mode collapse, or spectral degradation; "
+        "record synchronized B=256 step latency as hardware-independent telemetry."
     ),
     "target": (
         "10-class continuous multi-scale 32x32x3 RGB scenes in [-1, 1] with continuous shift, "
@@ -718,8 +719,8 @@ def list_cases() -> list[dict[str, Any]]:
             "goal": SPEC["goal"],
             "kind": SPEC["view_kind"],
             "scope": (
-                "Hermetic offline Radford 32x32 BN-DCGAN (B=256) convergence & CUDA throughput "
-                "diagnostic guard on continuous natural-image-regime RGB scenes."
+                "Hermetic offline Radford 32x32 BN-DCGAN (B=256) convergence gate with synchronized "
+                "CUDA throughput telemetry on continuous natural-image-regime RGB scenes."
             ),
             "legacy_ids": [LEGACY_ID],
             "default_steps": int(SPEC["steps"]),

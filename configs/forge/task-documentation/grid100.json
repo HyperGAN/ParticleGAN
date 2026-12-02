@@ -3,9 +3,19 @@
   "task_id": "grid100",
   "title": "100-Mode 10x10 Gaussian Grid",
   "laws": [
-    "law1",
-    "law2"
+    "law1_aniso",
+    "law2_slope",
+    "law5_action"
   ],
+  "capabilities": {
+    "isolates": [
+      "represent_disconnected_multimodal_support"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "minimize_finite_horizon_energy_to_quality"
+    ]
+  },
   "edge_cases": [
     "disconnected-support",
     "100-modes",

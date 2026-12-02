@@ -344,12 +344,11 @@ def test_current_catalog_coverage_and_uninterrupted_extension_are_explicit():
     assert {item["id"] for item in result["views"]} == declared_views
     assert result["view_count"] == len(declared_views)
     extension = next(item for item in tier(result, "discriminator_stability", 3)["tasks"]
-                     if item["id"] == "ring_extension")
+                     if item["id"] == "ring_extension_v2")
     assert extension["steps"] == extension["max_total_steps"] == 7500
     assert extension["incremental_steps"] is None and extension["extension_steps"] == 300
     assert extension["uninterrupted"] is True
-    assert extension["execution_group"] == "ring_endurance"
-    assert extension["dependencies"] == [{"task": "ring_hold", "kind": "checkpoint"}]
+    assert extension["dependencies"] == []
 
 
 def test_prior_inventory_includes_unassigned_and_nonsampled_tasks(inventory):
@@ -377,8 +376,8 @@ def test_prior_inventory_includes_unassigned_and_nonsampled_tasks(inventory):
 def test_filtered_report_links_unassigned_dependencies_outside_selected_view():
     result = build_report(ROOT, "quality_coverage")
     document = render_markdown(result, ROOT, ROOT / "reports/forge/tiers.md")
-    assert "../../configs/forge/tasks/grid100_affine_square_named_v1.json" in document
-    assert "grid100_affine_square_named_v1_14k" in document
+    assert "../../configs/forge/tasks/grid100.json" in document
+    assert "grid100_mlp16_10k" in document
 
 
 def publish_demo(root, *, verdict="FAIL", execution="COMPLETE", gif="media/demo.gif"):
@@ -570,9 +569,9 @@ def test_current_report_has_one_guide_per_question_and_preserves_receipt_identit
             assert outcome["candidate_revision"] == saved["candidate_revision"]
             assert outcome["source_commit"] == saved["bindings"]["source_origin_commit"]
             assert outcome["backend"] == saved["runtime_cohort"]["execution_backend"]
-    clock = next(guide for guide in guides if guide["id"] == "clockfree_audit")
+    clock = next(guide for guide in guides if guide["id"] == "clockfree_audit_measurement_v1")
     assert clock["api_variants"] == []
-    assert "restart" in clock["goal"]
+    assert "clock" in clock["goal"].lower() or "restart" in clock["goal"].lower()
 
 
 def test_committed_tier_report_matches_current_declarations_and_artifacts(tmp_path):

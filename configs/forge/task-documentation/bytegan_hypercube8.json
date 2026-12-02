@@ -3,8 +3,16 @@
   "task_id": "bytegan_hypercube8",
   "title": "ByteGAN: 256-Mode 8D Binary Hypercube Codebook",
   "laws": [
-    "law1"
+    "law1_chart"
   ],
+  "capabilities": {
+    "isolates": [
+      "resolve_noisy_discrete_atomic_support"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "discrete-atomic",
     "8d-hypercube",

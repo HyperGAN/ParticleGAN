@@ -1,6 +1,5 @@
 """Freeze the wide-host question and validate its actual numerical scorer."""
 from copy import deepcopy
-import json
 from pathlib import Path
 
 import pytest
@@ -9,7 +8,8 @@ import torch
 from benchmarks.transfer_suite.image_tasks import image_metrics, templates
 from benchmarks.transfer_suite.protocol import test_verdict as grade
 from experiments.forge.imageprofiles import resolve_image_spec
-from experiments.forge.views import load_tasks, load_view
+from experiments.forge.views import validate_view
+from tests.retired_forge_fixtures import load_task_or_retired, load_tasks_with_retired, load_view_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize("original", ["img_stripes2", "img_bars4"])
 def test_wide_host_preserves_parent_question_and_scoring(original):
-    tasks = load_tasks(ROOT)
+    tasks = load_tasks_with_retired(ROOT)
     parent = deepcopy(tasks[original])
     wide = tasks[original + "_w64_optimizer_diagnostic"]
     parent["id"] = wide["id"]
@@ -26,14 +26,15 @@ def test_wide_host_preserves_parent_question_and_scoring(original):
     assert wide == parent
     assert resolve_image_spec(wide)["width"] == 64
     assert wide["execution"]["steps"] == 600
-    view = load_view(ROOT, "bispf_fastpath_quality")
+    view = load_view_or_retired("bispf_fastpath_quality", ROOT)
+    validate_view(view, tasks)
     assert view["evidence_scope"] == "research_diagnostic"
     assert {row["importance"] for row in view["assignments"]} == {"diagnostic"}
 
 
 @pytest.mark.parametrize("original", ["img_stripes2", "img_bars4"])
 def test_actual_wide_image_scorer_distinguishes_oracle_collapse_and_blur(original):
-    task = json.loads((ROOT / "configs/forge/tasks" / (original + "_w64_optimizer_diagnostic.json")).read_text())
+    task = load_task_or_retired(original + "_w64_optimizer_diagnostic", ROOT)
     host = task["execution"]["host_definition"]
     thresholds = task["evaluation"]["measurement"]
     centers = templates(host)

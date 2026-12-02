@@ -24,8 +24,8 @@ _BATCHED_GRAM_MIN_DIM = 256
 NORMALIZED_FAMILIES = (
     "sgda", "nsgda_global", "nsgda_layer", "ada_nsgda", "dualnorm",
     "dualnorm_D_only", "particle_rownorm_only", "t4_equil", "unified_equil",
-    "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil",
-    "axiom", "r4_mp_no_ns", "r4_no_secant_band",
+    "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "unified_v16_equil",
+    "axiom", "axiom_v7", "wfr_core", "r4_mp_no_ns", "r4_no_secant_band",
     "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6",
     "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11",
 )
@@ -1479,9 +1479,35 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
             **options,
         )
+    elif recipe.optimizer_family == "unified_v16_equil":
+        from .._unified_v16 import UnifiedV16Optimizer
+        optimizer = UnifiedV16Optimizer(
+            params,
+            smoothing=float(recipe.optimizer_smoothing),
+            direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
+            **options,
+        )
     elif recipe.optimizer_family == "axiom":
         from .._axiom.optimizer import AxiomOptimizer
         optimizer = AxiomOptimizer(
+            params,
+            smoothing=float(recipe.optimizer_smoothing),
+            direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
+            critic=critic,
+            **options,
+        )
+    elif recipe.optimizer_family == "axiom_v7":
+        from .._axiom_v7.optimizer import AxiomV7Optimizer
+        optimizer = AxiomV7Optimizer(
+            params,
+            smoothing=float(recipe.optimizer_smoothing),
+            direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
+            critic=critic,
+            **options,
+        )
+    elif recipe.optimizer_family == "wfr_core":
+        from .._wfr_core.optimizer import WFRCoreOptimizer
+        optimizer = WFRCoreOptimizer(
             params,
             smoothing=float(recipe.optimizer_smoothing),
             direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
@@ -1593,6 +1619,21 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             if hasattr(optimizer, "_conv_layouts"):
                 optimizer._conv_layouts.update(collect_conv_layouts((critic,)))
             _attach_unified_v15_critic_hook(critic, optimizer.record)
+        elif formulation == "unified_v16":
+            from .._unified_v16 import (
+                _UnifiedV16ObserverStepRecord,
+                _attach_unified_v16_critic_hook,
+                collect_conv_layouts,
+            )
+            optimizer.record = _UnifiedV16ObserverStepRecord()
+            optimizer._unified_v16_record = optimizer.record
+            optimizer._unified_v11_record = optimizer.record
+            optimizer._unified_record = optimizer.record
+            optimizer._t1c_record = optimizer.record
+            optimizer._t2_record = optimizer.record
+            if hasattr(optimizer, "_conv_layouts"):
+                optimizer._conv_layouts.update(collect_conv_layouts((critic,)))
+            _attach_unified_v16_critic_hook(critic, optimizer.record)
         elif formulation == "axiom":
             from .._axiom.state import AxiomStepRecord, _attach_axiom_critic_hook
             optimizer.record = AxiomStepRecord()
@@ -1600,6 +1641,20 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             if hasattr(optimizer, "bind_module_layouts"):
                 optimizer.bind_module_layouts((critic,))
             _attach_axiom_critic_hook(critic, optimizer.record)
+        elif formulation == "axiom_v7":
+            from .._axiom_v7.state import AxiomV7StepRecord, _attach_axiom_v7_critic_hook
+            optimizer.record = AxiomV7StepRecord()
+            optimizer._axiom_v7_record = optimizer.record
+            if hasattr(optimizer, "bind_module_layouts"):
+                optimizer.bind_module_layouts((critic,))
+            _attach_axiom_v7_critic_hook(critic, optimizer.record)
+        elif formulation == "wfr_core":
+            from .._wfr_core.state import WFRCoreState, attach_wfr_critic_hook
+            optimizer.record = WFRCoreState()
+            optimizer._wfr_record = optimizer.record
+            if hasattr(optimizer, "bind_module_layouts"):
+                optimizer.bind_module_layouts((critic,))
+            attach_wfr_critic_hook(critic, optimizer.record)
         elif formulation == "cond_fiber":
             from ..cond_fiber import _CondFiberObserverStepRecord, _attach_cond_fiber_critic_hook
             optimizer.record = _CondFiberObserverStepRecord()

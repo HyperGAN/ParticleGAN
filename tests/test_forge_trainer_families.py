@@ -213,7 +213,9 @@ def test_v1_authored_protocol_hash_remains_authoritative(study):
 
 
 def test_explicit_recorded_policy_preserves_selection_after_current_view_changes(study):
+    from tests.retired_forge_fixtures import restore_retired_configs
     root = study[0]
+    restore_retired_configs(root, tasks=True, variants=False, only=["img_intensity2_residual16"])
     path = root / "configs/forge/views/discriminator_stability.json"
     recorded = read_json(path)
     current = deepcopy(recorded)
@@ -537,12 +539,15 @@ def test_registry_groups_gan_v3_task_priors_and_keeps_original_historical_identi
     editorial_variants.update("bcap-tier1-stability-" + name + "-v1" for name in
                              ("combined", "incumbent", "projection-global", "projection-local", "projection",
                               "repairs-cap-margin", "repairs-finite-cap", "transport"))
-    assert set(registry) == retained | {"bcap-pure", "halloween", "bispf", "empf", "rhbi", "unified", "minimal", "axiom"} | optimizer_families | editorial_variants
+    assert set(registry) == retained | {"bcap-pure", "halloween", "bispf", "empf", "rhbi", "unified", "minimal", "axiom", "wfr_core"} | optimizer_families | editorial_variants
     assert registry["bispf"]["canonical_candidate"] == "bispf-v2"
     assert registry["empf"]["canonical_candidate"] == "empf-v8"
     assert registry["rhbi"]["canonical_candidate"] == "rhbi-v12"
     assert registry["unified"]["canonical_candidate"] == "unified-v15"
-    assert registry["axiom"]["canonical_candidate"] == "axiom-v5"
+    assert registry["axiom"]["canonical_candidate"] == "axiom-v6"
+    assert registry["wfr_core"]["canonical_candidate"] == "wfr-core"
+    assert registry["wfr_core"]["candidates"] == ["wfr-core"]
+    assert families.family_for_candidate(ROOT, "wfr-core")["id"] == "wfr_core"
     assert registry["minimal"]["canonical_candidate"] == "minimal-v2"
     assert registry["halloween"]["canonical_candidate"] == "halloween-optimizer-loss-v1"
     assert registry["bcap-pure"]["canonical_candidate"] == "bcap-pure-adam-v2"

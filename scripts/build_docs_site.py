@@ -29,7 +29,7 @@ REPO_SLUG = "HyperGAN/ParticleGAN"
 DEFAULT_GIT_REF = "develop"
 DEFAULT_HF_REPO = "HyperGAN/particlegan-forge-evidence"
 DEFAULT_MEDIA_PREFIX = "media/forge/"
-FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-11-25.json")
+FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-12-02.json")
 
 SCIENTIFIC_CAVEATS = [
     (
@@ -46,7 +46,7 @@ SCIENTIFIC_CAVEATS = [
 ]
 
 FALLBACK_LAWS_REGISTRY = {
-    "schema_version": 1,
+    "schema_version": 2,
     "epistemic_status": "provisional_evolving",
     "epigraph": (
         "Our goal is not to preserve the four laws. Our goal is to discover the laws "
@@ -58,94 +58,246 @@ FALLBACK_LAWS_REGISTRY = {
         "merged, or replaced as new counterexamples and evidence emerge."
     ),
     "doc_path": "docs/four-laws.md",
+    "variational_principle": {
+        "name": "Conceptual Minimum-Action WFR Work-Efficiency Factorization",
+        "equation_latex": (
+            r"\mathcal{E}(Q) \sim \mathbf{I}_{\text{ident}}^{-1} \cdot "
+            r"\left(\frac{\mathcal{A}_{\text{WFR}}}{\mathcal{A}_{\min}}\right) \cdot "
+            r"\mathcal{F}_{\text{force}} \cdot \mathcal{C}_{\text{dyn}} \cdot "
+            r"\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle"
+        ),
+        "scope_note": (
+            "Conceptual and dimensional organizing map of the five active failure-obstruction "
+            "and waste channels along a single adversarial pathway (each dimensionless factor "
+            ">= 1 when well-defined). Explicitly NOT a proven universal physical energy lower "
+            "bound, NOT a global sufficiency theorem, and NOT a strict series product when a "
+            "parallel direct data-space transport channel bypasses a collapsed critic; "
+            "cohort-isolated joules to sustained quality (J-to-Q) remains the primary empirical objective."
+        ),
+        "factors": {
+            "chart_action": "Law 1: Representational & Chart Economy (A_WFR / A_min >= 1)",
+            "force_dissipation": "Law 2: Potential Force & Dissipation Geometry (F_force >= 1)",
+            "information_floor": "Law 3: Observation, Metric & Fiber Identifiability (I_ident^-1 >= 1)",
+            "dynamical_conversion": "Law 4: Realizable, Conditioned, Contractive Dynamics (C_dyn >= 1)",
+            "hardware_work": "Law 5: Finite-Action Physical Work Efficiency (<e_t / Delta W_t>)",
+        },
+    },
+    "energy_policy": {
+        "telemetry_source": "nvml",
+        "primary_metric": "joules_to_sustained_pass",
+        "secondary_metrics": [
+            "joules_to_first_pass",
+            "joules_per_step",
+            "dynamic_joules_total",
+            "kj_per_pass",
+            "wasted_joule_fraction",
+        ],
+        "cohort_isolated": True,
+        "idle_baseline_required": True,
+        "rate_miss_separate_from_collapse": True,
+    },
+    "legacy_aliases": {
+        "law1a": ["law1_aniso", "law1_highd_rank"],
+        "law1_metric": ["law1_aniso", "law1_highd_rank"],
+        "law1b": ["law1_chart"],
+        "law3a": ["law3_metric"],
+        "law3b": ["law3_cond_fiber", "law3_bigan_inv"],
+        "law3_fiber": ["law3_cond_fiber", "law3_bigan_inv"],
+        "law4_1": ["law4_narrow_trust"],
+        "law4_2": ["law4_cond"],
+        "law4_3": ["law4_bn_conv"],
+        "law4_realize": ["law4_narrow_trust", "law4_bn_conv"],
+        "law4_4": ["law4_cond"],
+        "law4_5": ["law4_game"],
+        "law5a": ["law3_obs"],
+        "law5b": ["law3_metric"],
+        "law5c": ["law3_cond_fiber", "law3_bigan_inv"],
+    },
     "laws": [
         {
             "id": "law1",
             "short_label": "Law 1",
-            "title": "Representational Geometry",
-            "domain_level": "Representational Geometry",
-            "question": "Can the system represent the required probability measure efficiently and faithfully?",
-            "doc_anchor": "law-1-representational-geometry",
+            "title": "Representational & Chart Economy",
+            "domain_level": "Representational & Chart Economy",
+            "action_factor": "chart_action",
+            "question": (
+                "Can the system represent the target probability measure across smooth and "
+                "disconnected supports with minimal chart action and faithful local metric conservation?"
+            ),
+            "doc_anchor": "law-1--representational--chart-economy",
             "status": "active",
-            "sub_laws": [],
+            "sub_laws": [
+                {
+                    "id": "law1_aniso",
+                    "short_label": "Law 1.1a",
+                    "title": "Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)",
+                    "doc_anchor": "law-1--representational--chart-economy",
+                    "supersedes": ["law1a", "law1_metric"],
+                },
+                {
+                    "id": "law1_highd_rank",
+                    "short_label": "Law 1.1b",
+                    "title": "High-Dimensional Full-Rank Covariance Conservation",
+                    "doc_anchor": "law-1--representational--chart-economy",
+                    "supersedes": ["law1a", "law1_metric"],
+                },
+                {
+                    "id": "law1_chart",
+                    "short_label": "Law 1.2",
+                    "title": "Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)",
+                    "doc_anchor": "law-1--representational--chart-economy",
+                    "supersedes": ["law1b"],
+                },
+            ],
         },
         {
             "id": "law2",
             "short_label": "Law 2",
-            "title": "Potential Geometry",
-            "domain_level": "Potential Geometry",
+            "title": "Potential Force & Dissipation Geometry",
+            "domain_level": "Potential Force & Dissipation Geometry",
+            "action_factor": "force_dissipation",
             "question": (
-                "Does the critic communicate useful learning forces with appropriate "
-                "geometric control and computational efficiency?"
+                "Does the critic potential communicate scale-equivariant, informative, unbiased "
+                "forces with dimension-independent normal dissipation?"
             ),
-            "doc_anchor": "law-2-potential-geometry",
+            "doc_anchor": "law-2--potential-force--dissipation-geometry",
             "status": "active",
-            "sub_laws": [],
+            "sub_laws": [
+                {
+                    "id": "law2_slope",
+                    "short_label": "Law 2.1",
+                    "title": "Scale-Equivariant Whitened Slope & Logit Gauge",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
+                {
+                    "id": "law2_dissip",
+                    "short_label": "Law 2.2",
+                    "title": "Dimension-Independent Equilibrium Normal Dissipation",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
+                {
+                    "id": "law2_deriv",
+                    "short_label": "Law 2.3",
+                    "title": "Unbiased Mixed-Derivative Faithfulness",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
+            ],
         },
         {
             "id": "law3",
             "short_label": "Law 3",
-            "title": "Transport Identifiability",
-            "domain_level": "Transport Identifiability",
-            "question": "Does the learning system possess enough information to determine appropriate transport?",
-            "doc_anchor": "law-3-transport-identifiability",
+            "title": "Observation, Metric & Fiber Identifiability",
+            "domain_level": "Observation, Metric & Fiber Identifiability",
+            "action_factor": "information_floor",
+            "question": (
+                "Is the target probability measure identifiable from finite batches through the "
+                "observation channel, intrinsic metric, and conditional/bidirectional fibers?"
+            ),
+            "doc_anchor": "law-3--observation-metric--fiber-identifiability",
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law3a",
-                    "short_label": "Law 3A",
-                    "title": "Unconditional W1 Ray-Length & Screening Identifiability",
-                    "doc_anchor": "law-3-transport-identifiability",
+                    "id": "law3_obs",
+                    "short_label": "Law 3.1",
+                    "title": "Partial & Corrupted Observation Injectivity",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law5a"],
                 },
                 {
-                    "id": "law3b",
-                    "short_label": "Law 3B",
-                    "title": "Conditional Fiber & Stratum Identifiability",
-                    "doc_anchor": "law-3-transport-identifiability",
+                    "id": "law3_metric",
+                    "short_label": "Law 3.2",
+                    "title": "Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law3a", "law5b"],
+                },
+                {
+                    "id": "law3_cond_fiber",
+                    "short_label": "Law 3.3a",
+                    "title": "Conditional Fiber & Outer-Tail Deconfounding",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law3b", "law5c", "law3_fiber"],
+                },
+                {
+                    "id": "law3_bigan_inv",
+                    "short_label": "Law 3.3b",
+                    "title": "Bidirectional Continuous Fiber Inversion",
+                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "supersedes": ["law3b", "law5c", "law3_fiber"],
                 },
             ],
         },
         {
             "id": "law4",
             "short_label": "Law 4",
-            "title": "Functional and Game Dynamics",
-            "domain_level": "Functional and Game Dynamics",
+            "title": "Realizable, Conditioned, Contractive Dynamics",
+            "domain_level": "Realizable, Conditioned, Contractive Dynamics",
+            "action_factor": "dynamical_conversion",
             "question": (
-                "Can the learning system realize useful functional changes and exhibit "
-                "appropriate coupled learning dynamics?"
+                "Can the discrete parameter updates realize width-calibrated, spectrally "
+                "conditioned, scale-homogeneous, and game-contractive functional motion?"
             ),
-            "doc_anchor": "law-4-functional-and-game-dynamics",
+            "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
             "status": "active",
             "sub_laws": [
                 {
-                    "id": "law4_1",
-                    "short_label": "Law 4.1",
-                    "title": "Functional Realization",
-                    "doc_anchor": "law-4-functional-and-game-dynamics",
+                    "id": "law4_narrow_trust",
+                    "short_label": "Law 4.1a",
+                    "title": "Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_1", "law4_realize"],
                 },
                 {
-                    "id": "law4_2",
+                    "id": "law4_bn_conv",
+                    "short_label": "Law 4.1b",
+                    "title": "BatchNorm & Convolutional Operator Stability",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_3", "law4_realize"],
+                },
+                {
+                    "id": "law4_cond",
                     "short_label": "Law 4.2",
-                    "title": "Pathology-Driven Spectral Conditioning",
-                    "doc_anchor": "law-4-functional-and-game-dynamics",
+                    "title": "Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_2", "law4_4"],
                 },
                 {
-                    "id": "law4_3",
+                    "id": "law4_game",
                     "short_label": "Law 4.3",
-                    "title": "Displacement & Kreiss Control",
-                    "doc_anchor": "law-4-functional-and-game-dynamics",
+                    "title": "Coupled Multi-Player & Multi-Objective Contraction",
+                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "supersedes": ["law4_5"],
+                },
+            ],
+        },
+        {
+            "id": "law5",
+            "short_label": "Law 5",
+            "title": "Finite-Action Physical Work Efficiency",
+            "domain_level": "Finite-Action Physical Work Efficiency",
+            "action_factor": "hardware_work",
+            "question": (
+                "Does the learning system minimize finite-horizon physical energy-to-quality "
+                "(J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?"
+            ),
+            "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+            "status": "active",
+            "sub_laws": [
+                {
+                    "id": "law5_step",
+                    "short_label": "Law 5.1",
+                    "title": "Per-Step Compute, AD Dispatch & Memory-Sync Economy",
+                    "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+                    "supersedes": [],
                 },
                 {
-                    "id": "law4_4",
-                    "short_label": "Law 4.4",
-                    "title": "Trajectory Scale vs. Settling",
-                    "doc_anchor": "law-4-functional-and-game-dynamics",
-                },
-                {
-                    "id": "law4_5",
-                    "short_label": "Law 4.5",
-                    "title": "Coupled Minimax Contraction",
-                    "doc_anchor": "law-4-functional-and-game-dynamics",
+                    "id": "law5_action",
+                    "short_label": "Law 5.2",
+                    "title": "Finite-Horizon J-to-Q & Amortized Suite Yield",
+                    "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+                    "supersedes": [],
                 },
             ],
         },
@@ -205,6 +357,19 @@ def _git_head_commit(root: Path) -> str | None:
         return None
 
 
+def _clean_str_list_stdlib(values) -> list[str]:
+    if not isinstance(values, (list, tuple)):
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in values:
+        text = _opt_str(item)
+        if text and text not in seen:
+            seen.add(text)
+            out.append(text)
+    return out
+
+
 def load_laws_registry(root: Path) -> dict:
     """Load evolving laws registry from configs/forge/laws.json with clean fallback."""
     laws_path = root / "configs/forge/laws.json"
@@ -216,6 +381,129 @@ def load_laws_registry(root: Path) -> dict:
         except Exception:
             pass
     return json.loads(json.dumps(FALLBACK_LAWS_REGISTRY))
+
+
+def load_capabilities_registry(root: Path) -> list[dict]:
+    """Load normalized problem-side capabilities from configs/forge/capabilities.json (stdlib-only)."""
+    cap_path = root / "configs/forge/capabilities.json"
+    if not cap_path.is_file():
+        return []
+    try:
+        doc = _read_json(cap_path)
+    except Exception:
+        return []
+    if not isinstance(doc, dict) or not isinstance(doc.get("capabilities"), list):
+        return []
+    out: list[dict] = []
+    for raw_cap in doc["capabilities"]:
+        if not isinstance(raw_cap, dict):
+            continue
+        cid = _opt_str(raw_cap.get("id"))
+        if not cid:
+            continue
+        out.append(
+            {
+                "id": cid,
+                "title": _opt_str(raw_cap.get("title")) or cid,
+                "description": _opt_str(raw_cap.get("description")) or "",
+                "domain_scope": _opt_str(raw_cap.get("domain_scope")) or "",
+                "primary_observables": _clean_str_list_stdlib(raw_cap.get("primary_observables")),
+                "bypass_risks": _clean_str_list_stdlib(raw_cap.get("bypass_risks")),
+                "theory_anchors": _clean_str_list_stdlib(raw_cap.get("theory_anchors")),
+            }
+        )
+    return out
+
+
+def _normalize_principles_stdlib(laws_reg: dict) -> list[dict]:
+    """Extract normalized cross-cutting principles from a loaded laws registry (stdlib-only)."""
+    if not isinstance(laws_reg, dict) or not isinstance(laws_reg.get("principles"), list):
+        return []
+    default_doc_path = _opt_str(laws_reg.get("doc_path")) or "docs/four-laws.md"
+    out: list[dict] = []
+    for raw_p in laws_reg["principles"]:
+        if not isinstance(raw_p, dict):
+            continue
+        pid = _opt_str(raw_p.get("id"))
+        if not pid:
+            continue
+        out.append(
+            {
+                "id": pid,
+                "title": _opt_str(raw_p.get("title")) or pid,
+                "question": _opt_str(raw_p.get("question")) or "",
+                "doc_path": _opt_str(raw_p.get("doc_path")) or default_doc_path,
+                "doc_anchor": _opt_str(raw_p.get("doc_anchor")) or "",
+                "capabilities": _clean_str_list_stdlib(raw_p.get("capabilities")),
+            }
+        )
+    return out
+
+
+def _normalize_theory_domains_stdlib(laws_reg: dict) -> list[dict]:
+    """Extract normalized canonical refactored theory domains from a loaded laws registry (stdlib-only)."""
+    if not isinstance(laws_reg, dict) or not isinstance(laws_reg.get("theory_domains"), list):
+        return []
+    default_doc_path = _opt_str(laws_reg.get("doc_path")) or "docs/theory-laws.md"
+    out: list[dict] = []
+    for raw_d in laws_reg["theory_domains"]:
+        if not isinstance(raw_d, dict):
+            continue
+        did = _opt_str(raw_d.get("id"))
+        if not did:
+            continue
+        out.append(
+            {
+                "id": did,
+                "kind": _opt_str(raw_d.get("kind")) or "law",
+                "title": _opt_str(raw_d.get("title")) or did,
+                "domain_scope": _opt_str(raw_d.get("domain_scope")) or "",
+                "question": _opt_str(raw_d.get("question")) or "",
+                "doc_path": _opt_str(raw_d.get("doc_path")) or default_doc_path,
+                "doc_anchor": _opt_str(raw_d.get("doc_anchor")) or "",
+                "operational_laws": _clean_str_list_stdlib(raw_d.get("operational_laws")),
+                "capabilities": _clean_str_list_stdlib(raw_d.get("capabilities")),
+            }
+        )
+    return out
+
+
+def _deduce_principles_stdlib(caps_obj: dict, principles_list: list[dict]) -> list[str]:
+    cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
+    if not cap_set or not principles_list:
+        return []
+    return [
+        str(p["id"])
+        for p in principles_list
+        if isinstance(p, dict)
+        and isinstance(p.get("id"), str)
+        and (set(p.get("capabilities") or []) & cap_set)
+    ]
+
+
+def _deduce_laws_stdlib(caps_obj: dict, laws_reg: dict) -> list[str]:
+    cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
+    if not cap_set or not isinstance(laws_reg, dict):
+        return []
+    out: list[str] = []
+    for law in laws_reg.get("laws") or []:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        lid = law["id"]
+        matched_subs = [
+            str(sub["id"])
+            for sub in (law.get("sub_laws") or [])
+            if isinstance(sub, dict)
+            and isinstance(sub.get("id"), str)
+            and (set(sub.get("capabilities") or []) & cap_set)
+        ]
+        if matched_subs or (set(law.get("capabilities") or []) & cap_set):
+            if lid not in out:
+                out.append(lid)
+            for sid in matched_subs:
+                if sid not in out:
+                    out.append(sid)
+    return out
 
 
 def _load_hf_revision(root: Path) -> str:
@@ -440,7 +728,13 @@ def _collect_study_energy_stdlib(root: Path, cand_to_family: dict[str, str]) -> 
                 if not isinstance(entry, dict):
                     continue
                 r256 = entry.get("dcgan_r256") if isinstance(entry.get("dcgan_r256"), dict) else {}
-                ring16 = entry.get("ring16_acquisition") if isinstance(entry.get("ring16_acquisition"), dict) else {}
+                ring16 = (
+                    entry.get("ring16_acquisition_v2")
+                    if isinstance(entry.get("ring16_acquisition_v2"), dict)
+                    else entry.get("ring16_acquisition")
+                    if isinstance(entry.get("ring16_acquisition"), dict)
+                    else {}
+                )
                 grid100 = entry.get("grid100") if isinstance(entry.get("grid100"), dict) else {}
                 staggered100 = entry.get("staggered100") if isinstance(entry.get("staggered100"), dict) else {}
                 sustained = r256.get("sustained_uninstrumented") if isinstance(r256.get("sustained_uninstrumented"), dict) else {}
@@ -526,6 +820,8 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
             "git_commit": git_commit,
             "dataset_repo": DEFAULT_HF_REPO,
             "media_prefix": DEFAULT_MEDIA_PREFIX,
+            "principles": [],
+            "capabilities": [],
             "summary": {"selected_families": 0, "full_suite_tests": 0, "energy_benchmark_rows": 0},
             "caveats": list(SCIENTIFIC_CAVEATS),
             "families": [],
@@ -810,6 +1106,10 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
             )
 
     energy_rows = _collect_study_energy_stdlib(root, cand_to_family)
+    laws_reg = load_laws_registry(root)
+    principles_list = _normalize_principles_stdlib(laws_reg)
+    theory_domains_list = _normalize_theory_domains_stdlib(laws_reg)
+    capabilities_list = load_capabilities_registry(root)
 
     return {
         "schema_version": 1,
@@ -821,6 +1121,9 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
         "view": publication.get("view", "discriminator_stability"),
         "view_revision": int(publication.get("view_revision") or 0),
         "declared_view_revisions": {v["id"]: int(v.get("revision", 0)) for v in summed if "id" in v},
+        "principles": principles_list,
+        "theory_domains": theory_domains_list,
+        "capabilities": capabilities_list,
         "full_suite_list": (
             {
                 "id": fixed_doc["id"],
@@ -884,6 +1187,12 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
     laws_reg = load_laws_registry(root)
     if not payload.get("laws"):
         payload["laws"] = laws_reg.get("laws", [])
+    if "principles" not in payload:
+        payload["principles"] = _normalize_principles_stdlib(laws_reg)
+    if "theory_domains" not in payload:
+        payload["theory_domains"] = _normalize_theory_domains_stdlib(laws_reg)
+    if "capabilities" not in payload:
+        payload["capabilities"] = load_capabilities_registry(root)
     if not payload.get("laws_meta"):
         payload["laws_meta"] = {
             "schema_version": laws_reg.get("schema_version", 1),
@@ -918,23 +1227,53 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
                     fam["quickstart"] = fdoc["quickstart"]
 
     task_doc_dir = root / "configs/forge/task-documentation"
+    tasks_cfg_dir = root / "configs/forge/tasks"
     exp_assets_dir = root / "reports/forge/experiments/assets"
-    if task_doc_dir.is_dir() or exp_assets_dir.is_dir():
-        for td in payload.get("task_definitions", []):
-            tid = td.get("task_id", "")
-            tdoc_path = task_doc_dir / f"{tid}.json"
-            if tdoc_path.is_file():
-                try:
-                    tdoc = _read_json(tdoc_path)
-                except Exception:
-                    tdoc = {}
-                if isinstance(tdoc, dict):
-                    for key in ("title", "laws", "edge_cases", "intuition", "failure_mode", "protocol_notes"):
-                        if key not in td and key in tdoc:
-                            td[key] = tdoc[key]
-            svg_path = exp_assets_dir / f"{tid}.svg"
-            if svg_path.is_file() and not td.get("svg_relpath"):
-                td["svg_relpath"] = f"experiments/assets/{tid}.svg"
+    principles_payload = payload.get("principles") if isinstance(payload.get("principles"), list) else []
+    theory_domains_payload = payload.get("theory_domains") if isinstance(payload.get("theory_domains"), list) else []
+    for td in payload.get("task_definitions", []):
+        tid = td.get("task_id", "")
+        inline_doc: dict = {}
+        tcfg_path = tasks_cfg_dir / f"{tid}.json"
+        if tcfg_path.is_file():
+            try:
+                tcfg = _read_json(tcfg_path)
+                if isinstance(tcfg, dict) and isinstance(tcfg.get("documentation"), dict):
+                    inline_doc = tcfg["documentation"]
+            except Exception:
+                inline_doc = {}
+        sidecar_doc: dict = {}
+        tdoc_path = task_doc_dir / f"{tid}.json"
+        if tdoc_path.is_file():
+            try:
+                loaded_tdoc = _read_json(tdoc_path)
+                if isinstance(loaded_tdoc, dict):
+                    sidecar_doc = loaded_tdoc
+            except Exception:
+                sidecar_doc = {}
+        merged_doc = {**inline_doc, **sidecar_doc}
+        if merged_doc:
+            for key in ("title", "laws", "edge_cases", "intuition", "failure_mode", "protocol_notes"):
+                if key not in td and key in merged_doc:
+                    td[key] = merged_doc[key]
+        if "capabilities" not in td or not isinstance(td.get("capabilities"), dict):
+            raw_caps = merged_doc.get("capabilities")
+            if isinstance(raw_caps, dict):
+                td["capabilities"] = {
+                    "isolates": _clean_str_list_stdlib(raw_caps.get("isolates")),
+                    "exercises": _clean_str_list_stdlib(raw_caps.get("exercises")),
+                }
+            else:
+                td["capabilities"] = {"isolates": [], "exercises": []}
+        if "derived_principles" not in td or not isinstance(td.get("derived_principles"), list):
+            td["derived_principles"] = _deduce_principles_stdlib(td["capabilities"], principles_payload)
+        if "derived_theory_domains" not in td or not isinstance(td.get("derived_theory_domains"), list):
+            td["derived_theory_domains"] = _deduce_principles_stdlib(td["capabilities"], theory_domains_payload)
+        if not td.get("laws") and (td["capabilities"]["isolates"] or td["capabilities"]["exercises"]):
+            td["laws"] = _deduce_laws_stdlib(td["capabilities"], laws_reg)
+        svg_path = exp_assets_dir / f"{tid}.svg"
+        if svg_path.is_file() and not td.get("svg_relpath"):
+            td["svg_relpath"] = f"experiments/assets/{tid}.svg"
 
     return payload
 
@@ -1318,9 +1657,28 @@ def _extract_h1(path: Path, fallback: str) -> str:
     return fallback
 
 
-def _render_laws_hub_fallback(laws_reg: dict, audit_files: list[tuple[str, str]]) -> str:
+def _render_laws_hub_fallback(
+    laws_reg: dict,
+    audit_files: list[tuple[str, str]],
+    *,
+    has_theory_laws: bool = False,
+    has_theory_learnings: bool = False,
+    has_capabilities_doc: bool = False,
+) -> str:
     epigraph = laws_reg.get("epigraph") or FALLBACK_LAWS_REGISTRY["epigraph"]
     note = laws_reg.get("epistemic_note") or FALLBACK_LAWS_REGISTRY["epistemic_note"]
+    doc_path = str(laws_reg.get("doc_path") or "docs/four-laws.md")
+    law_target = "theory-laws.md" if (doc_path == "docs/theory-laws.md" and has_theory_laws) else "four-laws.md"
+    theory_intro = (
+        "The canonical mathematical theory lives in **[Laws of Adversarial Generative Learning](theory-laws.md)**"
+        if has_theory_laws
+        else "The canonical theoretical formalization lives in **[The Four Laws of Adversarial Generative Learning](four-laws.md)**"
+    )
+    if has_theory_learnings:
+        theory_intro += " with empirical postmortems in **[Empirical Learnings & Postmortems](theory-learnings.md)**"
+    if has_capabilities_doc:
+        theory_intro += " and problem-side capabilities in **[Problem-Side Capabilities](capabilities.md)**"
+    theory_intro += ", supported by ten adversarial mathematical audit tracks (`P0`–`P10`)."
     lines = [
         "# Explore by Laws",
         "",
@@ -1329,7 +1687,7 @@ def _render_laws_hub_fallback(laws_reg: dict, audit_files: list[tuple[str, str]]
         '!!! info "Provisional, Evolving Scientific Framework"',
         f"    {note}",
         "",
-        "The canonical theoretical formalization lives in **[The Four Laws of Adversarial Generative Learning](four-laws.md)**, supported by ten adversarial mathematical audit tracks (`P0`–`P10`).",
+        theory_intro,
         "",
         "## Current Law Taxonomy",
         "",
@@ -1352,13 +1710,13 @@ def _render_laws_hub_fallback(laws_reg: dict, audit_files: list[tuple[str, str]]
     ]
     for law in laws_reg.get("laws", []):
         anchor = law.get("doc_anchor") or ""
-        link = f"[Read {law.get('short_label', law['id'])}](four-laws.md#{anchor})" if anchor else "[Read](four-laws.md)"
+        link = f"[Read {law.get('short_label', law['id'])}]({law_target}#{anchor})" if anchor else f"[Read]({law_target})"
         lines.append(
             f"| **{law.get('short_label', law['id'])}** | {law.get('title', '')} | {law.get('question', '')} | {link} |"
         )
         for sub in law.get("sub_laws", []) or []:
             sub_anchor = sub.get("doc_anchor") or anchor
-            sub_link = f"[Section](four-laws.md#{sub_anchor})" if sub_anchor else "[Section](four-laws.md)"
+            sub_link = f"[Section]({law_target}#{sub_anchor})" if sub_anchor else f"[Section]({law_target})"
             lines.append(
                 f"| ↳ `{sub.get('short_label', sub['id'])}` | {sub.get('title', '')} | *Sub-law of {law.get('short_label', law['id'])}* | {sub_link} |"
             )
@@ -1622,10 +1980,13 @@ def stage_docs_site(
     # Canonical Leaderboard Markdown
     _add_md("reports/forge/technique-inventory.md", "technique-inventory.md")
 
-    # Laws Hub + Four Laws + Four Laws Audit
+    # Laws Hub + Canonical Theory/Learnings + Capabilities Guide + Legacy Four-Laws Stub + Audits
     has_laws_hub = (root / "reports/forge/LAWS_HUB.md").is_file()
     if has_laws_hub:
         _add_md("reports/forge/LAWS_HUB.md", "laws/index.md")
+    _add_md("docs/theory-laws.md", "laws/theory-laws.md")
+    _add_md("docs/theory-learnings.md", "laws/theory-learnings.md")
+    _add_md("docs/forge-capabilities.md", "laws/capabilities.md")
     _add_md("docs/four-laws.md", "laws/four-laws.md")
 
     audit_dir = root / "reports/four-laws-audit"
@@ -1801,7 +2162,14 @@ def stage_docs_site(
         laws_reg = load_laws_registry(root)
         (docs_dir / "laws").mkdir(parents=True, exist_ok=True)
         (docs_dir / "laws/index.md").write_text(
-            _render_laws_hub_fallback(laws_reg, audit_entries), encoding="utf-8"
+            _render_laws_hub_fallback(
+                laws_reg,
+                audit_entries,
+                has_theory_laws=(docs_dir / "laws/theory-laws.md").is_file(),
+                has_theory_learnings=(docs_dir / "laws/theory-learnings.md").is_file(),
+                has_capabilities_doc=(docs_dir / "laws/capabilities.md").is_file(),
+            ),
+            encoding="utf-8",
         )
 
     (docs_dir / "families").mkdir(parents=True, exist_ok=True)
@@ -1827,8 +2195,14 @@ def stage_docs_site(
 
     # 6. Build dynamic navigation tree
     laws_nav: list = ["laws/index.md"]
+    if (docs_dir / "laws/theory-laws.md").is_file():
+        laws_nav.append({"Canonical Mathematical Theory": "laws/theory-laws.md"})
+    if (docs_dir / "laws/theory-learnings.md").is_file():
+        laws_nav.append({"Empirical Learnings & Postmortems": "laws/theory-learnings.md"})
+    if (docs_dir / "laws/capabilities.md").is_file():
+        laws_nav.append({"Problem-Side Capabilities": "laws/capabilities.md"})
     if (docs_dir / "laws/four-laws.md").is_file():
-        laws_nav.append({"Canonical Laws Formalization": "laws/four-laws.md"})
+        laws_nav.append({"Legacy Four-Laws Redirect": "laws/four-laws.md"})
     if audit_entries:
         audit_subnav: list = []
         if (docs_dir / "laws/audit/index.md").is_file():

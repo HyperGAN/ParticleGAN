@@ -3,9 +3,17 @@
   "task_id": "model_ae_reconstruction",
   "title": "Particle Autoencoder 4-Corner Reconstruction",
   "laws": [
-    "law1",
-    "law4_1"
+    "law1_aniso",
+    "law4_narrow_trust"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "invert_bidirectional_encoder_fibers",
+      "represent_disconnected_multimodal_support",
+      "control_functional_trust_and_kreiss_transients"
+    ]
+  },
   "edge_cases": [
     "encoder-decoder-loop",
     "reconstruction-only"

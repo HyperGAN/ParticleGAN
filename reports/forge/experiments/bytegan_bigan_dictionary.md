@@ -6,11 +6,13 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1](../LAWS_HUB.md#law1) · [Law 3B](../LAWS_HUB.md#law3b) |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 1.2](../LAWS_HUB.md#law1_chart) *(isolates)* · [Law 3.3b](../LAWS_HUB.md#law3_bigan_inv) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support), [`invert_bidirectional_encoder_fibers`](../LAWS_HUB.md#cap-invert_bidirectional_encoder_fibers) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(isolates)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Edge Cases** | `discrete-atomic` `8d-hypercube` `bidirectional-encoder` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Four Laws Adherence Role** | law1 (anchor) |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `bytegan_bigan` / `bytegan_bigan_dictionary` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `6000` steps |
@@ -22,10 +24,26 @@ Extends `bytegan_hypercube8` with a joint BiGAN encoder E(x) and joint critic D(
 > [!NOTE]
 > **Protocol notes:** Tier-4 stretch task and Four Laws Adherence Law 1 anchor (6,000 updates).
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.
+- **[`invert_bidirectional_encoder_fibers`](../LAWS_HUB.md#cap-invert_bidirectional_encoder_fibers) — Bidirectional Encoder Fiber Inversion & Posterior Preservation** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Maintain faithful bidirectional encoder-generator correspondence (E(x) <-> G(z)), including continuous intra-mode round-trip inversion G(E(x)) approx x without centroid snapping, discrete 1-to-1 bijection, and variational/autoencoder posterior non-collapse and KL-ELBO identity.
+
+### Exercises (Contextual)
+
+- **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 1: Representational Geometry](../LAWS_HUB.md#law1)** ([Law 1 theory](../../../docs/four-laws.md#law-1--representational-geometry)) — Can the system represent the required probability measure efficiently and faithfully?
-- **[Law 3B: Conditional Fiber & Stratum Identifiability (Unifies with Provisional Law 5)](../LAWS_HUB.md#law3b)** ([Law 3B theory](../../../docs/four-laws.md#law-3--transport-identifiability)) — Does the learning system possess enough information to determine appropriate transport?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Isolates` ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 3.3b: Bidirectional Continuous Fiber Inversion](../LAWS_HUB.md#law3_bigan_inv)** — `Isolates` ([Law 3.3b theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Isolates` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Edge-case tags:** `discrete-atomic`, `8d-hypercube`, `bidirectional-encoder`
 
 ## Common Failure Mode
@@ -70,7 +88,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=simple_mlp_bigan, hidden=128, layers=2, x_dim=8, z_dim=8, joint_in_dim=16, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `bytegan_stretch` (T1 diagnostic), `discriminator_stability` (T4 stretch), `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic) |
+| Assigned Views | `bytegan_stretch` (T1 diagnostic), `discriminator_stability` (T4 stretch), `four-laws-adherence-v2` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -91,44 +109,47 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
-| **Axiom** | `axiom-v5` | `NOT MEASURED` | no compatible result | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | — |
-| **Unified** | `unified-v15` | `DIAG_PASS` | no compatible result | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | — |
+| **Axiom** | `axiom-v6` | **PASS** | recomputed bytegan_bigan_dictionary gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/bytegan_bigan_dictionary.gif) |
+| **Unified** | `unified-v15` | **PASS** | recomputed bytegan_bigan_dictionary gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/bytegan_bigan_dictionary.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `BLOCKED` | bytegan_bigan_dictionary: clean/live scoring has no declared policy-control evidence and s | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed bytegan_bigan_dictionary thresholds: valid_particle_fraction == 1.0, valid_unique_b | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/bytegan_bigan_dictionary.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v4` | `axiom` | NVIDIA L4 | **PASS** | — | 3.67 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.02651, encoder_particle_bijection_bytes=256 | [1c03cc0a55be4b7fa0ff45c147888d23.json](../technique-receipts/1c03cc0a55be4b7fa0ff45c147888d23.json) |
-| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 10.48 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.02731, encoder_particle_bijection_bytes=256 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 18.55 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.03274, encoder_particle_bijection_bytes=256 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
-| `unified-v13` | `unified` | NVIDIA L4 | **PASS** | — | 10.71 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.01905, encoder_particle_bijection_bytes=256 | [74449606e4b945cdaf306dc3b033fa17.json](../technique-receipts/74449606e4b945cdaf306dc3b033fa17.json) |
-| `unified-v14` | `unified` | NVIDIA L4 | **PASS** | — | 14.23 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.0114, encoder_particle_bijection_bytes=256 | [b93788e2f8de4674a894eb3a77219bdc.json](../technique-receipts/b93788e2f8de4674a894eb3a77219bdc.json) |
-| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | **FAIL** | — | 4.08 kJ | collision_count=241, encoder_cycle_match_bytes=5, encoder_nearest_dist_mean=2.521, encoder_particle_bijection_bytes=100 | [59e5611ad1e14e9e9f48ee4d9f27d36a.json](../technique-receipts/59e5611ad1e14e9e9f48ee4d9f27d36a.json) |
-| `axiom-v5` | `axiom` | NVIDIA L4 | **FAIL** | — | 11.56 kJ | collision_count=0, encoder_cycle_match_bytes=255, encoder_nearest_dist_mean=0.03766, encoder_particle_bijection_bytes=255 | [e5bb703576cb4e7f80aa5d99810e661f.json](../technique-receipts/e5bb703576cb4e7f80aa5d99810e661f.json) |
-| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **FAIL** | — | 11.91 kJ | collision_count=146, encoder_cycle_match_bytes=44, encoder_nearest_dist_mean=2.327, encoder_particle_bijection_bytes=134 | [26897dcbb56147219ca85982c6f7fc38.json](../technique-receipts/26897dcbb56147219ca85982c6f7fc38.json) |
-| `empf-v8` | `empf` | NVIDIA L4 | **FAIL** | — | 10.26 kJ | collision_count=152, encoder_cycle_match_bytes=41, encoder_nearest_dist_mean=6.079, encoder_particle_bijection_bytes=140 | [5eda88ffca3942cdb08d88985fdf799e.json](../technique-receipts/5eda88ffca3942cdb08d88985fdf799e.json) |
-| `minimal-v2` | `minimal` | NVIDIA L4 | **FAIL** | — | 12.30 kJ | collision_count=79, encoder_cycle_match_bytes=175, encoder_nearest_dist_mean=0.144, encoder_particle_bijection_bytes=203 | [fa43bae3923b431ea96772f35a37e31c.json](../technique-receipts/fa43bae3923b431ea96772f35a37e31c.json) |
-| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | **FAIL** | — | 9.58 kJ | collision_count=53, encoder_cycle_match_bytes=150, encoder_nearest_dist_mean=2.344, encoder_particle_bijection_bytes=178 | [b1e0820f3b704383bd7506195c178bc7.json](../technique-receipts/b1e0820f3b704383bd7506195c178bc7.json) |
-| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | **FAIL** | — | 4.28 kJ | collision_count=167, encoder_cycle_match_bytes=16, encoder_nearest_dist_mean=3.302, encoder_particle_bijection_bytes=126 | [5e74345d1f674dc69819fa6f5869bf99.json](../technique-receipts/5e74345d1f674dc69819fa6f5869bf99.json) |
-| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | **FAIL** | — | 4.59 kJ | collision_count=172, encoder_cycle_match_bytes=16, encoder_nearest_dist_mean=3.434, encoder_particle_bijection_bytes=124 | [2e042c205e6a4b7e8ca9c61748a1a7fe.json](../technique-receipts/2e042c205e6a4b7e8ca9c61748a1a7fe.json) |
-| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | **FAIL** | — | 3.19 kJ | collision_count=83, encoder_cycle_match_bytes=90, encoder_nearest_dist_mean=1.519, encoder_particle_bijection_bytes=162 | [6ce2c8cf32064eca9dec87752705a114.json](../technique-receipts/6ce2c8cf32064eca9dec87752705a114.json) |
-| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | **FAIL** | — | 3.41 kJ | collision_count=111, encoder_cycle_match_bytes=59, encoder_nearest_dist_mean=1.7, encoder_particle_bijection_bytes=162 | [fe35fa1c5625449aa73864a79f5dbb50.json](../technique-receipts/fe35fa1c5625449aa73864a79f5dbb50.json) |
-| `rhbi-v12` | `rhbi` | NVIDIA L4 | **FAIL** | — | 9.71 kJ | collision_count=53, encoder_cycle_match_bytes=154, encoder_nearest_dist_mean=1.875, encoder_particle_bijection_bytes=181 | [0b425f24a4274e868ffb1e50674c2970.json](../technique-receipts/0b425f24a4274e868ffb1e50674c2970.json) |
-| `unified-v11` | `unified` | NVIDIA L4 | **FAIL** | — | 13.24 kJ | collision_count=61, encoder_cycle_match_bytes=46, encoder_nearest_dist_mean=2.179, encoder_particle_bijection_bytes=140 | [fd35c553adbb4974803768d36fd61626.json](../technique-receipts/fd35c553adbb4974803768d36fd61626.json) |
-| `unified-v12` | `unified` | NVIDIA L4 | **FAIL** | — | 9.61 kJ | collision_count=62, encoder_cycle_match_bytes=94, encoder_nearest_dist_mean=1.992, encoder_particle_bijection_bytes=153 | [719d759fea344dff867d816586fc4423.json](../technique-receipts/719d759fea344dff867d816586fc4423.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **FAIL** | — | 18.85 kJ | collision_count=1, encoder_cycle_match_bytes=255, encoder_nearest_dist_mean=0.01234, encoder_particle_bijection_bytes=256 | [a4b7b9b282d44fa4b5a12fdcd70c1647.json](../technique-receipts/a4b7b9b282d44fa4b5a12fdcd70c1647.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.716` | 5.22 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.06402, encoder_particle_bijection_bytes=256 | [2a12b082f7594a44abc09bff3380859f.json](../technique-receipts/2a12b082f7594a44abc09bff3380859f.json) |
+| `axiom-v4` | `axiom` | NVIDIA L4 | `cf15177b` | **PASS** | — | 3.67 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.02651, encoder_particle_bijection_bytes=256 | [1c03cc0a55be4b7fa0ff45c147888d23.json](../technique-receipts/1c03cc0a55be4b7fa0ff45c147888d23.json) |
+| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 10.48 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.02731, encoder_particle_bijection_bytes=256 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 7.05 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.04101, encoder_particle_bijection_bytes=256 | [f87a93ee439047e4a28ad44ce88c53d1.json](../technique-receipts/f87a93ee439047e4a28ad44ce88c53d1.json) |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 18.55 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.03274, encoder_particle_bijection_bytes=256 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
+| `unified-v13` | `unified` | NVIDIA L4 | `b3f40059` | **PASS** | — | 10.71 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.01905, encoder_particle_bijection_bytes=256 | [74449606e4b945cdaf306dc3b033fa17.json](../technique-receipts/74449606e4b945cdaf306dc3b033fa17.json) |
+| `unified-v14` | `unified` | NVIDIA L4 | `265936a4` | **PASS** | — | 14.23 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.0114, encoder_particle_bijection_bytes=256 | [b93788e2f8de4674a894eb3a77219bdc.json](../technique-receipts/b93788e2f8de4674a894eb3a77219bdc.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 7.72 kJ (J-to-PASS) | collision_count=0, encoder_cycle_match_bytes=256, encoder_nearest_dist_mean=0.01194, encoder_particle_bijection_bytes=256 | [7166e711729f44e5bf8ca114abaa9345.json](../technique-receipts/7166e711729f44e5bf8ca114abaa9345.json) |
+| `atlas-particle-normal-v4` | `atlas` | NVIDIA L4 | `2804a5e9` | **FAIL** | — | 4.08 kJ | collision_count=241, encoder_cycle_match_bytes=5, encoder_nearest_dist_mean=2.521, encoder_particle_bijection_bytes=100 | [59e5611ad1e14e9e9f48ee4d9f27d36a.json](../technique-receipts/59e5611ad1e14e9e9f48ee4d9f27d36a.json) |
+| `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **FAIL** | — | 11.56 kJ | collision_count=0, encoder_cycle_match_bytes=255, encoder_nearest_dist_mean=0.03766, encoder_particle_bijection_bytes=255 | [e5bb703576cb4e7f80aa5d99810e661f.json](../technique-receipts/e5bb703576cb4e7f80aa5d99810e661f.json) |
+| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `5b648487` | **FAIL** | — | 11.91 kJ | collision_count=146, encoder_cycle_match_bytes=44, encoder_nearest_dist_mean=2.327, encoder_particle_bijection_bytes=134 | [26897dcbb56147219ca85982c6f7fc38.json](../technique-receipts/26897dcbb56147219ca85982c6f7fc38.json) |
+| `empf-v8` | `empf` | NVIDIA L4 | `d01fe6f8` | **FAIL** | — | 10.26 kJ | collision_count=152, encoder_cycle_match_bytes=41, encoder_nearest_dist_mean=6.079, encoder_particle_bijection_bytes=140 | [5eda88ffca3942cdb08d88985fdf799e.json](../technique-receipts/5eda88ffca3942cdb08d88985fdf799e.json) |
+| `minimal-v2` | `minimal` | NVIDIA L4 | `7c868f9e` | **FAIL** | — | 12.30 kJ | collision_count=79, encoder_cycle_match_bytes=175, encoder_nearest_dist_mean=0.144, encoder_particle_bijection_bytes=203 | [fa43bae3923b431ea96772f35a37e31c.json](../technique-receipts/fa43bae3923b431ea96772f35a37e31c.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `bbccd4a1` | **FAIL** | — | 9.58 kJ | collision_count=53, encoder_cycle_match_bytes=150, encoder_nearest_dist_mean=2.344, encoder_particle_bijection_bytes=178 | [b1e0820f3b704383bd7506195c178bc7.json](../technique-receipts/b1e0820f3b704383bd7506195c178bc7.json) |
+| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `fcfc46cf` | **FAIL** | — | 4.28 kJ | collision_count=167, encoder_cycle_match_bytes=16, encoder_nearest_dist_mean=3.302, encoder_particle_bijection_bytes=126 | [5e74345d1f674dc69819fa6f5869bf99.json](../technique-receipts/5e74345d1f674dc69819fa6f5869bf99.json) |
+| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | `8b20500c` | **FAIL** | — | 4.59 kJ | collision_count=172, encoder_cycle_match_bytes=16, encoder_nearest_dist_mean=3.434, encoder_particle_bijection_bytes=124 | [2e042c205e6a4b7e8ca9c61748a1a7fe.json](../technique-receipts/2e042c205e6a4b7e8ca9c61748a1a7fe.json) |
+| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `35364705` | **FAIL** | — | 3.19 kJ | collision_count=83, encoder_cycle_match_bytes=90, encoder_nearest_dist_mean=1.519, encoder_particle_bijection_bytes=162 | [6ce2c8cf32064eca9dec87752705a114.json](../technique-receipts/6ce2c8cf32064eca9dec87752705a114.json) |
+| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `632c8cd2` | **FAIL** | — | 3.41 kJ | collision_count=111, encoder_cycle_match_bytes=59, encoder_nearest_dist_mean=1.7, encoder_particle_bijection_bytes=162 | [fe35fa1c5625449aa73864a79f5dbb50.json](../technique-receipts/fe35fa1c5625449aa73864a79f5dbb50.json) |
+| `rhbi-v12` | `rhbi` | NVIDIA L4 | `f81a2da2` | **FAIL** | — | 9.71 kJ | collision_count=53, encoder_cycle_match_bytes=154, encoder_nearest_dist_mean=1.875, encoder_particle_bijection_bytes=181 | [0b425f24a4274e868ffb1e50674c2970.json](../technique-receipts/0b425f24a4274e868ffb1e50674c2970.json) |
+| `unified-v11` | `unified` | NVIDIA L4 | `f9c30105` | **FAIL** | — | 13.24 kJ | collision_count=61, encoder_cycle_match_bytes=46, encoder_nearest_dist_mean=2.179, encoder_particle_bijection_bytes=140 | [fd35c553adbb4974803768d36fd61626.json](../technique-receipts/fd35c553adbb4974803768d36fd61626.json) |
+| `unified-v12` | `unified` | NVIDIA L4 | `e6e775fc` | **FAIL** | — | 9.61 kJ | collision_count=62, encoder_cycle_match_bytes=94, encoder_nearest_dist_mean=1.992, encoder_particle_bijection_bytes=153 | [719d759fea344dff867d816586fc4423.json](../technique-receipts/719d759fea344dff867d816586fc4423.json) |
 
 ## Reproduce This Experiment
 
@@ -152,3 +173,4 @@ This page was assembled read-only from the following versioned inputs without al
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/bytegan_bigan_dictionary.json](../../../configs/forge/task-documentation/bytegan_bigan_dictionary.json)
 - **Read-only Python AST source:** [benchmarks/toy_audit/api_bytegan.py](../../../benchmarks/toy_audit/api_bytegan.py) (AST symbols: `__doc__`, `THRESHOLDS`, `HOST_DEFINITIONS`)
 - **Read-only Python AST source:** [experiments/forge/bytegan.py](../../../experiments/forge/bytegan.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

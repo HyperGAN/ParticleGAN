@@ -119,7 +119,7 @@ _ORIG_ADAPTER_FUNCS: dict[str, tuple] = {}
 def _cached_task_validate(adapter_key: str, validate_fn, oracle_fn, task: dict, *, root=None, allow_prefix: bool = False) -> str | None:
     """Memoize pure task-level contract + oracle-control checks across candidates."""
     sources_sig = None
-    if root is not None and adapter_key in {"bytegan", "bytegan_bigan"}:
+    if root is not None and adapter_key in {"bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous"}:
         root_path = Path(root)
         sources_sig = tuple(
             (rel, file_hash(root_path / rel) if (root_path / rel).is_file() else None)
@@ -270,8 +270,79 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
             adapter, _bytegan_mod, _api_bytegan.bytegan_oracle_controls,
             task, candidate, root=root, context=_context, check_context=_check_bytegan,
         )
+    if adapter == "cgan_overlap":
+        from . import cgan_overlap as _cgan_mod
+        from benchmarks.toy_audit import api_cgan_overlap as _api_cgan
+        from .priors import prior_noise_sigma
+
+        def _check_cgan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["cgan_overlap requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["cgan_overlap requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "mog"
+                or float(ctx.prior_config.get("sigma", -1.0)) != _api_cgan.PRIOR_SIGMA
+                or prior_noise_sigma(ctx.prior_config) != _api_cgan.PRIOR_SIGMA
+            ):
+                raise CapabilityError([f"cgan_overlap requires an effective MoGParticlePrior(sigma={_api_cgan.PRIOR_SIGMA})"])
+            if (
+                ctx.recipe.model != "gan"
+                or ctx.recipe.conditioning not in ("scalar", "ucd")
+                or ctx.recipe.encoder_mode != "none"
+                or ctx.recipe.row_policy != "independent"
+            ):
+                raise CapabilityError([
+                    "cgan_overlap requires model='gan', conditioning in {'scalar', 'ucd'}, "
+                    "encoder_mode='none', row_policy='independent'"
+                ])
+
+        return _fast_context_preflight(
+            adapter, _cgan_mod, _api_cgan.cgan_overlap_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_cgan,
+        )
+    if adapter == "bigan_continuous":
+        from . import bigan_continuous as _bigan_mod
+        from benchmarks.toy_audit import api_bigan_continuous as _api_bigan
+        from .priors import prior_noise_sigma
+
+        def _check_bigan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["bigan_continuous requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["bigan_continuous requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "mog"
+                or float(ctx.prior_config.get("sigma", -1.0)) != _api_bigan.PRIOR_SIGMA
+                or prior_noise_sigma(ctx.prior_config) != _api_bigan.PRIOR_SIGMA
+            ):
+                raise CapabilityError([f"bigan_continuous requires an effective MoGParticlePrior(sigma={_api_bigan.PRIOR_SIGMA})"])
+            if (
+                ctx.recipe.model != "gan"
+                or ctx.recipe.conditioning != "scalar"
+                or ctx.recipe.encoder_mode != "none"
+                or ctx.recipe.row_policy != "independent"
+            ):
+                raise CapabilityError([
+                    "bigan_continuous binds its own encoder and joint adversarial objective; "
+                    "requires model='gan', conditioning='scalar', encoder_mode='none', row_policy='independent'"
+                ])
+
+        return _fast_context_preflight(
+            adapter, _bigan_mod, _api_bigan.bigan_continuous_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_bigan,
+        )
     if adapter == "four_laws":
         from .four_laws import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "law5_probe":
+        from .law5_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "aligned_laws":
+        from .aligned_laws_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "capability_probe":
+        from .capability_probe_adapter import preflight
         return preflight(task, candidate, root=root)
     if adapter == "bn_dcgan_guard":
         from .bn_dcgan_guard import preflight
@@ -303,6 +374,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
             return error.blockers if isinstance(error, CapabilityError) else [str(error)]
         return []
     if adapter == "word_joint":
+        if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+            from .word_hold_v2 import preflight
+            return preflight(task, candidate, root=root)
         from .word_adapter import word_preflight
         return word_preflight(task, candidate, root=root)
     if adapter == "dcgan_performance_v1":
@@ -1081,8 +1155,23 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter in {"bytegan", "bytegan_bigan"}:
         from .bytegan import run
         return run(request, task, output_dir, device)
+    if adapter == "cgan_overlap":
+        from .cgan_overlap import run
+        return run(request, task, output_dir, device)
+    if adapter == "bigan_continuous":
+        from .bigan_continuous import run
+        return run(request, task, output_dir, device)
     if adapter == "four_laws":
         from .four_laws import run
+        return run(request, task, output_dir, device)
+    if adapter == "law5_probe":
+        from .law5_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "aligned_laws":
+        from .aligned_laws_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "capability_probe":
+        from .capability_probe_adapter import run
         return run(request, task, output_dir, device)
     if adapter == "bn_dcgan_guard":
         from .bn_dcgan_guard import run
@@ -1092,6 +1181,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         # Explicit ownership boundary: refuse before any host-specific setup.
         raise CapabilityError(task_policy_blockers(task, bind_task_candidate(request["candidate"], task)))
     if adapter == "word_joint":
+        if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+            from .word_hold_v2 import run_word_hold_v2
+            return run_word_hold_v2(request, task, output_dir, device, prerequisites=job.get("prerequisites"))
         from .word_adapter import run_word
         return run_word(request, task, output_dir, device, prerequisites=job.get("prerequisites"))
     if adapter == "dcgan_performance_v1":
@@ -1172,6 +1264,8 @@ def _attach_energy_summary(
         )
         if summary is not None:
             cost["energy"] = summary
+        from .aligned_laws_adapter import attach_cohort_energy_gate
+        attach_cohort_energy_gate(member_task, member, summary)
         return summary
 
     if "task_results" in result and isinstance(result["task_results"], dict):
@@ -1213,9 +1307,13 @@ def run_task(request: dict, job: dict, output_dir: Path, device: str) -> dict:
     try:
         result = normalize_adapter_costs(raw)
         result["autograd_multithreading_enabled"] = torch.autograd.is_multithreading_enabled()
+        tasks_map = request.get("tasks", {}) if isinstance(request, dict) else {}
         if monitor.available:
-            tasks_map = request.get("tasks", {}) if isinstance(request, dict) else {}
             _attach_energy_summary(result, tasks_map, job.get("task_id"), monitor, device)
+        else:
+            from .aligned_laws_adapter import attach_cohort_energy_gate
+            primary_task = tasks_map.get(job.get("task_id")) if isinstance(tasks_map, dict) and job.get("task_id") else None
+            attach_cohort_energy_gate(primary_task, result, None)
         # Normalize the common diagnostic receipt too. The certified bulk evidence
         # lives in separate artifact roots and is not modified by timing annotation.
         receipt = Path(output_dir) / "adapter-receipt.json"

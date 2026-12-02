@@ -55,6 +55,10 @@ sections below describe.
   what it tests, what fails and which configurations have passed it.
 - The [compiled experiment memory](reports/forge/EXPERIMENT_MEMORY.md) is a
   reference index. Query it with `recall` instead of reading it in full.
+- The [canonical mathematical theory](docs/theory-laws.md) and its companion
+  [empirical learnings and postmortems](docs/theory-learnings.md) document the
+  evolving laws, failure obstructions, and audit findings indexed by
+  [Explore by Laws](reports/forge/LAWS_HUB.md).
 - For a new research question or host, follow the
   [experiment creation guide](docs/forge-new-experiment.md). It has worked ring and
   joint BiGAN examples, scorer controls, registration and artifact publication.

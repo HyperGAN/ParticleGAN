@@ -2449,17 +2449,21 @@
   /* ---------- Rendering: GIF Inspector ---------- */
 
   const FLAGSHIP_VISUAL_TASKS = [
+    "ring16_acquisition_v2",
     "ring16_acquisition",
     "grid100",
     "rotated100",
     "staggered100",
+    "bn_dcgan_rgb32_b256_diagnostic",
     "vector_spiral",
     "img_bars4",
     "img_stripes2",
     "img_blobs4",
-    "two_pole",
+    "gaussian1d_smoke_v2",
     "gaussian1d_smoke",
+    "model_ae_gan_multimodal",
     "ae_gan_hold",
+    "two_pole",
     "vector_two_broad",
   ];
 

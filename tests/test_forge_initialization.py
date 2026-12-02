@@ -12,13 +12,14 @@ from experiments.forge.behavior_adapters import BehaviorComponents, behavior_pre
 from experiments.forge.initialization import MODULE, task_initializer
 from experiments.forge.nativeprofiles import native_host_initialization, native_profile_blockers, resolve_native_spec
 from experiments.forge.views import task_execution_fingerprint
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def task(name="vector_two_broad"):
-    return json.loads((ROOT / "configs/forge/tasks" / f"{name}.json").read_text())
+def task(name="vector_unequal_width"):
+    return load_task_or_retired(name, ROOT)
 
 
 def current_request(tmp_path, tasks):
@@ -65,7 +66,7 @@ def test_task_policy_binds_even_without_a_candidate_initializer_and_changes_iden
     assert task_execution_fingerprint(declaration) != task_execution_fingerprint(original)
 
 
-@pytest.mark.parametrize("name", ["vector_two_broad", "two_pole", "grid100_affine_square_named_v1"])
+@pytest.mark.parametrize("name", ["vector_unequal_width", "two_pole", "grid100_affine_square_named_v1"])
 def test_explicit_candidate_initializer_conflict_blocks_all_host_paths(name):
     declaration = task(name)
     candidate = {"initializer": "supplied"}
@@ -137,7 +138,8 @@ def test_frozen_host_boundary_requires_task_initialization_map_only_for_new_sour
     from experiments.forge.sources import inspect_source, snapshot_source
     from test_forge_hostprofiles import bind_candidate, prospective, rebind
 
-    legacy = prospective(tmp_path)
+    profile_tasks = [task("img_intensity2_residual16"), task("vector_unequal_mass_published")]
+    legacy = prospective(tmp_path, tasks=profile_tasks)
     checkout = tmp_path / "worktree"
     (checkout / MODULE).unlink(missing_ok=True)
     manifest = inspect_source(checkout, set(legacy["source"]["files"]) - {MODULE})
@@ -158,7 +160,7 @@ def test_frozen_host_boundary_requires_task_initialization_map_only_for_new_sour
     assert all("initializer" not in declaration["execution"] for declaration in legacy["tasks"].values())
 
     (tmp_path / "current").mkdir()
-    current = prospective(tmp_path / "current")
+    current = prospective(tmp_path / "current", tasks=profile_tasks)
     checkout = tmp_path / "current" / "worktree"
     path = checkout / MODULE
     path.write_bytes((ROOT / MODULE).read_bytes())

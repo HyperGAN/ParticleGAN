@@ -1,0 +1,405 @@
+{
+  "attempt_ids": [
+    "16e7f052f7544819a55f9126b3abd2a3",
+    "21a65ae9451e43b9b3dc371c29c75382",
+    "83bf9d85ea7e46449bc143bbabe6b34f",
+    "88ba1b41e4714e3d9ddcf81864a64a41"
+  ],
+  "candidate_id": "wfr-core",
+  "candidate_revision": "b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "Clean solo-GPU NVIDIA RTX A6000 DCGAN scaling performance cohort for wfr-core M2.2 (1,655 LOC, 6.0 B/p conv optimizer state, BF16 channels-last convs + 1-probe sub-batched fwAD); all 4 finite-update and throughput gates PASS.",
+  "conclusion": "4/4 PASS on dcgan_performance (solo NVIDIA RTX A6000 GPU 1 @ d20ab2005; 0 ERROR/FAIL): r64 22.57 ms/step (699.8 img/s, 193.2 MiB), b64 24.44 ms/step (2494.6 img/s, 271.4 MiB), w128 26.16 ms/step (611.6 img/s, 530.3 MiB), r256 41.67 ms/step (380.1 img/s, 892.8 MiB).",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "16e7f052f7544819a55f9126b3abd2a3",
+        "21a65ae9451e43b9b3dc371c29c75382",
+        "83bf9d85ea7e46449bc143bbabe6b34f",
+        "88ba1b41e4714e3d9ddcf81864a64a41"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "84f7a38405fd258ecfa590d59f594d7c244640cec495245e75399b4aa70d6053",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "stop_revision",
+      "observed": {
+        "falsifier": {
+          "satisfied": true,
+          "value": 41.66589677333832
+        },
+        "prediction": {
+          "satisfied": false,
+          "value": 41.66589677333832
+        }
+      },
+      "outcome": "falsified",
+      "provenance": [
+        {
+          "attempt_id": "16e7f052f7544819a55f9126b3abd2a3",
+          "producer_request_id": "5af64fd80c78c5838e365377",
+          "producer_study_id": "wfr-core-dcgan-perf-rtx-study",
+          "result_hash": "0f1e522c30b7fa655f0b3f9abb0f4f791a029c235cf11f2d3f867cf99a5b7906",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "21a65ae9451e43b9b3dc371c29c75382",
+          "producer_request_id": "5af64fd80c78c5838e365377",
+          "producer_study_id": "wfr-core-dcgan-perf-rtx-study",
+          "result_hash": "335363e3d6e73267930d4a00a2cc88f6e36ca13f7034a1cc436cb923ace5d475",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "83bf9d85ea7e46449bc143bbabe6b34f",
+          "producer_request_id": "5af64fd80c78c5838e365377",
+          "producer_study_id": "wfr-core-dcgan-perf-rtx-study",
+          "result_hash": "a4e6ed96c0dbfd7327aa23e111d4f0dabed617bf57e53a5469e04633f635fd28",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "88ba1b41e4714e3d9ddcf81864a64a41",
+          "producer_request_id": "5af64fd80c78c5838e365377",
+          "producer_study_id": "wfr-core-dcgan-perf-rtx-study",
+          "result_hash": "1fc513edf1f7a1bf9e6d8fb0ddabf8e9e9d906d8fd2b254bfe5599104071cc98",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "8749ef03a94b8f53e4826cbe6d766862a7d5d1682bc00aed0727296e5bc2197c",
+        "contract_sha256": "84f7a38405fd258ecfa590d59f594d7c244640cec495245e75399b4aa70d6053",
+        "control_binding_sha256": "28f7ef2126b036febf09e035ae07283b4adeeca82673b681595cf503e9a3a203",
+        "policy_fingerprint": "ecee80df5eb3da232186403144eed9182134bba765ba7d482e9df3cf0c76af14",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "d6e9f4d664c5c9e974757cf98f9239b5eb6930554f9ae5b07802ea0b34746499"
+      },
+      "study_id": "wfr-core-dcgan-perf-rtx-study",
+      "study_sha256": "d6e9f4d664c5c9e974757cf98f9239b5eb6930554f9ae5b07802ea0b34746499"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "dcgan_performance",
+  "hypothesis": "Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate DCGAN throughput and memory scaling on dcgan_performance (through tier 1, NVIDIA RTX A6000, protocol seed 0).",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Run uncontended NVML Pareto energy benchmark (ops/refresh_leaderboard.py energy --ideas wfr-core --device cuda:1) and refresh technique-inventory scaling table.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "16e7f052f7544819a55f9126b3abd2a3",
+        "result_hash": "0f1e522c30b7fa655f0b3f9abb0f4f791a029c235cf11f2d3f867cf99a5b7906",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "21a65ae9451e43b9b3dc371c29c75382",
+        "result_hash": "335363e3d6e73267930d4a00a2cc88f6e36ca13f7034a1cc436cb923ace5d475",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "83bf9d85ea7e46449bc143bbabe6b34f",
+        "result_hash": "a4e6ed96c0dbfd7327aa23e111d4f0dabed617bf57e53a5469e04633f635fd28",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "88ba1b41e4714e3d9ddcf81864a64a41",
+        "result_hash": "1fc513edf1f7a1bf9e6d8fb0ddabf8e9e9d906d8fd2b254bfe5599104071cc98",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-8c5a696ad582917865cc8020",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/16e7f052f7544819a55f9126b3abd2a3/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 3600,
+      "candidate_budget_seconds": 3600,
+      "id": "wfr-core-dcgan-perf-rtx-study"
+    },
+    "candidate": "wfr-core",
+    "competing_explanation": "If wfr-core M2.2 regresses any numerical gate or latency bound on dcgan_performance, the affected task will record a faithful numerical FAIL.",
+    "control": {
+      "candidate_id": "axiom-v6",
+      "task_map": {}
+    },
+    "falsifier": {
+      "metric": "update_ms_median",
+      "op": ">",
+      "phase": "final",
+      "task_id": "dcgan_performance_r256",
+      "threshold": 38.0
+    },
+    "hypothesis": "Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate DCGAN throughput and memory scaling on dcgan_performance (through tier 1, NVIDIA RTX A6000, protocol seed 0).",
+    "id": "wfr-core-dcgan-perf-rtx-study",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "update_ms_median",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "dcgan_performance_r256",
+      "threshold": 38.0
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "default_adoption": false,
+          "scope": "whole_candidate_family_current"
+        },
+        "path": "configs/forge/selections/family-current-v1.json",
+        "selector": [],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "cuda_model": "NVIDIA RTX A6000",
+      "execution_backend": "cuda",
+      "through_tier": 1,
+      "view": "dcgan_performance"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "wfr-core-dcgan-perf-rtx-study",
+  "study_sha256": "d6e9f4d664c5c9e974757cf98f9239b5eb6930554f9ae5b07802ea0b34746499",
+  "task_results": [
+    {
+      "compatibility_key": "d55415788fe9d60a6b220db40042c5521b1080fc57763ed7cd2d9127cd7b00d7",
+      "cost": {
+        "adapter_seconds": 3.0191976851783693,
+        "charged_task": "dcgan_performance_b64",
+        "completed_steps": 13,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 79.98618919252186,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 18.15999999871621,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 236.0799999833107,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 9.26251842500642,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 3.9542667381465435,
+        "wall_seconds": 9.26251842500642
+      },
+      "evaluator_summary": {},
+      "gate_status": "PASS",
+      "metrics": {
+        "completed_updates": 13,
+        "finite_update_fraction": 1.0,
+        "first_update_ms": 706.9588941521943,
+        "images_per_second": 2494.5585298383053,
+        "measured_updates": 10,
+        "parameter_count_discriminator": 2765568,
+        "parameter_count_generator": 3806080,
+        "peak_allocated_mib": 271.42724609375,
+        "peak_reserved_mib": 288.0,
+        "total_wall_seconds": 2.7542257769964635,
+        "update_ms_median": 24.439594009891152,
+        "update_ms_p95": 30.445207911543545,
+        "warmup_ms_median": 135.6870550662279
+      },
+      "raw_status": "completed",
+      "reason": "complete finite public-trainer timing budget; diagnostic performance evidence only",
+      "task_id": "dcgan_performance_b64"
+    },
+    {
+      "compatibility_key": "0f9d80d27759f2b9d949e7703c2485d14d88659c13f046bd9a6aeba8502ab801",
+      "cost": {
+        "adapter_seconds": 6.7394283171743155,
+        "charged_task": "dcgan_performance_w128",
+        "completed_steps": 13,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 81.2169697022344,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 41.680461537379486,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 541.8459999859333,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 13.058523250743747,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 7.6505118338391185,
+        "wall_seconds": 13.058523250743747
+      },
+      "evaluator_summary": {},
+      "gate_status": "PASS",
+      "metrics": {
+        "completed_updates": 13,
+        "finite_update_fraction": 1.0,
+        "first_update_ms": 739.2599447630346,
+        "images_per_second": 611.5817380793726,
+        "measured_updates": 10,
+        "parameter_count_discriminator": 11036160,
+        "parameter_count_generator": 13117184,
+        "peak_allocated_mib": 530.2900390625,
+        "peak_reserved_mib": 646.0,
+        "total_wall_seconds": 6.277339650783688,
+        "update_ms_median": 26.16022597067058,
+        "update_ms_p95": 26.43391997553408,
+        "warmup_ms_median": 131.08122628182173
+      },
+      "raw_status": "completed",
+      "reason": "complete finite public-trainer timing budget; diagnostic performance evidence only",
+      "task_id": "dcgan_performance_w128"
+    },
+    {
+      "compatibility_key": "fa719fe0c1cc5e1d7d1bb02c131cd1116a74986b2d76ea512d33ecc5230e1717",
+      "cost": {
+        "adapter_seconds": 6.7233338621445,
+        "charged_task": "dcgan_performance_r256",
+        "completed_steps": 13,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 90.83057882740283,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 46.510153846098824,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 604.6319999992847,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 12.846166079863906,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 7.6183867496438324,
+        "wall_seconds": 12.846166079863906
+      },
+      "evaluator_summary": {},
+      "gate_status": "PASS",
+      "metrics": {
+        "completed_updates": 13,
+        "finite_update_fraction": 1.0,
+        "first_update_ms": 728.0555418692529,
+        "images_per_second": 380.08596846797616,
+        "measured_updates": 10,
+        "parameter_count_discriminator": 11156224,
+        "parameter_count_generator": 12196736,
+        "peak_allocated_mib": 892.82470703125,
+        "peak_reserved_mib": 1022.0,
+        "total_wall_seconds": 6.273110042791814,
+        "update_ms_median": 41.66589677333832,
+        "update_ms_p95": 43.915703892707825,
+        "warmup_ms_median": 136.89759327098727
+      },
+      "raw_status": "completed",
+      "reason": "complete finite public-trainer timing budget; diagnostic performance evidence only",
+      "task_id": "dcgan_performance_r256"
+    },
+    {
+      "compatibility_key": "702b8ed8a92aa67ce7d43bb42729e8a7c4180922fe971d9417ac112730fdfeb2",
+      "cost": {
+        "adapter_seconds": 2.956241569016129,
+        "charged_task": "dcgan_performance_r64",
+        "completed_steps": 13,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 77.03438874927278,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 17.043230769725945,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 221.5620000064373,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 9.366940698120743,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 3.8557804860174656,
+        "wall_seconds": 9.366940698120743
+      },
+      "evaluator_summary": {},
+      "gate_status": "PASS",
+      "metrics": {
+        "completed_updates": 13,
+        "finite_update_fraction": 1.0,
+        "first_update_ms": 695.0345197692513,
+        "images_per_second": 699.833266265468,
+        "measured_updates": 10,
+        "parameter_count_discriminator": 2765568,
+        "parameter_count_generator": 3806080,
+        "peak_allocated_mib": 193.21630859375,
+        "peak_reserved_mib": 238.0,
+        "total_wall_seconds": 2.654718605801463,
+        "update_ms_median": 22.56884751841426,
+        "update_ms_p95": 23.82374235894531,
+        "warmup_ms_median": 133.06969217956066
+      },
+      "raw_status": "completed",
+      "reason": "complete finite public-trainer timing budget; diagnostic performance evidence only",
+      "task_id": "dcgan_performance_r64"
+    }
+  ]
+}

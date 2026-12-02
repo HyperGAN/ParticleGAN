@@ -32,8 +32,8 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_default_recipe_unchanged_and_t4_arch_resolves():
-    """Verify DEFAULT_RECIPE is 'axiom' and 't4_arch' resolves cleanly."""
-    assert DEFAULT_RECIPE == "axiom"
+    """Verify DEFAULT_RECIPE is 'unified_v16' and 't4_arch' resolves cleanly."""
+    assert DEFAULT_RECIPE == "unified_v16"
     recipe = get_recipe("t4_arch")
     assert recipe.critic_formulation == "t2_secant"
     assert recipe.optimizer_family == "t4_equil"
@@ -211,7 +211,7 @@ from experiments.forge.state import state_digest
 from lib.toy_models import SimpleMLPDiscriminator, SimpleMLPGenerator
 from particlegan import DEFAULT_RECIPE, GANTrainer, MoGParticlePrior, get_recipe, init
 
-assert DEFAULT_RECIPE == "axiom"
+assert DEFAULT_RECIPE == "unified_v16"
 recipe = get_recipe("t4_arch", prior_kind="mog", standardize=False, batch_size=32, num_particles=64, z_dim=2, total_steps=8, training_precision="float32")
 prior = MoGParticlePrior(64, 2, sigma=0.05, standardize=False)
 init.deterministic_orthogonal_(prior, seed=102)
@@ -272,9 +272,9 @@ def test_t4_arch_clockfree_and_deep_native_routing(tmp_path):
 
     # Verify all 3 deep native100 cards pass preflight and construct their declared architectures
     for name, expected_cls in (
-        ("grid100_mlp16", "SimpleMLPGenerator"),
+        ("grid100_mlp16_10k", "SimpleMLPGenerator"),
         ("grid100_res16_tanh", "ResidualMLPGenerator"),
-        ("grid100_res16_scaled_tanh", "ScaledResidualMLPGenerator"),
+        ("grid100_res16_scaled_tanh_v2", "ScaledResidualMLPGenerator"),
     ):
         t_card = json.loads((ROOT / f"configs/forge/tasks/{name}.json").read_text())
         assert adapters.adapter_preflight(t_card, cand) == []

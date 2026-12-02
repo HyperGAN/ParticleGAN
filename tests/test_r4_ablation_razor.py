@@ -36,13 +36,13 @@ def _unified_v4_recipe(**overrides) -> Recipe:
 
 
 def test_r4_ablation_contract_preserves_default_and_recipe_fields():
-    """Verify DEFAULT_RECIPE == 'axiom' and exact 179 Recipe fields."""
-    assert DEFAULT_RECIPE == "axiom"
+    """Verify DEFAULT_RECIPE == 'unified_v16' and exact 179 Recipe fields."""
+    assert DEFAULT_RECIPE == "unified_v16"
     assert len(fields(Recipe)) == 179
     view_path = Path(__file__).resolve().parents[1] / "configs/forge/views/r4-occam-ablation-v1.json"
     view = json.loads(view_path.read_text(encoding="utf-8"))
     assert view["evidence_scope"] == "research_diagnostic"
-    assert len(view["assignments"]) == 16
+    assert len(view["assignments"]) == 14
 
 
 def test_r4_mp_no_ns_strictly_zero_svd_zero_ns_zero_autograd_and_underflow_safe(monkeypatch):

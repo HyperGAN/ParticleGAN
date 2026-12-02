@@ -12,9 +12,10 @@ from experiments.forge.api import CapabilityError, FormulationContext
 from experiments.forge.contracts import stable_hash
 from experiments.forge.nativeprofiles import (PROFILE_SOURCE, build_native_models,
     native_host_initialization, native_profile_blockers, native_profile_source_files,
-    resolve_host_initialization, resolve_native_spec, task_from_profile, validate_native_continuation)
+    resolve_native_spec, validate_native_continuation)
 from experiments.forge.state import require_same_formulation, state_digest
 from lib.toy_models import SimpleMLPDiscriminator
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +31,7 @@ def one_thread():
 
 def card(problem="grid100", continuation=False):
     name = problem + "_affine_square_named_v1" + ("_14k" if continuation else "")
-    return json.loads((ROOT / "configs/forge/tasks" / (name + ".json")).read_text())
+    return load_task_or_retired(name, ROOT)
 
 
 def tiny_context(**kwargs):

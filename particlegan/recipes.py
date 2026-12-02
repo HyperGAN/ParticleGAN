@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "axiom"
+DEFAULT_RECIPE = "unified_v16"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -462,8 +462,8 @@ class Recipe:
         CoulombPriorRegularizer(softening=self.prior_coulomb_softening,
                                confinement=self.prior_coulomb_confinement,
                                neighbors=self.prior_coulomb_neighbors)
-        if self.prior_regularizer not in ("vicreg", "none", "coulomb", "sigreg", "moment_tether", "initial_mmd", "sbnp", "empf", "t1_pullback", "rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "t4_arch", "r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe", "minimal", "axiom"):
-            raise ValueError("prior_regularizer must be vicreg, none, coulomb, sigreg, moment_tether, initial_mmd, sbnp, empf, t1_pullback, rgdt, unified, unified_v4, unified_v11, unified_v15, t4_arch, r4_no_pullback_iso, r4_no_coalesce_ltv, r4_no_chart_laguerre, r4_no_sat_probe, minimal or axiom")
+        if self.prior_regularizer not in ("vicreg", "none", "coulomb", "sigreg", "moment_tether", "initial_mmd", "sbnp", "empf", "t1_pullback", "rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "t4_arch", "r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe", "minimal", "axiom", "axiom_v7"):
+            raise ValueError("prior_regularizer must be vicreg, none, coulomb, sigreg, moment_tether, initial_mmd, sbnp, empf, t1_pullback, rgdt, unified, unified_v4, unified_v11, unified_v15, unified_v16, t4_arch, r4_no_pullback_iso, r4_no_coalesce_ltv, r4_no_chart_laguerre, r4_no_sat_probe, minimal, axiom or axiom_v7")
         for t1_name, t1_pos in (
             ("t1_pullback_weight", False),
             ("t1_iso_weight", False),
@@ -510,12 +510,12 @@ class Recipe:
         if (type(self.optimizer_smoothing) not in (int, float)
                 or not math.isfinite(self.optimizer_smoothing) or self.optimizer_smoothing < 0):
             raise ValueError("optimizer_smoothing must be finite and nonnegative")
-        if self.optimizer_smoothing and self.optimizer_family not in ("dualnorm", "unified_equil", "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "axiom", "r4_mp_no_ns", "r4_no_secant_band", "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6", "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11"):
-            raise ValueError("optimizer_smoothing requires optimizer_family='dualnorm', 'unified_equil', 'unified_v11_equil', 'unified_v12_equil', 'unified_v14_equil', 'unified_v15_equil', 'axiom', 'r4_mp_no_ns', 'r4_no_secant_band', 'law4_energy_v1', 'law4_energy_v2', 'law4_energy_v3', 'law4_energy_v4', 'law4_energy_v5', 'law4_energy_v6', 'law4_energy_v7', 'law4_energy_v8', 'law4_energy_v9', 'law4_energy_v10' or 'law4_energy_v11'")
+        if self.optimizer_smoothing and self.optimizer_family not in ("dualnorm", "unified_equil", "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "unified_v16_equil", "axiom", "axiom_v7", "wfr_core", "r4_mp_no_ns", "r4_no_secant_band", "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6", "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11"):
+            raise ValueError("optimizer_smoothing requires optimizer_family='dualnorm', 'unified_equil', 'unified_v11_equil', 'unified_v12_equil', 'unified_v14_equil', 'unified_v15_equil', 'unified_v16_equil', 'axiom', 'axiom_v7', 'wfr_core', 'r4_mp_no_ns', 'r4_no_secant_band', 'law4_energy_v1', 'law4_energy_v2', 'law4_energy_v3', 'law4_energy_v4', 'law4_energy_v5', 'law4_energy_v6', 'law4_energy_v7', 'law4_energy_v8', 'law4_energy_v9', 'law4_energy_v10' or 'law4_energy_v11'")
         if self.constraint_geometry_mode not in ("none", "nonascent", "strict_progress", "direction_blend"):
             raise ValueError("constraint_geometry_mode must be none, nonascent, strict_progress or direction_blend")
         if self.constraint_geometry_mode != "none":
-            if self.optimizer_family in ("unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "axiom", "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6", "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11"):
+            if self.optimizer_family in ("unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "unified_v16_equil", "axiom", "axiom_v7", "wfr_core", "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6", "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11"):
                 if self.constraint_geometry_mode != "direction_blend" or self.optimizer_momentum:
                     raise ValueError(f"{self.optimizer_family} constraint_geometry supports only zero-momentum direction_blend")
             elif self.optimizer_family != "dualnorm" or self.optimizer_momentum:
@@ -611,10 +611,10 @@ class Recipe:
                 raise ValueError(f"{name} must be finite and nonnegative")
         if ((self.reg_real_weight, self.reg_fake_weight) != (1., 1.)
                 and self.reg_arm not in ("a_r1r2", "b_cap")
-                and self.critic_formulation not in ("rhbi", "t1_coupling", "rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber")):
-            raise ValueError("real/fake penalty weights require an explicit fixed R1/R2, BCap, RHBI, t1_coupling, RGDT, unified, unified_v4, unified_v11, unified_v15, r4_autograd_critic, or cond_fiber formulation")
+                and self.critic_formulation not in ("rhbi", "t1_coupling", "rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber")):
+            raise ValueError("real/fake penalty weights require an explicit fixed R1/R2, BCap, RHBI, t1_coupling, RGDT, unified, unified_v4, unified_v11, unified_v15, unified_v16, r4_autograd_critic, or cond_fiber formulation")
         if self.optimizer_family != "formulation":
-            if self.reg_arm not in ("a_r1r2", "b_cap") and self.critic_formulation not in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom"):
+            if self.reg_arm not in ("a_r1r2", "b_cap") and self.critic_formulation not in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core"):
                 raise ValueError("plain optimizers require an explicit fixed R1/R2 or BCap reg_arm")
             if (self.d_guard_ratio != 0 or self.reg_anchor_weight != 0
                     or self.latent_damping_max_rate != 0 or self.direct_particle_gain):
@@ -631,11 +631,11 @@ class Recipe:
             raise ValueError("scheduled reg_coeff requires a fixed R1/R2 or BCap reg_arm")
         if (self.beta2_end is not None or self.reg_coeff_end is not None) and self.total_steps is None:
             raise ValueError("recipe cosine schedules require a declared total_steps horizon")
-        if self.critic_formulation not in ("ka2", "k3p", "bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom"):
-            raise ValueError("critic_formulation must be ka2, k3p, bcap, bispf, empf, rhbi, t1_coupling, t2_secant, rgdt, t4_nash, t4_nash_v3, unified, unified_v4, unified_v11, unified_v15, r4_autograd_critic, cond_fiber, minimal or axiom")
+        if self.critic_formulation not in ("ka2", "k3p", "bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core"):
+            raise ValueError("critic_formulation must be ka2, k3p, bcap, bispf, empf, rhbi, t1_coupling, t2_secant, rgdt, t4_nash, t4_nash_v3, unified, unified_v4, unified_v11, unified_v15, unified_v16, r4_autograd_critic, cond_fiber, minimal, axiom, axiom_v7 or wfr_core")
         if self.critic_formulation == "bcap" and (self.optimizer_family == "formulation" or self.reg_arm != "b_cap"):
             raise ValueError("bcap formulation requires a plain optimizer and reg_arm='b_cap'")
-        if self.critic_formulation in ("bispf", "empf", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom"):
+        if self.critic_formulation in ("bispf", "empf", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core"):
             if self.reg_arm is not None:
                 raise ValueError(f"{self.critic_formulation} formulation does not accept a legacy reg_arm")
             if self.reg_anchor_weight != 0:
@@ -682,9 +682,10 @@ class Recipe:
             "feydy_discrete",
             "feydy_atomic",
             "feydy_atomic_v15",
+            "feydy_atomic_v16",
         ):
             raise ValueError(
-                "rhbi_self_coupling must be 'hollow', 'feydy', 'feydy_unique', 'feydy_discrete', 'feydy_atomic', or 'feydy_atomic_v15'"
+                "rhbi_self_coupling must be 'hollow', 'feydy', 'feydy_unique', 'feydy_discrete', 'feydy_atomic', 'feydy_atomic_v15', or 'feydy_atomic_v16'"
             )
         if type(self.rhbi_conditional_fibre) is not str or self.rhbi_conditional_fibre not in ("joint", "slack", "calibrated"):
             raise ValueError("rhbi_conditional_fibre must be 'joint', 'slack', or 'calibrated'")
@@ -756,7 +757,7 @@ class Recipe:
             rgdt_val = getattr(self, rgdt_name)
             if type(rgdt_val) not in (int, float) or not math.isfinite(rgdt_val) or rgdt_val < 0:
                 raise ValueError(f"{rgdt_name} must be finite and nonnegative")
-        if self.reg_arm is not None and self.critic_formulation not in ("bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom"):
+        if self.reg_arm is not None and self.critic_formulation not in ("bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core"):
             # Keep resolved recipe/Forge provenance truthful about the optimizer
             # family selected by an explicit legacy arm.
             object.__setattr__(self, "critic_formulation", "k3p")
@@ -1073,7 +1074,7 @@ class Recipe:
             if offset is None:
                 raise ValueError("AE encoding requires offset")
             return particle_ae(query, offset, base, uniformity_weight=self.ucd_weight,
-                               coord_whiten=(self.rhbi_ae_coord_whiten or self.effective_critic_formulation in ("rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "axiom")), **options)
+                               coord_whiten=(self.rhbi_ae_coord_whiten or self.effective_critic_formulation in ("rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "axiom", "axiom_v7", "wfr_core")), **options)
         if self.encoder_mode in ("categorical", "hard"):
             if offset is not None:
                 raise ValueError("prior-matching VAE does not accept an offset")
@@ -1083,6 +1084,46 @@ class Recipe:
 
     def make_loss(self):
         """The selected objective: ``d_loss(real, fake)``, ``g_loss(fake, real=None)``."""
+        if self.effective_critic_formulation == "unified_v16":
+            from ._unified_v16 import UnifiedV16GANLoss
+            cond_mode = self.rhbi_cond_ot_mode if self.rhbi_cond_ot_mode in ("imq_cmmd", "diag_imq_cmmd") else "diag_imq_cmmd"
+            return UnifiedV16GANLoss(
+                self.loss,
+                labels=self.loss_labels,
+                weight=self.t1c_weight,
+                rho=self.rhbi_rho,
+                tau=self.rhbi_tau,
+                eps=self.rhbi_eps,
+                iters=self.rhbi_iters,
+                c_max=self.rhbi_c_max,
+                beta_ell=self.rhbi_beta_ell,
+                nn_quantile=self.rhbi_nn_quantile,
+                critic_weight=self.rhbi_critic_weight,
+                self_coupling=self.rhbi_self_coupling,
+                relativistic_weight=self.rhbi_relativistic_weight,
+                rapidity_screening=self.rhbi_rapidity_screening,
+                scale_log_odds=self.rhbi_scale_log_odds,
+                conditional_fibre=self.rhbi_conditional_fibre,
+                akt_horizon=self.rhbi_akt_horizon,
+                akt_mode=self.rhbi_akt_mode,
+                slack_gain=self.rhbi_slack_gain,
+                thermal_tau=self.rhbi_thermal_tau,
+                thermal_shock_mu=self.rhbi_thermal_shock_mu,
+                fibre_rel_blend=self.rhbi_fibre_rel_blend,
+                cond_ot_weight=self.rhbi_cond_ot_weight,
+                cond_ot_mode=cond_mode,
+                cvx_mu_gain=self.rhbi_cvx_mu_gain,
+                tail_spill_gain=self.rhbi_tail_spill_gain,
+                simplex_macro_settle=self.rhbi_simplex_macro_settle,
+                simplex_curve_settle=self.rhbi_simplex_curve_settle,
+                support_completion=self.rhbi_support_completion,
+                chart_capacity=self.t1c_chart_capacity,
+                chart_weight=(0.0 if self.encoder_mode != "none" else self.t1c_chart_weight),
+                halo_mult=self.t1c_halo_mult,
+                multiscale_horizon=self.t1c_multiscale_horizon,
+                cond_drift_deconflict=self.t1c_cond_drift_deconflict,
+                macro_slack_weight=self.rgdt_macro_slack_weight,
+            )
         if self.effective_critic_formulation == "unified_v15":
             from ._unified_v15 import UnifiedV15GANLoss
             cond_mode = self.rhbi_cond_ot_mode if self.rhbi_cond_ot_mode in ("imq_cmmd", "diag_imq_cmmd") else "diag_imq_cmmd"
@@ -1133,6 +1174,25 @@ class Recipe:
                 chart_weight=(0.0 if self.encoder_mode != "none" else self.t1c_chart_weight),
                 halo_mult=self.t1c_halo_mult,
                 fibre_rel_blend=self.rhbi_fibre_rel_blend,
+            )
+        if self.effective_critic_formulation == "axiom_v7":
+            from ._axiom_v7.loss import AxiomV7GANLoss
+            return AxiomV7GANLoss(
+                self.loss,
+                labels=self.loss_labels,
+                weight=self.t1c_weight,
+                chart_capacity=self.t1c_chart_capacity,
+                chart_weight=(0.0 if self.encoder_mode != "none" else self.t1c_chart_weight),
+                halo_mult=self.t1c_halo_mult,
+                fibre_rel_blend=self.rhbi_fibre_rel_blend,
+            )
+        if self.effective_critic_formulation == "wfr_core":
+            from ._wfr_core.loss import WFRCoreGANLoss
+            return WFRCoreGANLoss(
+                self.loss,
+                labels=self.loss_labels,
+                weight=self.t1c_weight,
+                chart_weight=self.rhbi_simplex_weight,
             )
         if self.effective_critic_formulation == "unified_v11":
             from .unified_v11 import UnifiedV11GANLoss
@@ -1434,6 +1494,8 @@ class Recipe:
             from .unified_v11 import UnifiedV11CriticPenalty as CriticPenalty
         elif self.effective_critic_formulation == "unified_v15":
             from ._unified_v15 import UnifiedV15CriticPenalty as CriticPenalty
+        elif self.effective_critic_formulation == "unified_v16":
+            from ._unified_v16 import UnifiedV16CriticPenalty as CriticPenalty
         elif self.effective_critic_formulation == "r4_autograd_critic":
             from ._r4_ablation import R4AutogradCriticPenalty as CriticPenalty
         elif self.effective_critic_formulation == "cond_fiber":
@@ -1444,6 +1506,18 @@ class Recipe:
             if output is not None:
                 opts["output"] = output
             return AxiomCriticPenalty(optimizer, collect_stats=collect_stats, **opts)
+        elif self.effective_critic_formulation == "axiom_v7":
+            from ._axiom_v7.critic import AxiomV7CriticPenalty
+            opts = self._penalty_options(**penalty_overrides)
+            if output is not None:
+                opts["output"] = output
+            return AxiomV7CriticPenalty(optimizer, collect_stats=collect_stats, **opts)
+        elif self.effective_critic_formulation == "wfr_core":
+            from ._wfr_core.potential import WFRCoreCriticPenalty
+            opts = self._penalty_options(**penalty_overrides)
+            if output is not None:
+                opts["output"] = output
+            return WFRCoreCriticPenalty(optimizer, collect_stats=collect_stats, **opts)
         elif self.effective_critic_formulation == "minimal":
             from .minimal import MinimalCriticPenalty as CriticPenalty
         elif self.effective_critic_formulation in ("k3p", "bcap"):
@@ -1455,8 +1529,31 @@ class Recipe:
 
     def _penalty_options(self, **overrides):
         """Resolved kernel settings for ``make_critic_penalty``."""
-        if self.critic_formulation not in ("ka2", "k3p", "bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom"):
-            raise ValueError("critic_formulation must be ka2, k3p, bcap, bispf, empf, rhbi, t1_coupling, t2_secant, rgdt, t4_nash, t4_nash_v3, unified, unified_v4, unified_v11, unified_v15, r4_autograd_critic, cond_fiber, minimal or axiom")
+        if self.critic_formulation not in ("ka2", "k3p", "bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core"):
+            raise ValueError("critic_formulation must be ka2, k3p, bcap, bispf, empf, rhbi, t1_coupling, t2_secant, rgdt, t4_nash, t4_nash_v3, unified, unified_v4, unified_v11, unified_v15, unified_v16, r4_autograd_critic, cond_fiber, minimal, axiom, axiom_v7 or wfr_core")
+        if self.effective_critic_formulation == "unified_v16":
+            if not self.critic_r1_real:
+                raise ValueError("critic_r1_real=False requires the KA2 formulation")
+            options = {
+                "coeff": self.reg_coeff,
+                "kappa": self.reg_kappa,
+                "lazy_k": self.reg_every,
+                "anchor_weight": self.reg_anchor_weight,
+                "ebi_beta": self.ebi_beta,
+                "real_weight": self.reg_real_weight,
+                "fake_weight": self.reg_fake_weight,
+                "lambda_floor": self.rhbi_lambda_floor,
+                "gamma_gauge": self.rhbi_gamma_gauge,
+                "chord_weight": self.rhbi_chord_weight,
+                "akt_horizon": self.rhbi_akt_horizon,
+                "akt_mode": self.rhbi_akt_mode,
+                "settle_beta": self.rhbi_settle_beta,
+                "settle_mode": self.rhbi_settle_mode,
+                **overrides,
+            }
+            from ._unified_v16 import _UnifiedV16PenaltyKernel
+            _UnifiedV16PenaltyKernel(**options)
+            return options
         if self.effective_critic_formulation == "unified_v15":
             if not self.critic_r1_real:
                 raise ValueError("critic_r1_real=False requires the KA2 formulation")
@@ -1499,6 +1596,44 @@ class Recipe:
             }
             from ._axiom.critic import AxiomPenaltyKernel
             AxiomPenaltyKernel(**options)
+            return options
+        if self.effective_critic_formulation == "axiom_v7":
+            if not self.critic_r1_real:
+                raise ValueError("critic_r1_real=False requires the KA2 formulation")
+            if self.reg_every != 1:
+                raise ValueError("axiom_v7 critic penalty is strictly clock-free and requires reg_every=1")
+            unknown = set(overrides) - {"coeff", "kappa", "lambda_floor", "beta_ema", "gamma_gauge", "max_lambda"}
+            if unknown:
+                raise TypeError(f"unknown axiom_v7 critic penalty options: {sorted(unknown)}")
+            options = {
+                "coeff": self.reg_coeff,
+                "kappa": self.reg_kappa,
+                "lambda_floor": 0.005,
+                "beta_ema": 1.5,
+                "gamma_gauge": 0.03,
+                "max_lambda": 2.0,
+                **overrides,
+            }
+            from ._axiom_v7.critic import AxiomV7PenaltyKernel
+            AxiomV7PenaltyKernel(**options)
+            return options
+        if self.effective_critic_formulation == "wfr_core":
+            if not self.critic_r1_real:
+                raise ValueError("critic_r1_real=False requires the KA2 formulation")
+            if self.reg_every != 1:
+                raise ValueError("wfr_core critic penalty is strictly clock-free and requires reg_every=1")
+            unknown = set(overrides) - {"coeff", "kappa", "gamma_gauge", "chord_mix"}
+            if unknown:
+                raise TypeError(f"unknown wfr_core critic penalty options: {sorted(unknown)}")
+            options = {
+                "coeff": self.reg_coeff,
+                "kappa": self.reg_kappa,
+                "gamma_gauge": 0.1,
+                "chord_mix": 0.9,
+                **overrides,
+            }
+            from ._wfr_core.potential import WFRCorePenaltyKernel
+            WFRCorePenaltyKernel(**options)
             return options
         if self.effective_critic_formulation == "unified_v11":
             if not self.critic_r1_real:
@@ -1815,6 +1950,11 @@ class Recipe:
             return UnifiedV15CriticAdam([p for p in critic.parameters() if p.requires_grad], critic=critic,
                                         ema_critic=ema_critic,
                                         guard_ratio=self.d_guard_ratio, guard_min_steps=self.d_guard_min_steps, **options)
+        if self.effective_critic_formulation == "unified_v16":
+            from ._unified_v16 import UnifiedV16CriticAdam
+            return UnifiedV16CriticAdam([p for p in critic.parameters() if p.requires_grad], critic=critic,
+                                        ema_critic=None,
+                                        guard_ratio=self.d_guard_ratio, guard_min_steps=self.d_guard_min_steps, **options)
         if self.effective_critic_formulation == "cond_fiber":
             from .cond_fiber import CondFiberCriticAdam
             return CondFiberCriticAdam([p for p in critic.parameters() if p.requires_grad], critic=critic,
@@ -1834,6 +1974,36 @@ class Recipe:
             )
             optimizer.bind_module_layouts((critic,))
             _attach_axiom_critic_hook(critic, record)
+            return optimizer
+        if self.effective_critic_formulation == "axiom_v7":
+            from ._axiom_v7.state import AxiomV7StepRecord, _attach_axiom_v7_critic_hook
+            from ._axiom_v7.optimizer import AxiomV7Optimizer
+            record = AxiomV7StepRecord()
+            optimizer = AxiomV7Optimizer(
+                [p for p in critic.parameters() if p.requires_grad],
+                smoothing=float(self.optimizer_smoothing),
+                direction_blend=False,
+                critic=critic,
+                record=record,
+                **options,
+            )
+            optimizer.bind_module_layouts((critic,))
+            _attach_axiom_v7_critic_hook(critic, record)
+            return optimizer
+        if self.effective_critic_formulation == "wfr_core":
+            from ._wfr_core.state import WFRCoreState, attach_wfr_critic_hook
+            from ._wfr_core.optimizer import WFRCoreOptimizer
+            record = WFRCoreState()
+            optimizer = WFRCoreOptimizer(
+                [p for p in critic.parameters() if p.requires_grad],
+                smoothing=float(self.optimizer_smoothing),
+                direction_blend=False,
+                critic=critic,
+                record=record,
+                **options,
+            )
+            optimizer.bind_module_layouts((critic,))
+            attach_wfr_critic_hook(critic, record)
             return optimizer
         if self.effective_critic_formulation == "minimal":
             from .minimal import MinimalCriticOptimizer
@@ -1964,12 +2134,12 @@ class Recipe:
             if module_owners and self.t1c_grad_deconflict > 0 and self.encoder_mode == "none" and self.model == "gan":
                 from .t1_coupling import attach_generator_deconflict_hooks
                 for owner_mod in module_owners:
-                    if self.effective_critic_formulation in ("unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber") and sum(p.numel() for p in owner_mod.parameters()) > 2_000_000:
+                    if self.effective_critic_formulation in ("unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber") and sum(p.numel() for p in owner_mod.parameters()) > 2_000_000:
                         continue
                     attach_generator_deconflict_hooks(owner_mod)
             opt_gen = make_normalized_optimizer(self, groups, **options)
             if module_owners and hasattr(opt_gen, "_conv_layouts"):
-                if self.optimizer_family == "axiom":
+                if self.optimizer_family in ("axiom", "axiom_v7", "wfr_core"):
                     opt_gen.bind_module_layouts(module_owners)
                 else:
                     from .unified_v4 import collect_conv_layouts
@@ -2017,7 +2187,7 @@ class Recipe:
     @property
     def effective_critic_formulation(self):
         """Explicit legacy arms retain their K3P optimizer and penalty family."""
-        if self.critic_formulation in ("bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "r4_autograd_critic", "cond_fiber", "minimal", "axiom"):
+        if self.critic_formulation in ("bcap", "bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core"):
             return self.critic_formulation
         return "k3p" if self.reg_arm is not None else self.critic_formulation
 
@@ -2100,6 +2270,24 @@ class Recipe:
                 if rec_ax is not None:
                     reg_ax.axiom_record = rec_ax
             return reg_ax
+        if self.prior_regularizer == "axiom_v7":
+            from ._axiom_v7.prior import AxiomV7PriorRegularizer
+            options = {"weight": self.prior_reg, "target_std": self.prior_reg_target_std,
+                       "eps": self.prior_reg_eps, "max_prototypes": self.t1_max_prototypes, **overrides}
+            if prior is not None and hasattr(prior, "z"):
+                options.setdefault("bound_device", prior.z.device)
+                options.setdefault("bound_shape", tuple(prior.z.shape))
+            elif prior is not None and hasattr(prior, "device"):
+                options.setdefault("bound_device", prior.device)
+            if self.prior_update == "frozen":
+                options["weight"] = 0.
+            reg_ax = AxiomV7PriorRegularizer(reference, **options)
+            if prior is not None:
+                from ._axiom_v7.state import get_module_record
+                rec_ax = get_module_record(prior)
+                if rec_ax is not None:
+                    reg_ax.axiom_record = rec_ax
+            return reg_ax
         if self.prior_regularizer == "minimal":
             from .minimal import MinimalPriorRegularizer
             options = {"weight": self.prior_reg, "target_std": self.prior_reg_target_std,
@@ -2178,6 +2366,25 @@ class Recipe:
                 reg_u15.unified_record = rec_u15
                 reg_u15.unified_v15_record = rec_u15
             return reg_u15
+        if self.prior_regularizer == "unified_v16":
+            from ._unified_v16 import UnifiedV16PriorRegularizer
+            options = {"weight": self.prior_reg, "target_std": self.prior_reg_target_std,
+                       "eps": self.prior_reg_eps, "max_prototypes": self.t1_max_prototypes,
+                       "gates": self.bispf_gates(), **overrides}
+            if prior is not None and hasattr(prior, "z"):
+                options.setdefault("bound_device", prior.z.device)
+                options.setdefault("bound_shape", tuple(prior.z.shape))
+            elif prior is not None and hasattr(prior, "device"):
+                options.setdefault("bound_device", prior.device)
+            if self.prior_update == "frozen":
+                options["weight"] = 0.
+            reg_u16 = UnifiedV16PriorRegularizer(reference, **options)
+            rec_u16 = getattr(prior, "_unified_v16_record", getattr(prior, "_unified_v11_record", getattr(prior, "_unified_record", None))) if prior is not None else None
+            if rec_u16 is not None:
+                reg_u16.thermal_source = rec_u16
+                reg_u16.unified_record = rec_u16
+                reg_u16.unified_v16_record = rec_u16
+            return reg_u16
         if self.prior_regularizer == "rgdt":
             from .t3_dynamics import RGDTPriorRegularizer
             options = {"weight": self.prior_reg, "target_std": self.prior_reg_target_std,
@@ -2262,7 +2469,7 @@ class Recipe:
             state = regularizer.state_dict()
             if state:
                 return {"prior_regularizer": state}
-        if (self.prior_regularizer in ("t1_pullback", "unified", "unified_v4", "unified_v11", "unified_v15", "t4_arch", "r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe", "minimal", "axiom")
+        if (self.prior_regularizer in ("t1_pullback", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "t4_arch", "r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe", "minimal", "axiom", "axiom_v7")
                 and self.t1_pullback_weight > 0 and regularizer is not None):
             state = regularizer.state_dict()
             if state:
@@ -2316,7 +2523,7 @@ class Recipe:
         if self.prior_update == "learned":
             if not base.z.requires_grad:
                 raise ValueError("frozen prior contradicts Recipe.prior_update='learned'")
-            if self.prior_regularizer in ("moment_tether", "sbnp", "empf", "t1_pullback", "rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "t4_arch", "r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe", "minimal", "axiom") and self.prior_reg > 0:
+            if self.prior_regularizer in ("moment_tether", "sbnp", "empf", "t1_pullback", "rgdt", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "t4_arch", "r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe", "minimal", "axiom", "axiom_v7") and self.prior_reg > 0:
                 from .moment_tether import capture_initial_moments
                 capture_initial_moments(base)
         elif base.z.requires_grad:
@@ -2445,7 +2652,8 @@ class Recipe:
         # Forwarded only when declared: subclass overrides of make_critic_optimizer keep their signature.
         if ka2_trust_mode != "compound":
             adam_kwargs = {**adam_kwargs, "ka2_trust_mode": ka2_trust_mode}
-        opt_d = self.make_critic_optimizer(discriminator, ema_critic=ema_critic, **adam_kwargs)
+        effective_ema_critic = None if self.effective_critic_formulation == "unified_v16" else ema_critic
+        opt_d = self.make_critic_optimizer(discriminator, ema_critic=effective_ema_critic, **adam_kwargs)
         if self.effective_critic_formulation in ("empf", "t2_secant") and hasattr(opt_d, "record"):
             opt_g._empf_record = opt_d.record
             opt_d._empf_record = opt_d.record
@@ -2572,6 +2780,37 @@ class Recipe:
                 base_prior._unified_v11_record = opt_d.record
                 base_prior._unified_record = opt_d.record
                 base_prior._t1c_record = opt_d.record
+        if self.effective_critic_formulation == "unified_v16" and hasattr(opt_d, "record"):
+            from ._unified_v16 import _attach_unified_v16_generator_hook, collect_conv_layouts
+            opt_g._unified_v16_record = opt_d.record
+            opt_d._unified_v16_record = opt_d.record
+            opt_g._unified_v11_record = opt_d.record
+            opt_d._unified_v11_record = opt_d.record
+            opt_g._unified_record = opt_d.record
+            opt_d._unified_record = opt_d.record
+            opt_g._t1c_record = opt_d.record
+            opt_d._t1c_record = opt_d.record
+            opt_g._t2_record = opt_d.record
+            opt_d._t2_record = opt_d.record
+            if hasattr(opt_g, "_conv_layouts"):
+                opt_g._conv_layouts.update(collect_conv_layouts((generator, encoder)))
+            if hasattr(opt_g, "_gen_param_ids") and generator is not None:
+                opt_g._gen_param_ids = {id(p) for p in generator.parameters()}
+            if hasattr(opt_d, "_generator_free"):
+                total_gen_mats = 0
+                for _mod in (generator, encoder):
+                    if _mod is not None:
+                        total_gen_mats += sum(
+                            1 for _p in _mod.parameters() if _p.requires_grad and _p.ndim >= 2
+                        )
+                opt_d._generator_free = total_gen_mats == 0
+            if generator is not None and self.encoder_mode == "none" and self.model == "gan":
+                _attach_unified_v16_generator_hook(generator, opt_d.record)
+            if base_prior is not None:
+                base_prior._unified_v16_record = opt_d.record
+                base_prior._unified_v11_record = opt_d.record
+                base_prior._unified_record = opt_d.record
+                base_prior._t1c_record = opt_d.record
         if self.effective_critic_formulation == "unified_v11" and hasattr(opt_d, "record"):
             from .unified_v11 import _attach_unified_v11_generator_hook, collect_conv_layouts
             opt_g._unified_v11_record = opt_d.record
@@ -2624,6 +2863,17 @@ class Recipe:
                 base_prior=base_prior,
                 enable_secant_probe=(generator is not None and self.encoder_mode == "none" and self.model == "gan"),
             )
+        if self.effective_critic_formulation == "axiom_v7" and hasattr(opt_d, "record"):
+            from ._axiom_v7.state import bind_axiom_v7_optimizers
+            bind_axiom_v7_optimizers(
+                opt_g,
+                opt_d,
+                generator=generator,
+                encoder=encoder,
+                prior=prior,
+                base_prior=base_prior,
+                enable_secant_probe=(generator is not None and self.encoder_mode == "none" and self.model == "gan"),
+            )
         return opt_g, opt_d
 
 
@@ -2665,26 +2915,33 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"axiom"`` is the selected clean-slate 9-module Four-Laws default
-    (``DEFAULT_RECIPE``, matching ``axiom-v6``): a self-contained acyclic
-    core (``particlegan/_axiom/``, schema-2 fail-closed checkpoints) with
-    strictly zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``, and
-    strictly clock-free dynamics. It pairs ``AxiomGANLoss`` /
-    ``AxiomTransportLoss`` / ``AxiomCondFiberBank`` (continuous
-    ``kappa_struct``, zero-sync GPU quota-balanced routing, Nadaraya-Watson
-    simplicial manifold projection, and FP64 zero-``eigh`` Halley/NS
-    conditional fiber bank), ``AxiomCriticPenalty`` (native ``fwAD`` including
-    ``EmulatedLinear.jvp`` with capability-based central-secant fallback,
-    zero-Jensen EMA-gated Lipschitz hinge, and zero-mean logit gauge),
-    ``AxiomPriorRegularizer`` + ``PrototypeAtlas`` (anisotropic LTC atlas,
-    continuous ``rho_atom``, GPU commitment ledger, and Whitened Burg Log-Det
-    pullback), and ``AxiomOptimizer`` (``0.0 B/param`` 4D Conv2d state,
-    compound-pathology 2D NS + Schatten-6 ceiling, single ``fork_rng``
-    verified batch-RMS trust, and single-backward zero-``pinv``
-    ``direction_blend``) plus ``bf16_channels_last`` conv training at constant
-    learning rates (``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``,
-    ``prior_reg=0.02``, ``optimizer_smoothing=0.05``).
-    ``"unified_v15"`` selects the explicit Unified-v15 Four-Laws preset
+    ``"unified_v16"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v16``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v16/``, schema-validated
+    checkpoints, zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``)
+    uniting Cholesky-whitened Born-Infeld Burg Log-Det pullback, smooth curved
+    charts, and Feydy vertex debiasing (Law 1), Zero-Jensen causal Anticipatory
+    C^1 Hill-Cap spatial critic regularization with cyclic 1-pass ``fwAD`` on
+    high-res ``dim > 8192`` critics and singleton-spatial gauge parity (Law 2),
+    FP64 co-observed masked transport, zero-``eigh`` block subspace iteration
+    with Marchenko-Pastur rank guard, affine-invariant Satterthwaite-Inverse-
+    Wishart Stein/KL conditional fiber transport, and pooled Cholesky-whitened
+    Sinkhorn+SW2 continuous BiGAN inversion (Law 3), plus exact 2x Huber-clamped
+    scale tracking, shock-gated peak relaxation, depth-covariant homothety scale
+    transport, and depth-gated deep-critic FP32 Polar-Then-Settle with zero-state
+    4D Conv2d Frob-MP (Law 4/5, ``optimizer_family="unified_v16_equil"``,
+    ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``,
+    ``prior_lr_mult=2.9``, ``prior_reg=0.02``, ``ebi_beta=12.0``,
+    ``optimizer_smoothing=0.0061``).
+    ``"axiom"`` retains the explicit clean-slate 9-module Four-Laws preset
+    (matching ``axiom-v6``, ``particlegan/_axiom/``, schema-2 fail-closed
+    checkpoints, strictly zero ``torch.autograd.grad``, zero
+    SVD/``eigh``/``pinv``, and strictly clock-free dynamics, pairing
+    ``AxiomGANLoss`` / ``AxiomTransportLoss`` / ``AxiomCondFiberBank``,
+    ``AxiomCriticPenalty``, ``AxiomPriorRegularizer`` + ``PrototypeAtlas``,
+    and ``AxiomOptimizer`` with Mantissa-Exponent Adam and single-backward
+    zero-``pinv`` ``direction_blend``).
+    ``"unified_v15"`` retains the explicit Unified-v15 Four-Laws preset
     (matching ``unified-v15``).
     ``"unified_v12"`` retains the explicit 0.12.0 Unified 4-Law preset
     (matching ``unified-v12``): preserves Laws 1–3
@@ -3075,6 +3332,13 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
         "critic_formulation": "unified_v15",
         "rhbi_self_coupling": "feydy_atomic_v15",
     }
+    presets["unified_v16"] = {
+        **presets["unified_v15"],
+        "optimizer_family": "unified_v16_equil",
+        "prior_regularizer": "unified_v16",
+        "critic_formulation": "unified_v16",
+        "rhbi_self_coupling": "feydy_atomic_v16",
+    }
     presets["cond_fiber"] = {
         **presets["unified"],
         "critic_formulation": "cond_fiber",
@@ -3110,11 +3374,11 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
         "optimizer_family": "axiom",
         "constraint_geometry_mode": "direction_blend",
         "optimizer_smoothing": 0.05,
-        "lr": 0.014,
-        "d_lr_mult": 1.5,
-        "prior_lr_mult": 2.9,
-        "betas": (0.0, 0.999),
-        "d_betas": (0.0, 0.999),
+        "lr": 0.0002,
+        "d_lr_mult": 1.0,
+        "prior_lr_mult": 200.0,
+        "betas": (0.5, 0.999),
+        "d_betas": (0.5, 0.999),
         "prior_betas": (0.0, 0.999),
         "lr_schedule": "cosine",
         "lr_floor": 1.0,
@@ -3146,6 +3410,60 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
         "rhbi_simplex_weight": 0.35,
         "rhbi_simplex_chart_weight": 4.0,
         "rhbi_fibre_rel_blend": 0.50,
+    }
+    presets["axiom_v6"] = dict(presets["axiom"])
+    presets["axiom_v7"] = {
+        **presets["axiom"],
+        "critic_formulation": "axiom_v7",
+        "prior_regularizer": "axiom_v7",
+        "optimizer_family": "axiom_v7",
+        "lr": 0.016,
+        "d_lr_mult": 1.25,
+        "prior_lr_mult": 2.5,
+        "betas": (0.0, 0.999),
+        "d_betas": (0.0, 0.999),
+        "prior_betas": (0.0, 0.999),
+    }
+    presets["wfr_core"] = {
+        "loss": "relativistic",
+        "critic_formulation": "wfr_core",
+        "prior_regularizer": "coulomb",
+        "optimizer_family": "wfr_core",
+        "constraint_geometry_mode": "direction_blend",
+        "optimizer_smoothing": 0.05,
+        "lr": 0.0008,
+        "d_lr_mult": 1.15,
+        "prior_lr_mult": 50.0,
+        "betas": (0.5, 0.999),
+        "d_betas": (0.0, 0.999),
+        "prior_betas": (0.0, 0.999),
+        "lr_schedule": "cosine",
+        "lr_floor": 1.0,
+        "network_lr_floor": 1.0,
+        "network_lr_horizon_cap": None,
+        "training_precision": "bf16_channels_last",
+        "reg_arm": None,
+        "reg_coeff": 0.05,
+        "reg_kappa": 1.0,
+        "reg_every": 1,
+        "reg_anchor_weight": 0.0,
+        "d_guard_ratio": 0.0,
+        "latent_damping_max_rate": 0.0,
+        "direct_particle_gain": False,
+        "input_noise_std": 0.0,
+        "output_noise_std": 0.0,
+        "output_noise_warmup": 0.0,
+        "prior_reg": 0.0,
+        "t1_pullback_weight": 0.0,
+        "t1_iso_weight": 0.0,
+        "t1_prior_row_lr": 0.0,
+        "t1c_weight": 1.0,
+        "t1c_chart_weight": 0.0,
+        "rhbi_ae_coord_whiten": True,
+        "rhbi_simplex_weight": 0.25,
+        "rhbi_simplex_chart_weight": 1.0,
+        "masked_mixture_weight": 0.0,
+        "masked_transport_weight": 0.0,
     }
     presets["atlas"] = {**presets["e22"], "birth_death_backend": "auto",
                          "birth_death_cells": 128, "reopen_guard": "settled"}

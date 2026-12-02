@@ -17,12 +17,53 @@ from test_forge_configuration_search import checkout
 
 ROOT = Path(__file__).resolve().parents[1]
 
+# Inline 3-step CPU software smoke fixture (retired from configs/forge/tasks/).
+DCGAN_CPU_SMOKE_TASK = {
+    "adapter": "dcgan_performance_v1",
+    "dependencies": [],
+    "evaluation": {
+        "eval_output_noise": "not_applied_to_measurement",
+        "evaluator": "experiments.forge.scaling_adapter:grade",
+        "kind": "image_training_performance",
+        "qualification_input": False,
+        "sampling_contract_version": 1,
+        "sampling_law": "training_update_measurement",
+        "scoring_weights": "live",
+        "training_feedback": False,
+    },
+    "execution": {
+        "initializer": "deterministic_orthogonal",
+        "performance": {
+            "base_channels": 8,
+            "batch_size": 2,
+            "image_size": 32,
+            "latent_dim": 128,
+            "max_channels": 64,
+            "max_seconds": 90,
+            "measured_updates": 2,
+            "n_particles": 256,
+            "prior": {"kind": "mog", "sigma": 0.1, "standardize": False},
+            "profile_updates": 0,
+            "seed": 0,
+            "warmup_updates": 1,
+        },
+        "prior": {"kind": "mog", "sigma": 0.1, "standardize": False},
+        "prior_contract": "recipe_owned_v1",
+        "resources": {"batch_size": 2, "num_particles": 256, "z_dim": 128},
+        "steps": 3,
+    },
+    "id": "dcgan_performance_cpu_smoke",
+    "requires_capabilities": ["public_trainer", "mog_prior", "checkpoint", "named_rng"],
+    "resources": {"cpu_threads": 1, "gpu_memory_mb": 2048, "gpus": 1, "timeout_seconds": 120},
+    "schema_version": 1,
+}
+
 
 def test_cloud_matrix_preserves_selected_recipes_and_clears_all_family_preflights():
     tasks = load_tasks(ROOT)
     view = load_view(ROOT, "dcgan_performance")
     assert view["evidence_scope"] == "research_diagnostic"
-    assert len(view["assignments"]) == 6
+    assert len(view["assignments"]) == 4
     selected = current_family_candidates(ROOT)
     from experiments.forge.planning import load_idea
     global_bindings = {}
@@ -42,20 +83,20 @@ def test_cloud_matrix_preserves_selected_recipes_and_clears_all_family_preflight
             assert context.prior_config["sigma"] == 0
             assert task["dependencies"] == []
             assert assignment["importance"] == "diagnostic"
-    assert len(global_bindings) == len(selected) == 12
+    assert len(global_bindings) == len(selected) == 13
 
 
 def test_policy_exception_requires_explicit_performance_contract():
     from experiments.forge.planning import load_idea
     candidate = load_idea(ROOT, "e22")
-    task = load_tasks(ROOT)["dcgan_performance_r32"]
+    task = load_tasks(ROOT)["dcgan_performance_r64"]
     assert task_policy_blockers(task, candidate) == []
     task["evaluation"]["qualification_input"] = True
     assert task_policy_blockers(task, candidate)
 
 
 def test_public_cpu_adapter_actual_training_and_independent_trace_grade(tmp_path):
-    task = load_tasks(ROOT)["dcgan_performance_cpu_smoke"]
+    task = deepcopy(DCGAN_CPU_SMOKE_TASK)
     candidate = {"id": "software-test", "recipe_preset": "bcap_adam",
                  "recipe_overrides": {"lr": .0001, "input_noise_std": 0., "output_noise_std": 0.}}
     request = {"candidate": candidate, "candidate_revision": "software-test",
@@ -95,11 +136,11 @@ def test_registration_is_finite_recipe_pinned_and_task_pinned(tmp_path, monkeypa
     monkeypatch.setattr(scaling, "current_family_candidates", lambda root, family_ids: [
         {"family": "example", "label": "Example", "candidate_id": "example"}])
     registered = scaling.register(tmp_path, "bounded-test", execution_backend="cpu")
-    assert registered["campaign"]["budget_seconds"] == 1200
-    assert registered["campaign"]["candidate_budget_seconds"] == 1200
+    assert registered["campaign"]["budget_seconds"] == 840
+    assert registered["campaign"]["candidate_budget_seconds"] == 840
     assert registered["qualification_input"] is False
     manifest = scaling._load(tmp_path, "bounded-test")
-    assert len(manifest["task_contract_sha256"]) == 6
+    assert len(manifest["task_contract_sha256"]) == 4
     assert scaling.register(tmp_path, "bounded-test", execution_backend="cpu") == registered
     atomic_json(candidate_path, {"id": "example", "changed": True})
     with pytest.raises(ValueError, match="recipe declaration changed"):
@@ -120,7 +161,7 @@ def test_explicit_candidate_registration_shares_budget_without_changing_selectio
     monkeypatch.setattr(scaling, "load_idea", lambda root, name: {"id": name})
     monkeypatch.setattr(scaling, "current_family_candidates", lambda root, family_ids: choices)
     monkeypatch.setattr(scaling, "family_for_candidate", lambda *args, **kwargs: {"id": "example"})
-    campaign = {"id": "shared-performance", "candidate_budget_seconds": 1200, "budget_seconds": 2400}
+    campaign = {"id": "shared-performance", "candidate_budget_seconds": 840, "budget_seconds": 1680}
     control = scaling.register(tmp_path, "control", family_ids=["example"], campaign=campaign)
     candidate = scaling.register(tmp_path, "candidate", family_ids=["example"], campaign=campaign,
                                  candidate_overrides={"example": "example-new"})
@@ -148,11 +189,11 @@ def test_explicit_performance_registration_rejects_wrong_family_and_budget(tmp_p
     monkeypatch.setattr(scaling, "load_idea", lambda root, name: {"id": name})
     monkeypatch.setattr(scaling, "family_for_candidate", lambda *args, **kwargs: {
         "id": "another" if change == "another_family" else "example"})
-    campaign = {"id": "shared", "candidate_budget_seconds": 1200, "budget_seconds": 2400}
+    campaign = {"id": "shared", "candidate_budget_seconds": 840, "budget_seconds": 1680}
     if change == "small_campaign":
-        campaign["budget_seconds"] = 1199
+        campaign["budget_seconds"] = 839
     if change == "wrong_candidate_cap":
-        campaign["candidate_budget_seconds"] = 1199
+        campaign["candidate_budget_seconds"] = 839
     overrides = {"unknown" if change == "unknown_family" else "example": "example-new"}
     with pytest.raises(ValueError, match="selected families|another trainer family|full selected matrix"):
         scaling.register(tmp_path, "invalid", candidate_overrides=overrides, campaign=campaign)
@@ -174,9 +215,17 @@ def test_performance_view_never_qualifies_a_recipe():
         validate_view(view, tasks)
 
 
-def test_actual_frozen_performance_enqueue_accepts_all_eight_selected_recipes_without_launch(tmp_path):
+def test_actual_frozen_performance_enqueue_accepts_all_eight_selected_recipes_without_launch(tmp_path, monkeypatch):
     from experiments.forge.queue import Queue
     from experiments.forge.sources import verify_snapshot
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    # Historical dcgan-performance-cloud-v2 registration pinned the 6-task v1 matrix
+    # (including retired r32 and r128). Replay its exact archived v1 view/tasks in memory.
+    v1_tasks = load_tasks_with_retired(ROOT)
+    v1_view = json.loads((ROOT / "configs/forge/view-history/dcgan_performance-v1.json").read_text())
+    monkeypatch.setattr(scaling, "load_tasks", lambda root: deepcopy(v1_tasks))
+    monkeypatch.setattr("experiments.forge.planning.load_tasks", lambda root: deepcopy(v1_tasks))
+    monkeypatch.setattr("experiments.forge.planning.load_view", lambda root, name: deepcopy(v1_view) if name == "dcgan_performance" else load_view(root, name))
     manifest = scaling._load(ROOT, "dcgan-performance-cloud-v2")
     queue = Queue(tmp_path / "queue", report_root=ROOT / "reports/forge")
     result = scaling.enqueue(ROOT, queue.root, manifest["id"], queue=queue)

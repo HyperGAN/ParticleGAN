@@ -6,7 +6,9 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.2](../LAWS_HUB.md#law4_2) |
+| **Laws Tested** | [Law 5.1](../LAWS_HUB.md#law5_step) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) · **Exercises:** *(none)* |
+| **Theory Domains** | [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(isolates)* |
 | **Edge Cases** | `throughput-scaling` `dcgan-conv2d` `mock-data-only` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -22,10 +24,22 @@ Standard 64x64 RGB DCGAN throughput and VRAM benchmark measuring fixed-architect
 > [!NOTE]
 > **Protocol notes:** Research diagnostic throughput workload only; no image-quality gate.
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
+
+### Exercises (Contextual)
+
+- *(None)*
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** ([Law 2 theory](../../../docs/four-laws.md#law-2--potential-geometry)) — Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?
-- **[Law 4.2: Pathology-Driven Spectral Conditioning](../LAWS_HUB.md#law4_2)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
+- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Isolates` ([Law 5.1 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Isolates` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
 - **Edge-case tags:** `throughput-scaling`, `dcgan-conv2d`, `mock-data-only`
 
 ## Common Failure Mode
@@ -78,7 +92,8 @@ flowchart LR
 | Family | Candidate | Device | Status | Median ms/step | Images/s | Peak Allocated MiB | Family Report |
 | --- | --- | --- | :---: | ---: | ---: | ---: | --- |
 | **Unified** | `unified-v15` | NVIDIA RTX A6000 | **COMPLETE** | 18.83 | 830.2 | 160.0 | [Unified](../families/unified.md) |
-| **Axiom** | `axiom-v5` | NVIDIA RTX A6000 | **COMPLETE** | 21.82 | 717.7 | 146.9 | [Axiom](../families/axiom.md) |
+| **WFR-Core** | `wfr-core` | NVIDIA RTX A6000 | **COMPLETE** | 22.57 | 699.8 | 193.2 | [WFR-Core](../families/wfr_core.md) |
+| **Axiom** | `axiom-v6` | NVIDIA RTX A6000 | **COMPLETE** | 24.65 | 648.4 | 191.7 | [Axiom](../families/axiom.md) |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | NVIDIA RTX A6000 | `COMPLETED` | 25.13 | 633.8 | 257.5 | [GAN v3 release 0.7](../families/release07-gan-v3.md) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | NVIDIA RTX A6000 | `COMPLETED` | 25.40 | 632.0 | 247.0 | [R1/R2](../families/r1r2.md) |
 | **K3P** | `recipe-prior-refactor-k3p-v1` | NVIDIA RTX A6000 | `COMPLETED` | 25.93 | 610.3 | 257.7 | [K3P](../families/k3p.md) |
@@ -108,3 +123,4 @@ This page was assembled read-only from the following versioned inputs without al
 
 - **Task contract JSON:** [configs/forge/tasks/dcgan_performance_r64.json](../../../configs/forge/tasks/dcgan_performance_r64.json)
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/dcgan_performance_r64.json](../../../configs/forge/task-documentation/dcgan_performance_r64.json)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

@@ -2,19 +2,15 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1266. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1274. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
-- [adaptation](leaderboards/adaptation.md)
 - [clockfree_continuous](leaderboards/clockfree_continuous.md)
 - [discriminator_stability](technique-inventory.md)
 - [formulation_comparison](leaderboards/formulation_comparison.md)
 - [host_profile_transfer](leaderboards/host_profile_transfer.md)
-- [policy_cloud_coverage](technique-inventory.md)
-- [policy_cloud_coverage_as_served](technique-inventory.md)
 - [quality_coverage](leaderboards/quality_coverage.md)
-- [tier1_policy_coverage](technique-inventory.md)
 
 [Measured automation costs, reuse, and avoided work](automation.json). Run `python -m experiments.forge stats` for current accounting; unavailable measurements remain explicit.
 
@@ -4456,6 +4452,22 @@ Completed dcgan_performance seed-0 CUDA execution for recipe-prior-refactor-rele
 
 [Record and receipt provenance](records/readout-10a0b4acc30da40f51194d7b.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### recipe-prior-refactor-bcap-pure-v1 · readout-10a88aa93ccce17fdc479ddd
+
+**Scope:** research_diagnostic; scientific; revision `46c6e8ae25c16f65a8cac7b4c8749d17fab3d00b933093cb4a8bcc3ed331a56a`.
+
+Unchanged global recipe-prior-refactor-bcap-pure-v1: collect matched NVIDIA RTX A6000 aligned-laws-v4 diagnostic receipts across all 27 tasks for LAWS_HUB.md (protocol seed 0).
+
+**Observed:** {'FAIL': 19, 'INCOMPLETE': 2, 'PASS': 5}; wall seconds 1922.219; mechanism `structural`.
+
+
+
+5 PASS, 19 FAIL, 2 INCOMPLETE, 1 NOT_RUN (27 aligned-laws-v4 tasks on NVIDIA RTX A6000 @ d20ab2005). 17 fl_law* probes: 2 PASS (fl_law4_bn_conv_stability, fl_law4_cond_resbn_conv1x1_v3), 13 FAIL, 2 INCOMPLETE (fl_law2_deriv_gn_vit_sprites_v3 and fl_law2_deriv_smooth_vit hit RuntimeError: derivative for aten::_scaled_dot_product_efficient_attention_backward is not implemented); 10 companion tasks: 3 PASS (bn_dcgan_rgb32_b256_diagnostic, dcgan_performance_r256, zero_tanh_smoke), 6 FAIL, 1 NOT_RUN (grid100_mlp16_10k dep-blocked by grid100=FAIL). fl_law5_energy_action_frontier FAIL (uncontended NVML: 7359.9 J, 115.9 W, 0.0 B/p, hq=0.8369, 1st=1.0).
+
+**Next:** Record matched RTX A6000 aligned-laws-v4 legacy baseline in LAWS_HUB.md preserving the 2 INCOMPLETE ViT outcomes distinct from numerical FAIL and leaving pinned bcap-dualnorm qualification unchanged.
+
+[Record and receipt provenance](records/readout-10a88aa93ccce17fdc479ddd.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### bispf-optimized-quintic-v1 · readout-10ed0ff3f18514315a760f4a
 
 **Scope:** current; scientific; revision `8d941696e5e05607c763bccefbcbe34694996370bb6f1b03d70f514be6273def`.
@@ -4903,6 +4915,22 @@ Ordinary discriminator_stability revision-14 re-qualification stops at Tier 1: s
 **Next:** Repair the Tier 1 execution defects or hold the API model toys before re-qualifying.
 
 [Record and receipt provenance](records/readout-1d42b97bbb8f1366a766a233.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### axiom-v6 · readout-1daae7030712a4eef8be4fbe
+
+**Scope:** research_diagnostic; scientific; revision `1fb841ac51d8b6bcbd9d1fa8ab702cdd443a18c7a9f586adbb1078c49684b998`.
+
+Unchanged global axiom-v6: collect matched NVIDIA RTX A6000 aligned-laws-v4 diagnostic receipts across all 27 tasks for LAWS_HUB.md (protocol seed 0).
+
+**Observed:** {'FAIL': 12, 'PASS': 15}; wall seconds 2965.541; mechanism `structural`.
+
+fl_law5_energy_action_frontier: modes=25, hq=0.98096, mass_tv=0.039287
+
+15 PASS, 12 FAIL (27/27 aligned-laws-v4 tasks executed on NVIDIA RTX A6000 @ d20ab2005; 0 ERROR/INCOMPLETE/TIMEOUT/NOT_RUN). 17 fl_law* probes: 9 PASS (fl_law1_highd_rank_d32_v2, fl_law2_deriv_smooth_vit, fl_law2_dissip_codim1_v2, fl_law3_metric_intrinsic_d64_v2, fl_law3_metric_orphan_d32_v3, fl_law4_cond_resbn_conv1x1_v3, fl_law4_cond_scale_shock_and_nvfp4, fl_law4_narrow_trust_kreiss, fl_law5_energy_action_frontier), 8 FAIL; 10 companion tasks: 6 PASS, 4 FAIL. fl_law5_energy_action_frontier PASS (uncontended NVML: 5443.3 J, 84.8 W, 8.0 B/p, hq=0.9810, 1st=0.125).
+
+**Next:** Record matched RTX A6000 aligned-laws-v4 baseline in LAWS_HUB.md while keeping axiom-v6 pinned as the current axiom selection and DEFAULT_RECIPE='axiom' unchanged.
+
+[Record and receipt provenance](records/readout-1daae7030712a4eef8be4fbe.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### minimal-v2 · readout-1deb8069997d547690b0036c
 
@@ -6360,6 +6388,22 @@ On adaptation through Tier 3 under complete_current_tier, rgdt-v1 passes all Tie
 
 [Record and receipt provenance](records/readout-48516a300c5fb79e2db8ccff.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v16 · readout-48782dd838eebf6031607db8
+
+**Scope:** research_diagnostic; scientific; revision `592d733ce823c1bca6b84cb6625a436c6fa7005be1e399e3a5c260f688131214`.
+
+Final polished unchanged global unified-v16 (35090c655, Five-Laws capability-complete upgrade over unified-v15): collect matched NVIDIA RTX A6000 aligned-laws-v4 receipts across all 27 tasks for LAWS_HUB.md (protocol seed 0).
+
+**Observed:** {'FAIL': 6, 'PASS': 21}; wall seconds 3418.063; mechanism `structural`.
+
+fl_law1_highd_rank_d32_v2: modes=5, precision=0.98112, mass_tv=0.014785; fl_law1_aniso_unequal_modes: modes=8, precision=0.98218, mass_tv=0.021729
+
+15/17 aligned-laws-v4 probes PASS (21/27 total) on NVIDIA RTX A6000 (seed 0, uncontended NVML): Law 1 3/3, Law 2 2/3 (smooth_vit passed 7/8 terminal checks, final +0.0721, single step-500 blip 0.8843 vs 0.90), Law 3 5/5 (from 0/5 on unified-v15), Law 4 4/5 (swap_deep_critic Cross-Law Leak 2), Law 5 1/1 (4.09 kJ total / 1.26 kJ to sustained PASS). Amortized 7.74 kJ/PASS and 9.37 kJ wasted.
+
+**Next:** Complete matched 67-task NVIDIA L4 discriminator_stability rev-23 sweep and local RTX A6000 cap_* probe certification on 35090c655, refresh LAWS_HUB.md and technique-inventory.md, and merge into develop.
+
+[Record and receipt provenance](records/readout-48782dd838eebf6031607db8.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### empf-v7 · readout-4901963885d977da23e139ba
 
 **Scope:** current; scientific; revision `e9cb4e9e9d26179d1fa70cf52b42cee045c9c8e67238b78e5c0c28ac0d8fda8e`.
@@ -7239,6 +7283,22 @@ rgdt-v2 passes all 6/6 dcgan_performance tasks (r32, r64, b64, w128, r128, r256)
 **Next:** Run rgdt-v2-study on discriminator_stability through Tier 2 and rgdt-v2-shift-diagnostic-study on target_shift_recovery.
 
 [Record and receipt provenance](records/readout-66149110f7d44d8ffe08d293.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### wfr-core · readout-66558b39fa795b37375d63cc
+
+**Scope:** current; scientific; revision `b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1`.
+
+Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): ordinary discriminator_stability rev-22 screening through Tier 4 on NVIDIA RTX A6000 (protocol seed 0).
+
+**Observed:** {'FAIL': 36, 'PASS': 19}; wall seconds 3034.805; mechanism `structural`.
+
+grid100: precision=0.30378, center_rms_sigma=0.86956, mass_tv=0.08902, radial_ks=0.39265; nash_unequal_width_hostile_imbalance: hq=0.86523, mass_tv=0.14209; model_misgan_four_mode: modes=3, hq=0.033936, mass_tv=0.11157
+
+Tier 1 screen recorded 5 PASS / 7 FAIL (5/11 req PASS, 0/1 stretch PASS) on NVIDIA RTX A6000 @ d20ab2005; combined with exact-key T2-T4 catch-ups yields 19 PASS, 36 FAIL, 6 NOT_RUN across all 61 discriminator_stability rev-22 tasks (T1 5P/7F, T2 9P/18F/2 NR, T3 1P/1F/1 NR, T4 4P/10F/3 NR; all 6 NOT_RUN strictly parent-dependency-blocked; 0 ERROR/INCOMPLETE/TIMEOUT).
+
+**Next:** Maintain wfr-core as Family #13 current_measurement on discriminator_stability rev-22 with honest numerical FAILs documented and default_adoption=false; address ring16/grid100/VAE/anisotropic gaps in future WFR-Core revisions.
+
+[Record and receipt provenance](records/readout-66558b39fa795b37375d63cc.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### bispf-pure-global-v1 · readout-6675da6b575648d03b2182e9
 
@@ -8232,6 +8292,22 @@ This technique failed the full 80-update two_pole smoke gate: {'grad_med': 0.076
 
 [Evidence](../../reports/forge/technique-receipts/299aba837ed24be8a61b0b48074fc7a1.json) · [Record](records/readout-8bfdfb8d2b1c3daf55f9b0bc.json)
 
+### wfr-core · readout-8c5a696ad582917865cc8020
+
+**Scope:** research_diagnostic; scientific; revision `b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1`.
+
+Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate DCGAN throughput and memory scaling on dcgan_performance (through tier 1, NVIDIA RTX A6000, protocol seed 0).
+
+**Observed:** {'PASS': 4}; wall seconds 44.534; mechanism `structural`.
+
+
+
+4/4 PASS on dcgan_performance (solo NVIDIA RTX A6000 GPU 1 @ d20ab2005; 0 ERROR/FAIL): r64 22.57 ms/step (699.8 img/s, 193.2 MiB), b64 24.44 ms/step (2494.6 img/s, 271.4 MiB), w128 26.16 ms/step (611.6 img/s, 530.3 MiB), r256 41.67 ms/step (380.1 img/s, 892.8 MiB).
+
+**Next:** Run uncontended NVML Pareto energy benchmark (ops/refresh_leaderboard.py energy --ideas wfr-core --device cuda:1) and refresh technique-inventory scaling table.
+
+[Record and receipt provenance](records/readout-8c5a696ad582917865cc8020.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### e22 · readout-8c7a73578180c764da4f2774
 
 **Scope:** research_diagnostic; scientific; revision `18023c3dbb584aca1a699cf711da28d0f9b8c00ad81d7c9f3513318eac996e06`.
@@ -8952,6 +9028,22 @@ Ordinary discriminator_stability revision-14 re-qualification reproduces all 7 c
 
 [Record and receipt provenance](records/readout-a3ec7ffcdaaf0f88b4171cec.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v15 · readout-a46a31757d886cd253ca1716
+
+**Scope:** research_diagnostic; scientific; revision `71a1619706a4df37047be0b6b2db747acf73604cee629b4ace1ffe24bd56de36`.
+
+Unchanged global unified-v15: collect matched NVIDIA RTX A6000 aligned-laws-v4 diagnostic receipts across all 27 tasks for LAWS_HUB.md (protocol seed 0).
+
+**Observed:** {'FAIL': 12, 'PASS': 15}; wall seconds 3343.729; mechanism `structural`.
+
+bytegan_hypercube8: mass_tv=0; fl_law3_obs_indep_mask_v2: modes=0, hq=0, mass_tv=0.70459
+
+15 PASS, 12 FAIL (27/27 aligned-laws-v4 tasks executed on NVIDIA RTX A6000 @ d20ab2005; 0 ERROR/INCOMPLETE/TIMEOUT/NOT_RUN). 17 fl_law* probes: 9 PASS (fl_law1_aniso_unequal_modes, fl_law1_chart_smooth_and_atomic, fl_law2_deriv_gn_vit_sprites_v3, fl_law2_dissip_codim1_v2, fl_law4_bn_conv_stability, fl_law4_cond_resbn_conv1x1_v3, fl_law4_cond_scale_shock_and_nvfp4, fl_law4_narrow_trust_kreiss, fl_law5_energy_action_frontier), 8 FAIL; 10 companion tasks: 6 PASS, 4 FAIL. fl_law5_energy_action_frontier PASS (uncontended NVML: 4782.0 J, 93.6 W, 0.0 B/p, hq=0.9949, 1st=0.125).
+
+**Next:** Record matched RTX A6000 aligned-laws-v4 baseline in LAWS_HUB.md without altering pinned unified-v15 qualification or historical v1/v2/v3 rows.
+
+[Record and receipt provenance](records/readout-a46a31757d886cd253ca1716.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### unified-v6 · readout-a519668412afa38c2de84f93
 
 **Scope:** research_diagnostic; scientific; revision `927e62f49a0a0a436a675f7fa5d6330ec2eea711a5e1091f9937bb4f7aa6febe`.
@@ -9591,6 +9683,22 @@ Completed dcgan_performance seed-0 CUDA execution for recipe-prior-refactor-r1r2
 **Next:** Retain source-bound readout and compiled Forge reports.
 
 [Record and receipt provenance](records/readout-b7acc4d7ec8bb9cb7dd704a8.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### wfr-core · readout-b7e0d82e145221132f4b2e1f
+
+**Scope:** research_diagnostic; scientific; revision `b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1`.
+
+Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate across all tasks of r4-occam-ablation-v1 (through tier 1, NVIDIA RTX A6000, protocol seed 0).
+
+**Observed:** {'FAIL': 8, 'PASS': 5}; wall seconds 726.259; mechanism `structural`.
+
+nash_overpowered_critic_ring16: modes=16, hq=0.80591, mass_tv=0.050781
+
+5 PASS, 8 FAIL, 1 NOT_RUN on r4-occam-ablation-v1 (14 tasks, NVIDIA RTX A6000 @ d20ab2005; 0 ERROR/INCOMPLETE/TIMEOUT). PASS: five_word_joint_smoke_1800s, gaussian1d_smoke_v2, img_bars4, vector_unequal_width, zero_tanh_smoke. FAIL: ddgan_gaussian_chain_v2, grid100, nash_overpowered_critic_ring16, nash_overpowered_generator_ring16, ring16_acquisition_v2, t3_iso_beyond_horizon_init, t3_iso_scale_mass_8x, vector_unequal_mass_v2. NOT_RUN: grid100_mlp16_10k (dep-blocked by grid100=FAIL).
+
+**Next:** Link this official r4-occam-ablation-v1 readout to reports/forge/studies/rtx-a6000-wfr-core-energy-benchmark.json for honest Pareto frontier reporting.
+
+[Record and receipt provenance](records/readout-b7e0d82e145221132f4b2e1f.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### t1-coupling-v5 · readout-b87c22fbdb500d43981e839b
 
@@ -11640,6 +11748,22 @@ Completed dcgan_performance seed-0 CUDA execution for recipe-prior-refactor-bcap
 
 [Record and receipt provenance](records/readout-f878dc3aade4f1e6cc109a58.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### wfr-core · readout-f8b0220736a87ab39c69ea30
+
+**Scope:** research_diagnostic; scientific; revision `b9ed6efad2c8b1992e37a7bdbcad9a676f4ddbd4b1df44fdc8e69cad8f480da1`.
+
+Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate across all 27 tasks of aligned-laws-v4 on NVIDIA RTX A6000 (protocol seed 0).
+
+**Observed:** {'FAIL': 18, 'PASS': 8}; wall seconds 1395.171; mechanism `structural`.
+
+fl_law2_deriv_smooth_vit: mass_tv=0.070312; fl_law3_metric_orphan_d32_v3: modes=5, precision=0.86784, mass_tv=0.017474
+
+8 PASS, 18 FAIL, 1 NOT_RUN (27 aligned-laws-v4 tasks on NVIDIA RTX A6000 @ d20ab2005; 0 ERROR/INCOMPLETE/TIMEOUT). 17 fl_law* probes: 5 PASS (fl_law2_deriv_gn_vit_sprites_v3, fl_law2_deriv_smooth_vit, fl_law4_bn_conv_stability, fl_law4_cond_resbn_conv1x1_v3, fl_law4_cond_swap_deep_critic_v2), 12 FAIL; 10 companion tasks: 3 PASS (dcgan_performance_r256, gaussian1d_smoke_v2, zero_tanh_smoke), 6 FAIL, 1 NOT_RUN (grid100_mlp16_10k dep-blocked by grid100=FAIL). fl_law5_energy_action_frontier FAIL (uncontended NVML: 2528.5 J, 92.6 W, 5.46 B/p, hq=0.8523, 1st=0.875).
+
+**Next:** Publish wfr-core RTX A6000 aligned-laws-v4 diagnostic telemetry in LAWS_HUB.md alongside matched controls; target Law 1.1 anisotropic covariance/prototype splitting and Law 3 fiber/orphan transport in follow-on WFR-Core revisions.
+
+[Record and receipt provenance](records/readout-f8b0220736a87ab39c69ea30.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### unified-v14 · readout-f8b7f645c030870f4fc898b3
 
 **Scope:** research_diagnostic; scientific; revision `0ea65bf782577f1235886583738271af4938650654ff980a325772e4c1f27584`.
@@ -12406,4 +12530,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `440aac607fa7653e78a1e28a8212917fa72bd4cf5f0f84b345e59df7f15970a6`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `107767c16071a9c9b63c8f23e415d8c4d89d20434bf245524d7298817f14121a`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

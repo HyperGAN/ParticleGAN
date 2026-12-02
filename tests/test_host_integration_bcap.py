@@ -10,9 +10,9 @@ from benchmarks.toy_audit.api_images import WordFixture, word_bank, word_oracle_
 from experiments.forge.api import FormulationContext
 from experiments.forge.behavior_adapters import HOSTS, run_behavior
 from experiments.forge.state import state_digest
-from experiments.forge.views import load_tasks
 from particlegan import get_recipe
 from particlegan.conditional_transport import OutputMarginalTransport
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -32,7 +32,7 @@ def winner():
 
 
 def integrated_task(host, *, declared=True):
-    task = deepcopy(load_tasks(ROOT)[host])
+    task = load_task_or_retired(host, ROOT)
     task["execution"]["steps"] = 2
     task["task_cohort"] = "component_output_transport_v1"
     if declared:

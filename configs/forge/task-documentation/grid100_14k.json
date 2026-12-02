@@ -3,10 +3,19 @@
   "task_id": "grid100_14k",
   "title": "100-Mode Grid 14k Endurance Continuation",
   "laws": [
-    "law1",
-    "law4_4",
-    "law4_5"
+    "law1_aniso",
+    "law4_cond",
+    "law4_game"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "represent_disconnected_multimodal_support",
+      "preserve_clockfree_restart_invariance",
+      "contract_pure_adversarial_rotation",
+      "maintain_two_player_timescale_balance"
+    ]
+  },
   "edge_cases": [
     "100-modes",
     "long-horizon-stability",

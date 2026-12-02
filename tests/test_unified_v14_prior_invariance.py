@@ -52,8 +52,8 @@ class _RMSNormCrit(nn.Module):
 
 def test_unified_v14_preset_registration_and_immutability_invariants() -> None:
     assert "unified_v14_equil" in NORMALIZED_FAMILIES
-    assert DEFAULT_RECIPE == "axiom"
-    assert get_recipe() == get_recipe("axiom") == get_recipe("gan")
+    assert DEFAULT_RECIPE == "unified_v16"
+    assert get_recipe() == get_recipe("unified_v16") == get_recipe("gan")
     assert len(fields(Recipe)) == 179
 
     r12 = get_recipe("unified_v12")
@@ -664,7 +664,7 @@ def test_unified_v14_clockfree_audit(tmp_path: Path) -> None:
     from experiments.forge.clockfree import run_clockfree, verify_probe
 
     repo_p = Path(__file__).resolve().parents[1]
-    task = json.loads((repo_p / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((repo_p / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     cand = json.loads((repo_p / "configs/forge/ideas/unified-v13.json").read_text())
     cand["id"] = "unified-v14-clockfree-test"
     cand["recipe_overrides"]["name"] = "unified-v14"

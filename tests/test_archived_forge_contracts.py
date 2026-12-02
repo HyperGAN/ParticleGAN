@@ -39,15 +39,15 @@ def test_archive_restore_refuses_live_repository():
 
 def test_unchanged_archive_input_drift_cannot_rebind_its_byte_pins(tmp_path, monkeypatch):
     packet = json.loads(archived.FIXTURE.read_text())
-    relative = next(path for path, record in packet["tier1_completion"]["files"].items()
+    relative = next(path for path, record in packet["published_develop_views"]["files"].items()
                     if record.get("repository_bytes") is True)
-    data = archived.archived_contract_bytes("tier1_completion", relative)
+    data = archived.archived_contract_bytes("published_develop_views", relative)
     changed = tmp_path / relative
     changed.parent.mkdir(parents=True)
     changed.write_bytes(data + b" ")
     monkeypatch.setattr(archived, "ROOT", tmp_path)
     with pytest.raises(AssertionError):
-        archived.archived_contract_bytes("tier1_completion", relative)
+        archived.archived_contract_bytes("published_develop_views", relative)
 
 
 def test_published_view_replay_keeps_exact_original_roster_and_later_views_private(tmp_path):
@@ -65,7 +65,7 @@ def test_published_view_replay_keeps_exact_original_roster_and_later_views_priva
         assert (root / relative).read_bytes() == archived.archived_contract_bytes("published_develop_views", relative)
     # A later diagnostic remains a current declaration and never enters the
     # original publication's roster, hash inputs or qualification evidence.
-    current = archived.ROOT / "configs/forge/views/bcap-develop-integration-deeper-diagnostic-v1.json"
+    current = archived.ROOT / "configs/forge/views/four-laws-adherence-v2.json"
     assert current.is_file()
     assert current.relative_to(archived.ROOT).as_posix() not in records
     # The roster is checked against the original publication's own input

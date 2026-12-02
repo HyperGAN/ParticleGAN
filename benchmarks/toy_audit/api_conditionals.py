@@ -168,6 +168,10 @@ _STRETCH_PROVIDERS = (
     "benchmarks.toy_audit.api_four_laws_123",
     "benchmarks.toy_audit.api_four_laws_4",
     "benchmarks.toy_audit.api_bn_dcgan_rgb32",
+    "benchmarks.toy_audit.api_law5",
+    "benchmarks.toy_audit.api_aligned_laws_123",
+    "benchmarks.toy_audit.api_aligned_laws_45",
+    "benchmarks.toy_audit.api_capability_probes",
 )
 
 
@@ -1752,7 +1756,7 @@ class _MisGANBaseFixture:
         # histories detached from their optimizer updates.
         no_ema_forms = frozenset({
             "bispf", "empf", "rhbi", "t1_coupling", "t2_secant",
-            "rgdt", "axiom", "unified_v11", "unified_v15", "minimal",
+            "rgdt", "axiom", "axiom_v7", "wfr_core", "unified_v11", "unified_v15", "minimal",
         })
         self.critic_optimizers = {}
         for role in ("x", "m", "i"):

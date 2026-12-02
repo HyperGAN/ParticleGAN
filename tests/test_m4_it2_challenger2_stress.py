@@ -179,8 +179,8 @@ def test_recipe_rejects_unsupported_prior_regularizer():
     expected = (
         "prior_regularizer must be vicreg, none, coulomb, sigreg, moment_tether, "
         "initial_mmd, sbnp, empf, t1_pullback, rgdt, unified, unified_v4, unified_v11, "
-        "unified_v15, t4_arch, r4_no_pullback_iso, r4_no_coalesce_ltv, "
-        "r4_no_chart_laguerre, r4_no_sat_probe, minimal or axiom"
+        "unified_v15, unified_v16, t4_arch, r4_no_pullback_iso, r4_no_coalesce_ltv, "
+        "r4_no_chart_laguerre, r4_no_sat_probe, minimal, axiom or axiom_v7"
     )
     with pytest.raises(ValueError, match=expected):
         Recipe.from_dict({"prior_regularizer": "unsupported_regularizer"})

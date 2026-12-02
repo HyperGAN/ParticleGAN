@@ -150,6 +150,11 @@ def published_develop_checkout(tmp_path):
             else:
                 destination.symlink_to(path, target_is_directory=path.is_dir())
     shutil.copytree(ROOT / "configs", root / "configs")
+    # Historical publications reference tasks/variants that existed at `commit`
+    # and were later retired from the live catalog. Restore those retired
+    # software fixtures into this private mirror before pinning archived cards.
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(root, tasks=True, variants=True, views=False, overwrite=False)
     # The publication's recorded input manifest is sufficient for these
     # read-only controls. Do not copy unrelated research logs or checkpoints.
     commit = COMMITS["published_develop"]
@@ -218,6 +223,9 @@ def bcap_legacy_software_checkout(directory, *, code_source=ROOT):
     for name in ("particlegan", "experiments", "benchmarks", "lib", "configs"):
         shutil.copytree(code_source / name, root / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if code_source == ROOT.resolve():
+        from tests.retired_forge_fixtures import restore_retired_configs
+        restore_retired_configs(root, tasks=True, variants=True, views=True, overwrite=False)
     # Frozen evaluators may import report-owned Python. No bulk logs, tensor
     # dumps, old metrics or qualification receipts enter this software replay.
     report_sources = list((code_source / "reports").rglob("*.py"))
@@ -311,6 +319,8 @@ def current_policy_software_checkout(tmp_path):
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, destination)
     shutil.copytree(ROOT / "configs/forge", root / "configs/forge", dirs_exist_ok=True)
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(root, tasks=True, variants=True, views=True, overwrite=False)
     restore_archived_contracts(root, "published_develop")
     write_declarations(root)
     return root

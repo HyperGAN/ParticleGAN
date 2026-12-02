@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "id": "fl_law5a_masked_obs_recovery",
+  "description": "Recover a complete 4D full-spark Hadamard-lifted 4-mode Gaussian mixture using ONLY 3-of-4 leave-one-sensor-out masked observations (y * m, m) during training (4/4 modes, hq >= 0.85, mass_tv <= 0.14, off_plane_rms <= 0.08, var_ratio_err <= 0.25).",
+  "adapter": "law5_probe",
+  "retained_question_ids": [
+    "four-laws-fl_law5a_masked_obs_recovery"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law5a_masked_obs_recovery",
+    "steps": 1200,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.05,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_components",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 4,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_law5.py",
+    "host_definition": {
+      "task_id": "fl_law5a_masked_obs_recovery",
+      "case_id": "fl_law5a_masked_obs_recovery",
+      "kind": "fl_law5a_masked_obs_recovery",
+      "law": "law5a",
+      "title": "Law 5A: 4D Full-Spark Masked-Observation Recovery (3-of-4 Sensor Masks)",
+      "goal": "Recover a complete 4D full-spark Hadamard-lifted 4-mode Gaussian mixture using ONLY 3-of-4 leave-one-sensor-out masked observations (y * m, m) during training (4/4 modes, hq >= 0.85, mass_tv <= 0.14, off_plane_rms <= 0.08, var_ratio_err <= 0.25).",
+      "target": "4-mode 2D corner Gaussian ((+-1.5, +-1.5), sigma=0.08) lifted orthogonally into R^4 via full-spark orthonormal A (4x2) and observed strictly through 4 uniform 3-of-4 sensor masks.",
+      "execution_path": "public_components",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.05,
+        "standardize": false
+      },
+      "model": {
+        "family": "masked_ambient_mlp",
+        "hidden": 64,
+        "layers": 2,
+        "out_dim": 4,
+        "in_dim": 4
+      },
+      "steps": 1200,
+      "eval_samples": 2048,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law5a_masked_obs_recovery",
+    "eval_samples": 2048,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "modes",
+        "==",
+        4
+      ],
+      [
+        "hq",
+        ">=",
+        0.85
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.14
+      ],
+      [
+        "off_plane_rms",
+        "<=",
+        0.08
+      ],
+      [
+        "var_ratio_err",
+        "<=",
+        0.25
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_law5.py": "5fca2da4b1f321c2c2dff52041363c56b8d25a586fca583711554586c2ce58cc",
+      "experiments/forge/law5_adapter.py": "5cf1f9a17235e522d1da92f44b272f0e8f1fc9881efb08263ef2fc7da58b83d4"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

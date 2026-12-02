@@ -3,9 +3,19 @@
   "task_id": "grid100_res16_tanh",
   "title": "100-Mode Grid with 16-Block ResNet + Tanh",
   "laws": [
-    "law4_1",
-    "law4_2"
+    "law4_narrow_trust",
+    "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "control_functional_trust_and_kreiss_transients"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support",
+      "recover_deep_spectral_conditioning",
+      "preserve_multi_decade_scale_homogeneity"
+    ]
+  },
   "edge_cases": [
     "deep-spectral-contraction",
     "tanh-saturation",

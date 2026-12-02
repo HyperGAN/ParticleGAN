@@ -15,12 +15,43 @@ COVERAGE = Path("reports/forge/attempt-coverage.json")
 
 @pytest.fixture
 def recorded(tmp_path, monkeypatch):
-    publication = read_json(ROOT / "reports/forge/technique-inventory.json")
+    live_publication = read_json(ROOT / "reports/forge/technique-inventory.json")
     path = tmp_path / COVERAGE
     path.parent.mkdir(parents=True)
     path.write_bytes((ROOT / COVERAGE).read_bytes())
     # The latest source has no concluded matching Tier 1 measurement.
     monkeypatch.setattr(inventory, "_concluded_current_source_tier1_payload", lambda *args: None)
+    # Live rev-22 cohorts must never inherit pre-precision attempt-coverage.json projections.
+    assert inventory._recorded_source_binary_projection(live_publication, tmp_path) is None
+    # Reconstruct the archived pre-precision 8-family display publication directly from
+    # archived_evidence_rows on disk (no ancestor Git history required).
+    coverage = read_json(path)
+    pre_families = {"atlas", "bcap-pure", "bispf", "e22", "k3p", "ka2", "r1r2", "release07-gan-v3"}
+    cov_by_fam = {}
+    for record in coverage["records"]:
+        if (not any(record.get(k) for k in inventory._SCOPED_COVERAGE_KEYS)
+                and record.get("family") in pre_families):
+            cov_by_fam[record["family"]] = (
+                record["candidate_id"], record["candidate_revision"], record["source_digest"]
+            )
+    publication = deepcopy(live_publication)
+    publication["family_progress"]["families"] = [
+        fam for fam in publication["family_progress"]["families"] if fam["id"] in pre_families
+    ]
+    for fam_entry in publication["family_progress"]["families"]:
+        fid = fam_entry["id"]
+        cid, rev, src = cov_by_fam[fid]
+        matched = next(
+            row for row in live_publication["archived_evidence_rows"]
+            if row.get("candidate_id") == cid
+            and row.get("candidate_revision") == rev
+            and row.get("bindings", {}).get("source_digest") == src
+        )
+        cur = next(c for c in fam_entry["cohorts"] if c["anchor"] == fam_entry["current_cohort_anchor"])
+        idx = len(publication["rows"])
+        publication["rows"].append({**matched, "trainer_family": fid})
+        cur["row_index"] = idx
+        cur["tasks"]["precision_gaussian_nvfp4"] = {"status": "UNKNOWN"}
     return tmp_path, publication
 
 
@@ -58,7 +89,7 @@ def test_diagnostic_verdict_cannot_replace_ordinary_blocked_status(recorded, mon
     root, publication = recorded
     family, cohort = next((family, cohort) for family, cohort in
                           _selected_cohorts(publication["family_progress"]) if family["id"] == "bcap-pure")
-    task = "gaussian1d_stability"
+    task = "gaussian1d_smoke_v2"
     cohort["tasks"][task]["status"] = "BLOCKED"
     monkeypatch.setattr(inventory, "_load_attempt_coverage_family_records", lambda root: {
         (family["id"], task): {"status": "PASS", "reason": "unrelated source", "source_digest": "f" * 64}})
@@ -72,9 +103,10 @@ def test_diagnostic_verdict_cannot_replace_ordinary_blocked_status(recorded, mon
 def test_recorded_families_keep_separate_revision_and_source_when_candidate_ids_match(recorded):
     root, publication = recorded
     proof = inventory._recorded_source_binary_projection(publication, root)["families"]
-    task = next(task for task in sorted(proof["bcap-pure"]["records"])
-                if proof["bcap-pure"]["records"][task]["status"] != proof["bispf"]["records"][task]["status"])
     cohorts = {family["id"]: cohort for family, cohort in _selected_cohorts(publication["family_progress"])}
+    task = next(task for task in sorted(proof["bcap-pure"]["records"])
+                if task in cohorts["bcap-pure"]["tasks"] and task in cohorts["bispf"]["tasks"]
+                and proof["bcap-pure"]["records"][task]["status"] != proof["bispf"]["records"][task]["status"])
     expected = {family: cohorts[family]["tasks"][task]["status"] for family in ("bcap-pure", "bispf")}
     bcap_id = publication["rows"][cohorts["bcap-pure"]["row_index"]]["candidate_id"]
     publication["rows"][cohorts["bispf"]["row_index"]]["candidate_id"] = bcap_id
@@ -84,6 +116,10 @@ def test_recorded_families_keep_separate_revision_and_source_when_candidate_ids_
             record["candidate_id"] = bcap_id
     atomic_json(root / COVERAGE, coverage)
     publication["family_progress"]["input_hashes"][COVERAGE.as_posix()] = file_hash(root / COVERAGE)
+    reprojected = inventory._recorded_source_binary_projection(publication, root)["families"]
+    assert reprojected["bcap-pure"]["records"][task]["status"] == proof["bcap-pure"]["records"][task]["status"]
+    assert reprojected["bispf"]["records"][task]["status"] == proof["bispf"]["records"][task]["status"]
+    assert reprojected["bcap-pure"]["records"][task]["status"] != reprojected["bispf"]["records"][task]["status"]
     binary = inventory._selected_recipe_binary_task_statuses(publication, root)
     assert {family: binary[family][task] for family in expected} == expected
 

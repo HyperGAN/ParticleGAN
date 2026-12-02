@@ -13,6 +13,7 @@ from benchmarks.toy_audit.api_model_ddgan import ALPHA_BAR, BASELINE, MixtureTar
 from benchmarks.toy_audit.api_model_ae_ddgan import (
     build_case, list_cases, paired_chain, paired_metrics,
 )
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +64,7 @@ def test_pair_chain_uses_four_real_transitions_and_only_code_carries_identity():
 @pytest.mark.parametrize("case", list_cases(), ids=lambda c: c["id"])
 def test_task_owns_conditions_and_preserves_complete_selected_recipe(case):
     validate_case(case)
-    task = json.loads((ROOT / f"configs/forge/tasks/model_ae_ddgan_{case['target']}_chain.json").read_text())
+    task = load_task_or_retired(f"model_ae_ddgan_{case['target']}_chain", ROOT)
     fixture = build_case(case["id"], max_steps=1)
     assert task["evaluation"]["thresholds"] == case["forge_thresholds"]
     assert task["execution"]["steps"] == case["default_steps"]
@@ -162,5 +163,5 @@ def test_unsupported_composed_mechanisms_are_rejected_before_reservation(changed
     candidate = json.loads((ROOT / f"configs/forge/ideas/{BASELINE}.json").read_text())
     candidate["recipe_overrides"].update(changed)
     for kind in ("gaussian", "bimodal"):
-        task = json.loads((ROOT / f"configs/forge/tasks/model_ae_ddgan_{kind}_chain.json").read_text())
+        task = load_task_or_retired(f"model_ae_ddgan_{kind}_chain", ROOT)
         assert preflight(task, candidate, root=ROOT)

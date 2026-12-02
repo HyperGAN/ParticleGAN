@@ -19,19 +19,23 @@ def task(format):
 
 def test_precision_is_optional_and_preserves_every_original_required_assignment():
     view = load_view(ROOT, "discriminator_stability")
-    v19 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v22 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v21 = json.loads((ROOT / v22["previous_revision"]["archive"]).read_text())
+    v20 = json.loads((ROOT / v21["previous_revision"]["archive"]).read_text())
+    v19 = json.loads((ROOT / v20["previous_revision"]["archive"]).read_text())
     v18 = json.loads((ROOT / v19["previous_revision"]["archive"]).read_text())
     v17 = json.loads((ROOT / v18["previous_revision"]["archive"]).read_text())
     v16 = json.loads((ROOT / v17["previous_revision"]["archive"]).read_text())
     v15 = json.loads((ROOT / v16["previous_revision"]["archive"]).read_text())
     v14 = json.loads((ROOT / v15["previous_revision"]["archive"]).read_text())
-    assert [a for a in view["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
+    assert view["revision"] == 23 and v22["revision"] == 22 and v21["revision"] == 21 and v20["revision"] == 20
+    assert [a for a in v20["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
     assert [a for a in v19["assignments"] if not a["task"].startswith("nash_")] == v18["assignments"]
     assert [a for a in v18["assignments"] if not a["task"].startswith("t3_iso_")] == v17["assignments"]
     assert [a for a in v17["assignments"] if not a["task"].startswith("interp_")] == v16["assignments"]
     assert [a for a in v16["assignments"] if a["task"] != "grid100_res16_scaled_tanh"] == v15["assignments"]
     assert [a for a in v15["assignments"] if not a["task"].startswith("precision_gaussian_")] == v14["assignments"]
-    assert [a for a in view["assignments"] if a["importance"] == "required"] == [
+    assert [a for a in v20["assignments"] if a["importance"] == "required"] == [
         a for a in v14["assignments"] if a["importance"] == "required"]
     assert {a["task"]: a["importance"] for a in view["assignments"] if a["task"].startswith("precision_")} == {
         "precision_gaussian_fp32": "diagnostic", "precision_gaussian_mxfp8": "stretch", "precision_gaussian_nvfp4": "stretch"}
@@ -66,20 +70,8 @@ def test_new_stretch_tasks_stay_visible_without_invalidating_archived_coverage()
     coverage = check_retained_diagnostic_integrity(ROOT)
     assert coverage["current"] is True
     assert coverage["missing_by_family"] == {}
-    assert coverage["unmeasured_current_tasks"] == [
-        "bytegan_bigan_dictionary",
-        "bytegan_hypercube8",
-        "interp_img_patch_shift",
-        "interp_saddle_barycentric",
-        "interp_sparse_arc",
-        "nash_overpowered_critic_ring16",
-        "nash_overpowered_generator_ring16",
-        "nash_unequal_width_hostile_imbalance",
-        "precision_gaussian_mxfp8",
-        "precision_gaussian_nvfp4",
-        "t3_iso_horizon_saddle_shift",
-        "t3_iso_scale_mass_8x",
-    ]
+    assert {"precision_gaussian_mxfp8", "precision_gaussian_nvfp4"} <= set(coverage["unmeasured_current_tasks"])
+    assert "t3_iso_horizon_saddle_shift" not in coverage["unmeasured_current_tasks"]
 
 
 def test_published_preview_keeps_its_exact_original_source_and_media():
@@ -138,11 +130,22 @@ def test_every_selected_family_exercises_training_or_its_declared_blocker(family
 
 
 def test_adding_unmeasured_stretch_tasks_preserves_source_bound_display_records():
+    import subprocess
     from reports.forge.regenerate_technique_inventory import (
         _formulaic_display_payload,
+        _recorded_source_binary_projection,
         _selected_recipe_binary_task_statuses,
     )
-    publication = json.loads((ROOT / "reports/forge/technique-inventory.json").read_text())
+    live_publication = json.loads((ROOT / "reports/forge/technique-inventory.json").read_text())
+    live_statuses = _selected_recipe_binary_task_statuses(live_publication, ROOT)
+    assert live_statuses
+    # Live rev-22 L4 cohorts must not inherit pre-precision attempt-coverage.json projections.
+    assert _recorded_source_binary_projection(live_publication, ROOT) is None
+
+    # Replay the archived pre-rev22 publication (v0.14.0) to verify pre-precision display projection.
+    publication = json.loads(subprocess.check_output(
+        ["git", "show", "b3521de72:reports/forge/technique-inventory.json"], cwd=ROOT
+    ))
     before = deepcopy(publication["rows"])
     display = _formulaic_display_payload(publication, ROOT)
     statuses = _selected_recipe_binary_task_statuses(publication, ROOT)
@@ -150,9 +153,15 @@ def test_adding_unmeasured_stretch_tasks_preserves_source_bound_display_records(
     assert display["qualification_input"] is False
     assert display["qualification_reuse"] is False
     from experiments.forge.family_reports import _selected_cohorts
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    live_tasks = set(load_tasks(ROOT))
+    retired_tasks = set(load_tasks_with_retired(ROOT)) - live_tasks
     cohorts = {family["id"]: cohort for family, cohort in _selected_cohorts(publication["family_progress"])}
     for family, observed in display["families"].items():
-        for name in observed["records"]:
+        live_records = [name for name in observed["records"] if name in live_tasks]
+        assert live_records
+        assert set(observed["records"]) - set(live_records) <= retired_tasks
+        for name in live_records:
             assert statuses[family][name] == cohorts[family]["tasks"][name]["status"]
         for name in ("precision_gaussian_nvfp4", "precision_gaussian_mxfp8"):
             assert name not in observed["records"]

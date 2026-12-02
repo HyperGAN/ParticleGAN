@@ -69,9 +69,42 @@ def domain_y_centers(device: Any = "cpu", dtype: torch.dtype = torch.float32) ->
     return torch.tensor(coords, device=device, dtype=dtype)
 
 
+_CYCLEGAN_FALLBACK_TASK = {
+    "description": "Unpaired 2D domain translation and mode-level bijection (G_xy, G_yx, D_y, D_x) between an 8-mode ring (R=2.5, sigma=0.08) and an 8-mode square-perimeter constellation ({-2, 0, +2}^2 \\ {(0, 0)}, sigma=0.08) with cycle-consistency regularization (Zhu et al. ICCV 2017; Kim et al. ICML 2017).",
+    "execution": {
+        "steps": 3500,
+        "host_definition": {
+            "target": "8-mode ring <-> 8-mode square-perimeter constellation",
+            "radius_x": 2.5,
+            "square_extent_y": 2.0,
+            "sigma": 0.08,
+            "modes": 8,
+            "steps": 3500,
+            "batch": 256,
+            "z_dim": 2,
+            "particles": 256,
+        },
+    },
+    "evaluation": {
+        "eval_samples": 4096,
+        "thresholds": [
+            ["modes_y", ">=", 7],
+            ["modes_x", ">=", 7],
+            ["hq_y", ">=", 0.85],
+            ["hq_x", ">=", 0.85],
+            ["mass_tv_y", "<=", 0.15],
+            ["cycle_rmse", "<=", 0.12],
+            ["bijection_ber", "<=", 0.15],
+        ],
+    },
+}
+_CYCLEGAN_FALLBACK_SHA256 = "7ea8d0971cb6e18d66c52f202b4a47ce15674daa952e1588f89bc8141fca9c37"
+
+
 def _cyclegan_case() -> Dict[str, Any]:
-    task = json.loads(TASK_PATH.read_text())
+    task = json.loads(TASK_PATH.read_text()) if TASK_PATH.is_file() else _CYCLEGAN_FALLBACK_TASK
     spec = deepcopy(task["execution"]["host_definition"])
+    task_sha256 = hashlib.sha256(TASK_PATH.read_bytes()).hexdigest() if TASK_PATH.is_file() else _CYCLEGAN_FALLBACK_SHA256
     return {
         "id": CASE_ID,
         "legacy_ids": ["develop-cyclegan-unpaired-constellation"],
@@ -87,7 +120,7 @@ def _cyclegan_case() -> Dict[str, Any]:
         "terminal_observations": 5,
         "evaluation_observations": 20,
         "protocol_seed": 0,
-        "task_sha256": hashlib.sha256(TASK_PATH.read_bytes()).hexdigest(),
+        "task_sha256": task_sha256,
         "thresholds": {
             "modes_y_min": 7,
             "modes_x_min": 7,

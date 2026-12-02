@@ -9,7 +9,7 @@ import time
 
 import torch
 
-from particlegan import ParticlePrior
+from particlegan import ParticlePrior, init
 
 from .api import CapabilityError, task_formulation_context
 from .artifacts import manifest_artifacts
@@ -21,6 +21,7 @@ from .state import state_digest
 
 T3_ISOLATION_KINDS = frozenset({
     "t3_iso_scale_mass_8x",
+    "t3_iso_beyond_horizon_init",
     "t3_iso_horizon_saddle_shift",
 })
 
@@ -219,6 +220,8 @@ def _render_training_gif(task: dict, frames: list[dict], output_dir: Path) -> di
 def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
     from benchmarks.toy_audit.api_t3_isolation import (
         T3IsolationFixture,
+        beyond_horizon_init_locations,
+        build_beyond_horizon_init_prior,
         build_models_for_spec,
         sample_target_for_kind,
     )
@@ -241,6 +244,13 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
         return d_mod
 
     def _make_prior():
+        if kind == "t3_iso_beyond_horizon_init":
+            return build_beyond_horizon_init_prior(
+                num_particles=int(res["num_particles"]),
+                z_dim=int(res["z_dim"]),
+                seed=context.streams.seed,
+                device="cpu",
+            )
         return ParticlePrior(
             num_particles=int(res["num_particles"]),
             z_dim=int(res["z_dim"]),
@@ -248,7 +258,11 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
         )
 
     d_mod = context.construct(_make_d, component="discriminator").to(context.device)
+    if kind == "t3_iso_beyond_horizon_init":
+        context.initialize(d_mod, component="discriminator")
     p_mod = context.construct(_make_prior, component="prior").to(context.device)
+    if kind == "t3_iso_beyond_horizon_init":
+        init.initialize_(p_mod, method="sample_distributions_v1", distributions={"z": init.KEEP})
 
     streams = {
         "latent_generator": context.streams.generator("prior", component="latent", purpose="indices"),
@@ -269,6 +283,15 @@ def run(request: dict, task: dict, output_dir: Path, device: str) -> dict:
         streams=streams,
         max_steps=steps,
     )
+    if kind == "t3_iso_beyond_horizon_init":
+        expected_z0 = beyond_horizon_init_locations(
+            num_particles=int(res["num_particles"]),
+            z_dim=int(res["z_dim"]),
+            seed=context.streams.seed,
+            device="cpu",
+        )
+        if not torch.allclose(fixture.prior.z.detach().cpu(), expected_z0, atol=1e-6):
+            raise RuntimeError("t3_iso_beyond_horizon_init step-0 particle cloud was unexpectedly overwritten during init")
     initial_models = {
         "generator": state_digest(dict(fixture.G.named_parameters())),
         "discriminator": state_digest(dict(fixture.D.named_parameters())),

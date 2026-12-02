@@ -66,6 +66,7 @@ TASKS: tuple[str, ...] = (
 V2_TASKS: tuple[str, ...] = (
     "fl_law42_deep_resbn_and_conv1x1_v2",
     "fl_law44_scale_shock",
+    "fl_law44_two_scale_stationary",
 )
 
 ALL_TASKS: tuple[str, ...] = TASKS + V2_TASKS
@@ -115,6 +116,15 @@ _SHOCK_POST_CENTERS: tuple[tuple[float, float], ...] = (
     (-2.0, 0.0),
     (0.0, 2.0),
     (0.0, -2.0),
+)
+_TWO_SCALE_LOW: float = 1e-5
+_TWO_SCALE_HIGH: float = 1e4
+_TWO_SCALE_SIGMA_UNIT: float = 0.08
+_TWO_SCALE_CENTERS: tuple[tuple[float, float], ...] = (
+    (-1.5, -1.5),
+    (-1.5, 1.5),
+    (1.5, -1.5),
+    (1.5, 1.5),
 )
 
 _MANIFOLD_CACHE: dict[str, dict[str, torch.Tensor]] = {}
@@ -375,6 +385,17 @@ V2_THRESHOLDS: dict[str, list[list[Any]]] = {
         ["shock_sw1", "<=", 0.35],
         ["shock_mass_tv", "<=", 0.15],
     ],
+    "fl_law44_two_scale_stationary": [
+        ["finite_fraction", "==", 1.0],
+        ["low_modes", "==", 4],
+        ["low_hq", ">=", 0.85],
+        ["low_sw1", "<=", 0.25],
+        ["low_mass_tv", "<=", 0.15],
+        ["high_modes", "==", 4],
+        ["high_hq", ">=", 0.85],
+        ["high_sw1", "<=", 0.25],
+        ["high_mass_tv", "<=", 0.15],
+    ],
 }
 
 V2_SPECS: dict[str, dict[str, Any]] = {
@@ -446,6 +467,41 @@ V2_SPECS: dict[str, dict[str, Any]] = {
         "sampling_law": "public_prior_without_output_noise",
         "view_kind": "vector",
     },
+    "fl_law44_two_scale_stationary": {
+        "task_id": "fl_law44_two_scale_stationary",
+        "case_id": "fl_law44_two_scale_stationary",
+        "kind": "fl_law44_two_scale_stationary",
+        "law": "law4.4",
+        "defects": ["D-03", "D-05", "Law2x4.4-scale-equivariance"],
+        "title": "Law 4.4 (stationary): Two-scale (1e-5x & 1e4x) independent equivariant convergence",
+        "goal": (
+            "Independently converge to all 4 modes on two stationary 2D mixtures separated by 9 orders of "
+            "magnitude in coordinate scale (s_low = 1e-5 and s_high = 1e4) with zero mid-run shocks or "
+            "rotations under one unchanged global recipe (low/high modes == 4, hq >= 0.85, sw1 <= 0.25, mass_tv <= 0.15)."
+        ),
+        "target": (
+            "Two independent stationary 2D 4-mode Gaussian mixtures at fixed extreme coordinate scales "
+            "s_low = 1e-5 and s_high = 1e4 (unit centers (+-1.5, +-1.5), unit sigma = 0.08; 1e9x scale span)"
+        ),
+        "resources": {"num_particles": 128, "z_dim": 4, "batch_size": 128},
+        "prior": {"kind": "mog", "sigma": 0.08, "standardize": False},
+        "model": {
+            "generator_family": "scaled_output_mlp",
+            "discriminator_family": "simple_mlp",
+            "hidden": 64,
+            "layers": 2,
+            "out_dim": 2,
+            "fourier": 0,
+            "low_scale": _TWO_SCALE_LOW,
+            "high_scale": _TWO_SCALE_HIGH,
+        },
+        "steps": 800,
+        "eval_samples": 2048,
+        "observations": 24,
+        "minimum_stable_checks": 5,
+        "sampling_law": "public_prior_without_output_noise",
+        "view_kind": "vector",
+    },
 }
 
 ALL_THRESHOLDS: dict[str, list[list[Any]]] = {**THRESHOLDS, **V2_THRESHOLDS}
@@ -500,6 +556,30 @@ def _check_thresholds(metrics: dict[str, Any], task_id: str) -> list[str]:
     return failed
 
 
+_EXACT_CEILING_METRICS = frozenset({
+    "finite_fraction",
+    "critic_grad_finite",
+    "mode_recall",
+    "mode_coverage",
+})
+
+
+def _continuous_min_margin(margins: dict[str, float], task_id: str) -> float:
+    """Return worst margin; passing exact equality/ceiling guards do not clamp headroom to 0."""
+    if not margins:
+        return -10.0
+    worst_all = float(min(margins.values()))
+    if worst_all < 0.0:
+        return worst_all
+    cont = [
+        float(margins[name])
+        for name, op, bound in ALL_THRESHOLDS[task_id]
+        if name in margins
+        and not (op == "==" or (op == ">=" and float(bound) == 1.0 and name in _EXACT_CEILING_METRICS))
+    ]
+    return float(min(cont)) if cont else worst_all
+
+
 def _finalize_observation(
     task_id: str,
     metrics: dict[str, Any],
@@ -520,7 +600,7 @@ def _finalize_observation(
         else:
             raw_metrics[k] = None
     margins = signed_margins(raw_metrics, task_id)
-    min_margin = float(min(margins.values())) if margins else -10.0
+    min_margin = _continuous_min_margin(margins, task_id)
     failed = _check_thresholds(raw_metrics, task_id)
     bound_by_name = {name: (op, float(bound)) for name, op, bound in ALL_THRESHOLDS[task_id]}
     clean_metrics: dict[str, float | int] = {}
@@ -821,6 +901,21 @@ def build_models_for_spec(spec: dict[str, Any], *, z_dim: int | None = None, see
             fourier=int(cfg.get("fourier", 0)),
         )
         return g_mod, d_mod
+    if kind == "fl_law44_two_scale_stationary":
+        g_mod = ScaledOutputGenerator(
+            z_dim=z_eff,
+            hidden=int(cfg["hidden"]),
+            layers=int(cfg["layers"]),
+            out_dim=int(cfg["out_dim"]),
+            output_scale=float(cfg["low_scale"]),
+        )
+        d_mod = SimpleMLPDiscriminator(
+            in_dim=int(cfg["out_dim"]),
+            hidden_dim=int(cfg["hidden"]),
+            n_hidden=int(cfg["layers"]),
+            fourier=int(cfg.get("fourier", 0)),
+        )
+        return g_mod, d_mod
     if kind == "fl_law44_highd_sparse_prior_and_shock":
         dim = int(cfg["dim"])
         h = int(cfg["hidden"])
@@ -839,6 +934,26 @@ def build_models_for_spec(spec: dict[str, Any], *, z_dim: int | None = None, see
 # ---------------------------------------------------------------------------
 # Target Samplers & Mathematical Observables
 # ---------------------------------------------------------------------------
+
+def sample_scaled_stationary_target(
+    n: int,
+    generator: torch.Generator,
+    *,
+    scale: float,
+    device: str | torch.device = "cpu",
+) -> torch.Tensor:
+    """Draw stationary 2D 4-mode Gaussian mixture at fixed coordinate ``scale`` (zero shocks/rotations)."""
+    dev = torch.device(device)
+    gdev = generator.device
+    count = int(n)
+    sc = float(scale)
+    if not math.isfinite(sc) or sc <= 0.0:
+        raise ValueError(f"scale must be finite and positive, got {scale!r}")
+    centers = torch.tensor(_TWO_SCALE_CENTERS, dtype=torch.float32, device=gdev) * sc
+    idx = torch.randint(0, len(_TWO_SCALE_CENTERS), (count,), generator=generator, device=gdev)
+    pts = centers[idx] + (sc * _TWO_SCALE_SIGMA_UNIT) * torch.randn((count, 2), generator=generator, device=gdev)
+    return pts.to(dev)
+
 
 def sample_shock_target(
     n: int,
@@ -906,6 +1021,8 @@ def sample_target_for_kind(
             device=dev,
             eval_phase=True,
         )
+    if kind == "fl_law44_two_scale_stationary":
+        return sample_scaled_stationary_target(count, generator, scale=_TWO_SCALE_LOW, device=dev)
     if kind == "fl_law44_highd_sparse_prior_and_shock":
         mf = _highd_manifold("highd_sparse")
         centers = mf["centers"].to(gdev)
@@ -1704,6 +1821,175 @@ def score_fl_law44_scale_shock(
     return _finalize_observation(task_id, metrics, views)
 
 
+@torch.no_grad()
+def _score_two_scale_arm(
+    pts_unit: torch.Tensor,
+    ref_unit: torch.Tensor,
+) -> tuple[int, float, float, float]:
+    centers_u = torch.tensor(_TWO_SCALE_CENTERS, dtype=torch.float32)
+    dists, idx = torch.cdist(pts_unit, centers_u).min(dim=1)
+    hq_mask = dists <= (3.5 * _TWO_SCALE_SIGMA_UNIT)
+    hq = float(hq_mask.float().mean().item())
+    counts = torch.bincount(idx[hq_mask], minlength=4)
+    min_cnt = max(4, len(pts_unit) // 32)
+    modes = int((counts >= min_cnt).sum().item())
+    sw1 = sliced_wasserstein_1(pts_unit, ref_unit, _shock_2d_proj())
+    emp_mass = torch.bincount(idx, minlength=4).float() / float(len(pts_unit))
+    mass_tv = float(0.5 * (emp_mass - 0.25).abs().sum().item())
+    return modes, hq, float(sw1), mass_tv
+
+
+@torch.no_grad()
+def score_fl_law44_two_scale_stationary(
+    samples_low: torch.Tensor,
+    *,
+    samples_high: torch.Tensor | None = None,
+    reference_low: torch.Tensor | None = None,
+    reference_high: torch.Tensor | None = None,
+    low_scale: float = _TWO_SCALE_LOW,
+    high_scale: float = _TWO_SCALE_HIGH,
+    history: dict[str, list[float]] | None = None,
+) -> dict[str, Any]:
+    """Score stationary Law 4.4 two-scale equivariance across independent s=1e-5 and s=1e4 runs."""
+    task_id = "fl_law44_two_scale_stationary"
+    sc_lo = float(low_scale)
+    sc_hi = float(high_scale)
+
+    ref_lo = reference_low
+    if ref_lo is None:
+        g_lo = torch.Generator(device="cpu").manual_seed(440901)
+        ref_lo = sample_scaled_stationary_target(2048, g_lo, scale=sc_lo, device="cpu")
+    ref_lo_unit = ref_lo.detach().cpu().to(dtype=torch.float32) / sc_lo
+
+    ref_hi = reference_high
+    if ref_hi is None:
+        g_hi = torch.Generator(device="cpu").manual_seed(440902)
+        ref_hi = sample_scaled_stationary_target(2048, g_hi, scale=sc_hi, device="cpu")
+    ref_hi_unit = ref_hi.detach().cpu().to(dtype=torch.float32) / sc_hi
+
+    pts_lo = samples_low.detach().cpu().to(dtype=torch.float32)
+    valid_lo = pts_lo.ndim == 2 and pts_lo.shape[1] == 2 and len(pts_lo) >= 4
+    fin_lo = float(torch.isfinite(pts_lo).all(dim=-1).float().mean().item()) if valid_lo else 0.0
+
+    if samples_high is None:
+        pts_hi = torch.empty((0, 2), dtype=torch.float32)
+        valid_hi = False
+        fin_hi = 0.0
+    else:
+        pts_hi = samples_high.detach().cpu().to(dtype=torch.float32)
+        valid_hi = pts_hi.ndim == 2 and pts_hi.shape[1] == 2 and len(pts_hi) >= 4
+        fin_hi = float(torch.isfinite(pts_hi).all(dim=-1).float().mean().item()) if valid_hi else 0.0
+
+    finite_fraction = min(fin_lo, fin_hi)
+    if not valid_lo or not valid_hi or finite_fraction < 1.0:
+        fallback = {
+            "finite_fraction": finite_fraction,
+            "low_modes": 0,
+            "low_hq": 0.0,
+            "low_sw1": 9.9,
+            "low_mass_tv": 1.0,
+            "high_modes": 0,
+            "high_hq": 0.0,
+            "high_sw1": 9.9,
+            "high_mass_tv": 1.0,
+            "diag_scale_sw1_abs_diff": 9.9,
+        }
+        zeros = torch.zeros((4, 2), dtype=torch.float32)
+        views = [
+            {
+                "kind": "scatter",
+                "title": "Low-scale stationary arm (s = 1e-5, normalized by 1e5)",
+                "target": ref_lo_unit[:512],
+                "samples": zeros,
+                "xlim": [-3.0, 3.0],
+                "ylim": [-3.0, 3.0],
+                "aspect": "equal",
+                "xlabel": "x1 / 1e-5",
+                "ylabel": "x2 / 1e-5",
+                "caption": "Invalid/missing/nonfinite output fallback.",
+            },
+            {
+                "kind": "scatter",
+                "title": "High-scale stationary arm (s = 1e4, normalized by 1e-4)",
+                "target": ref_hi_unit[:512],
+                "samples": zeros,
+                "xlim": [-3.0, 3.0],
+                "ylim": [-3.0, 3.0],
+                "aspect": "equal",
+                "xlabel": "x1 / 1e4",
+                "ylabel": "x2 / 1e4",
+                "caption": "Invalid/missing/nonfinite output fallback.",
+            },
+        ]
+        return _finalize_observation(task_id, fallback, views)
+
+    lo_unit = pts_lo / sc_lo
+    hi_unit = pts_hi / sc_hi
+    low_modes, low_hq, low_sw1, low_mass_tv = _score_two_scale_arm(lo_unit, ref_lo_unit)
+    high_modes, high_hq, high_sw1, high_mass_tv = _score_two_scale_arm(hi_unit, ref_hi_unit)
+    sw1_diff = float(abs(high_sw1 - low_sw1))
+
+    metrics = {
+        "finite_fraction": 1.0,
+        "low_modes": low_modes,
+        "low_hq": low_hq,
+        "low_sw1": low_sw1,
+        "low_mass_tv": low_mass_tv,
+        "high_modes": high_modes,
+        "high_hq": high_hq,
+        "high_sw1": high_sw1,
+        "high_mass_tv": high_mass_tv,
+        # Non-gating diagnostic telemetry only:
+        "diag_scale_sw1_abs_diff": sw1_diff,
+    }
+
+    hist = history or {}
+    curve_steps = [int(s) for s in hist.get("steps", [0])]
+    curve_max_sw1 = [float(v) for v in hist.get("two_scale_max_sw1", [max(low_sw1, high_sw1)])]
+    views = [
+        {
+            "kind": "scatter",
+            "title": "Low-scale stationary arm (s = 1e-5, normalized by 1e5)",
+            "target": ref_lo_unit[:512],
+            "samples": lo_unit[:512].clamp(-4.0, 4.0),
+            "xlim": [-3.0, 3.0],
+            "ylim": [-3.0, 3.0],
+            "aspect": "equal",
+            "xlabel": "x1 / 1e-5",
+            "ylabel": "x2 / 1e-5",
+            "caption": (
+                f"low_modes={low_modes}/4, low_hq={low_hq:.3f} (>=0.85), "
+                f"low_sw1={low_sw1:.3f} (<=0.25), low_mass_tv={low_mass_tv:.3f}."
+            ),
+        },
+        {
+            "kind": "scatter",
+            "title": "High-scale stationary arm (s = 1e4, normalized by 1e-4)",
+            "target": ref_hi_unit[:512],
+            "samples": hi_unit[:512].clamp(-4.0, 4.0),
+            "xlim": [-3.0, 3.0],
+            "ylim": [-3.0, 3.0],
+            "aspect": "equal",
+            "xlabel": "x1 / 1e4",
+            "ylabel": "x2 / 1e4",
+            "caption": (
+                f"high_modes={high_modes}/4, high_hq={high_hq:.3f} (>=0.85), "
+                f"high_sw1={high_sw1:.3f} (<=0.25), high_mass_tv={high_mass_tv:.3f}."
+            ),
+        },
+        _curve_view(
+            "Two-scale worst-arm sliced-W1 trajectory (gate <= 0.25)",
+            curve_steps,
+            curve_max_sw1,
+            0.25,
+            ylabel="max(low_sw1, high_sw1)",
+            caption=f"Independent stationary 1e-5x & 1e4x arms (1e9x ratio); diag_scale_sw1_abs_diff={sw1_diff:.3f}.",
+            ylim=[0.0, max(1.0, max(curve_max_sw1) * 1.15)],
+        ),
+    ]
+    return _finalize_observation(task_id, metrics, views)
+
+
 # ---------------------------------------------------------------------------
 # Fast Deterministic CPU Oracle PASS & Destructive FAIL Controls
 # ---------------------------------------------------------------------------
@@ -1914,6 +2200,54 @@ def oracle_controls_v2() -> dict[str, dict[str, Any]]:
         False,
         score_fl_law44_scale_shock(nan4, step=_V2_SHOCK_STEP + 50, shock_step=_V2_SHOCK_STEP, reference=sref),
     )
+
+    # --- Task v2-3: fl_law44_two_scale_stationary ---
+    g5 = torch.Generator(device="cpu").manual_seed(94421)
+    ref_lo = sample_scaled_stationary_target(2048, g5, scale=_TWO_SCALE_LOW, device="cpu")
+    ref_hi = sample_scaled_stationary_target(2048, g5, scale=_TWO_SCALE_HIGH, device="cpu")
+    ora_lo = sample_scaled_stationary_target(2048, g5, scale=_TWO_SCALE_LOW, device="cpu")
+    ora_hi = sample_scaled_stationary_target(2048, g5, scale=_TWO_SCALE_HIGH, device="cpu")
+    _rec(
+        "fl_law44_two_scale_exact_oracle",
+        True,
+        score_fl_law44_two_scale_stationary(
+            ora_lo, samples_high=ora_hi, reference_low=ref_lo, reference_high=ref_hi
+        ),
+    )
+    c0 = torch.tensor(_TWO_SCALE_CENTERS[0], dtype=torch.float32)
+    collapsed_lo = (c0 + _TWO_SCALE_SIGMA_UNIT * torch.randn((2048, 2), generator=g5)) * _TWO_SCALE_LOW
+    _rec(
+        "fl_law44_two_scale_low_collapsed_fail",
+        False,
+        score_fl_law44_two_scale_stationary(
+            collapsed_lo, samples_high=ora_hi, reference_low=ref_lo, reference_high=ref_hi
+        ),
+    )
+    collapsed_hi = (c0 + _TWO_SCALE_SIGMA_UNIT * torch.randn((2048, 2), generator=g5)) * _TWO_SCALE_HIGH
+    _rec(
+        "fl_law44_two_scale_high_collapsed_fail",
+        False,
+        score_fl_law44_two_scale_stationary(
+            ora_lo, samples_high=collapsed_hi, reference_low=ref_lo, reference_high=ref_hi
+        ),
+    )
+    unit_scale_wrong = sample_scaled_stationary_target(2048, g5, scale=1.0, device="cpu")
+    _rec(
+        "fl_law44_two_scale_wrong_scale_fail",
+        False,
+        score_fl_law44_two_scale_stationary(
+            ora_lo, samples_high=unit_scale_wrong, reference_low=ref_lo, reference_high=ref_hi
+        ),
+    )
+    nan_hi = ora_hi.clone()
+    nan_hi[0, 1] = float("nan")
+    _rec(
+        "fl_law44_two_scale_nonfinite_fail",
+        False,
+        score_fl_law44_two_scale_stationary(
+            ora_lo, samples_high=nan_hi, reference_low=ref_lo, reference_high=ref_hi
+        ),
+    )
     return controls
 
 
@@ -2078,39 +2412,138 @@ class FourLawsFixture:
             dim = int(cfg["dim"])
             w = int(cfg["width"])
             depth = int(cfg["depth"])
-            with construction_rng(self.seed, self.device):
-                g_conv = ResBNConv1x1Net(int(self.recipe.z_dim), dim, w, depth).to(self.device)
-                d_conv = ResBNConv1x1Net(dim, 1, w, depth).to(self.device)
+            if components is not None:
+                g_conv = components.construct(
+                    lambda: ResBNConv1x1Net(int(self.recipe.z_dim), dim, w, depth),
+                    component="conv1x1_generator",
+                ).to(self.device)
+                d_conv = components.construct(
+                    lambda: ResBNConv1x1Net(dim, 1, w, depth),
+                    component="conv1x1_discriminator",
+                ).to(self.device)
+            else:
+                with construction_rng(self.seed, self.device):
+                    g_conv = ResBNConv1x1Net(int(self.recipe.z_dim), dim, w, depth).to(self.device)
+                    d_conv = ResBNConv1x1Net(dim, 1, w, depth).to(self.device)
             copy_resbn_linear_to_conv1x1(self.trainer.G, g_conv)
             copy_resbn_linear_to_conv1x1(self.trainer.D, d_conv)
-            prior_conv = self._make_standalone_prior(self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:conv1x1")
+            prior_conv = (
+                self._make_component_prior(components, self.recipe, sigma=float(prior_spec["sigma"]), aux_name="conv1x1")
+                if components is not None
+                else self._make_standalone_prior(self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:conv1x1")
+            )
             if self._initial_prior_z is not None and hasattr(unwrap_prior(prior_conv), "z"):
                 with torch.no_grad():
                     unwrap_prior(prior_conv).z.copy_(self._initial_prior_z.to(device=self.device))
             self.aux_trainers["conv1x1"] = self._make_cloned_rng_trainer(
-                self.recipe, g_conv, d_conv, prior_conv, source=self.trainer
+                self.recipe, g_conv, d_conv, prior_conv, source=self.trainer, components=components
             )
         elif self.kind == "fl_law44_highd_sparse_prior_and_shock":
             shock_recipe = self.recipe.replace(num_particles=128, z_dim=4, batch_size=128)
-            with construction_rng(self.seed + 44, self.device):
-                g_sh = ScaledOutputGenerator(
-                    z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SHOCK_BASE_SCALE
+            if components is not None:
+                g_sh = components.construct(
+                    lambda: ScaledOutputGenerator(
+                        z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SHOCK_BASE_SCALE
+                    ),
+                    component="scale_shock_generator",
                 ).to(self.device)
-                d_sh = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0).to(self.device)
-            for comp, mod in (("generator", g_sh), ("discriminator", d_sh)):
-                seeds = {
-                    name: _seed_int(f"{tid}:shock:init:{comp}:{name}", self.seed)
-                    for name, p in mod.named_parameters()
-                    if p.requires_grad and p.numel()
-                }
-                init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
-            prior_sh = self._make_standalone_prior(shock_recipe, sigma=0.08, tag_prefix=f"{tid}:shock")
-            self.aux_trainers["scale_shock"] = self._make_standalone_trainer(
-                shock_recipe, g_sh, d_sh, prior_sh, tag_prefix=f"{tid}:shock"
-            )
-            self._aux_data_rngs["scale_shock"] = torch.Generator(device="cpu").manual_seed(
-                _seed_int(f"{tid}:shock:data:training", self.seed)
-            )
+                d_sh = components.construct(
+                    lambda: SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0),
+                    component="scale_shock_discriminator",
+                ).to(self.device)
+                components.initialize(g_sh, component="scale_shock_generator")
+                components.initialize(d_sh, component="scale_shock_discriminator")
+                prior_sh = self._make_component_prior(components, shock_recipe, sigma=0.08, aux_name="scale_shock")
+                self.aux_trainers["scale_shock"] = self._make_component_trainer(
+                    components, shock_recipe, g_sh, d_sh, prior_sh, aux_name="scale_shock"
+                )
+                self._aux_data_rngs["scale_shock"] = components.streams.generator(
+                    "data", component="scale_shock_target", purpose="training", device="cpu"
+                )
+            else:
+                with construction_rng(self.seed + 44, self.device):
+                    g_sh = ScaledOutputGenerator(
+                        z_dim=4, hidden=64, layers=2, out_dim=2, output_scale=_SHOCK_BASE_SCALE
+                    ).to(self.device)
+                    d_sh = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=0).to(self.device)
+                for comp, mod in (("generator", g_sh), ("discriminator", d_sh)):
+                    seeds = {
+                        name: _seed_int(f"{tid}:shock:init:{comp}:{name}", self.seed)
+                        for name, p in mod.named_parameters()
+                        if p.requires_grad and p.numel()
+                    }
+                    init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
+                prior_sh = self._make_standalone_prior(shock_recipe, sigma=0.08, tag_prefix=f"{tid}:shock")
+                self.aux_trainers["scale_shock"] = self._make_standalone_trainer(
+                    shock_recipe, g_sh, d_sh, prior_sh, tag_prefix=f"{tid}:shock"
+                )
+                self._aux_data_rngs["scale_shock"] = torch.Generator(device="cpu").manual_seed(
+                    _seed_int(f"{tid}:shock:data:training", self.seed)
+                )
+        elif self.kind == "fl_law44_two_scale_stationary":
+            cfg = self.spec["model"]
+            if components is not None:
+                g_hi = components.construct(
+                    lambda: ScaledOutputGenerator(
+                        z_dim=int(self.recipe.z_dim),
+                        hidden=int(cfg["hidden"]),
+                        layers=int(cfg["layers"]),
+                        out_dim=int(cfg["out_dim"]),
+                        output_scale=float(cfg["high_scale"]),
+                    ),
+                    component="high_scale_generator",
+                ).to(self.device)
+                d_hi = components.construct(
+                    lambda: SimpleMLPDiscriminator(
+                        in_dim=int(cfg["out_dim"]),
+                        hidden_dim=int(cfg["hidden"]),
+                        n_hidden=int(cfg["layers"]),
+                        fourier=int(cfg.get("fourier", 0)),
+                    ),
+                    component="high_scale_discriminator",
+                ).to(self.device)
+                components.initialize(g_hi, component="high_scale_generator")
+                components.initialize(d_hi, component="high_scale_discriminator")
+                prior_hi = self._make_component_prior(
+                    components, self.recipe, sigma=float(prior_spec["sigma"]), aux_name="high_scale"
+                )
+                self.aux_trainers["high_scale"] = self._make_component_trainer(
+                    components, self.recipe, g_hi, d_hi, prior_hi, aux_name="high_scale"
+                )
+                self._aux_data_rngs["high_scale"] = components.streams.generator(
+                    "data", component="high_scale_target", purpose="training", device="cpu"
+                )
+            else:
+                with construction_rng(self.seed + 440, self.device):
+                    g_hi = ScaledOutputGenerator(
+                        z_dim=int(self.recipe.z_dim),
+                        hidden=int(cfg["hidden"]),
+                        layers=int(cfg["layers"]),
+                        out_dim=int(cfg["out_dim"]),
+                        output_scale=float(cfg["high_scale"]),
+                    ).to(self.device)
+                    d_hi = SimpleMLPDiscriminator(
+                        in_dim=int(cfg["out_dim"]),
+                        hidden_dim=int(cfg["hidden"]),
+                        n_hidden=int(cfg["layers"]),
+                        fourier=int(cfg.get("fourier", 0)),
+                    ).to(self.device)
+                for comp, mod in (("generator", g_hi), ("discriminator", d_hi)):
+                    seeds = {
+                        name: _seed_int(f"{tid}:high_scale:init:{comp}:{name}", self.seed)
+                        for name, p in mod.named_parameters()
+                        if p.requires_grad and p.numel()
+                    }
+                    init.deterministic_orthogonal_(mod, parameter_seeds=seeds)
+                prior_hi = self._make_standalone_prior(
+                    self.recipe, sigma=float(prior_spec["sigma"]), tag_prefix=f"{tid}:high_scale"
+                )
+                self.aux_trainers["high_scale"] = self._make_standalone_trainer(
+                    self.recipe, g_hi, d_hi, prior_hi, tag_prefix=f"{tid}:high_scale"
+                )
+                self._aux_data_rngs["high_scale"] = torch.Generator(device="cpu").manual_seed(
+                    _seed_int(f"{tid}:high_scale:data:training", self.seed)
+                )
 
         self.metadata = {
             "checkpoint_capabilities": {
@@ -2120,6 +2553,51 @@ class FourLawsFixture:
                 "owner": "GANTrainer.state_dict + aux_trainers + caller data_rng",
             }
         }
+
+    def _make_component_prior(self, components: Any, recipe: Recipe, *, sigma: float, aux_name: str) -> nn.Module:
+        prior_spec = self.spec["prior"]
+        stream = components.streams.generator("init", component=f"{aux_name}_prior", purpose="locations")
+        options: dict[str, Any] = {
+            "device": self.device,
+            "dtype": torch.float32,
+            "generator": stream,
+            "init_std": float(components.prior_config.get("init_std", 1.0)),
+        }
+        if prior_spec["kind"] == "mog":
+            options["sigma"] = float(sigma)
+        prior = recipe.replace(prior_update="learned").make_prior(**options)
+        components.initialize(prior, component=f"{aux_name}_prior")
+        recipe.apply_prior_policy(prior)
+        return prior
+
+    def _make_component_trainer(
+        self,
+        components: Any,
+        recipe: Recipe,
+        g_mod: nn.Module,
+        d_mod: nn.Module,
+        prior: nn.Module,
+        *,
+        aux_name: str,
+    ) -> GANTrainer:
+        opts: dict[str, Any] = {
+            "prior": prior,
+            "seed": int(components.streams.seed),
+            "max_steps": self.limit,
+            "latent_generator": components.streams.generator("prior", component=f"{aux_name}_latent", purpose="indices"),
+            "penalty_generator": components.streams.generator("noise", component=f"{aux_name}_penalty", purpose="training"),
+            "noise_generator": components.streams.generator("noise", component=f"{aux_name}_generator", purpose="output"),
+            "input_noise_generator": components.streams.generator("noise", component=f"{aux_name}_critic", purpose="input"),
+            "model_generator": components.streams.generator("noise", component=f"{aux_name}_models", purpose="stochastic_layers"),
+            "eval_generator": components.streams.generator("eval", component=f"{aux_name}_sampler", purpose="samples"),
+            "require_latent_damping": recipe.latent_damping_max_rate > 0,
+            **(components.bindings.get("trainer", {}) if isinstance(getattr(components, "bindings", None), dict) else {}),
+        }
+        if self.spec["prior"]["kind"] == "mog":
+            opts["prior_noise_generator"] = components.streams.generator(
+                "noise", component=f"{aux_name}_prior", purpose="gaussian"
+            )
+        return GANTrainer(recipe, g_mod, d_mod, **opts)
 
     def _make_standalone_prior(self, recipe: Recipe, *, sigma: float, tag_prefix: str) -> nn.Module:
         prior_spec = self.spec["prior"]
@@ -2193,13 +2671,20 @@ class FourLawsFixture:
         prior: nn.Module,
         *,
         source: GANTrainer,
+        components: Any = None,
     ) -> GANTrainer:
         """Clone initial RNG stream states from ``source`` into independent twin generators."""
+        trainer_bindings = (
+            components.bindings.get("trainer", {})
+            if components is not None and isinstance(getattr(components, "bindings", None), dict)
+            else {}
+        )
         opts: dict[str, Any] = {
             "prior": prior,
             "seed": self.seed,
             "max_steps": self.limit,
             "require_latent_damping": recipe.latent_damping_max_rate > 0,
+            **trainer_bindings,
         }
         for name in (
             "latent_generator",
@@ -2243,6 +2728,13 @@ class FourLawsFixture:
                 shock_step=shock_step,
                 device="cpu",
                 eval_phase=False,
+            )
+        elif self.kind == "fl_law44_two_scale_stationary":
+            real_cpu = sample_scaled_stationary_target(
+                self.recipe.batch_size,
+                self.data_rng,
+                scale=float(self.spec["model"]["low_scale"]),
+                device="cpu",
             )
         else:
             apply_mask = self.kind == "fl_law44_highd_sparse_prior_and_shock"
@@ -2294,7 +2786,26 @@ class FourLawsFixture:
             )
             self.aux_trainers["scale_shock"].step(shock_batch.to(self.device))
 
-        return {k: float(v.item()) if isinstance(v, torch.Tensor) else v for k, v in out.items()}
+        result = {k: float(v.item()) if isinstance(v, torch.Tensor) else v for k, v in out.items()}
+        if self.kind == "fl_law44_two_scale_stationary":
+            high_batch = sample_scaled_stationary_target(
+                self.recipe.batch_size,
+                self._aux_data_rngs["high_scale"],
+                scale=float(self.spec["model"]["high_scale"]),
+                device="cpu",
+            )
+            high_hash = hashlib.sha256(high_batch.numpy().tobytes()).digest()
+            self._batch_sequence_sha256 = hashlib.sha256(
+                bytes.fromhex(self._batch_sequence_sha256) + high_hash
+            ).hexdigest()
+            out_hi = self.aux_trainers["high_scale"].step(high_batch.to(self.device))
+            for k, v in out_hi.items():
+                if isinstance(v, torch.Tensor) and v.numel() == 1:
+                    result[f"high_scale_{k}"] = float(v.item())
+                elif isinstance(v, (int, float)) and not isinstance(v, bool):
+                    result[f"high_scale_{k}"] = float(v)
+
+        return result
 
     def _eval_stream(self, seed: int, *, purpose: str = "samples") -> torch.Generator:
         if self._components is not None and purpose == "samples":
@@ -2430,6 +2941,44 @@ class FourLawsFixture:
                 step=step_now,
                 shock_step=shock_step,
                 reference=ref,
+                history=self._history,
+            )
+
+        if self.kind == "fl_law44_two_scale_stationary":
+            sc_lo = float(self.spec["model"]["low_scale"])
+            sc_hi = float(self.spec["model"]["high_scale"])
+            high_stream = self._eval_stream(int(seed) + 44, purpose="high_scale_samples")
+            samples_high = self.aux_trainers["high_scale"].sample(
+                eval_n, output_noise=False, generator=high_stream
+            )
+            ref_hi_rng = torch.Generator(device="cpu").manual_seed(_seed_int(f"{self.kind}:high_scale:ref", self.seed))
+            ref_high = sample_scaled_stationary_target(
+                min(4096, max(1024, eval_n)), ref_hi_rng, scale=sc_hi, device="cpu"
+            )
+            lo_cpu = samples.detach().cpu().float()
+            hi_cpu = samples_high.detach().cpu().float()
+            lo_sw1 = (
+                sliced_wasserstein_1(lo_cpu / sc_lo, ref.detach().cpu().float() / sc_lo, _shock_2d_proj())
+                if lo_cpu.ndim == 2 and lo_cpu.shape[1] == 2 and bool(torch.isfinite(lo_cpu).all())
+                else 9.9
+            )
+            hi_sw1 = (
+                sliced_wasserstein_1(hi_cpu / sc_hi, ref_high.detach().cpu().float() / sc_hi, _shock_2d_proj())
+                if hi_cpu.ndim == 2 and hi_cpu.shape[1] == 2 and bool(torch.isfinite(hi_cpu).all())
+                else 9.9
+            )
+            worst_sw1 = max(
+                float(lo_sw1) if math.isfinite(lo_sw1) else 9.9,
+                float(hi_sw1) if math.isfinite(hi_sw1) else 9.9,
+            )
+            self._record_history_point(step_now, {"two_scale_max_sw1": worst_sw1})
+            return score_fl_law44_two_scale_stationary(
+                samples,
+                samples_high=samples_high,
+                reference_low=ref,
+                reference_high=ref_high,
+                low_scale=sc_lo,
+                high_scale=sc_hi,
                 history=self._history,
             )
 

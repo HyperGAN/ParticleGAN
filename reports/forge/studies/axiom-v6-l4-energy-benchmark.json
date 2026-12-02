@@ -1,0 +1,161 @@
+{
+  "device": "cuda:0",
+  "energy_benchmark": {
+    "axiom-v6": {
+      "cohort_note": "Uncontended Colab NVIDIA L4 NVML energy benchmark at clean commit 87a3d9c7f8f6 (discriminator_stability rev 22).; Uncontended NVIDIA L4 (gpu_util_before=[0, 0]) via experiments/law4_optimizer_profiler.py --mode energy-benchmark; matched NVIDIA L4 r4-occam-ablation-v1 (8/14 PASS, 0 timeouts).",
+      "contended": false,
+      "dcgan_r256": {
+        "device": "cuda:0",
+        "gpu_name": "NVIDIA L4",
+        "gpu_util_before": [
+          0,
+          0
+        ],
+        "idea_id": "axiom-v6",
+        "optimizer_family": "axiom",
+        "optimizer_state": {
+          "opt_d": {
+            "param_bytes": 44624896,
+            "param_count": 11156224,
+            "per_key_bytes": {
+              "m_unit": 44624896,
+              "v_unit": 44624896
+            },
+            "state_bytes_per_param": 8.0,
+            "state_scalar_tensor_bytes": 0,
+            "state_tensor_bytes": 89249792,
+            "total_state_bytes": 89249792
+          },
+          "opt_g_and_prior": {
+            "param_bytes": 48918016,
+            "param_count": 12229504,
+            "per_key_bytes": {
+              "m_unit": 48786944,
+              "v_unit": 48786944
+            },
+            "state_bytes_per_param": 7.978564625351936,
+            "state_scalar_tensor_bytes": 0,
+            "state_tensor_bytes": 97573888,
+            "total_state_bytes": 97573888
+          },
+          "state_bytes_per_param": 7.9887904280764745,
+          "total_state_bytes": 186823680,
+          "total_state_mib": 178.1689453125,
+          "total_trainable_params": 23385728
+        },
+        "param_counts": {
+          "discriminator": 11156224,
+          "generator": 12196736,
+          "prior": 32768,
+          "total": 23385728
+        },
+        "phase_breakdown_ms": null,
+        "spec": {
+          "base_channels": 64,
+          "batch_size": 16,
+          "image_size": 256,
+          "latent_dim": 128,
+          "max_channels": 512,
+          "n_particles": 256
+        },
+        "sustained_uninstrumented": {
+          "avg_power_watts_from_energy": 67.53799107665152,
+          "dynamic_joules_per_step": 3.217615951522697,
+          "idle_power_watts": 27.405,
+          "images_per_second": 199.7584722677115,
+          "joules_per_step": 5.41478000000001,
+          "measured_steps": 50,
+          "nvml_energy_total_joules": 270.7390000000005,
+          "peak_allocated_mib": 977.5478515625,
+          "peak_reserved_mib": 1116.0,
+          "power_poll_watts": {
+            "max": 69.093,
+            "mean": 64.48142802547771,
+            "median": 67.255,
+            "min": 40.209,
+            "p95": 69.004
+          },
+          "step_ms": {
+            "max": 83.23375701904297,
+            "mean": 80.09672790527344,
+            "median": 79.60934448242188,
+            "min": 78.9401626586914,
+            "p95": 82.72793579101562
+          },
+          "wall_seconds": 4.008691933000023,
+          "warmup_steps": 5
+        },
+        "task_id": "dcgan_performance_r256"
+      },
+      "family_id": "axiom",
+      "grid100": {
+        "avg_power_watts": 45.18675853087287,
+        "final_center_rms_sigma": 0.10703389176043086,
+        "final_cov_frob_rms": 0.14229447527403374,
+        "final_precision": 0.978,
+        "first_pass_step": 4500,
+        "first_sustained_5check_step": 5500,
+        "idea_id": "axiom-v6",
+        "joules_per_step": 3.8116190000000008,
+        "joules_to_first_pass": 17152.2855,
+        "joules_to_sustained_pass": 20963.904500000004,
+        "ms_per_step": 84.35256530728563,
+        "nan_step": null,
+        "optimizer_family": "axiom",
+        "peak_allocated_mib": 108.36669921875,
+        "power_poll_median_watts": 45.457,
+        "state_bytes_per_param": 5.043251683960564,
+        "steps_completed": 7000,
+        "task_id": "grid100",
+        "terminal_sustained_pass": true,
+        "total_train_joules": 26681.333000000006
+      },
+      "occam_executed": 14,
+      "occam_hardware_gpu": "NVIDIA L4",
+      "occam_pass": 8,
+      "occam_receipt_ids": [
+        "0d965e5d9fe34a56b7744514a9238772",
+        "227f08a7dd134b6bb2ec004bbfc4a8a3",
+        "41019f552c2f4d73ba53469e7a7d1d8c",
+        "41bc436330d747ff8150a87cb61d94f2",
+        "4b3a76d94dc74fb7b55de21797f7faa3",
+        "6393550cbd6f4e5086fa8dbd630b7f27",
+        "6e0f567211b64696b8a089a3be78eb62",
+        "7d4fbe73f94d4f4a833d91a995b30f11",
+        "a449763eb78b4d4b87684cff25d1e610",
+        "a974403a8acd419d9ac8b317ee82bdaa",
+        "b39870be7ab94557a99662c08f711b9f",
+        "b5d4505c3a174eb38a89502d02cfdf62",
+        "f156aa2829bf4829b4b2efbbdcf87d52",
+        "f67a8dc2e4b14783bacf205f57bd325a"
+      ],
+      "occam_timeouts": 0,
+      "occam_view": "r4-occam-ablation-v1",
+      "ring16_acquisition": {
+        "avg_power_watts": 32.435059245456614,
+        "first_pass_step": null,
+        "first_sustained_5check_step": null,
+        "idea_id": "axiom-v6",
+        "joules_per_step": 2.9008362499999976,
+        "joules_to_first_pass": null,
+        "joules_to_sustained_pass": null,
+        "ms_per_step": 89.43520737999998,
+        "nan_step": null,
+        "optimizer_family": "axiom",
+        "peak_allocated_mib": 40.67431640625,
+        "power_poll_median_watts": 32.4695,
+        "state_bytes_per_param": 7.22446274732557,
+        "steps_completed": 1600,
+        "task_id": "ring16_acquisition",
+        "terminal_sustained_pass": false,
+        "total_train_joules": 4641.337999999996
+      },
+      "source_commit": "87a3d9c7f8f6a64c821cd6e73ed6b2d41b893662"
+    }
+  },
+  "generated_at": "2026-11-30T07:25:03Z",
+  "mode": "energy-benchmark",
+  "pytorch_version": null,
+  "schema_version": 1,
+  "source_commit": "87a3d9c7f8f6a64c821cd6e73ed6b2d41b893662"
+}

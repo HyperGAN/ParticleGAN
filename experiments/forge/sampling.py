@@ -57,8 +57,12 @@ ADAPTER_POLICIES = {
     "imbalance_nash": PUBLIC_PRIOR_CLEAN,
     "bytegan": ENUMERATED_PRIOR_CLEAN,
     "bytegan_bigan": JOINT_WORDS_CLEAN,
+    "cgan_overlap": PUBLIC_PRIOR_CLEAN,
+    "bigan_continuous": JOINT_WORDS_CLEAN,
     "dcgan_performance_v1": TRAINING_UPDATE_MEASUREMENT,
     "bn_dcgan_guard": PUBLIC_PRIOR_CLEAN,
+    "law5_probe": PUBLIC_PRIOR_CLEAN,
+    "capability_probe": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,
     "transfer_image": ENUMERATED_PRIOR_CLEAN,
@@ -113,6 +117,9 @@ def expected_policy(task: dict) -> dict:
         law = BEHAVIOR_POLICIES.get(host)
     elif adapter == "four_laws":
         from .four_laws import expected_sampling_law
+        law = expected_sampling_law(task)
+    elif adapter == "aligned_laws":
+        from .aligned_laws_adapter import expected_sampling_law
         law = expected_sampling_law(task)
     else:
         law = ADAPTER_POLICIES.get(adapter)

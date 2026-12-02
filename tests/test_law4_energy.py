@@ -84,7 +84,7 @@ def _forbid(*_args, **_kwargs):
 
 def test_law4_energy_registration_and_recipe_invariants() -> None:
     assert "law4_energy_v1" in NORMALIZED_FAMILIES
-    assert DEFAULT_RECIPE == "axiom"
+    assert DEFAULT_RECIPE == "unified_v16"
     assert len(fields(Recipe)) == 179
 
     rec = get_recipe("unified_v11", optimizer_family="law4_energy_v1")
@@ -910,7 +910,7 @@ with open(out_path, "w") as f:
 
 def test_law4_energy_v11_generator_free_critic_ns_parity_zerosync_and_continuation(tmp_path: Path) -> None:
     assert "law4_energy_v11" in NORMALIZED_FAMILIES
-    assert DEFAULT_RECIPE == "axiom"
+    assert DEFAULT_RECIPE == "unified_v16"
     torch.manual_seed(0)
 
     # 1. Bit-exact parity between law4_energy_v10 and law4_energy_v11 on neural-generator tasks (0 Critic NS, 0 new_tensor):
@@ -1086,7 +1086,7 @@ with open(out_path, "w") as f:
     from experiments.forge.clockfree import run_clockfree, verify_probe
 
     repo_p = Path(__file__).resolve().parents[1]
-    task = json.loads((repo_p / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = json.loads((repo_p / "configs/forge/tasks/clockfree_audit_measurement_v1.json").read_text())
     cand = json.loads((repo_p / "configs/forge/ideas/law4-energy-v11.json").read_text())
     audit_res = run_clockfree(
         {"candidate": cand, "protocol": {"seed": 0}},

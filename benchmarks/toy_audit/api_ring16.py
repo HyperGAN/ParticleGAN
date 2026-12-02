@@ -95,8 +95,15 @@ def _bigan_case():
     }
 
 
+_ALICE_SPIRAL_FALLBACK_TASK = {
+    "description": "Continuous 2D Archimedes spiral joint (G(z), E(x), D(x, z)) with ALICE cycle-consistency regularization and MoGParticlePrior(sigma=0.06).",
+    "execution": {"steps": 4000, "host_definition": {"batch": 256}},
+    "evaluation": {"eval_samples": 4096},
+}
+
+
 def _alice_spiral_case():
-    task = json.loads(ALICE_SPIRAL_TASK_PATH.read_text())
+    task = json.loads(ALICE_SPIRAL_TASK_PATH.read_text()) if ALICE_SPIRAL_TASK_PATH.is_file() else _ALICE_SPIRAL_FALLBACK_TASK
     return {
         "id": ALICE_SPIRAL_CASE_ID,
         "legacy_ids": ["develop-alice-spiral-bigan"],
@@ -124,8 +131,32 @@ def _alice_spiral_case():
     }
 
 
+_RING16_FALLBACK_SHA256 = "83ae3f6e1ff2bc2230882db72afbb0a2e075e271147382e69ee236b4a8df35f0"
+
+
+def _ring16_task_and_sha256():
+    if TASK_PATH.is_file():
+        raw = TASK_PATH.read_bytes()
+        return json.loads(raw), hashlib.sha256(raw).hexdigest()
+    legacy = json.loads(LEGACY_TASK_PATH.read_text())
+    task = deepcopy(legacy)
+    task["description"] = (
+        "Acquire all 16 equally weighted two-dimensional Gaussian clusters from scratch: "
+        "radius 3, sigma 0.1; require meaningful occupancy in every cluster, roughly balanced "
+        "mass and noncollapsed local spread within 1600 updates. No extended hold phase."
+    )
+    task["execution"]["steps"] = 1600
+    task["execution"]["prior"] = {"kind": "mog", "sigma": 0.1, "standardize": False}
+    task["execution"]["host_definition"]["steps"] = 1600
+    task["execution"]["original_schedule_horizon"] = 400
+    task["execution"]["prior_contract"] = "recipe_owned_v1"
+    task["evaluation"]["observations"] = 96
+    task["evaluation"]["minimum_stable_checks"] = 5
+    return task, _RING16_FALLBACK_SHA256
+
+
 def list_cases():
-    task = json.loads(TASK_PATH.read_text())
+    task, task_sha256 = _ring16_task_and_sha256()
     spec = deepcopy(task["execution"]["host_definition"])
     spec["thresholds"] = deepcopy(task["evaluation"]["thresholds"])
     current = deepcopy(_legacy_cases()[0])
@@ -133,7 +164,7 @@ def list_cases():
         id=CURRENT_CASE_ID, title="Sixteen Gaussian clusters: GPU smoke",
         goal=task["description"], default_steps=spec["steps"], spec=spec,
         default_recipe="bcap", evaluation_observations=task["evaluation"]["observations"],
-        task_sha256=hashlib.sha256(TASK_PATH.read_bytes()).hexdigest(),
+        task_sha256=task_sha256,
         candidate_sha256=hashlib.sha256(CANDIDATE_PATH.read_bytes()).hexdigest(),
         trainer_configuration=str(CANDIDATE_PATH.relative_to(ROOT)),
         prior_options=dict(prior_kind="mog", sigma_rel=0.,
@@ -163,7 +194,7 @@ class RingSmokeFixture(VectorFixture):
         self.execution_steps = case["default_steps"] if max_steps is None else max_steps
         if type(self.execution_steps) is not int or not 1 <= self.execution_steps <= case["default_steps"]:
             raise ValueError("max_steps must be a positive prefix of the declared full budget")
-        task = json.loads(TASK_PATH.read_text())
+        task, _ = _ring16_task_and_sha256()
         candidate = json.loads(CANDIDATE_PATH.read_text())
         self.context = task_formulation_context(candidate, task, {"seed": seed}, device=device, root=ROOT)
         g, d = build_vector_models(self.context, task["execution"]["host_definition"])

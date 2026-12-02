@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
+import shutil
 import tempfile
 
 import pytest
@@ -22,6 +23,7 @@ from experiments.forge.planning import resolution_cache, resolve_idea
 from experiments.forge.studies import load_study, validate_study
 from experiments.forge.vectorprofiles import STRETCH_VECTOR_HOSTS
 from experiments.forge.views import grade_result, load_tasks, load_view, validate_view
+from tests.retired_forge_fixtures import restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 CRITERIA_SHA256 = "6eac2531eed68e392c11a57328999ac5dce509f8fe51d23e7b9031b7a4e3f9d1"
@@ -63,23 +65,58 @@ RUNNABLE_T4_TASKS = [
 ]
 
 
+@pytest.fixture(scope="module")
+def r3_checkout(tmp_path_factory):
+    root = tmp_path_factory.mktemp("r3-holdout-checkout")
+    for name in ("particlegan", "experiments", "benchmarks", "lib", "configs"):
+        shutil.copytree(ROOT / name, root / name,
+                        ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for source in list((ROOT / "reports").rglob("*.py")) + [
+        ROOT / "reports/transfer_suite/unadjusted/leading_profile.json",
+    ]:
+        destination = root / source.relative_to(ROOT)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, destination)
+    for short, _ in CANDIDATE_SPECS:
+        for tier in ("t3", "t4"):
+            study = load_study(ROOT, f"r3-{tier}-holdout-{short}-study")
+            for item in study.get("prior_evidence", []):
+                rel = item.get("path")
+                if isinstance(rel, str) and (ROOT / rel).is_file():
+                    destination = root / rel
+                    destination.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(ROOT / rel, destination)
+    restore_retired_configs(root, tasks=True, variants=True, views=True, overwrite=False)
+    # The retired R3 Tier-3 holdout view predates Wave 1's clockfree_audit ->
+    # clockfree_audit_measurement_v1 dependency retargeting on grid100_14k.
+    grid14k_path = root / "configs/forge/tasks/grid100_14k.json"
+    grid14k = read_json(grid14k_path)
+    for dep in grid14k.get("dependencies", []):
+        if dep.get("task") == "clockfree_audit_measurement_v1":
+            dep["task"] = "clockfree_audit"
+    atomic_json(grid14k_path, grid14k)
+    return root
+
+
 def test_default_recipe_and_frozen_criteria_preserved():
-    assert particlegan.DEFAULT_RECIPE == "axiom"
-    assert particlegan.get_recipe().name == "axiom"
+    assert particlegan.DEFAULT_RECIPE == "unified_v16"
+    assert particlegan.get_recipe().name == "unified_v16"
     criteria_path = ROOT / "configs/forge/calibration/criteria-v1.json"
     assert file_hash(criteria_path) == CRITERIA_SHA256
     ds = load_view(ROOT, "discriminator_stability")
-    assert ds["revision"] == 20
+    assert ds["revision"] == 23
+    assert ds["previous_revision"]["revision"] == 22
     assert ds["calibration"]["status"] == "provisional"
     cf = load_view(ROOT, "clockfree_continuous")
-    assert cf["revision"] == 5
+    assert cf["revision"] == 6
+    assert cf["previous_revision"]["revision"] == 5
     assert cf["calibration"]["status"] == "provisional"
 
 
-def test_holdout_views_negative_control_and_12_studies_resolve_ready():
-    tasks = load_tasks(ROOT)
-    view_t3 = load_view(ROOT, "r3-tier3-long-horizon-holdout-v1")
-    view_t4 = load_view(ROOT, "r3-tier4-frontier-holdout-v1")
+def test_holdout_views_negative_control_and_12_studies_resolve_ready(r3_checkout):
+    tasks = load_tasks(r3_checkout)
+    view_t3 = load_view(r3_checkout, "r3-tier3-long-horizon-holdout-v1")
+    view_t4 = load_view(r3_checkout, "r3-tier4-frontier-holdout-v1")
     validate_view(view_t3, tasks)
     validate_view(view_t4, tasks)
 
@@ -110,7 +147,7 @@ def test_holdout_views_negative_control_and_12_studies_resolve_ready():
     )
     assert set(STRETCH_VECTOR_HOSTS).issubset({a["task"] for a in view_t4["assignments"]})
 
-    neg = read_json(ROOT / "configs/forge/ideas/r3-negctrl-unreg-adam.json")
+    neg = read_json(r3_checkout / "configs/forge/ideas/r3-negctrl-unreg-adam.json")
     validate_idea(neg)
     assert neg["schema_version"] == 3
     assert "trainer_family" not in neg
@@ -119,18 +156,18 @@ def test_holdout_views_negative_control_and_12_studies_resolve_ready():
     assert neg["recipe_overrides"]["prior_regularizer"] == "none"
     assert neg["recipe_overrides"]["optimizer_family"] == "adam"
     # Negative control must not inflate EMPF's declared candidate card budget.
-    assert family_search_budget(ROOT, "empf")["declared_candidates"] == 8
+    assert family_search_budget(r3_checkout, "empf")["declared_candidates"] == 8
 
-    with resolution_cache(ROOT):
+    with resolution_cache(r3_checkout):
         for short, cid in CANDIDATE_SPECS:
             sid_t3 = f"r3-t3-holdout-{short}-study"
             sid_t4 = f"r3-t4-holdout-{short}-study"
-            st_t3 = load_study(ROOT, sid_t3)
-            st_t4 = load_study(ROOT, sid_t4)
+            st_t3 = load_study(r3_checkout, sid_t3)
+            st_t4 = load_study(r3_checkout, sid_t4)
             validate_study(st_t3)
             validate_study(st_t4)
-            req_t3 = resolve_idea(ROOT, cid, study=st_t3)
-            req_t4 = resolve_idea(ROOT, cid, study=st_t4)
+            req_t3 = resolve_idea(r3_checkout, cid, study=st_t3)
+            req_t4 = resolve_idea(r3_checkout, cid, study=st_t4)
             assert req_t3["study_review"]["status"] == "READY"
             assert req_t4["study_review"]["status"] == "READY"
             assert req_t3["preflight_blockers"] == []
@@ -143,12 +180,12 @@ def test_holdout_views_negative_control_and_12_studies_resolve_ready():
             assert key_t3 == key_t4
 
 
-def test_tier3_and_tier4_adapter_preflight_boundaries():
-    tasks = load_tasks(ROOT)
-    with resolution_cache(ROOT):
+def test_tier3_and_tier4_adapter_preflight_boundaries(r3_checkout):
+    tasks = load_tasks(r3_checkout)
+    with resolution_cache(r3_checkout):
         for short, cid in CANDIDATE_SPECS:
-            req_t3 = resolve_idea(ROOT, cid, study=f"r3-t3-holdout-{short}-study")
-            req_t4 = resolve_idea(ROOT, cid, study=f"r3-t4-holdout-{short}-study")
+            req_t3 = resolve_idea(r3_checkout, cid, study=f"r3-t3-holdout-{short}-study")
+            req_t4 = resolve_idea(r3_checkout, cid, study=f"r3-t4-holdout-{short}-study")
             for tid in EXPECTED_T3_TASKS:
                 assert req_t3["tasks"][tid]["preflight_blockers"] == [], f"{cid} unexpectedly blocked on {tid}"
             for tid in ["grid100", *RUNNABLE_T4_TASKS]:
@@ -159,13 +196,13 @@ def test_tier3_and_tier4_adapter_preflight_boundaries():
                 blockers = req_t4["tasks"][tid]["preflight_blockers"]
                 assert len(blockers) == 1
                 assert "no registered public Forge adapter for this stretch host" in blockers[0]
-                assert adapter_preflight(tasks[tid], req_t4["candidate"], root=ROOT) == blockers
+                assert adapter_preflight(tasks[tid], req_t4["candidate"], root=r3_checkout) == blockers
 
 
-def test_negative_control_semantic_rejection_clockfree_and_damage_control():
-    tasks = load_tasks(ROOT)
+def test_negative_control_semantic_rejection_clockfree_and_damage_control(r3_checkout):
+    tasks = load_tasks(r3_checkout)
     req = resolve_idea(
-        ROOT,
+        r3_checkout,
         "r3-negctrl-unreg-adam",
         view_id="r3-tier3-long-horizon-holdout-v1",
         through_tier=1,
@@ -276,7 +313,7 @@ def test_criteria_v1_mathematical_audit_and_promotion_blockers():
     assert decision_feasibility(one_fa_nine_tr, criteria)["status"] == "POSSIBLE"
 
     # 4. Verify rev-19 11-task Tier-1 smoke cost ratio blocker against criteria-v1.json (<= 0.10 & <= 900s).
-    ds = load_view(ROOT, "discriminator_stability")
+    ds = read_json(ROOT / "configs/forge/view-history/discriminator_stability-v19.json")
     t1_req = [a["task"] for a in ds["assignments"] if a["qualification_tier"] == 1 and a["importance"] == "required"]
     t2_req = [a["task"] for a in ds["assignments"] if a["qualification_tier"] == 2 and a["importance"] == "required"]
     assert len(t1_req) == 11
@@ -299,13 +336,13 @@ def test_criteria_v1_mathematical_audit_and_promotion_blockers():
         "qualification_view": "discriminator_stability",
         "candidate_revision": k3p_req["candidate_revision"],
         "seeds": [0, 1729],
-        "tasks": ["two_pole"],
+        "tasks": ["gaussian1d_smoke"],
         "controls": [{
             "candidate_id": "ka2",
             "candidate_revision": ka2_req["candidate_revision"],
-            "expected_statuses": {"two_pole": "PASS"},
+            "expected_statuses": {"gaussian1d_smoke": "PASS"},
         }],
-        "budgets": {"task_seconds": {"two_pole": 300}, "candidate_seconds": 1200, "campaign_seconds": 2400},
+        "budgets": {"task_seconds": {"gaussian1d_smoke": 300}, "candidate_seconds": 1200, "campaign_seconds": 2400},
         "scoring_weights": "live",
         "aggregation": "all_registered_cells",
         "acceptance": deepcopy(promotion.ACCEPTANCE),
@@ -326,7 +363,7 @@ def test_criteria_v1_mathematical_audit_and_promotion_blockers():
             "controls": [{
                 "candidate_id": "rhbi-v12",
                 "candidate_revision": ctrl_req["candidate_revision"],
-                "expected_statuses": {"two_pole": "PASS"},
+                "expected_statuses": {"gaussian1d_smoke": "PASS"},
             }],
         }
         atomic_json(cpath, v3_contract)

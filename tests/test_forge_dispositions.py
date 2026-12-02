@@ -8,8 +8,9 @@ import pytest
 
 from experiments.forge import dispositions
 from experiments.forge.__main__ import main
-from experiments.forge.contracts import atomic_json, canonical
+from experiments.forge.contracts import canonical
 from experiments.forge.views import load_tasks, load_view, qualify, view_fingerprint
+from tests.retired_forge_fixtures import restore_retired_configs
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,8 +36,11 @@ DECIDED = [  # task, disposition, reason, counted_by, {view: tier}
 
 @pytest.fixture
 def repo(tmp_path):
-    for name in ("tasks", "task-variants", "views", "view-history"):
+    for name in ("tasks", "views", "view-history"):
         shutil.copytree(ROOT / "configs/forge" / name, tmp_path / "configs/forge" / name)
+    restore_retired_configs(tmp_path, tasks=True, variants=True, views=False, overwrite=False)
+    restore_retired_configs(tmp_path, tasks=False, variants=False, views=True,
+                            only=("adaptation", "tier1_policy_coverage"), overwrite=False)
     for view_id, revision in BASE.items():
         archive = tmp_path / dispositions.archive_path(view_id, revision)
         if archive.exists():  # A later revision is live; start this copy from the decided base.
@@ -392,6 +396,8 @@ def test_role_changes_keep_planning_science_identical_apart_from_candidate_revis
         revised = load_view(repo, name)
         assert any(a["importance"] == "held" for a in revised["assignments"])
         requests = []
+        repo_tasks = load_tasks(repo)
+        monkeypatch.setattr(planning, "load_tasks", lambda root, tasks=repo_tasks: deepcopy(tasks))
         for view in (base[name], revised):
             monkeypatch.setattr(planning, "load_view", lambda root, view_id, view=view: deepcopy(view))
             requests.append(planning.resolve_idea(ROOT, "k3p", view_id=name, through_tier=3, execution_backend="cpu"))

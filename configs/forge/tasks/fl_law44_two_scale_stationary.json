@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "id": "fl_law44_two_scale_stationary",
+  "description": "Independently converge to all 4 modes on two stationary 2D mixtures separated by 9 orders of magnitude in coordinate scale (s_low = 1e-5 and s_high = 1e4) with zero mid-run shocks or rotations under one unchanged global recipe (low/high modes == 4, hq >= 0.85, sw1 <= 0.25, mass_tv <= 0.15).",
+  "adapter": "four_laws",
+  "retained_question_ids": [
+    "four-laws-fl_law44_two_scale_stationary"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "fl_law44_two_scale_stationary",
+    "steps": 800,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.08,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "host_definition": {
+      "task_id": "fl_law44_two_scale_stationary",
+      "case_id": "fl_law44_two_scale_stationary",
+      "kind": "fl_law44_two_scale_stationary",
+      "law": "law4.4",
+      "defects": [
+        "D-03",
+        "D-05",
+        "Law2x4.4-scale-equivariance"
+      ],
+      "title": "Law 4.4 (stationary): Two-scale (1e-5x & 1e4x) independent equivariant convergence",
+      "goal": "Independently converge to all 4 modes on two stationary 2D mixtures separated by 9 orders of magnitude in coordinate scale (s_low = 1e-5 and s_high = 1e4) with zero mid-run shocks or rotations under one unchanged global recipe (low/high modes == 4, hq >= 0.85, sw1 <= 0.25, mass_tv <= 0.15).",
+      "target": "Two independent stationary 2D 4-mode Gaussian mixtures at fixed extreme coordinate scales s_low = 1e-5 and s_high = 1e4 (unit centers (+-1.5, +-1.5), unit sigma = 0.08; 1e9x scale span)",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.08,
+        "standardize": false
+      },
+      "model": {
+        "generator_family": "scaled_output_mlp",
+        "discriminator_family": "simple_mlp",
+        "hidden": 64,
+        "layers": 2,
+        "out_dim": 2,
+        "fourier": 0,
+        "low_scale": 1e-05,
+        "high_scale": 10000.0
+      },
+      "steps": 800,
+      "eval_samples": 2048,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "fl_law44_two_scale_stationary",
+    "eval_samples": 2048,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "low_modes",
+        "==",
+        4
+      ],
+      [
+        "low_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "low_sw1",
+        "<=",
+        0.25
+      ],
+      [
+        "low_mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "high_modes",
+        "==",
+        4
+      ],
+      [
+        "high_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "high_sw1",
+        "<=",
+        0.25
+      ],
+      [
+        "high_mass_tv",
+        "<=",
+        0.15
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_four_laws_4.py": "b1f35dd125163a7eabc29c1ea619790de4f875d38bcecc99e920c293db10a220",
+      "experiments/forge/four_laws.py": "b4d9e5bec557316de42b97a31585bda6febcd5f250c48a6867cbff6ae66a0146"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

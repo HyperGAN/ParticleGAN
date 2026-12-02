@@ -13,13 +13,14 @@ from experiments.forge.boundaries import (
     RECIPE_FIELD_OWNERS, TUNABLE_FIELDS, ownership_receipt, recipe_field_owner,
     task_owned_recipe_fields, validate_registry,
 )
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def _task(name="vector_two_broad"):
-    value = json.loads((ROOT / "configs/forge/tasks" / f"{name}.json").read_text())
+def _task(name="vector_unequal_width"):
+    value = load_task_or_retired(name, ROOT)
     # Explicit legacy cohort: archived task-owned policy and host penalties.
     value["execution"].pop("prior_contract", None)
     value["execution"]["prior"]["learnable"] = True
@@ -49,8 +50,8 @@ def test_every_public_recipe_field_has_one_explicit_owner(monkeypatch):
 
 @pytest.mark.parametrize("task_id,field,value", [
     ("two_pole", "prior_reg", .2),
-    ("vector_two_broad", "batch_size", 4),
-    ("vector_two_broad", "serve_average", 4),
+    ("vector_unequal_width", "batch_size", 4),
+    ("vector_unequal_width", "serve_average", 4),
 ])
 def test_typed_extensions_cannot_replace_host_conditions_or_unbound_policy(monkeypatch, task_id, field, value):
     from experiments.forge import api

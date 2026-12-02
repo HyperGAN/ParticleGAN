@@ -14,6 +14,7 @@ from experiments.forge.api import FormulationContext
 from experiments.forge.behavior_adapters import run_behavior
 from experiments.forge.priors import prior_policy_receipt, validate_prior_policy
 from experiments.forge.techniques import recipe_field_active, validate_same_technique
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -175,7 +176,7 @@ def test_disabled_and_frozen_skip_force_work(settings, monkeypatch):
 
 @pytest.mark.parametrize('name', ['trajectory', 'residual_student', 'cover_leftover', 'ae_gan_hold'])
 def test_behavior_hosts_bind_initialized_tables_and_apply_weight_once(name, tmp_path, monkeypatch):
-    task = json.loads((ROOT / 'configs/forge/tasks' / (name + '.json')).read_text())
+    task = load_task_or_retired(name, ROOT)
     task['execution']['steps'] = 2
     seen = []
     original = CoulombPriorRegularizer.forward
@@ -204,7 +205,7 @@ def test_forge_search_preserves_positive_strength_and_rejects_kind_change():
 
 def test_receipt_cannot_misstate_force_settings_or_drop_reference():
     t = trainer(context(prior_regularizer='coulomb', prior_reg=.01))
-    task = json.loads((ROOT / 'configs/forge/tasks/vector_two_broad.json').read_text())
+    task = load_task_or_retired('vector_unequal_width', ROOT)
     proof = prior_policy_receipt(t.recipe, t.prior)
     assert validate_prior_policy(task, dict(prior_policy=proof), asdict(t.recipe)) is None
     wrong = deepcopy(proof)

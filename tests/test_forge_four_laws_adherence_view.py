@@ -29,33 +29,41 @@ from experiments.forge.views import grade_result, load_tasks, load_view
 ROOT = Path(__file__).resolve().parents[1]
 
 EXPECTED_ANCHORS = {
-    "grid100",
-    "staggered100",
-    "bytegan_hypercube8",
+    "ae_ddgan_gaussian_chain_v2",
     "bytegan_bigan_dictionary",
-    "interp_sparse_arc",
-    "interp_saddle_barycentric",
+    "bytegan_hypercube8",
+    "clockfree_audit_measurement_v1",
+    "dcgan_performance_r256",
+    "grid100",
+    "grid100_mlp16_10k",
+    "grid100_res16_tanh",
     "img_bars4",
     "img_stripes2",
+    "interp_saddle_barycentric",
+    "interp_sparse_arc",
     "nash_overpowered_critic_ring16",
-    "dcgan_performance_r256",
+    "ring_extension_v2",
+    "staggered100",
+    "t3_iso_beyond_horizon_init",
     "t3_iso_scale_mass_8x",
-    "t3_iso_horizon_saddle_shift",
-    "ring_extension",
-    "target_shift_recovery",
-    "model_ae_ddgan_gaussian_chain",
-    "grid100_mlp16",
-    "grid100_res16_tanh",
-    "zero_tanh_rail_escape",
-    "clockfree_audit_measurement_v1",
-    "gaussian1d_stability",
+}
+
+EXPECTED_STATIONARY_PROBES = {
+    "fl_law1_aniso_unequal_modes",
+    "fl_law1_highd_rank_d32_v2",
+    "fl_law1_noisy_atomic_codebook_v2",
+    "fl_law2_groupnorm_and_vit_sprites_v2",
+    "fl_law2_pure_adversarial_codim1",
+    "fl_law3_highd_orphan_d32_v2",
+    "fl_law41_trust_rare1pct_tanh",
+    "fl_law42_deep_resbn_and_conv1x1_v2",
+    "fl_law42_swap_deep_critic_16l",
+    "fl_law44_two_scale_stationary",
 }
 
 EXPECTED_PREREQUISITES = {
-    "mode_hold",
-    "ring_hold",
     "zero_tanh_smoke",
-    "gaussian1d_smoke",
+    "gaussian1d_smoke_v2",
 }
 
 FORBIDDEN_INTERNAL_THRESHOLD_FRAGMENTS = (
@@ -77,17 +85,17 @@ def test_four_laws_adherence_view_and_study_resolve_cleanly():
     tasks = load_tasks(ROOT)
     assert FOUR_LAWS_KINDS == set(fl123.TASKS) | set(fl4.TASKS)
     assert len(FOUR_LAWS_KINDS) == 9
-    assert FOUR_LAWS_KINDS <= set(tasks)
+    assert EXPECTED_STATIONARY_PROBES <= set(tasks)
 
-    view = load_view(ROOT, "four-laws-adherence-v1")
+    view = load_view(ROOT, "four-laws-adherence-v2")
     assert view["evidence_scope"] == "research_diagnostic"
     assigned = {a["task"]: a for a in view["assignments"]}
-    assert set(assigned) == EXPECTED_PREREQUISITES | EXPECTED_ANCHORS | FOUR_LAWS_KINDS
+    assert set(assigned) == EXPECTED_PREREQUISITES | EXPECTED_ANCHORS | EXPECTED_STATIONARY_PROBES
     for name, assignment in assigned.items():
         assert assignment["qualification_tier"] == 1
         assert assignment["importance"] == "diagnostic"
         assert assignment.get("law") in {"prerequisite", "law1", "law2", "law3", "law4"}
-        if name in FOUR_LAWS_KINDS:
+        if name in EXPECTED_STATIONARY_PROBES:
             assert assignment.get("role") == "four_laws_probe"
         elif name in EXPECTED_ANCHORS:
             assert assignment.get("role") == "anchor"
@@ -97,7 +105,7 @@ def test_four_laws_adherence_view_and_study_resolve_cleanly():
     law_groups = view["law_groups"]
     assert set(law_groups) == {"law1", "law2", "law3", "law4"}
     grouped = {tid for members in law_groups.values() for tid in members}
-    assert grouped == EXPECTED_ANCHORS | FOUR_LAWS_KINDS
+    assert grouped == EXPECTED_ANCHORS | EXPECTED_STATIONARY_PROBES
 
     study = load_study(ROOT, "unified-v14-four-laws-adherence-study")
     assert study["scope"]["view"] == "four-laws-adherence-v1"
@@ -107,11 +115,11 @@ def test_four_laws_adherence_view_and_study_resolve_cleanly():
     request = resolve_idea(
         ROOT,
         "unified-v14",
-        view_id="four-laws-adherence-v1",
+        view_id="four-laws-adherence-v2",
         through_tier=1,
         execution_backend="cpu",
     )
-    for tid in sorted(FOUR_LAWS_KINDS):
+    for tid in sorted(EXPECTED_STATIONARY_PROBES):
         assert request["tasks"][tid]["preflight_blockers"] == [], f"{tid} blocked: {request['tasks'][tid]['preflight_blockers']}"
 
 
@@ -135,7 +143,7 @@ def test_forge_validate_and_probe_cli():
             "--task",
             "fl_law1_aniso_unequal_modes",
             "--view",
-            "four-laws-adherence-v1",
+            "four-laws-adherence-v2",
         ],
         cwd=ROOT,
         capture_output=True,
@@ -150,7 +158,8 @@ def test_forge_validate_and_probe_cli():
 
 
 def test_all_nine_four_laws_tasks_enforce_problem_only_output_thresholds():
-    tasks = load_tasks(ROOT)
+    from tests.retired_forge_fixtures import load_tasks_with_retired
+    tasks = load_tasks_with_retired(ROOT)
     for mod in (fl123, fl4):
         controls = mod.oracle_controls()
         assert controls and all(v["passed"] is v["expected_pass"] for v in controls.values())
@@ -225,7 +234,7 @@ def test_forge_four_laws_adapter_preflight_prefix_and_fail_closed_grading(tmp_pa
     minimal_cand = {"recipe_preset": "minimal", "claim_contract": {"sampling_law": "task_declared"}}
     bispf_cand = {"recipe_preset": "bispf", "claim_contract": {"sampling_law": "task_declared"}}
 
-    for tid in sorted(FOUR_LAWS_KINDS):
+    for tid in sorted(EXPECTED_STATIONARY_PROBES):
         task = tasks[tid]
         assert adapter_preflight(task, v14_cand, root=ROOT) == []
         assert adapter_preflight(task, minimal_cand, root=ROOT) == []
@@ -259,8 +268,8 @@ def test_forge_four_laws_adapter_preflight_prefix_and_fail_closed_grading(tmp_pa
         # Grading a 5-step prefix against the full-budget task must fail closed as INCOMPLETE.
         assert grade_result(original, raw)["status"] == "INCOMPLETE"
 
-    # Fail-closed synthetic grading checks across all 9 tasks.
-    for tid in sorted(FOUR_LAWS_KINDS):
+    # Fail-closed synthetic grading checks across all 9 stationary probes.
+    for tid in sorted(EXPECTED_STATIONARY_PROBES):
         task = deepcopy(tasks[tid])
         steps = task["execution"]["steps"]
         obs_count = task["evaluation"]["observations"]

@@ -3,9 +3,16 @@
   "task_id": "dcgan_performance_b64",
   "title": "DCGAN Throughput Benchmark: 64x64 Large Batch (B=64, W=64)",
   "laws": [
-    "law2",
-    "law4_2"
+    "law5_step",
+    "law2_deriv",
+    "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "minimize_per_step_compute_and_memory_overhead"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "throughput-scaling",
     "large-batch",

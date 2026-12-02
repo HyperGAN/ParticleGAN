@@ -6,11 +6,14 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 2](../LAWS_HUB.md#law2) · [Law 4.3](../LAWS_HUB.md#law4_3) · [Law 4.5](../LAWS_HUB.md#law4_5) |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 4.1a](../LAWS_HUB.md#law4_narrow_trust) *(isolates)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance), [`control_functional_trust_and_kreiss_transients`](../LAWS_HUB.md#cap-control_functional_trust_and_kreiss_transients) · **Exercises:** [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(isolates)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(isolates)* |
+| **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `hostile-nash-imbalance` `off-manifold-init` `ring-mixture` |
-| **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Four Laws Adherence Role** | law2 (anchor) |
-| **Fixed Full-Suite Denominator** | Yes (59-test active runnable denominator) |
+| **Primary View (`discriminator_stability`)** | Tier 2 (required) |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `imbalance_nash` / `nash_overpowered_critic_ring16` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `1600` steps |
@@ -22,16 +25,42 @@ Pairs a tiny 0.08x-compressed off-manifold generator (32x2) against a >600x larg
 > [!NOTE]
 > **Protocol notes:** Tier-2 stretch task and Four Laws Adherence Law 2 anchor (1,600 updates).
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) — Closed-Loop Two-Player Timescale & Capacity Balance** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.
+- **[`control_functional_trust_and_kreiss_transients`](../LAWS_HUB.md#cap-control_functional_trust_and_kreiss_transients) — Functional Trust & Non-Normal Kreiss Transient Control** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Calibrate discrete parameter updates by realized function-space displacement across varying layer widths, external output gains, and non-normal player capacity imbalances so finite-time Kreiss transients stay bounded without throttling rare-mode or saturated-rail escape.
+
+### Exercises (Contextual)
+
+- **[`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
+- **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+- **[`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation) — Pure Adversarial Symplectic Rotational Contraction** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Contract skew-symmetric rotational minimax orbits around adversarial equilibria (including overlapping or codimension-1 supports) without persistent limit cycles or momentum-shrunk stability ceiling divergence.
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 2: Potential Geometry](../LAWS_HUB.md#law2)** ([Law 2 theory](../../../docs/four-laws.md#law-2--potential-geometry)) — Does the critic communicate useful learning forces with appropriate geometric control and computational efficiency?
-- **[Law 4.3: Displacement & Kreiss Control](../LAWS_HUB.md#law4_3)** ([Law 4.3 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
-- **[Law 4.5: Coupled Minimax Contraction](../LAWS_HUB.md#law4_5)** ([Law 4.5 theory](../../../docs/four-laws.md#law-4--functional-and-game-dynamics)) — Can the learning system realize useful functional changes and exhibit appropriate coupled learning dynamics?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.1a: Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)](../LAWS_HUB.md#law4_narrow_trust)** — `Isolates` ([Law 4.1a theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Isolates` ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Isolates` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
+- **Theory Domain [Symplectic Multi-Player and Multi-Objective Game Dynamics](../LAWS_HUB.md#domain-symplectic-game)** (`symplectic-game`) — `Isolates` ([symplectic-game theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?
+- **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Isolates` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
+- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `hostile-nash-imbalance`, `off-manifold-init`, `ring-mixture`
 
 ## Common Failure Mode
 
 The overpowered critic immediately saturates margins and crushes generator gradients, leaving the tiny generator trapped far off-manifold in its initial corner.
+
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): The overpowered critic immediately saturates margins and crushes generator gradients, leaving the tiny generator trapped far off-manifold in its initial corner.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on nash_overpowered_critic_ring16 with one global recipe while preserving full-suite coverage.
 
 ## Visual Schematic
 
@@ -63,7 +92,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `discriminator_stability` (T2 stretch), `four-laws-adherence-v1` (T1 diagnostic), `four-laws-adherence-v2` (T1 diagnostic), `r4-occam-ablation-v1` (T1 diagnostic), `t4_imbalance_nash_stretch` (T1 diagnostic) |
+| Assigned Views | `discriminator_stability` (T2 required), `four-laws-adherence-v2` (T1 diagnostic), `r4-occam-ablation-v1` (T1 diagnostic), `t4_imbalance_nash_stretch` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -84,44 +113,40 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Axiom** | `axiom-v5` | **PASS** | recomputed nash_overpowered_critic_ring16 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v4/nash_overpowered_critic_ring16.gif) |
-| **Unified** | `unified-v15` | **PASS** | recomputed nash_overpowered_critic_ring16 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-42a130a78fc3) | — |
-| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | imbalance_nash requires an effective MoGParticlePrior | [Atlas](../families/atlas.md#cohort-cuda-daa283c8a640) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-1bf9d7d34422) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-1bf9d7d34422) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/nash_overpowered_critic_ring16.gif) |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-1bf9d7d34422) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-23a94f16ca88) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-daa283c8a640) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-daa283c8a640) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-daa283c8a640) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-daa283c8a640) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-23a94f16ca88) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/nash_overpowered_critic_ring16.gif) |
+| **Axiom** | `axiom-v6` | **PASS** | recomputed nash_overpowered_critic_ring16 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/nash_overpowered_critic_ring16.gif) |
+| **Unified** | `unified-v15` | **PASS** | recomputed nash_overpowered_critic_ring16 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/nash_overpowered_critic_ring16.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | imbalance_nash requires an effective MoGParticlePrior | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/nash_overpowered_critic_ring16.gif) |
+| **E22** | `e22` | `BLOCKED` | nash_overpowered_critic_ring16: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/nash_overpowered_critic_ring16.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed nash_overpowered_critic_ring16 thresholds: hq >= 0.8, component_core_covariance_err | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/nash_overpowered_critic_ring16.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
-*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
 
-| Candidate | Family | GPU | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
-| --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v4` | `axiom` | NVIDIA L4 | **PASS** | — | 1.93 kJ (J-to-PASS) | component_core_covariance_error=0.285, component_core_min_eigen_ratio=0.4236, component_covariance_error=0.6746, component_min_eigen_ratio=0.4236 | [7ba9ad8ae0324360bbf108829764982a.json](../technique-receipts/7ba9ad8ae0324360bbf108829764982a.json) |
-| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 7.85 kJ (J-to-PASS) | component_core_covariance_error=0.3327, component_core_min_eigen_ratio=0.3521, component_covariance_error=0.554, component_min_eigen_ratio=0.3521 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `axiom-v5` | `axiom` | NVIDIA L4 | **PASS** | — | 2.24 kJ (J-to-PASS) | component_core_covariance_error=0.4025, component_core_min_eigen_ratio=0.3559, component_covariance_error=0.4267, component_min_eigen_ratio=0.3559 | [dccd3d7b7e494c55a477020b43b6f8f8.json](../technique-receipts/dccd3d7b7e494c55a477020b43b6f8f8.json) |
-| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | **PASS** | — | 3.16 kJ (J-to-PASS) | component_core_covariance_error=0.1689, component_core_min_eigen_ratio=0.6053, component_covariance_error=3.696, component_min_eigen_ratio=0.6994 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
-| `law4-energy-v11` | `unified` | NVIDIA L4 | **PASS** | — | 1.99 kJ (J-to-PASS) | component_core_covariance_error=0.2086, component_core_min_eigen_ratio=0.4598, component_covariance_error=0.5151, component_min_eigen_ratio=0.4598 | [cb5f86c0393a45d5a79b35b9b4c5f622.json](../technique-receipts/cb5f86c0393a45d5a79b35b9b4c5f622.json) |
-| `minimal-v2` | `minimal` | NVIDIA L4 | **PASS** | — | 1.95 kJ (J-to-PASS) | component_core_covariance_error=0.3713, component_core_min_eigen_ratio=0.2297, component_covariance_error=0.3946, component_min_eigen_ratio=0.2297 | [bb916eae8edc4e92a159df6c50b6ad72.json](../technique-receipts/bb916eae8edc4e92a159df6c50b6ad72.json) |
-| `unified-v11` | `unified` | NVIDIA L4 | **PASS** | — | 3.01 kJ (J-to-PASS) | component_core_covariance_error=0.3587, component_core_min_eigen_ratio=0.4566, component_covariance_error=0.5778, component_min_eigen_ratio=0.4566 | [18302fce89404ede8c476b9bc27c73f9.json](../technique-receipts/18302fce89404ede8c476b9bc27c73f9.json) |
-| `unified-v12` | `unified` | NVIDIA L4 | **PASS** | — | 2.17 kJ (J-to-PASS) | component_core_covariance_error=0.2574, component_core_min_eigen_ratio=0.5255, component_covariance_error=0.5879, component_min_eigen_ratio=0.5255 | [ac7102b2ea9f4acd93aee7bc6584ce5a.json](../technique-receipts/ac7102b2ea9f4acd93aee7bc6584ce5a.json) |
-| `unified-v15` | `unified` | NVIDIA L4 | **PASS** | — | 2.26 kJ (J-to-PASS) | component_core_covariance_error=0.1599, component_core_min_eigen_ratio=0.6874, component_covariance_error=0.1708, component_min_eigen_ratio=0.6874 | [95f0521e85f64540a056768c34c29fc7.json](../technique-receipts/95f0521e85f64540a056768c34c29fc7.json) |
-| `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | **FAIL** | — | 5.64 kJ | component_core_covariance_error=2.163, component_core_min_eigen_ratio=0, component_covariance_error=38.93, component_min_eigen_ratio=2.731 | [8d6e5a5ef18345e281219d97e23ef2d3.json](../technique-receipts/8d6e5a5ef18345e281219d97e23ef2d3.json) |
-| `empf-v8` | `empf` | NVIDIA L4 | **FAIL** | — | 9.14 kJ | component_core_covariance_error=0.9512, component_core_min_eigen_ratio=0.5064, component_covariance_error=1.413, component_min_eigen_ratio=0.5064 | [bb39b4ec66984b3db235b9b8e778fcff.json](../technique-receipts/bb39b4ec66984b3db235b9b8e778fcff.json) |
-| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | **FAIL** | — | 13.08 kJ | component_core_covariance_error=1.017, component_core_min_eigen_ratio=0.7619, component_covariance_error=1.43, component_min_eigen_ratio=0.7619 | [fbe7d35c6bad45d2bfa3f6740a858341.json](../technique-receipts/fbe7d35c6bad45d2bfa3f6740a858341.json) |
-| `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | **FAIL** | — | 1.61 kJ | component_core_covariance_error=1.735, component_core_min_eigen_ratio=1.6, component_covariance_error=55.57, component_min_eigen_ratio=2.851 | [9a2125e56630431f97fc9a821b9ee891.json](../technique-receipts/9a2125e56630431f97fc9a821b9ee891.json) |
-| `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | **FAIL** | — | 1.71 kJ | component_core_covariance_error=1.876, component_core_min_eigen_ratio=1.45, component_covariance_error=58.18, component_min_eigen_ratio=2.793 | [123f56eb8ff44c4ebdf4442bd8e698da.json](../technique-receipts/123f56eb8ff44c4ebdf4442bd8e698da.json) |
-| `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | **FAIL** | — | 1.34 kJ | component_core_covariance_error=2.401, component_core_min_eigen_ratio=0, component_covariance_error=53.47, component_min_eigen_ratio=0 | [171712585b4046c99d7d609184cedd0c.json](../technique-receipts/171712585b4046c99d7d609184cedd0c.json) |
-| `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | **FAIL** | — | 1.34 kJ | component_core_covariance_error=1, component_core_min_eigen_ratio=0, component_covariance_error=4594, component_min_eigen_ratio=0 | [cf528fba1e7f414ba028ebf85df99ff4.json](../technique-receipts/cf528fba1e7f414ba028ebf85df99ff4.json) |
-| `rhbi-v12` | `rhbi` | NVIDIA L4 | **FAIL** | — | 6.54 kJ | component_core_covariance_error=1.086, component_core_min_eigen_ratio=0.5622, component_covariance_error=3.937, component_min_eigen_ratio=0.5636 | [07b7dbd752fb4cfd9143ea9ec642bc65.json](../technique-receipts/07b7dbd752fb4cfd9143ea9ec642bc65.json) |
-| `bispf-optimized-quintic-v1` | `bispf` | — | `INCOMPLETE` | — | — | — | [708bd9ea8c614df49b76f55bc020b589.json](../technique-receipts/708bd9ea8c614df49b76f55bc020b589.json) |
-| `rhbi-v12` | `rhbi` | — | `INCOMPLETE` | — | — | — | [50a1862e79e34c8db08d7bec95722cf7.json](../technique-receipts/50a1862e79e34c8db08d7bec95722cf7.json) |
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.235` | 2.06 kJ (J-to-PASS) | component_core_covariance_error=0.1558, component_core_min_eigen_ratio=0.7377, component_covariance_error=0.1591, component_min_eigen_ratio=0.7377 | [08b940c9d3744c57ac16252bc788ee78.json](../technique-receipts/08b940c9d3744c57ac16252bc788ee78.json) |
+| `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 7.85 kJ (J-to-PASS) | component_core_covariance_error=0.3327, component_core_min_eigen_ratio=0.3521, component_covariance_error=0.554, component_min_eigen_ratio=0.3521 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
+| `axiom-v5` | `axiom` | NVIDIA L4 | `db04aaf2` | **PASS** | — | 2.24 kJ (J-to-PASS) | component_core_covariance_error=0.4025, component_core_min_eigen_ratio=0.3559, component_covariance_error=0.4267, component_min_eigen_ratio=0.3559 | [dccd3d7b7e494c55a477020b43b6f8f8.json](../technique-receipts/dccd3d7b7e494c55a477020b43b6f8f8.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 2.04 kJ (J-to-PASS) | component_core_covariance_error=0.3046, component_core_min_eigen_ratio=0.4298, component_covariance_error=1.53, component_min_eigen_ratio=0.5164 | [a974403a8acd419d9ac8b317ee82bdaa.json](../technique-receipts/a974403a8acd419d9ac8b317ee82bdaa.json) |
+| `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 3.16 kJ (J-to-PASS) | component_core_covariance_error=0.1689, component_core_min_eigen_ratio=0.6053, component_covariance_error=3.696, component_min_eigen_ratio=0.6994 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
+| `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 1.99 kJ (J-to-PASS) | component_core_covariance_error=0.2086, component_core_min_eigen_ratio=0.4598, component_covariance_error=0.5151, component_min_eigen_ratio=0.4598 | [cb5f86c0393a45d5a79b35b9b4c5f622.json](../technique-receipts/cb5f86c0393a45d5a79b35b9b4c5f622.json) |
+| `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **PASS** | — | 1.95 kJ (J-to-PASS) | component_core_covariance_error=0.3713, component_core_min_eigen_ratio=0.2297, component_covariance_error=0.3946, component_min_eigen_ratio=0.2297 | [bb916eae8edc4e92a159df6c50b6ad72.json](../technique-receipts/bb916eae8edc4e92a159df6c50b6ad72.json) |
+| `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 2.17 kJ (J-to-PASS) | component_core_covariance_error=0.2574, component_core_min_eigen_ratio=0.5255, component_covariance_error=0.5879, component_min_eigen_ratio=0.5255 | [ac7102b2ea9f4acd93aee7bc6584ce5a.json](../technique-receipts/ac7102b2ea9f4acd93aee7bc6584ce5a.json) |
+| `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 2.19 kJ (J-to-PASS) | component_core_covariance_error=0.1637, component_core_min_eigen_ratio=0.6987, component_covariance_error=0.1694, component_min_eigen_ratio=0.6987 | [5a486453591144a78f1a05686ca36207.json](../technique-receipts/5a486453591144a78f1a05686ca36207.json) |
+| `empf-v8` | `empf` | NVIDIA L4 | `6d4c192c` | **FAIL** | — | 9.14 kJ | component_core_covariance_error=0.9512, component_core_min_eigen_ratio=0.5064, component_covariance_error=1.413, component_min_eigen_ratio=0.5064 | [bb39b4ec66984b3db235b9b8e778fcff.json](../technique-receipts/bb39b4ec66984b3db235b9b8e778fcff.json) |
+| `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `e059aad6` | **FAIL** | — | 13.08 kJ | component_core_covariance_error=1.017, component_core_min_eigen_ratio=0.7619, component_covariance_error=1.43, component_min_eigen_ratio=0.7619 | [fbe7d35c6bad45d2bfa3f6740a858341.json](../technique-receipts/fbe7d35c6bad45d2bfa3f6740a858341.json) |
+| `rhbi-v12` | `rhbi` | NVIDIA L4 | `37933515` | **FAIL** | — | 6.54 kJ | component_core_covariance_error=1.086, component_core_min_eigen_ratio=0.5622, component_covariance_error=3.937, component_min_eigen_ratio=0.5636 | [07b7dbd752fb4cfd9143ea9ec642bc65.json](../technique-receipts/07b7dbd752fb4cfd9143ea9ec642bc65.json) |
+| `bispf-optimized-quintic-v1` | `bispf` | — | `4c46db84` | `INCOMPLETE` | — | — | — | [708bd9ea8c614df49b76f55bc020b589.json](../technique-receipts/708bd9ea8c614df49b76f55bc020b589.json) |
+| `rhbi-v12` | `rhbi` | — | `9072d6f9` | `INCOMPLETE` | — | — | — | [50a1862e79e34c8db08d7bec95722cf7.json](../technique-receipts/50a1862e79e34c8db08d7bec95722cf7.json) |
 
 ## Reproduce This Experiment
 
@@ -145,3 +170,4 @@ This page was assembled read-only from the following versioned inputs without al
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/nash_overpowered_critic_ring16.json](../../../configs/forge/task-documentation/nash_overpowered_critic_ring16.json)
 - **Read-only Python AST source:** [benchmarks/toy_audit/api_imbalance_nash.py](../../../benchmarks/toy_audit/api_imbalance_nash.py) (AST symbols: `__doc__`, `THRESHOLDS`)
 - **Read-only Python AST source:** [experiments/forge/imbalance_nash.py](../../../experiments/forge/imbalance_nash.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

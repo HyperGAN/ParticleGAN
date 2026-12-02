@@ -291,9 +291,9 @@ def test_axiom_v6_ast_hygiene_dag_and_complexity() -> None:
 
 def test_recipe_invariants_179_fields_default_and_torch_free() -> None:
     assert len(dataclasses.fields(pg.Recipe)) == 179
-    assert pg.DEFAULT_RECIPE == "axiom"
-    assert pg.get_recipe() == pg.get_recipe("axiom")
-    assert pg.get_recipe("gan") == pg.get_recipe("axiom")
+    assert pg.DEFAULT_RECIPE == "unified_v16"
+    assert pg.get_recipe() == pg.get_recipe("unified_v16")
+    assert pg.get_recipe("gan") == pg.get_recipe("unified_v16")
 
     rec = pg.get_recipe("axiom")
     assert rec.critic_formulation == "axiom"
@@ -315,7 +315,7 @@ def test_recipe_invariants_179_fields_default_and_torch_free() -> None:
                 "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
                 "assert 'torch' not in sys.modules; "
                 "assert len(dataclasses.fields(m.Recipe)) == 179; "
-                "assert m.DEFAULT_RECIPE == 'axiom'; "
+                "assert m.DEFAULT_RECIPE == 'unified_v16'; "
                 "assert m.get_recipe_fields('axiom')['critic_formulation'] == 'axiom'"
             ),
         ],
@@ -338,16 +338,19 @@ def test_forge_ideas_clockfree_source_audit_and_technique_signature() -> None:
     preflight_tasks = (
         "bytegan_hypercube8",
         "bytegan_bigan_dictionary",
+        "clockfree_audit_measurement_v1",
         "t3_iso_scale_mass_8x",
-        "t3_iso_horizon_saddle_shift",
         "dcgan_performance_r256",
         "grid100_res16_tanh",
         "fl_law1_aniso_unequal_modes",
-        "fl_law2_groupnorm_and_vit_sprites",
-        "fl_law3_highd_orphan_d32",
+        "fl_law1_highd_rank_d32_v2",
+        "fl_law1_noisy_atomic_codebook_v2",
+        "fl_law2_groupnorm_and_vit_sprites_v2",
+        "fl_law2_pure_adversarial_codim1",
+        "fl_law3_highd_orphan_d32_v2",
         "fl_law41_trust_rare1pct_tanh",
-        "fl_law42_deep_resbn_and_conv1x1",
-        "fl_law44_highd_sparse_prior_and_shock",
+        "fl_law42_deep_resbn_and_conv1x1_v2",
+        "fl_law42_swap_deep_critic_16l",
         "vector_spiral",
         "img_blobs4",
     )
@@ -495,12 +498,18 @@ def test_conv2d_batchnorm_zero_state_and_direction_blend() -> None:
         assert torch.isfinite(out["loss_d"]) and torch.isfinite(out["loss_g"])
     assert trainer.opt_d.record.calls == 3
 
-    # Verify 0.0 B/param tensor state on 4D Conv2d / ConvTranspose2d layers (no m_u momentum tensors):
+    # Verify default axiom Mantissa-Exponent Adam stores FP32 m_unit + v_unit on 4D convs (no legacy m_u),
+    # stays on the fused fast path, and exercises zero-sniffing architecture-agnostic updates:
     for opt in (trainer.opt_g, trainer.opt_d):
+        assert opt.fast_path_steps >= 1
         for p, st in opt.state.items():
             if isinstance(p, torch.Tensor) and p.ndim == 4:
+                assert "m_u" not in st
+                assert "m_unit" in st and st["m_unit"].dtype == torch.float32
+                assert "v_unit" in st and st["v_unit"].dtype == torch.float32
                 tensor_bytes = sum(v.numel() * v.element_size() for v in st.values() if isinstance(v, torch.Tensor))
-                assert tensor_bytes == 0, f"4D conv state must be 0 B/param, got {tensor_bytes}B: {list(st.keys())}"
+                expected_bytes = 2 * p.numel() * 4
+                assert tensor_bytes == expected_bytes, f"4D conv state mismatch: {tensor_bytes}B != {expected_bytes}B"
 
     # Verify 1-loss and 2-loss direction_blend non-ascent via public API:
     rec_db = pg.get_recipe("axiom", num_particles=8, z_dim=2, batch_size=16, total_steps=50)

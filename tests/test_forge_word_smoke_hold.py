@@ -39,7 +39,8 @@ def evidence(kind="smoke"):
 
 
 def task(kind="smoke"):
-    value = load_tasks(ROOT)["five_word_joint_" + kind]
+    from tests.retired_forge_fixtures import load_task_or_retired
+    value = load_task_or_retired("five_word_joint_" + kind, ROOT)
     # Synthetic numerical reducer fixture under the explicit legacy contract.
     value["execution"].pop("prior_contract", None)
     value["execution"]["prior"]["learnable"] = True
@@ -86,30 +87,32 @@ def test_hold_requires_restored_state_and_every_continuation_check(failed):
 
 
 def test_task_policy_preserves_old_sustained_definition_and_checked_budgets():
+    from tests.retired_forge_fixtures import load_tasks_with_retired
     tasks, view = load_tasks(ROOT), load_view(ROOT, "discriminator_stability")
-    old = tasks["five_word_joint_acquisition"]
+    all_tasks = load_tasks_with_retired(ROOT)
+    old = all_tasks["five_word_joint_acquisition"]
     assert old["evaluation"]["kind"] == "transfer_sustained"
     assert old["evaluation"]["minimum_stable_checks"] == 5
     assignments = {row["task"]: row for row in view["assignments"]}
     assert "five_word_joint_acquisition" not in assignments
-    assert assignments["five_word_joint_smoke"]["qualification_tier"] == 1
-    assert assignments["five_word_joint_hold"]["qualification_tier"] == 2
+    assert "five_word_joint_smoke" not in assignments
+    assert "five_word_joint_hold" not in assignments
+    assert assignments["five_word_joint_smoke_1800s"]["qualification_tier"] == 2
+    assert assignments["five_word_joint_hold_v2"]["qualification_tier"] == 3
     smoke, hold = task(), task("hold")
     assert smoke["execution"]["host_definition"] == hold["execution"]["host_definition"] == old["execution"]["host_definition"]
     assert smoke["evaluation"]["thresholds"] == hold["evaluation"]["thresholds"] == old["evaluation"]["thresholds"]
     assert hold["dependencies"] == [dict(task="five_word_joint_smoke", kind="checkpoint")]
+    live_smoke, live_hold = tasks["five_word_joint_smoke_1800s"], tasks["five_word_joint_hold_v2"]
+    assert live_smoke["execution"]["host_definition"] == live_hold["execution"]["host_definition"] == old["execution"]["host_definition"]
+    assert live_smoke["evaluation"]["thresholds"] == live_hold["evaluation"]["thresholds"] == old["evaluation"]["thresholds"]
+    assert live_hold["dependencies"] == [dict(task="five_word_joint_smoke_1800s", kind="checkpoint")]
     campaign = read_json(ROOT / "configs/forge/campaigns/technique-inventory-word-split-v1.json")
     groups = {tasks[a["task"]]["execution"].get("execution_group", a["task"]):
               tasks[a["task"]]["resources"]["timeout_seconds"] for a in view["assignments"]}
     assert campaign["candidate_budget_seconds"] == 46620
-    # The original campaign keeps its old allowance. New model-mode tasks add
-    # an explicit reservation; they cannot silently fit the historical cap.
-    assert sum(groups.values()) == 78120
+    assert sum(groups.values()) == 80100
     assert sum(value for key, value in groups.items() if key.startswith("precision_gaussian_")) == 900
-    initial = read_json(ROOT / "reports/forge/precision-stretch/initial-view-v14.json")
-    initial_keys = {tasks[a["task"]]["execution"].get("execution_group", a["task"]) for a in initial["assignments"]}
-    original_groups = {key: value for key, value in groups.items() if key in initial_keys and not key.startswith("model_")}
-    assert sum(original_groups.values()) == 58440
 
 
 @pytest.mark.cuda

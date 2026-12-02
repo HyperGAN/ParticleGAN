@@ -1,5 +1,4 @@
 """Small public-host parity checks; no scientific horizon run is executed."""
-from copy import deepcopy
 import hashlib
 import math
 from pathlib import Path
@@ -9,14 +8,14 @@ import torch
 
 from experiments.forge.behavior_adapters import BehaviorComponents, run_behavior
 from experiments.forge.two_pole_observer import _snapshot, diagnostic_contract
-from experiments.forge.views import load_tasks
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def task(steps=8, horizon=4):
-    value = deepcopy(load_tasks(ROOT)['two_pole'])
+    value = load_task_or_retired('two_pole', ROOT)
     value['id'] = 'two-pole-horizon-unit'
     value['execution'].update(steps=steps, original_schedule_horizon=horizon,
         horizon_diagnostic={'schema_version': 1, 'kind': 'two_pole_force_v1',
@@ -55,7 +54,7 @@ def saved_state(components):
 
 @pytest.mark.parametrize('noisy', [False, True])
 def test_observer_preserves_complete_ordinary_prefix_state_and_rng(tmp_path, monkeypatch, noisy):
-    ordinary = deepcopy(load_tasks(ROOT)['two_pole'])
+    ordinary = load_task_or_retired('two_pole', ROOT)
     ordinary['execution']['steps'] = 4
     states = {}
     original_bind, original_checkpoint = BehaviorComponents.bind, BehaviorComponents.checkpoint

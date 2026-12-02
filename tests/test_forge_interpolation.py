@@ -34,24 +34,27 @@ def _load_task(name: str) -> dict:
 
 def test_interpolation_stretch_preserves_view_chain_and_required_assignments():
     view = load_view(ROOT, "discriminator_stability")
-    v19 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v22 = json.loads((ROOT / view["previous_revision"]["archive"]).read_text())
+    v21 = json.loads((ROOT / v22["previous_revision"]["archive"]).read_text())
+    v20 = json.loads((ROOT / v21["previous_revision"]["archive"]).read_text())
+    v19 = json.loads((ROOT / v20["previous_revision"]["archive"]).read_text())
     v18 = json.loads((ROOT / v19["previous_revision"]["archive"]).read_text())
     v17 = json.loads((ROOT / v18["previous_revision"]["archive"]).read_text())
     v16 = json.loads((ROOT / v17["previous_revision"]["archive"]).read_text())
     v15 = json.loads((ROOT / v16["previous_revision"]["archive"]).read_text())
-    assert view["revision"] == 20 and view["previous_revision"]["revision"] == 19
-    assert [a for a in view["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
+    assert view["revision"] == 23 and view["previous_revision"]["revision"] == 22 and v22["revision"] == 22 and v21["revision"] == 21
+    assert [a for a in v20["assignments"] if not a["task"].startswith("bytegan_")] == v19["assignments"]
     assert [a for a in v19["assignments"] if not a["task"].startswith("nash_")] == v18["assignments"]
     assert [a for a in v18["assignments"] if not a["task"].startswith("t3_iso_")] == v17["assignments"]
     assert [a for a in v17["assignments"] if a["task"] not in INTERP_TASKS] == v16["assignments"]
-    assert [a for a in view["assignments"] if a["importance"] == "required"] == [
+    assert [a for a in v20["assignments"] if a["importance"] == "required"] == [
         a for a in v15["assignments"] if a["importance"] == "required"
     ]
     interp_roles = {a["task"]: (a["qualification_tier"], a["importance"]) for a in view["assignments"] if a["task"] in INTERP_TASKS}
     assert interp_roles == {
-        "interp_sparse_arc": (1, "stretch"),
-        "interp_img_patch_shift": (2, "stretch"),
-        "interp_saddle_barycentric": (2, "stretch"),
+        "interp_sparse_arc": (1, "required"),
+        "interp_img_patch_shift": (2, "required"),
+        "interp_saddle_barycentric": (2, "required"),
     }
     tasks = load_tasks(ROOT)
     for name in INTERP_TASKS:

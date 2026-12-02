@@ -11,6 +11,7 @@ from benchmarks.toy_audit.api_images import WordFixture
 from experiments.forge.api import task_formulation_context
 from particlegan import get_recipe
 from particlegan.optim.dualnorm import NormalizedOptimizer, polar_factor
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -174,7 +175,7 @@ def test_grouped_convolution_cpu_reference_and_resume(kind, device):
 def words(backend, device):
     candidate = json.loads((ROOT / "configs/forge/ideas/bcap-develop-integration-combined-v1.json").read_text())
     candidate["recipe_overrides"]["optimizer_svd_backend"] = backend
-    task = json.loads((ROOT / "configs/forge/tasks/five_word_joint_smoke.json").read_text())
+    task = load_task_or_retired("five_word_joint_smoke", ROOT)
     context = task_formulation_context(candidate, task, {"seed": 0}, device=device, root=ROOT)
     return context, WordFixture(device=device, seed=0, recipe_name=None, max_steps=20001, components=context)
 

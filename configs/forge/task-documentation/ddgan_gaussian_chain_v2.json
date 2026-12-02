@@ -3,9 +3,17 @@
   "task_id": "ddgan_gaussian_chain_v2",
   "title": "Clean Oracle-Free v2 4-Step DDGAN Gaussian Chain",
   "laws": [
-    "law3b",
-    "law1"
+    "law3_cond_fiber",
+    "law1_aniso"
   ],
+  "capabilities": {
+    "isolates": [
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "exercises": [
+      "recover_anisotropic_local_covariance"
+    ]
+  },
   "edge_cases": [
     "conditional-chain",
     "oracle-free"

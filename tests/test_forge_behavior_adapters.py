@@ -7,8 +7,9 @@ import pytest
 import torch
 
 from experiments.forge.behavior_adapters import BehaviorComponents, FROZEN_HOST_RECIPE_FIELDS, HOSTS, run_behavior
-from experiments.forge.views import grade_result, load_tasks
+from experiments.forge.views import grade_result
 from experiments.forge.sampling import FIELDS, expected_policy
+from tests.retired_forge_fixtures import load_tasks_with_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -23,7 +24,7 @@ def request():
 @pytest.mark.parametrize("host", HOSTS)
 def test_configured_paper_training_recipe_reaches_all_behavior_components(tmp_path, host):
     """Exercise the real factory/callback ordering, including prior bundles."""
-    task = deepcopy(load_tasks(ROOT)[host])
+    task = deepcopy(load_tasks_with_retired(ROOT)[host])
     task["execution"]["steps"] = 2
     candidate = json.loads((ROOT / "configs/forge/ideas/r3gan-stacked-training-toy-v1.json").read_text())
     result = run_behavior(dict(protocol=dict(seed=0), candidate=candidate), task, tmp_path / host)
@@ -49,11 +50,11 @@ def test_configured_paper_training_recipe_reaches_all_behavior_components(tmp_pa
     assert applied["recipe"]["output_noise_std"] == 0
     assert result["evidence"]["guards"]["all_finite"]
     assert result["evidence"]["guards"]["hooks_exercised"]
-    assert grade_result(load_tasks(ROOT)[host], result)["status"] == "INCOMPLETE"
+    assert grade_result(load_tasks_with_retired(ROOT)[host], result)["status"] == "INCOMPLETE"
 
 
 def test_penalty_schedule_starting_at_zero_remains_requested(tmp_path):
-    task = deepcopy(load_tasks(ROOT)["two_pole"])
+    task = deepcopy(load_tasks_with_retired(ROOT)["two_pole"])
     task["execution"]["steps"] = 2
     candidate = json.loads((ROOT / "configs/forge/ideas/r3gan-stacked-training-toy-v1.json").read_text())
     candidate["recipe_overrides"].update(reg_coeff=0., reg_coeff_end=1.)
@@ -70,7 +71,7 @@ def test_penalty_schedule_starting_at_zero_remains_requested(tmp_path):
 @pytest.mark.parametrize("noise_enabled", [False, True])
 def test_named_noise_receipt_reports_actual_streams_without_consuming_rng(noise_enabled):
     candidate = dict(protocol=dict(seed=0), candidate={}) if noise_enabled else request()
-    components = BehaviorComponents(candidate, load_tasks(ROOT)["two_pole"])
+    components = BehaviorComponents(candidate, load_tasks_with_retired(ROOT)["two_pole"])
     noise = components.noise
     streams = components.context.streams
     # Exercise the ordinary sampling methods without constructing a model or
@@ -105,7 +106,7 @@ def test_named_noise_receipt_reports_actual_streams_without_consuming_rng(noise_
 @pytest.mark.parametrize("host", HOSTS)
 @pytest.mark.parametrize("formulation", ["ka2", "k3p"])
 def test_original_objectives_bind_public_components_and_record_real_updates(tmp_path, host, formulation):
-    task = deepcopy(load_tasks(ROOT)[host])
+    task = deepcopy(load_tasks_with_retired(ROOT)[host])
     task["execution"]["steps"] = 2
     before = torch.get_rng_state().clone()
     declaration = request()
@@ -124,12 +125,12 @@ def test_original_objectives_bind_public_components_and_record_real_updates(tmp_
     assert result["evidence"]["guards"]["unintended_rng_deviations"] == 0
     assert all(n == 2 for n in result["evidence"]["guards"]["optimizer_updates"].values())
     # A shortened unit fixture is never sufficient evidence for the actual task.
-    assert grade_result(load_tasks(ROOT)[host], result)["status"] == "INCOMPLETE"
+    assert grade_result(load_tasks_with_retired(ROOT)[host], result)["status"] == "INCOMPLETE"
     assert (tmp_path / host / "result.json").is_file()
 
 
 def test_unused_control_does_not_invent_a_prior_optimizer(tmp_path):
-    task = deepcopy(load_tasks(ROOT)["unused_token_hold"])
+    task = deepcopy(load_tasks_with_retired(ROOT)["unused_token_hold"])
     task["execution"]["steps"] = 2
     result = run_behavior(request(), task, tmp_path)
     assert set(result["evidence"]["guards"]["optimizer_updates"]) == {"generator", "discriminator"}
@@ -137,7 +138,7 @@ def test_unused_control_does_not_invent_a_prior_optimizer(tmp_path):
 
 
 def test_scheduled_components_reject_clockfree_claim_before_updates(tmp_path):
-    task = load_tasks(ROOT)["two_pole"]
+    task = load_tasks_with_retired(ROOT)["two_pole"]
     candidate = request()
     candidate["candidate"]["claim_contract"] = {"learning": "clockfree"}
     with pytest.raises(ValueError, match="clock-free"):
@@ -147,7 +148,7 @@ def test_scheduled_components_reject_clockfree_claim_before_updates(tmp_path):
 
 @pytest.mark.parametrize("host", ["two_pole", "ae_gan_hold"])
 def test_default_input_output_noise_stays_isolated_during_evaluation(tmp_path, host):
-    task = deepcopy(load_tasks(ROOT)[host])
+    task = deepcopy(load_tasks_with_retired(ROOT)[host])
     task["execution"]["steps"] = 2
     result = run_behavior(dict(protocol=dict(seed=0), candidate={}), task, tmp_path)
     assert result["evidence"]["guards"]["unintended_rng_deviations"] == 0
@@ -169,7 +170,7 @@ def test_ae_scorer_preserves_callers_noise_schedule(tmp_path, monkeypatch):
         return original(encoder, decoder, prior, recipe)
 
     monkeypatch.setattr(ae_gan_hold, "evaluate", observe)
-    task = deepcopy(load_tasks(ROOT)["ae_gan_hold"])
+    task = deepcopy(load_tasks_with_retired(ROOT)["ae_gan_hold"])
     task["execution"]["steps"] = 2
     candidate = dict(protocol=dict(seed=0), candidate=dict(recipe_overrides={
         "output_noise_std": 0.1, "output_noise_warmup": 1.0,
@@ -185,12 +186,12 @@ def test_explicit_host_resource_or_objective_overrides_block_before_run(tmp_path
     candidate = request()
     candidate["candidate"]["recipe_overrides"][field] = 17
     with pytest.raises(ValueError, match="owned by the frozen host"):
-        run_behavior(candidate, load_tasks(ROOT)["two_pole"], tmp_path)
+        run_behavior(candidate, load_tasks_with_retired(ROOT)["two_pole"], tmp_path)
     assert not (tmp_path / "result.json").exists()
 
 
 def test_lazy_penalty_invocations_without_applications_block_activation(tmp_path):
-    task = deepcopy(load_tasks(ROOT)["two_pole"])
+    task = deepcopy(load_tasks_with_retired(ROOT)["two_pole"])
     task["execution"]["steps"] = 2
     candidate = request()
     candidate["candidate"]["recipe_overrides"]["reg_every"] = 100
@@ -199,13 +200,13 @@ def test_lazy_penalty_invocations_without_applications_block_activation(tmp_path
     penalty = guard["mechanism_audit"]["mechanisms"]["critic_penalty"]
     assert penalty["calls"] == 2 and penalty["eligible"] == penalty["applied"] == 0
     assert not guard["hooks_exercised"]
-    grade = grade_result(load_tasks(ROOT)["two_pole"], result)
+    grade = grade_result(load_tasks_with_retired(ROOT)["two_pole"], result)
     assert grade["status"] == "BLOCKED"
     assert "critic_penalty" in str(grade["reasons"])
 
 
 def test_disabled_mechanisms_are_explicit_ablations_without_fake_activation(tmp_path):
-    task = deepcopy(load_tasks(ROOT)["two_pole"])
+    task = deepcopy(load_tasks_with_retired(ROOT)["two_pole"])
     task["execution"]["steps"] = 2
     candidate = request()
     candidate["candidate"]["recipe_overrides"].update(reg_coeff=0., reg_anchor_weight=0.,
@@ -219,7 +220,7 @@ def test_disabled_mechanisms_are_explicit_ablations_without_fake_activation(tmp_
 
 
 def test_delayed_guard_has_no_host_activation_credit_but_real_bounded_probe(tmp_path):
-    task = deepcopy(load_tasks(ROOT)["two_pole"])
+    task = deepcopy(load_tasks_with_retired(ROOT)["two_pole"])
     task["execution"]["steps"] = 2
     candidate = request()
     candidate["candidate"]["recipe_overrides"]["d_guard_min_steps"] = 10_000

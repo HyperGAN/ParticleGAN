@@ -8,6 +8,7 @@ import pytest
 from experiments.forge.contracts import atomic_json, file_hash, read_json, stable_hash
 from experiments.forge import scaling_publication
 from test_forge_scaling_publication import receipt, write_receipt
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('bispf_selection_proposal', ROOT / 'reports/forge/bispf-optimized/propose_selection.py')
@@ -23,7 +24,8 @@ def quality(tmp_path, monkeypatch):
     # row and recipe identities instead of inventing a polar version of it.
     archived = read_json(ROOT / 'configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json')
     pin = next(row for row in archived['selections'] if row['trainer_family'] == 'bispf')
-    incumbent = next(row for row in current['evidence_rows']
+    all_evidence_rows = current['evidence_rows'] + current.get('archived_evidence_rows', [])
+    incumbent = next(row for row in all_evidence_rows
                      if row.get('candidate_id') == pin['candidate_id']
                      and row.get('candidate_revision') == pin['candidate_revision']
                      and row.get('cohort') == pin['cohort'])
@@ -294,7 +296,7 @@ def wide(tmp_path, monkeypatch):
                    native_recipe_comparison_sha256=selection.recipe_comparison_hash(native_recipe))
     for candidate in ('optimized', selection.NATIVE):
         for task in selection.WIDE:
-            definition = read_json(ROOT / 'configs/forge/tasks' / (task + '.json'))
+            definition = load_task_or_retired(task, ROOT)
             atomic_json(tmp_path / 'configs/forge/tasks' / (task + '.json'), definition)
             attempt = candidate + '-' + ('stripes' if 'stripes' in task else 'bars')
             directory = tmp_path / 'reports/forge/attempts' / attempt

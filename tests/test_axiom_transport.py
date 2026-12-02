@@ -907,6 +907,19 @@ def test_atomic_transit_shield_and_committed_ledger_kappa_override():
     lv.backward()
     assert torch.isfinite(lv) and x_far2.grad is not None and float(x_far2.grad.norm().item()) > 0.05
 
+    # Even when a minibatch hits kappa == 0.0 (med_nn / med_all >= 0.55, e.g. even-parity hypercube
+    # slice where min Hamming distance is 2 -> ratio ~0.707), an active atomic_ledger bypasses the
+    # early relativistic fast-path return so committed transport still drives x_fake.
+    y_hi_ratio = atoms256[((atoms256 > 0).sum(1) % 2) == 0][:64]
+    assert float(T.compute_contrast_confidence(y_hi_ratio).item()) <= 1e-4
+    x_far3 = (atoms256[:64] + 1.5).requires_grad_(True)
+    df3 = torch.zeros(64, requires_grad=True)
+    dr3 = torch.zeros(64)
+    T.prepare_axiom_transport_step(fn, rec, y_hi_ratio, prior_table=z_tab, batch_rows=rows, is_discrete_prior=True)
+    lv3 = fn(x_far3, y_hi_ratio, df3, dr3, record=rec, allow_state_update=False)
+    lv3.backward()
+    assert torch.isfinite(lv3) and x_far3.grad is not None and float(x_far3.grad.norm().item()) > 0.05
+
 
 def test_continuous_quota_routing_conservation_zero_halo_pull_and_checkpoint():
     # Exact quota conservation of _gpu_quota_assign across multi-component scores
@@ -1008,3 +1021,146 @@ def test_contrast_cache_reuse_invalidation_and_simplicial_barycenter_pull():
     )
     loss_s.backward()
     assert z_off.grad is not None and float(z_off.grad.item()) > 0.05
+
+
+def test_submedian_atomic_contrast_activation_and_continuous_rgb32_suppression():
+    from benchmarks.toy_audit.api_bn_dcgan_rgb32 import sample_continuous_rgb32
+    from benchmarks.toy_audit.api_bytegan import sample_byte_target
+
+    g = torch.Generator(device="cpu").manual_seed(404)
+
+    # 1. Cold-start bytegan_hypercube8 ({-1,+1}^8, K=256, B=128): med_nn/med_all == 0.50,
+    #    yet sub-median atomic bimodality activates kappa -> 1.0, initializes atomic_ledger,
+    #    drives transport gradients on x_fake (with constant critic logits), and observes thermal.
+    y_byte = sample_byte_target(128, g)
+    k_byte = T.compute_contrast_confidence(y_byte)
+    assert isinstance(k_byte, torch.Tensor) and k_byte.ndim == 0 and float(k_byte.item()) > 0.95
+
+    rec_byte = S.AxiomStepRecord()
+    fn_byte = T.AxiomTransportLoss()
+    z_tab = torch.randn(256, 8, generator=g)
+    rows = torch.randint(0, 256, (128,), generator=g)
+    T.prepare_axiom_transport_step(
+        fn_byte, rec_byte, y_byte, prior_table=z_tab, batch_rows=rows, is_discrete_prior=True, use_simplex=True
+    )
+    x_byte = (y_byte + 0.5 * torch.randn(128, 8, generator=g)).requires_grad_(True)
+    df_byte = torch.zeros(128, requires_grad=True)
+    dr_byte = torch.zeros(128)
+    l_byte = fn_byte(x_byte, y_byte, df_byte, dr_byte, record=rec_byte)
+    l_byte.backward()
+    assert torch.isfinite(l_byte) and x_byte.grad is not None and float(x_byte.grad.norm().item()) > 0.02
+    assert rec_byte.chart_state is not None and rec_byte.chart_state["schema"] == 2
+    assert rec_byte.atomic_ledger is not None and rec_byte.atomic_ledger["schema"] == 2
+    assert rec_byte.thermal_initialized
+
+    # High-D discrete codebook (K=256 in R^32 where med_nn/med_all > 0.7) & noisy hypercube also activate
+    atoms_32 = torch.randn(256, 32, generator=g)
+    y_code32 = atoms_32[torch.randint(0, 256, (128,), generator=g)]
+    assert float(T.compute_contrast_confidence(y_code32).item()) > 0.95
+    y_byte_noisy = y_byte + 0.02 * torch.randn(128, 8, generator=g)
+    assert float(T.compute_contrast_confidence(y_byte_noisy).item()) > 0.90
+
+    # 2. Exact scale, shift, orthogonal, and permutation invariance on a 64-sample atomic batch
+    y64 = sample_byte_target(64, g)
+    k_ref = float(T.compute_contrast_confidence(y64).item())
+    assert k_ref > 0.95
+    q_orth, _ = torch.linalg.qr(torch.randn(8, 8, generator=g))
+    perm = torch.randperm(64, generator=g)
+    for y_tf in (y64 * 1e-5, y64 * 1e5, y64 + 37.5, y64 @ q_orth, y64[perm]):
+        assert math.isclose(float(T.compute_contrast_confidence(y_tf).item()), k_ref, abs_tol=1e-5)
+
+    # 3. Continuous 32x32 RGB BN-DCGAN suppression: kappa stays 0.0 and fast path skips pixel OT
+    fn_rgb = T.AxiomTransportLoss()
+    rec_rgb = S.AxiomStepRecord()
+    for _ in range(4):
+        y_rgb = sample_continuous_rgb32(256, g)
+        assert float(T.compute_contrast_confidence(T.project_features(y_rgb)).item()) <= 1e-4
+    x_rgb = torch.randn(256, 3, 32, 32, generator=g, requires_grad=True)
+    df_rgb = torch.randn(256, generator=g, requires_grad=True)
+    dr_rgb = torch.randn(256, generator=g)
+    l_rgb = fn_rgb(x_rgb, y_rgb, df_rgb, dr_rgb, record=rec_rgb)
+    l_rgb.backward()
+    assert torch.isfinite(l_rgb) and x_rgb.grad is None and df_rgb.grad is not None
+    assert float(df_rgb.grad.abs().sum().item()) > 0.0
+    assert rec_rgb.chart_state is None and rec_rgb.atomic_ledger is None
+    assert not rec_rgb.thermal_initialized and rec_rgb._disc_gate == 0.0
+
+    # Negative controls: 2 accidental duplicate pairs in continuous RGB32 & heavy-tailed Student-t stay 0.0
+    y_rgb_dup = sample_continuous_rgb32(64, g)
+    y_rgb_dup[1], y_rgb_dup[3] = y_rgb_dup[0], y_rgb_dup[2]
+    assert float(T.compute_contrast_confidence(T.project_features(y_rgb_dup)).item()) <= 1e-4
+    chi2 = torch.randn(64, 3, generator=g).square().sum(1, keepdim=True) / 3.0
+    y_t3 = torch.randn(64, 32, generator=g) / chi2.sqrt().clamp_min(1e-4)
+    assert float(T.compute_contrast_confidence(y_t3).item()) <= 1e-4
+
+
+def test_fast_path_bit_exact_parity_ultrametric_contrast_quota_and_orphan():
+    g = torch.Generator(device="cpu").manual_seed(505)
+
+    # 1. Exact 1D sorted-gap ultrametric & dist_yy reuse parity in manifold_connectivity_stats / batch_annular_gap_ratio
+    for y in (
+        torch.randn(128, 1, generator=g) * 0.5 + 2.0,
+        torch.randn(64, 1, generator=g) * 1e-5,
+        torch.full((32, 1), 3.0),
+        _make_disconnected_modes(64),
+    ):
+        d_yy = T.safe_cdist(y)
+        out_raw = A.manifold_connectivity_stats(y)
+        out_dyy = A.manifold_connectivity_stats(y, dist_yy=d_yy)
+        for a, b in zip(out_raw, out_dyy):
+            assert torch.allclose(a, b, rtol=1e-6, atol=1e-7)
+        assert torch.equal(A.batch_annular_gap_ratio(y), A.batch_annular_gap_ratio(y, dist_yy=d_yy))
+        if y.shape[1] == 1:
+            scale = out_raw[3]
+            y_sub = y.float() / scale
+            ultra = T.safe_cdist(y_sub)
+            for _ in range(min(8, max(1, (len(y_sub) - 1).bit_length()))):
+                ultra = torch.minimum(ultra, torch.maximum(ultra.unsqueeze(2), ultra.unsqueeze(0)).amin(1))
+            assert torch.equal(y_sub[:, 0].sort().values.diff().amax(), ultra.amax())
+
+    # 2. kthvalue & strided subsampling parity in compute_contrast_confidence across odd/even pair counts + _fast_contrast
+    fn = T.AxiomTransportLoss()
+    for n, d in ((6, 4), (7, 4), (8, 8), (63, 16), (64, 16), (128, 8), (256, 32)):
+        y = torch.randn(n, d, generator=g)
+        k_fast = T.compute_contrast_confidence(y)
+        z = y.index_select(0, (torch.arange(64) * n) // 64) if n > 64 else y
+        bn = z.shape[0]
+        dist = T.safe_cdist(z)
+        sa, noff = dist.reshape(-1).sort().values, bn * (bn - 1)
+        snn = dist.clone().fill_diagonal_(float("inf")).amin(1).sort().values
+        med_all = (0.5 * (sa[bn + (noff - 1) // 2] + sa[bn + noff // 2])).clamp_min(1e-30)
+        med_nn = 0.5 * (snn[(bn - 1) // 2] + snn[bn // 2])
+        kb = T.smoothstep01((0.50 - med_nn / med_all) / 0.30)
+        if bn >= 8:
+            kb = kb.maximum(T.smoothstep01((0.25 - snn[max(2, bn // 12)] / med_nn.clamp_min(1e-30)) / 0.20))
+        k_ref = torch.where(sa[-1] <= 1e-24, 1.0, kb)
+        assert torch.equal(k_fast, k_ref)
+    img256 = torch.randn(256, 3, 32, 32, generator=g)
+    fn._contrast_cache = None
+    _, k_fc = fn._fast_contrast(img256)
+    fn._contrast_cache = None
+    _, k_cc = fn._cached_contrast(img256)
+    assert torch.equal(k_fc, k_cc)
+
+    # 3. _continuous_quota_route(w_cluster_active=False) preserves w_fake_ema & ab_sh bit-for-bit when w_cluster == 0
+    centers = torch.tensor([[-5.0, -5.0], [-5.0, 5.0], [5.0, -5.0], [5.0, 5.0]], dtype=torch.float32)
+    at_a, at_b = A.PrototypeAtlas(max_prototypes=16), A.PrototypeAtlas(max_prototypes=16)
+    for at in (at_a, at_b):
+        at.initialized, at.dim = True, 2
+        at.proto_c, at.proto_cov = centers.clone(), A.cov_from_scalar(torch.full((4,), 0.04), 2)
+        at.proto_w, at.w_fake_ema = torch.full((4,), 0.25), torch.tensor([0.4, 0.3, 0.2, 0.1])
+        at.proto_n, at.psi, at.v_push = torch.full((4,), 32.0), torch.zeros(4), torch.full((4,), 0.04)
+        at._rho_atom_f, at._g_conn_f = 0.5, 0.0
+    coal_a, coal_b = at_a.coalesce(), at_b.coalesce()
+    nn_d = T.safe_cdist(coal_a.comp_c, diag_inf=True).amin(1)
+    r_halo = (2.1 * (2.0 * A.cov_trace_mean(coal_a.comp_cov)).sqrt()).minimum(0.35 * nn_d)
+    x_q = centers.repeat_interleave(16, dim=0) + 0.1 * torch.randn(64, 2, generator=g)
+    hits, ell_c, w_zero = torch.full((4,), 16), torch.tensor(0.2), torch.tensor(0.0)
+    _, _, rw_a, ab_a = T._continuous_quota_route(x_q, at_a, coal_a, r_halo, nn_d, hits, ell_c, w_zero, 2.1, 1.0, True)
+    tgt_b, _, _, ab_b = T._continuous_quota_route(
+        x_q, at_b, coal_b, r_halo, nn_d, hits, ell_c, w_zero, 2.1, 1.0, True, w_cluster_active=False
+    )
+    assert tgt_b is None and float(rw_a.abs().max()) == 0.0
+    assert torch.equal(at_a.w_fake_ema, at_b.w_fake_ema) and torch.equal(ab_a, ab_b)
+
+

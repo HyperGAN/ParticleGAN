@@ -3,9 +3,18 @@
   "task_id": "img_blobs4",
   "title": "8x8 Procedural Images: Four Corner Blobs",
   "laws": [
-    "law1",
-    "law2"
+    "law1_chart",
+    "law2_slope"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "resolve_noisy_discrete_atomic_support",
+      "represent_disconnected_multimodal_support",
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_operator_and_norm_realization_parity"
+    ]
+  },
   "edge_cases": [
     "discrete-images-8x8",
     "localized-spatial-modes",

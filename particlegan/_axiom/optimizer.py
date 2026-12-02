@@ -14,10 +14,8 @@ from .math_ops import (
     fp32_tikhonov_ns_batched,
     mantissa_exponent_normalize,
     me_unit_rows,
-    schatten6_decay_batched,
     smoothstep01,
     solve_nonascent_multipliers,
-    stable_rank_power,
     stream_dot,
     tensor_dot,
     zero_pinv_project_nonascent,
@@ -41,7 +39,7 @@ _OPT_DEFAULTS = (
     ("foreach", None),
     ("fused", None),
 )
-_FP32_KEYS = ("v_pow", "m_unit", "m_scale", "m_prior")
+_FP32_KEYS = ("m_unit", "v_unit", "m_prior")
 _SCALARS = (
     ("last_step_gain", 0.0, None, True),
     ("ema_func_gain", 0.0, 1.0, True),
@@ -51,7 +49,10 @@ _SCALARS = (
 )
 _META_KEYS = ("schema", "family", "direction_blend", "prev_step_sketch", "sampled_rows") + tuple(s[0] for s in _SCALARS)
 _SKETCH_DIM = 67
-_W_LOG2_FLOOR = log2(1e-12)
+_ME_EPS_REL_SQ = 1e-12
+_ME_UP_CLAMP = 0.25
+_ME_WAKE_FLOOR = 0.25
+_ME_RAMP_BETA2 = 0.25
 
 
 def _require(ok):
@@ -91,30 +92,21 @@ def _mask_rows(src, rows):
     return torch.where(hit.gt(0.0).unsqueeze(1), src, 0.0)
 
 
-def _update_log2_ref(state, cur_l2, g_eq, decay, has_w):
-    if not state.get("log2_init", False):
-        if has_w:
-            state["log2_init"], state["log2_ref"] = True, cur_l2
-        return cur_l2
-    prev = state.get("log2_ref", 0.0)
-    nxt = (
-        prev + 0.25 * min(2.0, cur_l2 - prev)
-        if cur_l2 > prev
-        else prev - (0.25 * (1.0 - g_eq) + decay * g_eq) * min(2.0, prev - cur_l2)
-    )
-    state["log2_ref"] = nxt
-    return nxt
+def _check_me_scalars(state_val):
+    if state_val.get("log2_init", False) or "v_unit" in state_val:
+        _require(_is_finite(state_val.get("log2_ref")) and _is_finite(state_val.get("log2_prev")))
+        _require(_is_finite(state_val.get("v_w"), 0.0, 1.0, strict_low=True))
+        return
+    _require("log2_ref" not in state_val or _is_finite(state_val["log2_ref"]))
+    _require("log2_prev" not in state_val or _is_finite(state_val["log2_prev"]))
+    _require("v_w" not in state_val or _is_finite(state_val["v_w"], 0.0, 1.0, strict_low=True))
 
 
-def _apply_momentum(state, param, g_unit, beta1):
-    if beta1 <= 0.0:
-        return g_unit
-    m_unit = state.setdefault("m_unit", param.new_zeros(param.shape, dtype=_F32))
-    m_scale = state.setdefault("m_scale", param.new_zeros((), dtype=_F32))
-    blended, _, _ = mantissa_exponent_normalize(beta1 * m_unit + (1.0 - beta1) * g_unit)
-    m_unit.copy_(blended)
-    m_scale.fill_(1.0)
-    return blended
+def _fast_g_rms(param, grad, g_norm, numel):
+    if g_norm is None or g_norm >= 1e17 or param.dtype != _F32 or grad.dtype != _F32:
+        return None
+    g_rms = g_norm / sqrt(float(numel))
+    return g_rms if 1e-15 < g_rms < 1e15 else None
 
 
 def _reachable_ids(loss, param_ids):
@@ -230,28 +222,13 @@ def _copy_pending(pending, params=None):
     ]
 
 
-def _resolve_norms(param, grad, pair, need_unit=True):
-    if pair is not None and 1e-17 < pair[0] < 1e17 and 0.0 <= pair[1] < 1e17:
-        g_norm, p_norm = pair
-        has_w = p_norm > 1e-12
-        return (grad / g_norm if need_unit else g_norm), log2(g_norm), (log2(p_norm) if has_w else 0.0), has_w
-    g_unit, l2_g, ok_g = mantissa_exponent_normalize(grad)
-    if not ok_g.item():
-        return None
-    _, l2_p, ok_p = mantissa_exponent_normalize(param.detach())
-    lp = l2_p.item()
-    has_w = bool(ok_p.item()) and lp > _W_LOG2_FLOOR
-    return g_unit, l2_g.item(), (lp if has_w else 0.0), has_w
-
-
 def _fast_norm_lists(net_items, dev):
-    fast_idx, fast_ps, fast_gs = [], [], []
+    fast_idx, fast_gs = [], []
     for i, (p, g, *_) in enumerate(net_items):
         if p.dtype == g.dtype == _F32 and p.device == dev and g.numel() > 0:
             fast_idx.append(i)
-            fast_ps.append(p)
             fast_gs.append(g)
-    return fast_idx, fast_ps, fast_gs
+    return fast_idx, fast_gs
 
 
 def _copy_params(dsts, srcs):
@@ -264,14 +241,84 @@ def _copy_params(dsts, srcs):
             dst.copy_(src)
 
 
-def _add_deltas(params, deltas, dev):
-    if not params:
-        return
-    if all(p.device == dev and p.dtype == params[0].dtype for p in params):
-        torch._foreach_add_(params, deltas)
+def _sketch_row(grad, shift):
+    flat = (
+        grad.permute(0, 2, 3, 1).reshape(-1)
+        if grad.ndim == 4 and grad.is_contiguous(memory_format=torch.channels_last)
+        else grad.reshape(-1)
+    ).detach()
+    numel = flat.numel()
+    if numel >= _SKETCH_DIM:
+        stride = max(1, numel // _SKETCH_DIM)
+        sample = flat[:: stride - (stride > 1 and stride % 2 == 0)][:_SKETCH_DIM]
+        vec = sample if sample.dtype == _F32 else sample.float()
     else:
-        for param, delta in zip(params, deltas):
-            param.add_(delta)
+        sample = flat if flat.dtype == _F32 else flat.float()
+        vec = torch.cat((sample, sample.new_zeros(_SKETCH_DIM - numel, dtype=_F32)))
+    return torch.roll(vec, shifts=shift, dims=0) if shift else vec
+
+
+def _me_scale_factors(log2_s, log2_prev, l2_rms, v_w, beta2):
+    d_cur = l2_rms - log2_s
+    d_conf = min(d_cur, log2_prev - log2_s)
+    up_cap = min(30.0, max(_ME_UP_CLAMP, d_conf))
+    d_eff = max(-30.0, min(up_cap, d_cur))
+    g_ramp = smoothstep01((d_conf - 0.50) / 0.35) * smoothstep01((0.40 - abs(l2_rms - log2_prev)) / 0.20)
+    new_vw = beta2 * v_w + (1.0 - beta2)
+    w_base = (1.0 - beta2) / max(new_vw, 1e-30)
+    w_new = max(w_base, g_ramp * (1.0 - min(beta2, _ME_RAMP_BETA2)))
+    w_old = 1.0 - w_new
+    l2_eff = log2_s + d_eff
+    hi = max(log2_s, l2_eff)
+    v_scale = w_old * (2.0 ** (2.0 * (log2_s - hi))) + w_new * (2.0 ** (2.0 * (l2_eff - hi)))
+    new_s = hi + 0.5 * log2(max(v_scale, 1e-300))
+    return new_s, 2.0 ** (log2_s - new_s), 2.0 ** (l2_eff - new_s), new_vw, w_old, w_new
+
+
+def _me_adam_single(state, param, grad, rate, beta1, beta2):
+    numel = param.numel()
+    if numel <= 0 or rate <= 0.0:
+        return
+    g_u, l2_g, ok = mantissa_exponent_normalize(grad)
+    if not ok.item():
+        return
+    l2_rms = float(l2_g.item()) - 0.5 * log2(float(numel))
+    g_hat = g_u.float() * sqrt(float(numel))
+    if "m_unit" not in state or "v_unit" not in state:
+        state["log2_init"], state["log2_ref"], state["log2_prev"], state["v_w"] = True, l2_rms, l2_rms, 1.0 - beta2
+        state["m_unit"], state["v_unit"] = g_hat.clone(), g_hat.square()
+        step = g_hat / (state["v_unit"] + _ME_EPS_REL_SQ).sqrt()
+        param.add_(step.to(param.dtype), alpha=-rate)
+        return
+    new_s, r_old, r_new, new_vw, w_old, w_new = _me_scale_factors(
+        state.get("log2_ref", l2_rms),
+        state.get("log2_prev", l2_rms),
+        l2_rms,
+        state.get("v_w", 1.0 - beta2),
+        beta2,
+    )
+    m_u, v_u = state["m_unit"], state["v_unit"]
+    m_u.mul_(beta1 * r_old).add_(g_hat, alpha=(1.0 - beta1) * r_new)
+    v_u.mul_(w_old * r_old * r_old).addcmul_(g_hat, g_hat, value=w_new * r_new * r_new)
+    state["log2_ref"], state["log2_prev"], state["v_w"] = new_s, l2_rms, new_vw
+    v_eff = torch.maximum(v_u, m_u.square() * _ME_WAKE_FLOOR)
+    param.add_((m_u / (v_eff + _ME_EPS_REL_SQ).sqrt()).to(param.dtype), alpha=-rate)
+
+
+def _apply_me_adam_fast(init_items, fast_items):
+    if init_items:
+        ps, gs, lrs = (list(col) for col in zip(*init_items))
+        denoms = torch._foreach_sqrt(torch._foreach_add(torch._foreach_mul(gs, gs), _ME_EPS_REL_SQ))
+        torch._foreach_addcdiv_(ps, gs, denoms, lrs)
+    if fast_items:
+        ps, gs, ms, vs, m_old, g_new, v_old, v_new, lrs = (list(col) for col in zip(*fast_items))
+        torch._foreach_mul_(ms, m_old)
+        torch._foreach_add_(ms, torch._foreach_mul(gs, g_new))
+        torch._foreach_mul_(vs, v_old)
+        torch._foreach_addcmul_(vs, gs, gs, v_new)
+        v_eff = torch._foreach_maximum(vs, torch._foreach_mul(torch._foreach_mul(ms, ms), _ME_WAKE_FLOOR))
+        denoms = torch._foreach_sqrt(torch._foreach_add(v_eff, _ME_EPS_REL_SQ))
+        torch._foreach_addcdiv_(ps, ms, denoms, lrs)
 
 
 def collect_conv_layouts(modules):
@@ -296,8 +343,8 @@ class AxiomOptimizer(Optimizer):
         self,
         params,
         *,
-        lr=0.014,
-        betas=(0.0, 0.999),
+        lr=0.0002,
+        betas=(0.5, 0.999),
         eps=1e-8,
         smoothing=0.05,
         direction_blend=False,
@@ -311,7 +358,7 @@ class AxiomOptimizer(Optimizer):
         self.record = self._axiom_record = record
         self._prev_sketch = self._protected = None
         self._conv_layouts = dict(conv_layouts) if conv_layouts else {}
-        self._sampled_rows, self._row_scales, self._probe_ids, self._metrics = {}, {}, set(), {}
+        self._sampled_rows, self._row_scales, self._probe_ids = {}, {}, set()
         self._g_scale = self._wakeup_boost = self._prior_scale = self.last_step_gain = self.ema_func_gain = 1.0
         self.ema_step_cos = self.log2_damp = self.crit_skew_ema = 0.0
         self.constraint_geometry_stats = dict(
@@ -365,7 +412,6 @@ class AxiomOptimizer(Optimizer):
 
     def bind_module_layouts(self, modules):
         self._conv_layouts.update(collect_conv_layouts(modules))
-        self._metrics.clear()
 
     def _active_record(self):
         if (rec := self.record if self.record is not None else self._axiom_record) is not None:
@@ -380,34 +426,6 @@ class AxiomOptimizer(Optimizer):
 
     def bind_origin_sample(self, sample):
         pass
-
-    def _param_metrics(self, param):
-        if (cached := self._metrics.get(id(param))) is not None:
-            return cached
-        if param.ndim < 2:
-            return self._metrics.setdefault(id(param), (0.5 if param.numel() == 1 else 1.0, 0.0, 1, 1, 1))
-        if param.ndim == 4:
-            c0, c1, kh, kw = param.shape
-            is_trans, groups = self._conv_layouts.get(id(param), (False, 1))
-            out_c, in_c = (c1 * groups, c0) if is_trans else (c0, c1 * groups)
-            if not (kh == kw == groups == 1 and not is_trans):
-                area = max(1, (kh * kw) // 4 if is_trans else kh * kw)
-                fan = max(1, min(out_c // max(1, groups), in_c // max(1, groups)))
-                out = (
-                    sqrt(out_c / max(1, in_c) * groups / area) * (fan**0.25),
-                    0.5 * log2(max(1, min(out_c, in_c) * kh * kw)),
-                    1,
-                    1,
-                    1,
-                )
-                return self._metrics.setdefault(id(param), out)
-            rows, cols = out_c, in_c
-        else:
-            rows, cols = param.shape[0], param.numel() // max(1, param.shape[0])
-        min_d = min(rows, cols)
-        return self._metrics.setdefault(
-            id(param), (sqrt(max(1.0, rows / max(1, cols))), 0.5 * log2(max(1, min_d)), rows, cols, min_d)
-        )
 
     def set_sampled_rows(self, param, rows):
         row_t = torch.as_tensor(rows).reshape(-1).to(param.device, _LONG)
@@ -523,64 +541,20 @@ class AxiomOptimizer(Optimizer):
         self._protected = None
 
     def _gradient_sketch(self, pairs, dev):
-        rows = []
-        for _, grad in pairs:
-            if grad.numel() <= 0:
+        rows, weights = [], []
+        for idx, (_, grad) in enumerate(pairs):
+            if (numel := grad.numel()) <= 0:
                 continue
-            flat = (
-                grad.permute(0, 2, 3, 1).reshape(-1)
-                if grad.ndim == 4 and grad.is_contiguous(memory_format=torch.channels_last)
-                else grad.reshape(-1)
-            ).detach()
-            if (numel := flat.numel()) >= _SKETCH_DIM:
-                stride = max(1, numel // _SKETCH_DIM)
-                sample = flat[:: stride - (stride > 1 and stride % 2 == 0)][:_SKETCH_DIM]
-                rows.append(sample if sample.dtype == _F32 else sample.float())
-            else:
-                sample = flat if flat.dtype == _F32 else flat.float()
-                rows.append(torch.cat((sample, sample.new_zeros(_SKETCH_DIM - numel, dtype=_F32))))
+            rows.append(_sketch_row(grad, (idx * 17) % _SKETCH_DIM))
+            weights.append(sqrt(float(numel)))
         if not rows:
             return torch.zeros(_SKETCH_DIM, dtype=_F32, device=dev), torch.zeros((), dtype=_BOOL, device=dev)
         stacked = torch.stack(rows) if all(r.device == dev for r in rows) else torch.stack([r.to(dev) for r in rows])
-        acc = me_unit_rows(stacked, need_log2=False)[0].sum(dim=0)
+        w_t = stacked.new_tensor(weights).unsqueeze(1)
+        acc = (me_unit_rows(stacked, need_log2=False)[0] * w_t).sum(dim=0)
         norm = acc.norm()
         ok = torch.isfinite(norm) & (norm > 0.0)
         return torch.where(ok, acc / norm.clamp_min(1e-30), 0.0), ok
-
-    def _critic_pathological(self, critic_mats, norm_map, dev):
-        l2s = [
-            res[1] + res[2] - half_l2
-            for idx, (p, g, _, _, half_l2, *_) in critic_mats
-            if (res := _resolve_norms(p, g, norm_map.get(idx), False)) is not None
-        ]
-        if len(l2s) < 3:
-            return False
-        skew = max(l2s) - min(l2s)
-        self.crit_skew_ema = max(skew, 0.97 * self.crit_skew_ema + 0.03 * skew)
-        if self.crit_skew_ema <= 2.0:
-            return False
-        ranks = []
-        for _, (p, g, *_, shape, _) in critic_mats:
-            state = self.state[p]
-            rank, vec = stable_rank_power(g.reshape(shape[0], shape[1]), init_v=state.get("v_pow"), return_v=True)
-            state["v_pow"] = vec.detach()
-            ranks.append(rank.to(dev))
-        return min(torch.stack(ranks).tolist()) < 1.05
-
-    @staticmethod
-    def _critic_gammas(critic_2d, norm_map):
-        buckets, out = {}, [None] * len(critic_2d)
-        for pos, (net_idx, (_, g, *_, (rows, cols, min_d), _)) in enumerate(critic_2d):
-            pair = norm_map.get(net_idx)
-            pre = pair is not None and 1e-8 < pair[0] < 1e8
-            mat = g.reshape(rows, cols) / pair[0] if pre else g.reshape(rows, cols)
-            buckets.setdefault((rows, cols, g.device, pre), []).append((pos, mat, min_d))
-        for (_, _, _, pre), items in buckets.items():
-            ranks = stable_rank_power(torch.stack([item[1] for item in items]), pre_normalized=pre)
-            gammas = (2.0 * ranks.sqrt()).clamp_max(sqrt(items[0][2])).double()
-            for j, (pos, _, _) in enumerate(items):
-                out[pos] = gammas[j]
-        return out
 
     def _two_obj_pyth(self):
         if self._protected is None or len(self._protected) != 2:
@@ -623,142 +597,100 @@ class AxiomOptimizer(Optimizer):
             m_prior.index_add_(0, row_idx, (direct - m_prev) * dedup.float())
         unit, l2_rows, ok_rows = me_unit_rows(direct)
         valid = dedup & ok_rows
-        valid_f = valid.float()
-        n_valid = valid_f.sum()
-        return (
-            param,
-            row_idx,
-            row_sc,
-            unit,
-            l2_rows,
-            valid,
-            n_valid.double(),
-            ((l2_rows * valid_f).sum() / n_valid.clamp_min(1.0)).double(),
-        )
+        n_valid = valid.float().sum()
+        max_l2 = torch.where(valid, l2_rows, -1e30).amax()
+        sq_mean = (
+            torch.where(valid, torch.exp2((2.0 * (l2_rows - max_l2)).clamp(-60.0, 0.0)), 0.0).sum()
+            / n_valid.clamp_min(1.0)
+        ).clamp_min(1e-30)
+        rms_l2 = torch.where(n_valid > 0.0, max_l2 + 0.5 * torch.log2(sq_mean), 0.0)
+        return param, row_idx, row_sc, unit, l2_rows, valid, n_valid.double(), rms_l2.double()
 
-    def _finish_priors(self, pre_priors, synced, offset, s_osc, s_base, s_spike, g_eq, decay, has_hist):
-        s_rel, s_peak, cursor = (
-            s_osc + (0.0 if self._prior_scale < 1.0 else g_eq * s_base),
-            1.25 * g_eq * s_spike,
-            offset,
+    @staticmethod
+    def _update_prior_ref(state, mean_l2, has_valid, beta2):
+        if not has_valid:
+            return state.get("log2_ref", 0.0)
+        if not state.get("log2_init", False):
+            state["log2_init"], state["log2_ref"], state["log2_prev"], state["v_w"] = (
+                True,
+                mean_l2,
+                mean_l2,
+                1.0 - beta2,
+            )
+            return mean_l2
+        new_s, _, _, new_vw, _, _ = _me_scale_factors(
+            state.get("log2_ref", mean_l2),
+            state.get("log2_prev", mean_l2),
+            mean_l2,
+            state.get("v_w", 1.0 - beta2),
+            beta2,
         )
-        for lr_p, item in pre_priors:
+        state["log2_ref"], state["log2_prev"], state["v_w"] = new_s, mean_l2, new_vw
+        return new_s
+
+    def _finish_priors(self, pre_priors, synced, offset, s_osc):
+        cursor = offset
+        for lr_p, beta2, item in pre_priors:
             if item is None:
                 continue
             n_valid, mean_l2, cursor = synced[cursor], synced[cursor + 1], cursor + 2
             if lr_p <= 0.0:
                 continue
             param, row_idx, row_sc, unit, l2_rows, valid, _, _ = item
-            state = self.state[param]
-            ref_l2 = (
-                _update_log2_ref(state, mean_l2, g_eq, decay, True) if n_valid > 0.0 else state.get("log2_ref", 0.0)
-            )
-            if has_hist:
-                ratio = torch.exp2((ref_l2 - l2_rows).clamp(-20.0, 20.0))
-                upd = torch.where(
-                    valid,
-                    unit * torch.rsqrt(1.0 + (s_rel * ratio + s_peak * (ratio - 1.0).clamp_min(0.0)).square()),
-                    0.0,
-                )
-            else:
-                upd = torch.where(valid, unit, 0.0)
+            ref_l2 = self._update_prior_ref(self.state[param], mean_l2, n_valid > 0.0, beta2)
+            ratio = torch.exp2((ref_l2 - l2_rows).clamp(-20.0, 20.0))
+            gain = torch.rsqrt(ratio.clamp_min(1.0).square() + (s_osc * ratio).square())
+            upd = torch.where(valid, unit * gain, 0.0)
             if row_sc is not None and len(row_sc) == len(row_idx):
                 upd = upd * row_sc.unsqueeze(1)
             param.index_add_(0, row_idx, upd.to(param.dtype), alpha=-lr_p)
 
-    def _route_critic(self, net_items, norm_map, s_therm, dev):
-        s6_b, critic_2d = {}, [(i, item) for i, item in enumerate(net_items) if item[8]]
-        if not critic_2d or self._critic_pathological([(i, it) for i, it in critic_2d if it[7][2] >= 4], norm_map, dev):
-            return s6_b
-        for (i, item), gamma_t in zip(critic_2d, self._critic_gammas(critic_2d, norm_map)):
-            p, g, lr_p, fac, half_l2, beta1, is_gen, (rows, cols, _), _ = item
-            net_items[i] = (p, g, lr_p, fac, half_l2, beta1, is_gen, gamma_t, False)
-            if s_therm > 0.0:
-                trans = rows > cols
-                s6_b.setdefault((cols, rows) if trans else (rows, cols), []).append(
-                    (p, fac, trans, rows, cols, lr_p * s_therm)
-                )
-        return s6_b
-
-    def _step_network(self, net_items, norm_map, coeffs, gen_probe, dev):
-        coh, s_osc, s_base, s_spike, g_eq, decay, has_hist, g_mult, d_mult = coeffs
-        fast_p, fast_g, fast_a, fast_gt, upd_p, upd_d, ns_b = [], [], [], [], [], [], {}
-        for i, (p, g, lr_p, fac, half_l2, beta1, is_gen, extra, _) in enumerate(net_items):
-            can_fast = not gen_probe and beta1 == 0.0 and not isinstance(extra, tuple)
-            if (res := _resolve_norms(p, g, norm_map.get(i), not can_fast)) is None:
+    def _step_network(self, net_items, norm_map, coh, g_mult, d_mult):
+        init_items, fast_items = [], []
+        for i, (p, g, lr_p, beta1, beta2, is_gen) in enumerate(net_items):
+            rate = lr_p * (g_mult if is_gen else d_mult) * coh
+            if rate <= 0.0 or (numel := p.numel()) <= 0:
                 continue
-            g_unit, l2_g, l2_p, has_w = res
             state = self.state[p]
-            cur_l2 = l2_g + l2_p - half_l2
-            ref_l2 = _update_log2_ref(state, cur_l2, g_eq, decay, has_w)
-            ratio = 2.0 ** max(-20.0, min(20.0, ref_l2 - cur_l2))
-            s_tikh = (
-                (g_eq * (s_base * ratio + s_spike * max(0.0, ratio - 1.0)) + s_osc * ratio)
-                if (has_hist and (has_w or state.get("log2_init", False)))
-                else 0.0
-            )
-            rate = lr_p * (g_mult if is_gen else d_mult) * fac * coh
-            eff = -rate / hypot(1.0, s_tikh)
-            if isinstance(g_unit, float):
-                fast_p.append(p)
-                fast_g.append(g)
-                fast_a.append(eff / g_unit)
-                fast_gt.append(extra)
-            elif isinstance(extra, tuple):
-                rows, cols, _ = extra
-                trans = rows > cols
-                mat = _apply_momentum(state, p, g_unit, beta1).float().reshape(rows, cols).transpose(0, int(trans))
-                ns_b.setdefault((mat.shape[0], mat.shape[1]), []).append((p, mat, trans, rate, s_tikh))
-            else:
-                delta = (_apply_momentum(state, p, g_unit, beta1) * eff).to(p.dtype)
-                upd_p.append(p)
-                upd_d.append(delta if extra is None else delta * extra.to(delta.dtype))
-        self._apply_updates(fast_p, fast_g, fast_a, fast_gt, upd_p, upd_d, ns_b, dev)
-
-    def _apply_updates(self, fast_p, fast_g, fast_a, fast_gt, upd_p, upd_d, ns_b, dev):
-        if fast_p:
-            self.fast_path_steps += 1
-            for param, grad, alpha, gamma_t in zip(fast_p, fast_g, fast_a, fast_gt):
-                if gamma_t is None:
-                    param.add_(grad, alpha=alpha)
-                else:
-                    param.addcmul_(grad, (gamma_t * alpha).to(param.dtype))
-        for bucket in ns_b.values():
-            self.ns_2d_activations += len(bucket)
-            mats = torch.stack([b[1] for b in bucket])
-            smooths = [b[4] for b in bucket]
-            lo, hi = min(smooths), max(smooths)
-            rel_sm = 0.0 if hi <= 0.0 else (lo if lo == hi else smooths)
-            orth = fp32_tikhonov_ns_batched(mats, rel_smooth=rel_sm, pre_normalized=True)
-            if orth.dtype != _F32:
-                orth = orth.float()
-            for j, (param, _, trans, mult, _) in enumerate(bucket):
-                delta = (orth[j].transpose(0, int(trans)) * (-mult)).reshape_as(param)
-                upd_p.append(param)
-                upd_d.append(delta if delta.dtype == param.dtype else delta.to(param.dtype))
-        _add_deltas(upd_p, upd_d, dev)
-
-    @staticmethod
-    def _apply_schatten6(s6_b, d_mult_val):
-        if not s6_b:
-            return
-        for bucket in s6_b.values():
-            if len(bucket) == 1:
-                param, fac, trans, rows, cols, rate = bucket[0]
-                mat = (param if param.dtype == _F32 else param.float()).reshape(rows, cols).transpose(0, int(trans))
-                ws, rates = (mat / fac).unsqueeze(0), rate * d_mult_val
-            else:
-                ws = torch.stack(
-                    [
-                        (p if p.dtype == _F32 else p.float()).reshape(r, c).transpose(0, int(tr)) / fac
-                        for p, fac, tr, r, c, _ in bucket
-                    ]
+            if (g_rms := _fast_g_rms(p, g, norm_map.get(i), numel)) is None:
+                _me_adam_single(state, p, g, rate, beta1, beta2)
+                continue
+            l2_rms = log2(g_rms)
+            if "m_unit" not in state or "v_unit" not in state:
+                g_hat = g / g_rms
+                state["log2_init"], state["log2_ref"], state["log2_prev"], state["v_w"] = (
+                    True,
+                    l2_rms,
+                    l2_rms,
+                    1.0 - beta2,
                 )
-                rates = [rate * d_mult_val for *_, rate in bucket]
-            decays = schatten6_decay_batched(ws, rates)
-            for j, (param, fac, trans, _, _, _) in enumerate(bucket):
-                delta = decays[j].transpose(0, int(trans)).reshape(param.shape)
-                param.add_(delta if delta.dtype == param.dtype else delta.to(param.dtype), alpha=fac)
+                state["m_unit"], state["v_unit"] = g_hat.clone(), g_hat.square()
+                init_items.append((p, g_hat, -rate))
+                continue
+            new_s, r_old, r_new, new_vw, w_old, w_new = _me_scale_factors(
+                state.get("log2_ref", l2_rms),
+                state.get("log2_prev", l2_rms),
+                l2_rms,
+                state.get("v_w", 1.0 - beta2),
+                beta2,
+            )
+            state["log2_ref"], state["log2_prev"], state["v_w"] = new_s, l2_rms, new_vw
+            fast_items.append(
+                (
+                    p,
+                    g,
+                    state["m_unit"],
+                    state["v_unit"],
+                    beta1 * r_old,
+                    (1.0 - beta1) * r_new / g_rms,
+                    w_old * r_old * r_old,
+                    w_new * r_new * r_new / (g_rms * g_rms),
+                    -rate,
+                )
+            )
+        if init_items or fast_items:
+            self.fast_path_steps += 1
+            _apply_me_adam_fast(init_items, fast_items)
 
     @staticmethod
     def _flush_trust(rec, y_probe, y_pre, pre_gain):
@@ -894,7 +826,7 @@ class AxiomOptimizer(Optimizer):
         prior_boost = self._prior_scale < 1.0
         for group in self.param_groups:
             is_prior, req = group["algorithm"] == "axiom_prior", group.get("sampled_rows_required", True)
-            is_gen, beta1 = group["role"] != "critic", group["betas"][0]
+            is_gen, (beta1, beta2) = group["role"] != "critic", group["betas"]
             base_lr = group["lr"] * lr_scale * (self._prior_scale if is_prior else 1.0)
             for param in group["params"]:
                 if (grad := param.grad) is None:
@@ -904,18 +836,14 @@ class AxiomOptimizer(Optimizer):
                 self.state[param]["step"] = self.state[param].get("step", 0) + 1
                 lr_p = base_lr * pyth.get(id(param), 1.0)
                 if is_prior:
-                    prior_items.append((param, grad, lr_p, max(beta1, 0.75) if prior_boost else beta1, group))
+                    prior_items.append((param, grad, lr_p, max(beta1, 0.75) if prior_boost else beta1, beta2, group))
                     continue
                 pairs.append((param, grad))
                 if lr_p <= 0.0:
                     continue
                 if self._track_probe(gen_probe, param):
                     tracked.append((param, param.detach().clone()))
-                fac, half_l2, rows, cols, min_d = self._param_metrics(param)
-                shape = (rows, cols, min_d) if (param.ndim in (2, 4) and min_d >= 2) else None
-                net_items.append(
-                    (param, grad, lr_p, fac, half_l2, beta1, is_gen, shape, shape is not None and not is_gen)
-                )
+                net_items.append((param, grad, lr_p, beta1, beta2, is_gen))
         return pairs, net_items, prior_items, tracked, dev
 
     @staticmethod
@@ -966,7 +894,7 @@ class AxiomOptimizer(Optimizer):
             if has_hist
             else ok_sk.new_zeros((), dtype=_F64)
         )
-        pre_priors = [(lr_p, self._prep_prior(p, g, grp, b1_p)) for p, g, lr_p, b1_p, grp in prior_items]
+        pre_priors = [(lr_p, b2_p, self._prep_prior(p, g, grp, b1_p)) for p, g, lr_p, b1_p, b2_p, grp in prior_items]
         head = [ok_sk.double(), cos_t]
         g_idx = d_idx = -1
         if isinstance(g_mult, torch.Tensor):
@@ -976,24 +904,23 @@ class AxiomOptimizer(Optimizer):
             d_idx = len(head)
             head.append(d_mult.to(dev, _F64).reshape(()))
         prior_off = len(head)
-        for _, item in pre_priors:
+        for _, _, item in pre_priors:
             if item is not None:
                 head.extend((item[6], item[7]))
-        fast_idx, fast_ps, fast_gs = _fast_norm_lists(net_items, dev)
+        fast_idx, fast_gs = _fast_norm_lists(net_items, dev)
         norm_off = len(head)
         head_t = torch.stack(head)
         synced = (
-            torch.cat((head_t, torch.stack(torch._foreach_norm(fast_gs + fast_ps)).double())) if fast_gs else head_t
+            torch.cat((head_t, torch.stack(torch._foreach_norm(fast_gs)).double())) if fast_gs else head_t
         ).tolist()
         if pairs and (not has_hist or synced[0] > 0.5):
             self._prev_sketch = sketch
-        n_fast = len(fast_idx)
         return (
             has_hist,
             synced,
             prior_off,
             pre_priors,
-            dict(zip(fast_idx, zip(synced[norm_off : norm_off + n_fast], synced[norm_off + n_fast :]))),
+            dict(zip(fast_idx, synced[norm_off : norm_off + len(fast_idx)])),
             synced[g_idx] if g_idx >= 0 else float(g_mult),
             synced[d_idx] if d_idx >= 0 else float(d_mult),
         )
@@ -1011,29 +938,17 @@ class AxiomOptimizer(Optimizer):
             return False
         ema_fg = self.ema_func_gain
         pre_gain, g_mult, d_mult = self._resolve_modulations(is_critic, rec, dev)
-        decay = 0.005 if s_therm >= 0.5 else 0.0
         has_hist, synced, prior_off, pre_priors, norm_map, gm_val, dm_val = self._sync_step_pack(
             pairs, prior_items, net_items, g_mult, d_mult, dev
         )
         ema_cos = (0.90 * self.ema_step_cos + 0.10 * synced[1]) if (has_hist and synced[0] > 0.5) else self.ema_step_cos
-        g_down, g_up = smoothstep01((-0.45 - ema_cos) / 0.25), smoothstep01((ema_cos + 0.35) / 0.35)
-        self.ema_step_cos, self.log2_damp = ema_cos, max(-10.0, min(0.0, self.log2_damp - 0.12 * g_down + 0.25 * g_up))
-        coh, s_osc_raw = 2.0**self.log2_damp, self.smoothing * smoothstep01((-0.35 - ema_cos) / 0.35)
-        g_eq = smoothstep01((0.55 - ema_cos) / 0.30)
+        g_down, g_up = smoothstep01((-0.82 - ema_cos) / 0.13), smoothstep01((ema_cos + 0.75) / 0.25)
+        self.ema_step_cos, self.log2_damp = ema_cos, max(-10.0, min(0.0, self.log2_damp - 0.20 * g_down + 0.25 * g_up))
+        coh = 2.0**self.log2_damp
         stiff = max(smoothstep01((0.18 - ema_fg) / 0.07), smoothstep01((0.60 - ema_fg) / 0.30) * g_down)
-        keep = 1.0 - stiff
-        s_base = self.smoothing * keep
-        s_osc, s_spike = s_osc_raw * keep, 4.0 * s_base
-        self._finish_priors(pre_priors, synced, prior_off, s_osc, s_base, s_spike, g_eq, decay, has_hist)
-        s6_b = self._route_critic(net_items, norm_map, s_therm, dev)
-        self._step_network(
-            net_items,
-            norm_map,
-            (coh, s_osc, s_base, s_spike, g_eq, decay, has_hist, gm_val, dm_val),
-            gen_probe,
-            dev,
-        )
-        self._apply_schatten6(s6_b, dm_val)
+        s_osc = self.smoothing * smoothstep01((-0.35 - ema_cos) / 0.35) * (1.0 - stiff)
+        self._finish_priors(pre_priors, synced, prior_off, s_osc)
+        self._step_network(net_items, norm_map, coh, gm_val, dm_val)
         gain, used = self._finish_trust(
             rec, is_critic, gen_probe, tracked, (pre_gain, step_sc, s_therm, is_simp), stiff
         )
@@ -1071,7 +986,7 @@ class AxiomOptimizer(Optimizer):
         return loss
 
     def __getstate__(self):
-        return {**self.__dict__, "_metrics": {}}
+        return dict(self.__dict__)
 
     def state_dict(self):
         """Return schema-2 checkpoint state dict."""
@@ -1139,14 +1054,11 @@ class AxiomOptimizer(Optimizer):
             and type(st := state_val.get("step", 0)) is int
             and st >= 0
         )
-        _require("log2_ref" not in state_val or _is_finite(state_val["log2_ref"]))
         _require("log2_init" not in state_val or type(state_val["log2_init"]) is bool)
+        _check_me_scalars(state_val)
         for key in _FP32_KEYS:
             if key in state_val:
-                _require(
-                    _tensor_finite(t := state_val[key])
-                    and (key not in ("m_unit", "m_prior") or shape is None or t.shape == shape)
-                )
+                _require(_tensor_finite(t := state_val[key]) and (shape is None or t.shape == shape))
 
     def validate_state_dict(self, saved):
         """Fail-closed validation of schema-2 checkpoint state."""
@@ -1189,7 +1101,6 @@ class AxiomOptimizer(Optimizer):
         Optimizer.load_state_dict(self, {"state": state_dict["state"], "param_groups": state_dict["param_groups"]})
         self._restore_fp32(state_dict)
         self.clear_sampled_rows()
-        self._metrics.clear()
         for key, *_ in _SCALARS:
             setattr(self, key, float(meta[key]))
         params = self._parameters()

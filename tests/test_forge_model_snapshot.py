@@ -7,12 +7,13 @@ import sys
 
 from experiments.forge.model_toy_sources import model_toy_source_paths
 from experiments.forge.sources import inspect_source, snapshot_source
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_ae_discovery_reads_frozen_resources_without_checkout_fallback(tmp_path):
-    task = json.loads((ROOT / "configs/forge/tasks/model_ae_ddgan_gaussian_chain.json").read_text())
+    task = load_task_or_retired("model_ae_ddgan_gaussian_chain", ROOT)
     resources = model_toy_source_paths(task)
     manifest = inspect_source(ROOT, resources)
     frozen = snapshot_source(ROOT, tmp_path / "queue", manifest)

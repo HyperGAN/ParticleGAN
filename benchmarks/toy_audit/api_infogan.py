@@ -402,8 +402,15 @@ class InfoGANRecognition(nn.Module):
         return torch.cat([q_disc, q_cont], dim=1)
 
 
+_INFOGAN_FALLBACK_TASK = {
+    "description": "Variational mutual information InfoGAN (G([z, c_disc, c_cont]), D(x), Q(c|x)) on 8 rotated anisotropic 2D Gaussians arranged on a ring (R=3.0, sigma_parallel=0.25, sigma_perp=0.05).",
+    "execution": {"steps": 3500, "host_definition": {"batch": 256}},
+    "evaluation": {"eval_samples": 4096, "observations": 24, "minimum_stable_checks": 5},
+}
+
+
 def _infogan_case():
-    task = json.loads(TASK_PATH.read_text())
+    task = json.loads(TASK_PATH.read_text()) if TASK_PATH.is_file() else _INFOGAN_FALLBACK_TASK
     return {
         "id": CASE_ID,
         "legacy_ids": ["develop-infogan-anisotropic-modes"],

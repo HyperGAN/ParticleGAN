@@ -57,7 +57,7 @@ def test_recipes_import_order_and_default_preserved_in_fresh_process():
         "sys.modules[spec.name] = r\n"
         "spec.loader.exec_module(r)\n"
         "assert 'torch' not in sys.modules, 'recipes.py must remain torch-free on import'\n"
-        "assert r.DEFAULT_RECIPE == 'axiom'\n"
+        "assert r.DEFAULT_RECIPE == 'unified_v16'\n"
         "fields = r.get_recipe_fields('t4_nash_v3')\n"
         "assert fields['critic_formulation'] == 't4_nash_v3'\n"
         "assert fields['optimizer_family'] == 'formulation'\n"
@@ -400,7 +400,7 @@ def test_clockfree_step_label_invariance_and_preflight():
 
         tasks = load_tasks(ROOT)
         cand = {"recipe_preset": "t4_nash_v3", "claim_contract": {"sampling_law": "task_declared"}}
-        for tid in (*IMBALANCE_TASKS, "gaussian1d_smoke", "ring16_acquisition", "dcgan_performance_r256"):
+        for tid in (*IMBALANCE_TASKS, "gaussian1d_smoke_v2", "ring16_acquisition_v2", "dcgan_performance_r256"):
             assert not adapter_preflight(tasks[tid], cand, root=ROOT), f"Preflight failed on {tid}"
     finally:
         torch.set_num_threads(old)
