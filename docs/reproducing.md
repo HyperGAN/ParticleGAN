@@ -4,7 +4,7 @@ Use Python 3.11 or newer, as required by [the package metadata](../pyproject.tom
 The CPU test workflow checks the full non-CUDA suite in four shards on each of
 Python 3.11 and 3.12, and verifies a complete nonoverlapping collection for each
 interpreter. A separate installed-wheel job checks the base public API and exact
-checkpoint continuation on Python 3.11 with Torch 2.6.0 and NumPy 1.26.0. That job
+checkpoint continuation on Python 3.11 with Torch 2.13.0 and NumPy 1.26.0. That job
 installs no optional extras; it does not claim minimum-version support for a
 Torchvision/experiment dependency combination it has not tested.
 Run these commands from the repository root:
@@ -23,7 +23,7 @@ installation of PyTorch is useful for full studies. For CPU-only work, install
 PyTorch from its CPU wheel index before installing the project:
 
 ```bash
-python -m pip install 'torch>=2.6,<3' --index-url https://download.pytorch.org/whl/cpu
+python -m pip install 'torch>=2.13,<3' --index-url https://download.pytorch.org/whl/cpu
 python -m pip install -e '.[experiments,dev]'
 ```
 
