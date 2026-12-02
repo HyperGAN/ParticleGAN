@@ -11,9 +11,9 @@
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `curved-codim1-normal-bundle` `zero-covariance-nullspace` `direct-ot-bypass-closed` `mean-canceling-orbit` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `capability_probe` / `cap_curved_normal_dissipation` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -83,6 +83,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=smooth_silu_curved_normal, hidden=64, layers=2, dim=2, radius=1.5` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
+| Assigned Views | `discriminator_stability` (T1 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 

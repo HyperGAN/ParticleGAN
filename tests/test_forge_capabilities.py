@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import json
 from pathlib import Path
 import re
 
@@ -815,3 +816,39 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
             assert sub.get("capabilities"), f"sub-law {sub['id']} lacks capabilities"
     for princ in lreg.get("principles") or ():
         assert princ.get("capabilities"), f"principle {princ['id']} lacks capabilities"
+
+
+def test_discriminator_stability_tier1_tier2_covers_every_capability_and_law() -> None:
+    """Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 capabilities and every law/domain."""
+    view = json.loads((ROOT / "configs/forge/views/discriminator_stability.json").read_text(encoding="utf-8"))
+    t12_tasks = [
+        str(row["task"])
+        for row in view["assignments"]
+        if int(row["qualification_tier"]) in (1, 2) and row["importance"] in {"required", "stretch", "held"}
+    ]
+    assert len(t12_tasks) >= 25
+
+    t12_iso_caps: set[str] = set()
+    t12_iso_laws: set[str] = set()
+    t12_iso_sub_laws: set[str] = set()
+    t12_iso_principles: set[str] = set()
+    t12_iso_domains: set[str] = set()
+    for tid in t12_tasks:
+        doc = json.loads((ROOT / f"configs/forge/task-documentation/{tid}.json").read_text(encoding="utf-8"))
+        iso = set((doc.get("capabilities") or {}).get("isolates") or ())
+        t12_iso_caps |= iso
+        deduced = capabilities.deduce_task_laws(ROOT, doc.get("capabilities"))
+        t12_iso_laws.update(deduced["isolated_laws"])
+        t12_iso_sub_laws.update(deduced["isolated_sub_laws"])
+        t12_iso_principles.update(deduced["isolated_principles"])
+        t12_iso_domains.update(deduced["isolated_theory_domains"])
+
+    all_caps = set(capabilities.capability_ids(ROOT))
+    assert t12_iso_caps == all_caps, f"Missing T1+T2 isolated capabilities: {sorted(all_caps - t12_iso_caps)}"
+
+    lreg = laws_registry.load_laws(ROOT)
+    assert lreg is not None
+    assert {law["id"] for law in lreg["laws"]} <= t12_iso_laws
+    assert {sub["id"] for law in lreg["laws"] for sub in law["sub_laws"]} <= t12_iso_sub_laws
+    assert {p["id"] for p in (lreg.get("principles") or ())} <= t12_iso_principles
+    assert {d["id"] for d in laws_registry.theory_domains(ROOT)} <= t12_iso_domains

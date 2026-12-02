@@ -29,7 +29,7 @@ REPO_SLUG = "HyperGAN/ParticleGAN"
 DEFAULT_GIT_REF = "develop"
 DEFAULT_HF_REPO = "HyperGAN/particlegan-forge-evidence"
 DEFAULT_MEDIA_PREFIX = "media/forge/"
-FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-11-29.json")
+FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-12-02.json")
 
 SCIENTIFIC_CAVEATS = [
     (

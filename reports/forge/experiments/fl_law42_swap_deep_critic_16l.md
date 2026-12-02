@@ -13,7 +13,7 @@
 | **Edge Cases** | `deep-critic-16l` `deep-spectral-contraction` `ring-mixture` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law42_swap_deep_critic_16l` |
 | **Prior** | `mog` (sigma=`0.08`, standardize=`False`) |
 | **Update Budget** | `800` steps |

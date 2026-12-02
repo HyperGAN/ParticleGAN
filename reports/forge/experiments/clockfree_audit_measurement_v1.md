@@ -12,7 +12,7 @@
 | **Edge Cases** | `clock-invariance` `restart-parity` `state-hygiene` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `clockfree_audit` / `clockfree_parity` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `24` steps |

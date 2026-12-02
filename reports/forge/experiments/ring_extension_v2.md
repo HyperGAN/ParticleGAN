@@ -12,7 +12,7 @@
 | **Edge Cases** | `long-horizon-stability` `dense-convergence-gate` `mode-retention` |
 | **Primary View (`discriminator_stability`)** | Tier 3 (required) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `ring_endurance` / `ring_extension` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `7500` steps |

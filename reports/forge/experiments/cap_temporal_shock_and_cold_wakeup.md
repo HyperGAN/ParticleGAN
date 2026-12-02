@@ -11,9 +11,9 @@
 | **Theory Domains** | [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `non-stationary-scale-shock` `late-cold-coordinate-wakeup` `peak-norm-freeze` `output-only-metrics` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `capability_probe` / `cap_temporal_shock_and_cold_wakeup` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -81,6 +81,7 @@ flowchart LR
 | Architecture | `family=paired_nonstationary_mlp, hidden=64, layers=2, dim=2, fourier=0` |
 | Shift Step | `401` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
+| Assigned Views | `discriminator_stability` (T1 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 

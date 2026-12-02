@@ -11,9 +11,9 @@
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `pure-adversarial-rotation` `zero-ot-bypass-closed` `symplectic-limit-cycle` `momentum-stability-ceiling` |
-| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `capability_probe` / `cap_pure_adversarial_rotation` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -83,6 +83,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=shifted_mlp_plus_bilinear_dirac, hidden=64, layers=2, dim=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
+| Assigned Views | `discriminator_stability` (T1 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 

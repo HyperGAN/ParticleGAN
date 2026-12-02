@@ -12,7 +12,7 @@
 | **Edge Cases** | `bidirectional-encoder` `ring-mixture` `mode-consistency` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (60-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
 | **Adapter / Domain** | `bigan_continuous` / `ring16_bigan_continuous` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `4000` steps |

@@ -111,7 +111,7 @@ def test_task_policy_preserves_old_sustained_definition_and_checked_budgets():
     groups = {tasks[a["task"]]["execution"].get("execution_group", a["task"]):
               tasks[a["task"]]["resources"]["timeout_seconds"] for a in view["assignments"]}
     assert campaign["candidate_budget_seconds"] == 46620
-    assert sum(groups.values()) == 76200
+    assert sum(groups.values()) == 80100
     assert sum(value for key, value in groups.items() if key.startswith("precision_gaussian_")) == 900
 
 
