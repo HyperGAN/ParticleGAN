@@ -7,6 +7,16 @@
     "law3_cond_fiber",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "resolve_noisy_discrete_atomic_support",
+      "invert_bidirectional_encoder_fibers",
+      "preserve_clockfree_restart_invariance",
+      "contract_pure_adversarial_rotation",
+      "maintain_two_player_timescale_balance"
+    ]
+  },
   "edge_cases": [
     "discrete-vocabulary",
     "bidirectional-encoder",

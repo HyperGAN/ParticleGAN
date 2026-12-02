@@ -5,6 +5,12 @@
   "laws": [
     "law3_obs"
   ],
+  "capabilities": {
+    "isolates": [
+      "recover_partially_observed_distribution"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "independent-masks",
     "ambient-shrinkage-bias",

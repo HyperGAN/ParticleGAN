@@ -7,6 +7,15 @@
     "law3_cond_fiber",
     "law5_action"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "resolve_noisy_discrete_atomic_support",
+      "invert_bidirectional_encoder_fibers",
+      "represent_disconnected_multimodal_support",
+      "minimize_finite_horizon_energy_to_quality"
+    ]
+  },
   "edge_cases": [
     "discrete-vocabulary",
     "bidirectional-encoder",

@@ -5,6 +5,12 @@
   "laws": [
     "law1_chart"
   ],
+  "capabilities": {
+    "isolates": [
+      "interpolate_smooth_curved_manifold"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "latent-interpolation",
     "3d-curved-surface",

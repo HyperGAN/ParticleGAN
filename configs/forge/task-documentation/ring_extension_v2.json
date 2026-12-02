@@ -7,6 +7,15 @@
     "law4_cond",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "preserve_clockfree_restart_invariance",
+      "contract_pure_adversarial_rotation",
+      "maintain_two_player_timescale_balance",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "long-horizon-stability",
     "dense-convergence-gate",

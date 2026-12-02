@@ -6,6 +6,13 @@
     "law1",
     "law1_aniso"
   ],
+  "capabilities": {
+    "isolates": [
+      "recover_anisotropic_local_covariance",
+      "represent_disconnected_multimodal_support"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "anisotropic-10to1",
     "small-batch-starvation",

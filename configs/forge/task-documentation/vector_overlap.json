@@ -6,6 +6,14 @@
     "law2_dissip",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "contract_pure_adversarial_rotation",
+      "interpolate_smooth_curved_manifold",
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "overlapping-support",
     "distribution-matching",

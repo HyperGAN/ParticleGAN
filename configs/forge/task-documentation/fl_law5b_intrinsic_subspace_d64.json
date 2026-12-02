@@ -5,6 +5,12 @@
   "laws": [
     "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "resolve_multiscale_and_intrinsic_subspace_metric"
+    ]
+  },
   "edge_cases": [
     "intrinsic-subspace",
     "high-dimensional",

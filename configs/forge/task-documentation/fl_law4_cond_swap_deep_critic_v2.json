@@ -5,6 +5,15 @@
   "laws": [
     "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "recover_deep_spectral_conditioning"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "deep-16-layer-critic",
     "rank-collapse",

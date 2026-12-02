@@ -5,6 +5,15 @@
   "laws": [
     "law2_deriv"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_mixed_derivative_faithfulness"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_operator_and_norm_realization_parity"
+    ]
+  },
   "edge_cases": [
     "groupnorm-vit-critic",
     "double-backward-ad",

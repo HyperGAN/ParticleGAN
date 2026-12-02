@@ -5,6 +5,15 @@
   "laws": [
     "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [
+      "transport_across_beyond_horizon_valleys"
+    ],
+    "exercises": [
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "high-dimensional",
     "distant-orphan-mode",

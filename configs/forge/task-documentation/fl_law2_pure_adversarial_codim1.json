@@ -6,6 +6,14 @@
     "law2_dissip",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "sustain_manifold_normal_dissipation",
+      "contract_pure_adversarial_rotation",
+      "interpolate_smooth_curved_manifold"
+    ]
+  },
   "edge_cases": [
     "codimension-1-manifold",
     "normal-orbit-cycles",

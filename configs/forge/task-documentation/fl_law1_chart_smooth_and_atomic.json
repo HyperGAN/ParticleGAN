@@ -5,6 +5,13 @@
   "laws": [
     "law1_chart"
   ],
+  "capabilities": {
+    "isolates": [
+      "interpolate_smooth_curved_manifold",
+      "resolve_noisy_discrete_atomic_support"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "zero-sigma-particle-cloud",
     "curved-manifold-chords",

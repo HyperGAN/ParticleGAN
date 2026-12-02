@@ -5,6 +5,13 @@
   "laws": [
     "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_multi_decade_scale_homogeneity",
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "extreme-scale-1e-5x",
     "extreme-scale-1e4x",

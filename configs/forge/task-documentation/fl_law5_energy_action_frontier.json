@@ -6,6 +6,16 @@
     "law5_step",
     "law5_action"
   ],
+  "capabilities": {
+    "isolates": [
+      "minimize_finite_horizon_energy_to_quality",
+      "minimize_per_step_compute_and_memory_overhead"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support",
+      "preserve_operator_and_norm_realization_parity"
+    ]
+  },
   "edge_cases": [
     "energy-action-frontier",
     "convergence-rate-gate",

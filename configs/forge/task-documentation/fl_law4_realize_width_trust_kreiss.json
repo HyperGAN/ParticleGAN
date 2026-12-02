@@ -7,6 +7,16 @@
     "law4_bn_conv",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [
+      "control_functional_trust_and_kreiss_transients",
+      "preserve_operator_and_norm_realization_parity"
+    ],
+    "exercises": [
+      "maintain_two_player_timescale_balance",
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "width-mismatch-16x",
     "rare-1pct-tanh-rail",

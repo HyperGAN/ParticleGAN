@@ -6,6 +6,16 @@
     "law4_narrow_trust",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [
+      "control_functional_trust_and_kreiss_transients"
+    ],
+    "exercises": [
+      "maintain_two_player_timescale_balance",
+      "preserve_multi_decade_scale_homogeneity",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "width-mismatch-16x",
     "rare-1pct-tanh-rail",

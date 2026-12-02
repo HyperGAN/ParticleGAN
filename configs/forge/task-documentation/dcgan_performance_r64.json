@@ -7,6 +7,12 @@
     "law2_deriv",
     "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "minimize_per_step_compute_and_memory_overhead"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "throughput-scaling",
     "dcgan-conv2d",

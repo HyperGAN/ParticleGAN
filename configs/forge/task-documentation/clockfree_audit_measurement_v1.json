@@ -6,6 +6,12 @@
     "law4_cond",
     "law5_step"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_clockfree_restart_invariance"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "clock-invariance",
     "restart-parity",

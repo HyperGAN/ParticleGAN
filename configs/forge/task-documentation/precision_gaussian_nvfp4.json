@@ -7,6 +7,16 @@
     "law4_narrow_trust",
     "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "tolerate_low_precision_quantization_noise"
+    ],
+    "exercises": [
+      "preserve_mixed_derivative_faithfulness",
+      "control_functional_trust_and_kreiss_transients",
+      "preserve_multi_decade_scale_homogeneity"
+    ]
+  },
   "edge_cases": [
     "low-precision-quantization",
     "nvfp4",

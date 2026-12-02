@@ -6,6 +6,15 @@
     "law2_slope",
     "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_mixed_derivative_faithfulness",
+      "preserve_operator_and_norm_realization_parity",
+      "resolve_multiscale_and_intrinsic_subspace_metric"
+    ]
+  },
   "edge_cases": [
     "groupnorm-vit-critic",
     "sdpa-fwad-compatibility",
