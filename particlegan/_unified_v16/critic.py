@@ -39,6 +39,8 @@ _UNIFIED_V16_PACKET_KEYS = frozenset({
     "ema_data_scale",
     "ema_push_res",
     "margin_initialized",
+    "ema_grad_sq",
+    "grad_sq_initialized",
     "g_func_gain",
     "cond_fiber_bank",
 })
@@ -195,6 +197,16 @@ def _validate_unified_v16_packet(packet: Any) -> Dict[str, Any]:
         raise ValueError("invalid unified_v16 ema_push_res")
     if type(packet["margin_initialized"]) is not bool:
         raise ValueError("invalid unified_v16 margin_initialized")
+    ema_grad_sq = packet["ema_grad_sq"]
+    if (
+        isinstance(ema_grad_sq, bool)
+        or not isinstance(ema_grad_sq, (int, float))
+        or not math.isfinite(ema_grad_sq)
+        or float(ema_grad_sq) < 0.0
+    ):
+        raise ValueError("invalid unified_v16 ema_grad_sq")
+    if type(packet["grad_sq_initialized"]) is not bool:
+        raise ValueError("invalid unified_v16 grad_sq_initialized")
     g_func_gain = packet["g_func_gain"]
     if (
         isinstance(g_func_gain, bool)
@@ -224,10 +236,14 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
         self._ema_data_scale_val: float = 1.0
         self._ema_push_res_val: float = 1.0
         self._margin_initialized_val: bool = False
+        self._ema_grad_sq_val: float = 0.0
+        self._grad_sq_initialized_val: bool = False
         self._ema_margin_t: Optional[torch.Tensor] = None
         self._ema_data_scale_t: Optional[torch.Tensor] = None
         self._ema_push_res_t: Optional[torch.Tensor] = None
         self._margin_init_t: Optional[torch.Tensor] = None
+        self._ema_grad_sq_t: Optional[torch.Tensor] = None
+        self._grad_sq_init_t: Optional[torch.Tensor] = None
         self._g_func_gain: float = 1.0
         self.cond_fiber_bank = UnifiedV16CondFiberBank()
         self._live_captures: List[List[Any]] = []
@@ -245,6 +261,8 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
             ("ema_data_scale", "_ema_data_scale_t"),
             ("ema_push_res", "_ema_push_res_t"),
             ("margin_initialized", "_margin_init_t"),
+            ("ema_grad_sq", "_ema_grad_sq_t"),
+            ("grad_sq_initialized", "_grad_sq_init_t"),
         ):
             t = getattr(self, attr, None)
             if t is not None:
@@ -266,6 +284,12 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
             elif k == "margin_initialized":
                 self._margin_initialized_val = bool(v > 0.5)
                 self._margin_init_t = None
+            elif k == "ema_grad_sq":
+                self._ema_grad_sq_val = float(v)
+                self._ema_grad_sq_t = None
+            elif k == "grad_sq_initialized":
+                self._grad_sq_initialized_val = bool(v > 0.5)
+                self._grad_sq_init_t = None
 
     def _flush_ema_scalars(self) -> None:
         keys, tens = self._take_pending_ema_tensors()
@@ -317,6 +341,28 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
     def margin_initialized(self, val: bool) -> None:
         self._margin_initialized_val = bool(val)
         self._margin_init_t = None
+
+    @property
+    def ema_grad_sq(self) -> float:
+        if self._ema_grad_sq_t is not None:
+            self._flush_ema_scalars()
+        return self._ema_grad_sq_val
+
+    @ema_grad_sq.setter
+    def ema_grad_sq(self, val: float) -> None:
+        self._ema_grad_sq_val = float(val)
+        self._ema_grad_sq_t = None
+
+    @property
+    def grad_sq_initialized(self) -> bool:
+        if self._grad_sq_init_t is not None:
+            self._flush_ema_scalars()
+        return self._grad_sq_initialized_val
+
+    @grad_sq_initialized.setter
+    def grad_sq_initialized(self, val: bool) -> None:
+        self._grad_sq_initialized_val = bool(val)
+        self._grad_sq_init_t = None
 
     @property
     def ema_residual(self) -> float:
@@ -466,6 +512,8 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
             "ema_data_scale": float(self.ema_data_scale),
             "ema_push_res": float(self.ema_push_res),
             "margin_initialized": bool(self.margin_initialized),
+            "ema_grad_sq": float(self.ema_grad_sq),
+            "grad_sq_initialized": bool(self.grad_sq_initialized),
             "g_func_gain": float(self._g_func_gain),
             "cond_fiber_bank": self.cond_fiber_bank.to_packet(),
         }
@@ -484,6 +532,8 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
         self.ema_data_scale = float(packet["ema_data_scale"])
         self.ema_push_res = float(packet["ema_push_res"])
         self.margin_initialized = bool(packet["margin_initialized"])
+        self.ema_grad_sq = float(packet["ema_grad_sq"])
+        self.grad_sq_initialized = bool(packet["grad_sq_initialized"])
         self._g_func_gain = float(packet["g_func_gain"])
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
         self._t1c_disc_gate = 0.0
@@ -502,6 +552,8 @@ class _UnifiedV16RecordMixin(_T1CouplingRecordMixin):
         dup.ema_data_scale = self.ema_data_scale
         dup.ema_push_res = self.ema_push_res
         dup.margin_initialized = self.margin_initialized
+        dup.ema_grad_sq = self.ema_grad_sq
+        dup.grad_sq_initialized = self.grad_sq_initialized
         dup._g_func_gain = self._g_func_gain
         dup.cond_fiber_bank = self.cond_fiber_bank.copy()
         dup._t1c_disc_gate = 0.0

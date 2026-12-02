@@ -117,10 +117,12 @@ def _orthogonal_unit_probes(
     salt: int,
     k_probes: int,
 ) -> List[torch.Tensor]:
-    """Generate ``k_probes`` zero-RNG per-sample orthonormal unit probes ``||u_k||_2 = 1``."""
+    """Generate ``k_probes`` zero-RNG, zero-sync per-sample orthonormal unit probes ``||u_k||_2 = 1``."""
     b = int(x.shape[0])
     d = max(1, int(x[0].numel()))
     k_eff = max(1, min(int(k_probes), d))
+    if k_eff == 1 and d > 8192:
+        return [_separable_image_unit_perturbation(x, phase, salt=salt)]
     ranks = torch.arange(b, device=x.device, dtype=torch.int64)
     probes_f: List[torch.Tensor] = []
     for k in range(k_eff):
@@ -133,13 +135,13 @@ def _orthogonal_unit_probes(
         for prev in probes_f:
             u = u - (u * prev).sum(dim=1, keepdim=True) * prev
         nrm = u.norm(dim=1, keepdim=True)
-        bad = nrm.squeeze(1) < 1e-5
-        if bool(bad.any()) and probes_f:
+        if probes_f:
+            bad = nrm < 1e-5
             alt = torch.roll(probes_f[-1], shifts=1, dims=1)
             alt[:, 0] = -alt[:, 0]
             for prev in probes_f:
                 alt = alt - (alt * prev).sum(dim=1, keepdim=True) * prev
-            u = torch.where(bad.unsqueeze(1), alt, u)
+            u = torch.where(bad, alt, u)
             nrm = u.norm(dim=1, keepdim=True)
         probes_f.append(u / nrm.clamp_min(1e-8))
     return [u.to(dtype=x.dtype).reshape_as(x) for u in probes_f]
@@ -172,14 +174,11 @@ def _critic_needs_secant(critic: Optional[nn.Module]) -> bool:
     return False
 
 
-def _critic_has_non_dcgan_layers(critic: Optional[nn.Module]) -> bool:
-    """Detect GroupNorm, LayerNorm, or Attention/Transformer blocks for floor/gauge parity."""
-    if not isinstance(critic, nn.Module):
-        return False
-    if _critic_needs_secant(critic):
-        return True
-    norm_types = (nn.GroupNorm, nn.LayerNorm)
-    return any(isinstance(m, norm_types) for m in critic.modules())
+def _scale_safe_row_norm(flat: torch.Tensor) -> torch.Tensor:
+    """Exact ``1e-30``-safe, overflow-safe per-row Euclidean norm without FP32 squaring underflow."""
+    max_abs = flat.abs().amax(dim=1, keepdim=True)
+    safe_max = torch.where(max_abs > 0.0, max_abs, torch.ones_like(max_abs))
+    return (flat / safe_max).norm(dim=1) * max_abs.squeeze(1)
 
 
 def _is_bf16_eval_context(x_probe: torch.Tensor, critic_module: Optional[nn.Module]) -> Tuple[bool, bool]:
@@ -213,8 +212,8 @@ def _secant_step_size(
 ) -> float:
     """Compute scale-equivariant, dtype-aware central-secant step ``h`` (1e-3*scale FP32, 1e-2*scale BF16)."""
     with torch.no_grad():
-        scale = float(x_probe.detach().float().flatten(1).norm(dim=1).mean().item())
-    if not math.isfinite(scale) or scale <= 1e-12:
+        scale = float(_scale_safe_row_norm(x_probe.detach().float().flatten(1)).mean().item())
+    if not math.isfinite(scale) or scale <= 1e-30:
         scale = math.sqrt(float(max(1, int(x_probe[0].numel()))))
     h_coeff = 1e-2 if is_bf16 else 1e-3
     if quantized_fprop:
@@ -493,6 +492,7 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
         try:
             in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
             x_in = x_det.to(dtype=in_dtype)
+            is_cl = x_in.ndim == 4 and x_in.is_contiguous(memory_format=torch.channels_last)
             if can_stack_probes and not has_batchnorm and k_eff > 1 and live_rep is not None:
                 tail_ones = (1,) * (x_in.ndim - 1)
                 x_rep = x_in.repeat((k_eff,) + tail_ones)
@@ -507,7 +507,11 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
 
             sq_acc = x_det.new_zeros((b_p,), dtype=torch.float32)
             for u_k in probes:
-                u_in = u_k.to(dtype=in_dtype)
+                u_in = (
+                    u_k.to(dtype=in_dtype, memory_format=torch.channels_last)
+                    if is_cl
+                    else u_k.to(dtype=in_dtype)
+                )
                 with fwAD.dual_level():
                     yd = live(fwAD.make_dual(x_in, u_in))
                     _, jvp = fwAD.unpack_dual(yd)
@@ -567,7 +571,7 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                 xm = (x_rep.float() - h * v_rep).to(dtype=x_det.dtype).detach()
                 yp = _format_logits_2d(rep_fn(xp, k_eff * batch_mult).float(), k_eff * b_p)
                 ym = _format_logits_2d(rep_fn(xm, k_eff * batch_mult).float(), k_eff * b_p)
-                step_len = (xp.float() - xm.float()).flatten(1).norm(dim=1).clamp_min(1e-12)
+                step_len = _scale_safe_row_norm((xp.float() - xm.float()).flatten(1)).clamp_min(1e-30)
                 t_sq = ((yp - ym) / step_len.unsqueeze(-1)).square().mean(dim=-1).reshape(k_eff, b_p).sum(dim=0)
                 y_mid = (0.5 * (yp[:b_p] + ym[:b_p])).to(dtype=x_det.dtype)
                 return y_mid, scale_mult * t_sq
@@ -581,7 +585,7 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                 ym = _format_logits_2d(live(xm).float(), b_p)
                 if y_first is None:
                     y_first = (0.5 * (yp + ym)).to(dtype=x_det.dtype)
-                step_len = (xp.float() - xm.float()).flatten(1).norm(dim=1).clamp_min(1e-12)
+                step_len = _scale_safe_row_norm((xp.float() - xm.float()).flatten(1)).clamp_min(1e-30)
                 t_k = (yp - ym) / step_len.unsqueeze(-1)
                 sq_acc = sq_acc + t_k.square().mean(dim=-1)
             assert y_first is not None
@@ -600,6 +604,69 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                 settle_u = min(1.0, max(0.0, 1.0 - res / 0.22))
             eff_beta = eff_beta + self.settle_beta * (settle_u * settle_u)
         return eff_beta
+
+    def _compute_zero_jensen_hill_lambda(
+        self,
+        s_batch: torch.Tensor,
+        *,
+        img_floor: float,
+        alpha_ema: float = 0.35,
+    ) -> torch.Tensor:
+        """Strictly causal, zero-Jensen Anticipatory C^1 Hill-Cap stiffness ``lam_eff`` (0 host syncs).
+
+        Evaluates ``lam_eff`` strictly from the pre-update EMA ``ema_grad_sq`` so it is statistically
+        independent of the current stochastic probe direction ``u``:
+        - Exact zero-Jensen linearity wrt current batch probe (unbiased RoR gradient, cosine -> 1.0).
+        - Exact zero cap below ``0.85 * kappa`` (preserves D-09 floor & negative control cleanly).
+        - Smooth ``C^1`` anticipatory Hill ramp ``e^2 / (e^2 + w^2)`` (``w = 0.30 * kappa``)
+          eliminating delayed-feedback phase-lag overshoot across the Lipschitz boundary.
+        - Updates ``record._ema_grad_sq_t`` AFTER computing ``lam_eff`` via symmetric unbiased EMA.
+        """
+        dev = s_batch.device
+        s_det = s_batch.detach().double().clamp_min(0.0)
+        fin_s = torch.isfinite(s_det)
+        rec = self.record
+
+        prev_t = getattr(rec, "_ema_grad_sq_t", None)
+        if prev_t is not None and prev_t.device == dev:
+            prev_s = prev_t
+        else:
+            if prev_t is not None and hasattr(rec, "_flush_ema_scalars"):
+                rec._flush_ema_scalars()
+            prev_s = s_det.new_full((), float(getattr(rec, "_ema_grad_sq_val", getattr(rec, "ema_grad_sq", 0.0))))
+
+        init_t = getattr(rec, "_grad_sq_init_t", None)
+        if init_t is not None and init_t.device == dev:
+            prev_init = init_t
+        else:
+            if init_t is not None and hasattr(rec, "_flush_ema_scalars"):
+                rec._flush_ema_scalars()
+            init_flag = bool(getattr(rec, "_grad_sq_initialized_val", getattr(rec, "grad_sq_initialized", False)))
+            prev_init = s_det.new_full((), 1.0 if init_flag else 0.0)
+
+        was_init = prev_init > 0.5
+        if img_floor > 0.0:
+            s_ref = torch.where(was_init, prev_s.clamp_min(0.0), s_det.new_zeros(()))
+        else:
+            s_ref = torch.where(was_init, prev_s.clamp_min(0.0), torch.where(fin_s, s_det, s_det.new_zeros(())))
+
+        r_bar = s_ref.clamp_min(0.0).sqrt()
+        onset = 0.85 * float(self.kappa)
+        half_w = max(1e-6, 0.30 * float(self.kappa))
+        excess = torch.relu(r_bar - onset)
+        ex2 = excess * excess
+        lam_cap = ex2 / (ex2 + half_w * half_w)
+        lam_eff = (lam_cap + float(img_floor)).to(dtype=torch.float32).detach()
+
+        updated_s = torch.where(was_init, (1.0 - alpha_ema) * prev_s + alpha_ema * s_det, s_det)
+        if hasattr(rec, "_ema_grad_sq_t") and hasattr(rec, "_grad_sq_init_t"):
+            rec._ema_grad_sq_t = torch.where(fin_s, updated_s, prev_s)
+            rec._grad_sq_init_t = torch.where(fin_s, prev_init.new_full((), 1.0), prev_init)
+        elif hasattr(rec, "ema_grad_sq") and bool(fin_s.item()):
+            rec.ema_grad_sq = float(updated_s.item())
+            if hasattr(rec, "grad_sq_initialized"):
+                rec.grad_sq_initialized = True
+        return lam_eff
 
     def _finish_vector_penalty(
         self,
@@ -982,8 +1049,8 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                         y_p = _format_logits_2d(live(xp).float(), m_cnt * b_n)
                         y_m = _format_logits_2d(live(xm).float(), m_cnt * b_n)
                         y_2d = (0.5 * (y_p + y_m)).to(dtype=x_cat.dtype)
-                        step_sq = (xp.float() - xm.float()).flatten(1).square().sum(dim=1).clamp_min(1e-12)
-                        tau_sq_cat = (y_p - y_m).square().mean(dim=-1) / step_sq
+                        step_len = _scale_safe_row_norm((xp.float() - xm.float()).flatten(1)).clamp_min(1e-30)
+                        tau_sq_cat = ((y_p - y_m) / step_len.unsqueeze(-1)).square().mean(dim=-1)
                     d_r_2d = y_2d[:b_n]
                     d_f_2d = y_2d[b_n : 2 * b_n]
                     tau_m = tau_sq_cat.view(m_cnt, b_n)
@@ -1017,8 +1084,8 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                             y_p = _format_logits_2d(live(xp).float(), b_n)
                             y_m = _format_logits_2d(live(xm).float(), b_n)
                             y_i_2d = (0.5 * (y_p + y_m)).to(dtype=x_i.dtype)
-                            step_sq = (xp.float() - xm.float()).flatten(1).square().sum(dim=1).clamp_min(1e-12)
-                            t_i_sq = (y_p - y_m).square().mean(dim=-1) / step_sq
+                            step_len = _scale_safe_row_norm((xp.float() - xm.float()).flatten(1)).clamp_min(1e-30)
+                            t_i_sq = ((y_p - y_m) / step_len.unsqueeze(-1)).square().mean(dim=-1)
                         logits_parts.append(y_i_2d)
                         tau_parts.append(t_i_sq)
                     d_r_2d, d_f_2d = logits_parts[0], logits_parts[1]
@@ -1210,6 +1277,7 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
         cond_sig: Tuple[Any, ...] = (),
         allow_live_reuse: bool = True,
         can_concat_batches: bool = False,
+        can_interleave_eval: bool = False,
         live_rep: Optional[Callable[[torch.Tensor, int], torch.Tensor]] = None,
         quantized_fprop: bool = False,
         has_batchnorm: bool = False,
@@ -1301,7 +1369,7 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
         eff_beta = self._compute_eff_beta()
         cid = id(critic_module) if critic_module is not None else id(live)
         needs_secant = _critic_needs_secant(critic_module) or (cid in self._fwad_unsupported)
-        k_probes = 8 if dim <= 1024 else 2
+        k_probes = 8 if dim <= 1024 else (2 if dim <= 8192 else 1)
 
         reused_endpoints = False
         try:
@@ -1366,14 +1434,24 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
 
                 # Three strictly zero-autograd.grad regimes:
                 # 1) fwad_exact: batched identity-basis fwAD for low-D spatial tensors (d <= 16).
-                # 2) fwad_debiased: native multi-probe fwAD for Conv2d / BN / GN / LN / EmulatedLinear critics.
+                # 2) fwad_debiased: native multi-probe fwAD for Conv2d / BN / GN / LN / EmulatedLinear critics
+                #    (1-pass interleaved half-real/half-fake under BN.eval() for high-res d > 8192, k=1).
                 # 3) secant_debiased: 1st-order central-secant Hutchinson probes for Attention/SDPA/Softmax
                 #    or any op raising NotImplementedError/RuntimeError under fwAD.
-                # Mixed-batch BN guard: NEVER concatenate or interleave real + fake when has_batchnorm is True.
                 can_cat_rf = bool(
                     safe_concat
                     and not is_conditioned
                     and b_r == b_f
+                    and z_r.shape == z_f.shape
+                    and z_r.dtype == z_f.dtype
+                )
+                can_interleave_rf = bool(
+                    can_interleave_eval
+                    and dim > 8192
+                    and k_probes == 1
+                    and not is_conditioned
+                    and b_r == b_f
+                    and b_r >= 2
                     and z_r.shape == z_f.shape
                     and z_r.dtype == z_f.dtype
                 )
@@ -1419,7 +1497,39 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                                 )
                         else:
                             grad_mode = "fwad_debiased"
-                            if can_cat_rf:
+                            if can_interleave_rf:
+                                # Element-budgeted cyclic real/fake half-split under BN.eval():
+                                # Linear Zero-Jensen penalty stays unbiased while bounding high-res fwAD latency/VRAM.
+                                b_reg = min(b_r, max(4, max(b_r // 4, 131072 // dim)))
+                                half = max(1, b_reg // 2)
+                                sr = int(phi * float(b_r)) % b_r
+                                sf = int(((phi + 0.5) % 1.0) * float(b_f)) % b_f
+                                zr_s = (
+                                    z_r[sr : sr + half]
+                                    if sr + half <= b_r
+                                    else torch.cat((z_r[sr:], z_r[: sr + half - b_r]), dim=0)
+                                )
+                                zf_s = (
+                                    z_f[sf : sf + half]
+                                    if sf + half <= b_f
+                                    else torch.cat((z_f[sf:], z_f[: sf + half - b_f]), dim=0)
+                                )
+                                x_probe = torch.cat((zr_s, zf_s), dim=0)
+                                sq_mix = self._eval_fwad_debiased_sq(
+                                    live,
+                                    live_rep,
+                                    x_probe,
+                                    phi,
+                                    salt=3,
+                                    dim=dim,
+                                    k_probes=1,
+                                    can_stack_probes=False,
+                                    has_batchnorm=has_batchnorm,
+                                    has_instancenorm=has_instancenorm,
+                                    critic_module=critic_module,
+                                )
+                                sq_r_raw, sq_f_raw = sq_mix[:half], sq_mix[half:]
+                            elif can_cat_rf:
                                 x_cat = torch.cat((z_r, z_f), dim=0)
                                 sq_cat = self._eval_fwad_debiased_sq(
                                     live,
@@ -1519,39 +1629,44 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
                         )
 
                 self._last_image_grad_mode = grad_mode
-                if dim <= 16:
-                    sq_r_cap = sq_r_raw
-                    sq_f_cap = sq_f_raw
-                else:
-                    sq_r_cap = _debiased_fwad_sq(sq_r_raw)
-                    sq_f_cap = _debiased_fwad_sq(sq_f_raw)
-
-                # Born-Infeld cap + D-09 dimension-independent normal-axis dissipation floor (never vanishes on r256):
-                norm_r = (sq_r_cap + 1e-12).sqrt()
-                norm_f = (sq_f_cap + 1e-12).sqrt()
-                use_dcgan_parity_floor = (dim > 1024) and (not _critic_has_non_dcgan_layers(critic_module))
-                img_floor = (
-                    (self.lambda_floor if use_dcgan_parity_floor else min(self.lambda_floor, 1.0e-4))
-                    if self.lambda_floor > 0.0
-                    else 0.0
-                )
+                img_floor = float(self.lambda_floor) if self.lambda_floor > 0.0 else 0.0
                 total = x_real.new_zeros((), dtype=torch.float32)
-                if self.real_weight > 0.0:
-                    total = total + self.real_weight * F.softplus(norm_r - self.kappa, beta=eff_beta).square().mean()
-                    if img_floor > 0.0:
-                        total = total + self.real_weight * img_floor * sq_r_raw.mean()
-                if self.fake_weight > 0.0:
-                    total = total + self.fake_weight * F.softplus(norm_f - self.kappa, beta=eff_beta).square().mean()
-                    if img_floor > 0.0:
-                        total = total + self.fake_weight * img_floor * sq_f_raw.mean()
+                if dim <= 16:
+                    norm_r = (sq_r_raw + 1e-12).sqrt()
+                    norm_f = (sq_f_raw + 1e-12).sqrt()
+                    if self.real_weight > 0.0:
+                        total = total + self.real_weight * F.softplus(norm_r - self.kappa, beta=eff_beta).square().mean()
+                        if img_floor > 0.0:
+                            total = total + self.real_weight * img_floor * sq_r_raw.mean()
+                    if self.fake_weight > 0.0:
+                        total = total + self.fake_weight * F.softplus(norm_f - self.kappa, beta=eff_beta).square().mean()
+                        if img_floor > 0.0:
+                            total = total + self.fake_weight * img_floor * sq_f_raw.mean()
+                    norm_stat = 0.5 * (norm_r.detach().mean() + norm_f.detach().mean())
+                else:
+                    # Zero-Jensen Linear EBI with strictly causal Anticipatory C^1 Hill-Cap (Law 2.3):
+                    # Linear in directional slope squared -> exact RoR direction in expectation,
+                    # zero Jensen bias below kappa, uniform recipe floor/gauge across all critic architectures.
+                    w_sum = float(self.real_weight + self.fake_weight)
+                    if w_sum > 0.0:
+                        sq_weighted = x_real.new_zeros((), dtype=torch.float32)
+                        if self.real_weight > 0.0:
+                            sq_weighted = sq_weighted + self.real_weight * sq_r_raw.mean()
+                        if self.fake_weight > 0.0:
+                            sq_weighted = sq_weighted + self.fake_weight * sq_f_raw.mean()
+                        s_batch = sq_weighted / w_sum
+                        lam_eff = self._compute_zero_jensen_hill_lambda(s_batch, img_floor=img_floor)
+                        total = lam_eff * sq_weighted
+                        norm_stat = (s_batch.detach().clamp_min(0.0) + 1e-12).sqrt()
+                    else:
+                        norm_stat = x_real.new_zeros((), dtype=torch.float32)
+
                 if self.gamma_gauge > 0.0:
-                    eff_gauge = self.gamma_gauge if use_dcgan_parity_floor else min(self.gamma_gauge, 0.005)
                     mean_logit = 0.5 * (d_r_2d.float().mean() + d_f_2d.float().mean())
-                    gauge_pen = eff_gauge * mean_logit.square()
+                    gauge_pen = self.gamma_gauge * mean_logit.square()
                 else:
                     mean_logit = x_real.new_zeros((), dtype=torch.float32)
                     gauge_pen = x_real.new_zeros((), dtype=torch.float32)
-                norm_stat = 0.5 * (norm_r.detach().mean() + norm_f.detach().mean())
             finally:
                 self.record._in_penalty = False
 
@@ -1561,14 +1676,8 @@ class _UnifiedV16PenaltyKernel(_UnifiedPenaltyKernel):
             pen_lip = 0.5 * coefficient * total
             pen_gauge = 0.5 * coefficient * gauge_pen
             s_therm = float(getattr(self.record, "_thermal_scale", 1.0))
-            if s_therm < 1.0:
-                if pen_lip.requires_grad:
-                    pen_lip = pen_lip * s_therm + pen_lip.detach() * (1.0 - s_therm)
-                if pen_gauge.requires_grad:
-                    g_u = ((mean_logit.detach().abs() - 0.5) / 1.0).clamp(0.0, 1.0)
-                    g_gate = g_u * g_u * (3.0 - 2.0 * g_u)
-                    s_gauge = s_therm + g_gate * (math.sqrt(max(0.0, s_therm)) - s_therm)
-                    pen_gauge = pen_gauge * s_gauge + pen_gauge.detach() * (1.0 - s_gauge)
+            if s_therm < 1.0 and pen_lip.requires_grad:
+                pen_lip = pen_lip * s_therm + pen_lip.detach() * (1.0 - s_therm)
             pen = pen_lip + pen_gauge
 
             if not collect_stats:
@@ -1734,6 +1843,13 @@ class UnifiedV16CriticPenalty(_K3PCriticPenalty):
                 )
             )
         allow_live_reuse = (output is _first_output) and not has_batch_state
+        can_interleave_eval = (
+            not is_conditioned
+            and not has_batch_distance
+            and not has_batch_state
+            and not uses_input_noise
+            and (output is _first_output)
+        )
         can_concat_batches = (
             not has_batchnorm
             and not has_batch_distance
@@ -1754,6 +1870,7 @@ class UnifiedV16CriticPenalty(_K3PCriticPenalty):
             cond_sig=cond_sig,
             allow_live_reuse=allow_live_reuse,
             can_concat_batches=can_concat_batches,
+            can_interleave_eval=can_interleave_eval,
             live_rep=live_rep,
             quantized_fprop=quantized_fprop,
             has_batchnorm=has_batchnorm,
@@ -1786,6 +1903,7 @@ class UnifiedV16CriticPenalty(_K3PCriticPenalty):
             unified_v16_chord_phase=float(getattr(record, "t1c_chord_phase", 0.0)),
             unified_v16_thermal_scale=float(getattr(record, "_thermal_scale", 1.0)),
             unified_v16_step_scale=float(getattr(record, "_step_scale", 1.0)),
+            unified_v16_ema_grad_sq=float(getattr(record, "ema_grad_sq", 0.0)),
             unified_v16_num_charts=0 if getattr(record, "chart_count", None) is None else int(record.chart_count.shape[0]),
             unified_v16_cond_strata=0 if bank is None else len(bank.strata),
         )
