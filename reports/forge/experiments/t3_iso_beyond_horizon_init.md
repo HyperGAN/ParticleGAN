@@ -115,6 +115,14 @@ flowchart LR
 | **RHBI** | `rhbi-v12` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: modes == 4, mass_tv <= 0.12, hq >= 0.92 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_beyond_horizon_init.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: hq >= 0.92 | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/t3_iso_beyond_horizon_init.gif) |
 
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.053` | 858 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [745b695597024b2c94017100704f5500.json](../technique-receipts/745b695597024b2c94017100704f5500.json) |
+
 ## Reproduce This Experiment
 
 ```bash

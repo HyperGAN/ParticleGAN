@@ -114,6 +114,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | — | 574 J | completed_updates=13, finite_update_fraction=1, first_update_ms=821.4, images_per_second=365.9 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **PASS** | — | 6.77 kJ | completed_updates=13, finite_update_fraction=1, first_update_ms=4013, images_per_second=5.038 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | — | 732 J | completed_updates=13, finite_update_fraction=1, first_update_ms=762.5, images_per_second=169.6 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | — | 513 J | completed_updates=13, finite_update_fraction=1, first_update_ms=693.3, images_per_second=336.2 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | — | 605 J | completed_updates=13, finite_update_fraction=1, first_update_ms=728.1, images_per_second=380.1 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)

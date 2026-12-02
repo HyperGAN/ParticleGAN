@@ -125,6 +125,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.028` | 9.78 kJ (J-to-PASS) | conv1x1_sw1=0.03571, conv1x1_sw1_abs_diff=0.001579, conv1x1_sw1_ratio=1.046, diag_d_max_s1=1.249 | [fd514c3b94dc40b4bcef7b895c423786.json](../technique-receipts/fd514c3b94dc40b4bcef7b895c423786.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 2.79 kJ (J-to-PASS) | conv1x1_sw1=0.01962, conv1x1_sw1_abs_diff=0.0005384, conv1x1_sw1_ratio=0.9733, diag_d_max_s1=1.484 | [76a59e63aae842eab8400c46b90d563c.json](../technique-receipts/76a59e63aae842eab8400c46b90d563c.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | `+0.000` | 2.68 kJ (J-to-PASS) | conv1x1_sw1=0.01962, conv1x1_sw1_abs_diff=0.0005384, conv1x1_sw1_ratio=0.9733, diag_d_max_s1=1.484 | [bedabdfa25544ee3bf822d475dea4606.json](../technique-receipts/bedabdfa25544ee3bf822d475dea4606.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | `+0.000` | 8.66 kJ (J-to-PASS) | conv1x1_sw1=0.02246, conv1x1_sw1_abs_diff=0.004984, conv1x1_sw1_ratio=0.8184, diag_d_max_s1=1.265 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |

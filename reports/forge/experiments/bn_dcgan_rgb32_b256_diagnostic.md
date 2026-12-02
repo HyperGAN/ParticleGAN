@@ -135,6 +135,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | — | 5.90 kJ (J-to-PASS) | class_coverage=1, class_entropy_norm=0.9626, class_mass_tv=0.1664, completed_updates=1200 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **PASS** | — | 36.82 kJ (J-to-PASS) | class_coverage=1, class_entropy_norm=0.9828, class_mass_tv=0.1279, completed_updates=1200 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | — | 14.89 kJ | class_coverage=0.8, class_entropy_norm=0.7218, class_mass_tv=0.4535, completed_updates=1200 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | — | 13.50 kJ | class_coverage=1, class_entropy_norm=0.9508, class_mass_tv=0.2055, completed_updates=1200 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | — | 6.65 kJ | class_coverage=1, class_entropy_norm=0.9882, class_mass_tv=0.1025, completed_updates=1200 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -145,6 +146,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 5.90 kJ (J-to-PASS) | class_coverage=1, class_entropy_norm=0.9844, class_mass_tv=0.1051, completed_updates=1200 | [cd6cb6ee0a4a4b96b25fb65adb6f8a2e.json](../technique-receipts/cd6cb6ee0a4a4b96b25fb65adb6f8a2e.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | — | 10.95 kJ | class_coverage=0.8, class_entropy_norm=0.7132, class_mass_tv=0.4604, completed_updates=1200 | [2a6be7dd7b0b43ada7b7a89d3482c3b2.json](../technique-receipts/2a6be7dd7b0b43ada7b7a89d3482c3b2.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | — | 8.17 kJ | class_coverage=1, class_entropy_norm=0.944, class_mass_tv=0.2217, completed_updates=1200 | [22db97d82d4640f5ba7291f673075acd.json](../technique-receipts/22db97d82d4640f5ba7291f673075acd.json) |
 
 ## Reproduce This Experiment
 

@@ -119,6 +119,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.058` | 940 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [146b60741b7b4f928dc075ed147b1928.json](../technique-receipts/146b60741b7b4f928dc075ed147b1928.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `965fc8f0` | **PASS** | — | 1.13 kJ (J-to-PASS) | finite_fraction=1, hq=0.8594, mass_tv=0.05469, modes=4 | [28bc46954aef4d1695e7760d620a37ae.json](../technique-receipts/28bc46954aef4d1695e7760d620a37ae.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | `901ea8f3` | **PASS** | — | 390 J (J-to-PASS) | finite_fraction=1, hq=0.9541, mass_tv=0.04199, modes=4 | [bde8cf8ad87f45309e31f749d41e1f78.json](../technique-receipts/bde8cf8ad87f45309e31f749d41e1f78.json) |
 | `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `08c3d754` | **PASS** | — | 223 J (J-to-PASS) | finite_fraction=1, hq=0.9878, mass_tv=0.008301, modes=4 | [7f2e014f4f2a4660bd164333805f037b.json](../technique-receipts/7f2e014f4f2a4660bd164333805f037b.json) |

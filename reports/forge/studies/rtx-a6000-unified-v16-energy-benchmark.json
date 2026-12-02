@@ -1,0 +1,137 @@
+{
+  "device": "cuda:0",
+  "energy_benchmark": {
+    "unified-v16": {
+      "cohort_note": "Uncontended RTX A6000 energy benchmark for final unified-v16 (35090c655).; Uncontended NVIDIA RTX A6000 (gpu_util_before=[0, 0]) via experiments/law4_optimizer_profiler.py --mode energy-benchmark; no committed r4-occam-ablation-v1 cohort found yet.",
+      "contended": false,
+      "dcgan_r256": {
+        "device": "cuda:0",
+        "gpu_name": "NVIDIA RTX A6000",
+        "gpu_util_before": [
+          0,
+          0
+        ],
+        "idea_id": "unified-v16",
+        "optimizer_family": "unified_v16_equil",
+        "optimizer_state": {
+          "opt_d": {
+            "param_bytes": 44624896,
+            "param_count": 11156224,
+            "per_key_bytes": {},
+            "state_bytes_per_param": 0.0,
+            "state_scalar_tensor_bytes": 0,
+            "state_tensor_bytes": 0,
+            "total_state_bytes": 0
+          },
+          "opt_g_and_prior": {
+            "param_bytes": 48918016,
+            "param_count": 12229504,
+            "per_key_bytes": {
+              "fast_rms": 4,
+              "peak_rms": 4
+            },
+            "state_bytes_per_param": 6.541557204609443e-07,
+            "state_scalar_tensor_bytes": 8,
+            "state_tensor_bytes": 0,
+            "total_state_bytes": 8
+          },
+          "state_bytes_per_param": 3.4208898692399054e-07,
+          "total_state_bytes": 8,
+          "total_state_mib": 7.62939453125e-06,
+          "total_trainable_params": 23385728
+        },
+        "param_counts": {
+          "discriminator": 11156224,
+          "generator": 12196736,
+          "prior": 32768,
+          "total": 23385728
+        },
+        "phase_breakdown_ms": null,
+        "spec": {
+          "base_channels": 64,
+          "batch_size": 16,
+          "image_size": 256,
+          "latent_dim": 128,
+          "max_channels": 512,
+          "n_particles": 256
+        },
+        "sustained_uninstrumented": {
+          "avg_power_watts_from_energy": 275.462712744034,
+          "dynamic_joules_per_step": 9.024957584525495,
+          "idle_power_watts": 74.348,
+          "images_per_second": 356.85157891915946,
+          "joules_per_step": 12.361299999952315,
+          "measured_steps": 50,
+          "nvml_energy_total_joules": 618.0649999976158,
+          "peak_allocated_mib": 784.26513671875,
+          "peak_reserved_mib": 1076.0,
+          "power_poll_watts": {
+            "max": 272.108,
+            "mean": 211.55296363636364,
+            "median": 260.907,
+            "min": 95.704,
+            "p95": 272.108
+          },
+          "step_ms": {
+            "max": 47.27500915527344,
+            "mean": 44.83656776428223,
+            "median": 44.900352478027344,
+            "min": 43.442176818847656,
+            "p95": 46.52851104736328
+          },
+          "wall_seconds": 2.2437338028103113,
+          "warmup_steps": 5
+        },
+        "task_id": "dcgan_performance_r256"
+      },
+      "family_id": "unified",
+      "grid100": {
+        "avg_power_watts": 148.66882637497193,
+        "final_center_rms_sigma": 0.12086273720313202,
+        "final_cov_frob_rms": 0.12344199941989588,
+        "final_precision": 0.97615,
+        "first_pass_step": 750,
+        "first_sustained_5check_step": 1750,
+        "idea_id": "unified-v16",
+        "joules_per_step": 5.530183285713195,
+        "joules_to_first_pass": 4147.637464284897,
+        "joules_to_sustained_pass": 9677.820749998093,
+        "ms_per_step": 37.198001898292986,
+        "nan_step": null,
+        "optimizer_family": "unified_v16_equil",
+        "peak_allocated_mib": 104.92626953125,
+        "power_poll_median_watts": 150.5325,
+        "state_bytes_per_param": 0.0002956748316039436,
+        "steps_completed": 7000,
+        "task_id": "grid100",
+        "terminal_sustained_pass": true,
+        "total_train_joules": 38711.28299999237
+      },
+      "ring16_acquisition": {
+        "avg_power_watts": 88.41550110818967,
+        "first_pass_step": 334,
+        "first_sustained_5check_step": 1467,
+        "idea_id": "unified-v16",
+        "joules_per_step": 3.322558749988675,
+        "joules_to_first_pass": 1109.7346224962175,
+        "joules_to_sustained_pass": 4874.193686233386,
+        "ms_per_step": 37.5789166870527,
+        "nan_step": null,
+        "optimizer_family": "unified_v16_equil",
+        "peak_allocated_mib": 34.01708984375,
+        "power_poll_median_watts": 88.90350000000001,
+        "state_bytes_per_param": 0.0030294423932594908,
+        "steps_completed": 1600,
+        "task_id": "ring16_acquisition",
+        "terminal_sustained_pass": true,
+        "total_train_joules": 5316.09399998188
+      },
+      "source_commit": "35090c655f052d143498686a6e0e51b21fd51691"
+    }
+  },
+  "generated_at": "2026-12-02T17:25:46Z",
+  "mode": "energy-benchmark",
+  "pytorch_version": null,
+  "schema_version": 1,
+  "source_commit": "35090c655f052d143498686a6e0e51b21fd51691"
+}

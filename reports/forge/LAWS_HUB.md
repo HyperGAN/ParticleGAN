@@ -88,6 +88,21 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 - **Bound capabilities (5):** [`preserve_highd_full_rank_covariance`](#cap-preserve_highd_full_rank_covariance), [`preserve_mixed_derivative_faithfulness`](#cap-preserve_mixed_derivative_faithfulness), [`recover_partially_observed_distribution`](#cap-recover_partially_observed_distribution), [`deconfound_conditional_fiber_and_tails`](#cap-deconfound_conditional_fiber_and_tails), [`control_functional_trust_and_kreiss_transients`](#cap-control_functional_trust_and_kreiss_transients)
 - **Derived experiments:** **17 isolating** ([`cgan_overlapping_classes`](experiments/cgan_overlapping_classes.md), [`ddgan_bimodal_chain_v2`](experiments/ddgan_bimodal_chain_v2.md), [`ddgan_gaussian_chain_v2`](experiments/ddgan_gaussian_chain_v2.md), [`fl_law1_highd_rank_d32_v2`](experiments/fl_law1_highd_rank_d32_v2.md), [`fl_law2_deriv_smooth_vit`](experiments/fl_law2_deriv_smooth_vit.md), [`fl_law3_cond_fiber_tail`](experiments/fl_law3_cond_fiber_tail.md), [`fl_law3_fiber_cond_and_bigan`](experiments/fl_law3_fiber_cond_and_bigan.md), [`fl_law3_obs_indep_mask_v2`](experiments/fl_law3_obs_indep_mask_v2.md) *(+9 more)*) · **11 exercising** ([`ae_ddgan_bimodal_chain_v2`](experiments/ae_ddgan_bimodal_chain_v2.md), [`ae_ddgan_gaussian_chain_v2`](experiments/ae_ddgan_gaussian_chain_v2.md), [`fl_law2_deriv_gn_vit_sprites_v3`](experiments/fl_law2_deriv_gn_vit_sprites_v3.md), [`fl_law2_groupnorm_and_vit_sprites_v2`](experiments/fl_law2_groupnorm_and_vit_sprites_v2.md), [`fl_law4_cond_scale_shock_and_nvfp4`](experiments/fl_law4_cond_scale_shock_and_nvfp4.md), [`model_ae_gan_multimodal`](experiments/model_ae_gan_multimodal.md), [`model_ae_reconstruction`](experiments/model_ae_reconstruction.md), [`nash_unequal_width_hostile_imbalance`](experiments/nash_unequal_width_hostile_imbalance.md) *(+3 more)*)
 
+## Aligned Laws v4 Diagnostic Leaderboard (NVIDIA L4 Cohort)
+
+> [!IMPORTANT]
+> Hardware-cohort-isolated **NVIDIA L4** summary for `aligned-laws-v4` (17 aligned probes across active Laws 1–5 & all 16 non-overlapping sub-laws, protocol seed `0`, unchanged global recipes). Heterogeneous GPUs are never pooled. Supplies research diagnostic telemetry only — separate from selected-cohort qualification. Unmeasured probes remain `—` (`NOT_RUN`); terminal suffix misses are reported distinctly as `FAIL (suffix)`.
+
+| Candidate | Family | Law 1 (3) | Law 2 (3) | Law 3 (5) | Law 4 (5) | Law 5 (1) | Probes PASS | NVML kJ | Wasted kJ | kJ/PASS | Sum J-to-PASS |
+| --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: |
+| `unified-v16` | `unified` | `0/0` | `0/1` | `0/0` | `0/0` | `0/0` | **0/1** | 3.62 kJ | 3.62 kJ | — | — |
+
+### Aligned Laws v4 Per-Probe Outcomes & Signed `min_margin` (NVIDIA L4)
+
+| Candidate | [L1.1a Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1.2 Chart](experiments/fl_law1_chart_smooth_and_atomic.md) | [L1.1b Rank32](experiments/fl_law1_highd_rank_d32_v2.md) | [L2.1 GN+ViT](experiments/fl_law2_deriv_gn_vit_sprites_v3.md) | [L2.3 SmoothAD](experiments/fl_law2_deriv_smooth_vit.md) | [L2.2 Codim1](experiments/fl_law2_dissip_codim1_v2.md) | [L3.3b BiGAN](experiments/fl_law3_bigan_continuous_inv.md) | [L3.3a FiberTail](experiments/fl_law3_cond_fiber_tail.md) | [L3.2 Int64](experiments/fl_law3_metric_intrinsic_d64_v2.md) | [L3.2 Orph32](experiments/fl_law3_metric_orphan_d32_v3.md) | [L3.1 Mask](experiments/fl_law3_obs_indep_mask_v2.md) | [L4.1b BNConv](experiments/fl_law4_bn_conv_stability.md) | [L4.2 ResBN32](experiments/fl_law4_cond_resbn_conv1x1_v3.md) | [L4.2 Scale+FP4](experiments/fl_law4_cond_scale_shock_and_nvfp4.md) | [L4.2 Swap16L](experiments/fl_law4_cond_swap_deep_critic_v2.md) | [L4.1a Narrow](experiments/fl_law4_narrow_trust_kreiss.md) | [L5 Energy](experiments/fl_law5_energy_action_frontier.md) |
+| --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `unified-v16` | — | — | — | — | FAIL `-2.51` | — | — | — | — | — | — | — | — | — | — | — | — |
+
 ## Aligned Laws v4 Diagnostic Leaderboard (NVIDIA RTX A6000 Cohort)
 
 > [!IMPORTANT]
@@ -95,6 +110,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | Family | Law 1 (3) | Law 2 (3) | Law 3 (5) | Law 4 (5) | Law 5 (1) | Probes PASS | NVML kJ | Wasted kJ | kJ/PASS | Sum J-to-PASS |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: |
+| `unified-v16` | `unified` | `3/3` | `2/3` | `5/5` | `4/5` | `1/1` | **15/17** | 116.09 kJ | 9.37 kJ | 7.74 | 47.75 kJ |
 | `unified-v15` | `unified` | `2/3` | `2/3` | `0/5` | `4/5` | `1/1` | **9/17** | 106.60 kJ | 35.70 kJ | 11.84 | 32.08 kJ |
 | `axiom-v6` | `axiom` | `1/3` | `2/3` | `2/5` | `3/5` | `1/1` | **9/17** | 114.14 kJ | 54.64 kJ | 12.68 | 25.29 kJ |
 | `wfr-core` | `wfr_core` | `0/3` | `2/3` | `0/5` | `3/5` | `0/1` | **5/17** | 64.07 kJ | 35.30 kJ | 12.81 | 10.48 kJ |
@@ -104,6 +120,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | [L1.1a Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1.2 Chart](experiments/fl_law1_chart_smooth_and_atomic.md) | [L1.1b Rank32](experiments/fl_law1_highd_rank_d32_v2.md) | [L2.1 GN+ViT](experiments/fl_law2_deriv_gn_vit_sprites_v3.md) | [L2.3 SmoothAD](experiments/fl_law2_deriv_smooth_vit.md) | [L2.2 Codim1](experiments/fl_law2_dissip_codim1_v2.md) | [L3.3b BiGAN](experiments/fl_law3_bigan_continuous_inv.md) | [L3.3a FiberTail](experiments/fl_law3_cond_fiber_tail.md) | [L3.2 Int64](experiments/fl_law3_metric_intrinsic_d64_v2.md) | [L3.2 Orph32](experiments/fl_law3_metric_orphan_d32_v3.md) | [L3.1 Mask](experiments/fl_law3_obs_indep_mask_v2.md) | [L4.1b BNConv](experiments/fl_law4_bn_conv_stability.md) | [L4.2 ResBN32](experiments/fl_law4_cond_resbn_conv1x1_v3.md) | [L4.2 Scale+FP4](experiments/fl_law4_cond_scale_shock_and_nvfp4.md) | [L4.2 Swap16L](experiments/fl_law4_cond_swap_deep_critic_v2.md) | [L4.1a Narrow](experiments/fl_law4_narrow_trust_kreiss.md) | [L5 Energy](experiments/fl_law5_energy_action_frontier.md) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `unified-v16` | **PASS** `+0.16` (3.59 kJ) | **PASS** `+0.06` (4.99 kJ) | **PASS** `+0.15` (2.00 kJ) | **PASS** `+0.18` (3.55 kJ) | FAIL `-0.02` | **PASS** `+0.07` (0.88 kJ) | **PASS** `+0.06` (1.16 kJ) | **PASS** `+0.02` (7.29 kJ) | **PASS** `+0.15` (4.11 kJ) | **PASS** `+0.18` (1.62 kJ) | **PASS** `+0.18` (3.40 kJ) | **PASS** `+0.18` (1.51 kJ) | **PASS** `+0.72` (4.43 kJ) | **PASS** `+0.14` (7.22 kJ) | FAIL `-0.21` | **PASS** `+0.36` (0.74 kJ) | **PASS** `+0.10` (1.26 kJ) |
 | `unified-v15` | **PASS** `+0.10` (4.56 kJ) | **PASS** `+0.04` (9.41 kJ) | FAIL `-0.99` | **PASS** `+0.18` (4.41 kJ) | FAIL `-0.11` | **PASS** `+0.07` (0.98 kJ) | FAIL `-1.43` | FAIL `-2.90` | FAIL `-1.26` | FAIL `-0.19` | FAIL `-7.20` | **PASS** `+0.18` (1.37 kJ) | **PASS** `+0.38` (2.28 kJ) | **PASS** `+0.14` (6.67 kJ) | FAIL `-0.15` | **PASS** `+0.36` (0.78 kJ) | **PASS** `+0.10` (1.60 kJ) |
 | `axiom-v6` | FAIL `-44.00` | FAIL `-0.37` | **PASS** `+0.12` (4.57 kJ) | FAIL `-0.83` | **PASS** `+0.10` (0.84 kJ) | **PASS** `+0.07` (2.00 kJ) | FAIL `-13.82` | FAIL `-37.65` | **PASS** `+0.09` (4.09 kJ) | **PASS** `+0.16` (2.22 kJ) | FAIL `-6.60` | FAIL `-0.56` | **PASS** `+0.68` (3.58 kJ) | **PASS** `+0.12` (5.12 kJ) | FAIL `-0.31` | **PASS** `+0.90` (1.07 kJ) | **PASS** `+0.00` (1.79 kJ) |
 | `wfr-core` | FAIL `-44.00` | FAIL `-0.11` | FAIL `-1.00` | **PASS** `+0.18` (4.23 kJ) | **PASS** `+0.11` (0.92 kJ) | FAIL `-0.62` | FAIL `-0.33` | FAIL `-4.39` | FAIL `-0.40` | FAIL `-0.32` | FAIL `-0.49` | **PASS** `+0.16` (0.43 kJ) | **PASS** `+0.62` (3.51 kJ) | FAIL `-1.60` | **PASS** `+0.09` (1.38 kJ) | FAIL `-0.46` | FAIL `-0.67` |
@@ -116,6 +133,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | Family | Law 1 (3) | Law 2 (2) | Law 3 (4) | Law 4 (4) | Law 5 (1) | Probes PASS | NVML kJ | Wasted kJ | kJ/PASS | Sum J-to-PASS |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: |
+| `unified-v16` | `unified` | `2/2` | `0/0` | `0/0` | `0/1` | `1/1` | **3/4** | 16.30 kJ | 3.49 kJ | 5.43 | 5.79 kJ |
 | `axiom-v6` | `axiom` | `1/2` | `0/0` | `0/0` | `0/0` | `0/0` | **1/2** | 9.33 kJ | 4.88 kJ | 9.33 | 3.35 kJ |
 | `unified-v15` | `unified` | `1/2` | `0/0` | `0/0` | `0/0` | `0/0` | **1/2** | 9.20 kJ | 4.72 kJ | 9.20 | 2.90 kJ |
 | `axiom-v4` | `axiom` | `1/2` | `0/0` | `0/0` | `0/0` | `0/0` | **1/2** | 7.16 kJ | 3.41 kJ | 7.16 | 2.38 kJ |
@@ -138,6 +156,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | [L1.1a Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1.2 Chart](experiments/fl_law1_chart_smooth_and_atomic.md) | [L1.1b Rank32](experiments/fl_law1_highd_rank_d32_v2.md) | [L2.1 GN+ViT](experiments/fl_law2_deriv_gn_vit_sprites_v3.md) | [L2.2 Codim1](experiments/fl_law2_dissip_codim1_v2.md) | [L3.3 Fiber](experiments/fl_law3_fiber_cond_and_bigan.md) | [L3.2 Int64](experiments/fl_law3_metric_intrinsic_d64_v2.md) | [L3.2 Orph32](experiments/fl_law3_metric_orphan_d32_v3.md) | [L3.1 Mask](experiments/fl_law3_obs_indep_mask_v2.md) | [L4.2 ResBN32](experiments/fl_law4_cond_resbn_conv1x1_v3.md) | [L4.2 Scale+FP4](experiments/fl_law4_cond_scale_shock_and_nvfp4.md) | [L4.2 Swap16L](experiments/fl_law4_cond_swap_deep_critic_v2.md) | [L4.1 Width](experiments/fl_law4_realize_width_trust_kreiss.md) | [L5 Energy](experiments/fl_law5_energy_action_frontier.md) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `unified-v16` | **PASS** `+0.16` (2.93 kJ) | — | **PASS** `+0.16` (1.77 kJ) | — | — | — | — | — | — | — | — | FAIL `-0.09` | — | **PASS** `+0.10` (1.08 kJ) |
 | `axiom-v6` | FAIL `-0.59` | — | **PASS** `+0.00` (3.35 kJ) | — | — | — | — | — | — | — | — | — | — | — |
 | `unified-v15` | **PASS** `+0.00` (2.90 kJ) | — | FAIL `-0.99` | — | — | — | — | — | — | — | — | — | — | — |
 | `axiom-v4` | FAIL `-1.08` | — | **PASS** `+0.00` (2.38 kJ) | — | — | — | — | — | — | — | — | — | — | — |
@@ -184,6 +203,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | Family | Revision / Cohort | Law 1 (3) | Law 2 (2) | Law 3 (1) | Law 4 (4) | Probes PASS | ByteGAN (L4) | 10-Probe NVML Energy |
 | --- | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: |
+| `unified-v16` | `unified` | `592d733c` (`35090c65`) | `3/3` | `2/2` | `1/1` | `4/4` | **10/10** | `2/2` | 50.66 kJ |
 | `unified-v15` | `unified` | `f71b71c6` (`87a3d9c7`) | `2/3` | `2/2` | `0/1` | `4/4` | **8/10** | `2/2` | 46.99 kJ |
 | `axiom-v4` | `axiom` | `mixed (2 disjoint revs: cf15177b+cf6b5d98)` | `1/3` | `2/2` | `1/1` | `2/3` | **6/9** | `2/2` | 34.03 kJ |
 | `axiom-v6` | `axiom` | `f9361991` (`87a3d9c7`) | `2/3` | `1/2` | `0/1` | `3/4` | **6/10** | `2/2` | 48.41 kJ |
@@ -208,6 +228,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | [L1 Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1 Rank32 v2](experiments/fl_law1_highd_rank_d32_v2.md) | [L1 Noisy v2](experiments/fl_law1_noisy_atomic_codebook_v2.md) | [L2 GN+ViT v2](experiments/fl_law2_groupnorm_and_vit_sprites_v2.md) | [L2 Codim1](experiments/fl_law2_pure_adversarial_codim1.md) | [L3 Orphan v2](experiments/fl_law3_highd_orphan_d32_v2.md) | [L4.1 Rare1%](experiments/fl_law41_trust_rare1pct_tanh.md) | [L4.2 ResBN v2](experiments/fl_law42_deep_resbn_and_conv1x1_v2.md) | [L4.2 Swap16L](experiments/fl_law42_swap_deep_critic_16l.md) | [L4.4 TwoScale](experiments/fl_law44_two_scale_stationary.md) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `unified-v16` | **PASS** `+0.16` (2.93 kJ) | **PASS** `+0.16` (1.77 kJ) | **PASS** `+0.03` (2.89 kJ) | **PASS** `+0.18` (2.39 kJ) | **PASS** `+0.07` (0.89 kJ) | **PASS** `+0.15` (1.30 kJ) | **PASS** `+0.17` (1.28 kJ) | **PASS** `+0.03` (9.78 kJ) | **PASS** `+0.18` (0.82 kJ) | **PASS** `+0.15` (2.10 kJ) |
 | `unified-v15` | **PASS** `+0.00` (2.90 kJ) | FAIL `-0.99` | **PASS** `+0.00` (2.75 kJ) | **PASS** `+0.00` (3.03 kJ) | **PASS** `+0.00` (0.84 kJ) | FAIL `-0.36` | **PASS** `+0.00` (1.09 kJ) | **PASS** `+0.00` (6.55 kJ) | **PASS** `+0.00` (0.84 kJ) | **PASS** `+0.00` (2.03 kJ) |
 | `axiom-v4` | FAIL `-1.08` | **PASS** `+0.00` (2.38 kJ) | FAIL `-0.81` | **PASS** `+0.00` (4.16 kJ) | **PASS** `+0.00` (0.74 kJ) | **PASS** `+0.00` (1.42 kJ) | FAIL `-0.05` | **PASS** `+0.00` (2.79 kJ) | **PASS** `+0.00` (0.84 kJ) | — |
 | `axiom-v6` | FAIL `-0.59` | **PASS** `+0.00` (3.35 kJ) | **PASS** `+0.00` (1.36 kJ) | FAIL `-0.79` | **PASS** `+0.00` (0.99 kJ) | FAIL `-0.44` | **PASS** `+0.00` (0.86 kJ) | FAIL `-199.14` | **PASS** `+0.00` (1.28 kJ) | **PASS** `+0.00` (1.28 kJ) |
