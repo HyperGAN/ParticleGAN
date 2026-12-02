@@ -116,6 +116,8 @@ def test_build_docs_site_skip_mkdocs_stages_portal_and_leaves_repo_clean(tmp_pat
         docs / "leaderboard.md",
         docs / "technique-inventory.md",
         docs / "laws/index.md",
+        docs / "laws/theory-laws.md",
+        docs / "laws/theory-learnings.md",
         docs / "laws/four-laws.md",
         docs / "laws/audit/index.md",
         docs / "families/index.md",
@@ -229,6 +231,12 @@ def test_portal_javascript_syntax_and_helpers():
         "if (contrast.join(',') !== 'unified,rhbi') throw new Error('bad contrast: ' + contrast);"
         "const defTask = m.pickDefaultGifTask(['two_pole', 'ring16_acquisition'], ranked, rows);"
         "if (defTask !== 'ring16_acquisition') throw new Error('bad default task: ' + defTask);"
+        "const lTheory = m.resolveLawDocHref('../', 'law-1', 'docs/theory-laws.md');"
+        "if (lTheory !== '../laws/theory-laws/#law-1') throw new Error('bad theory law href: ' + lTheory);"
+        "const lLegacy = m.resolveLawDocHref('../', 'law-1', 'docs/four-laws.md');"
+        "if (lLegacy !== '../laws/four-laws/#law-1') throw new Error('bad legacy law href: ' + lLegacy);"
+        "const lFallback = m.resolveLawDocHref('../', 'law-1', undefined);"
+        "if (lFallback !== '../laws/four-laws/#law-1') throw new Error('bad fallback law href: ' + lFallback);"
     )
     subprocess.run([node, "-e", helper_check], check=True)
 

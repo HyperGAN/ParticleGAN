@@ -50,12 +50,17 @@ def _load_json(path: pathlib.Path) -> Any:
 
 
 def audit_four_laws_links(root: pathlib.Path = ROOT) -> Dict[str, Any]:
-    """Verify relative links and readout-* references across docs/four-laws.md and the evidence ledger."""
+    """Verify relative links and readout-* references across canonical theory docs and the evidence ledger."""
+    theory_laws = root / "docs" / "theory-laws.md"
+    theory_learnings = root / "docs" / "theory-learnings.md"
     four_laws = root / "docs" / "four-laws.md"
     evidence_ledger = root / "reports" / "four-laws-audit" / "evidence-ledger-and-revisions.md"
-    audit_docs: List[pathlib.Path] = [four_laws]
-    if evidence_ledger.is_file():
-        audit_docs.append(evidence_ledger)
+    audit_docs: List[pathlib.Path] = []
+    for candidate in (theory_laws, theory_learnings, four_laws, evidence_ledger):
+        if candidate.is_file():
+            audit_docs.append(candidate)
+    if not audit_docs:
+        audit_docs.append(four_laws)
 
     total_md_links = 0
     checked_links: List[Dict[str, Any]] = []

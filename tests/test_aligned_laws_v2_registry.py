@@ -23,6 +23,8 @@ from scripts.four_laws_audit.p9_verify_receipts import audit_four_laws_links
 
 ROOT = Path(__file__).resolve().parents[1]
 FOUR_LAWS_DOC = ROOT / "docs/four-laws.md"
+THEORY_LAWS_DOC = ROOT / "docs/theory-laws.md"
+THEORY_LEARNINGS_DOC = ROOT / "docs/theory-learnings.md"
 GLOSSARY_DOC = ROOT / "RESEARCH_GLOSSARY.md"
 
 EXPECTED_TOP_LAWS = ("law1", "law2", "law3", "law4", "law5")
@@ -225,28 +227,21 @@ def test_docs_anchors_links_generic_core_guard_and_glossary() -> None:
     assert audit["broken_links"] == []
     assert audit["missing_readouts"] == []
 
-    # Generic core section guard (no concrete recipe/class names in theory cores)
-    in_core = False
-    forbidden_core_re = re.compile(
-        r"\b(?:ME-Adam|UnifiedV12Optimizer|AxiomPriorRegularizer|AxiomOptimizer|"
-        r"log2_damp|MoGParticlePrior|HighDRMSNormCritic|_ME_UP_CLAMP)\b"
+    # Full-file implementation-independence guard on docs/theory-laws.md
+    theory_text = THEORY_LAWS_DOC.read_text(encoding="utf-8")
+    assert THEORY_LEARNINGS_DOC.is_file()
+    forbidden_theory_re = re.compile(
+        r"(?:\b(?:ME-Adam|UnifiedV12Optimizer|AxiomPriorRegularizer|AxiomOptimizer|"
+        r"log2_damp|MoGParticlePrior|HighDRMSNormCritic|_ME_UP_CLAMP|"
+        r"unified-v\d+|axiom-v\d+|bcap-pure|rhbi-v\d+|empf-v\d+|rgdt-v\d+|"
+        r"law4-energy-v\d+|NashV3|readout-[0-9a-f]+)\b|\.py:\d+)"
     )
     violations: list[str] = []
-    for lineno, line in enumerate(doc_text.splitlines(), 1):
-        if line.startswith(("### Law ", "## ")):
-            in_core = False
-        elif line.startswith("#### "):
-            in_core = line[5:].strip() in (
-                "Statement",
-                "Motivation",
-                "Mathematical Formulation",
-                "Operational Criteria",
-            )
-        elif in_core:
-            match = forbidden_core_re.search(line)
-            if match:
-                violations.append(f"L{lineno}: {match.group(0)}")
-    assert violations == [], f"Concrete identifiers leaked into core sections: {violations}"
+    for lineno, line in enumerate(theory_text.splitlines(), 1):
+        match = forbidden_theory_re.search(line)
+        if match:
+            violations.append(f"L{lineno}: {match.group(0)}")
+    assert violations == [], f"Concrete identifiers leaked into docs/theory-laws.md: {violations}"
 
     # Glossary updated Axiom rev-22 state and new energy-action terms
     glossary = GLOSSARY_DOC.read_text(encoding="utf-8")

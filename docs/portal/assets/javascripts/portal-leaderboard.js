@@ -52,6 +52,21 @@
     return s.length > len ? s.slice(0, len) : s;
   }
 
+  function resolveLawDocHref(siteRoot, anchor, docPath) {
+    const base = String(siteRoot || "");
+    const frag = anchor ? `#${encodeURIComponent(anchor)}` : "";
+    const normalized = String(docPath || "")
+      .trim()
+      .replace(/^\/+/, "");
+    let route = "laws/four-laws/";
+    if (normalized === "docs/theory-laws.md" || normalized === "laws/theory-laws.md") {
+      route = "laws/theory-laws/";
+    } else if (normalized === "docs/theory-learnings.md" || normalized === "laws/theory-learnings.md") {
+      route = "laws/theory-learnings/";
+    }
+    return `${base}${route}${frag}`;
+  }
+
   function hfGifUrl(repo, rev, relpath) {
     if (!relpath) return null;
     if (/^https?:\/\//i.test(relpath)) return relpath;
@@ -281,9 +296,9 @@
       return `${siteRoot}experiments/${encodeURIComponent(String(taskId || "").trim())}/`;
     }
 
-    function lawDocHref(anchor) {
-      const frag = anchor ? `#${encodeURIComponent(anchor)}` : "";
-      return `${siteRoot}laws/four-laws/${frag}`;
+    function lawDocHref(anchor, docPath) {
+      const resolvedPath = docPath !== undefined ? docPath : state.data?.laws_meta?.doc_path;
+      return resolveLawDocHref(siteRoot, anchor, resolvedPath);
     }
 
     function renderKpis(data) {
@@ -733,7 +748,7 @@
         .map(
           (law) => `
             <th>
-              <a href="${escapeHtml(lawDocHref(law.doc_anchor))}">${escapeHtml(law.short_label || law.id)}</a>
+              <a href="${escapeHtml(lawDocHref(law.doc_anchor, data.laws_meta?.doc_path))}">${escapeHtml(law.short_label || law.id)}</a>
               <span class="portal-family-sub">${escapeHtml(law.title || "")}</span>
             </th>
           `
@@ -798,7 +813,7 @@
                 <p class="portal-muted" style="margin:0.35rem 0 0.35rem"><em>Law question:</em> ${escapeHtml(law.question || "")}</p>
                 <p style="margin:0 0 0.35rem">${escapeHtml((fam.overview || "See the dedicated family page for mathematical formulation and mechanism breakdown.").slice(0, 340))}</p>
                 <a href="${escapeHtml(familyPageHref(fam))}">Open ${escapeHtml(fam.label)} family report →</a> ·
-                <a href="${escapeHtml(lawDocHref(law.doc_anchor))}">Read ${escapeHtml(law.short_label)} formalization →</a>
+                <a href="${escapeHtml(lawDocHref(law.doc_anchor, data.laws_meta?.doc_path))}">Read ${escapeHtml(law.short_label)} formalization →</a>
               </div>
             `;
           }
@@ -1631,6 +1646,7 @@
       pickDefaultGifFamilies,
       pickContrastGifPair,
       hfGifUrl,
+      resolveLawDocHref,
       formatNumber,
       formatJoules,
       cohortCategory,

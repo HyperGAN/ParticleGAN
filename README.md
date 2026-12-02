@@ -93,8 +93,10 @@ pre-remediation receipts, `16/16` Occam), `get_recipe("unified_v12")` (0.12.0 de
 `get_recipe("unified_v11")` (0.11.x preset), `get_recipe("minimal")` (compact, un-minified
 zero-Newton-Schulz fast core), `get_recipe("empf")` (`empf-v8`), `get_recipe("rhbi_optimized")`
 (`rhbi-v12`), `get_recipe("rhbi")` and `get_recipe("bispf_optimized")` retain named presets. See
-**[The Four Laws of Adversarial Generative Learning](docs/four-laws.md)** for the
-solution-agnostic statement of the evolving laws (subject to revision as research progresses),
+**[Laws of Adversarial Generative Learning](docs/theory-laws.md)** for the
+implementation-independent mathematical theory (subject to revision as research progresses),
+**[Empirical Learnings & Failure Postmortems](docs/theory-learnings.md)** for epistemic caveats,
+falsified claims, concrete postmortems, and hardware energy decompositions,
 **[Explore by Laws](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**
 for dedicated per-experiment pages, target schematics, and law-to-family cross-links, the
 [research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names) for acronyms, and the

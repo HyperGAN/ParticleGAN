@@ -1319,7 +1319,8 @@ fail-closed checkpoints, `55/65` unique executed tasks PASS across 11 official F
 `9.007 J/step` / `779.8 MiB` solo idle RTX A6000 NVML `r256`, `8/10` `fl_law*`, `13/16` Occam,
 documented in [`axiom-v6-study.md`](../reports/axiom/axiom-v6-study.md),
 [`axiom.md`](../reports/forge/families/axiom.md),
-[The Four Laws](four-laws.md), and the
+[Laws of Adversarial Generative Learning](theory-laws.md),
+[Empirical Learnings & Failure Postmortems](theory-learnings.md), and the
 [technique inventory](../reports/forge/technique-inventory.md), where `family-current-v1.json`
 retains its archived `axiom-v5` row until a clean-commit `develop` promotion run completes).
 The selection is an owner-directed research default prioritizing readability, special-case-free
