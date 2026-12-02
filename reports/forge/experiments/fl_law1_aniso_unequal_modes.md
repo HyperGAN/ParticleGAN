@@ -49,6 +49,10 @@ Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 a
 
 Scalar-trace isotropic covariance coalescence collapses 10:1 ellipses (incurring >62% Frobenius error and disconnecting above kappa* = 8.665), while B_f < K eviction starves low-weight modes.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Scalar-trace isotropic covariance coalescence collapses 10:1 ellipses (incurring >62% Frobenius error and disconnecting above kappa* = 8.665), while B_f < K eviction starves low-weight modes.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law1_aniso_unequal_modes with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law1_aniso_unequal_modes](assets/fl_law1_aniso_unequal_modes.svg)

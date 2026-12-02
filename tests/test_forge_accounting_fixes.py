@@ -601,26 +601,26 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     lb = exports["leaderboard_json"]
     axiom_fam = next(f for f in lb["families"] if f["id"] == "axiom")
     # Strict qualification & full-suite pass counts are NEVER inflated by diagnostic passes!
-    assert axiom_fam["candidate_id"] == "axiom-v5"
-    assert axiom_fam["qualified_tier"] == 2
-    assert axiom_fam["full_suite"]["pass"] == 27
+    assert axiom_fam["candidate_id"] == "axiom-v6"
+    assert axiom_fam["qualified_tier"] == 0
+    assert axiom_fam["full_suite"]["pass"] == 29
 
     axiom_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "axiom"}
-    assert axiom_tasks["grid100_14k"]["status"] == "DIAG_PASS"
-    assert axiom_tasks["grid100_14k"]["recorded_status"] == "UNKNOWN"
-    assert axiom_tasks["grid100_14k"]["diagnostic_pass"]["qualification_input"] is False
-    assert axiom_tasks["grid100_14k"]["diagnostic_pass"]["qualification_reuse"] is False
-    assert axiom_tasks["grid100_14k"]["diagnostic_pass"]["gate_status"] == "PASS"
+    assert axiom_tasks["fl_law2_dissip_codim1_v2"]["status"] == "DIAG_PASS"
+    assert axiom_tasks["fl_law2_dissip_codim1_v2"]["recorded_status"] == "UNKNOWN"
+    assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["qualification_input"] is False
+    assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["qualification_reuse"] is False
+    assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["gate_status"] == "PASS"
 
-    # Unified-v15 Tier-3/4 multi-view passes also surface as non-qualifying DIAG_PASS.
+    # Unified-v15 multi-view passes also surface as non-qualifying DIAG_PASS without inflating qualification.
     unified_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "unified"}
-    for tid in ("bytegan_bigan_dictionary", "grid100_res16_tanh"):
+    for tid in ("fl_law1_chart_smooth_and_atomic", "fl_law2_dissip_codim1_v2"):
         cell = unified_tasks[tid]
         assert cell["status"] == "DIAG_PASS", tid
         assert cell["recorded_status"] == "UNKNOWN", tid
         assert cell["diagnostic_pass"]["qualification_input"] is False
 
-    # Truly unmeasured tasks with no passing diagnostic receipt stay NOT_RUN/not_run.
+    # Truly failing or unmeasured tasks with no passing diagnostic receipt stay non-DIAG_PASS.
     assert axiom_tasks["cgan_overlapping_classes"]["status"] != "DIAG_PASS"
 
 
@@ -641,7 +641,7 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     assert manifest["input_digest"] == stable_hash(check)
 
     measurements = manifest.get("measurements")
-    assert isinstance(measurements, list) and len(measurements) == 18
+    assert isinstance(measurements, list) and len(measurements) == 26
     readout = read_json(ROOT / "reports/forge/records/readout-506977051c754e8f9694b117.json")
     readout_sha = file_hash(ROOT / "reports/forge/records/readout-506977051c754e8f9694b117.json")
 
@@ -653,12 +653,22 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
         "dcgan_performance_r128",
         "dcgan_performance_r256",
     }
+    expected_rev22_tasks = {
+        "dcgan_performance_r64",
+        "dcgan_performance_b64",
+        "dcgan_performance_w128",
+        "dcgan_performance_r256",
+    }
     ax4_rows = [m for m in measurements if m["candidate_id"] == "axiom-v4"]
     ax5_rows = [m for m in measurements if m["candidate_id"] == "axiom-v5"]
+    ax6_rows = [m for m in measurements if m["candidate_id"] == "axiom-v6"]
     u15_rows = [m for m in measurements if m["candidate_id"] == "unified-v15"]
+    wfr_rows = [m for m in measurements if m["candidate_id"] == "wfr-core"]
     assert {m["task_id"] for m in ax4_rows} == expected_tasks
     assert {m["task_id"] for m in ax5_rows} == expected_tasks
+    assert {m["task_id"] for m in ax6_rows} == expected_rev22_tasks
     assert {m["task_id"] for m in u15_rows} == expected_tasks
+    assert {m["task_id"] for m in wfr_rows} == expected_rev22_tasks
 
     for m in ax4_rows:
         assert m["trainer_family"] == "axiom"
@@ -678,27 +688,29 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     assert ax4_r256["median_ms"] == pytest.approx(34.861953, rel=1e-5)
 
     ax5_r256 = next(m for m in ax5_rows if m["task_id"] == "dcgan_performance_r256")
+    ax6_r256 = next(m for m in ax6_rows if m["task_id"] == "dcgan_performance_r256")
     u15_r256 = next(m for m in u15_rows if m["task_id"] == "dcgan_performance_r256")
     assert ax5_r256["median_ms"] == pytest.approx(34.391467, rel=1e-5)
+    assert ax6_r256["median_ms"] == pytest.approx(41.929109, rel=1e-5)
     assert u15_r256["median_ms"] == pytest.approx(42.812907, rel=1e-5)
 
-    # Surfaces across family_reports, hf_publish, and experiment_docs for promoted axiom-v5 & unified-v15!
+    # Surfaces across family_reports, hf_publish, and experiment_docs for promoted axiom-v6 & unified-v15!
     inv = read_json(ROOT / "reports/forge/technique-inventory.json")
     ax_row = next(r for r in inv["rows"] if r.get("trainer_family") == "axiom")
     r256_ms, _ = family_reports._r256_measurement(inv, ax_row, root=ROOT)
-    assert r256_ms == pytest.approx(ax5_r256["median_ms"], rel=1e-12)
+    assert r256_ms == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
 
     exports = _live_inventory_exports
     axiom_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "axiom")
     unified_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "unified")
-    assert axiom_fam["scaling_r256_ms"] == pytest.approx(ax5_r256["median_ms"], rel=1e-12)
+    assert axiom_fam["scaling_r256_ms"] == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
     assert unified_fam["scaling_r256_ms"] == pytest.approx(u15_r256["median_ms"], rel=1e-12)
 
     catalog = _live_experiment_catalog
     r256_scaling = catalog["experiments"]["dcgan_performance_r256"]["scaling_results"]
     ax_scaling = next(r for r in r256_scaling if r["family_id"] == "axiom")
-    assert ax_scaling["candidate_id"] == "axiom-v5"
-    assert ax_scaling["step_ms_median"] == pytest.approx(ax5_r256["median_ms"], rel=1e-12)
+    assert ax_scaling["candidate_id"] == "axiom-v6"
+    assert ax_scaling["step_ms_median"] == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
 
 
 def test_provisional_law5_handled_cleanly_in_hf_publish_and_experiment_docs(
@@ -706,12 +718,12 @@ def test_provisional_law5_handled_cleanly_in_hf_publish_and_experiment_docs(
 ):
     exports = _live_inventory_exports
     lb = exports["leaderboard_json"]
-    assert lb["laws_meta"]["active_law_count"] >= 4
-    assert lb["laws_meta"]["provisional_law_count"] >= 1
+    assert lb["laws_meta"]["active_law_count"] == 5
+    assert lb["laws_meta"]["provisional_law_count"] == 0
     law5 = next(law for law in lb["laws"] if law["id"] == "law5")
-    assert law5["status"] == "provisional"
+    assert law5["status"] == "active"
 
     catalog = _live_experiment_catalog
     hub_md = experiment_docs.render_laws_hub(ROOT, catalog)
-    assert "| **[Law 5](#law5)** | `provisional` |" in hub_md
-    assert "## Law 5 — Observation & Statistical-Metric Identifiability" in hub_md
+    assert "| **[Law 5](#law5)** | `active` |" in hub_md
+    assert "## Law 5 — Finite-Action Physical Work Efficiency" in hub_md

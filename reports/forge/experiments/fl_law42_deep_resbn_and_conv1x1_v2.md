@@ -55,6 +55,10 @@ Trains an 8-block ResBN trunk on a 64-mode R^128 Gaussian mixture alongside its 
 
 Optimizers that spectrally condition 2D Linear weights but omit or mis-transpose 4D Conv2d(1x1) weights diverge in generated quality between mathematically identical architectures.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Optimizers that spectrally condition 2D Linear weights but omit or mis-transpose 4D Conv2d(1x1) weights diverge in generated quality between mathematically identical architectures.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law42_deep_resbn_and_conv1x1_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law42_deep_resbn_and_conv1x1_v2](assets/fl_law42_deep_resbn_and_conv1x1_v2.svg)

@@ -50,6 +50,10 @@ Stationary companion to t3_iso_scale_mass_8x (replacing mid-run shift t3_iso_hor
 
 Beyond-horizon screening traps particles on the initial +-1.5 e1 modes (remaining at 2/4 modes with mass_tv ~ 0.50) because local critic gradients vanish or cancel across the empty 42.4-sigma orthogonal valley.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Beyond-horizon screening traps particles on the initial +-1.5 e1 modes (remaining at 2/4 modes with mass_tv ~ 0.50) because local critic gradients vanish or cancel across the empty 42.4-sigma orthogonal valley.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on t3_iso_beyond_horizon_init with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for t3_iso_beyond_horizon_init](assets/t3_iso_beyond_horizon_init.svg)

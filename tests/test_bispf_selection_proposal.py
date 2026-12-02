@@ -24,7 +24,8 @@ def quality(tmp_path, monkeypatch):
     # row and recipe identities instead of inventing a polar version of it.
     archived = read_json(ROOT / 'configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json')
     pin = next(row for row in archived['selections'] if row['trainer_family'] == 'bispf')
-    incumbent = next(row for row in current['evidence_rows']
+    all_evidence_rows = current['evidence_rows'] + current.get('archived_evidence_rows', [])
+    incumbent = next(row for row in all_evidence_rows
                      if row.get('candidate_id') == pin['candidate_id']
                      and row.get('candidate_revision') == pin['candidate_revision']
                      and row.get('cohort') == pin['cohort'])

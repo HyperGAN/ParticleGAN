@@ -58,6 +58,10 @@ Pairs a tiny 0.08x-compressed off-manifold generator (32x2) against a >600x larg
 
 The overpowered critic immediately saturates margins and crushes generator gradients, leaving the tiny generator trapped far off-manifold in its initial corner.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): The overpowered critic immediately saturates margins and crushes generator gradients, leaving the tiny generator trapped far off-manifold in its initial corner.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on nash_overpowered_critic_ring16 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for nash_overpowered_critic_ring16](assets/nash_overpowered_critic_ring16.svg)

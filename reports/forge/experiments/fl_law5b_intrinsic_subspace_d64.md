@@ -48,6 +48,10 @@ Simplified standalone public-API Law 5B probe isolating d_amb >> d_int (32x ambi
 
 Coordinate-aligned regularizers, ambient L2 concentration, or hardcoded dim > 16 cutoffs collapse intrinsic 2D modes, distort mode masses, or collapse/explode the 62D orthogonal nuisance floor.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Coordinate-aligned regularizers, ambient L2 concentration, or hardcoded dim > 16 cutoffs collapse intrinsic 2D modes, distort mode masses, or collapse/explode the 62D orthogonal nuisance floor.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law5b_intrinsic_subspace_d64 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law5b_intrinsic_subspace_d64](assets/fl_law5b_intrinsic_subspace_d64.svg)

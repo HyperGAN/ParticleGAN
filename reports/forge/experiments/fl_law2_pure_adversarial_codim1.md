@@ -52,6 +52,10 @@ Directly falsifies pure upper-bound Lipschitz caps (mu_D = 0): trains a smooth S
 
 A critic regularizer that only caps slopes above kappa provides zero normal-direction Hessian curvature (mu_D = 0) near equilibrium, causing permanent radial limit cycles around the thin circle.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): A critic regularizer that only caps slopes above kappa provides zero normal-direction Hessian curvature (mu_D = 0) near equilibrium, causing permanent radial limit cycles around the thin circle.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law2_pure_adversarial_codim1 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law2_pure_adversarial_codim1](assets/fl_law2_pure_adversarial_codim1.svg)
