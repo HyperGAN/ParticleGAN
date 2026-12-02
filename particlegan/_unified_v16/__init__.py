@@ -36,6 +36,11 @@ from .loss import (
     UnifiedV16GANLoss,
     unified_v16_conditional_loss,
 )
+from .obs_metric import (
+    compute_spatial_contrast_confidence,
+    estimate_intrinsic_subspace,
+    extract_masked_observation,
+)
 from .optimizer import (
     UnifiedV16Optimizer,
     collect_conv_layouts,
@@ -68,8 +73,11 @@ __all__ = [
     "collect_conv_layouts",
     "compute_chart_valley_gate",
     "compute_discrete_atomic_gate",
+    "compute_spatial_contrast_confidence",
     "deconflicted_chart_routing",
     "deterministic_spatial_pool2d",
+    "estimate_intrinsic_subspace",
+    "extract_masked_observation",
     "match_inverse_atomic_targets",
     "project_chart_features",
     "project_transport_features",

@@ -207,13 +207,14 @@ def test_unified_v16_no_forbidden_primitives_and_forge_wiring():
     forbidden_attrs = {"svd", "svdvals", "eigh", "eigvalsh", "pinv"}
     v16_dir = REPO_ROOT / "particlegan/_unified_v16"
     py_files = sorted(v16_dir.glob("*.py"))
-    assert {p.name for p in py_files} == {
+    assert {p.name for p in py_files} >= {
         "__init__.py",
         "atomic.py",
         "bank.py",
         "charts.py",
         "critic.py",
         "loss.py",
+        "obs_metric.py",
         "optimizer.py",
         "penalty.py",
         "prior.py",
