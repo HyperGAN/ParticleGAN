@@ -51,6 +51,10 @@ Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse tra
 
 Recipes that relied on host-side variance penalties underestimate conditional spread or drift away from the correlated Gaussian transition kernel.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Recipes that relied on host-side variance penalties underestimate conditional spread or drift away from the correlated Gaussian transition kernel.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on ddgan_gaussian_chain_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for ddgan_gaussian_chain_v2](assets/ddgan_gaussian_chain_v2.svg)

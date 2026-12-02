@@ -54,6 +54,10 @@ Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance ran
 
 Low-rank projection sketches, Jensen covariance shrinkage, or particle under-allocation collapse intra-cluster covariance eigenvalues in R^32 even when cluster centers are found.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Low-rank projection sketches, Jensen covariance shrinkage, or particle under-allocation collapse intra-cluster covariance eigenvalues in R^32 even when cluster centers are found.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law1_highd_rank_d32_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law1_highd_rank_d32_v2](assets/fl_law1_highd_rank_d32_v2.svg)

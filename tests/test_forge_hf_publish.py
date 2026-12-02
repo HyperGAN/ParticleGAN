@@ -34,7 +34,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert payload["dataset_repo"] == DEFAULT_HF_REPO
     assert payload["summary"]["selected_families"] == len(exports["leaderboard_rows"])
     assert payload["summary"]["selected_families"] >= 10
-    assert payload["summary"]["full_suite_tests"] == 60
+    assert payload["summary"]["full_suite_tests"] == 66
     assert payload["summary"]["counted_view_requirements"] == 107
     assert len(exports["receipt_rows"]) > 100
     assert len(exports["attempt_rows"]) > 100
@@ -151,8 +151,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert unified["candidate_id"] == "unified-v15"
     assert unified["tier1_pass"] == 26 and unified["tier1_total"] == 28
     assert unified["total_pass"] == 90 and unified["total_required"] == 107
-    assert unified["full_suite_pass"] == 43 and unified["full_suite_total"] == 60
-    assert unified["stretch_total_pass"] == 10 and unified["stretch_total"] == 18
+    assert unified["full_suite_pass"] == 43 and unified["full_suite_total"] == 66
+    assert unified["stretch_total_pass"] == 10 and unified["stretch_total"] == 24
     assert unified["stale"] is False
     assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
@@ -162,8 +162,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert axiom["candidate_id"] == "axiom-v6"
     assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
     assert axiom["total_pass"] == 57 and axiom["total_required"] == 107
-    assert axiom["full_suite_pass"] == 29 and axiom["full_suite_total"] == 60
-    assert axiom["stretch_total_pass"] == 5 and axiom["stretch_total"] == 18
+    assert axiom["full_suite_pass"] == 29 and axiom["full_suite_total"] == 66
+    assert axiom["stretch_total_pass"] == 5 and axiom["stretch_total"] == 24
     assert axiom["stale"] is False
     assert axiom["r256_joules_per_step"] == pytest.approx(5.41478, rel=1e-3)
     assert axiom["grid100_j_to_pass"] is not None

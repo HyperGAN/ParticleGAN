@@ -55,6 +55,10 @@ Reverses capacity asymmetry: pits a >600x larger 2.2x-amplified off-manifold gen
 
 Without displacement and Kreiss control, the massive generator rockets past the tiny critic in violent non-normal excursions before the critic can build an informative potential.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Without displacement and Kreiss control, the massive generator rockets past the tiny critic in violent non-normal excursions before the critic can build an informative potential.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on nash_overpowered_generator_ring16 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for nash_overpowered_generator_ring16](assets/nash_overpowered_generator_ring16.svg)

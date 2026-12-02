@@ -114,12 +114,12 @@ flowchart TD
 
 ## Mathematical formulation
 
-$G$ is the generator, $D$ the raw-score critic, $P$ the task prior in $\mathbb{R}^{d_z}$, $x$ a real batch, $y = G(z)$ a generated batch, $\mathcal{R}$ the circular FIFO real reservoir ($R=512$, checkpointed in `SCHEMA_VERSION = 2`), $(s_{\mathrm{iso}}^2, s_{\mathrm{eff}}^2)$ the isotropic and Rayleigh-Ritz tangent variances yielding Frobenius normal scale $s_{\mathrm{frob}} = (s_{\mathrm{iso}} s_{\mathrm{eff}})^{1/2}$, $\mathcal{S}_{\varepsilon}$ warm-started `(8, 6)` debiased sharp Sinkhorn divergence over isotropically standardized or locally parallel-transported coordinates, and $(m_{\mathrm{unit}}, v_{\mathrm{unit}}, \log_2 s_{\mathrm{ref}})$ the ME-Adam FP32 mantissas and shared FP64 device exponent.
+$G$ is the generator, $D$ the raw-score critic, $P$ the task prior in $`\mathbb{R}^{d_z}`$, $x$ a real batch, $y = G(z)$ a generated batch, $\mathcal{R}$ the circular FIFO real reservoir ($R=512$, checkpointed in `SCHEMA_VERSION = 2`), $`(s_{\mathrm{iso}}^2, s_{\mathrm{eff}}^2)`$ the isotropic and Rayleigh-Ritz tangent variances yielding Frobenius normal scale $`s_{\mathrm{frob}} = (s_{\mathrm{iso}} s_{\mathrm{eff}})^{1/2}`$, $`\mathcal{S}_{\varepsilon}`$ warm-started `(8, 6)` debiased sharp Sinkhorn divergence over isotropically standardized or locally parallel-transported coordinates, and $`(m_{\mathrm{unit}}, v_{\mathrm{unit}}, \log_2 s_{\mathrm{ref}})`$ the ME-Adam FP32 mantissas and shared FP64 device exponent.
 
 **Scale-Equivariant Data-Chord + Frobenius Normal-Bundle Potential Penalty**
 
 $$
-R_{\mathrm{WFR}}(D) = \frac{\lambda_D}{2}\left(\mathbb{E}[(v_r^\top \nabla_x D)^2] + \mathbb{E}[(v_f^\top \nabla_y D)^2]\right) + \frac{\gamma}{2}(\bar{D}_r + \bar{D}_f)^2,\quad s_{\mathrm{frob}} = (s_{\mathrm{iso}}\,s_{\mathrm{eff}})^{1/2}
+R_{\mathrm{WFR}}(D) = \frac{\lambda_D}{2}\left(\mathbb{E}[(v_r^\top \nabla_x D)^2] + \mathbb{E}[(v_f^\top \nabla_y D)^2]\right) + \frac{\gamma}{2}(\bar{D}_r + \bar{D}_f)^2,\quad s_{\mathrm{frob}} = (s_{\mathrm{iso}}\thinspace s_{\mathrm{eff}})^{1/2}
 $$
 
 Evaluated via 1-probe fwAD on 90% real data-chords + 10% Frobenius-scaled normal probes (reg_coeff=0.05, gamma=0.1) with exact autograd.grad RoR fallback inside sdpa_kernel(SDPBackend.MATH) sharing real-only Rayleigh-Ritz s_eff^2 = ||G||_F^2 / tr(G) when fwAD is unsupported.
@@ -127,7 +127,7 @@ Evaluated via 1-probe fwAD on 90% real data-chords + 10% Frobenius-scaled normal
 **Isotropic Sharp Debiased Sinkhorn + Critic-Guided SW2 & PT-Resid Fiber Transport**
 
 $$
-\mathcal{T}(P, Q) = \lambda_{\mathrm{tr}}\left(0.75\,\mathcal{S}_{\varepsilon_{\mathrm{lo}}}(\tilde{P}, \tilde{Q}) + 0.25\,\frac{1}{64}\sum_{k=1}^{64} W_2^2(\theta_k^\top \tilde{P}, \theta_k^\top \tilde{Q})\right)
+\mathcal{T}(P, Q) = \lambda_{\mathrm{tr}}\left(0.75\thinspace\mathcal{S}_{\varepsilon_{\mathrm{lo}}}(\tilde{P}, \tilde{Q}) + 0.25\thinspace\frac{1}{64}\sum_{k=1}^{64} W_2^2(\theta_k^\top \tilde{P}, \theta_k^\top \tilde{Q})\right)
 $$
 
 Uses R=512 FIFO reservoir isotropic RMS standardization with warm-started (8,6) sharp Sinkhorn scaled by 0.5/sqrt(d) on d<=64 vectors (pure Feydy Sinkhorn on 4D d<=64 and deterministic 4x4 spatial pools for 4D d>64 with C*16<=64; 0.0 on non-spatial d>64), extended to PT-Resid local-linear whitened continuous conditional fibers and 1D-edge + 2D-simplex sparse chart smoothness.
@@ -135,7 +135,7 @@ Uses R=512 FIFO reservoir isotropic RMS standardization with warm-started (8,6) 
 **Mantissa-Exponent Adam (ME-Adam) with Bounded Glorot-Depth Scaling & L>=8 Polar**
 
 $$
-\tilde{g}_t = \mathrm{ldexp}(g_t, -\log_2 s_{\mathrm{ref}}),\quad \Delta\theta_t = -\eta\,s_{\mathrm{op}}(p)\,\frac{\hat{m}_t}{\sqrt{\max(\hat{v}_t, 0.05\,\bar{v}_t)} + \varepsilon}
+\tilde{g}_t = \mathrm{ldexp}(g_t, -\log_2 s_{\mathrm{ref}}),\quad \Delta\theta_t = -\eta\thinspace s_{\mathrm{op}}(p)\thinspace\frac{\hat{m}_t}{\sqrt{\max(\hat{v}_t, 0.05\thinspace\bar{v}_t)} + \varepsilon}
 $$
 
 Clips >4x single-step gradient spikes outside beta2 EMA, preserves cross-step SNR braking and 76-decade scale invariance, uses d_betas=prior_betas=(0.0, 0.999) (6.0 B/p avg conv state), caps op_scale at 1.5, and applies depth-gated (L>=8) FP32 Quintic Polar (optimizer_smoothing=0.05) only to 2D Linear / 1x1 Conv2d layers.
@@ -350,7 +350,7 @@ Held at this tier (measured and shown, not counted):
 | [grid100_res16_scaled_tanh_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [grid100_res16_tanh](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-grid100_res16_tanh) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [img_bars4_residual16_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-img_bars4_residual16_v2) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | PASS | matches recorded run |
-| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | FAIL | matches recorded run |
+| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | FAIL | changed since run |
 | [nash_unequal_width_hostile_imbalance](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | PASS | matches recorded run |
 | [ring16_bigan_continuous](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-ring16_bigan_continuous) | [discriminator_stability](wfr_core.md#cohort-cuda-42a130a78fc3-discriminator_stability-tier-4) | FAIL | matches recorded run |
 
@@ -417,7 +417,7 @@ Calibration: **provisional**. Aligned Laws v3 diagnostic suite pairs 14 aligned 
 | [fl_law2_dissip_codim1_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law2_deriv_gn_vit_sprites_v3](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
 | [ddgan_gaussian_chain_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
-| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | diagnostic | FAIL | matches recorded run |
+| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | diagnostic | FAIL | changed since run |
 | [fl_law3_obs_indep_mask_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_intrinsic_d64_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_orphan_d32_v3](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
@@ -482,7 +482,7 @@ Calibration: **provisional**. Aligned Laws v4 calibrated diagnostic suite pairs 
 | [fl_law2_deriv_gn_vit_sprites_v3](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
 | [fl_law2_deriv_smooth_vit](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law2_deriv_smooth_vit) | diagnostic | DIAG_PASS | recorded definition unavailable |
 | [ddgan_gaussian_chain_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-ddgan_gaussian_chain_v2) | diagnostic | FAIL | matches recorded run |
-| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | diagnostic | FAIL | matches recorded run |
+| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | diagnostic | FAIL | changed since run |
 | [fl_law3_obs_indep_mask_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_intrinsic_d64_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_orphan_d32_v3](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
@@ -886,7 +886,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [grid100_res16_scaled_tanh_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-grid100_res16_scaled_tanh_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [img_bars4_residual16_v2](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-img_bars4_residual16_v2) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
 | [cgan_overlapping_classes](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | PASS | matches recorded run |
-| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
+| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | FAIL | changed since run |
 | [ring16_bigan_continuous](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | FAIL | matches recorded run |
 
 </details>
@@ -1117,7 +1117,7 @@ Calibration: **provisional**. Scoped research diagnostic; no ordinary qualificat
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | diagnostic | FAIL | matches recorded run |
+| [model_misgan_four_mode](wfr_core.md#cohort-cuda-42a130a78fc3-experiment-model_misgan_four_mode) | diagnostic | FAIL | changed since run |
 
 </details>
 
@@ -4628,7 +4628,7 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed complete live curve and terminal suffix
+Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed complete live curve and terminal suffix
 
 Actual task device: `1` (recorded execution receipt).
 

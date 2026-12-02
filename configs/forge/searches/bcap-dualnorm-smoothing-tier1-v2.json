@@ -2,8 +2,8 @@
   "base_candidate": "bcap-dualnorm-smoothed-v1",
   "campaign": {
     "accept_shared_cost_transfer": false,
-    "budget_seconds": 18360,
-    "candidate_budget_seconds": 6120,
+    "budget_seconds": 19800,
+    "candidate_budget_seconds": 6600,
     "id": "bcap-dualnorm-smoothing-tier1-v2",
     "purpose": "Unexecuted bounded search example: three complete global recipes on view-v15 Tier 1, including the optional precision toys and FP32 diagnostic. Planning only; no seed variations, retries, higher-tier spend, or default adoption.",
     "schema_version": 1

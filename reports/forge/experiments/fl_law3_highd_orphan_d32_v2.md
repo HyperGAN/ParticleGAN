@@ -51,6 +51,10 @@ Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (
 
 Transport heuristics capped at low ambient dimensions (dim <= 16) or tight screening horizons leave the distant 8% orphan mode uncaptured (orphan_recall = 0).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Transport heuristics capped at low ambient dimensions (dim <= 16) or tight screening horizons leave the distant 8% orphan mode uncaptured (orphan_recall = 0).
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law3_highd_orphan_d32_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law3_highd_orphan_d32_v2](assets/fl_law3_highd_orphan_d32_v2.svg)

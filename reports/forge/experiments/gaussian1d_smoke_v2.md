@@ -54,6 +54,10 @@ Tier-1 1D Gaussian sanity and stationary settling gate on N(2, 0.5^2) over 1,000
 
 Broken critic scaling, NaN divergence, variance collapse, or late-budget undamped minimax oscillation after passing briefly early in training.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Broken critic scaling, NaN divergence, variance collapse, or late-budget undamped minimax oscillation after passing briefly early in training.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on gaussian1d_smoke_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for gaussian1d_smoke_v2](assets/gaussian1d_smoke_v2.svg)

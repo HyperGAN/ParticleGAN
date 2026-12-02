@@ -270,7 +270,13 @@ def test_evaluator_revision_lineage_accepts_source_only_refresh_and_rejects_gate
     _, live_two_pole, _, _, _ = _restored_two_pole_lineage_root(tmp_path, monkeypatch)
     recorded = read_json(ROOT / 'reports/forge/technique-inventory.json')
     live_eval = task_evaluation_fingerprint(live_two_pole)
-    e22_ref = next(row['bindings']['task_contracts'] for row in recorded['rows'] if row['trainer_family'] == 'e22')
+    all_recorded_rows = recorded['rows'] + recorded.get('archived_evidence_rows', [])
+    e22_ref = next(
+        row['bindings']['task_contracts']
+        for row in all_recorded_rows
+        if row.get('candidate_id') == 'e22'
+        and row.get('cohort') == 'd4d9f66165a5b223bf35b8f166908684bf6d8114d43bc60e1548dea1086de7b1'
+    )
     ref_eval = recorded['task_contracts'][e22_ref['two_pole']]['evaluation_sha256']
     assert ref_eval != live_eval
     assert publication._evaluator_revision_reaches(tmp_path, live_two_pole, ref_eval) is True
@@ -300,8 +306,13 @@ def test_combined_source_lineage_rejects_semantic_damage_even_with_rehashed_rece
     # Keep archived Git reads exact while isolating the mutable current task
     # and receipt. No repository file or historical receipt is rewritten.
     recorded = read_json(ROOT / 'reports/forge/technique-inventory.json')
-    reference = next(row['bindings']['task_contracts'] for row in recorded['rows']
-                     if row['trainer_family'] == 'e22')
+    all_recorded_rows = recorded['rows'] + recorded.get('archived_evidence_rows', [])
+    reference = next(
+        row['bindings']['task_contracts']
+        for row in all_recorded_rows
+        if row.get('candidate_id') == 'e22'
+        and row.get('cohort') == 'd4d9f66165a5b223bf35b8f166908684bf6d8114d43bc60e1548dea1086de7b1'
+    )
     target = recorded['task_contracts'][reference['two_pole']]['evaluation_sha256']
     assert publication._evaluator_revision_reaches(tmp_path, task, target)
 

@@ -129,7 +129,27 @@ def test_same_scientific_key_cannot_silently_change_runtime_or_observed_verdict(
 
 
 def test_annotation_preserves_exact_selected_cohort_and_all_receipt_fields():
-    publication = read_json(ROOT / "reports/forge/technique-inventory.json")
+    # Live rev-22 publication must stay byte-identical and never inherit pre-rev22 corrections.
+    live_pub = read_json(ROOT / "reports/forge/technique-inventory.json")
+    live_before = deepcopy(live_pub)
+    live_projected = annotate_publication(ROOT, live_pub)
+    live_corrected = 0
+    for (family, original), (_, actual) in zip(
+            _selected_cohorts(live_pub["family_progress"]),
+            _selected_cohorts(live_projected["family_progress"])):
+        for task, old in original["tasks"].items():
+            new = actual["tasks"][task]
+            assert {key: value for key, value in new.items() if key != "evidence_correction"} == old
+            live_corrected += "evidence_correction" in new
+        assert actual["total"] == original["total"], family["id"]
+    assert live_corrected == 0
+    assert live_pub == live_before
+
+    # Archived pre-rev22 publication (v0.14.0) verifies scope corrections attach faithfully
+    # without altering any selected-cohort count or receipt field.
+    publication = json.loads(subprocess.check_output(
+        ["git", "show", "b3521de72:reports/forge/technique-inventory.json"], cwd=ROOT
+    ))
     before = deepcopy(publication)
     projected = annotate_publication(ROOT, publication)
     corrected = 0

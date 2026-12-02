@@ -105,7 +105,7 @@ Let $`\mathcal{G}`$ denote a symmetry group acting on data coordinates, latent c
 For any smooth nonlinear functional $`\Psi`$ and unbiased estimator $`\hat{\theta}`$ with covariance $`\mathrm{Cov}(\hat{\theta}) = \Sigma_{\hat{\theta}}`$, a second-order expansion around $`\theta = \mathbb{E}[\hat{\theta}]`$ gives the generic plug-in bias:
 
 $$
-\mathbb{E}\!\left[\Psi(\hat{\theta})\right] - \Psi(\theta) \;\approx\; \frac{1}{2}\,\mathrm{tr}\!\left(\nabla^2 \Psi(\theta)\,\Sigma_{\hat{\theta}}\right),
+\mathbb{E}\left[\Psi(\hat{\theta})\right] - \Psi(\theta) \enspace\approx\enspace \frac{1}{2}\thinspace\mathrm{tr}\left(\nabla^2 \Psi(\theta)\thinspace\Sigma_{\hat{\theta}}\right),
 $$
 
 with exact Jensen sign reversals whenever $`\Psi`$ is strictly concave ($`\nabla^2 \Psi \prec 0`$, systematic downward bias) versus strictly convex ($`\nabla^2 \Psi \succ 0`$, systematic upward bias / false triggering), and exact quadratic variance terms whenever $`\Psi(\hat{\theta}) = \lVert \hat{\theta} - \theta_\star \rVert^2`$ is minimized over a parameter entering $`\Sigma_{\hat{\theta}}`$. Five recurring obstructions across the laws are direct instances of Principle B:
@@ -160,7 +160,7 @@ Let $`P_Y = \sum_{m=1}^M w_m P_m`$ ($`w_m > 0, \sum_{m=1}^M w_m = 1`$) be a targ
    - *Sharp dimension-free Borell–TIS lower bounds ($`\forall d_z \ge 1`$):* Pushing $`P_Z = \mathcal{N}(0, I_{d_z})`$ to cover $`M`$ equal-mass separated cores with $`p_{\text{bridge}} \le \alpha`$ forces:
 
 $$
-\lVert J_G \rVert_\infty \;\ge\; \frac{\Delta}{2\!\left(\Phi^{-1}(1/M) - \Phi^{-1}((1 - \alpha)/M)\right)} \;\sim\; \frac{\sqrt{2\ln M}}{2\ln(1/(1-\alpha))}\,\Delta \qquad (M \to \infty,\; \text{fixed }\alpha),
+\lVert J_G \rVert_\infty \enspace\ge\enspace \frac{\Delta}{2\left(\Phi^{-1}(1/M) - \Phi^{-1}((1 - \alpha)/M)\right)} \enspace\sim\enspace \frac{\sqrt{2\ln M}}{2\ln(1/(1-\alpha))}\thinspace\Delta \qquad (M \to \infty,\enspace \text{fixed }\alpha),
 $$
 
    reducing for $`M = 2`$ to $`L \ge \Delta / [2\Phi^{-1}((1+\alpha)/2)]`$, with attained minimax metric lower bounds $`W_1(P_G, P_Y) \gtrsim \frac{\Delta^2}{4\sqrt{2\pi}L}`$ ($`L = \Omega(\Delta^2/\varepsilon)`$) and $`W_2^2(P_G, P_Y) \gtrsim \frac{\Delta^3}{12\sqrt{2\pi}L}`$ ($`L = \Omega(\Delta^3/\varepsilon^2)`$). Independently of valleys, the Gaussian Poincaré inequality enforces the macroscopic spread bound $`\lambda_{\max}(\mathrm{Cov}(G(Z))) \le \mathbb{E}[\lVert J_G(Z) \rVert_2^2] \le L^2`$.
@@ -170,13 +170,13 @@ $$
    - Approximating $`\Sigma := \Sigma_{\text{push}}`$ via a rank-$`n_{\text{dirs}}`$ orthonormal sketch $`\hat{\Sigma}_U = \frac{d_z}{n_{\text{dirs}}}\sum_{a=1}^{n_{\text{dirs}}} (J_G u_a)(J_G u_a)^\top`$ with $`n_{\text{dirs}} < d_z`$ under a single-sketch squared Frobenius objective incurs exact quadratic plug-in bias for Haar-orthonormal $`U`$:
 
 $$
-\mathbb{E}_U\!\left[\lVert \hat{\Sigma}_U - v I_{d_z} \rVert_F^2\right] \;=\; \lVert \Sigma - v I_{d_z} \rVert_F^2 \;+\; \frac{d_z - n_{\text{dirs}}}{n_{\text{dirs}}(d_z - 1)(d_z + 2)}\!\left[(d_z - 2)\,\mathrm{tr}(\Sigma^2) + d_z\,(\mathrm{tr}\,\Sigma)^2\right],
+\mathbb{E}_U\left[\lVert \hat{\Sigma}_U - v I_{d_z} \rVert_F^2\right] \enspace=\enspace \lVert \Sigma - v I_{d_z} \rVert_F^2 \enspace+\enspace \frac{d_z - n_{\text{dirs}}}{n_{\text{dirs}}(d_z - 1)(d_z + 2)}\left[(d_z - 2)\thinspace\mathrm{tr}(\Sigma^2) + d_z\thinspace(\mathrm{tr}\thinspace\Sigma)^2\right],
 $$
 
    which reduces deterministically on any isotropic $`\Sigma = c I_{d_z}`$ (for every rank-$`n_{\text{dirs}}`$ orthonormal sketch) to $`\lVert \Sigma - v I_{d_z} \rVert_F^2 + \frac{d_z - n_{\text{dirs}}}{n_{\text{dirs}}}\,\mathrm{tr}(\Sigma^2)`$, shifting the exact global minimizer to **$`\Sigma^\star = \frac{n_{\text{dirs}}}{d_z}\,v I_{d_z}`$**. Unbiased stochastic covariance matching requires a **two-independent-sketch U-statistic** ($`U_1 \perp U_2`$):
 
 $$
-\mathcal{L}_{\text{U-cov}}(\Sigma; \Sigma_k) \;=\; \mathbb{E}_{U_1 \perp U_2}\!\left[\langle \hat{\Sigma}_{U_1} - \Sigma_k,\; \hat{\Sigma}_{U_2} - \Sigma_k \rangle_F\right] \;=\; \lVert \Sigma - \Sigma_k \rVert_F^2,
+\mathcal{L}_{\text{U-cov}}(\Sigma; \Sigma_k) \enspace=\enspace \mathbb{E}_{U_1 \perp U_2}\left[\langle \hat{\Sigma}_{U_1} - \Sigma_k,\enspace \hat{\Sigma}_{U_2} - \Sigma_k \rangle_F\right] \enspace=\enspace \lVert \Sigma - \Sigma_k \rVert_F^2,
 $$
 
    whose unique minimizer is $`\Sigma^\star = \Sigma_k`$ for all $`n_{\text{dirs}} \ge 1`$.
@@ -230,7 +230,7 @@ Adversarial transport relies on a critic potential $`D_\psi: \mathbb{R}^d \to \m
 - **Scale-Equivariant Whitened Slope & Logit Gauge (`law2_slope`):** By [Principle A (`gauge-invariance`)](#principle-a-gauge-invariance--coordinate-representation--gauge-invariance), because an unscaled slope bound $`\lVert \nabla_x D_\psi(x) \rVert_2 \le \kappa`$ collapses logit separation to $`\Delta D = O(s_{\text{data}})`$ on tiny-scale targets ($`s_{\text{data}} \ll 1`$) and overflows on huge-scale targets ($`s_{\text{data}} \gg 1`$), geometric slope regularity must constrain **dimensionless whitened coordinates** anchored to intrinsic effective scale rather than ambient-dimension cutoffs:
 
 $$
-s_{\text{data}} \,\lVert \nabla_x D_\psi(x) \rVert_2 \;\le\; \kappa,
+s_{\text{data}} \thinspace\lVert \nabla_x D_\psi(x) \rVert_2 \enspace\le\enspace \kappa,
 $$
 
   anchoring logit separation $`\Delta D = O(1)`$ across arbitrary coordinate rescalings and preserving exact equivalence between 2D vector and 4D spatial tensor reshapes.
@@ -254,7 +254,7 @@ Let $`D_\psi: \mathbb{R}^d \to \mathbb{R}`$ be a differentiable (or almost-every
    Let $`\mathcal{M} = \mathrm{supp}(P_Y)`$ be an immersed smooth data manifold with pointwise tangent space $`T_x\mathcal{M}`$, normal space $`N_x\mathcal{M} := (T_x\mathcal{M})^\perp`$, and orthogonal projection $`\Pi_{N_x\mathcal{M}}`$. Near equilibrium $`D_{\psi^*} \equiv 0`$, define the **parameter-space normal-force perturbation subspace**:
 
 $$
-V_\perp \;:=\; \left\{\delta\psi \in \mathbb{R}^P : \langle \nabla_\psi D_{\psi^*}(x),\, \delta\psi \rangle = 0 \;\;\forall x \in \mathcal{M},\quad \Pi_{N_x\mathcal{M}}\,\nabla_x\langle \nabla_\psi D_{\psi^*}(x),\, \delta\psi \rangle \not\equiv 0\right\}.
+V_\perp \enspace:=\enspace \left\lbrace\delta\psi \in \mathbb{R}^P : \langle \nabla_\psi D_{\psi^*}(x),\thinspace \delta\psi \rangle = 0 \enspace\enspace\forall x \in \mathcal{M},\quad \Pi_{N_x\mathcal{M}}\thinspace\nabla_x\langle \nabla_\psi D_{\psi^*}(x),\thinspace \delta\psi \rangle \not\equiv 0\right\rbrace.
 $$
 
    Because every $`\delta\psi \in V_\perp`$ leaves logits identically zero on $`\mathcal{M}`$, the adversarial loss supplies zero second-order curvature along $`V_\perp`$; equilibrium normal dissipation requires $`\mu_D := \lambda_{\min}\!\left(\nabla^2_{\psi\psi}\mathcal{R}\big|_{D=0,\, V_\perp}\right) > 0`$. Pure upper-bound caps inactive on $`s_{\text{data}}\lVert \nabla_x D \rVert_2 < \kappa`$ have $`\mu_D = 0`$ (satisfying slope boundedness while supplying zero rotational dissipation to `symplectic-game`).
@@ -264,7 +264,7 @@ $$
    For any smooth outer penalty $`\Phi: \mathbb{R}_{\ge 0} \to \mathbb{R}`$ with $`\mathcal{R}(\psi) = \mathbb{E}_x[\Phi(s_{\text{data}}^2 \lVert \nabla_x D_\psi(x) \rVert_2^2)]`$ and mixed Hessian $`H_{\psi x}(x) := \frac{\partial^2 D_\psi(x)}{\partial \psi\,\partial x} \in \mathbb{R}^{P \times d}`$:
 
 $$
-\nabla_\psi \mathcal{R}(\psi) \;=\; 2 s_{\text{data}}^2\,\mathbb{E}_x\!\left[\Phi'\!\left(s_{\text{data}}^2 \lVert \nabla_x D_\psi(x) \rVert_2^2\right) H_{\psi x}(x)\,\nabla_x D_\psi(x)\right].
+\nabla_\psi \mathcal{R}(\psi) \enspace=\enspace 2 s_{\text{data}}^2\thinspace\mathbb{E}_x\left[\Phi'\left(s_{\text{data}}^2 \lVert \nabla_x D_\psi(x) \rVert_2^2\right) H_{\psi x}(x)\thinspace\nabla_x D_\psi(x)\right].
 $$
 
    - *Reverse-over-forward (`RoF`) vs. reverse-over-reverse (`RoR`):* Evaluating primal and directional tangent $`(D_\psi(x), \tau(\psi, x; u))`$ with $`\tau = \langle \nabla_x D_\psi(x), u \rangle`$ via forward-mode dual numbers and backpropagating $`\Phi(s_{\text{data}}^2 \hat{s})`$ with $`\hat{s} = \frac{d}{K}\sum_{k=1}^K \tau(\psi, x; u_k)^2`$ computes exact mixed second-order contractions $`H_{\psi x} u_k`$ at the exact primal activation mask (even on piecewise-linear networks where $`H_{xx} = 0`$ a.e. yet $`H_{\psi x}\nabla_x D \neq 0`$). Exact-basis `RoF` equals `RoR` identically; `RoF` avoids double-backward graph retention rather than lowering derivative order.
@@ -341,7 +341,7 @@ Let $`\mathcal{O}(P_G, P_Y)`$ denote the observation and transport information c
    - *Population vs. realizable finite-batch independent-mask identity:* Let $`M_1, M_2 \stackrel{\text{i.i.d.}}{\sim} \mathrm{Bernoulli}(p)^{\otimes D}`$ be random masks independent of $`(X, Y)`$. At the **population** level, $`W_2^2(M_1 \odot X, M_2 \odot Y) = 0`$ is uniquely minimized at $`X \stackrel{d}{=} Y`$ (not at $`p\,\mathbb{E}[Y]`$). Yet in any realizable finite batch with $`B \ll \binom{D}{pD}`$, paired samples face independent masks $`M_1 \perp M_2`$ overlapping on only a fraction $`p^2`$ of coordinates:
 
 $$
-\mathbb{E}_{M_1 \perp M_2}\!\left[\lVert M_1 \odot X - M_2 \odot Y \rVert_2^2 \mid X, Y\right] \;=\; p\,\lVert X - p Y \rVert_2^2 \;+\; p(1 - p^2)\lVert Y \rVert_2^2,
+\mathbb{E}_{M_1 \perp M_2}\left[\lVert M_1 \odot X - M_2 \odot Y \rVert_2^2 \mid X, Y\right] \enspace=\enspace p\thinspace\lVert X - p Y \rVert_2^2 \enspace+\enspace p(1 - p^2)\lVert Y \rVert_2^2,
 $$
 
    whose unique minimizer over $`X`$ is **$`X^\star = p\,\mathbb{E}[Y]`$** (shrinking mode centers by $`p`$ and covariance by $`p^2`$). Conversely, co-observed intersection distances normalized by overlap count $`c_{ij} = \sum_a M_{1,a} M_{2,a}`$ cancel unobserved coordinates identically and remain unbiased under $`M_1 \perp M_2`$.
@@ -352,7 +352,7 @@ $$
    - For paired conditional draws $`(X, Y)`$ at identical context $`c`$ with conditional means $`m_X(c), m_Y(c)`$ ($`\Delta := m_X - m_Y`$) and covariances $`\Sigma_X(c), \Sigma_Y(c)`$, any deterministic centering estimate $`m(c)`$ with midpoint error $`\delta_m := \frac{1}{2}(m_X + m_Y) - m`$ satisfies the exact identity:
 
 $$
-\mathbb{E}\!\left[(X - m)(X - m)^\top - (Y - m)(Y - m)^\top \mid c\right] \;=\; (\Sigma_X - \Sigma_Y) + \delta_m \Delta^\top + \Delta \delta_m^\top,
+\mathbb{E}\left[(X - m)(X - m)^\top - (Y - m)(Y - m)^\top \mid c\right] \enspace=\enspace (\Sigma_X - \Sigma_Y) + \delta_m \Delta^\top + \Delta \delta_m^\top,
 $$
 
    whose cross-term vanishes identically for all $`\Delta`$ **if and only if** $`m = \frac{1}{2}(m_X + m_Y)`$ (equal-weight midpoint). For an in-sample linear smoother $`\hat{m}_{\text{pool}} = \frac{1}{2} H (X + Y)`$, the exact expectation at sample $`j`$ is $`(1 - h_{jj})(\Sigma_{X,j} - \Sigma_{Y,j}) + \delta_{m,j}\Delta_j^\top + \Delta_j \delta_{m,j}^\top`$, yielding zero equilibrium bias at $`\Sigma_X = \Sigma_Y`$.
@@ -426,7 +426,7 @@ Euclidean parameter optimizers implicitly assume all weight coordinates exert un
    - For linear or spatial-kernel operators with effective input receptive fan-in $`n_{\text{in,eff}}`$ ($`n_{\text{in}}`$ for linear maps, $`C_{\text{in}} k_h k_w`$ for standard convolutions, and stride-adjusted $`C_{\text{in}} (k_h / s_h)(k_w / s_w)`$ for transposed convolutions):
 
 $$
-\lVert \Delta h_\ell \rVert_{\text{RMS}} \;=\; \begin{cases} \Theta\!\left(\eta_\ell \sqrt{n_{\text{in,eff}}}\right) & \text{(uncorrelated step } U_\ell \perp h_{\ell-1}\text{)}, \\ \Theta\!\left(\eta_\ell\, n_{\text{in,eff}}\right) & \text{(activation-aligned step)}. \end{cases}
+\lVert \Delta h_\ell \rVert_{\text{RMS}} \enspace=\enspace \begin{cases} \Theta\left(\eta_\ell \sqrt{n_{\text{in,eff}}}\right) & \text{(uncorrelated step } U_\ell \perp h_{\ell-1}\text{)}, \\ \Theta\left(\eta_\ell\thinspace n_{\text{in,eff}}\right) & \text{(activation-aligned step)}. \end{cases}
 $$
 
      Holding $`\lVert \Delta h_\ell \rVert_{\text{RMS}} = \Theta(\eta_0)`$ invariant across width sweeps (as in Maximal Update Parameterization, $`\mu\text{P}`$) requires pairing inverse-fan-in step scaling with **matching initialization scaling** rather than applying $`\eta_\ell \propto n_{\text{in,eff}}^{-1}`$ independently of task-owned initialization.
@@ -438,7 +438,7 @@ $$
    Under coupled player capacity/gain ratio $`\rho \gg 1`$, the linearized discrete update matrix $`M`$ exhibits departure from normality $`\lVert J_F J_F^\top - J_F^\top J_F \rVert_F = \Theta(\rho^2)`$ and finite-time transient amplification governed by the **Kreiss Matrix Theorem**:
 
 $$
-\mathcal{K}(M) \;\le\; \sup_{k \ge 0} \lVert M^k \rVert_2 \;\le\; e\,n\,\mathcal{K}(M), \qquad \mathcal{K}(M) \;:=\; \sup_{\lvert z \rvert > 1} (\lvert z \rvert - 1)\lVert (zI - M)^{-1} \rVert_2.
+\mathcal{K}(M) \enspace\le\enspace \sup_{k \ge 0} \lVert M^k \rVert_2 \enspace\le\enspace e\thinspace n\thinspace\mathcal{K}(M), \qquad \mathcal{K}(M) \enspace:=\enspace \sup_{\lvert z \rvert > 1} (\lvert z \rvert - 1)\lVert (zI - M)^{-1} \rVert_2.
 $$
 
    Even when spectral radius $`\rho(M) < 1`$, finite-time amplification scales as $`\Theta(\rho)`$. On any finite probe set $`X_{\text{probe}}`$ of size $`B_p`$, minority modes of mass $`p`$ are missed with probability $`(1 - p)^{B_p}`$, unweighted RMS dilutes single-mode spikes by $`1/\sqrt{B_p}`$, and overparameterized models ($`P > B_p d_{\text{out}}`$) possess an unmonitored probe-Jacobian nullspace $`\dim\ker(J_{\text{probe}}) \ge P - B_p d_{\text{out}}`$.
@@ -447,7 +447,7 @@ $$
    For nonzero matrix gradient $`G \in \mathbb{R}^{m \times n}`$ with singular values $`\sigma_1 \ge \dots \ge \sigma_r > 0`$, $`p_i = \sigma_i / \sum_j \sigma_j`$, and $`q_i = \sigma_i^2 / \sum_j \sigma_j^2`$, four rank functionals obey the strict chain:
 
 $$
-1 \;\le\; \underbrace{\frac{\lVert G \rVert_F^2}{\sigma_1^2}}_{r_{\text{stable}}(G)} \;\le\; \underbrace{\frac{\lVert G \rVert_F^4}{\lVert G G^\top \rVert_F^2}}_{\mathrm{PR}(G)} \;\le\; \exp(H_1(q)) \;\le\; \underbrace{\exp(H_1(p))}_{\mathrm{erank}_{\text{RV}}(G)} \;\le\; \mathrm{rank}(G) \;\le\; \min(m, n).
+1 \enspace\le\enspace \underbrace{\frac{\lVert G \rVert_F^2}{\sigma_1^2}}_{r_{\text{stable}}(G)} \enspace\le\enspace \underbrace{\frac{\lVert G \rVert_F^4}{\lVert G G^\top \rVert_F^2}}_{\mathrm{PR}(G)} \enspace\le\enspace \exp(H_1(q)) \enspace\le\enspace \underbrace{\exp(H_1(p))}_{\mathrm{erank}_{\text{RV}}(G)} \enspace\le\enspace \mathrm{rank}(G) \enspace\le\enspace \min(m, n).
 $$
 
    - *Exact-rank algebra (exact arithmetic):* Invertible separable scaling $`D_L G D_R`$, invertible Kronecker scaling $`L G R`$ (including 1-step Shampoo $`(G G^\top + s^2 I)^{-1/4} G (G^\top G + s^2 I)^{-1/4} \equiv G(G^\top G + s^2 I)^{-1/2}`$), and odd-polynomial or fused Tikhonov $`Z = [X, Y]`$ polar iterations (such as Newton–Schulz) all preserve column/row subspaces ($`\mathrm{Col}(X_k) \subseteq \mathrm{Col}(G)`$, $`\mathrm{rank}(X_k) \le \mathrm{rank}(G)`$). Conversely, arbitrary non-separable Hadamard scaling $`S \odot G`$ (coordinatewise adaptive denominators or coordinate sign updates on rank $`\ge 2`$) **breaks exact rank** and injects off-basis distortion; any orthogonal leakage observed in low-precision polar iterations is numerical rounding noise, not algebraic rank inflation.
@@ -527,13 +527,13 @@ Real training trajectories traverse extreme non-stationary magnitude regimes: va
    For coordinatewise exponential moving averages $`m_t = \beta_1 m_{t-1} + (1 - \beta_1) g_t`$ and $`v_t = \beta_2 v_{t-1} + (1 - \beta_2) g_t^2`$, suppose coordinate $`j`$ is silent for $`s < t`$ ($`g_s[j] = 0`$) and activates at step $`t`$ with $`g_t[j] = g_0 \neq 0`$. Without an isotropic variance prior or bias correction (for instance, initializing $`v_1 = g_1^2`$ at step 1), the wakeup step ratio is identically:
 
 $$
-\frac{\lvert m_t[j] \rvert}{\sqrt{v_t[j]}} \;=\; \frac{1 - \beta_1}{\sqrt{1 - \beta_2}} \qquad \Big(\approx 31.62\text{ at }\beta_1 = 0,\; 15.81\text{ at }\beta_1 = 0.5\text{ for }\beta_2 = 0.999\Big),
+\frac{\lvert m_t[j] \rvert}{\sqrt{v_t[j]}} \enspace=\enspace \frac{1 - \beta_1}{\sqrt{1 - \beta_2}} \qquad \Big(\approx 31.62\text{ at }\beta_1 = 0,\enspace 15.81\text{ at }\beta_1 = 0.5\text{ for }\beta_2 = 0.999\Big),
 $$
 
    while also polluting non-uniform step-1 coordinate scales over $`O((1 - \beta_2)^{-1})`$ steps. Standard global step-count bias correction ($`\hat{m}_t = m_t / (1 - \beta_1^t)`$, $`\hat{v}_t = v_t / (1 - \beta_2^t)`$) yields:
 
 $$
-\frac{\lvert \hat{m}_t[j] \rvert}{\sqrt{\hat{v}_t[j]}} \;=\; \frac{1 - \beta_1}{1 - \beta_1^t}\sqrt{\frac{1 - \beta_2^t}{1 - \beta_2}},
+\frac{\lvert \hat{m}_t[j] \rvert}{\sqrt{\hat{v}_t[j]}} \enspace=\enspace \frac{1 - \beta_1}{1 - \beta_1^t}\sqrt{\frac{1 - \beta_2^t}{1 - \beta_2}},
 $$
 
    which protects **early** steps ($`t = 2`$: $`\sqrt{1 + \beta_2} \approx 1.414`$ at $`\beta_1 = 0`$) yet **still converges to $`\frac{1 - \beta_1}{\sqrt{1 - \beta_2}}`$ for late sparse wakeups** ($`t \gg (1 - \beta_2)^{-1}`$) unless bounded by a strictly homogeneous isotropic variance floor scaled to the layer's aggregate second moment (e.g., $`v_{\text{eff}} = \max(v_t,\, c_{\text{iso}}\,\mathrm{mean}(v_t))`$).
@@ -602,7 +602,7 @@ Single-objective optimization relies on a scalar Lyapunov energy that decreases 
    Near a stationary point $`x^* = (\theta^*, \psi^*)`$ of $`F(\theta, \psi) = (\nabla_\theta \mathcal{L}_G, \nabla_\psi \mathcal{L}_D)`$, decompose the linearized game Jacobian into symmetric (potential) and skew-symmetric (Hamiltonian/symplectic) parts, with canonical 2D block:
 
 $$
-J_F \;=\; \begin{pmatrix} J_{GG} & J_{GD} \\ J_{DG} & J_{DD} \end{pmatrix} \;=\; S + A, \qquad J_F(\mu_D, \omega, \rho) \;=\; \begin{pmatrix} 0 & -\omega \rho \\ \omega / \rho & \mu_D \end{pmatrix}.
+J_F \enspace=\enspace \begin{pmatrix} J_{GG} & J_{GD} \\ J_{DG} & J_{DD} \end{pmatrix} \enspace=\enspace S + A, \qquad J_F(\mu_D, \omega, \rho) \enspace=\enspace \begin{pmatrix} 0 & -\omega \rho \\ \omega / \rho & \mu_D \end{pmatrix}.
 $$
 
    Under 1:1 alternating critic-then-generator updates with step sizes $`(\eta_D, \eta_G)`$, the discrete transition matrix $`M_{\text{alt}}`$ satisfies $`\det(M_{\text{alt}}) = 1 - \eta_D \mu_D`$ identically: even weak positive normal-bundle dissipation $`\mu_D > 0`$ converts simultaneous divergence into strict contraction when paired with alternation and bounded step size.
@@ -611,13 +611,13 @@ $$
    Under simultaneous Heavy-Ball momentum $`\beta_1 \in (-1, 1)`$ on a complex eigenmode $`\lambda = \gamma \pm i\omega`$ ($`\gamma > 0`$), the exact Schur–Cohn stability ceiling is:
 
 $$
-\eta_{\max}(\beta_1; \gamma, \omega) \;=\; \frac{2\gamma(1 + \beta_1)(1 - \beta_1)^2}{\gamma^2(1 - \beta_1)^2 + \omega^2(1 + \beta_1)^2}.
+\eta_{\max}(\beta_1; \gamma, \omega) \enspace=\enspace \frac{2\gamma(1 + \beta_1)(1 - \beta_1)^2}{\gamma^2(1 - \beta_1)^2 + \omega^2(1 + \beta_1)^2}.
 $$
 
    Dividing by the zero-momentum ceiling $`\eta_{\max}(0; \gamma, \omega) = \frac{2\gamma}{\gamma^2 + \omega^2}`$ gives the exact ratio:
 
 $$
-\frac{\eta_{\max}(\beta_1; \gamma, \omega)}{\eta_{\max}(0; \gamma, \omega)} \;=\; \frac{(1 + \beta_1)(1 - \beta_1)^2\big(1 + (\omega/\gamma)^2\big)}{(1 - \beta_1)^2 + (1 + \beta_1)^2(\omega/\gamma)^2} \;\xrightarrow{\;\omega/\gamma \to \infty\;}\; \frac{(1 - \beta_1)^2}{1 + \beta_1}.
+\frac{\eta_{\max}(\beta_1; \gamma, \omega)}{\eta_{\max}(0; \gamma, \omega)} \enspace=\enspace \frac{(1 + \beta_1)(1 - \beta_1)^2\big(1 + (\omega/\gamma)^2\big)}{(1 - \beta_1)^2 + (1 + \beta_1)^2(\omega/\gamma)^2} \enspace\xrightarrow{\enspace\omega/\gamma \to \infty\enspace}\enspace \frac{(1 - \beta_1)^2}{1 + \beta_1}.
 $$
 
    Hence as $`\omega / \gamma \to \infty`$, positive momentum $`\beta_1 \in (0, 1)`$ shrinks the stable step ceiling by the **exact constant factor $`\frac{1 + \beta_1}{(1 - \beta_1)^2}`$** ($`6.00\times`$ at $`\beta_1 = 0.5`$, $`82.2\times`$ at $`\beta_1 = 0.85`$, $`190\times`$ at $`\beta_1 = 0.90`$; negative momentum $`\beta_1 = -0.5`$ expands it $`4.50\times`$) — not quadratically in $`\omega/\gamma`$, as both ceilings already scale as $`2\gamma/\omega^2`$. Under additive i.i.d. zero-mean gradient noise $`\xi_k`$ with variance $`\sigma_\xi^2`$, first-moment EMA $`m_k = \beta_1 m_{k-1} + (1 - \beta_1)(F(x_k) + \xi_k)`$ reduces **gradient-EMA variance** $`\mathrm{Var}(m_\infty) = \frac{1 - \beta_1}{1 + \beta_1}\sigma_\xi^2`$ (damping step-to-step direction chatter entering coherence diagnostics) rather than reducing leading-order small-$`\eta`$ stationary iterate variance $`\mathrm{Var}(x_\infty)`$.
@@ -683,13 +683,13 @@ Raw wall-clock throughput (`ms/step`) or raw per-step energy (`J/step`) is a dee
 Rather than functioning as a seventh sibling mathematical obstruction, **Finite-Action Physical Work Efficiency (`J-to-Q`)** is the **overarching variational cost/action functional** minimized *subject to* the mathematical constraints of [§2](#2-cross-cutting-mathematical-principles)–[§3](#3-modular-learning-laws):
 
 $$
-\min_{A \in \mathcal{A}} \;\mathbb{E}\!\left[\mathcal{E}(A, \mathcal{T};\, Q, \delta, H)\right] \qquad \text{subject to} \qquad \mathbb{P}\!\left(\text{Quality}(A, \mathcal{T}) \ge Q\right) \ge 1 - \delta,
+\min_{A \in \mathcal{A}} \enspace\mathbb{E}\left[\mathcal{E}(A, \mathcal{T};\thinspace Q, \delta, H)\right] \qquad \text{subject to} \qquad \mathbb{P}\left(\text{Quality}(A, \mathcal{T}) \ge Q\right) \ge 1 - \delta,
 $$
 
 where $`\mathcal{E}(A, \mathcal{T}; Q, \delta, H)`$ measures total integrated hardware energy (in Joules, recorded via hardware energy counters inside a fixed, uncontended hardware cohort $`H`$ with an explicit pre-run idle baseline $`P_{\text{idle}}(H)`$) required by algorithm $`A`$ on task distribution $`\mathcal{T}`$ to reach and sustain target quality $`Q`$ with reliability at least $`1 - \delta`$, **explicitly amortizing failed/divergent runs, shift recovery, and retuning**:
 
 $$
-\mathbb{E}\!\left[\mathcal{E}_{\text{total}}\right] \;=\; \mathcal{E}_{\text{converge}}(Q) \;+\; \frac{p_{\text{fail}}}{1 - p_{\text{fail}}}\,\mathcal{E}_{\text{fail}} \;+\; \mathcal{E}_{\text{shift/recover}} \;+\; \mathcal{E}_{\text{retune}}.
+\mathbb{E}\left[\mathcal{E}_{\text{total}}\right] \enspace=\enspace \mathcal{E}_{\text{converge}}(Q) \enspace+\enspace \frac{p_{\text{fail}}}{1 - p_{\text{fail}}}\thinspace\mathcal{E}_{\text{fail}} \enspace+\enspace \mathcal{E}_{\text{shift/recover}} \enspace+\enspace \mathcal{E}_{\text{retune}}.
 $$
 
 An algorithm that reduces `J/step` while failing a fraction of runs, inflating steps to sustained quality, or breaking under architecture transfer is **strictly worse** under this variational objective.
@@ -699,7 +699,7 @@ An algorithm that reduces `J/step` while failing a fraction of runs, inflating s
 Along a single series adversarial transport pathway, the major structural obstruction and hardware waste channels organize conceptually into a dimensional work–efficiency factorization:
 
 $$
-\mathcal{E}(Q) \;\sim\; \underbrace{\mathbf{I}_{\text{ident}}^{-1}}_{\text{Identifiability}} \;\cdot\; \underbrace{\left(\frac{\mathcal{A}_{\text{WFR}}}{\mathcal{A}_{\min}}\right)}_{\text{Chart action}} \;\cdot\; \underbrace{\mathcal{F}_{\text{force}}}_{\text{Potential force}} \;\cdot\; \underbrace{\mathcal{C}_{\text{dyn}}}_{\substack{\text{Pullback, filtering} \\ \text{\& game conversion}}} \;\cdot\; \underbrace{\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle}_{\text{Hardware work / progress}}.
+\mathcal{E}(Q) \enspace\sim\enspace \underbrace{\mathbf{I}_{\text{ident}}^{-1}}_{\text{Identifiability}} \enspace\cdot\enspace \underbrace{\left(\frac{\mathcal{A}_{\text{WFR}}}{\mathcal{A}_{\min}}\right)}_{\text{Chart action}} \enspace\cdot\enspace \underbrace{\mathcal{F}_{\text{force}}}_{\text{Potential force}} \enspace\cdot\enspace \underbrace{\mathcal{C}_{\text{dyn}}}_{\substack{\text{Pullback, filtering} \\ \text{\& game conversion}}} \enspace\cdot\enspace \underbrace{\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle}_{\text{Hardware work / progress}}.
 $$
 
 > [!NOTE]
@@ -712,13 +712,13 @@ Let algorithm $`A`$ execute discrete updates $`t = 1, \dots, T`$ inside an uncon
 1. **Finite-Horizon Energy-to-Sustained-Quality (`J-to-Q`):** Let $`\tau_{\text{first}}(Q)`$ be the first evaluation satisfying quality gate $`Q`$ and $`\tau_{\text{sust}}(Q)`$ be the first terminal sustained-pass checkpoint satisfying all consecutive stability checks:
 
 $$
-\mathcal{E}_{\text{sust}}(A, \mathcal{T}; Q, H) \;=\; \sum_{t=1}^{\tau_{\text{sust}}(Q)} e_t.
+\mathcal{E}_{\text{sust}}(A, \mathcal{T}; Q, H) \enspace=\enspace \sum_{t=1}^{\tau_{\text{sust}}(Q)} e_t.
 $$
 
 2. **Suite-Amortized Yield & Wasted-Energy Fraction:** Across a benchmark suite $`\mathcal{S}`$ with passing subset $`\mathcal{S}_{\text{pass}} \subseteq \mathcal{S}`$:
 
 $$
-\mathrm{kJ/PASS}(\mathcal{S}, H) \;=\; \frac{\sum_{s \in \mathcal{S}} \mathcal{E}_s}{1000 \cdot \lvert \mathcal{S}_{\text{pass}} \rvert}, \qquad f_{\text{waste}}(\mathcal{S}, H) \;=\; \frac{\sum_{s \notin \mathcal{S}_{\text{pass}}} \mathcal{E}_s}{\sum_{s \in \mathcal{S}} \mathcal{E}_s}.
+\mathrm{kJ/PASS}(\mathcal{S}, H) \enspace=\enspace \frac{\sum_{s \in \mathcal{S}} \mathcal{E}_s}{1000 \cdot \lvert \mathcal{S}_{\text{pass}} \rvert}, \qquad f_{\text{waste}}(\mathcal{S}, H) \enspace=\enspace \frac{\sum_{s \notin \mathcal{S}_{\text{pass}}} \mathcal{E}_s}{\sum_{s \in \mathcal{S}} \mathcal{E}_s}.
 $$
 
 3. **Per-Step Compute, AD Dispatch, Bandwidth & Sync Accounting:** Per-step physical cost decomposes into:
