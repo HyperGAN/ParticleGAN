@@ -297,7 +297,37 @@ def test_forge_adapter_preflight_run_gif_and_grading(task_id: str, tmp_path: Pat
         "cap_pure_adversarial_rotation": {**pass_by_task["cap_pure_adversarial_rotation"], "rot_radius_ratio": 0.95},
     }
 
-    def _make_full_receipt(metrics: dict[str, float]) -> dict:
+    aux_guard_by_task = {
+        "cap_curved_normal_dissipation": {
+            "eq_normal": {
+                "completed_steps": steps,
+                "expected_steps": steps,
+                "optimizer_updates": {"generator": 0, "discriminator": steps, "prior": 0},
+                "hooks_exercised": True,
+                "mechanism_audit": mech_audit,
+            }
+        },
+        "cap_temporal_shock_and_cold_wakeup": {
+            "cold_wakeup": {
+                "completed_steps": steps,
+                "expected_steps": steps,
+                "optimizer_updates": {"generator": steps, "discriminator": steps, "prior": steps},
+                "hooks_exercised": True,
+                "mechanism_audit": mech_audit,
+            }
+        },
+        "cap_pure_adversarial_rotation": {
+            "pure_rot": {
+                "completed_steps": steps,
+                "expected_steps": steps,
+                "optimizer_updates": {"generator": steps, "discriminator": steps, "prior": 0},
+                "hooks_exercised": True,
+                "mechanism_audit": mech_audit,
+            }
+        },
+    }
+
+    def _make_full_receipt(metrics: dict[str, float], aux_trainers: dict | None = None) -> dict:
         pts = [{"step": s, **metrics} for s in expected_steps]
         return {
             "recipe": asdict(recipe_obj),
@@ -319,6 +349,7 @@ def test_forge_adapter_preflight_run_gif_and_grading(task_id: str, tmp_path: Pat
                     "hooks_exercised": True,
                     "mechanism_audit": mech_audit,
                     "unintended_rng_deviations": 0,
+                    "aux_trainers": deepcopy(aux_trainers if aux_trainers is not None else aux_guard_by_task[task_id]),
                 },
             },
         }
@@ -327,3 +358,19 @@ def test_forge_adapter_preflight_run_gif_and_grading(task_id: str, tmp_path: Pat
     assert v_pass["status"] == "PASS" and v_pass["metrics"]["min_margin"] > 0.0
     v_fail = views.grade_result(base_task, _make_full_receipt(fail_by_task[task_id]))
     assert v_fail["status"] == "FAIL" and v_fail["metrics"]["min_margin"] < 0.0
+
+    # Fail-closed guard checks on sub-role aux_trainers
+    if task_id == "cap_curved_normal_dissipation":
+        bad_zero_d = deepcopy(aux_guard_by_task[task_id])
+        bad_zero_d["eq_normal"]["optimizer_updates"]["discriminator"] = 0
+        assert views.grade_result(base_task, _make_full_receipt(pass_by_task[task_id], bad_zero_d))["status"] == "FAIL"
+        bad_nonzero_g = deepcopy(aux_guard_by_task[task_id])
+        bad_nonzero_g["eq_normal"]["optimizer_updates"]["generator"] = steps
+        assert views.grade_result(base_task, _make_full_receipt(pass_by_task[task_id], bad_nonzero_g))["status"] == "INCOMPLETE"
+    elif task_id == "cap_pure_adversarial_rotation":
+        bad_zero_g = deepcopy(aux_guard_by_task[task_id])
+        bad_zero_g["pure_rot"]["optimizer_updates"]["generator"] = 0
+        assert views.grade_result(base_task, _make_full_receipt(pass_by_task[task_id], bad_zero_g))["status"] == "FAIL"
+        bad_nonzero_p = deepcopy(aux_guard_by_task[task_id])
+        bad_nonzero_p["pure_rot"]["optimizer_updates"]["prior"] = steps
+        assert views.grade_result(base_task, _make_full_receipt(pass_by_task[task_id], bad_nonzero_p))["status"] == "INCOMPLETE"
