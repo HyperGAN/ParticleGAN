@@ -29,7 +29,7 @@ import torch
 from torch import nn
 import torch.nn.functional as F
 
-from .._bispf.thermal import FROZEN_THERMAL_SCALE, _read_thermal
+from .._bispf.thermal import _read_thermal
 from .._stats import knn_excluding_self, pairwise_sq_dist
 from .._t4_arch.pullback import _deterministic_box_muller
 from ..bispf import BISPFGates, SBNPPriorRegularizer

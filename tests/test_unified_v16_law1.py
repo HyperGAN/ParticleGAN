@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import ast
-import json
 from pathlib import Path
 import subprocess
 import sys
@@ -15,11 +14,9 @@ from lib.toy_models import SimpleMLPDiscriminator, SimpleMLPGenerator
 from particlegan import (
     GANTrainer,
     MoGParticlePrior,
-    ParticlePrior,
     UnifiedV16PriorRegularizer,
     get_recipe,
     init,
-    unwrap_prior,
 )
 from particlegan._unified_v16.charts import simplicial_debiased_vertex_ot
 from particlegan._unified_v16.prior import (
@@ -54,7 +51,7 @@ def test_no_forbidden_ops_in_v16_law1_modules():
 
 
 def test_pullback_routing_dim64_and_masked_exclusion():
-    """Pullback handles d<=64 continuous vectors, excludes d>64/4D/masked [x*m, m], keeps binary codebooks."""
+    """Pullback handles full-rank d<=64 vectors & (B,D,1,1) twins, excludes d>64/rank-deficient/spatial/masked."""
     from types import SimpleNamespace
 
     gen = torch.Generator().manual_seed(0)
@@ -62,12 +59,17 @@ def test_pullback_routing_dim64_and_masked_exclusion():
     prior = MoGParticlePrior(num_particles=32, z_dim=4, sigma=0.05)
     stub = SimpleNamespace(recipe=recipe, prior=prior, prior_regularizer=None)
     lat = torch.zeros(32, 4)
+    lat32 = torch.zeros(32, 32)
+    lat64 = torch.zeros(32, 64)
     idx32 = torch.arange(32, dtype=torch.long)
 
     assert should_use_unified_v16_pullback(stub, torch.randn(32, 2, generator=gen), lat, idx32)
-    assert should_use_unified_v16_pullback(stub, torch.randn(32, 32, generator=gen), lat, idx32)
-    assert should_use_unified_v16_pullback(stub, torch.randn(32, 64, generator=gen), lat, idx32)
-    assert not should_use_unified_v16_pullback(stub, torch.randn(32, 65, generator=gen), lat, idx32)
+    assert should_use_unified_v16_pullback(stub, torch.randn(32, 32, generator=gen), lat32, idx32)
+    assert should_use_unified_v16_pullback(stub, torch.randn(32, 32, 1, 1, generator=gen), lat32, idx32)
+    assert should_use_unified_v16_pullback(stub, torch.randn(32, 64, generator=gen), lat64, idx32)
+    # Rank-deficient high-D immersion (d_x > 16, d_z < d_x) routes to Law 3.2 subspace-split transport.
+    assert not should_use_unified_v16_pullback(stub, torch.randn(32, 64, generator=gen), lat, idx32)
+    assert not should_use_unified_v16_pullback(stub, torch.randn(32, 65, generator=gen), lat64, idx32)
     assert not should_use_unified_v16_pullback(stub, torch.randn(8, 1, 8, 8, generator=gen), lat[:8], idx32[:8])
 
     # Masked observation pair [x * m, m] must be excluded for Law 3.1 masked-observation loss.

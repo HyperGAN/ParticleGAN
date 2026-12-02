@@ -9,7 +9,9 @@
     "particlegan/_unified_v16/bank.py",
     "particlegan/_unified_v16/charts.py",
     "particlegan/_unified_v16/critic.py",
+    "particlegan/_unified_v16/fibers.py",
     "particlegan/_unified_v16/loss.py",
+    "particlegan/_unified_v16/obs_metric.py",
     "particlegan/_unified_v16/optimizer.py",
     "particlegan/_unified_v16/penalty.py",
     "particlegan/_unified_v16/prior.py",
@@ -20,8 +22,11 @@
   ],
   "api_version": "forge-api-v1",
   "changed_factors": [
-    "Isolated bit-exact unified_v16 package scaffold (particlegan/_unified_v16/{__init__,atomic,bank,charts,critic,loss,optimizer,penalty,prior}.py) cloned from unified_v15 with self-contained UnifiedV16CondFiberBank (cloned from _unified_v11/bank.py) so all Five-Laws capability upgrades can proceed without modifying _unified_v11..v15 or frozen benchmark hashes.",
-    "Public wiring for preset='unified_v16' (optimizer_family='unified_v16_equil', prior_regularizer='unified_v16', critic_formulation='unified_v16', rhbi_self_coupling='feydy_atomic_v16') with zero new Recipe fields, explicit zero-EMA critic enforcement even when callers pass ema_critic, and DEFAULT_RECIPE unchanged."
+    "Law 1 (particlegan/_unified_v16/{prior,charts}.py): O(d)-equivariant Cholesky-whitened Born-Infeld Burg Log-Det pullback (zero eigh/svd/pinv) with matched-batch curvature compensation, Marchenko-Pastur SPD shrinkage + 1D Fisher mode isolation for full-rank d<=64 vectors and singleton-spatial (B,D,1,1) gauge twins (routing rank-deficient d_z<d_x immersions and masked [x*m,m] pairs cleanly to Law 3), GL(d)-equivariant Mahalanobis Born-Infeld OT, continuous thermal freeze on discrete charts + spread-deficit-gated Feydy vertex self-debiasing (simplicial_debiased_vertex_ot), radially bounded Box-Muller minority-spill control, relative degenerate-axis eigenvalue floor, and zero-sync downward scale-drop quantizer contraction.",
+    "Law 2 & Law 5 (particlegan/_unified_v16/{penalty,critic}.py): Zero-Jensen causal Anticipatory C^1 Hill-Cap spatial critic regularization driven by pre-update checkpointed ema_grad_sq (unbiased RoR direction in expectation, eliminating below-kappa Jensen false triggering on smooth ViT critics), uniform declared floor/gauge without architectural special-casing, singleton-spatial chord gauge parity, zero-sync probe generation, and element-budgeted cyclic 1-pass fwAD on high-res dim>8192 spatial critics (~2.9x faster r256, -59% VRAM).",
+    "Law 3.1 & 3.2 (particlegan/_unified_v16/obs_metric.py, loss.py, training.py): Exact-stratum / high-overlap FP64 co-observed masked-observation transport (masked_observation_transport_loss) + mask-stratified fiber imputer transport without posterior-resampling fallback; zero-eigh O(d)-equivariant block subspace iteration with Marchenko-Pastur bulk rank guard (subspace_split_transport_loss) splitting intrinsic-subspace OT/orphan transport from orthogonal residual matching; continuous high-D beyond-horizon deficit macro transport; and spatial distance-contrast confidence gating (kappa<0.05 on dim>256 spatial tensors).",
+    "Law 3.3 (particlegan/_unified_v16/{fibers,bank}.py, loss.py): Out-of-sample high-drift homoscedastic Empirical-Bayes parallel-transport conditional fiber frame with bounded-leverage radial-slope orthogonality, OOS piecewise-radial drift correction, and real-ring Bessel tail covariance matching; scale-invariant per-class nearest-neighbor horizon + pooled whitened multi-scale within-class energy for overlapping discrete cGANs; and continuous-support pooled Cholesky-whitened Sinkhorn+SW2 joint BiGAN fiber inversion with checkpointed clock-free hysteretic bounce cooling.",
+    "Law 4 (particlegan/_unified_v16/optimizer.py): Exact 2x Huber-clamped fast scale envelope with non-magnitude peak relaxation (eliminating permanent peak-norm freeze and 1e9 cold-wakeup amplification), depth-covariant homothety scale gauge transport on confirmed sustained downward target-scale shifts (zero effect on stationary tasks/spikes), and depth-gated batched FP32 Polar-Then-Settle on deep (>=8 non-spatial m>=2 layers) critics while keeping shallow and Conv2d DCGAN critics at 0 Critic NS and 0.0 B/p GPU state."
   ],
   "claim_contract": {
     "sampling_law": "task_declared",
@@ -49,7 +54,7 @@
   },
   "id": "unified-v16",
   "mechanism_class": "structural",
-  "mechanism_rationale": "Clean isolated bit-exact scaffold for unified-v16 extending unified-v15 inside particlegan/_unified_v16/ (including an isolated UnifiedV16CondFiberBank in particlegan/_unified_v16/bank.py) with zero modifications to _unified_v11..v15, zero new Recipe fields, explicit zero-EMA critic handling, and DEFAULT_RECIPE unchanged. Provides the shared base branch for principled Five-Laws capability-complete upgrades across Laws 1-5.",
+  "mechanism_rationale": "Principled Five-Laws capability-complete upgrade over unified-v15 isolated inside particlegan/_unified_v16/ (zero modifications to _unified_v11..v15, zero new Recipe fields, zero svd/eigh/pinv/autograd.grad, strictly clock-free, schema-validated checkpoints, DEFAULT_RECIPE unchanged) uniting Law 1 high-D full-rank Burg pullback & smooth curved charts, Law 2 Zero-Jensen Hill-Cap unbiased spatial derivatives, Law 3.1-3.3 masked co-observed transport / intrinsic-subspace split / EB conditional tails / continuous BiGAN inversion, Law 4 covariant scale transport & depth-gated deep-critic Polar conditioning, and Law 5 zero-state Conv2d Frob-MP + cyclic high-res fwAD.",
   "parent": "unified-v15",
   "prior_art": [
     "unified-v15",

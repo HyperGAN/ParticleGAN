@@ -9,7 +9,6 @@ from pathlib import Path
 import subprocess
 import sys
 
-import pytest
 import torch
 from torch import nn
 
@@ -125,62 +124,58 @@ def test_unified_v16_drops_caller_ema_critic():
         assert isinstance(opt_d.record.cond_fiber_bank, UnifiedV16CondFiberBank)
 
 
-def test_unified_v16_step_checkpoint_resume_and_bit_exact_parity_with_v15():
+def test_unified_v16_step_determinism_and_checkpoint_resume():
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(1)
 
-    t15 = _make_trainer("unified_v15", seed=0)
-    t16 = _make_trainer("unified_v16", seed=0)
+    t16_a = _make_trainer("unified_v16", seed=0)
+    t16_b = _make_trainer("unified_v16", seed=0)
 
     gen_rng = torch.Generator().manual_seed(12345)
     batches = [torch.randn(32, 2, generator=gen_rng) for _ in range(6)]
 
-    # 1. Run 3 steps and verify bit-exact parity between unified_v15 and unified_v16
+    # 1. Run 3 steps and verify exact seed-0 determinism across independent unified_v16 trainers
     for step_idx in range(3):
-        out15 = t15.step(batches[step_idx], collect_stats=True)
-        out16 = t16.step(batches[step_idx], collect_stats=True)
-        assert set(out15.keys()) == set(out16.keys())
-        for key in out15:
+        out_a = t16_a.step(batches[step_idx], collect_stats=True)
+        out_b = t16_b.step(batches[step_idx], collect_stats=True)
+        assert set(out_a.keys()) == set(out_b.keys())
+        for key in out_a:
             if key == "penalty_stats":
                 continue
-            v15, v16 = out15[key], out16[key]
-            if isinstance(v15, torch.Tensor):
-                assert torch.equal(v15, v16), f"step {step_idx + 1} mismatch on {key}: {v15} != {v16}"
+            va, vb = out_a[key], out_b[key]
+            if isinstance(va, torch.Tensor):
+                assert torch.equal(va, vb), f"step {step_idx + 1} determinism mismatch on {key}: {va} != {vb}"
             else:
-                assert v15 == v16, f"step {step_idx + 1} mismatch on {key}: {v15!r} != {v16!r}"
+                assert va == vb, f"step {step_idx + 1} determinism mismatch on {key}: {va!r} != {vb!r}"
 
-    for (n15, p15), (n16, p16) in zip(t15.G.named_parameters(), t16.G.named_parameters()):
-        assert n15 == n16 and torch.equal(p15, p16), f"G param mismatch on {n15}"
-    for (n15, p15), (n16, p16) in zip(t15.D.named_parameters(), t16.D.named_parameters()):
-        assert n15 == n16 and torch.equal(p15, p16), f"D param mismatch on {n15}"
-    assert torch.equal(unwrap_prior(t15.prior).z, unwrap_prior(t16.prior).z), "prior table mismatch"
+    for (na, pa), (nb, pb) in zip(t16_a.G.named_parameters(), t16_b.G.named_parameters()):
+        assert na == nb and torch.equal(pa, pb), f"G param mismatch on {na}"
+    for (na, pa), (nb, pb) in zip(t16_a.D.named_parameters(), t16_b.D.named_parameters()):
+        assert na == nb and torch.equal(pa, pb), f"D param mismatch on {na}"
+    assert torch.equal(unwrap_prior(t16_a.prior).z, unwrap_prior(t16_b.prior).z), "prior table mismatch"
 
     # 2. Checkpoint unified_v16 at step 3, resume into a fresh trainer, run 3 more steps, compare bit-exact
-    ckpt = copy.deepcopy(t16.state_dict())
+    ckpt = copy.deepcopy(t16_a.state_dict())
     t16_resumed = _make_trainer("unified_v16", seed=99)
     t16_resumed.load_state_dict(ckpt)
 
     for step_idx in range(3, 6):
-        out15 = t15.step(batches[step_idx], collect_stats=True)
-        out16 = t16.step(batches[step_idx], collect_stats=True)
-        out16_r = t16_resumed.step(batches[step_idx], collect_stats=True)
-        for key in out15:
+        out_a = t16_a.step(batches[step_idx], collect_stats=True)
+        out_r = t16_resumed.step(batches[step_idx], collect_stats=True)
+        for key in out_a:
             if key == "penalty_stats":
                 continue
-            v15, v16, v16r = out15[key], out16[key], out16_r[key]
-            if isinstance(v15, torch.Tensor):
-                assert torch.equal(v16, v15), f"step {step_idx + 1} v16 vs v15 mismatch on {key}"
-                assert torch.equal(v16, v16r), f"step {step_idx + 1} resumed mismatch on {key}"
+            va, vr = out_a[key], out_r[key]
+            if isinstance(va, torch.Tensor):
+                assert torch.equal(va, vr), f"step {step_idx + 1} resumed mismatch on {key}"
             else:
-                assert v16 == v15, f"step {step_idx + 1} v16 vs v15 mismatch on {key}"
-                assert v16 == v16r, f"step {step_idx + 1} resumed mismatch on {key}"
+                assert va == vr, f"step {step_idx + 1} resumed mismatch on {key}"
 
-    _assert_state_equal(t16.G.state_dict(), t16_resumed.G.state_dict(), "G")
-    _assert_state_equal(t16.D.state_dict(), t16_resumed.D.state_dict(), "D")
-    _assert_state_equal(t16.prior.state_dict(), t16_resumed.prior.state_dict(), "prior")
-    _assert_state_equal(t16.opt_g.state_dict(), t16_resumed.opt_g.state_dict(), "opt_g")
-    _assert_state_equal(t16.opt_d.state_dict(), t16_resumed.opt_d.state_dict(), "opt_d")
-    assert torch.equal(unwrap_prior(t15.prior).z, unwrap_prior(t16.prior).z)
+    _assert_state_equal(t16_a.G.state_dict(), t16_resumed.G.state_dict(), "G")
+    _assert_state_equal(t16_a.D.state_dict(), t16_resumed.D.state_dict(), "D")
+    _assert_state_equal(t16_a.prior.state_dict(), t16_resumed.prior.state_dict(), "prior")
+    _assert_state_equal(t16_a.opt_g.state_dict(), t16_resumed.opt_g.state_dict(), "opt_g")
+    _assert_state_equal(t16_a.opt_d.state_dict(), t16_resumed.opt_d.state_dict(), "opt_d")
 
 
 def test_unified_v16_conv2d_and_isolated_bank_paths():
@@ -236,7 +231,7 @@ def test_unified_v16_no_forbidden_primitives_and_forge_wiring():
     assert sig["mechanisms"]["unified_v16_pullback"] is True
 
     audit = clockfree.source_audit(asdict(recipe), {})
-    for name in ("atomic.py", "bank.py", "charts.py", "critic.py", "fibers.py", "loss.py", "optimizer.py", "penalty.py", "prior.py"):
+    for name in ("atomic.py", "bank.py", "charts.py", "critic.py", "fibers.py", "loss.py", "obs_metric.py", "optimizer.py", "penalty.py", "prior.py"):
         assert f"particlegan/_unified_v16/{name}" in audit["source_sha256"]
 
     tasks = views.load_tasks(REPO_ROOT)

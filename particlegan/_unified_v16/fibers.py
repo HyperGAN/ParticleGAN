@@ -31,7 +31,6 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 
 import torch
-import torch.nn.functional as F
 
 from .atomic import compute_discrete_atomic_gate
 from .charts import project_transport_features

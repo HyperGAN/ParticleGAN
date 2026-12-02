@@ -19,7 +19,6 @@ from particlegan._unified_v16.fibers import (
     cholesky_whitener,
     compute_eb_cond_fiber_loss,
     continuous_bigan_fiber_loss,
-    debiased_sinkhorn_symmetric,
     discrete_cond_fiber_energy_loss,
     evaluate_eb_cond_fiber_stratum,
     fit_eb_pt_frame,
