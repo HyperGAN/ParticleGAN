@@ -6,6 +6,14 @@
     "law1_aniso",
     "law2_slope"
   ],
+  "capabilities": {
+    "isolates": [
+      "represent_disconnected_multimodal_support"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "disconnected-support",
     "ring-mixture",

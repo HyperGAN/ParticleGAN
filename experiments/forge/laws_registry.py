@@ -22,7 +22,78 @@ SUPPORTED_SCHEMA_VERSIONS = frozenset({1, 2})
 VALID_LAW_STATUSES = frozenset({"active", "provisional", "superseded", "merged", "deprecated"})
 VALID_MECHANISM_STATUSES = ("addressed", "partial", "unaddressed", "not_applicable")
 _LAW_ID = re.compile(r"[a-z][a-z0-9_-]*")
+_CAPABILITY_ID = re.compile(r"[a-z][a-z0-9_]*")
 _ANCHOR = re.compile(r"[a-z0-9][a-z0-9_-]*")
+
+
+def _github_heading_slugs(markdown_text: str) -> set[str]:
+    stripped = re.sub(r"```.*?```", "", markdown_text, flags=re.S)
+    seen: dict[str, int] = {}
+    anchors: set[str] = set()
+    for heading in re.findall(r"^#{1,6} (.*)$", stripped, flags=re.M):
+        slug = re.sub(r"[^\w\s-]", "", heading.strip().lower()).replace(" ", "-")
+        count = seen.get(slug, 0)
+        seen[slug] = count + 1
+        anchors.add(f"{slug}-{count}" if count else slug)
+    return anchors
+
+
+def _validate_capability_refs(raw, label: str, *, allow_empty: bool = False) -> list[str]:
+    if not isinstance(raw, list):
+        raise ValueError(f"laws registry: {label} must be a list")
+    if not allow_empty and not raw:
+        raise ValueError(f"laws registry: {label} must be a nonempty list")
+    seen: set[str] = set()
+    out: list[str] = []
+    for cid in raw:
+        text = _nonempty_text(cid, f"{label} entry")
+        if not _CAPABILITY_ID.fullmatch(text):
+            raise ValueError(f"laws registry: invalid capability id {text!r} in {label}")
+        if text in seen:
+            raise ValueError(f"laws registry: duplicate capability id {text!r} in {label}")
+        seen.add(text)
+        out.append(text)
+    return out
+
+
+def _validate_principles(raw, seen_law_ids: set[str]) -> list[dict]:
+    if not isinstance(raw, list):
+        raise ValueError("laws registry: principles must be a list")
+    required = {"id", "title", "question", "doc_anchor", "capabilities"}
+    optional = {"doc_path"}
+    seen_principles: set[str] = set()
+    out: list[dict] = []
+    for entry in raw:
+        if not isinstance(entry, dict):
+            raise ValueError("laws registry: each principle entry must be a JSON object")
+        keys = set(entry)
+        missing = required - keys
+        extra = keys - (required | optional)
+        if missing or extra:
+            raise ValueError(
+                f"laws registry: principle entry fields mismatch "
+                f"(missing={sorted(missing)}, unexpected={sorted(extra)})"
+            )
+        pid = _nonempty_text(entry["id"], "principle id")
+        if not _LAW_ID.fullmatch(pid):
+            raise ValueError(f"laws registry: invalid principle id {pid!r}")
+        if pid in seen_principles:
+            raise ValueError(f"laws registry: duplicate principle id {pid!r}")
+        if pid in seen_law_ids:
+            raise ValueError(f"laws registry: principle id {pid!r} collides with active law id")
+        seen_principles.add(pid)
+        _nonempty_text(entry["title"], f"principle {pid} title")
+        _nonempty_text(entry["question"], f"principle {pid} question")
+        anchor = _nonempty_text(entry["doc_anchor"], f"principle {pid} doc_anchor")
+        if not _ANCHOR.fullmatch(anchor):
+            raise ValueError(f"laws registry: invalid doc_anchor {anchor!r} for principle {pid}")
+        if "doc_path" in entry:
+            _safe_relative_path(entry["doc_path"], f"principle {pid} doc_path")
+        _validate_capability_refs(
+            entry["capabilities"], f"principle {pid} capabilities", allow_empty=False
+        )
+        out.append(deepcopy(entry))
+    return out
 
 
 def _nonempty_text(value, label: str) -> str:
@@ -98,9 +169,18 @@ def _validate_sub_law(
         if schema_version == 2
         else {"id", "short_label", "title", "doc_anchor"}
     )
-    if not isinstance(entry, dict) or set(entry) != required:
+    optional = {"capabilities"} if schema_version == 2 else set()
+    if not isinstance(entry, dict):
         raise ValueError(
-            f"laws registry: sub-law under {parent_id} must have exact fields {sorted(required)}"
+            f"laws registry: sub-law under {parent_id} must be a JSON object"
+        )
+    keys = set(entry)
+    missing = required - keys
+    extra = keys - (required | optional)
+    if missing or extra:
+        raise ValueError(
+            f"laws registry: sub-law under {parent_id} fields mismatch "
+            f"(required={sorted(required)}, missing={sorted(missing)}, unexpected={sorted(extra)})"
         )
     sub_id = _nonempty_text(entry["id"], f"sub-law id under {parent_id}")
     if not _LAW_ID.fullmatch(sub_id):
@@ -126,6 +206,12 @@ def _validate_sub_law(
                 raise ValueError(f"laws registry: duplicate superseded id {old_text!r} under {sub_id}")
             seen_local.add(old_text)
             superseded_pairs.append((old_text, sub_id))
+        if "capabilities" in entry:
+            _validate_capability_refs(
+                entry["capabilities"],
+                f"sub-law {sub_id} capabilities",
+                allow_empty=False,
+            )
     return deepcopy(entry)
 
 
@@ -187,11 +273,17 @@ def _validate_registry_document(document: dict) -> dict:
         "doc_path",
         "laws",
     }
+    optional_top: set[str] = set()
     if schema_version == 2:
         required_top |= {"variational_principle", "energy_policy", "legacy_aliases"}
-    if set(document) != required_top:
+        optional_top |= {"principles"}
+    keys_top = set(document)
+    missing_top = required_top - keys_top
+    extra_top = keys_top - (required_top | optional_top)
+    if missing_top or extra_top:
         raise ValueError(
-            f"laws registry must contain exact top-level fields {sorted(required_top)}"
+            f"laws registry top-level fields mismatch "
+            f"(missing={sorted(missing_top)}, unexpected={sorted(extra_top)})"
         )
     _nonempty_text(document["epistemic_status"], "epistemic_status")
     _nonempty_text(document["epigraph"], "epigraph")
@@ -211,15 +303,23 @@ def _validate_registry_document(document: dict) -> dict:
         "status",
         "sub_laws",
     }
+    optional_law: set[str] = set()
     if schema_version == 2:
         required_law |= {"action_factor"}
+        optional_law |= {"capabilities"}
     seen_ids: set[str] = set()
     action_factors: set[str] = set()
     superseded_pairs: list[tuple[str, str]] = []
     for law in laws:
-        if not isinstance(law, dict) or set(law) != required_law:
+        if not isinstance(law, dict):
+            raise ValueError("laws registry: each law entry must be a JSON object")
+        law_keys = set(law)
+        missing_law = required_law - law_keys
+        extra_law = law_keys - (required_law | optional_law)
+        if missing_law or extra_law:
             raise ValueError(
-                f"laws registry: each law entry must have exact fields {sorted(required_law)}"
+                f"laws registry: each law entry fields mismatch "
+                f"(missing={sorted(missing_law)}, unexpected={sorted(extra_law)})"
             )
         law_id = _nonempty_text(law["id"], "law id")
         if not _LAW_ID.fullmatch(law_id):
@@ -234,6 +334,10 @@ def _validate_registry_document(document: dict) -> dict:
             if not _LAW_ID.fullmatch(af):
                 raise ValueError(f"laws registry: invalid action_factor {af!r} for {law_id}")
             action_factors.add(af)
+            if "capabilities" in law:
+                _validate_capability_refs(
+                    law["capabilities"], f"law {law_id} capabilities", allow_empty=False
+                )
         anchor = _nonempty_text(law["doc_anchor"], f"law {law_id} doc_anchor")
         if not _ANCHOR.fullmatch(anchor):
             raise ValueError(f"laws registry: invalid doc_anchor {anchor!r} for {law_id}")
@@ -258,8 +362,40 @@ def _validate_registry_document(document: dict) -> dict:
         _validate_variational_principle(document["variational_principle"], action_factors)
         _validate_energy_policy(document["energy_policy"])
         _validate_legacy_aliases(document["legacy_aliases"], seen_ids, superseded_pairs)
+        if "principles" in document:
+            _validate_principles(document["principles"], seen_ids)
 
     return deepcopy(document)
+
+
+def _validate_capability_bindings_against_catalog(root: Path, registry: dict) -> None:
+    """Verify capability IDs referenced in ``laws.json`` exist in ``capabilities.json`` when present."""
+    from .capabilities import CAPABILITIES_REGISTRY, load_capabilities
+
+    if not (root / CAPABILITIES_REGISTRY).is_file():
+        return
+    cap_reg = load_capabilities(root)
+    if cap_reg is None:
+        return
+    valid_caps = {cap["id"] for cap in cap_reg["capabilities"]}
+    for law in registry.get("laws") or ():
+        for cid in law.get("capabilities") or ():
+            if cid not in valid_caps:
+                raise ValueError(
+                    f"laws registry: law {law['id']} references unknown capability id {cid!r}"
+                )
+        for sub in law.get("sub_laws") or ():
+            for cid in sub.get("capabilities") or ():
+                if cid not in valid_caps:
+                    raise ValueError(
+                        f"laws registry: sub-law {sub['id']} references unknown capability id {cid!r}"
+                    )
+    for principle in registry.get("principles") or ():
+        for cid in principle.get("capabilities") or ():
+            if cid not in valid_caps:
+                raise ValueError(
+                    f"laws registry: principle {principle['id']} references unknown capability id {cid!r}"
+                )
 
 
 def load_laws(root: Path | str, load=None) -> dict | None:
@@ -269,7 +405,10 @@ def load_laws(root: Path | str, load=None) -> dict | None:
     if not path.is_file():
         return None
     raw = load(LAWS_REGISTRY) if load is not None else read_json(path)
-    return _validate_registry_document(raw)
+    validated = _validate_registry_document(raw)
+    if load is None:
+        _validate_capability_bindings_against_catalog(root, validated)
+    return validated
 
 
 def top_level_laws(root: Path | str, load=None) -> list[dict]:
@@ -346,16 +485,47 @@ def energy_policy(root: Path | str, load=None) -> dict | None:
     return deepcopy(policy) if isinstance(policy, dict) else None
 
 
+def principles(root: Path | str, load=None) -> list[dict]:
+    """Return ordered cross-cutting principles from schema-v2 ``laws.json`` if declared."""
+    registry = load_laws(root, load=load)
+    if registry is None:
+        return []
+    raw = registry.get("principles")
+    return deepcopy(list(raw)) if isinstance(raw, list) else []
+
+
 def validate_laws_registry(root: Path | str) -> dict:
-    """Validate the evolving laws registry and verify its backing document path."""
+    """Validate the evolving laws registry and verify its backing document paths and anchors."""
     root = Path(root)
     if not (root / LAWS_REGISTRY).is_file():
         return {"status": "unavailable", "laws": 0, "sub_laws": 0}
     registry = load_laws(root)
+    assert registry is not None
+    root_resolved = root.resolve()
     doc_path = Path(registry["doc_path"])
     resolved = (root / doc_path).resolve()
-    if not resolved.is_relative_to(root.resolve()) or not resolved.is_file():
+    if not resolved.is_relative_to(root_resolved) or not resolved.is_file():
         raise ValueError(f"laws registry: doc_path must be an existing repository file: {registry['doc_path']}")
+
+    slug_cache: dict[Path, set[str]] = {}
+    for principle in registry.get("principles") or ():
+        p_doc_rel = principle.get("doc_path") or registry["doc_path"]
+        p_resolved = (root / p_doc_rel).resolve()
+        if not p_resolved.is_relative_to(root_resolved) or not p_resolved.is_file():
+            raise ValueError(
+                f"laws registry: principle {principle['id']} doc_path must be an existing "
+                f"repository file: {p_doc_rel}"
+            )
+        if p_resolved not in slug_cache:
+            slug_cache[p_resolved] = _github_heading_slugs(
+                p_resolved.read_text(encoding="utf-8")
+            )
+        if principle["doc_anchor"] not in slug_cache[p_resolved]:
+            raise ValueError(
+                f"laws registry: principle {principle['id']} doc_anchor "
+                f"#{principle['doc_anchor']} not found in {p_doc_rel}"
+            )
+
     sub_count = sum(len(law["sub_laws"]) for law in registry["laws"])
     return {
         "status": "valid",

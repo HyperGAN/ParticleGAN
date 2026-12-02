@@ -6,6 +6,13 @@
     "law1_chart",
     "law2_slope"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "interpolate_smooth_curved_manifold",
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "continuous-manifold",
     "curved-support"

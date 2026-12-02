@@ -6,7 +6,9 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_cond) · [Law 4.3](../LAWS_HUB.md#law4_game) |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 4.1b](../LAWS_HUB.md#law4_bn_conv) *(isolates)* · [Law 4.2](../LAWS_HUB.md#law4_cond) *(exercises)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** [`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity) · **Exercises:** [`recover_deep_spectral_conditioning`](../LAWS_HUB.md#cap-recover_deep_spectral_conditioning), [`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
+| **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `resbn-8-blocks` `linear-conv1x1-isomorphism` `fp32-precision-parity` `high-d-32` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Four Laws Adherence Role** | — |
@@ -22,10 +24,27 @@ Repaired Law 4.2 2D-vs-4D operator isomorphism probe at width=32, dim=32, depth=
 > [!NOTE]
 > **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 500 updates, B=256, P=512, supersedes `fl_law42_deep_resbn_and_conv1x1_v2`).
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
+
+### Exercises (Contextual)
+
+- **[`recover_deep_spectral_conditioning`](../LAWS_HUB.md#cap-recover_deep_spectral_conditioning) — Deep-Network Rotated Spectral Conditioning** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Recover collapsed subdominant singular directions along their true rotated singular basis in deep skip-free networks (symmetrically across deep generators and deep critics) without off-basis distortion or destructive spatial force-field jitter on healthy shallow layers.
+- **[`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) — Closed-Loop Two-Player Timescale & Capacity Balance** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.
+- **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Isolates` ([Law 4.1b theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Exercises` ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Isolates` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `resbn-8-blocks`, `linear-conv1x1-isomorphism`, `fp32-precision-parity`, `high-d-32`
 
 ## Common Failure Mode
@@ -129,3 +148,4 @@ This page was assembled read-only from the following versioned inputs without al
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/fl_law4_cond_resbn_conv1x1_v3.json](../../../configs/forge/task-documentation/fl_law4_cond_resbn_conv1x1_v3.json)
 - **Read-only Python AST source:** [benchmarks/toy_audit/api_aligned_laws_45.py](../../../benchmarks/toy_audit/api_aligned_laws_45.py) (AST symbols: `__doc__`, `THRESHOLDS`, `SPECS`)
 - **Read-only Python AST source:** [experiments/forge/aligned_laws_adapter.py](../../../experiments/forge/aligned_laws_adapter.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

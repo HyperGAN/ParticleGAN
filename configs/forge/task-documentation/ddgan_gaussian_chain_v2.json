@@ -6,6 +6,14 @@
     "law3_cond_fiber",
     "law1_aniso"
   ],
+  "capabilities": {
+    "isolates": [
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "exercises": [
+      "recover_anisotropic_local_covariance"
+    ]
+  },
   "edge_cases": [
     "conditional-chain",
     "oracle-free"

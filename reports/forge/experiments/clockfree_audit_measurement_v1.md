@@ -6,7 +6,8 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_cond) · [Law 5.1](../LAWS_HUB.md#law5_step) |
+| **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_cond) *(isolates)* |
+| **Problem Capabilities** | **Isolates:** [`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) · **Exercises:** *(none)* |
 | **Edge Cases** | `clock-invariance` `restart-parity` `state-hygiene` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Four Laws Adherence Role** | — |
@@ -22,10 +23,21 @@ Diagnostic measurement version of `clockfree_audit` that executes all four clock
 > [!NOTE]
 > **Protocol notes:** Tier-1 diagnostic and Four Laws Adherence Law 4 anchor; pins `clockfree_audit.json` verbatim.
 
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
+
+### Exercises (Contextual)
+
+- *(None)*
+
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** ([Law 5.1 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Edge-case tags:** `clock-invariance`, `restart-parity`, `state-hygiene`
 
 ## Common Failure Mode
@@ -146,3 +158,4 @@ This page was assembled read-only from the following versioned inputs without al
 
 - **Task contract JSON:** [configs/forge/tasks/clockfree_audit_measurement_v1.json](../../../configs/forge/tasks/clockfree_audit_measurement_v1.json)
 - **Editorial task documentation sidecar:** [configs/forge/task-documentation/clockfree_audit_measurement_v1.json](../../../configs/forge/task-documentation/clockfree_audit_measurement_v1.json)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

@@ -357,6 +357,19 @@ def _git_head_commit(root: Path) -> str | None:
         return None
 
 
+def _clean_str_list_stdlib(values) -> list[str]:
+    if not isinstance(values, (list, tuple)):
+        return []
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in values:
+        text = _opt_str(item)
+        if text and text not in seen:
+            seen.add(text)
+            out.append(text)
+    return out
+
+
 def load_laws_registry(root: Path) -> dict:
     """Load evolving laws registry from configs/forge/laws.json with clean fallback."""
     laws_path = root / "configs/forge/laws.json"
@@ -368,6 +381,101 @@ def load_laws_registry(root: Path) -> dict:
         except Exception:
             pass
     return json.loads(json.dumps(FALLBACK_LAWS_REGISTRY))
+
+
+def load_capabilities_registry(root: Path) -> list[dict]:
+    """Load normalized problem-side capabilities from configs/forge/capabilities.json (stdlib-only)."""
+    cap_path = root / "configs/forge/capabilities.json"
+    if not cap_path.is_file():
+        return []
+    try:
+        doc = _read_json(cap_path)
+    except Exception:
+        return []
+    if not isinstance(doc, dict) or not isinstance(doc.get("capabilities"), list):
+        return []
+    out: list[dict] = []
+    for raw_cap in doc["capabilities"]:
+        if not isinstance(raw_cap, dict):
+            continue
+        cid = _opt_str(raw_cap.get("id"))
+        if not cid:
+            continue
+        out.append(
+            {
+                "id": cid,
+                "title": _opt_str(raw_cap.get("title")) or cid,
+                "description": _opt_str(raw_cap.get("description")) or "",
+                "domain_scope": _opt_str(raw_cap.get("domain_scope")) or "",
+                "primary_observables": _clean_str_list_stdlib(raw_cap.get("primary_observables")),
+                "bypass_risks": _clean_str_list_stdlib(raw_cap.get("bypass_risks")),
+                "theory_anchors": _clean_str_list_stdlib(raw_cap.get("theory_anchors")),
+            }
+        )
+    return out
+
+
+def _normalize_principles_stdlib(laws_reg: dict) -> list[dict]:
+    """Extract normalized cross-cutting principles from a loaded laws registry (stdlib-only)."""
+    if not isinstance(laws_reg, dict) or not isinstance(laws_reg.get("principles"), list):
+        return []
+    default_doc_path = _opt_str(laws_reg.get("doc_path")) or "docs/four-laws.md"
+    out: list[dict] = []
+    for raw_p in laws_reg["principles"]:
+        if not isinstance(raw_p, dict):
+            continue
+        pid = _opt_str(raw_p.get("id"))
+        if not pid:
+            continue
+        out.append(
+            {
+                "id": pid,
+                "title": _opt_str(raw_p.get("title")) or pid,
+                "question": _opt_str(raw_p.get("question")) or "",
+                "doc_path": _opt_str(raw_p.get("doc_path")) or default_doc_path,
+                "doc_anchor": _opt_str(raw_p.get("doc_anchor")) or "",
+                "capabilities": _clean_str_list_stdlib(raw_p.get("capabilities")),
+            }
+        )
+    return out
+
+
+def _deduce_principles_stdlib(caps_obj: dict, principles_list: list[dict]) -> list[str]:
+    cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
+    if not cap_set or not principles_list:
+        return []
+    return [
+        str(p["id"])
+        for p in principles_list
+        if isinstance(p, dict)
+        and isinstance(p.get("id"), str)
+        and (set(p.get("capabilities") or []) & cap_set)
+    ]
+
+
+def _deduce_laws_stdlib(caps_obj: dict, laws_reg: dict) -> list[str]:
+    cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
+    if not cap_set or not isinstance(laws_reg, dict):
+        return []
+    out: list[str] = []
+    for law in laws_reg.get("laws") or []:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        lid = law["id"]
+        matched_subs = [
+            str(sub["id"])
+            for sub in (law.get("sub_laws") or [])
+            if isinstance(sub, dict)
+            and isinstance(sub.get("id"), str)
+            and (set(sub.get("capabilities") or []) & cap_set)
+        ]
+        if matched_subs or (set(law.get("capabilities") or []) & cap_set):
+            if lid not in out:
+                out.append(lid)
+            for sid in matched_subs:
+                if sid not in out:
+                    out.append(sid)
+    return out
 
 
 def _load_hf_revision(root: Path) -> str:
@@ -684,6 +792,8 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
             "git_commit": git_commit,
             "dataset_repo": DEFAULT_HF_REPO,
             "media_prefix": DEFAULT_MEDIA_PREFIX,
+            "principles": [],
+            "capabilities": [],
             "summary": {"selected_families": 0, "full_suite_tests": 0, "energy_benchmark_rows": 0},
             "caveats": list(SCIENTIFIC_CAVEATS),
             "families": [],
@@ -968,6 +1078,9 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
             )
 
     energy_rows = _collect_study_energy_stdlib(root, cand_to_family)
+    laws_reg = load_laws_registry(root)
+    principles_list = _normalize_principles_stdlib(laws_reg)
+    capabilities_list = load_capabilities_registry(root)
 
     return {
         "schema_version": 1,
@@ -979,6 +1092,8 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
         "view": publication.get("view", "discriminator_stability"),
         "view_revision": int(publication.get("view_revision") or 0),
         "declared_view_revisions": {v["id"]: int(v.get("revision", 0)) for v in summed if "id" in v},
+        "principles": principles_list,
+        "capabilities": capabilities_list,
         "full_suite_list": (
             {
                 "id": fixed_doc["id"],
@@ -1042,6 +1157,10 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
     laws_reg = load_laws_registry(root)
     if not payload.get("laws"):
         payload["laws"] = laws_reg.get("laws", [])
+    if "principles" not in payload:
+        payload["principles"] = _normalize_principles_stdlib(laws_reg)
+    if "capabilities" not in payload:
+        payload["capabilities"] = load_capabilities_registry(root)
     if not payload.get("laws_meta"):
         payload["laws_meta"] = {
             "schema_version": laws_reg.get("schema_version", 1),
@@ -1076,23 +1195,50 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
                     fam["quickstart"] = fdoc["quickstart"]
 
     task_doc_dir = root / "configs/forge/task-documentation"
+    tasks_cfg_dir = root / "configs/forge/tasks"
     exp_assets_dir = root / "reports/forge/experiments/assets"
-    if task_doc_dir.is_dir() or exp_assets_dir.is_dir():
-        for td in payload.get("task_definitions", []):
-            tid = td.get("task_id", "")
-            tdoc_path = task_doc_dir / f"{tid}.json"
-            if tdoc_path.is_file():
-                try:
-                    tdoc = _read_json(tdoc_path)
-                except Exception:
-                    tdoc = {}
-                if isinstance(tdoc, dict):
-                    for key in ("title", "laws", "edge_cases", "intuition", "failure_mode", "protocol_notes"):
-                        if key not in td and key in tdoc:
-                            td[key] = tdoc[key]
-            svg_path = exp_assets_dir / f"{tid}.svg"
-            if svg_path.is_file() and not td.get("svg_relpath"):
-                td["svg_relpath"] = f"experiments/assets/{tid}.svg"
+    principles_payload = payload.get("principles") if isinstance(payload.get("principles"), list) else []
+    for td in payload.get("task_definitions", []):
+        tid = td.get("task_id", "")
+        inline_doc: dict = {}
+        tcfg_path = tasks_cfg_dir / f"{tid}.json"
+        if tcfg_path.is_file():
+            try:
+                tcfg = _read_json(tcfg_path)
+                if isinstance(tcfg, dict) and isinstance(tcfg.get("documentation"), dict):
+                    inline_doc = tcfg["documentation"]
+            except Exception:
+                inline_doc = {}
+        sidecar_doc: dict = {}
+        tdoc_path = task_doc_dir / f"{tid}.json"
+        if tdoc_path.is_file():
+            try:
+                loaded_tdoc = _read_json(tdoc_path)
+                if isinstance(loaded_tdoc, dict):
+                    sidecar_doc = loaded_tdoc
+            except Exception:
+                sidecar_doc = {}
+        merged_doc = {**inline_doc, **sidecar_doc}
+        if merged_doc:
+            for key in ("title", "laws", "edge_cases", "intuition", "failure_mode", "protocol_notes"):
+                if key not in td and key in merged_doc:
+                    td[key] = merged_doc[key]
+        if "capabilities" not in td or not isinstance(td.get("capabilities"), dict):
+            raw_caps = merged_doc.get("capabilities")
+            if isinstance(raw_caps, dict):
+                td["capabilities"] = {
+                    "isolates": _clean_str_list_stdlib(raw_caps.get("isolates")),
+                    "exercises": _clean_str_list_stdlib(raw_caps.get("exercises")),
+                }
+            else:
+                td["capabilities"] = {"isolates": [], "exercises": []}
+        if "derived_principles" not in td or not isinstance(td.get("derived_principles"), list):
+            td["derived_principles"] = _deduce_principles_stdlib(td["capabilities"], principles_payload)
+        if not td.get("laws") and (td["capabilities"]["isolates"] or td["capabilities"]["exercises"]):
+            td["laws"] = _deduce_laws_stdlib(td["capabilities"], laws_reg)
+        svg_path = exp_assets_dir / f"{tid}.svg"
+        if svg_path.is_file() and not td.get("svg_relpath"):
+            td["svg_relpath"] = f"experiments/assets/{tid}.svg"
 
     return payload
 
@@ -1476,9 +1622,28 @@ def _extract_h1(path: Path, fallback: str) -> str:
     return fallback
 
 
-def _render_laws_hub_fallback(laws_reg: dict, audit_files: list[tuple[str, str]]) -> str:
+def _render_laws_hub_fallback(
+    laws_reg: dict,
+    audit_files: list[tuple[str, str]],
+    *,
+    has_theory_laws: bool = False,
+    has_theory_learnings: bool = False,
+    has_capabilities_doc: bool = False,
+) -> str:
     epigraph = laws_reg.get("epigraph") or FALLBACK_LAWS_REGISTRY["epigraph"]
     note = laws_reg.get("epistemic_note") or FALLBACK_LAWS_REGISTRY["epistemic_note"]
+    doc_path = str(laws_reg.get("doc_path") or "docs/four-laws.md")
+    law_target = "theory-laws.md" if (doc_path == "docs/theory-laws.md" and has_theory_laws) else "four-laws.md"
+    theory_intro = (
+        "The canonical mathematical theory lives in **[Laws of Adversarial Generative Learning](theory-laws.md)**"
+        if has_theory_laws
+        else "The canonical theoretical formalization lives in **[The Four Laws of Adversarial Generative Learning](four-laws.md)**"
+    )
+    if has_theory_learnings:
+        theory_intro += " with empirical postmortems in **[Empirical Learnings & Postmortems](theory-learnings.md)**"
+    if has_capabilities_doc:
+        theory_intro += " and problem-side capabilities in **[Problem-Side Capabilities](capabilities.md)**"
+    theory_intro += ", supported by ten adversarial mathematical audit tracks (`P0`–`P10`)."
     lines = [
         "# Explore by Laws",
         "",
@@ -1487,7 +1652,7 @@ def _render_laws_hub_fallback(laws_reg: dict, audit_files: list[tuple[str, str]]
         '!!! info "Provisional, Evolving Scientific Framework"',
         f"    {note}",
         "",
-        "The canonical theoretical formalization lives in **[The Four Laws of Adversarial Generative Learning](four-laws.md)**, supported by ten adversarial mathematical audit tracks (`P0`–`P10`).",
+        theory_intro,
         "",
         "## Current Law Taxonomy",
         "",
@@ -1510,13 +1675,13 @@ def _render_laws_hub_fallback(laws_reg: dict, audit_files: list[tuple[str, str]]
     ]
     for law in laws_reg.get("laws", []):
         anchor = law.get("doc_anchor") or ""
-        link = f"[Read {law.get('short_label', law['id'])}](four-laws.md#{anchor})" if anchor else "[Read](four-laws.md)"
+        link = f"[Read {law.get('short_label', law['id'])}]({law_target}#{anchor})" if anchor else f"[Read]({law_target})"
         lines.append(
             f"| **{law.get('short_label', law['id'])}** | {law.get('title', '')} | {law.get('question', '')} | {link} |"
         )
         for sub in law.get("sub_laws", []) or []:
             sub_anchor = sub.get("doc_anchor") or anchor
-            sub_link = f"[Section](four-laws.md#{sub_anchor})" if sub_anchor else "[Section](four-laws.md)"
+            sub_link = f"[Section]({law_target}#{sub_anchor})" if sub_anchor else f"[Section]({law_target})"
             lines.append(
                 f"| ↳ `{sub.get('short_label', sub['id'])}` | {sub.get('title', '')} | *Sub-law of {law.get('short_label', law['id'])}* | {sub_link} |"
             )
@@ -1780,12 +1945,13 @@ def stage_docs_site(
     # Canonical Leaderboard Markdown
     _add_md("reports/forge/technique-inventory.md", "technique-inventory.md")
 
-    # Laws Hub + Canonical Theory/Learnings + Legacy Four-Laws Stub + Audits
+    # Laws Hub + Canonical Theory/Learnings + Capabilities Guide + Legacy Four-Laws Stub + Audits
     has_laws_hub = (root / "reports/forge/LAWS_HUB.md").is_file()
     if has_laws_hub:
         _add_md("reports/forge/LAWS_HUB.md", "laws/index.md")
     _add_md("docs/theory-laws.md", "laws/theory-laws.md")
     _add_md("docs/theory-learnings.md", "laws/theory-learnings.md")
+    _add_md("docs/forge-capabilities.md", "laws/capabilities.md")
     _add_md("docs/four-laws.md", "laws/four-laws.md")
 
     audit_dir = root / "reports/four-laws-audit"
@@ -1961,7 +2127,14 @@ def stage_docs_site(
         laws_reg = load_laws_registry(root)
         (docs_dir / "laws").mkdir(parents=True, exist_ok=True)
         (docs_dir / "laws/index.md").write_text(
-            _render_laws_hub_fallback(laws_reg, audit_entries), encoding="utf-8"
+            _render_laws_hub_fallback(
+                laws_reg,
+                audit_entries,
+                has_theory_laws=(docs_dir / "laws/theory-laws.md").is_file(),
+                has_theory_learnings=(docs_dir / "laws/theory-learnings.md").is_file(),
+                has_capabilities_doc=(docs_dir / "laws/capabilities.md").is_file(),
+            ),
+            encoding="utf-8",
         )
 
     (docs_dir / "families").mkdir(parents=True, exist_ok=True)
@@ -1991,6 +2164,8 @@ def stage_docs_site(
         laws_nav.append({"Canonical Mathematical Theory": "laws/theory-laws.md"})
     if (docs_dir / "laws/theory-learnings.md").is_file():
         laws_nav.append({"Empirical Learnings & Postmortems": "laws/theory-learnings.md"})
+    if (docs_dir / "laws/capabilities.md").is_file():
+        laws_nav.append({"Problem-Side Capabilities": "laws/capabilities.md"})
     if (docs_dir / "laws/four-laws.md").is_file():
         laws_nav.append({"Legacy Four-Laws Redirect": "laws/four-laws.md"})
     if audit_entries:

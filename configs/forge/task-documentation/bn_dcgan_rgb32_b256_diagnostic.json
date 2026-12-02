@@ -8,6 +8,16 @@
     "law4_cond",
     "law5_step"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "preserve_operator_and_norm_realization_parity",
+      "maintain_two_player_timescale_balance",
+      "maintain_scale_equivariant_critic_slope",
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "minimize_per_step_compute_and_memory_overhead"
+    ]
+  },
   "edge_cases": [
     "batchnorm-critic-mode",
     "batchnorm-optimizer-stability",

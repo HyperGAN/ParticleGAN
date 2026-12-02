@@ -5,6 +5,15 @@
   "laws": [
     "law4_bn_conv"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_operator_and_norm_realization_parity"
+    ],
+    "exercises": [
+      "maintain_two_player_timescale_balance",
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "bn-dcgan-1d-overdrive",
     "conv2d-batchnorm-stability",

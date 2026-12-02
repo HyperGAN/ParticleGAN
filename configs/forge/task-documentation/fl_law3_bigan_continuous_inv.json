@@ -5,6 +5,12 @@
   "laws": [
     "law3_bigan_inv"
   ],
+  "capabilities": {
+    "isolates": [
+      "invert_bidirectional_encoder_fibers"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "continuous-bigan-inversion",
     "discrete-center-snapping",

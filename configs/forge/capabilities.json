@@ -1,0 +1,497 @@
+{
+  "schema_version": 1,
+  "epistemic_status": "provisional_evolving",
+  "doc_path": "docs/theory-laws.md",
+  "description": "Curated catalog of observable, implementation-independent problem-side learning capabilities demanded by Forge tasks. Capabilities decouple evolving mathematical laws and cross-cutting principles from concrete experiments (Law <-> Capability <-> Experiment).",
+  "capabilities": [
+    {
+      "id": "represent_disconnected_multimodal_support",
+      "title": "Disconnected Multimodal Support Representation",
+      "description": "Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "mode_coverage_count",
+        "high_quality_in_mode_fraction",
+        "valley_bridge_ghost_mass",
+        "mode_mass_total_variation"
+      ],
+      "bypass_risks": [
+        "Over-parameterized low-dimensional targets with small inter-mode separation can be brute-forced by steep unimodal pushforwards despite severe Jacobian inflation.",
+        "Single-check peak quality without sustained mass conservation hides small-batch mode-weight drift."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "recover_anisotropic_local_covariance",
+      "title": "Anisotropic Local Covariance Recovery",
+      "description": "Recover rotated, high-aspect-ratio (condition number >> 1) per-mode local covariance geometry and conserve local mass and variance under arbitrary orthogonal O(d) rotations rather than collapsing local spread onto an isotropic trace or axis-aligned diagonal.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "per_mode_covariance_eigenvalue_ratio",
+        "principal_axis_alignment_under_rotation",
+        "local_covariance_frobenius_error",
+        "mode_mass_total_variation"
+      ],
+      "bypass_risks": [
+        "Axis-aligned anisotropic targets can be fit by diagonal per-coordinate variance matchers that break under orthogonal O(d) rotation.",
+        "Isotropic or near-circular modes fail to discriminate trace-collapsed local geometry from full covariance conservation."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "preserve_highd_full_rank_covariance",
+      "title": "High-Dimensional Full-Rank Intra-Mode Covariance Conservation",
+      "description": "Conserve full-rank intra-mode covariance support in high-dimensional (d >= 32) spaces without rank-deficient stochastic sketching shrinkage collapsing minor eigenvalues toward zero.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "min_eigenvalue_ratio_pushforward_to_target",
+        "effective_intra_mode_covariance_rank",
+        "highd_sliced_wasserstein_distance"
+      ],
+      "bypass_risks": [
+        "Low-dimensional targets (d <= 8) where probe rank meets or exceeds ambient dimension mask rank-deficient plug-in shrinkage bias.",
+        "Mean-distance or mode-centroid metrics pass even when intra-mode covariance collapses onto a low-rank subspace."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy",
+        "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
+      "id": "interpolate_smooth_curved_manifold",
+      "title": "Smooth Curved-Manifold Tangent & Barycentric Interpolation",
+      "description": "Maintain smooth tangent-chart and barycentric interpolation along connected curved manifolds and continuous spatial shifts without straight off-manifold chord ghosts or discrete granularity jumps.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "on_manifold_geodesic_interpolation_error",
+        "barycentric_surface_deviation",
+        "chord_ghost_energy_fraction",
+        "interpolation_path_smoothness"
+      ],
+      "bypass_risks": [
+        "Measuring only marginal sample fidelity ignores straight-line off-manifold jumps during latent traversal.",
+        "Flat linear subspaces allow Euclidean chord averages to lie on-manifold and fail to test curved tangent charts."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "resolve_noisy_discrete_atomic_support",
+      "title": "Noisy Discrete Atomic Codebook Resolution",
+      "description": "Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "atomic_codebook_recall",
+        "codebook_mass_total_variation",
+        "intra_to_inter_spread_phase_continuity",
+        "nearest_atom_assignment_accuracy"
+      ],
+      "bypass_risks": [
+        "Strictly zero-noise discrete points allow brittle zero-variance hard switches that fail catastrophically under tiny observation noise.",
+        "Uniform-weight codebooks mask rare-atom merging caused by oversized granularity estimates."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "maintain_scale_equivariant_critic_slope",
+      "title": "Scale-Equivariant Critic Slope & Logit Gauge Stability",
+      "description": "Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "whitened_critic_slope_median_and_p99",
+        "critic_logit_mean_gauge_drift",
+        "cross_scale_trajectory_parity",
+        "reshape_2d_vs_4d_slope_parity"
+      ],
+      "bypass_risks": [
+        "Unit-scale O(1) targets mask non-equivariant unscaled slope bounds that collapse on tiny-scale targets or explode on large-scale targets.",
+        "A strong parallel direct data-space transport channel can satisfy sample quality metrics even when the critic slope has collapsed to zero."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "sustain_manifold_normal_dissipation",
+      "title": "Dimension-Independent Equilibrium Normal-Bundle Dissipation",
+      "description": "Supply non-vanishing equilibrium critic curvature (mu_D > 0) along pointwise normal-bundle directions N_x M = (T_x M)^perp — including curved codimension-1 manifolds where the global covariance nullspace ker(Sigma_Y) = {0} — without O(1/d_amb) dilution at high ambient dimension.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "normal_bundle_rms_excursion_tail",
+        "normal_harmonic_peak_to_peak_oscillation",
+        "pointwise_normal_gradient_magnitude_at_equilibrium",
+        "whitened_critic_slope_non_collapse_floor"
+      ],
+      "bypass_risks": [
+        "A parallel direct data-space transport channel supplies non-adversarial restoring force (J_GG > 0) that damps normal orbits even when adversarial critic normal dissipation mu_D is zero.",
+        "Affine codimension-1 subspace probes do not test curved manifolds where ker(Sigma_Y) = {0} (such as the circle S^1_R), because global covariance nullspace projections fail on curved supports.",
+        "Mean radial error cancels symmetric normal oscillations across opposite quadrants unless tail RMS and harmonic peak-to-peak excursions are gated."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry"
+      ]
+    },
+    {
+      "id": "preserve_mixed_derivative_faithfulness",
+      "title": "Unbiased Mixed Second-Order Derivative Faithfulness",
+      "description": "Enforce spatial slope regularization faithfully through mixed parameter-input derivatives (d^2 D / d_psi d_x) across smooth and piecewise-linear architectures (including attention and group-normalized critics) and low-precision arithmetic without kink-impulse corruption, ULP cancellation, or nonlinear probe Jensen bias.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "mixed_derivative_direction_cosine_vs_exact",
+        "mixed_derivative_norm_ratio_vs_exact",
+        "stochastic_probe_jensen_bias",
+        "low_precision_slope_penalty_stability"
+      ],
+      "bypass_risks": [
+        "Smooth low-dimensional MLPs at FP32 mask piecewise-linear kink spikes, GroupNorm/attention second-derivative bugs, and low-precision finite-difference cancellation.",
+        "Large probe counts hide concave/convex Jensen bias that appears under small stochastic probe budgets."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry",
+        "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
+      "id": "recover_partially_observed_distribution",
+      "title": "Partial & Masked Observation Distribution Recovery",
+      "description": "Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "unmasked_target_distribution_error",
+        "independent_mask_shrinkage_ratio",
+        "imputed_mode_recovery_accuracy",
+        "masked_observation_covariance_fidelity"
+      ],
+      "bypass_risks": [
+        "Shared-mask pairings (M_1 = M_2) or tiny mask-drop rates conceal finite-batch independent-mask L2^2 shrinkage toward p * E[Y].",
+        "Evaluating only on observed coordinates fails to verify full-distribution injectivity across missing entries."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability",
+        "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
+      "id": "resolve_multiscale_and_intrinsic_subspace_metric",
+      "title": "Intrinsic-Subspace & Multi-Scale Metric Identifiability",
+      "description": "Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "per_mode_width_ratio_recovery",
+        "rare_to_dominant_mass_ratio_error",
+        "intrinsic_subspace_projection_wasserstein",
+        "ambient_nuisance_dimension_invariance"
+      ],
+      "bypass_risks": [
+        "Equal-width, equal-mass low-dimensional mixtures hide W_1 unit-slope width ambiguity and ambient-dimension metric breakdown.",
+        "Axis-aligned signal subspaces allow coordinatewise heuristics that fail after Haar orthogonal rotation in high ambient dimension."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "transport_across_beyond_horizon_valleys",
+      "title": "Non-Local Beyond-Horizon Orphan Mass Transport",
+      "description": "Reallocate stranded probability mass across wide empty valleys or orthogonal beyond-horizon orphan subspaces (e.g., > 40 sigma separation) where local gradients and fixed short-range neighborhoods vanish.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "orphan_mode_acquisition_rate",
+        "beyond_horizon_mass_migration_time",
+        "distant_mode_wasserstein_distance",
+        "stranded_mass_fraction"
+      ],
+      "bypass_risks": [
+        "Initial priors overlapping target support provide local gradient pathways and never exercise beyond-horizon non-local deficit coupling.",
+        "Low-dimensional close modes allow ambient Euclidean proximity to bridge valleys that fail in rotated high-dimensional orphan regimes."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability"
+      ]
+    },
+    {
+      "id": "deconfound_conditional_fiber_and_tails",
+      "title": "Conditional Fiber & Outer-Tail Deconfounding",
+      "description": "Recover conditional distributions P(Y | c) across overlapping classes, drifting continuous contexts, multi-step denoising chains, and sparse outer-quantile strata (alpha * B / T <= 1) without base-manifold mean-drift variance confounding or tail leverage starvation.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "conditional_fiber_variance_accuracy",
+        "outer_tail_conditional_quantile_error",
+        "class_conditional_mode_purity",
+        "multi_step_chain_marginal_and_transition_fidelity"
+      ],
+      "bypass_risks": [
+        "Well-separated discrete classes with abundant samples per batch mask outer-tail leverage starvation and continuous base-drift confounding.",
+        "Evaluating only unconditional marginal fidelity hides conditional fiber collapse or label swapping."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability",
+        "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
+      "id": "invert_bidirectional_encoder_fibers",
+      "title": "Bidirectional Encoder Fiber Inversion & Posterior Preservation",
+      "description": "Maintain faithful bidirectional encoder-generator correspondence (E(x) <-> G(z)), including continuous intra-mode round-trip inversion G(E(x)) approx x without centroid snapping, discrete 1-to-1 bijection, and variational/autoencoder posterior non-collapse and KL-ELBO identity.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "round_trip_reconstruction_error",
+        "intra_mode_continuous_fiber_correlation",
+        "discrete_bijection_round_trip_accuracy",
+        "posterior_mutual_information_and_kl_identity"
+      ],
+      "bypass_risks": [
+        "Evaluating only generator sample quality ignores encoder collapse onto discrete mode centroids or non-invertible latent folding.",
+        "Evaluating only discrete mode-index accuracy masks loss of continuous intra-mode fiber coordinates."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability"
+      ]
+    },
+    {
+      "id": "control_functional_trust_and_kreiss_transients",
+      "title": "Functional Trust & Non-Normal Kreiss Transient Control",
+      "description": "Calibrate discrete parameter updates by realized function-space displacement across varying layer widths, external output gains, and non-normal player capacity imbalances so finite-time Kreiss transients stay bounded without throttling rare-mode or saturated-rail escape.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "realized_vs_linearized_functional_step_ratio",
+        "rare_minority_mode_rail_escape_rate",
+        "peak_finite_time_kreiss_transient_excursion",
+        "width_matched_functional_step_consistency"
+      ],
+      "bypass_risks": [
+        "Uniform-weight, non-saturating architectures with balanced player capacities hide both Kreiss transient blowups and small-probe rare-mode blindness.",
+        "Global per-step RMS clipping can suppress transients only by stalling rare-mode escape on saturated activation rails."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance",
+        "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
+      "id": "preserve_operator_and_norm_realization_parity",
+      "title": "Operator-Class, Normalization & 1D-Affine Realization Parity",
+      "description": "Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "linear_vs_conv1x1_twin_trajectory_parity",
+        "batchnorm_running_stat_and_logit_stability",
+        "hidden_feature_rms_step_parity_across_fan_in",
+        "1d_affine_vs_matrix_operator_stability"
+      ],
+      "bypass_risks": [
+        "Pure MLP architectures without BatchNorm or strided transposed convolutions never exercise convolutional fan-in or 1D affine scale mismatches.",
+        "Testing only 2D matrices hides divergent handling of 4D Conv2d tensors or numel-based bias overdrive."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "recover_deep_spectral_conditioning",
+      "title": "Deep-Network Rotated Spectral Conditioning",
+      "description": "Recover collapsed subdominant singular directions along their true rotated singular basis in deep skip-free networks (symmetrically across deep generators and deep critics) without off-basis distortion or destructive spatial force-field jitter on healthy shallow layers.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "deep_layer_gradient_stable_rank_recovery",
+        "subdominant_singular_mode_progress",
+        "deep_critic_vs_deep_generator_symmetry",
+        "healthy_shallow_critic_force_jitter_bound"
+      ],
+      "bypass_risks": [
+        "Parallel direct data-space transport can solve target distribution matching even while a deep 16-layer critic suffers total spectral collapse.",
+        "Shallow or residual-skip networks preserve gradient rank structurally and do not isolate deep skip-free singular-value collapse."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "preserve_multi_decade_scale_homogeneity",
+      "title": "Multi-Decade Coordinate & Gradient Scale Homogeneity",
+      "description": "Produce trajectory degree-0 scale-invariant learning dynamics across many orders of magnitude in coordinate and gradient scale while simultaneously escaping vanishing saturation rails and settling smoothly at equilibrium without fixed additive-floor deadlocks or memoryless limit-cycle chatter.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "multi_decade_twin_trajectory_divergence",
+        "vanishing_rail_escape_steps",
+        "equilibrium_terminal_chatter_amplitude",
+        "cross_scale_quality_parity"
+      ],
+      "bypass_risks": [
+        "Fixed O(1) target scales hide fixed additive denominator floors (eps > 0) that deadlock at 1e-5x scale or fail to settle at 1e+4x scale.",
+        "Memoryless gradient normalization passes rail escape and scale-twin parity while failing smooth equilibrium settling."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "filter_nonstationary_shocks_and_cold_wakeups",
+      "title": "Non-Stationary Scale-Shock, Ramp vs. Spike & Cold-Wakeup Filtering",
+      "description": "Recover rapidly from abrupt sustained magnitude shifts, reject isolated 1-step transient spikes while adapting rapidly to confirmed multi-step upward curvature ramps, and bound both early and late sparse cold-coordinate wakeup amplification.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "post_shock_recovery_steps",
+        "isolated_spike_rejection_ratio",
+        "sustained_upward_ramp_tracking_lag",
+        "late_cold_coordinate_wakeup_step_ratio"
+      ],
+      "bypass_risks": [
+        "Stationary fixed-scale benchmarks never expose permanent peak-norm freeze, upward log-scale ramp stall, or late sparse cold-coordinate spikes.",
+        "Short early-step warmup checks miss late sparse coordinate wakeups (t >> 1/(1 - beta_2)) where global step-count bias correction no longer protects cold coordinates."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory"
+      ]
+    },
+    {
+      "id": "preserve_clockfree_restart_invariance",
+      "title": "Horizon-Free & Checkpoint-Restart Invariance",
+      "description": "Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "horizon_perturbation_trajectory_divergence",
+        "step_label_shift_invariance_error",
+        "checkpoint_continuation_exact_parity",
+        "long_horizon_endurance_retention"
+      ],
+      "bypass_risks": [
+        "Single fixed-horizon runs allow hidden cosine schedules, step-indexed warmups, or lazy periodic triggers to pass without detection.",
+        "Testing restart only inside a stationary phase hides uncheckpointed control flags or clocks across mechanism activation boundaries."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory"
+      ]
+    },
+    {
+      "id": "tolerate_low_precision_quantization_noise",
+      "title": "Low-Precision Quantized Training Tolerance",
+      "description": "Converge faithfully under coarse low-precision arithmetic (such as 8-bit MXFP8 and 4-bit NVFP4 microscaling formats) despite sub-ULP rounding, representable quantum step stalls, and reduced dynamic range.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "quantized_vs_fp32_convergence_gap",
+        "sub_ulp_update_stall_fraction",
+        "finite_value_survival_rate",
+        "quantized_distribution_ks_distance"
+      ],
+      "bypass_risks": [
+        "Standard FP32/BF16 workloads never expose microscopic parameter updates stalling below coarse 4-bit/8-bit quantization grids.",
+        "Pure forward-only quantization tests fail to exercise low-precision gradient accumulation and slope-regularization rounding loss."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory"
+      ]
+    },
+    {
+      "id": "contract_pure_adversarial_rotation",
+      "title": "Pure Adversarial Symplectic Rotational Contraction",
+      "description": "Contract skew-symmetric rotational minimax orbits around adversarial equilibria (including overlapping or codimension-1 supports) without persistent limit cycles or momentum-shrunk stability ceiling divergence.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "terminal_orbit_decay_rate",
+        "suffix_oscillation_amplitude",
+        "rotational_eigenmode_contraction_margin",
+        "sustained_equilibrium_stability_fraction"
+      ],
+      "bypass_risks": [
+        "A parallel direct data-space transport channel injects positive symmetric generator curvature (J_GG > 0) that contracts trajectories even when pure adversarial minimax dynamics orbit or diverge.",
+        "Evaluating only a single best checkpoint hides sustained limit-cycle oscillation around equilibrium."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics"
+      ]
+    },
+    {
+      "id": "maintain_two_player_timescale_balance",
+      "title": "Closed-Loop Two-Player Timescale & Capacity Balance",
+      "description": "Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "effective_critic_to_generator_rate_ratio",
+        "overpowered_critic_survival_and_quality",
+        "overpowered_generator_survival_and_quality",
+        "hostile_imbalance_mode_recovery"
+      ],
+      "bypass_risks": [
+        "Balanced symmetric architectures with matched player widths never trigger uncoupled chatter throttling or player starvation.",
+        "Static tuned learning-rate ratios for one imbalance direction fail when the capacity asymmetry is reversed (D >> G vs G >> D)."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics"
+      ]
+    },
+    {
+      "id": "resolve_multi_objective_pareto_conflict",
+      "title": "Multi-Objective Pareto Conflict Resolution",
+      "description": "Co-optimize competing composite objectives simultaneously (such as autoencoder/VAE reconstruction or auxiliary chain losses paired with adversarial transport) without near-antiparallel gradient conflict stalling either objective.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "joint_reconstruction_and_generation_pass_rate",
+        "conflicting_objective_cosine_progress",
+        "auxiliary_vs_adversarial_non_degradation_margin"
+      ],
+      "bypass_risks": [
+        "Single-objective pure GAN tasks never create competing protected loss terms on shared parameters.",
+        "Grading only one objective hides silent collapse of the secondary objective under antialigned gradients."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics"
+      ]
+    },
+    {
+      "id": "minimize_per_step_compute_and_memory_overhead",
+      "title": "Per-Step Compute, Memory-State & Sync Economy",
+      "description": "Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.",
+      "domain_scope": "variational_work",
+      "primary_observables": [
+        "step_wall_time_ms",
+        "optimizer_state_bytes_per_param",
+        "peak_device_memory_mib",
+        "host_device_sync_count_per_step",
+        "cohort_isolated_joules_per_step"
+      ],
+      "bypass_risks": [
+        "Low-dimensional toy MLPs mask quadratic autodiff overhead, convolutional state-memory blowups, and GPU host-device sync stalls.",
+        "Pure throughput benchmarks without paired quality gates can be gamed by no-op or collapsed updates unless interpreted alongside finite-horizon J-to-Q tasks."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting"
+      ]
+    },
+    {
+      "id": "minimize_finite_horizon_energy_to_quality",
+      "title": "Finite-Horizon Energy-to-Quality (J-to-Q) & Suite Yield",
+      "description": "Reach and sustain declared target quality gates with minimal integrated cohort-isolated physical hardware energy (J-to-Q) and bounded update/wall-clock horizons without sacrificing mathematical validity or amortized reliability.",
+      "domain_scope": "variational_work",
+      "primary_observables": [
+        "joules_to_sustained_pass",
+        "joules_to_first_pass",
+        "first_pass_step_fraction",
+        "amortized_kj_per_pass",
+        "wasted_joule_fraction"
+      ],
+      "bypass_risks": [
+        "Reporting raw J/step without a sustained quality gate rewards fast non-convergent baselines whose true J-to-Q is infinite.",
+        "Pooling uncalibrated hardware cohorts or contended GPUs invalidates physical energy comparisons."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#41-formal-variational-objective-energy-action",
+        "docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting"
+      ]
+    }
+  ]
+}

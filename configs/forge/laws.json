@@ -30,6 +30,38 @@
     "idle_baseline_required": true,
     "rate_miss_separate_from_collapse": true
   },
+  "principles": [
+    {
+      "id": "gauge-invariance",
+      "title": "Coordinate, Representation & Gauge Invariance",
+      "question": "Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "principle-a-gauge-invariance--coordinate-representation--gauge-invariance",
+      "capabilities": [
+        "recover_anisotropic_local_covariance",
+        "maintain_scale_equivariant_critic_slope",
+        "resolve_multiscale_and_intrinsic_subspace_metric",
+        "control_functional_trust_and_kreiss_transients",
+        "preserve_operator_and_norm_realization_parity",
+        "recover_deep_spectral_conditioning",
+        "preserve_multi_decade_scale_homogeneity"
+      ]
+    },
+    {
+      "id": "plug-in-bias",
+      "title": "Finite-Sample Nonlinear Estimation (Plug-in) Bias",
+      "question": "Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias",
+      "capabilities": [
+        "preserve_highd_full_rank_covariance",
+        "preserve_mixed_derivative_faithfulness",
+        "recover_partially_observed_distribution",
+        "deconfound_conditional_fiber_and_tails",
+        "control_functional_trust_and_kreiss_transients"
+      ]
+    }
+  ],
   "legacy_aliases": {
     "law1a": [
       "law1_aniso",
@@ -102,6 +134,10 @@
           "supersedes": [
             "law1a",
             "law1_metric"
+          ],
+          "capabilities": [
+            "represent_disconnected_multimodal_support",
+            "recover_anisotropic_local_covariance"
           ]
         },
         {
@@ -112,6 +148,9 @@
           "supersedes": [
             "law1a",
             "law1_metric"
+          ],
+          "capabilities": [
+            "preserve_highd_full_rank_covariance"
           ]
         },
         {
@@ -121,6 +160,10 @@
           "doc_anchor": "law-1--representational--chart-economy",
           "supersedes": [
             "law1b"
+          ],
+          "capabilities": [
+            "interpolate_smooth_curved_manifold",
+            "resolve_noisy_discrete_atomic_support"
           ]
         }
       ]
@@ -140,21 +183,30 @@
           "short_label": "Law 2.1",
           "title": "Scale-Equivariant Whitened Slope & Logit Gauge",
           "doc_anchor": "law-2--potential-force--dissipation-geometry",
-          "supersedes": []
+          "supersedes": [],
+          "capabilities": [
+            "maintain_scale_equivariant_critic_slope"
+          ]
         },
         {
           "id": "law2_dissip",
           "short_label": "Law 2.2",
           "title": "Dimension-Independent Equilibrium Normal Dissipation",
           "doc_anchor": "law-2--potential-force--dissipation-geometry",
-          "supersedes": []
+          "supersedes": [],
+          "capabilities": [
+            "sustain_manifold_normal_dissipation"
+          ]
         },
         {
           "id": "law2_deriv",
           "short_label": "Law 2.3",
           "title": "Unbiased Mixed-Derivative Faithfulness",
           "doc_anchor": "law-2--potential-force--dissipation-geometry",
-          "supersedes": []
+          "supersedes": [],
+          "capabilities": [
+            "preserve_mixed_derivative_faithfulness"
+          ]
         }
       ]
     },
@@ -175,6 +227,9 @@
           "doc_anchor": "law-3--observation-metric--fiber-identifiability",
           "supersedes": [
             "law5a"
+          ],
+          "capabilities": [
+            "recover_partially_observed_distribution"
           ]
         },
         {
@@ -185,6 +240,10 @@
           "supersedes": [
             "law3a",
             "law5b"
+          ],
+          "capabilities": [
+            "resolve_multiscale_and_intrinsic_subspace_metric",
+            "transport_across_beyond_horizon_valleys"
           ]
         },
         {
@@ -196,6 +255,9 @@
             "law3b",
             "law5c",
             "law3_fiber"
+          ],
+          "capabilities": [
+            "deconfound_conditional_fiber_and_tails"
           ]
         },
         {
@@ -207,6 +269,9 @@
             "law3b",
             "law5c",
             "law3_fiber"
+          ],
+          "capabilities": [
+            "invert_bidirectional_encoder_fibers"
           ]
         }
       ]
@@ -229,6 +294,9 @@
           "supersedes": [
             "law4_1",
             "law4_realize"
+          ],
+          "capabilities": [
+            "control_functional_trust_and_kreiss_transients"
           ]
         },
         {
@@ -239,6 +307,9 @@
           "supersedes": [
             "law4_3",
             "law4_realize"
+          ],
+          "capabilities": [
+            "preserve_operator_and_norm_realization_parity"
           ]
         },
         {
@@ -249,6 +320,13 @@
           "supersedes": [
             "law4_2",
             "law4_4"
+          ],
+          "capabilities": [
+            "recover_deep_spectral_conditioning",
+            "preserve_multi_decade_scale_homogeneity",
+            "filter_nonstationary_shocks_and_cold_wakeups",
+            "preserve_clockfree_restart_invariance",
+            "tolerate_low_precision_quantization_noise"
           ]
         },
         {
@@ -258,6 +336,11 @@
           "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
           "supersedes": [
             "law4_5"
+          ],
+          "capabilities": [
+            "contract_pure_adversarial_rotation",
+            "maintain_two_player_timescale_balance",
+            "resolve_multi_objective_pareto_conflict"
           ]
         }
       ]
@@ -277,14 +360,20 @@
           "short_label": "Law 5.1",
           "title": "Per-Step Compute, AD Dispatch & Memory-Sync Economy",
           "doc_anchor": "law-5--finite-action-physical-work-efficiency",
-          "supersedes": []
+          "supersedes": [],
+          "capabilities": [
+            "minimize_per_step_compute_and_memory_overhead"
+          ]
         },
         {
           "id": "law5_action",
           "short_label": "Law 5.2",
           "title": "Finite-Horizon J-to-Q & Amortized Suite Yield",
           "doc_anchor": "law-5--finite-action-physical-work-efficiency",
-          "supersedes": []
+          "supersedes": [],
+          "capabilities": [
+            "minimize_finite_horizon_energy_to_quality"
+          ]
         }
       ]
     }

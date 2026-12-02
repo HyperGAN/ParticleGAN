@@ -6,6 +6,13 @@
     "law2_slope",
     "law4_narrow_trust"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "control_functional_trust_and_kreiss_transients",
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "tanh-saturation",
     "point-mass-dirac",

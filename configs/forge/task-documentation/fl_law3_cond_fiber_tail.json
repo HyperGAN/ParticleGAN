@@ -5,6 +5,12 @@
   "laws": [
     "law3_cond_fiber"
   ],
+  "capabilities": {
+    "isolates": [
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "conditional-outer-tail",
     "sparse-stratum-budget",

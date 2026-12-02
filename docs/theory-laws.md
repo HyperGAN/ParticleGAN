@@ -73,6 +73,8 @@ The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/
 | **`energy-action`** (§4) | Per-step compute, AD dispatch & memory-sync economy | `law5` → `law5_step` (5.1) | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 | **`energy-action`** (§4) | Finite-horizon `J-to-Q` & amortized suite yield | `law5` → `law5_action` (5.2) | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 
+**Problem-side capability disintermediation (`Law ↔ Capability ↔ Experiment`):** To let the theoretical laws and cross-cutting principles above evolve independently of individual task definitions, Forge mediates bindings through an intermediate catalog of observable, implementation-independent **problem-side capabilities** ([`configs/forge/capabilities.json`](../configs/forge/capabilities.json); overview in [`docs/forge-capabilities.md`](forge-capabilities.md)). Tasks declare which capabilities they `isolate` (discriminating without cross-law bypass shortcuts) versus `exercise` (contextually), while [`configs/forge/laws.json`](../configs/forge/laws.json) binds each sub-law and cross-cutting principle to the capabilities it governs — enabling automatic deduction of task-to-law mappings and explicit detection of unisolated blind spots whenever the law taxonomy is refined or split.
+
 ---
 
 ## 2. Cross-Cutting Mathematical Principles

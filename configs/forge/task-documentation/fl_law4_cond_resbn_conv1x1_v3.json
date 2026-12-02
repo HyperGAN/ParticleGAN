@@ -6,6 +6,16 @@
     "law4_cond",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_operator_and_norm_realization_parity"
+    ],
+    "exercises": [
+      "recover_deep_spectral_conditioning",
+      "maintain_two_player_timescale_balance",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "resbn-8-blocks",
     "linear-conv1x1-isomorphism",

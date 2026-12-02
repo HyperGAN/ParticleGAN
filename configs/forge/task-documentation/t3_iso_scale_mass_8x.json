@@ -5,6 +5,14 @@
   "laws": [
     "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [
+      "resolve_multiscale_and_intrinsic_subspace_metric"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "theory-isolation",
     "multi-scale-width",

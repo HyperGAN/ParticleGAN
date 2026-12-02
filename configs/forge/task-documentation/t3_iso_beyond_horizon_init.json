@@ -5,6 +5,14 @@
   "laws": [
     "law3_metric"
   ],
+  "capabilities": {
+    "isolates": [
+      "transport_across_beyond_horizon_valleys"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
   "edge_cases": [
     "theory-isolation",
     "beyond-horizon-init",

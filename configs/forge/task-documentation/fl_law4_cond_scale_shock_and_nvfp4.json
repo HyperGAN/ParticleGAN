@@ -5,6 +5,16 @@
   "laws": [
     "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [
+      "preserve_multi_decade_scale_homogeneity",
+      "tolerate_low_precision_quantization_noise",
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "exercises": [
+      "preserve_mixed_derivative_faithfulness"
+    ]
+  },
   "edge_cases": [
     "scale-span-7-decades",
     "scale-equivariance",

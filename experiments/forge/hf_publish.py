@@ -1038,6 +1038,8 @@ def _load_laws_registry_payload(root: Path, *, pages_base_url: str) -> tuple[dic
             }
             if isinstance(raw_sub.get("supersedes"), list):
                 sub_entry["supersedes"] = [str(s) for s in raw_sub["supersedes"] if isinstance(s, str)]
+            if isinstance(raw_sub.get("capabilities"), list):
+                sub_entry["capabilities"] = _clean_str_list(raw_sub["capabilities"])
             sub_out.append(sub_entry)
         law_entry: dict = {
             "id": law_id,
@@ -1052,10 +1054,100 @@ def _load_laws_registry_payload(root: Path, *, pages_base_url: str) -> tuple[dic
         action_factor = _opt_str(raw_law.get("action_factor"))
         if action_factor:
             law_entry["action_factor"] = action_factor
+        if isinstance(raw_law.get("capabilities"), list):
+            law_entry["capabilities"] = _clean_str_list(raw_law["capabilities"])
         laws_out.append(law_entry)
     laws_meta["active_law_count"] = sum(1 for law in laws_out if law.get("status") == "active")
     laws_meta["provisional_law_count"] = sum(1 for law in laws_out if law.get("status") == "provisional")
     return laws_meta, laws_out
+
+
+def _load_principles_payload(root: Path) -> list[dict]:
+    """Load optional cross-cutting mathematical principles from ``configs/forge/laws.json``."""
+    laws_path = root / "configs/forge/laws.json"
+    if not laws_path.is_file():
+        return []
+    doc: dict | None = None
+    try:
+        from . import laws_registry as _laws_registry  # type: ignore
+
+        loaded = _laws_registry.load_laws(root)
+        if isinstance(loaded, dict):
+            doc = loaded
+    except Exception:
+        doc = None
+    if doc is None:
+        try:
+            loaded = read_json(laws_path)
+            if isinstance(loaded, dict):
+                doc = loaded
+        except Exception:
+            doc = None
+    if not isinstance(doc, dict) or not isinstance(doc.get("principles"), list):
+        return []
+    default_doc_path = _opt_str(doc.get("doc_path")) or "docs/four-laws.md"
+    out: list[dict] = []
+    for raw_p in doc["principles"]:
+        if not isinstance(raw_p, dict):
+            continue
+        pid = _opt_str(raw_p.get("id"))
+        if not pid:
+            continue
+        out.append(
+            {
+                "id": pid,
+                "title": _opt_str(raw_p.get("title")) or pid,
+                "question": _opt_str(raw_p.get("question")) or "",
+                "doc_path": _opt_str(raw_p.get("doc_path")) or default_doc_path,
+                "doc_anchor": _opt_str(raw_p.get("doc_anchor")) or "",
+                "capabilities": _clean_str_list(raw_p.get("capabilities")),
+            }
+        )
+    return out
+
+
+def _load_capabilities_registry_payload(root: Path) -> list[dict]:
+    """Load problem-side capabilities from ``configs/forge/capabilities.json`` with safe fallback."""
+    cap_path = root / "configs/forge/capabilities.json"
+    if not cap_path.is_file():
+        return []
+    doc: dict | None = None
+    try:
+        from . import capabilities as _capabilities  # type: ignore
+
+        loaded = _capabilities.load_capabilities(root)
+        if isinstance(loaded, dict):
+            doc = loaded
+    except Exception:
+        doc = None
+    if doc is None:
+        try:
+            loaded = read_json(cap_path)
+            if isinstance(loaded, dict):
+                doc = loaded
+        except Exception:
+            doc = None
+    if not isinstance(doc, dict) or not isinstance(doc.get("capabilities"), list):
+        return []
+    out: list[dict] = []
+    for raw_cap in doc["capabilities"]:
+        if not isinstance(raw_cap, dict):
+            continue
+        cid = _opt_str(raw_cap.get("id"))
+        if not cid:
+            continue
+        out.append(
+            {
+                "id": cid,
+                "title": _opt_str(raw_cap.get("title")) or cid,
+                "description": _opt_str(raw_cap.get("description")) or "",
+                "domain_scope": _opt_str(raw_cap.get("domain_scope")) or "",
+                "primary_observables": _clean_str_list(raw_cap.get("primary_observables")),
+                "bypass_risks": _clean_str_list(raw_cap.get("bypass_risks")),
+                "theory_anchors": _clean_str_list(raw_cap.get("theory_anchors")),
+            }
+        )
+    return out
 
 
 def _load_family_doc_enrichment(
@@ -1575,6 +1667,44 @@ def _load_task_svg(root: Path, task_id: str, cat_entry: dict) -> tuple[str | Non
     return svg_relpath, svg_inline
 
 
+def _deduce_principles_from_payload(caps_obj: dict, principles_list: list[dict] | None) -> list[str]:
+    cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
+    if not cap_set or not principles_list:
+        return []
+    return [
+        str(p["id"])
+        for p in principles_list
+        if isinstance(p, dict)
+        and isinstance(p.get("id"), str)
+        and (set(p.get("capabilities") or []) & cap_set)
+    ]
+
+
+def _deduce_laws_from_payload(caps_obj: dict, laws_list: list[dict] | None) -> list[str]:
+    cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
+    if not cap_set or not laws_list:
+        return []
+    out: list[str] = []
+    for law in laws_list:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        lid = law["id"]
+        matched_subs = [
+            str(sub["id"])
+            for sub in (law.get("sub_laws") or [])
+            if isinstance(sub, dict)
+            and isinstance(sub.get("id"), str)
+            and (set(sub.get("capabilities") or []) & cap_set)
+        ]
+        if matched_subs or (set(law.get("capabilities") or []) & cap_set):
+            if lid not in out:
+                out.append(lid)
+            for sid in matched_subs:
+                if sid not in out:
+                    out.append(sid)
+    return out
+
+
 def _enrich_task_definitions(
     root: Path,
     task_defs: list[dict],
@@ -1582,6 +1712,8 @@ def _enrich_task_definitions(
     pages_base_url: str,
     default_candidate: str = "unified-v11",
     catalog: dict | None = None,
+    principles: list[dict] | None = None,
+    laws_list: list[dict] | None = None,
 ) -> list[dict]:
     """Attach optional documentation, contract, diagram, and portal metadata to task definitions.
 
@@ -1649,7 +1781,31 @@ def _enrich_task_definitions(
         host_def = execution.get("host_definition") if isinstance(execution.get("host_definition"), dict) else {}
 
         title = _opt_str(cat_entry.get("title")) or _opt_str(doc_block.get("title")) or _humanize_task_id(task_id)
+        raw_caps = (
+            cat_entry.get("capabilities")
+            if isinstance(cat_entry.get("capabilities"), dict)
+            else doc_block.get("capabilities")
+        )
+        capabilities_obj = (
+            {
+                "isolates": _clean_str_list(raw_caps.get("isolates")),
+                "exercises": _clean_str_list(raw_caps.get("exercises")),
+            }
+            if isinstance(raw_caps, dict)
+            else {"isolates": [], "exercises": []}
+        )
+        if isinstance(cat_entry.get("derived_principles"), list) and isinstance(cat_entry.get("capabilities"), dict):
+            derived_principles = _clean_str_list(cat_entry["derived_principles"])
+        else:
+            derived_principles = _deduce_principles_from_payload(capabilities_obj, principles)
         laws = _clean_str_list(cat_entry.get("laws") or doc_block.get("laws"))
+        if not laws and (capabilities_obj["isolates"] or capabilities_obj["exercises"]):
+            if isinstance(cat_entry.get("derived_laws"), list) and cat_entry["derived_laws"]:
+                laws = _clean_str_list(
+                    list(cat_entry.get("derived_top_laws") or []) + list(cat_entry.get("derived_laws") or [])
+                )
+            else:
+                laws = _deduce_laws_from_payload(capabilities_obj, laws_list)
         edge_cases = _clean_str_list(cat_entry.get("edge_cases") or doc_block.get("edge_cases"))
         intuition = (
             _opt_str(cat_entry.get("intuition"))
@@ -1685,6 +1841,8 @@ def _enrich_task_definitions(
             {
                 "title": title,
                 "laws": laws,
+                "capabilities": capabilities_obj,
+                "derived_principles": derived_principles,
                 "edge_cases": edge_cases,
                 "intuition": intuition,
                 "failure_mode": failure_mode,
@@ -1728,6 +1886,8 @@ def build_inventory_exports(
     stale_families = _stale_family_ids(publication)
     media_by_family_task, media_by_attempt_task, media_meta_by_family_task = _collect_media_with_manifest(root, progress)
     laws_meta, laws_list = _load_laws_registry_payload(root, pages_base_url=pages_base_url)
+    principles_list = _load_principles_payload(root)
+    capabilities_list = _load_capabilities_registry_payload(root)
 
     fixed = load_fixed_test_list(root)
     full_suite_names = list(fixed["tests"]) if fixed else full_suite_tasks(progress)
@@ -1770,6 +1930,8 @@ def build_inventory_exports(
         pages_base_url=pages_base_url,
         default_candidate=default_probe_candidate,
         catalog=_shared_catalog,
+        principles=principles_list,
+        laws_list=laws_list,
     )
     task_def_by_id = {d["task_id"]: d for d in task_defs}
     idea_cache: dict[str, dict | None] = {}
@@ -2444,6 +2606,8 @@ def build_inventory_exports(
         "declared_view_revisions": declared_view_revisions,
         "laws_meta": laws_meta,
         "laws": laws_list,
+        "principles": principles_list,
+        "capabilities": capabilities_list,
         "four_laws_adherence_l4": four_laws_l4,
         "four_laws_adherence_v2_l4": four_laws_v2_l4,
         "aligned_laws_v4_l4": aligned_laws_v4_l4,

@@ -36,6 +36,11 @@ import re
 import subprocess
 from typing import Any
 
+try:
+    from . import capabilities as _capabilities
+except ImportError:  # pragma: no cover - fallback only before capabilities module lands
+    _capabilities = None
+
 from .experiment_svg import BADGE_TEXT, infer_diagram_kind, write_task_svg
 from .family_reports import _selected_cohorts, _selected_row
 from .hf_publish import DEFAULT_HF_REPO, _collect_media_index, _gif_to_media_relpath
@@ -45,6 +50,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RESEARCH_PORTAL_URL = "https://hypergan.github.io/ParticleGAN/"
 FULL_SUITE_LIST_REL = FIXED_TEST_LIST
 LAWS_REGISTRY_REL = Path("configs/forge/laws.json")
+CAPABILITIES_REGISTRY_REL = Path("configs/forge/capabilities.json")
 TASK_DOCS_DIR_REL = Path("configs/forge/task-documentation")
 FAMILY_DOCS_DIR_REL = Path("configs/forge/family-documentation")
 EXPERIMENTS_DIR_REL = Path("reports/forge/experiments")
@@ -316,6 +322,7 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
 EDITORIAL_FIELDS = frozenset({
     "title",
     "laws",
+    "capabilities",
     "edge_cases",
     "intuition",
     "failure_mode",
@@ -338,6 +345,278 @@ def load_laws_registry(root: Path | str = ROOT) -> dict[str, Any]:
         if isinstance(data, dict) and isinstance(data.get("laws"), list) and data["laws"]:
             return data
     return json.loads(json.dumps(DEFAULT_LAWS_REGISTRY))
+
+
+def load_capabilities_registry(root: Path | str = ROOT) -> dict[str, Any] | None:
+    """Load the problem-side capabilities registry dynamically from ``configs/forge/capabilities.json``."""
+    root = Path(root)
+    if _capabilities is not None:
+        loaded = _capabilities.load_capabilities(root)
+        return loaded if isinstance(loaded, dict) else None
+    path = root / CAPABILITIES_REGISTRY_REL
+    if path.is_file():
+        data = _read_json(path)
+        if isinstance(data, dict) and isinstance(data.get("capabilities"), list):
+            return data
+    return None
+
+
+def _empty_deduced_laws() -> dict[str, list[str]]:
+    return {
+        "isolated_laws": [],
+        "exercised_laws": [],
+        "isolated_sub_laws": [],
+        "exercised_sub_laws": [],
+        "all_laws": [],
+        "all_sub_laws": [],
+        "principles": [],
+        "isolated_principles": [],
+        "exercised_principles": [],
+    }
+
+
+def _dedupe_preserve(items: list[str]) -> list[str]:
+    out: list[str] = []
+    seen: set[str] = set()
+    for item in items:
+        if item not in seen:
+            seen.add(item)
+            out.append(item)
+    return out
+
+
+def _principles_list(root: Path, *, laws_reg: dict[str, Any]) -> list[dict[str, Any]]:
+    if _capabilities is not None:
+        return list(_capabilities.principles_list(root, laws_reg=laws_reg))
+    raw = laws_reg.get("principles")
+    if not isinstance(raw, list):
+        return []
+    return [dict(p) for p in raw if isinstance(p, dict) and isinstance(p.get("id"), str)]
+
+
+def _law_to_capabilities_map(root: Path, *, laws_reg: dict[str, Any]) -> dict[str, list[str]]:
+    if _capabilities is not None:
+        return dict(_capabilities.law_to_capabilities(root, laws_reg=laws_reg))
+    mapping: dict[str, list[str]] = {}
+    for law in laws_reg.get("laws", []) or []:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        lid = law["id"]
+        top_caps: list[str] = []
+        if isinstance(law.get("capabilities"), list):
+            top_caps.extend(str(c) for c in law["capabilities"] if isinstance(c, str) and c)
+        for sub in law.get("sub_laws") or []:
+            if not isinstance(sub, dict) or not isinstance(sub.get("id"), str):
+                continue
+            sid = sub["id"]
+            sub_caps = _dedupe_preserve([str(c) for c in (sub.get("capabilities") or []) if isinstance(c, str) and c])
+            mapping[sid] = sub_caps
+            top_caps.extend(sub_caps)
+        mapping[lid] = _dedupe_preserve(top_caps)
+    return mapping
+
+
+def _capability_to_laws_map(
+    root: Path,
+    *,
+    laws_reg: dict[str, Any],
+    cap_reg: dict[str, Any] | None,
+) -> dict[str, dict[str, list[str]]]:
+    if _capabilities is not None:
+        return dict(_capabilities.capability_to_laws(root, laws_reg=laws_reg, cap_reg=cap_reg))
+    mapping: dict[str, dict[str, list[str]]] = {}
+    if isinstance(cap_reg, dict):
+        for cap in cap_reg.get("capabilities") or []:
+            if isinstance(cap, dict) and isinstance(cap.get("id"), str):
+                mapping.setdefault(cap["id"], {"laws": [], "sub_laws": [], "principles": []})
+    for law in laws_reg.get("laws", []) or []:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        lid = law["id"]
+        for cid in law.get("capabilities") or []:
+            if isinstance(cid, str) and cid:
+                slot = mapping.setdefault(cid, {"laws": [], "sub_laws": [], "principles": []})
+                if lid not in slot["laws"]:
+                    slot["laws"].append(lid)
+        for sub in law.get("sub_laws") or []:
+            if not isinstance(sub, dict) or not isinstance(sub.get("id"), str):
+                continue
+            sid = sub["id"]
+            for cid in sub.get("capabilities") or []:
+                if isinstance(cid, str) and cid:
+                    slot = mapping.setdefault(cid, {"laws": [], "sub_laws": [], "principles": []})
+                    if lid not in slot["laws"]:
+                        slot["laws"].append(lid)
+                    if sid not in slot["sub_laws"]:
+                        slot["sub_laws"].append(sid)
+    for princ in _principles_list(root, laws_reg=laws_reg):
+        pid = str(princ["id"])
+        for cid in princ.get("capabilities") or []:
+            if isinstance(cid, str) and cid:
+                slot = mapping.setdefault(cid, {"laws": [], "sub_laws": [], "principles": []})
+                if pid not in slot["principles"]:
+                    slot["principles"].append(pid)
+    return mapping
+
+
+def _deduce_task_laws(
+    root: Path,
+    capabilities_block: dict[str, Any] | None,
+    *,
+    laws_reg: dict[str, Any],
+) -> dict[str, list[str]]:
+    if not isinstance(capabilities_block, dict):
+        return _empty_deduced_laws()
+    if _capabilities is not None:
+        raw = _capabilities.deduce_task_laws(root, capabilities_block, laws_reg=laws_reg)
+        out = _empty_deduced_laws()
+        if isinstance(raw, dict):
+            for key in out:
+                vals = raw.get(key)
+                if isinstance(vals, list):
+                    out[key] = [str(v) for v in vals]
+        return out
+    iso_caps = set(capabilities_block.get("isolates") or [])
+    ex_caps = set(capabilities_block.get("exercises") or []) - iso_caps
+    if not iso_caps and not ex_caps:
+        return _empty_deduced_laws()
+    iso_laws: list[str] = []
+    ex_laws: list[str] = []
+    iso_subs: list[str] = []
+    ex_subs: list[str] = []
+    for law in laws_reg.get("laws", []) or []:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        lid = law["id"]
+        law_iso = bool(iso_caps & set(law.get("capabilities") or []))
+        law_ex = bool(ex_caps & set(law.get("capabilities") or []))
+        for sub in law.get("sub_laws") or []:
+            if not isinstance(sub, dict) or not isinstance(sub.get("id"), str):
+                continue
+            sid = sub["id"]
+            sub_caps = set(sub.get("capabilities") or [])
+            if iso_caps & sub_caps:
+                iso_subs.append(sid)
+                law_iso = True
+            elif ex_caps & sub_caps:
+                ex_subs.append(sid)
+                law_ex = True
+        if law_iso:
+            iso_laws.append(lid)
+        elif law_ex:
+            ex_laws.append(lid)
+    iso_princs: list[str] = []
+    ex_princs: list[str] = []
+    for princ in _principles_list(root, laws_reg=laws_reg):
+        pid = str(princ["id"])
+        p_caps = set(princ.get("capabilities") or [])
+        if iso_caps & p_caps:
+            iso_princs.append(pid)
+        elif ex_caps & p_caps:
+            ex_princs.append(pid)
+    # Preserve laws.json declaration order for all_* unions.
+    iso_law_set, ex_law_set = set(iso_laws), set(ex_laws)
+    iso_sub_set, ex_sub_set = set(iso_subs), set(ex_subs)
+    iso_p_set, ex_p_set = set(iso_princs), set(ex_princs)
+    all_laws = [
+        str(law["id"])
+        for law in (laws_reg.get("laws") or [])
+        if isinstance(law, dict) and str(law.get("id") or "") in (iso_law_set | ex_law_set)
+    ]
+    all_subs = [
+        str(sub["id"])
+        for law in (laws_reg.get("laws") or [])
+        if isinstance(law, dict)
+        for sub in (law.get("sub_laws") or [])
+        if isinstance(sub, dict) and str(sub.get("id") or "") in (iso_sub_set | ex_sub_set)
+    ]
+    all_princs = [
+        str(p["id"])
+        for p in _principles_list(root, laws_reg=laws_reg)
+        if str(p["id"]) in (iso_p_set | ex_p_set)
+    ]
+    return {
+        "isolated_laws": iso_laws,
+        "exercised_laws": ex_laws,
+        "isolated_sub_laws": iso_subs,
+        "exercised_sub_laws": ex_subs,
+        "all_laws": all_laws,
+        "all_sub_laws": all_subs,
+        "principles": all_princs,
+        "isolated_principles": iso_princs,
+        "exercised_principles": ex_princs,
+    }
+
+
+def _deduce_law_experiments(
+    root: Path,
+    task_capabilities_by_id: dict[str, dict[str, list[str]]],
+    *,
+    laws_reg: dict[str, Any],
+    cap_reg: dict[str, Any] | None,
+) -> dict[str, Any]:
+    if _capabilities is not None:
+        return dict(
+            _capabilities.deduce_law_experiments(
+                root,
+                task_capabilities_by_id,
+                laws_reg=laws_reg,
+                cap_reg=cap_reg,
+            )
+        )
+    by_law: dict[str, dict[str, list[str]]] = {}
+    by_sub_law: dict[str, dict[str, list[str]]] = {}
+    for law in laws_reg.get("laws") or []:
+        if not isinstance(law, dict) or not isinstance(law.get("id"), str):
+            continue
+        by_law[law["id"]] = {"isolates": [], "exercises": []}
+        for sub in law.get("sub_laws") or []:
+            if isinstance(sub, dict) and isinstance(sub.get("id"), str):
+                by_sub_law[sub["id"]] = {"isolates": [], "exercises": []}
+    by_principle: dict[str, dict[str, list[str]]] = {
+        str(p["id"]): {"isolates": [], "exercises": []}
+        for p in _principles_list(root, laws_reg=laws_reg)
+    }
+    by_capability: dict[str, dict[str, list[str]]] = {}
+    if isinstance(cap_reg, dict):
+        for cap in cap_reg.get("capabilities") or []:
+            if isinstance(cap, dict) and isinstance(cap.get("id"), str):
+                by_capability[cap["id"]] = {"isolates": [], "exercises": []}
+    compound_multi_law: list[str] = []
+    for tid in sorted(task_capabilities_by_id):
+        caps = task_capabilities_by_id[tid]
+        if not isinstance(caps, dict):
+            continue
+        for cid in caps.get("isolates") or []:
+            by_capability.setdefault(cid, {"isolates": [], "exercises": []})["isolates"].append(tid)
+        for cid in caps.get("exercises") or []:
+            by_capability.setdefault(cid, {"isolates": [], "exercises": []})["exercises"].append(tid)
+        ded = _deduce_task_laws(root, caps, laws_reg=laws_reg)
+        for lid in ded["isolated_laws"]:
+            by_law.setdefault(lid, {"isolates": [], "exercises": []})["isolates"].append(tid)
+        for lid in ded["exercised_laws"]:
+            by_law.setdefault(lid, {"isolates": [], "exercises": []})["exercises"].append(tid)
+        for sid in ded["isolated_sub_laws"]:
+            by_sub_law.setdefault(sid, {"isolates": [], "exercises": []})["isolates"].append(tid)
+        for sid in ded["exercised_sub_laws"]:
+            by_sub_law.setdefault(sid, {"isolates": [], "exercises": []})["exercises"].append(tid)
+        for pid in ded["isolated_principles"]:
+            by_principle.setdefault(pid, {"isolates": [], "exercises": []})["isolates"].append(tid)
+        for pid in ded["exercised_principles"]:
+            by_principle.setdefault(pid, {"isolates": [], "exercises": []})["exercises"].append(tid)
+        if len(ded["all_laws"]) >= 2:
+            compound_multi_law.append(tid)
+    unisolated = [cid for cid, bucket in by_capability.items() if not bucket["isolates"]]
+    unexercised = [cid for cid, bucket in by_capability.items() if not bucket["isolates"] and not bucket["exercises"]]
+    return {
+        "by_law": by_law,
+        "by_sub_law": by_sub_law,
+        "by_principle": by_principle,
+        "by_capability": by_capability,
+        "unisolated_capabilities": unisolated,
+        "unexercised_capabilities": unexercised,
+        "compound_multi_law_tasks": compound_multi_law,
+    }
 
 
 def _law_lookup(registry: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
@@ -504,7 +783,11 @@ def extract_python_annotations(path: Path | str) -> dict[str, Any]:
     return result
 
 
-def validate_task_documentation(doc: dict[str, Any], valid_law_ids: set[str] | None = None) -> None:
+def validate_task_documentation(
+    doc: dict[str, Any],
+    valid_law_ids: set[str] | None = None,
+    valid_capability_ids: set[str] | None = None,
+) -> None:
     """Validate an editorial task documentation block."""
     if not isinstance(doc, dict):
         raise ValueError("task documentation must be a JSON object")
@@ -522,6 +805,29 @@ def validate_task_documentation(doc: dict[str, Any], valid_law_ids: set[str] | N
         bad = [x for x in laws if x not in valid_law_ids]
         if bad:
             raise ValueError(f"unknown law IDs in documentation.laws: {bad}")
+    if "capabilities" in doc and doc["capabilities"] is not None:
+        if _capabilities is not None and valid_capability_ids is not None:
+            _capabilities.validate_task_capabilities(doc, valid_capability_ids, required=True)
+        else:
+            caps = doc["capabilities"]
+            if not isinstance(caps, dict) or set(caps) != {"isolates", "exercises"}:
+                raise ValueError("documentation.capabilities must be an object with exact keys ['exercises', 'isolates']")
+            iso = caps["isolates"]
+            ex = caps["exercises"]
+            for field_name, vals in (("isolates", iso), ("exercises", ex)):
+                if not isinstance(vals, list) or not all(isinstance(x, str) and x.strip() for x in vals):
+                    raise ValueError(f"documentation.capabilities.{field_name} must be a list of non-empty strings")
+                if len(set(vals)) != len(vals):
+                    raise ValueError(f"documentation.capabilities.{field_name} contains duplicate IDs")
+                if valid_capability_ids is not None:
+                    bad_caps = [x for x in vals if x not in valid_capability_ids]
+                    if bad_caps:
+                        raise ValueError(f"unknown capability IDs in documentation.capabilities.{field_name}: {bad_caps}")
+            overlap = sorted(set(iso) & set(ex))
+            if overlap:
+                raise ValueError(f"documentation.capabilities isolates and exercises overlap: {overlap}")
+            if not iso and not ex:
+                raise ValueError("documentation.capabilities must declare at least one isolated or exercised capability")
     edge_cases = doc.get("edge_cases")
     if not isinstance(edge_cases, list) or not all(isinstance(x, str) and x for x in edge_cases):
         raise ValueError("documentation.edge_cases must be a list of non-empty strings")
@@ -1949,6 +2255,20 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
     laws_registry = load_laws_registry(root)
     law_by_id, parent_of_law = _law_lookup(laws_registry)
     valid_law_ids = set(law_by_id)
+    cap_registry = load_capabilities_registry(root)
+    cap_by_id: dict[str, dict[str, Any]] = {}
+    if isinstance(cap_registry, dict) and isinstance(cap_registry.get("capabilities"), list):
+        for cap in cap_registry["capabilities"]:
+            if isinstance(cap, dict) and isinstance(cap.get("id"), str):
+                cap_by_id[cap["id"]] = cap
+    valid_cap_ids: set[str] | None = set(cap_by_id) if cap_by_id else None
+    cap_to_laws_map = _capability_to_laws_map(root, laws_reg=laws_registry, cap_reg=cap_registry)
+    law_to_caps_map = _law_to_capabilities_map(root, laws_reg=laws_registry)
+    principles_meta = _principles_list(root, laws_reg=laws_registry)
+    has_law_cap_bindings = any(
+        bool(v.get("laws") or v.get("sub_laws") or v.get("principles"))
+        for v in cap_to_laws_map.values()
+    )
 
     tasks_dir = root / "configs/forge/tasks"
     sidecar_docs = _load_sidecar_documentation(root)
@@ -2068,30 +2388,61 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
                 or "Incomplete or uncalibrated GAN formulations fail to satisfy the declared numerical gates consistently."
             )
         if not isinstance(editorial.get("laws"), list):
-            fl_law = next(
-                (
-                    m["law"]
-                    for m in view_memberships[tid]
-                    if m["view"] in {"aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
-                    and m.get("law") in valid_law_ids
-                ),
-                None,
-            )
-            editorial["laws"] = [fl_law] if fl_law else []
+            if isinstance(editorial.get("capabilities"), dict) and has_law_cap_bindings:
+                editorial["laws"] = []
+            else:
+                fl_law = next(
+                    (
+                        m["law"]
+                        for m in view_memberships[tid]
+                        if m["view"] in {"aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
+                        and m.get("law") in valid_law_ids
+                    ),
+                    None,
+                )
+                editorial["laws"] = [fl_law] if fl_law else []
         if not isinstance(editorial.get("edge_cases"), list):
             editorial["edge_cases"] = []
         editorial.setdefault("protocol_notes", None)
         editorial["diagram_kind"] = infer_diagram_kind(task, editorial)
         editorial.setdefault("custom_mermaid", None)
 
-        validate_task_documentation(editorial, valid_law_ids=valid_law_ids)
+        validate_task_documentation(
+            editorial,
+            valid_law_ids=valid_law_ids,
+            valid_capability_ids=valid_cap_ids,
+        )
 
-        # Compute top-level laws covered by this task (including parent laws of sub-laws)
-        top_laws: list[str] = []
-        for lid in editorial["laws"]:
-            parent = parent_of_law.get(lid, lid)
-            if parent not in top_laws:
-                top_laws.append(parent)
+        raw_caps = editorial.get("capabilities")
+        task_caps: dict[str, list[str]] | None = (
+            {
+                "isolates": list(raw_caps.get("isolates") or []),
+                "exercises": list(raw_caps.get("exercises") or []),
+            }
+            if isinstance(raw_caps, dict)
+            else None
+        )
+        deduced = _deduce_task_laws(root, task_caps, laws_reg=laws_registry) if task_caps is not None else _empty_deduced_laws()
+        uses_cap_deduction = (task_caps is not None) and has_law_cap_bindings
+
+        if uses_cap_deduction:
+            derived_sub_laws = list(deduced["all_sub_laws"])
+            derived_top_laws = list(deduced["all_laws"])
+            covered_parents = {parent_of_law.get(sid, sid) for sid in derived_sub_laws}
+            derived_laws = derived_sub_laws + [lid for lid in derived_top_laws if lid not in covered_parents]
+            top_laws = derived_top_laws
+            effective_laws = derived_laws
+        else:
+            derived_sub_laws = []
+            derived_top_laws = []
+            derived_laws = []
+            # Compute top-level laws covered by this task (including parent laws of sub-laws)
+            top_laws = []
+            for lid in editorial["laws"]:
+                parent = parent_of_law.get(lid, lid)
+                if parent not in top_laws:
+                    top_laws.append(parent)
+            effective_laws = list(editorial["laws"])
 
         ds_assign = next((m for m in view_memberships[tid] if m["view"] == "discriminator_stability"), None)
         fl_assign = next((m for m in view_memberships[tid] if m["view"] == "four-laws-adherence-v1"), None)
@@ -2123,6 +2474,19 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "aligned_laws_v4": aligned_v4_assign,
             "views": view_memberships[tid],
             "documentation": editorial,
+            "capabilities": task_caps,
+            "law_binding_source": "capabilities" if uses_cap_deduction else "legacy_laws",
+            "derived_laws": derived_laws,
+            "derived_sub_laws": derived_sub_laws,
+            "derived_top_laws": derived_top_laws,
+            "isolated_laws": list(deduced["isolated_laws"]),
+            "exercised_laws": list(deduced["exercised_laws"]),
+            "isolated_sub_laws": list(deduced["isolated_sub_laws"]),
+            "exercised_sub_laws": list(deduced["exercised_sub_laws"]),
+            "derived_principles": list(deduced["principles"]),
+            "isolated_principles": list(deduced["isolated_principles"]),
+            "exercised_principles": list(deduced["exercised_principles"]),
+            "effective_laws": effective_laws,
             "top_laws": top_laws,
             "thresholds": thresholds,
             "prior": ex.get("prior", {}),
@@ -2146,10 +2510,28 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "raw_task": task,
         }
 
+    task_caps_by_id = {tid: e["capabilities"] for tid, e in experiments.items() if e.get("capabilities")}
+    capability_deduction = (
+        _deduce_law_experiments(
+            root,
+            task_caps_by_id,
+            laws_reg=laws_registry,
+            cap_reg=cap_registry,
+        )
+        if (cap_registry is not None or task_caps_by_id)
+        else None
+    )
+
     return {
         "schema_version": 1,
         "hf_repo": hf_repo,
         "laws_registry": laws_registry,
+        "capabilities_registry": cap_registry,
+        "capability_to_laws": cap_to_laws_map,
+        "law_to_capabilities": law_to_caps_map,
+        "principles": principles_meta,
+        "has_law_cap_bindings": has_law_cap_bindings,
+        "capability_deduction": capability_deduction,
         "family_law_mechanisms": family_law_mechs,
         "experiment_count": len(experiments),
         "full_suite_count": sum(1 for e in experiments.values() if e["in_full_suite"]),
@@ -2167,6 +2549,21 @@ def _rel_link(root: Path, from_file: Path, target_rel: str, label: str, anchor: 
     rel = os.path.relpath(root / target_rel, from_file.parent).replace("\\", "/")
     href = f"{rel}#{anchor}" if anchor else rel
     return f"[{_md_cell(label)}]({href})"
+
+
+def _resolve_theory_anchor_link(
+    root: Path,
+    from_file: Path,
+    raw_anchor: str | None,
+    label: str,
+) -> str | None:
+    """Resolve a ``docs/theory-laws.md#<slug>`` anchor to a relative link when the file exists."""
+    if not isinstance(raw_anchor, str) or not raw_anchor.strip():
+        return None
+    file_part, _, frag = raw_anchor.strip().partition("#")
+    if not file_part or not (root / file_part).is_file():
+        return None
+    return _rel_link(root, from_file, file_part, label, frag or None)
 
 
 def _status_badge(status: str) -> str:
@@ -2197,6 +2594,28 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
     doc_path_laws = laws_reg.get("doc_path", "docs/four-laws.md")
     page_path = root / entry["page_relpath"]
 
+    cap_reg = catalog.get("capabilities_registry")
+    cap_by_id: dict[str, dict[str, Any]] = {}
+    if isinstance(cap_reg, dict):
+        for cap in cap_reg.get("capabilities") or []:
+            if isinstance(cap, dict) and isinstance(cap.get("id"), str):
+                cap_by_id[cap["id"]] = cap
+    princ_by_id: dict[str, dict[str, Any]] = {
+        str(p["id"]): p
+        for p in (catalog.get("principles") or [])
+        if isinstance(p, dict) and isinstance(p.get("id"), str)
+    }
+    task_caps = entry.get("capabilities") if isinstance(entry.get("capabilities"), dict) else None
+    uses_cap = entry.get("law_binding_source") == "capabilities"
+    effective_laws = (
+        list(entry["effective_laws"])
+        if isinstance(entry.get("effective_laws"), list)
+        else list(doc["laws"])
+    )
+    iso_law_set = set(entry.get("isolated_sub_laws") or []) | set(entry.get("isolated_laws") or [])
+    derived_principles = list(entry.get("derived_principles") or [])
+    iso_princ_set = set(entry.get("isolated_principles") or [])
+
     # Badges & tier labels
     ds = entry["discriminator_stability"]
     fl = entry["four_laws_adherence"]
@@ -2210,11 +2629,16 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         if entry.get("in_unimplemented_backlog")
         else "No (diagnostic / auxiliary cohort)"
     )
-    law_badges = " · ".join(
-        f"[{law_by_id[lid]['short_label']}](../LAWS_HUB.md#{lid})"
-        for lid in doc["laws"]
-        if lid in law_by_id
-    ) or "General / Infrastructure"
+    law_badge_items: list[str] = []
+    for lid in effective_laws:
+        if lid not in law_by_id:
+            continue
+        link = f"[{law_by_id[lid]['short_label']}](../LAWS_HUB.md#{lid})"
+        if uses_cap:
+            role_tag = "isolates" if lid in iso_law_set else "exercises"
+            link = f"{link} *({role_tag})*"
+        law_badge_items.append(link)
+    law_badges = " · ".join(law_badge_items) or "General / Infrastructure"
     edge_badges = " ".join(f"`{tag}`" for tag in doc["edge_cases"]) or "`general`"
 
     prior = entry["prior"]
@@ -2231,6 +2655,24 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         "| Field | Value |",
         "| --- | --- |",
         f"| **Laws Tested** | {law_badges} |",
+    ]
+    if task_caps is not None:
+        iso_cap_links = ", ".join(
+            f"[`{c}`](../LAWS_HUB.md#cap-{c})" if c in cap_by_id else f"`{c}`"
+            for c in task_caps.get("isolates") or []
+        ) or "*(none)*"
+        ex_cap_links = ", ".join(
+            f"[`{c}`](../LAWS_HUB.md#cap-{c})" if c in cap_by_id else f"`{c}`"
+            for c in task_caps.get("exercises") or []
+        ) or "*(none)*"
+        lines.append(f"| **Problem Capabilities** | **Isolates:** {iso_cap_links} · **Exercises:** {ex_cap_links} |")
+    if derived_principles:
+        p_badges = " · ".join(
+            f"[`{pid}`](../LAWS_HUB.md#principle-{pid})" if pid in princ_by_id else f"`{pid}`"
+            for pid in derived_principles
+        )
+        lines.append(f"| **Cross-Cutting Principles** | {p_badges} |")
+    lines.extend([
         f"| **Edge Cases** | {edge_badges} |",
         f"| **Primary View (`discriminator_stability`)** | {ds_text} |",
         f"| **Four Laws Adherence Role** | {fl_text} |",
@@ -2243,7 +2685,7 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         "",
         doc["intuition"],
         "",
-    ]
+    ])
 
     if doc.get("protocol_notes"):
         lines.extend([
@@ -2252,21 +2694,96 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             "",
         ])
 
+    if task_caps is not None:
+        lines.extend([
+            "## Problem Capabilities",
+            "",
+            "*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*",
+            "",
+            "### Isolates (Discriminating)",
+            "",
+        ])
+        iso_caps = task_caps.get("isolates") or []
+        if iso_caps:
+            for cid in iso_caps:
+                cmeta = cap_by_id.get(cid)
+                if cmeta:
+                    cap_link = f"[`{cid}`](../LAWS_HUB.md#cap-{cid})"
+                    scope = cmeta.get("domain_scope", "")
+                    scope_str = f" (`{scope}`)" if scope else ""
+                    anchors = cmeta.get("theory_anchors") or []
+                    tlink = _resolve_theory_anchor_link(root, page_path, anchors[0] if anchors else None, "theory")
+                    t_part = f" ({tlink})" if tlink else ""
+                    desc = str(cmeta.get("description") or "").strip()
+                    desc_part = f" — {desc}" if desc else ""
+                    lines.append(f"- **{cap_link} — {cmeta.get('title', cid)}**{scope_str}{t_part}{desc_part}")
+                else:
+                    lines.append(f"- `{cid}`")
+        else:
+            lines.append("- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*")
+        lines.extend([
+            "",
+            "### Exercises (Contextual)",
+            "",
+        ])
+        ex_caps = task_caps.get("exercises") or []
+        if ex_caps:
+            for cid in ex_caps:
+                cmeta = cap_by_id.get(cid)
+                if cmeta:
+                    cap_link = f"[`{cid}`](../LAWS_HUB.md#cap-{cid})"
+                    scope = cmeta.get("domain_scope", "")
+                    scope_str = f" (`{scope}`)" if scope else ""
+                    anchors = cmeta.get("theory_anchors") or []
+                    tlink = _resolve_theory_anchor_link(root, page_path, anchors[0] if anchors else None, "theory")
+                    t_part = f" ({tlink})" if tlink else ""
+                    desc = str(cmeta.get("description") or "").strip()
+                    desc_part = f" — {desc}" if desc else ""
+                    lines.append(f"- **{cap_link} — {cmeta.get('title', cid)}**{scope_str}{t_part}{desc_part}")
+                else:
+                    lines.append(f"- `{cid}`")
+        else:
+            lines.append("- *(None)*")
+        lines.append("")
+
     lines.extend([
         "## Laws & Edge Cases Targeted",
         "",
     ])
-    if doc["laws"]:
-        for lid in doc["laws"]:
+    if effective_laws:
+        for lid in effective_laws:
             meta = law_by_id.get(lid)
             if not meta:
                 continue
             theory_link = _rel_link(root, page_path, doc_path_laws, f"{meta['short_label']} theory", meta["doc_anchor"])
+            role_prefix = (
+                f" — `{'Isolates' if lid in iso_law_set else 'Exercises'}`"
+                if uses_cap
+                else ""
+            )
             lines.append(
-                f"- **[{meta['short_label']}: {meta['title']}](../LAWS_HUB.md#{lid})** ({theory_link}) — {meta['question']}"
+                f"- **[{meta['short_label']}: {meta['title']}](../LAWS_HUB.md#{lid})**{role_prefix} ({theory_link}) — {meta['question']}"
             )
     else:
         lines.append("- General Forge infrastructure / prerequisite check across laws.")
+    if derived_principles:
+        for pid in derived_principles:
+            pmeta = princ_by_id.get(pid)
+            p_role = "Isolates" if pid in iso_princ_set else "Exercises"
+            if pmeta:
+                p_doc_path = pmeta.get("doc_path") or doc_path_laws
+                p_anchor = pmeta.get("doc_anchor")
+                p_tlink = (
+                    _rel_link(root, page_path, p_doc_path, f"{pid} theory", p_anchor)
+                    if (root / p_doc_path).is_file()
+                    else None
+                )
+                t_part = f" ({p_tlink})" if p_tlink else ""
+                lines.append(
+                    f"- **Cross-Cutting Principle [{pmeta.get('title', pid)}](../LAWS_HUB.md#principle-{pid})** (`{pid}`) — `{p_role}`{t_part} — {pmeta.get('question', '')}"
+                )
+            else:
+                lines.append(f"- **Cross-Cutting Principle `{pid}`** — `{p_role}`")
     if doc["edge_cases"]:
         lines.append(f"- **Edge-case tags:** {', '.join(f'`{t}`' for t in doc['edge_cases'])}")
     lines.append("")
@@ -2498,6 +3015,9 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             syms = next((a["symbols"] for a in entry["ast_sources"] if a["path"] == pfile), [])
             sym_note = f" (AST symbols: {', '.join(f'`{s}`' for s in syms)})" if syms else ""
             lines.append(f"- **{role}:** {_rel_link(root, page_path, pfile, pfile)}{sym_note}")
+    if task_caps is not None and (root / CAPABILITIES_REGISTRY_REL).is_file():
+        cap_rel = CAPABILITIES_REGISTRY_REL.as_posix()
+        lines.append(f"- **Problem-side capabilities registry:** {_rel_link(root, page_path, cap_rel, cap_rel)}")
     lines.append("")
 
     return "\n".join(lines)
@@ -2566,7 +3086,8 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         for e in sorted(items, key=lambda x: x["task_id"]):
             tid = e["task_id"]
             doc = e["documentation"]
-            law_str = ", ".join(law_by_id[l]["short_label"] for l in doc["laws"] if l in law_by_id) or "—"
+            eff_laws = e.get("effective_laws") if isinstance(e.get("effective_laws"), list) else doc["laws"]
+            law_str = ", ".join(law_by_id[l]["short_label"] for l in eff_laws if l in law_by_id) or "—"
             ds = e["discriminator_stability"]
             fl = e["four_laws_adherence"]
             al4 = e.get("aligned_laws_v4")
@@ -3129,18 +3650,53 @@ def _render_aligned_laws_v3_leaderboards(exps: dict[str, dict[str, Any]]) -> lis
 
 
 def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
-    """Render ``reports/forge/LAWS_HUB.md`` dynamically from ``configs/forge/laws.json``."""
+    """Render ``reports/forge/LAWS_HUB.md`` dynamically from ``configs/forge/laws.json`` and ``capabilities.json``."""
     laws_reg = catalog["laws_registry"]
+    law_by_id, _ = _law_lookup(laws_reg)
     exps = catalog["experiments"]
     fam_mechs = catalog["family_law_mechanisms"]
     hub_path = root / LAWS_HUB_REL
     doc_path = laws_reg.get("doc_path", "docs/four-laws.md")
 
+    cap_reg = catalog.get("capabilities_registry")
+    cap_list = (
+        [c for c in (cap_reg.get("capabilities") or []) if isinstance(c, dict) and isinstance(c.get("id"), str)]
+        if isinstance(cap_reg, dict)
+        else []
+    )
+    cap_id_set = {c["id"] for c in cap_list}
+    cap_to_laws = catalog.get("capability_to_laws") or {}
+    law_to_caps = catalog.get("law_to_capabilities") or {}
+    principles = [
+        p for p in (catalog.get("principles") or []) if isinstance(p, dict) and isinstance(p.get("id"), str)
+    ]
+    princ_id_set = {p["id"] for p in principles}
+    has_law_cap_bindings = bool(catalog.get("has_law_cap_bindings"))
+    cap_deduction = catalog.get("capability_deduction") if isinstance(catalog.get("capability_deduction"), dict) else None
+    by_law_ded = (cap_deduction or {}).get("by_law") or {}
+    by_sub_ded = (cap_deduction or {}).get("by_sub_law") or {}
+    by_princ_ded = (cap_deduction or {}).get("by_principle") or {}
+    by_cap_ded = (cap_deduction or {}).get("by_capability") or {}
+
+    nav_links: list[str] = [
+        "[← Leaderboard](technique-inventory.md)",
+        "[Experiment Catalog](experiments/README.md)",
+    ]
+    if cap_list or principles or doc_path == "docs/theory-laws.md":
+        if (root / "docs/theory-laws.md").is_file():
+            nav_links.append(_rel_link(root, hub_path, "docs/theory-laws.md", "Mathematical Theory"))
+        if (root / "docs/theory-learnings.md").is_file():
+            nav_links.append(_rel_link(root, hub_path, "docs/theory-learnings.md", "Empirical Learnings"))
+        if (root / "docs/forge-capabilities.md").is_file():
+            nav_links.append(_rel_link(root, hub_path, "docs/forge-capabilities.md", "Capabilities Guide"))
+    if doc_path != "docs/theory-laws.md" and (root / doc_path).is_file():
+        nav_links.append(_rel_link(root, hub_path, doc_path, "Four Laws Theory"))
+    nav_links.append(f"[Research Portal]({RESEARCH_PORTAL_URL})")
+
     lines: list[str] = [
         "<!-- Generated Forge Laws Hub — regenerate via `python -m experiments.forge.experiment_docs` -->",
         "",
-        f"[← Leaderboard](technique-inventory.md) · [Experiment Catalog](experiments/README.md) · "
-        f"{_rel_link(root, hub_path, doc_path, 'Four Laws Theory')} · [Research Portal]({RESEARCH_PORTAL_URL})",
+        " · ".join(nav_links),
         "",
         "# Explore ParticleGAN by Laws",
         "",
@@ -3152,20 +3708,147 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         "",
         "## Current Laws Overview",
         "",
-        "| Law | Status | Domain Level | Fundamental Question | Probing Experiments | Theory |",
-        "| --- | :---: | --- | --- | ---: | --- |",
     ]
 
-    for law in laws_reg["laws"]:
-        lid = law["id"]
-        probing = [e for e in exps.values() if lid in e["top_laws"]]
-        tlink = _rel_link(root, hub_path, doc_path, f"{law['short_label']} Section", law.get("doc_anchor"))
-        law_status = str(law.get("status") or "active")
-        lines.append(
-            f"| **[{law['short_label']}](#{lid})** | `{_md_cell(law_status)}` | {_md_cell(law.get('domain_level', law['title']))} | "
-            f"{_md_cell(law.get('question', ''))} | {len(probing)} | {tlink} |"
-        )
+    if has_law_cap_bindings and cap_deduction is not None:
+        lines.extend([
+            "| Law | Status | Domain Level | Fundamental Question | Isolating | Exercising | Total | Theory |",
+            "| --- | :---: | --- | --- | ---: | ---: | ---: | --- |",
+        ])
+        for law in laws_reg["laws"]:
+            lid = law["id"]
+            probing = [e for e in exps.values() if lid in e["top_laws"]]
+            iso_n = len((by_law_ded.get(lid) or {}).get("isolates") or [])
+            ex_n = len((by_law_ded.get(lid) or {}).get("exercises") or [])
+            tlink = _rel_link(root, hub_path, doc_path, f"{law['short_label']} Section", law.get("doc_anchor"))
+            law_status = str(law.get("status") or "active")
+            lines.append(
+                f"| **[{law['short_label']}](#{lid})** | `{_md_cell(law_status)}` | {_md_cell(law.get('domain_level', law['title']))} | "
+                f"{_md_cell(law.get('question', ''))} | {iso_n} | {ex_n} | {len(probing)} | {tlink} |"
+            )
+    else:
+        lines.extend([
+            "| Law | Status | Domain Level | Fundamental Question | Probing Experiments | Theory |",
+            "| --- | :---: | --- | --- | ---: | --- |",
+        ])
+        for law in laws_reg["laws"]:
+            lid = law["id"]
+            probing = [e for e in exps.values() if lid in e["top_laws"]]
+            tlink = _rel_link(root, hub_path, doc_path, f"{law['short_label']} Section", law.get("doc_anchor"))
+            law_status = str(law.get("status") or "active")
+            lines.append(
+                f"| **[{law['short_label']}](#{lid})** | `{_md_cell(law_status)}` | {_md_cell(law.get('domain_level', law['title']))} | "
+                f"{_md_cell(law.get('question', ''))} | {len(probing)} | {tlink} |"
+            )
     lines.append("")
+
+    if cap_list:
+        unisolated_caps = list((cap_deduction or {}).get("unisolated_capabilities") or [])
+        cap_guide_note = (
+            f" See {_rel_link(root, hub_path, 'docs/forge-capabilities.md', 'docs/forge-capabilities.md')} for definitions."
+            if (root / "docs/forge-capabilities.md").is_file()
+            else ""
+        )
+        lines.extend([
+            "## Problem-Side Capabilities & Coverage",
+            "",
+            "Experiments declare implementation-independent **problem-side capabilities** (`isolates` vs. `exercises`) "
+            "from `configs/forge/capabilities.json`, and laws bind to capabilities in `configs/forge/laws.json` so "
+            f"experiment-to-law coverage is derived dynamically.{cap_guide_note}",
+            "",
+        ])
+        if unisolated_caps:
+            blind_str = ", ".join(f"[`{c}`](#cap-{c})" if c in cap_id_set else f"`{c}`" for c in unisolated_caps)
+            lines.extend([
+                "> [!WARNING]",
+                f"> **Coverage Blind Spots ({len(unisolated_caps)} capabilities with 0 isolating experiments):** {blind_str}. "
+                "These capabilities currently have no standalone discriminating probe without bypass shortcuts.",
+                "",
+            ])
+        lines.extend([
+            "| Capability | Scope | Governed Laws & Principles | Isolating | Exercising | Coverage Status |",
+            "| --- | :---: | --- | ---: | ---: | :---: |",
+        ])
+        for cap in cap_list:
+            cid = cap["id"]
+            ctitle = _md_cell(cap.get("title") or cid)
+            cscope = _md_cell(cap.get("domain_scope") or "—")
+            anchors = cap.get("theory_anchors") or []
+            tlink = _resolve_theory_anchor_link(root, hub_path, anchors[0] if anchors else None, "theory")
+            t_suffix = f" ({tlink})" if tlink else ""
+            cap_cell = f'<a id="cap-{cid}"></a>**{ctitle}** (`{cid}`){t_suffix}'
+
+            bindings = cap_to_laws.get(cid) or {}
+            gov_parts: list[str] = []
+            sub_ids = list(bindings.get("sub_laws") or [])
+            law_ids = list(bindings.get("laws") or [])
+            if sub_ids:
+                for sid in sub_ids:
+                    smeta = law_by_id.get(sid)
+                    gov_parts.append(f"[{smeta['short_label']}](#{sid})" if smeta else f"`{sid}`")
+            else:
+                for lid in law_ids:
+                    lmeta = law_by_id.get(lid)
+                    gov_parts.append(f"[{lmeta['short_label']}](#{lid})" if lmeta else f"`{lid}`")
+            for pid in bindings.get("principles") or []:
+                gov_parts.append(f"[`{pid}`](#principle-{pid})" if pid in princ_id_set else f"`{pid}`")
+            gov_cell = ", ".join(gov_parts) or "—"
+
+            bucket = by_cap_ded.get(cid) or {"isolates": [], "exercises": []}
+            iso_n = len(bucket.get("isolates") or [])
+            ex_n = len(bucket.get("exercises") or [])
+            if iso_n == 0 and ex_n == 0:
+                status_cell = "**BLIND SPOT (0 isolated, 0 exercised)**"
+            elif iso_n == 0:
+                status_cell = "**BLIND SPOT (0 isolated)**"
+            else:
+                status_cell = "`Covered`"
+            lines.append(
+                f"| {cap_cell} | `{cscope}` | {gov_cell} | {iso_n} | {ex_n} | {status_cell} |"
+            )
+        lines.append("")
+
+    if principles:
+        lines.extend([
+            "## Cross-Cutting Mathematical Principles",
+            "",
+        ])
+        for princ in principles:
+            pid = princ["id"]
+            p_doc_path = princ.get("doc_path") or doc_path
+            p_anchor = princ.get("doc_anchor")
+            p_tlink = (
+                _rel_link(root, hub_path, p_doc_path, f"Read in `{p_doc_path}`", p_anchor)
+                if (root / p_doc_path).is_file()
+                else None
+            )
+            p_caps = [
+                f"[`{c}`](#cap-{c})" if c in cap_id_set else f"`{c}`"
+                for c in (princ.get("capabilities") or [])
+            ]
+            pbucket = by_princ_ded.get(pid) or {"isolates": [], "exercises": []}
+            p_iso = list(pbucket.get("isolates") or [])
+            p_ex = list(pbucket.get("exercises") or [])
+            lines.append(f'<a id="principle-{pid}"></a>')
+            lines.append(f"### {princ.get('title', pid)} (`{pid}`)")
+            lines.append("")
+            if princ.get("question"):
+                lines.append(f"**Fundamental question:** *{princ['question']}*")
+                lines.append("")
+            if p_tlink:
+                lines.append(f"- **Canonical theory:** {p_tlink}")
+            lines.append(f"- **Bound capabilities ({len(p_caps)}):** {', '.join(p_caps) or '—'}")
+            iso_preview = ", ".join(f"[`{t}`](experiments/{t}.md)" for t in p_iso[:8])
+            if len(p_iso) > 8:
+                iso_preview += f" *(+{len(p_iso) - 8} more)*"
+            ex_preview = ", ".join(f"[`{t}`](experiments/{t}.md)" for t in p_ex[:8])
+            if len(p_ex) > 8:
+                ex_preview += f" *(+{len(p_ex) - 8} more)*"
+            lines.append(
+                f"- **Derived experiments:** **{len(p_iso)} isolating** ({iso_preview or '*(none)*'}) · "
+                f"**{len(p_ex)} exercising** ({ex_preview or '*(none)*'})"
+            )
+            lines.append("")
 
     lines.extend(_render_aligned_laws_v4_leaderboards(exps))
     lines.extend(_render_aligned_laws_v3_leaderboards(exps))
@@ -3206,22 +3889,59 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             lines.extend(["### Sub-Laws", ""])
             for sub in sub_laws:
                 sid = sub["id"]
-                sub_exps = sorted(tid for tid, e in exps.items() if sid in e["documentation"]["laws"])
-                exp_links = ", ".join(f"[`{t}`](experiments/{t}.md)" for t in sub_exps[:10])
-                if len(sub_exps) > 10:
-                    exp_links += f" *(+{len(sub_exps) - 10} more)*"
                 sub_tlink = _rel_link(root, hub_path, doc_path, "theory", sub.get("doc_anchor", law.get("doc_anchor")))
                 lines.append(f'<a id="{sid}"></a>')
-                lines.append(
-                    f"- **{sub['short_label']}: {sub['title']}** ({sub_tlink}) — "
-                    f"{len(sub_exps)} targeted experiment(s): {exp_links or '*(covered via parent law)*'}"
-                )
+                if has_law_cap_bindings and cap_deduction is not None:
+                    sbucket = by_sub_ded.get(sid) or {"isolates": [], "exercises": []}
+                    iso_exps = list(sbucket.get("isolates") or [])
+                    ex_exps = list(sbucket.get("exercises") or [])
+                    legacy_exps = sorted(
+                        tid
+                        for tid, e in exps.items()
+                        if e.get("law_binding_source") == "legacy_laws"
+                        and sid in e["documentation"]["laws"]
+                        and tid not in iso_exps
+                        and tid not in ex_exps
+                    )
+                    sub_caps = [
+                        f"[`{c}`](#cap-{c})" if c in cap_id_set else f"`{c}`"
+                        for c in (sub.get("capabilities") or [])
+                    ]
+                    cap_note = f" · Capabilities: {', '.join(sub_caps)}" if sub_caps else ""
+                    iso_links = ", ".join(f"[`{t}`](experiments/{t}.md)" for t in iso_exps[:8])
+                    if len(iso_exps) > 8:
+                        iso_links += f" *(+{len(iso_exps) - 8} more)*"
+                    ex_links = ", ".join(f"[`{t}`](experiments/{t}.md)" for t in ex_exps[:8])
+                    if len(ex_exps) > 8:
+                        ex_links += f" *(+{len(ex_exps) - 8} more)*"
+                    legacy_note = (
+                        f" · {len(legacy_exps)} legacy-tagged"
+                        if legacy_exps
+                        else ""
+                    )
+                    iso_label = iso_links or "*(0 isolated — blind spot)*"
+                    lines.append(
+                        f"- **{sub['short_label']}: {sub['title']}** ({sub_tlink}){cap_note} — "
+                        f"**{len(iso_exps)} isolating** ({iso_label}) · "
+                        f"**{len(ex_exps)} exercising** ({ex_links or '*(none)*'}){legacy_note}"
+                    )
+                else:
+                    sub_exps = sorted(tid for tid, e in exps.items() if sid in e["documentation"]["laws"])
+                    exp_links = ", ".join(f"[`{t}`](experiments/{t}.md)" for t in sub_exps[:10])
+                    if len(sub_exps) > 10:
+                        exp_links += f" *(+{len(sub_exps) - 10} more)*"
+                    lines.append(
+                        f"- **{sub['short_label']}: {sub['title']}** ({sub_tlink}) — "
+                        f"{len(sub_exps)} targeted experiment(s): {exp_links or '*(covered via parent law)*'}"
+                    )
             lines.append("")
 
         # Experiments probing/falsifying this law
+        law_cap_set = set(law_to_caps.get(lid) or [])
         probing = sorted(
             (e for e in exps.values() if lid in e["top_laws"]),
             key=lambda e: (
+                0 if (has_law_cap_bindings and lid in (e.get("isolated_laws") or [])) else (1 if has_law_cap_bindings else 0),
                 0 if (e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe") else 1,
@@ -3229,12 +3949,20 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
                 e["task_id"],
             ),
         )
-        lines.extend([
-            f"### Experiments Probing or Falsifying {law['short_label']} ({len(probing)})",
-            "",
-            "| Experiment | Role / Suite | Edge Cases | What It Tests |",
-            "| --- | --- | --- | --- |",
-        ])
+        if has_law_cap_bindings:
+            lines.extend([
+                f"### Experiments Probing or Falsifying {law['short_label']} ({len(probing)})",
+                "",
+                "| Experiment | Binding | Role / Suite | Capabilities | Edge Cases | What It Tests |",
+                "| --- | :---: | --- | --- | --- | --- |",
+            ])
+        else:
+            lines.extend([
+                f"### Experiments Probing or Falsifying {law['short_label']} ({len(probing)})",
+                "",
+                "| Experiment | Role / Suite | Edge Cases | What It Tests |",
+                "| --- | --- | --- | --- |",
+            ])
         for e in probing:
             tid = e["task_id"]
             doc = e["documentation"]
@@ -3258,9 +3986,29 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             snip = doc["intuition"]
             if len(snip) > 120:
                 snip = snip[:117].rstrip() + "..."
-            lines.append(
-                f"| [`{tid}`](experiments/{tid}.md) — {_md_cell(doc['title'])} | `{role}` | {tags} | {_md_cell(snip)} |"
-            )
+            if has_law_cap_bindings:
+                if e.get("law_binding_source") == "capabilities":
+                    binding = "**Isolates**" if lid in (e.get("isolated_laws") or []) else "Exercises"
+                else:
+                    binding = "`Legacy tag`"
+                ecaps = e.get("capabilities") if isinstance(e.get("capabilities"), dict) else {}
+                matched_iso = [c for c in (ecaps.get("isolates") or []) if c in law_cap_set]
+                matched_ex = [c for c in (ecaps.get("exercises") or []) if c in law_cap_set]
+                cap_tokens = [
+                    f"**[`{c}`](#cap-{c})**" if c in cap_id_set else f"**`{c}`**"
+                    for c in matched_iso
+                ] + [
+                    f"[`{c}`](#cap-{c})" if c in cap_id_set else f"`{c}`"
+                    for c in matched_ex
+                ]
+                cap_col = ", ".join(cap_tokens) or "—"
+                lines.append(
+                    f"| [`{tid}`](experiments/{tid}.md) — {_md_cell(doc['title'])} | {binding} | `{role}` | {cap_col} | {tags} | {_md_cell(snip)} |"
+                )
+            else:
+                lines.append(
+                    f"| [`{tid}`](experiments/{tid}.md) — {_md_cell(doc['title'])} | `{role}` | {tags} | {_md_cell(snip)} |"
+                )
         lines.append("")
 
         # Families addressing this law (from family-documentation law_mechanisms when available)

@@ -190,6 +190,13 @@ def test_stdlib_leaderboard_fallback_matches_hf_publish():
     assert len(stdlib_payload["energy_benchmarks"]) > 0
     assert any(t.get("gif_relpath") for t in stdlib_payload["tasks"])
     assert len(stdlib_payload["laws"]) >= 4
+    assert stdlib_payload["capabilities"] == full_payload["capabilities"]
+    assert stdlib_payload["principles"] == full_payload["principles"]
+    td_std_by_id = {td["task_id"]: td for td in stdlib_payload["task_definitions"]}
+    td_full_by_id = {td["task_id"]: td for td in full_payload["task_definitions"]}
+    for tid in set(td_std_by_id) & set(td_full_by_id):
+        assert td_std_by_id[tid]["capabilities"] == td_full_by_id[tid]["capabilities"], tid
+        assert td_std_by_id[tid]["derived_principles"] == td_full_by_id[tid]["derived_principles"], tid
 
 
 def test_portal_javascript_syntax_and_helpers():
@@ -306,3 +313,182 @@ def test_convert_github_backtick_math_preserves_code_and_fences():
     assert "Adjacent code `foo`$x_1$ converts cleanly." in out
     assert "Literal code ``$`x + y`$`` and `$a$` stay untouched." in out
     assert "Fenced $`\\alpha_1`$ stays untouched." in out
+
+
+def test_stdlib_leaderboard_fallback_capabilities_principles_parity_synthetic(tmp_path):
+    """Stdlib fallback matches hf_publish bit-for-bit on capabilities, principles, and task bindings."""
+    reports_dir = tmp_path / "reports/forge"
+    reports_dir.mkdir(parents=True)
+    inv_doc = json.loads((ROOT / "reports/forge/technique-inventory.json").read_text(encoding="utf-8"))
+    (reports_dir / "technique-inventory.json").write_text(json.dumps(inv_doc), encoding="utf-8")
+
+    cfg_dir = tmp_path / "configs/forge"
+    cfg_dir.mkdir(parents=True)
+    (cfg_dir / "capabilities.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "epistemic_status": "provisional_evolving",
+                "doc_path": "docs/forge-capabilities.md",
+                "description": "Synthetic parity catalog.",
+                "capabilities": [
+                    {
+                        "id": "cap_scale_homog",
+                        "title": "Preserve Scale Homogeneity",
+                        "description": "Degree-0 scale homogeneity.",
+                        "domain_scope": "general_dl",
+                        "primary_observables": ["scale_ratio"],
+                        "bypass_risks": [],
+                        "theory_anchors": ["docs/theory-laws.md#temporal-filtering"],
+                    },
+                    {
+                        "id": "cap_deriv_faith",
+                        "title": "Mixed Derivative Faithfulness",
+                        "description": "Unbiased mixed derivatives.",
+                        "domain_scope": "adversarial",
+                        "primary_observables": ["deriv_bias"],
+                        "bypass_risks": [],
+                        "theory_anchors": ["docs/theory-laws.md#potential-force"],
+                    },
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cfg_dir / "laws.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "epistemic_status": "provisional_evolving",
+                "epigraph": "Parity test.",
+                "epistemic_note": "Parity note.",
+                "doc_path": "docs/four-laws.md",
+                "variational_principle": {
+                    "name": "Parity Work",
+                    "equation_latex": "E",
+                    "scope_note": "Conceptual.",
+                    "factors": {"f_dyn": "Law 4"},
+                },
+                "energy_policy": {
+                    "telemetry_source": "nvml",
+                    "primary_metric": "joules_to_sustained_pass",
+                    "secondary_metrics": ["joules_per_step"],
+                    "cohort_isolated": True,
+                    "idle_baseline_required": True,
+                    "rate_miss_separate_from_collapse": True,
+                },
+                "legacy_aliases": {},
+                "principles": [
+                    {
+                        "id": "gauge-invariance",
+                        "title": "Gauge Invariance",
+                        "question": "Invariant to scale?",
+                        "doc_path": "docs/theory-laws.md",
+                        "doc_anchor": "principle-a",
+                        "capabilities": ["cap_scale_homog"],
+                    },
+                    {
+                        "id": "plug-in-bias",
+                        "title": "Plug-in Bias",
+                        "question": "Unbiased finite-sample estimate?",
+                        "doc_path": "docs/theory-laws.md",
+                        "doc_anchor": "principle-b",
+                        "capabilities": ["cap_deriv_faith"],
+                    },
+                ],
+                "laws": [
+                    {
+                        "id": "law4",
+                        "short_label": "Law 4",
+                        "title": "Dynamics",
+                        "domain_level": "Dynamics",
+                        "action_factor": "f_dyn",
+                        "question": "Conditioned dynamics?",
+                        "doc_anchor": "law-4",
+                        "status": "active",
+                        "sub_laws": [
+                            {
+                                "id": "law4_cond",
+                                "short_label": "Law 4.2",
+                                "title": "Scale & Conditioning",
+                                "doc_anchor": "law-4",
+                                "supersedes": [],
+                                "capabilities": ["cap_scale_homog"],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cfg_dir / "task-documentation").mkdir(parents=True)
+    (cfg_dir / "task-documentation/grid100.json").write_text(
+        json.dumps(
+            {
+                "title": "100-Mode Grid",
+                "laws": ["law4_cond"],
+                "capabilities": {
+                    "isolates": ["cap_scale_homog"],
+                    "exercises": ["cap_deriv_faith"],
+                },
+                "edge_cases": ["100-modes"],
+                "intuition": "Synthetic parity task.",
+                "failure_mode": "Synthetic failure.",
+                "protocol_notes": "Synthetic.",
+            }
+        ),
+        encoding="utf-8",
+    )
+    (cfg_dir / "tasks").mkdir(parents=True)
+    (cfg_dir / "tasks/grid100.json").write_text(
+        (ROOT / "configs/forge/tasks/grid100.json").read_text(encoding="utf-8"),
+        encoding="utf-8",
+    )
+
+    std = portal.build_portal_leaderboard_payload(tmp_path, prefer_stdlib=True)
+    full = portal.build_portal_leaderboard_payload(tmp_path, prefer_stdlib=False)
+    assert std["capabilities"] == full["capabilities"]
+    assert [c["id"] for c in std["capabilities"]] == ["cap_scale_homog", "cap_deriv_faith"]
+    assert std["principles"] == full["principles"]
+    assert [p["id"] for p in std["principles"]] == ["gauge-invariance", "plug-in-bias"]
+
+    std_grid = next(t for t in std["task_definitions"] if t["task_id"] == "grid100")
+    full_grid = next(t for t in full["task_definitions"] if t["task_id"] == "grid100")
+    assert std_grid["capabilities"] == full_grid["capabilities"] == {
+        "isolates": ["cap_scale_homog"],
+        "exercises": ["cap_deriv_faith"],
+    }
+    assert std_grid["derived_principles"] == full_grid["derived_principles"] == [
+        "gauge-invariance",
+        "plug-in-bias",
+    ]
+
+
+def test_laws_hub_fallback_links_theory_laws_learnings_and_capabilities():
+    laws_reg = {
+        "doc_path": "docs/theory-laws.md",
+        "epigraph": "Discover the laws.",
+        "epistemic_note": "Provisional.",
+        "laws": [
+            {
+                "id": "law1",
+                "short_label": "Law 1",
+                "title": "Chart",
+                "question": "Chart?",
+                "doc_anchor": "31-representational-chart",
+                "sub_laws": [],
+            }
+        ],
+    }
+    rendered = portal._render_laws_hub_fallback(
+        laws_reg,
+        [],
+        has_theory_laws=True,
+        has_theory_learnings=True,
+        has_capabilities_doc=True,
+    )
+    assert "(theory-laws.md)" in rendered
+    assert "(theory-learnings.md)" in rendered
+    assert "(capabilities.md)" in rendered
+    assert "(theory-laws.md#31-representational-chart)" in rendered

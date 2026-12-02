@@ -6,6 +6,13 @@
     "law3_cond_fiber",
     "law3_bigan_inv"
   ],
+  "capabilities": {
+    "isolates": [
+      "deconfound_conditional_fiber_and_tails",
+      "invert_bidirectional_encoder_fibers"
+    ],
+    "exercises": []
+  },
   "edge_cases": [
     "conditional-outer-tail",
     "sparse-stratum-budget",

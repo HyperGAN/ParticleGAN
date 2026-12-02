@@ -6,6 +6,14 @@
     "law2_slope",
     "law4_cond"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_multi_decade_scale_homogeneity",
+      "contract_pure_adversarial_rotation"
+    ]
+  },
   "edge_cases": [
     "scalar-1d",
     "sustained-settling",

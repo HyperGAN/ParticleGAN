@@ -7,6 +7,15 @@
     "law1_aniso",
     "law4_game"
   ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "deconfound_conditional_fiber_and_tails",
+      "resolve_multi_objective_pareto_conflict",
+      "invert_bidirectional_encoder_fibers",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
   "edge_cases": [
     "conditional-chain",
     "latent-diffusion",
