@@ -24,7 +24,7 @@ _BATCHED_GRAM_MIN_DIM = 256
 NORMALIZED_FAMILIES = (
     "sgda", "nsgda_global", "nsgda_layer", "ada_nsgda", "dualnorm",
     "dualnorm_D_only", "particle_rownorm_only", "t4_equil", "unified_equil",
-    "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "unified_v16_equil",
+    "unified_v11_equil", "unified_v12_equil", "unified_v14_equil", "unified_v15_equil", "unified_v16_equil", "unified_v17_equil",
     "axiom", "axiom_v7", "wfr_core", "r4_mp_no_ns", "r4_no_secant_band",
     "law4_energy_v1", "law4_energy_v2", "law4_energy_v3", "law4_energy_v4", "law4_energy_v5", "law4_energy_v6",
     "law4_energy_v7", "law4_energy_v8", "law4_energy_v9", "law4_energy_v10", "law4_energy_v11",
@@ -1487,6 +1487,14 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
             **options,
         )
+    elif recipe.optimizer_family == "unified_v17_equil":
+        from .._unified_v17 import UnifiedV17Optimizer
+        optimizer = UnifiedV17Optimizer(
+            params,
+            smoothing=float(recipe.optimizer_smoothing),
+            direction_blend=(critic is None and recipe.constraint_geometry_mode == "direction_blend"),
+            **options,
+        )
     elif recipe.optimizer_family == "axiom":
         from .._axiom.optimizer import AxiomOptimizer
         optimizer = AxiomOptimizer(
@@ -1634,6 +1642,21 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             if hasattr(optimizer, "_conv_layouts"):
                 optimizer._conv_layouts.update(collect_conv_layouts((critic,)))
             _attach_unified_v16_critic_hook(critic, optimizer.record)
+        elif formulation == "unified_v17":
+            from .._unified_v17 import (
+                _UnifiedV17ObserverStepRecord,
+                _attach_unified_v17_critic_hook,
+                collect_conv_layouts,
+            )
+            optimizer.record = _UnifiedV17ObserverStepRecord()
+            optimizer._unified_v17_record = optimizer.record
+            optimizer._unified_v11_record = optimizer.record
+            optimizer._unified_record = optimizer.record
+            optimizer._t1c_record = optimizer.record
+            optimizer._t2_record = optimizer.record
+            if hasattr(optimizer, "_conv_layouts"):
+                optimizer._conv_layouts.update(collect_conv_layouts((critic,)))
+            _attach_unified_v17_critic_hook(critic, optimizer.record)
         elif formulation == "axiom":
             from .._axiom.state import AxiomStepRecord, _attach_axiom_critic_hook
             optimizer.record = AxiomStepRecord()
