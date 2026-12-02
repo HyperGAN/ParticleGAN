@@ -15,6 +15,8 @@ import torch
 from particlegan._unified_v16.bank import UnifiedV16CondFiberBank, validate_v16_bank_packet
 from particlegan._unified_v16.critic import UnifiedV16StepRecord
 from particlegan._unified_v16.fibers import (
+    _radial_bend_design,
+    _stein_kl_cov,
     bounded_radial_slope_ortho,
     cholesky_whitener,
     compute_eb_cond_fiber_loss,
@@ -22,6 +24,7 @@ from particlegan._unified_v16.fibers import (
     discrete_cond_fiber_energy_loss,
     evaluate_eb_cond_fiber_stratum,
     fit_eb_pt_frame,
+    fit_oos_radial_drift_hat,
     ring_ref_cov_match,
     same_class_ell_quantile,
     split_embedded_discrete_strata,
@@ -168,6 +171,100 @@ def test_eb_cond_fiber_gate_equivariance_and_damage_control():
     y_bi = torch.cat((2.5 * sign_b + 0.15 * torch.randn(n_ring, 1, generator=g), 0.2 * torch.randn(n_ring, 1, generator=g)), dim=1)
     st_bi = {"ring_c": c_ring, "ring_x": y_bi, "ring_y": y_bi}
     assert evaluate_eb_cond_fiber_stratum(st_bi, idx_d, c_q, y_bi[:32], b_n=32) is None
+
+
+def test_stein_kl_cov_invariance_dim_parity_and_linear_outlier_tail():
+    g = torch.Generator().manual_seed(29)
+    # 1. Exact closed-form dx==2 vs Cholesky reference parity + general dx in {1, 2, 4} finite grads
+    for dx in (1, 2, 4):
+        zf = torch.randn(24, dx, generator=g, requires_grad=True)
+        zr = torch.randn(96, dx, generator=g)
+        uc_f = torch.randn(24, 2, generator=g)
+        uc_r = torch.randn(96, 2, generator=g)
+        loss = ring_ref_cov_match(zf, zr, uc_f, uc_r)
+        assert float(loss.item()) >= 0.0
+        loss.backward()
+        assert zf.grad is not None and torch.isfinite(zf.grad).all()
+        assert float(zf.grad.abs().sum().item()) > 0.0
+
+    # Verify closed-form dx==2 matches exact Cholesky logdet/trace formula to 1e-6
+    a_f = torch.randn(16, 2, generator=g)
+    a_r = torch.randn(64, 2, generator=g)
+    cf = (a_f.T @ a_f) / 15.0
+    cr = (a_r.T @ a_r) / 63.0
+    v_fast = _stein_kl_cov(cf, cr, 16.0, ridge_rel=0.10)
+    eye2 = torch.eye(2, dtype=torch.float64)
+    reg = 0.10 * cr.double().diagonal().mean() * eye2
+    cr_reg = 0.5 * (cr.double() + cr.double().T) + reg
+    cf_reg = 0.5 * (cf.double() + cf.double().T) + reg
+    chol_r = torch.linalg.cholesky(cr_reg)
+    chol_f = torch.linalg.cholesky(cf_reg)
+    inv_cr = torch.cholesky_inverse(chol_r, upper=False)
+    nu = 15.0
+    alpha = nu / (nu + 1.0)
+    logdet_r = 2.0 * chol_r.diagonal().log().sum()
+    logdet_f = 2.0 * chol_f.diagonal().log().sum()
+    v_ref = 0.5 * ((inv_cr * cf_reg).sum() - alpha * (logdet_f - logdet_r) - 2.0 * alpha * (1.0 - float(torch.tensor(alpha).log()))) / 2.0
+    assert abs(float(v_fast.item()) - float(v_ref.item())) < 1e-6
+
+    # 2. Exact isotropic scale invariance (100x scaling of both zf and zr_ref)
+    zf_base = torch.randn(24, 2, generator=g)
+    zr_base = torch.randn(96, 2, generator=g)
+    uc_f = torch.randn(24, 2, generator=g)
+    uc_r = torch.randn(96, 2, generator=g)
+    l_base = ring_ref_cov_match(zf_base, zr_base, uc_f, uc_r)
+    l_scaled = ring_ref_cov_match(100.0 * zf_base, 100.0 * zr_base, uc_f, uc_r)
+    assert abs(float(l_base.item()) - float(l_scaled.item())) < 1e-5
+
+    # 3. Collapse and inflation damage separation + linear (non-cubic) outlier tail growth
+    l_eq = float(ring_ref_cov_match(zf_base, zr_base, uc_f, uc_r).item())
+    l_col = float(ring_ref_cov_match(0.20 * zf_base, zr_base, uc_f, uc_r).item())
+    l_inf = float(ring_ref_cov_match(3.00 * zf_base, zr_base, uc_f, uc_r).item())
+    assert l_col > l_eq + 0.15 and l_inf > l_eq + 0.50
+
+    z1 = (2.0 * zf_base).detach().requires_grad_(True)
+    z5 = (10.0 * zf_base).detach().requires_grad_(True)
+    ring_ref_cov_match(z1, zr_base, uc_f, uc_r).backward()
+    ring_ref_cov_match(z5, zr_base, uc_f, uc_r).backward()
+    assert z1.grad is not None and z5.grad is not None
+    grad_ratio = float(z5.grad.norm().item()) / max(1e-8, float(z1.grad.norm().item()))
+    # Linear O(||z||) tail: 5x amplitude produces ~5x gradient (vs ~125x for cubic Frobenius)
+    assert 3.0 < grad_ratio < 10.0
+
+
+def test_eb_cond_fiber_even_quadratic_tail_drift_detection():
+    g = torch.Generator().manual_seed(37)
+    n_ring = 256
+    c_ring = torch.randn(n_ring, 2, generator=g)
+    a_mat = torch.tensor([[1.5, -0.6], [0.4, 1.3]])
+    l_mat = torch.tensor([[0.22, 0.0], [0.06, 0.20]])
+    y_ring = c_ring @ a_mat.T + torch.randn(n_ring, 2, generator=g) @ l_mat.T
+    x_eq = c_ring @ a_mat.T + torch.randn(n_ring, 2, generator=g) @ l_mat.T
+    # Purely even degree-2 quadratic drift (zero linear correlation with c!)
+    quad_err_ring = 0.55 * (c_ring.square() - 1.0)
+    x_quad = x_eq + quad_err_ring
+
+    c_q = torch.randn(48, 2, generator=g)
+    y_q = c_q @ a_mat.T + torch.randn(48, 2, generator=g) @ l_mat.T
+    idx_d = torch.arange(48)
+
+    info_eq = evaluate_eb_cond_fiber_stratum({"ring_c": c_ring, "ring_x": x_eq, "ring_y": y_ring}, idx_d, c_q, y_q, b_n=48)
+    info_qd = evaluate_eb_cond_fiber_stratum({"ring_c": c_ring, "ring_x": x_quad, "ring_y": y_ring}, idx_d, c_q, y_q, b_n=48)
+    assert info_eq is not None and info_qd is not None
+    assert float(info_qd["e_hat_f"].norm().item()) > 3.0 * max(0.05, float(info_eq["e_hat_f"].norm().item()))
+
+    # Positive cosine alignment between predicted drift and true whitened quadratic residual
+    true_q_w = torch.bmm((0.55 * (c_q.square() - 1.0)).unsqueeze(1), info_qd["inv_l_eb"].transpose(1, 2)).squeeze(1)
+    cos = float(torch.nn.functional.cosine_similarity(info_qd["e_hat_f"].reshape(-1), true_q_w.reshape(-1), dim=0).item())
+    assert cos > 0.70
+
+    # High-dimensional context branch (d_c > 8 uses diagonal quadratic features)
+    uc_hi = torch.randn(64, 10, generator=g)
+    des_hi = _radial_bend_design(uc_hi)
+    assert des_hi.shape == (64, 1 + 10 + 10 + 10)
+    zx_hi = torch.randn(64, 4, generator=g)
+    eh_hi = fit_oos_radial_drift_hat(uc_hi, zx_hi, uc_hi[:12])
+    assert eh_hi.shape == (12, 4) and torch.isfinite(eh_hi).all()
 
 
 def test_discrete_cond_same_class_ell_and_energy_damage_control():

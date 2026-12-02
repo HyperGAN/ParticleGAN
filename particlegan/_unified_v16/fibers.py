@@ -481,6 +481,7 @@ def bounded_radial_slope_ortho(
     uc_f: torch.Tensor,
     *,
     tail_gain: float = 0.60,
+    tau: float = 1.5,
 ) -> torch.Tensor:
     """Bounded-leverage convex linear + radial-bend orthogonality eliminating outer-tail bending."""
     ng, dx = int(zf.shape[0]), int(zf.shape[1])
@@ -499,7 +500,8 @@ def bounded_radial_slope_ortho(
         phi_n = phi / col_rms
     mom = (a * zf).T @ phi_n
     sq = mom.square().sum() / float(dx)
-    return sq * torch.rsqrt(1.0 + sq.detach() / 9.0)
+    t2 = max(1e-6, float(tau) * float(tau))
+    return sq * torch.rsqrt(1.0 + sq.detach() / t2)
 
 
 def _weighted_bessel_cov(z: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
@@ -511,45 +513,114 @@ def _weighted_bessel_cov(z: torch.Tensor, w: torch.Tensor) -> torch.Tensor:
     return ((wn.unsqueeze(1) * zc).T @ zc) / den
 
 
+def _stein_kl_cov(
+    cf: torch.Tensor,
+    cr: torch.Tensor,
+    n_eff: float,
+    *,
+    ridge_rel: float = 0.10,
+) -> torch.Tensor:
+    """Affine-invariant finite-sample-debiased Stein/KL SPD divergence (0 `eigh`/`svd`/`pinv`).
+
+    Uses exact closed-form FP64 algebra for ``dx <= 2`` and Cholesky for ``dx >= 3``. Compared to
+    Frobenius ``||C_f - C_r||_F^2`` (cubic ``O(||z||^3)`` gradient spikes on rare outer-tail draws),
+    the forward Gaussian KL trace term has linear ``O(||z||)`` outlier tails while Satterthwaite
+    Inverse-Wishart debiasing ``alpha_iw = nu / (nu + 0.5 * d)`` prevents small-``n_eff`` tail
+    covariance inflation.
+    """
+    dx = int(cf.shape[0])
+    dev = cf.device
+    nu = max(2.0, float(n_eff) - 1.0)
+    alpha_iw = nu / (nu + 0.5 * float(dx))
+    shift = float(dx) * alpha_iw * (1.0 - math.log(alpha_iw))
+
+    cr64 = 0.5 * (cr.detach().double() + cr.detach().double().T)
+    tr_r = cr64.diagonal().mean().clamp_min(1e-8)
+    reg_s = float(ridge_rel) * tr_r
+    if dx == 1:
+        ar = (cr64[0, 0] + reg_s).clamp_min(1e-12)
+        af = (cf[0, 0].double() + reg_s).clamp_min(1e-12)
+        val = 0.5 * (af / ar - alpha_iw * (af.log() - ar.log()) - shift)
+        return val.clamp_min(0.0).float()
+    if dx == 2:
+        ar = cr64[0, 0] + reg_s
+        br = cr64[0, 1]
+        cr_v = cr64[1, 1] + reg_s
+        det_r = (ar * cr_v - br * br).clamp_min(1e-12)
+        af = cf[0, 0].double() + reg_s
+        bf = 0.5 * (cf[0, 1].double() + cf[1, 0].double())
+        cf_v = cf[1, 1].double() + reg_s
+        det_f = (af * cf_v - bf * bf).clamp_min(1e-12)
+        tr_term = (cr_v * af + ar * cf_v - 2.0 * br * bf) / det_r
+        val = 0.5 * (tr_term - alpha_iw * (det_f.log() - det_r.log()) - shift) / 2.0
+        return val.clamp_min(0.0).float()
+
+    eye = torch.eye(dx, device=dev, dtype=torch.float64)
+    reg_r = reg_s * eye
+    cr_reg = cr64 + reg_r
+    chol_r, info_r = torch.linalg.cholesky_ex(cr_reg, check_errors=False)
+    if int(info_r.item()) != 0:
+        return cf.new_zeros(())
+    inv_cr = torch.cholesky_inverse(chol_r, upper=False)
+    logdet_r = 2.0 * chol_r.diagonal().clamp_min(1e-12).log().sum()
+
+    cf64 = 0.5 * (cf.double() + cf.double().T) + reg_r
+    if not bool(torch.isfinite(cf64).all()):
+        return cf.new_zeros(())
+    chol_f = torch.linalg.cholesky(cf64)
+    logdet_f = 2.0 * chol_f.diagonal().clamp_min(1e-12).log().sum()
+    tr_term = (inv_cr * cf64).sum()
+    val = 0.5 * (tr_term - alpha_iw * (logdet_f - logdet_r) - shift) / float(dx)
+    return val.clamp_min(0.0).float()
+
+
 def ring_ref_cov_match(
     zf: torch.Tensor,
     zr_ref: torch.Tensor,
     uc_f: torch.Tensor,
     uc_r: torch.Tensor,
     *,
-    tau: float = 3.0,
+    tail_weight: float = 2.2,
+    ridge_rel: float = 0.10,
 ) -> torch.Tensor:
-    """Bessel-corrected unweighted + tail-weighted covariance matching against OOS real-ring reference."""
-    nf, nr, dx = int(zf.shape[0]), int(zr_ref.shape[0]), int(zf.shape[1])
+    """Bessel-corrected unweighted + tail-weighted Stein/KL covariance matching vs OOS real-ring reference."""
+    nf, nr = int(zf.shape[0]), int(zr_ref.shape[0])
     if nf < 6 or nr < 8:
         return zf.new_zeros(())
     uf = torch.ones(nf, device=zf.device, dtype=torch.float32)
     ur = torch.ones(nr, device=zr_ref.device, dtype=torch.float32)
-    wf = 1.0 + 1.5 * uc_f.square().mean(dim=1).clamp_max(5.0)
-    wr = 1.0 + 1.5 * uc_r.square().mean(dim=1).clamp_max(5.0)
+    wf = 1.0 + float(tail_weight) * uc_f.square().mean(dim=1).clamp_max(5.0)
+    wr = 1.0 + float(tail_weight) * uc_r.square().mean(dim=1).clamp_max(5.0)
 
     cf_u = _weighted_bessel_cov(zf, uf)
     cr_u = _weighted_bessel_cov(zr_ref.detach(), ur).detach()
     cf_w = _weighted_bessel_cov(zf, wf)
     cr_w = _weighted_bessel_cov(zr_ref.detach(), wr).detach()
 
-    sq_u = (cf_u - cr_u).square().sum() / float(dx)
-    sq_w = (cf_w - cr_w).square().sum() / float(dx)
-    l_u = sq_u * torch.rsqrt(1.0 + sq_u.detach() / (tau * tau))
-    l_w = sq_w * torch.rsqrt(1.0 + sq_w.detach() / (tau * tau))
-    return 0.45 * l_u + 0.55 * l_w
+    wf_n = wf / wf.sum().clamp_min(1e-12)
+    neff_w = float((1.0 / wf_n.square().sum().clamp_min(1e-12)).item())
+    l_u = _stein_kl_cov(cf_u, cr_u, float(nf), ridge_rel=ridge_rel)
+    l_w = _stein_kl_cov(cf_w, cr_w, neff_w, ridge_rel=ridge_rel)
+    return 0.40 * l_u + 0.60 * l_w
 
 
 @torch.no_grad()
 def _radial_bend_design(uc: torch.Tensor) -> torch.Tensor:
-    """Bounded piecewise-radial basis ``[1, u_lin, (r - 1)_+ * u_lin]`` capturing outer-tail MLP bending."""
-    n = int(uc.shape[0])
+    """Bounded odd+even basis ``[1, u_lin, (r - 1)_+ * u_lin, q_feat]`` for outer-tail MLP curvature."""
+    n, dc = int(uc.shape[0]), int(uc.shape[1])
     u64 = uc.double()
-    r = u64.square().mean(dim=1, keepdim=True).clamp_min(1e-8).sqrt()
-    u_lin = u64 * torch.rsqrt(1.0 + 0.04 * r.square())
+    r2 = u64.square().mean(dim=1, keepdim=True)
+    r = r2.clamp_min(1e-8).sqrt()
+    u_lin = u64 * torch.rsqrt(1.0 + 0.04 * r2)
     h_r = (r - 1.0).clamp(0.0, 2.5)
     u_bend = h_r * u_lin
-    return torch.cat((torch.ones((n, 1), device=uc.device, dtype=torch.float64), u_lin, u_bend), dim=1)
+    u_q = u64 * torch.rsqrt(1.0 + 0.15 * r2)
+    if dc <= 8:
+        ii, jj = torch.triu_indices(dc, dc, device=uc.device)
+        q_feat = u_q[:, ii] * u_q[:, jj]
+    else:
+        q_feat = u_q.square()
+    return torch.cat((torch.ones((n, 1), device=uc.device, dtype=torch.float64), u_lin, u_bend, q_feat), dim=1)
 
 
 @torch.no_grad()
@@ -558,13 +629,14 @@ def fit_oos_radial_drift_hat(
     zx_rec: torch.Tensor,
     uc_f: torch.Tensor,
 ) -> torch.Tensor:
-    """Fit tail-weighted James-Stein shrunk radial-bend drift on recent detached fake ring (0 self-shrinkage)."""
+    """Fit recency+tail-weighted James-Stein radial/quadratic drift on recent detached fake ring."""
     dev = uc_rec.device
-    dx = int(zx_rec.shape[1])
+    n_dr, dx = int(uc_rec.shape[0]), int(zx_rec.shape[1])
     des_r = _radial_bend_design(uc_rec)
     p = int(des_r.shape[1])
     r2 = uc_rec.double().square().mean(dim=1, keepdim=True)
-    w = 1.0 + 2.0 * r2.clamp_max(6.0)
+    age = torch.linspace(1.0, 0.0, n_dr, device=dev, dtype=torch.float64).unsqueeze(1)
+    w = torch.exp(-1.5 * age) * (1.0 + 2.0 * r2.clamp_max(6.0))
     w = w / w.sum().clamp_min(1e-12)
     wd = w * des_r
     g_dd = wd.T @ des_r
@@ -578,12 +650,12 @@ def fit_oos_radial_drift_hat(
     n_eff = float((1.0 / w.square().sum().clamp_min(1e-12)).item())
     pred_r = des_r @ beta_err
     sig2 = float((w * pred_r.square()).sum().item())
-    noise_fl = 0.6 * float(p * dx) / max(n_eff, 1.0)
+    noise_fl = 0.50 * float(p * dx) / max(n_eff, 1.0)
     js = max(0.0, (sig2 - noise_fl) / max(sig2, 1e-12))
     des_f = _radial_bend_design(uc_f)
     e_hat = (js * (des_f @ beta_err)).float()
     en2 = e_hat.square().mean(dim=1, keepdim=True)
-    return e_hat * torch.rsqrt(1.0 + en2 / 9.0)
+    return e_hat * torch.rsqrt(1.0 + en2 / (2.2 * 2.2))
 
 
 @torch.no_grad()
@@ -635,7 +707,7 @@ def evaluate_eb_cond_fiber_stratum(
         return None
 
     uc_f = (cf_d - mu_c.unsqueeze(0)) @ inv_c.T
-    n_dr = min(128, ring_n // 2)
+    n_dr = min(96, ring_n // 2)
     uc_dr = uc_p[-n_dr:]
     # Both current queries and recent fake ring points are independent of ry_p -> single fused call.
     mu_all, inv_l_all = fit_eb_pt_frame(torch.cat((uc_f, uc_dr), dim=0), uc_p, ry_p)
@@ -688,12 +760,13 @@ def compute_eb_cond_fiber_loss(
     x_f32: torch.Tensor,
     eb_frames: List[Dict[str, Any]],
     *,
-    slope_w: float = 0.45,
-    drift_w: float = 1.80,
-    cov_w: float = 1.80,
+    slope_w: float = 0.55,
+    drift_w: float = 3.20,
+    cov_w: float = 4.00,
     tail_gain: float = 0.60,
+    pool_frac: float = 0.35,
 ) -> torch.Tensor:
-    """Differentiable high-drift outer-tail radial slope + OOS radial-bend drift + ring covariance loss."""
+    """Differentiable high-drift outer-tail radial slope + OOS radial/quadratic drift + Stein/KL ring covariance."""
     if not eb_frames or (slope_w <= 0.0 and drift_w <= 0.0 and cov_w <= 0.0):
         return x_f32.new_zeros(())
     l_sl = x_f32.new_zeros(())
@@ -738,7 +811,8 @@ def compute_eb_cond_fiber_loss(
             torch.cat(ucf_list, dim=0),
             torch.cat(ucr_list, dim=0),
         )
-        l_cv = 0.5 * l_cv + 0.5 * g_avg * l_cv_pool
+        pf = min(1.0, max(0.0, float(pool_frac)))
+        l_cv = (1.0 - pf) * l_cv + pf * g_avg * l_cv_pool
     return float(slope_w) * l_sl + float(drift_w) * l_dr + float(cov_w) * l_cv
 
 
