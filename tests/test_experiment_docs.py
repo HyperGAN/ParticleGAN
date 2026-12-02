@@ -18,6 +18,7 @@ from experiments.forge.experiment_docs import (
     build_experiment_catalog,
     extract_python_annotations,
     load_laws_registry,
+    validate_task_documentation,
     write_experiment_docs,
 )
 from experiments.forge.experiment_svg import BADGE_TEXT, render_task_svg
@@ -363,3 +364,302 @@ def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     assert "NVIDIA RTX A6000" in fl_page
     bloat = check_repo_bloat(ROOT)
     assert bloat["passed"], bloat["new_violations"]
+
+
+def test_capability_law_deduction_rendering_blind_spots_and_disintermediation(tmp_path: Path):
+    """Capabilities drive dynamic Law/Principle deduction, isolates vs exercises rendering, and blind spots."""
+    (tmp_path / "docs").mkdir(parents=True)
+    (tmp_path / "docs/four-laws.md").write_text(
+        "# Laws\n\n## Law A — Alpha\n\n## Law B — Beta\n\n## Law C — Gamma\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "docs/theory-laws.md").write_text(
+        "# Laws of Adversarial Generative Learning\n\n"
+        "### Principle A (`gauge-invariance`) — Coordinate Invariance\n\n"
+        "### 3.1 [`alpha-domain`] Alpha Domain\n\n"
+        "### 3.2 [`beta-domain`] Beta Domain\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "docs/theory-learnings.md").write_text("# Empirical Learnings\n", encoding="utf-8")
+    (tmp_path / "docs/forge-capabilities.md").write_text("# Problem-Side Capabilities\n", encoding="utf-8")
+    (tmp_path / "reports/forge/families").mkdir(parents=True)
+    (tmp_path / "reports/forge/technique-inventory.md").write_text("# Leaderboard\n", encoding="utf-8")
+    (tmp_path / "reports/forge/problems.md").write_text("# Problems\n", encoding="utf-8")
+    (tmp_path / "configs/forge/tasks").mkdir(parents=True)
+
+    caps_payload = {
+        "schema_version": 1,
+        "epistemic_status": "provisional_evolving",
+        "doc_path": "docs/forge-capabilities.md",
+        "description": "Synthetic capabilities catalog.",
+        "capabilities": [
+            {
+                "id": "recover_alpha_geometry",
+                "title": "Recover Alpha Geometry",
+                "description": "Problem-side demand for alpha local geometry recovery.",
+                "domain_scope": "generative",
+                "primary_observables": ["alpha_error"],
+                "bypass_risks": ["direct_bypass"],
+                "theory_anchors": ["docs/theory-laws.md#31-alpha-domain-alpha-domain"],
+            },
+            {
+                "id": "sustain_beta_dissipation",
+                "title": "Sustain Beta Dissipation",
+                "description": "Problem-side demand for beta equilibrium dissipation.",
+                "domain_scope": "adversarial",
+                "primary_observables": ["beta_curvature"],
+                "bypass_risks": ["direct_ot_bypass"],
+                "theory_anchors": ["docs/theory-laws.md#32-beta-domain-beta-domain"],
+            },
+            {
+                "id": "filter_untested_shock",
+                "title": "Filter Untested Shock",
+                "description": "Problem-side demand currently unprobed in the suite.",
+                "domain_scope": "general_dl",
+                "primary_observables": ["shock_recovery"],
+                "bypass_risks": [],
+                "theory_anchors": ["docs/theory-laws.md#32-beta-domain-beta-domain"],
+            },
+        ],
+    }
+    (tmp_path / "configs/forge/capabilities.json").write_text(json.dumps(caps_payload), encoding="utf-8")
+
+    laws_payload = {
+        "schema_version": 2,
+        "epistemic_status": "provisional_evolving",
+        "epigraph": "Capability disintermediation epigraph.",
+        "epistemic_note": "Living taxonomy note.",
+        "doc_path": "docs/four-laws.md",
+        "variational_principle": {
+            "name": "Synthetic Work Factorization",
+            "equation_latex": "E \\sim A \\cdot B",
+            "scope_note": "Conceptual.",
+            "factors": {"alpha_factor": "Law A", "beta_factor": "Law B"},
+        },
+        "energy_policy": {
+            "telemetry_source": "nvml",
+            "primary_metric": "joules_to_sustained_pass",
+            "secondary_metrics": ["joules_per_step"],
+            "cohort_isolated": True,
+            "idle_baseline_required": True,
+            "rate_miss_separate_from_collapse": True,
+        },
+        "legacy_aliases": {},
+        "principles": [
+            {
+                "id": "gauge-invariance",
+                "title": "Coordinate & Gauge Invariance",
+                "question": "Are updates invariant to orthogonal/scale reparameterizations?",
+                "doc_path": "docs/theory-laws.md",
+                "doc_anchor": "principle-a-gauge-invariance--coordinate-invariance",
+                "capabilities": ["recover_alpha_geometry"],
+            }
+        ],
+        "laws": [
+            {
+                "id": "law_a",
+                "short_label": "Law A",
+                "title": "Alpha",
+                "domain_level": "Alpha Level",
+                "action_factor": "alpha_factor",
+                "question": "Does the learner recover alpha geometry?",
+                "doc_anchor": "law-a--alpha",
+                "status": "active",
+                "sub_laws": [
+                    {
+                        "id": "law_a1",
+                        "short_label": "Law A.1",
+                        "title": "Alpha Sub-Law",
+                        "doc_anchor": "law-a--alpha",
+                        "supersedes": [],
+                        "capabilities": ["recover_alpha_geometry"],
+                    }
+                ],
+            },
+            {
+                "id": "law_b",
+                "short_label": "Law B",
+                "title": "Beta",
+                "domain_level": "Beta Level",
+                "action_factor": "beta_factor",
+                "question": "Does the learner sustain beta dissipation?",
+                "doc_anchor": "law-b--beta",
+                "status": "active",
+                "sub_laws": [
+                    {
+                        "id": "law_b1",
+                        "short_label": "Law B.1",
+                        "title": "Beta Dissipation Sub-Law",
+                        "doc_anchor": "law-b--beta",
+                        "supersedes": [],
+                        "capabilities": ["sustain_beta_dissipation"],
+                    },
+                    {
+                        "id": "law_b2",
+                        "short_label": "Law B.2",
+                        "title": "Beta Shock Sub-Law",
+                        "doc_anchor": "law-b--beta",
+                        "supersedes": [],
+                        "capabilities": ["filter_untested_shock"],
+                    },
+                ],
+            },
+        ],
+    }
+    (tmp_path / "configs/forge/laws.json").write_text(json.dumps(laws_payload), encoding="utf-8")
+
+    # Task 1 declares ONLY capabilities (no explicit "laws" field).
+    task_iso = {
+        "schema_version": 1,
+        "id": "probe_alpha_iso",
+        "adapter": "transfer_vector",
+        "execution": {"steps": 100, "prior": {"kind": "mog", "sigma": 0.05, "standardize": False}},
+        "evaluation": {"kind": "transfer_sustained", "thresholds": [["hq", ">=", 0.9]]},
+        "resources": {"gpus": 0},
+        "requires_capabilities": [],
+        "dependencies": [],
+        "documentation": {
+            "title": "Alpha Isolating Probe",
+            "capabilities": {
+                "isolates": ["recover_alpha_geometry"],
+                "exercises": ["sustain_beta_dissipation"],
+            },
+            "edge_cases": ["alpha-iso"],
+            "intuition": "Isolates alpha geometry while exercising beta dissipation.",
+            "failure_mode": "Fails alpha metric recovery.",
+            "protocol_notes": "Synthetic isolating fixture.",
+            "diagram_kind": "gaussian_mixture_2d",
+            "custom_mermaid": None,
+        },
+    }
+    # Task 2 is compound/contextual (empty isolates, non-empty exercises).
+    task_ctx = {
+        "schema_version": 1,
+        "id": "compound_beta_ctx",
+        "adapter": "transfer_vector",
+        "execution": {"steps": 100, "prior": {"kind": "mog", "sigma": 0.05, "standardize": False}},
+        "evaluation": {"kind": "transfer_sustained", "thresholds": [["hq", ">=", 0.9]]},
+        "resources": {"gpus": 0},
+        "requires_capabilities": [],
+        "dependencies": [],
+        "documentation": {
+            "title": "Compound Beta Contextual Task",
+            "capabilities": {
+                "isolates": [],
+                "exercises": ["sustain_beta_dissipation"],
+            },
+            "edge_cases": ["compound-ctx"],
+            "intuition": "Exercises beta dissipation in a bypassable compound setting.",
+            "failure_mode": "Direct bypass hides critic dissipation deficit.",
+            "protocol_notes": "Synthetic contextual fixture.",
+            "diagram_kind": "gaussian_mixture_2d",
+            "custom_mermaid": None,
+        },
+    }
+    (tmp_path / "configs/forge/tasks/probe_alpha_iso.json").write_text(json.dumps(task_iso), encoding="utf-8")
+    (tmp_path / "configs/forge/tasks/compound_beta_ctx.json").write_text(json.dumps(task_ctx), encoding="utf-8")
+
+    # Negative validation controls on capabilities block.
+    with pytest.raises(ValueError, match="overlap"):
+        validate_task_documentation(
+            {
+                "title": "Bad",
+                "laws": [],
+                "capabilities": {"isolates": ["recover_alpha_geometry"], "exercises": ["recover_alpha_geometry"]},
+                "edge_cases": [],
+                "intuition": "x",
+                "failure_mode": "y",
+            },
+            valid_capability_ids={"recover_alpha_geometry"},
+        )
+    with pytest.raises(ValueError, match="unknown"):
+        validate_task_documentation(
+            {
+                "title": "Bad",
+                "laws": [],
+                "capabilities": {"isolates": ["nonexistent_cap"], "exercises": []},
+                "edge_cases": [],
+                "intuition": "x",
+                "failure_mode": "y",
+            },
+            valid_capability_ids={"recover_alpha_geometry"},
+        )
+
+    write_experiment_docs(tmp_path)
+    hub_text = (tmp_path / LAWS_HUB_REL).read_text(encoding="utf-8")
+    iso_page = (tmp_path / EXPERIMENTS_DIR_REL / "probe_alpha_iso.md").read_text(encoding="utf-8")
+    ctx_page = (tmp_path / EXPERIMENTS_DIR_REL / "compound_beta_ctx.md").read_text(encoding="utf-8")
+
+    # Experiment pages display Problem Capabilities (Isolates vs Exercises) + derived Laws & Principles.
+    assert "## Problem Capabilities" in iso_page
+    assert "### Isolates (Discriminating)" in iso_page
+    assert "### Exercises (Contextual)" in iso_page
+    assert "recover_alpha_geometry" in iso_page
+    assert "sustain_beta_dissipation" in iso_page
+    assert "Law A.1" in iso_page and "`Isolates`" in iso_page
+    assert "Law B.1" in iso_page and "`Exercises`" in iso_page
+    assert "gauge-invariance" in iso_page
+    assert "compound or contextual task" in ctx_page
+
+    # LAWS_HUB displays Problem-Side Capabilities & Coverage table, blind spots, principles, and Isolates vs Exercises.
+    assert "## Problem-Side Capabilities & Coverage" in hub_text
+    assert "Coverage Blind Spots (2 capabilities with 0 isolating experiments)" in hub_text
+    assert "**BLIND SPOT (0 isolated)**" in hub_text
+    assert "**BLIND SPOT (0 isolated, 0 exercised)**" in hub_text
+    assert "## Cross-Cutting Mathematical Principles" in hub_text
+    assert "### Coordinate & Gauge Invariance (`gauge-invariance`)" in hub_text
+    assert "| [`probe_alpha_iso`](experiments/probe_alpha_iso.md) — Alpha Isolating Probe | **Isolates** |" in hub_text
+    assert "| [`probe_alpha_iso`](experiments/probe_alpha_iso.md) — Alpha Isolating Probe | Exercises |" in hub_text
+    assert "| [`compound_beta_ctx`](experiments/compound_beta_ctx.md) — Compound Beta Contextual Task | Exercises |" in hub_text
+
+    # Verify all generated relative links and anchors resolve cleanly.
+    anchor_cache: dict[Path, set[str]] = {}
+    for md_path in sorted((tmp_path / EXPERIMENTS_DIR_REL).glob("*.md")) + [tmp_path / LAWS_HUB_REL]:
+        stripped = re.sub(r"```.*?```", "", md_path.read_text(encoding="utf-8"), flags=re.S)
+        for target in LINK_RE.findall(stripped):
+            if re.match(r"^[a-z]+:", target):
+                continue
+            file_part, _, anchor = target.partition("#")
+            dest = (md_path.parent / file_part).resolve() if file_part else md_path.resolve()
+            assert dest.exists(), f"{md_path.name} -> {target}"
+            if anchor and dest.suffix == ".md":
+                if dest not in anchor_cache:
+                    anchor_cache[dest] = _md_anchors(dest)
+                assert anchor in anchor_cache[dest], f"{md_path.name} -> {target} missing #{anchor}"
+
+    # Disintermediation proof: move recover_alpha_geometry to a brand-new Law C in laws.json
+    # WITHOUT touching any task file, and confirm LAWS_HUB + experiment page re-derive automatically.
+    laws_payload["variational_principle"]["factors"]["gamma_factor"] = "Law C"
+    laws_payload["laws"][0]["sub_laws"][0]["capabilities"] = []
+    laws_payload["laws"].append(
+        {
+            "id": "law_c",
+            "short_label": "Law C",
+            "title": "Gamma",
+            "domain_level": "Gamma Level",
+            "action_factor": "gamma_factor",
+            "question": "Does the newly split Law C capture alpha geometry?",
+            "doc_anchor": "law-c--gamma",
+            "status": "active",
+            "sub_laws": [
+                {
+                    "id": "law_c1",
+                    "short_label": "Law C.1",
+                    "title": "Gamma Sub-Law",
+                    "doc_anchor": "law-c--gamma",
+                    "supersedes": [],
+                    "capabilities": ["recover_alpha_geometry"],
+                }
+            ],
+        }
+    )
+    (tmp_path / "configs/forge/laws.json").write_text(json.dumps(laws_payload), encoding="utf-8")
+
+    write_experiment_docs(tmp_path)
+    hub_after = (tmp_path / LAWS_HUB_REL).read_text(encoding="utf-8")
+    iso_after = (tmp_path / EXPERIMENTS_DIR_REL / "probe_alpha_iso.md").read_text(encoding="utf-8")
+    assert "## Law C — Gamma" in hub_after
+    assert "### Experiments Probing or Falsifying Law C (1)" in hub_after
+    assert "### Experiments Probing or Falsifying Law A (0)" in hub_after
+    assert "Law C.1" in iso_after
+    assert "Law A.1" not in iso_after

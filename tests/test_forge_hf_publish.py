@@ -697,3 +697,143 @@ def test_receipt_energy_uses_r256_median_ms_and_complete_occam_cohorts(tmp_path)
     partial = by_cid["cand-partial"]
     assert partial["occam_pass"] is None
     assert partial["occam_executed"] is None
+
+
+def test_export_leaderboard_json_exports_capabilities_principles_and_derived_task_bindings(tmp_path):
+    """hf_publish exports top-level capabilities/principles and per-task capabilities + derived_principles."""
+    reports_dir = tmp_path / "reports/forge"
+    reports_dir.mkdir(parents=True)
+    inv_doc = json.loads((REPO_ROOT / "reports/forge/technique-inventory.json").read_text())
+    (reports_dir / "technique-inventory.json").write_text(json.dumps(inv_doc))
+
+    cfg_dir = tmp_path / "configs/forge"
+    cfg_dir.mkdir(parents=True)
+    (cfg_dir / "capabilities.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "epistemic_status": "provisional_evolving",
+                "doc_path": "docs/forge-capabilities.md",
+                "description": "Synthetic capabilities.",
+                "capabilities": [
+                    {
+                        "id": "recover_aniso_cov",
+                        "title": "Recover Anisotropic Covariance",
+                        "description": "Problem-side anisotropic covariance recovery.",
+                        "domain_scope": "generative",
+                        "primary_observables": ["cov_frob_err"],
+                        "bypass_risks": [],
+                        "theory_anchors": ["docs/theory-laws.md#representational-chart"],
+                    },
+                    {
+                        "id": "sustain_normal_dissip",
+                        "title": "Sustain Normal Dissipation",
+                        "description": "Problem-side normal-bundle dissipation.",
+                        "domain_scope": "adversarial",
+                        "primary_observables": ["normal_curvature"],
+                        "bypass_risks": ["direct_ot"],
+                        "theory_anchors": ["docs/theory-laws.md#potential-force"],
+                    },
+                ],
+            }
+        )
+    )
+    (cfg_dir / "laws.json").write_text(
+        json.dumps(
+            {
+                "schema_version": 2,
+                "epistemic_status": "provisional_evolving",
+                "epigraph": "Evolving epigraph.",
+                "epistemic_note": "Evolving note.",
+                "doc_path": "docs/four-laws.md",
+                "variational_principle": {
+                    "name": "Synthetic Work",
+                    "equation_latex": "E",
+                    "scope_note": "Conceptual.",
+                    "factors": {"f1": "L1"},
+                },
+                "energy_policy": {
+                    "telemetry_source": "nvml",
+                    "primary_metric": "joules_to_sustained_pass",
+                    "secondary_metrics": ["joules_per_step"],
+                    "cohort_isolated": True,
+                    "idle_baseline_required": True,
+                    "rate_miss_separate_from_collapse": True,
+                },
+                "legacy_aliases": {},
+                "principles": [
+                    {
+                        "id": "gauge-invariance",
+                        "title": "Coordinate & Gauge Invariance",
+                        "question": "Is learning gauge invariant?",
+                        "doc_path": "docs/theory-laws.md",
+                        "doc_anchor": "principle-a-gauge-invariance",
+                        "capabilities": ["recover_aniso_cov"],
+                    }
+                ],
+                "laws": [
+                    {
+                        "id": "law1",
+                        "short_label": "Law 1",
+                        "title": "Chart Economy",
+                        "domain_level": "Chart",
+                        "action_factor": "f1",
+                        "question": "Can the chart represent the support?",
+                        "doc_anchor": "law-1",
+                        "status": "active",
+                        "sub_laws": [
+                            {
+                                "id": "law1_aniso",
+                                "short_label": "Law 1.1a",
+                                "title": "Anisotropic Metric",
+                                "doc_anchor": "law-1",
+                                "supersedes": [],
+                                "capabilities": ["recover_aniso_cov"],
+                            }
+                        ],
+                    }
+                ],
+            }
+        )
+    )
+    task_docs_dir = cfg_dir / "task-documentation"
+    task_docs_dir.mkdir(parents=True)
+    (task_docs_dir / "ring16_acquisition_v2.json").write_text(
+        json.dumps(
+            {
+                "title": "Ring-16 Mode Acquisition",
+                "laws": ["law1_aniso"],
+                "capabilities": {
+                    "isolates": ["recover_aniso_cov"],
+                    "exercises": ["sustain_normal_dissip"],
+                },
+                "edge_cases": ["ring-mixture"],
+                "intuition": "Tests 16-mode ring acquisition.",
+                "failure_mode": "Mode dropping.",
+                "protocol_notes": "Synthetic fixture.",
+            }
+        )
+    )
+    tasks_dir = cfg_dir / "tasks"
+    tasks_dir.mkdir(parents=True)
+    (tasks_dir / "ring16_acquisition_v2.json").write_text(
+        (REPO_ROOT / "configs/forge/tasks/ring16_acquisition_v2.json").read_text()
+    )
+
+    payload = export_leaderboard_json(tmp_path, generated_at="2026-12-01T00:00:00Z")
+    assert [c["id"] for c in payload["capabilities"]] == ["recover_aniso_cov", "sustain_normal_dissip"]
+    assert [p["id"] for p in payload["principles"]] == ["gauge-invariance"]
+    assert payload["principles"][0]["doc_path"] == "docs/theory-laws.md"
+    assert payload["laws"][0]["sub_laws"][0]["capabilities"] == ["recover_aniso_cov"]
+
+    ring = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition_v2")
+    assert ring["capabilities"] == {
+        "isolates": ["recover_aniso_cov"],
+        "exercises": ["sustain_normal_dissip"],
+    }
+    assert ring["derived_principles"] == ["gauge-invariance"]
+
+    # Unannotated task gets clean empty capability and derived_principles defaults.
+    unannotated = next(t for t in payload["task_definitions"] if t["task_id"] != "ring16_acquisition_v2")
+    assert unannotated["capabilities"] == {"isolates": [], "exercises": []}
+    assert unannotated["derived_principles"] == []
