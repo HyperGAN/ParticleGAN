@@ -126,7 +126,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.053` | 858 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [745b695597024b2c94017100704f5500.json](../technique-receipts/745b695597024b2c94017100704f5500.json) |
-| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | `+0.053` | 746 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [e8bfabe2be3f413a9512c0071511f65e.json](../technique-receipts/e8bfabe2be3f413a9512c0071511f65e.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.053` | 736 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [ea34b3407d9b4912985529a0ae68b319.json](../technique-receipts/ea34b3407d9b4912985529a0ae68b319.json) |
 
 ## Reproduce This Experiment
 

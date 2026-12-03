@@ -129,7 +129,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | `+0.179` | 8.79 kJ (J-to-PASS) | conv1x1_sw1=0.03207, conv1x1_sw1_abs_diff=0.0008304, conv1x1_sw1_ratio=1.027, diag_d_max_s1=1.258 | [3af1c664fe104b42934a06a3f51f2c93.json](../technique-receipts/3af1c664fe104b42934a06a3f51f2c93.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.179` | 8.90 kJ (J-to-PASS) | conv1x1_sw1=0.03207, conv1x1_sw1_abs_diff=0.0008304, conv1x1_sw1_ratio=1.027, diag_d_max_s1=1.258 | [24368625cede429eb5abf52ae3976108.json](../technique-receipts/24368625cede429eb5abf52ae3976108.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.028` | 9.78 kJ (J-to-PASS) | conv1x1_sw1=0.03571, conv1x1_sw1_abs_diff=0.001579, conv1x1_sw1_ratio=1.046, diag_d_max_s1=1.249 | [fd514c3b94dc40b4bcef7b895c423786.json](../technique-receipts/fd514c3b94dc40b4bcef7b895c423786.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 2.79 kJ (J-to-PASS) | conv1x1_sw1=0.01962, conv1x1_sw1_abs_diff=0.0005384, conv1x1_sw1_ratio=0.9733, diag_d_max_s1=1.484 | [76a59e63aae842eab8400c46b90d563c.json](../technique-receipts/76a59e63aae842eab8400c46b90d563c.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | `+0.000` | 2.68 kJ (J-to-PASS) | conv1x1_sw1=0.01962, conv1x1_sw1_abs_diff=0.0005384, conv1x1_sw1_ratio=0.9733, diag_d_max_s1=1.484 | [bedabdfa25544ee3bf822d475dea4606.json](../technique-receipts/bedabdfa25544ee3bf822d475dea4606.json) |

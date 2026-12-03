@@ -669,7 +669,7 @@
     "schema": "forge_scaling_export_v1",
     "training_launched": false
   },
-  "input_digest": "f49afbd2bc1b9caea556adb48bc2f3279f9c1a88efb387ab29a29beba1819383",
+  "input_digest": "4d4baeabb72a9c1da1ea57e33160f5c8d77c294e4debd5a8506b43b6dbb8f2a5",
   "measurements": [
     {
       "attempt_id": "c10cef4ec1544f7796fb5eee84d0f229",
@@ -2656,6 +2656,84 @@
       "task": "dcgan_performance_w128",
       "task_id": "dcgan_performance_w128",
       "trainer_family": "wfr_core"
+    },
+    {
+      "attempt_id": null,
+      "candidate_id": "unified-v17",
+      "candidate_revision": "4e999f2fb4a25d3aa1da379dfae8a9b918cfa9547d762476be402a206c7ee594",
+      "compatibility_key": "e77b22285ca3996e10c52f2567bfe1b3f89850e4e0962cc5f2a9622fabc4110f",
+      "contended": false,
+      "cost": {
+        "adapter_seconds": 5.484282512683421,
+        "charged_task": "dcgan_performance_r256",
+        "completed_steps": 13,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 102.91013392494803,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 42.89307692188483,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 557.6099999845028,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 12.231482706032693,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 6.448516556061804,
+        "wall_seconds": 12.231482706032693
+      },
+      "device": "1",
+      "evidence_scope": "research_diagnostic",
+      "family": "unified",
+      "family_id": "unified",
+      "gate_status": "PASS",
+      "hardware": {
+        "contention_status": "clear",
+        "device": "1",
+        "name": "NVIDIA RTX A6000",
+        "type": "cuda"
+      },
+      "hardware_gpu": "NVIDIA RTX A6000",
+      "images_per_second": 338.58212611799553,
+      "median_ms": 47.007743967697024,
+      "metrics": {
+        "completed_updates": 13,
+        "finite_update_fraction": 1.0,
+        "first_update_ms": 664.0528570860624,
+        "images_per_second": 338.58212611799553,
+        "measured_updates": 10,
+        "parameter_count_discriminator": 11156224,
+        "parameter_count_generator": 12196736,
+        "peak_allocated_mib": 784.26513671875,
+        "peak_reserved_mib": 1068.0,
+        "total_wall_seconds": 5.1756469970569015,
+        "update_ms_median": 47.007743967697024,
+        "update_ms_p95": 48.74918574932963,
+        "warmup_ms_median": 48.056310042738914
+      },
+      "p95_ms": 48.74918574932963,
+      "peak_allocated_mib": 784.26513671875,
+      "peak_reserved_mib": 1068.0,
+      "producer_request_id": null,
+      "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+      "qualification_input": false,
+      "source_readout": "reports/forge/records/readout-4073c1be2458b0743355360e.json",
+      "source_readout_sha256": "83d3ae35da6e2b243b6e86366355b8cf93a59c4d3906c57b05b16179d876dc1f",
+      "status": "COMPLETE",
+      "task": "dcgan_performance_r256",
+      "task_id": "dcgan_performance_r256",
+      "trainer_family": "unified"
     }
   ],
   "qualification_input": false,

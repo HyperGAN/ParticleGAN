@@ -641,7 +641,7 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     assert manifest["input_digest"] == stable_hash(check)
 
     measurements = manifest.get("measurements")
-    assert isinstance(measurements, list) and len(measurements) == 26
+    assert isinstance(measurements, list) and len(measurements) == 27
     readout = read_json(ROOT / "reports/forge/records/readout-506977051c754e8f9694b117.json")
     readout_sha = file_hash(ROOT / "reports/forge/records/readout-506977051c754e8f9694b117.json")
 

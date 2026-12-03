@@ -124,7 +124,16 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.109` | 1.29 kJ (J-to-PASS) | final_min_margin=0.1095, finite_fraction=1, hq=0.9985, main_arm_critic_valley_auc=0.5006 | [9c553c05f9214571ad91f63f512f3d9e.json](../technique-receipts/9c553c05f9214571ad91f63f512f3d9e.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.102` | 1.78 kJ (J-to-PASS) | final_min_margin=0.103, finite_fraction=1, hq=0.9927, main_arm_critic_valley_auc=0.5956 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
+
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.109` | 1.29 kJ (J-to-PASS) | final_min_margin=0.1095, finite_fraction=1, hq=0.9985, main_arm_critic_valley_auc=0.5006 | [9c553c05f9214571ad91f63f512f3d9e.json](../technique-receipts/9c553c05f9214571ad91f63f512f3d9e.json) |
 
 ## Reproduce This Experiment
 

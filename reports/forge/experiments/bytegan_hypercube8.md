@@ -120,6 +120,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.614` | 4.41 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6265, finite_fraction=1, latent_nn_hamming_mean=1.035 | [ae171148edb14bd795db017bdb88a2ed.json](../technique-receipts/ae171148edb14bd795db017bdb88a2ed.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.607` | 6.46 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6275, finite_fraction=1, latent_nn_hamming_mean=1.039 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
@@ -129,6 +130,8 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.968` | 10.68 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.9683, finite_fraction=1, latent_nn_hamming_mean=1 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.614` | 4.93 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6265, finite_fraction=1, latent_nn_hamming_mean=1.035 | [6679ea6b69fd4be98ec10c62d0c41893.json](../technique-receipts/6679ea6b69fd4be98ec10c62d0c41893.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.614` | 4.41 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6265, finite_fraction=1, latent_nn_hamming_mean=1.035 | [ae171148edb14bd795db017bdb88a2ed.json](../technique-receipts/ae171148edb14bd795db017bdb88a2ed.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.607` | 6.26 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6275, finite_fraction=1, latent_nn_hamming_mean=1.039 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.607` | 6.46 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6275, finite_fraction=1, latent_nn_hamming_mean=1.039 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | `+0.603` | 6.23 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6337, finite_fraction=1, latent_nn_hamming_mean=1.031 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
@@ -142,7 +145,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.614` | 4.93 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6265, finite_fraction=1, latent_nn_hamming_mean=1.035 | [6679ea6b69fd4be98ec10c62d0c41893.json](../technique-receipts/6679ea6b69fd4be98ec10c62d0c41893.json) |
-| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | `+0.614` | 4.62 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6265, finite_fraction=1, latent_nn_hamming_mean=1.035 | [b9093962d5424c358c9e26d6672e59cc.json](../technique-receipts/b9093962d5424c358c9e26d6672e59cc.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.614` | 4.41 kJ (J-to-PASS) | collision_count=0, final_min_margin=0.6265, finite_fraction=1, latent_nn_hamming_mean=1.035 | [ae171148edb14bd795db017bdb88a2ed.json](../technique-receipts/ae171148edb14bd795db017bdb88a2ed.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf15177b` | **PASS** | — | 2.77 kJ (J-to-PASS) | collision_count=0, finite_fraction=1, latent_nn_hamming_mean=1.039, mass_tv=0 | [420a96196e63413faf636eea84e56e14.json](../technique-receipts/420a96196e63413faf636eea84e56e14.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 8.04 kJ (J-to-PASS) | collision_count=0, finite_fraction=1, latent_nn_hamming_mean=1.035, mass_tv=0 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | — | 3.09 kJ (J-to-PASS) | collision_count=0, finite_fraction=1, latent_nn_hamming_mean=1.094, mass_tv=0 | [ca97d2776d2e49fd9cc1cbf48045dab9.json](../technique-receipts/ca97d2776d2e49fd9cc1cbf48045dab9.json) |
