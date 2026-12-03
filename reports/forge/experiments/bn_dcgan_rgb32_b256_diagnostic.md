@@ -95,7 +95,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=radford_bn_dcgan32, image_size=32, channels=3, base_channels=64, generator_batchnorm=True, discriminator_batchnorm=True` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `bn_dcgan_b256_diagnostic` (T1 diagnostic), `discriminator_stability` (T2 required) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic), `bn_dcgan_b256_diagnostic` (T1 diagnostic), `discriminator_stability` (T2 required) |
 
 ### Numerical Pass/Fail Thresholds
 

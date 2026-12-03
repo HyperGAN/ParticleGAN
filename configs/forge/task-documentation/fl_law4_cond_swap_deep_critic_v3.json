@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law4_cond_swap_deep_critic_v3",
+  "title": "Aligned Law 4.2 Probe (v3): 16-Layer Skip-Free Deep Critic with Paired Standalone Valley Arm",
+  "laws": [
+    "law4_cond"
+  ],
+  "capabilities": {
+    "isolates": [
+      "recover_deep_spectral_conditioning"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
+  "edge_cases": [
+    "deep-16-layer-critic",
+    "rank-collapse",
+    "dead-critic-ot-loophole",
+    "cross-law-valley-starvation",
+    "skip-free-conditioning"
+  ],
+  "intuition": "Decoupled Law 4.2 deep-critic spectral conditioning probe pairing the 8-mode 2D ring live game (3L G + 16L skip-free D, fourier=0; 8/8 modes, hq >= 0.90, mass_tv <= 0.12, valley_fraction <= 0.05) with a standalone critic-only arm (paired_arm_scope active role = ['discriminator']) training the identical 16L skip-free critic against ring positives and explicit 50% on-ring + 50% angular-valley-midpoint negatives (valley_arm_critic_auc >= 0.85).",
+  "failure_mode": "Unconditioned or damaged 16-layer skip-free critics suffer rank collapse or instability on the standalone valley-negative arm (valley_arm_critic_auc < 0.85), failing even if fast Law-1 generator transport solves the main ring arm.",
+  "protocol_notes": "Aligned Laws v5/v3 diagnostic probe (800 updates, B=256, P=256; paired_arm_scope='public_trainer_with_deep_critic_valley_arm'; preserves fl_law4_cond_swap_deep_critic_v2 and aligned-laws-v4 byte-for-byte).",
+  "diagram_kind": "deep_spectral_flow",
+  "custom_mermaid": null
+}

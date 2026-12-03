@@ -203,6 +203,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "public_api_model_toy_v2":
         from .model_toy_v2_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "public_api_misgan_v2":
+        from .misgan_v2_adapter import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "particle_interpolation":
         from . import interpolation as _interp_mod
         from benchmarks.toy_audit import api_interpolation as _api_interp
@@ -340,6 +343,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
         return preflight(task, candidate, root=root)
     if adapter == "aligned_laws":
         from .aligned_laws_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "aligned_laws_v3":
+        from .aligned_laws_v3_adapter import preflight
         return preflight(task, candidate, root=root)
     if adapter == "capability_probe":
         from .capability_probe_adapter import preflight
@@ -1143,6 +1149,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter == "public_api_model_toy_v2":
         from .model_toy_v2_adapter import run
         return run(request, task, output_dir, device)
+    if adapter == "public_api_misgan_v2":
+        from .misgan_v2_adapter import run
+        return run(request, task, output_dir, device)
     if adapter == "particle_interpolation":
         from .interpolation import run
         return run(request, task, output_dir, device)
@@ -1169,6 +1178,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "aligned_laws":
         from .aligned_laws_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "aligned_laws_v3":
+        from .aligned_laws_v3_adapter import run
         return run(request, task, output_dir, device)
     if adapter == "capability_probe":
         from .capability_probe_adapter import run

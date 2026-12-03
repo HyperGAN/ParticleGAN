@@ -80,7 +80,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=bigan_continuous_joint_mlp, hidden=64, layers=2, out_dim=2, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

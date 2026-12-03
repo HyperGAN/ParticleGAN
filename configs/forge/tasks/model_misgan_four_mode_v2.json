@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "id": "model_misgan_four_mode_v2",
+  "description": "Learn an 8D four-mode complete distribution and the block-mask law using only incomplete rows, then learn a stochastic neural imputer whose held-out single-sensor queries cover both ambiguous branches with correct mass \u2014 executing the candidate recipe's own declared prior_lr_mult without Forge's legacy 0.02 host clamp.",
+  "adapter": "public_api_misgan_v2",
+  "task_cohort": "api-model-misgan-four-mode-v2",
+  "retained_question_ids": [
+    "api-model-misgan-four-mode",
+    "pr196-block-recovery",
+    "pr196-block-neural-imputer"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "model_misgan_four_mode_v2",
+    "steps": 1200,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.025,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "prior_lr_policy": "recipe_owned",
+    "protocol": "screening",
+    "produces_state": false,
+    "host_source": "benchmarks/toy_audit/api_model_misgan_v2.py",
+    "host_definition": {
+      "provider": "benchmarks.toy_audit.api_model_misgan_v2",
+      "case_id": "api-model-misgan-four-mode-v2",
+      "resources": {
+        "num_particles": 64,
+        "z_dim": 2,
+        "batch_size": 256
+      },
+      "num_particles": 64,
+      "z_dim": 2,
+      "batch_size": 256,
+      "init_std": 0.5,
+      "target": {
+        "kind": "four_corner_hadamard8",
+        "means": [
+          [
+            -1.0,
+            -1.0
+          ],
+          [
+            -1.0,
+            1.0
+          ],
+          [
+            1.0,
+            -1.0
+          ],
+          [
+            1.0,
+            1.0
+          ]
+        ],
+        "sigma": 0.08,
+        "masses": [
+          0.25,
+          0.25,
+          0.25,
+          0.25
+        ]
+      },
+      "architecture": {
+        "generator": "affine_2_to_8",
+        "mask": "categorical4_linear1",
+        "imputer": "16_64_64_64_neural_logits",
+        "critics": "64_64"
+      },
+      "recipe_fields": {
+        "model": "gan",
+        "conditioning": "scalar",
+        "encoder_mode": "none",
+        "observation_sigma": 0.08,
+        "reconstruction_weight": 1.0
+      },
+      "execution_contract": "misgan-four-mode-recipe-prior-lr-v2",
+      "prior_lr_policy": "recipe_owned"
+    },
+    "execution_path": "public_components",
+    "recipe_fields": {
+      "model": "gan",
+      "conditioning": "scalar",
+      "encoder_mode": "none",
+      "observation_sigma": 0.08,
+      "reconstruction_weight": 1.0
+    },
+    "execution_contract": "misgan-four-mode-recipe-prior-lr-v2"
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "task_model_kernel_and_posterior_without_serving_noise",
+    "eval_output_noise": "clean",
+    "kind": "transfer_sustained",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "thresholds": [
+      [
+        "modes",
+        ">=",
+        4
+      ],
+      [
+        "hq",
+        ">=",
+        0.9
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.1
+      ],
+      [
+        "off_plane",
+        "<=",
+        0.04
+      ],
+      [
+        "mask_tv",
+        "<=",
+        0.05
+      ],
+      [
+        "imputer_observed_error",
+        "<=",
+        1e-06
+      ],
+      [
+        "imputer_accuracy",
+        ">=",
+        0.94
+      ],
+      [
+        "ambiguous_hq",
+        ">=",
+        0.9
+      ],
+      [
+        "ambiguous_mass_tv",
+        "<=",
+        0.12
+      ],
+      [
+        "ambiguous_query_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "ambiguous_std_ratio",
+        ">=",
+        0.7
+      ],
+      [
+        "ambiguous_std_ratio",
+        "<=",
+        1.3
+      ]
+    ],
+    "scoring_weights": "live",
+    "evaluator": "experiments.forge.misgan_v2_adapter:test_verdict",
+    "guards": {
+      "finite_state": true,
+      "rng_isolation": true,
+      "optimizer_roles": [
+        "generator",
+        "prior",
+        "discriminator"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true
+    },
+    "sources": {
+      "benchmarks/toy_audit/api_contract.py": "9fbd0b57e2ff0d3009ad96c66e0eeee816f69323e03f9058e65f8ac69bf7c210",
+      "benchmarks/toy_audit/api_model_misgan.py": "0baaa8082f0ff7e2b9095561ae1b25bf9aebd1b229fff59dc9e0aaef06749b11",
+      "benchmarks/toy_audit/api_model_misgan_v2.py": "f6414b53827de8bfdb030cee742d93da8ace71ba83048ec813ec402109273435",
+      "benchmarks/toy_audit/api_run.py": "5b03a612673e9ed86e3577f0f1fe705c7c09a25e7d7bfec2a6a75670334eeacc",
+      "benchmarks/toy_audit/reproducibility.py": "5f29fd7f9579be894e97bf4ad93bee8c77aeff104437b5d4e6dc4a4303935891",
+      "experiments/forge/misgan_v2_adapter.py": "f5ccdabd6d2d8d10d092c933d4097d37825736d01d3502f3346ceb85ed4e839e",
+      "particlegan/policy.py": "fbf889d59bbf6c986b9e7dbc277cc1a058b5878867b882a2a1e28b6b0ab9e6c7",
+      "particlegan/recipe_compat.py": "5095a3f60a3928eccb20c945fcbd06a75ddec4151520a3cc837c8857cef41b78"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_components",
+    "mog_prior",
+    "learned_locations",
+    "checkpoint",
+    "named_rng",
+    "live_sampling"
+  ],
+  "dependencies": []
+}

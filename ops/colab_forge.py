@@ -641,7 +641,7 @@ def compute_catchup_plan(
     right-sized Colab GPU work units. Launches zero training and writes nothing.
     """
     from experiments.forge.leaderboard_media import load_leaderboard_media_index
-    from experiments.forge.planning import load_idea
+    from experiments.forge.planning import catalog_extra_source_paths, load_idea
     from experiments.forge.sources import inspect_source
     from experiments.forge.views import load_tasks, load_view
 
@@ -674,8 +674,12 @@ def compute_catchup_plan(
         for item in media_doc.get("items", []):
             if isinstance(item, dict) and item.get("candidate_id") and item.get("task_id"):
                 media_keys.add((str(item["candidate_id"]), str(item["task_id"])))
-    source_manifest = inspect_source(root)
+    base_extra_sources = catalog_extra_source_paths(root, all_tasks)
+    source_manifest = (
+        inspect_source(root, base_extra_sources) if base_extra_sources else inspect_source(root)
+    )
     source_digest = source_manifest["digest"]
+    digest_by_extra: dict[tuple[str, ...], str] = {tuple(base_extra_sources): source_digest}
     changed_candidates, changed_tasks = detect_branch_changes(root, changed_since)
 
     # When strict GPU model isn't explicitly passed, keep require_gpu_model as None (any CUDA cohort
@@ -694,6 +698,14 @@ def compute_catchup_plan(
         idea = load_idea(root, cid)
         if not idea:
             continue
+        idea_extra = idea.get("source_files") or ()
+        if idea_extra:
+            cand_extra = tuple(sorted(set(base_extra_sources) | {str(p) for p in idea_extra}))
+            if cand_extra not in digest_by_extra:
+                digest_by_extra[cand_extra] = inspect_source(root, list(cand_extra))["digest"]
+            cand_source_digest = digest_by_extra[cand_extra]
+        else:
+            cand_source_digest = source_digest
         per_task_blockers: dict[str, list[str]] = {}
         if skip_preflight_blocked:
             _, per_task_blockers = _static_task_blockers(
@@ -712,7 +724,7 @@ def compute_catchup_plan(
                     tid,
                     all_tasks=all_tasks,
                     cache=cache,
-                    source_digest=source_digest,
+                    source_digest=cand_source_digest,
                     strict_source=strict_source,
                     changed_candidates=changed_candidates,
                     changed_tasks=changed_tasks,
@@ -740,7 +752,7 @@ def compute_catchup_plan(
                         if _entry_satisfies_cache(
                             e,
                             expected_revision=None,
-                            expected_source_digest=source_digest,
+                            expected_source_digest=cand_source_digest,
                             strict_source=cell_strict_source,
                             require_energy=require_energy,
                             require_gpu_model=effective_gpu_filter,

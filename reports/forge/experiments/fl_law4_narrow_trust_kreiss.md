@@ -88,7 +88,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=narrow_kreiss_tanh_mlp, narrow_g_width=64, wide_d_width=256` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
