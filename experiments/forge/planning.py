@@ -65,6 +65,30 @@ def _binding_sig(candidate: dict) -> str:
                       "recipe_overrides": candidate.get("recipe_overrides") or {}})
 
 
+def catalog_extra_source_paths(root: Path, all_tasks: dict, idea: dict | None = None) -> list[str]:
+    """Return sorted repo-relative extra source paths included in Forge's canonical source manifest."""
+    from .hostprofiles import profile_source_paths
+    from .model_toy_sources import model_toy_source_paths
+
+    root = Path(root).resolve()
+    extra: set[str] = set((idea or {}).get("source_files", []))
+    for task in all_tasks.values():
+        extra.update(
+            relative
+            for relative in (task.get("evaluation") or {}).get("sources", {})
+            if (root / relative).is_file()
+        )
+        try:
+            profile_sources = profile_source_paths(task)
+        except (KeyError, TypeError, ValueError):
+            profile_sources = ()
+        extra.update(relative for relative in profile_sources if (root / relative).is_file())
+        extra.update(
+            relative for relative in model_toy_source_paths(task) if (root / relative).is_file()
+        )
+    return sorted(extra)
+
+
 class ResolutionCache:
     """Explicit memo tables for one read-only resolution scope over one checkout.
 
@@ -196,21 +220,7 @@ class ResolutionCache:
 
     def get_base_extra_sources(self) -> set[str]:
         if self._base_extra_sources is None:
-            from .hostprofiles import profile_source_paths
-            from .model_toy_sources import model_toy_source_paths
-            extra: set[str] = set()
-            for task in self.get_all_tasks().values():
-                extra.update(relative for relative in task["evaluation"].get("sources", {})
-                             if (self.root / relative).is_file())
-                try:
-                    profile_sources = profile_source_paths(task)
-                except (KeyError, TypeError, ValueError):
-                    profile_sources = {}
-                extra.update(relative for relative in profile_sources
-                             if (self.root / relative).is_file())
-                extra.update(relative for relative in model_toy_source_paths(task)
-                             if (self.root / relative).is_file())
-            self._base_extra_sources = extra
+            self._base_extra_sources = set(catalog_extra_source_paths(self.root, self.get_all_tasks()))
         return self._base_extra_sources
 
     def get_source(self, extra_tuple: tuple[str, ...]) -> dict:
@@ -697,27 +707,10 @@ def resolve_idea(root: Path, idea_id: str, *, view_id: str | None = None,
         if name not in capabilities:
             blockers.append(f"view requires capability {name}")
     # Referenced evaluator source outside normal code roots must travel with a job.
-    extra_sources = set(idea.get("source_files", []))
     # A view selects evidence, not a different candidate implementation. Capture
     # the same catalog evaluator support set for every view so quality/stability
     # requests can share their identical task receipts.
-    for task in all_tasks.values():
-        extra_sources.update(relative for relative in task["evaluation"].get("sources", {})
-                             if (root / relative).is_file())
-        # Published architecture declarations can live outside the code roots.
-        # Capture the catalog's support set regardless of selected view. The
-        # selected task's preflight validates every hash and reports missing or
-        # malformed declarations as BLOCKED, before any worker is allocated.
-        from .hostprofiles import profile_source_paths
-        try:
-            profile_sources = profile_source_paths(task)
-        except (KeyError, TypeError, ValueError):
-            profile_sources = {}
-        extra_sources.update(relative for relative in profile_sources
-                             if (root / relative).is_file())
-        from .model_toy_sources import model_toy_source_paths
-        extra_sources.update(relative for relative in model_toy_source_paths(task)
-                             if (root / relative).is_file())
+    extra_sources = set(catalog_extra_source_paths(root, all_tasks, idea))
     for task in tasks.values():
         for relative in task["evaluation"].get("sources", {}):
             if (root / relative).is_file():

@@ -51,6 +51,10 @@ Stationary Law 4.4 scale-equivariance probe replacing mid-run shock probes fl_la
 
 Absolute step-size or gradient-penalty floors freeze training at s = 1e-5, while unnormalized Lipschitz penalties or unscaled critic logits blow up or saturate at s = 1e4.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Absolute step-size or gradient-penalty floors freeze training at s = 1e-5, while unnormalized Lipschitz penalties or unscaled critic logits blow up or saturate at s = 1e4.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law44_two_scale_stationary with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law44_two_scale_stationary](assets/fl_law44_two_scale_stationary.svg)

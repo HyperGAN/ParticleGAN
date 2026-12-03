@@ -56,6 +56,10 @@ Clean oracle-free v2 AE-DDGAN bimodal chain coupling a learned particle autoenco
 
 Without host-side whitening or cluster tethering, moving latent coordinates from AE updates destabilize multimodal conditional DDGAN reverse fibers or collapse one of the two posterior modes.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Without host-side whitening or cluster tethering, moving latent coordinates from AE updates destabilize multimodal conditional DDGAN reverse fibers or collapse one of the two posterior modes.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on ae_ddgan_bimodal_chain_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for ae_ddgan_bimodal_chain_v2](assets/ae_ddgan_bimodal_chain_v2.svg)

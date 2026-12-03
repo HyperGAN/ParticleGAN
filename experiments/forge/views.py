@@ -158,11 +158,16 @@ def _validate_measurement_contract(task):
              and evaluation.get("evaluator") == "experiments.forge.model_toy_adapter:test_verdict")
             or (measured.get("adapter") == "public_api_model_toy_v2"
                 and evaluation.get("evaluator") == "experiments.forge.model_toy_v2_adapter:test_verdict")
+            or (measured.get("adapter") == "public_api_misgan_v2"
+                and evaluation.get("evaluator") == "experiments.forge.misgan_v2_adapter:test_verdict")
         )
         if model_toy_eval:
             if measured.get("adapter") == "public_api_model_toy_v2":
                 from . import model_toy_v2_adapter as _mt_adapter
                 default_min_checks = 1
+            elif measured.get("adapter") == "public_api_misgan_v2":
+                from . import misgan_v2_adapter as _mt_adapter
+                default_min_checks = MIN_STABLE_CHECKS
             else:
                 from . import model_toy_adapter as _mt_adapter
                 default_min_checks = MIN_STABLE_CHECKS
@@ -660,6 +665,7 @@ def _guards(task, evidence):
         aux_active_roles_by_scope = {
             ("public_trainer_with_equilibrium_critic_arm", "eq_normal"): frozenset({"discriminator"}),
             ("public_trainer_with_pure_adversarial_arm", "pure_rot"): frozenset({"generator", "discriminator"}),
+            ("public_trainer_with_deep_critic_valley_arm", "deep_valley_critic"): frozenset({"discriminator"}),
         }
         for aux_name, aux_entry in sorted(aux_trainers_guard.items()):
             if not isinstance(aux_entry, dict):
@@ -712,6 +718,8 @@ def _transfer(task, evidence):
          and evaluation.get("evaluator") == "experiments.forge.model_toy_adapter:test_verdict")
         or (task.get("adapter") == "public_api_model_toy_v2"
             and evaluation.get("evaluator") == "experiments.forge.model_toy_v2_adapter:test_verdict")
+        or (task.get("adapter") == "public_api_misgan_v2"
+            and evaluation.get("evaluator") == "experiments.forge.misgan_v2_adapter:test_verdict")
     )
     count = evaluation["observations"] if (declared or model_toy_eval) else 24
     spec = {"steps": task["execution"]["steps"], "thresholds": evaluation["thresholds"], "observations": count}
@@ -734,6 +742,8 @@ def _transfer(task, evidence):
     if model_toy_eval:
         if task.get("adapter") == "public_api_model_toy_v2":
             from .model_toy_v2_adapter import test_verdict as test_verdict_model_toy
+        elif task.get("adapter") == "public_api_misgan_v2":
+            from .misgan_v2_adapter import test_verdict as test_verdict_model_toy
         else:
             from .model_toy_adapter import test_verdict as test_verdict_model_toy
         grade = test_verdict_model_toy(spec, {"observations": points, "live": live})
@@ -1114,6 +1124,10 @@ CAPABILITY_PROBE_EVALUATOR_KINDS = frozenset({
     "cap_pure_adversarial_rotation",
 })
 
+ALIGNED_LAWS_V3_EVALUATOR_KINDS = frozenset({
+    "fl_law4_cond_swap_deep_critic_v3",
+})
+
 
 _EXACT_CEILING_METRICS = frozenset({
     "finite_fraction",
@@ -1329,11 +1343,21 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         aligned_check = aligned_laws_grade(task, evidence)
         if aligned_check is not None:
             return _verdict(*aligned_check)
+    if task.get("adapter") == "aligned_laws_v3":
+        from .aligned_laws_v3_adapter import grade as aligned_laws_v3_grade
+        aligned_v3_check = aligned_laws_v3_grade(task, evidence)
+        if aligned_v3_check is not None:
+            return _verdict(*aligned_v3_check)
     if task.get("adapter") == "capability_probe":
         from .capability_probe_adapter import grade as capability_probe_grade
         cap_check = capability_probe_grade(task, evidence)
         if cap_check is not None:
             return _verdict(*cap_check)
+    if task.get("adapter") == "public_api_misgan_v2":
+        from .misgan_v2_adapter import grade as misgan_v2_grade
+        misgan_v2_check = misgan_v2_grade(task, evidence)
+        if misgan_v2_check is not None:
+            return _verdict(*misgan_v2_check)
     from .tier1_policy import is_policy_task
     if is_policy_task(task) and task["adapter"] != "clockfree_audit":
         from .tier1_policy import validate_evidence
@@ -1363,6 +1387,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_V3_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:

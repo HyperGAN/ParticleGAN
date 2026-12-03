@@ -204,7 +204,7 @@ def test_law5_exports_specs_problem_only_thresholds_and_discovery() -> None:
         assert case["protocol_seed"] == 0
 
     discovered = api_contract.discover()
-    assert len(discovered) == 238
+    assert len(discovered) == 240
     assert set(api_law5.TASKS) <= set(discovered)
 
 

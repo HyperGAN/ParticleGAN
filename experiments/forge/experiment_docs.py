@@ -3507,6 +3507,7 @@ _ALIGNED_V3_SHORT_HEADERS: dict[str, str] = {
     "fl_law4_narrow_trust_kreiss": "L4.1a Narrow",
     "fl_law4_bn_conv_stability": "L4.1b BNConv",
     "fl_law4_cond_swap_deep_critic_v2": "L4.2 Swap16L",
+    "fl_law4_cond_swap_deep_critic_v3": "L4.2 Swap16L v3",
     "fl_law4_cond_resbn_conv1x1_v3": "L4.2 ResBN32",
     "fl_law4_cond_scale_shock_and_nvfp4": "L4.2 Scale+FP4",
     "fl_law5_energy_action_frontier": "L5 Energy",

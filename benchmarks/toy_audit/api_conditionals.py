@@ -171,7 +171,9 @@ _STRETCH_PROVIDERS = (
     "benchmarks.toy_audit.api_law5",
     "benchmarks.toy_audit.api_aligned_laws_123",
     "benchmarks.toy_audit.api_aligned_laws_45",
+    "benchmarks.toy_audit.api_aligned_laws_v3",
     "benchmarks.toy_audit.api_capability_probes",
+    "benchmarks.toy_audit.api_model_misgan_v2",
 )
 
 

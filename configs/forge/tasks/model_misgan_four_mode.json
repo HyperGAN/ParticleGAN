@@ -187,12 +187,12 @@
     },
     "integration_source_binding": {
       "id": "reviewed-model-prs-integration-20261109",
-      "change": "Bind future model_misgan_four_mode executions to recipe-agnostic, fused benchmarks/toy_audit/api_model_misgan.py bytes (supporting axiom, unified_v15, bcap, k3p, ka2, and bispf without ppost fallback). Archived research retains its original source, task, gates and outcome; no quality inheritance.",
-      "previous_task_commit": "d05a1c51f822a133c1037a6115edf7f3103409be",
+      "change": "Bind future model_misgan_four_mode executions to updated benchmarks/toy_audit/api_model_misgan.py bytes supporting axiom_v7 and wfr_core without ppost fallback. Archived research retains its original source, task, gates and outcome; no quality inheritance.",
+      "previous_task_commit": "e52ea71dc6d6b1131031939bbce64fab995628ef",
       "previous_task_path": "configs/forge/tasks/model_misgan_four_mode.json",
-      "previous_task_sha256": "e865f4db3363ba0eea0b56d1317b199ae48c398d180cab5d646b618149d3117e",
-      "previous_task_blob": "07d322a4e507399424046bd1614fe24bb42b4eba",
-      "integration_receipt": "reports/forge/reviewed-pr-integration-20261128/source-binding.json",
+      "previous_task_sha256": "8e1961abfbc3b99e81f5f23b94bae5a256bf2aef67d104e43bccd04d7b04c3e5",
+      "previous_task_blob": "de68e998b9a1d485acdc04dbfb7a63710ac4611a",
+      "integration_receipt": "reports/forge/reviewed-pr-integration-20261202/source-binding.json",
       "qualification_input": false
     }
   },

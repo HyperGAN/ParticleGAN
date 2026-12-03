@@ -79,7 +79,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=observation_mask_mlp_gan, hidden=64, layers=2, out_dim=8, critic_in_dim=16, obs_prob=0.5` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 

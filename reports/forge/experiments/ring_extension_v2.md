@@ -53,6 +53,10 @@ Standalone uninterrupted 8-mode 2D Gaussian ring endurance benchmark (up to 7,50
 
 Slow prior drift, step-size decay artifacts, or undamped minimax cycles cause delayed mode collapse or quality dips below 0.90 across the dense 1,700-step sustained window.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Slow prior drift, step-size decay artifacts, or undamped minimax cycles cause delayed mode collapse or quality dips below 0.90 across the dense 1,700-step sustained window.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on ring_extension_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for ring_extension_v2](assets/ring_extension_v2.svg)

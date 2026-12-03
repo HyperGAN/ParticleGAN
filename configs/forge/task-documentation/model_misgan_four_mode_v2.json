@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "task_id": "model_misgan_four_mode_v2",
+  "title": "Public-API 3-Pair MisGAN v2 on 4-Mode 8D Block-Masked Data (Recipe-Owned prior_lr_mult)",
+  "laws": [
+    "law1_aniso",
+    "law3_obs",
+    "law3_cond_fiber"
+  ],
+  "capabilities": {
+    "isolates": [
+      "recover_partially_observed_distribution",
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support",
+      "maintain_two_player_timescale_balance"
+    ]
+  },
+  "edge_cases": [
+    "masked-observation",
+    "neural-imputer",
+    "8d-subspace",
+    "recipe-owned-prior-lr"
+  ],
+  "intuition": "Explicit v2 cohort of the compact public-API 3-pair MisGAN benchmark on 4-mode 8D Hadamard block-masked data: identical target, masks, architectures, and 12 numerical gates as model_misgan_four_mode, executing each candidate recipe's own declared prior_lr_mult without Forge's legacy 0.02 host clamp.",
+  "failure_mode": "Leaking mask gradients into data generation, collapsing imputer uncertainty on ambiguous single-sensor queries, failing masked observation transport, or starving prior particle mobility produces off-plane points, poor complete HQ, or collapsed ambiguous posteriors.",
+  "protocol_notes": "Research diagnostic model-mode MisGAN v2 task (4 modes on 8D Hadamard subspace; prior_lr_policy='recipe_owned'; preserves model_misgan_four_mode and api_model_misgan.py byte-for-byte).",
+  "diagram_kind": "misgan_masked",
+  "custom_mermaid": null
+}

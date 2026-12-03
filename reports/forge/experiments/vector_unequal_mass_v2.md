@@ -50,6 +50,10 @@ Four corner Gaussians with highly skewed weights [55%, 30%, 13%, 2%], upgraded t
 
 Rare clusters receive sparse minibatch signal and get absorbed into major modes (failing min_mass_ratio), over-equalized (failing mass_tv), collapsed into degenerate lines (failing component_core_min_eigen_ratio), or bridged across quadrants (failing max_component_spill).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Rare clusters receive sparse minibatch signal and get absorbed into major modes (failing min_mass_ratio), over-equalized (failing mass_tv), collapsed into degenerate lines (failing component_core_min_eigen_ratio), or bridged across quadrants (failing max_component_spill).
+
+- *Recommended research focus:* Close the remaining numerical gate failures on vector_unequal_mass_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for vector_unequal_mass_v2](assets/vector_unequal_mass_v2.svg)

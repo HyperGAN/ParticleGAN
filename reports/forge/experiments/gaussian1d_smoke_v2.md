@@ -54,6 +54,10 @@ Tier-1 1D Gaussian sanity and stationary settling gate on N(2, 0.5^2) over 1,000
 
 Broken critic scaling, NaN divergence, variance collapse, or late-budget undamped minimax oscillation after passing briefly early in training.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Broken critic scaling, NaN divergence, variance collapse, or late-budget undamped minimax oscillation after passing briefly early in training.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on gaussian1d_smoke_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for gaussian1d_smoke_v2](assets/gaussian1d_smoke_v2.svg)
@@ -84,7 +88,7 @@ flowchart LR
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
 | Integrity Guards | `finite_state`, `rng_isolation`, `mechanism_exercised`, `exact_optimizer_updates`, `optimizer_roles` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `formulation_comparison` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T1 required), `quality_coverage` (T1 required) (+1 more) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic), `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `formulation_comparison` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T1 required) (+2 more) |
 
 ### Numerical Pass/Fail Thresholds
 

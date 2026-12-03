@@ -51,6 +51,10 @@ Evaluates class-conditional generation with a Projection Discriminator on 4 over
 
 Conditioned critics push classes artificially apart to make classification easier, hollowing out the true central overlap region (overlap_density_ratio < 0.55) and shrinking per-class variance.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Conditioned critics push classes artificially apart to make classification easier, hollowing out the true central overlap region (overlap_density_ratio < 0.55) and shrinking per-class variance.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on cgan_overlapping_classes with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cgan_overlapping_classes](assets/cgan_overlapping_classes.svg)

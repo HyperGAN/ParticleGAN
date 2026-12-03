@@ -84,7 +84,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=smooth_silu_resnet_gn_vit_sprites32, image_size=32, channels=3, gen_channels=32, critic_channels=16, vit_dim=32, vit_heads=4, patch_size=4` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v4` (T1 diagnostic), `discriminator_stability` (T2 stretch) |
+| Assigned Views | `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic), `discriminator_stability` (T2 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 

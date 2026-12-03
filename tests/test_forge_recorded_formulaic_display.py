@@ -15,12 +15,43 @@ COVERAGE = Path("reports/forge/attempt-coverage.json")
 
 @pytest.fixture
 def recorded(tmp_path, monkeypatch):
-    publication = read_json(ROOT / "reports/forge/technique-inventory.json")
+    live_publication = read_json(ROOT / "reports/forge/technique-inventory.json")
     path = tmp_path / COVERAGE
     path.parent.mkdir(parents=True)
     path.write_bytes((ROOT / COVERAGE).read_bytes())
     # The latest source has no concluded matching Tier 1 measurement.
     monkeypatch.setattr(inventory, "_concluded_current_source_tier1_payload", lambda *args: None)
+    # Live rev-22 cohorts must never inherit pre-precision attempt-coverage.json projections.
+    assert inventory._recorded_source_binary_projection(live_publication, tmp_path) is None
+    # Reconstruct the archived pre-precision 8-family display publication directly from
+    # archived_evidence_rows on disk (no ancestor Git history required).
+    coverage = read_json(path)
+    pre_families = {"atlas", "bcap-pure", "bispf", "e22", "k3p", "ka2", "r1r2", "release07-gan-v3"}
+    cov_by_fam = {}
+    for record in coverage["records"]:
+        if (not any(record.get(k) for k in inventory._SCOPED_COVERAGE_KEYS)
+                and record.get("family") in pre_families):
+            cov_by_fam[record["family"]] = (
+                record["candidate_id"], record["candidate_revision"], record["source_digest"]
+            )
+    publication = deepcopy(live_publication)
+    publication["family_progress"]["families"] = [
+        fam for fam in publication["family_progress"]["families"] if fam["id"] in pre_families
+    ]
+    for fam_entry in publication["family_progress"]["families"]:
+        fid = fam_entry["id"]
+        cid, rev, src = cov_by_fam[fid]
+        matched = next(
+            row for row in live_publication["archived_evidence_rows"]
+            if row.get("candidate_id") == cid
+            and row.get("candidate_revision") == rev
+            and row.get("bindings", {}).get("source_digest") == src
+        )
+        cur = next(c for c in fam_entry["cohorts"] if c["anchor"] == fam_entry["current_cohort_anchor"])
+        idx = len(publication["rows"])
+        publication["rows"].append({**matched, "trainer_family": fid})
+        cur["row_index"] = idx
+        cur["tasks"]["precision_gaussian_nvfp4"] = {"status": "UNKNOWN"}
     return tmp_path, publication
 
 

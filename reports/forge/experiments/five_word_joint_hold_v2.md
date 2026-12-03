@@ -56,6 +56,10 @@ Continues the candidate's earliest confirmed passing `five_word_joint_smoke_1800
 
 Even after clean acquisition, coupled BiGAN minimax dynamics gradually rotate or collapse latent word codes, causing late-window reconstruction drop or mode loss.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Even after clean acquisition, coupled BiGAN minimax dynamics gradually rotate or collapse latent word codes, causing late-window reconstruction drop or mode loss.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on five_word_joint_hold_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for five_word_joint_hold_v2](assets/five_word_joint_hold_v2.svg)

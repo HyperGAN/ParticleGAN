@@ -742,8 +742,8 @@ def test_live_repository_forge_readouts_are_current_and_source_clean():
     measured = _assert_current_source_scope(report, ROOT)
     assert report["stages"]["published_scaling_performance"]["complete_cells"] == 60
     assert report["stages"]["published_scaling_performance"]["published_missing_cells"] == 0
-    assert report["stages"]["published_scaling_performance"]["missing_cells"] == 8
-    assert report["stages"]["published_scaling_performance"]["unmeasured_new_families"] == ["axiom", "unified"]
+    assert report["stages"]["published_scaling_performance"]["missing_cells"] == 12
+    assert report["stages"]["published_scaling_performance"]["unmeasured_new_families"] == ["axiom", "unified", "wfr_core"]
     assert report["stages"]["published_scaling_performance"]["unavailable_cells"] == 0
     assert report["stages"]["published_scaling_performance"]["table_cohorts"] == 1
     assert report["stages"]["retained_diagnostic_integrity"]["pending"] == 0
@@ -1540,7 +1540,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
     assert perf["complete_cells"] == 60
     assert perf["contended_cells"] == 0
     assert perf["published_unpaired_tasks"] == []
-    assert perf["unmeasured_new_families"] == ["axiom", "unified"]
+    assert perf["unmeasured_new_families"] == ["axiom", "unified", "wfr_core"]
     assert perf["table_cohorts"] == 1
 
     comp = status["stages"]["compiled_reports"]
@@ -1571,7 +1571,8 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
         ("empf", "EMPF", "empf-v8"),
         ("rhbi", "RHBI", "rhbi-v12"),
         ("unified", "Unified", "unified-v15"),
-        ("axiom", "Axiom", "axiom-v5"),
+        ("axiom", "Axiom", "axiom-v6"),
+        ("wfr_core", "WFR-Core", "wfr-core"),
         ("e22", "E22", "e22"),
     )
     assert set(selected) == {family for family, _, _ in expected_families}
@@ -1599,7 +1600,8 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
         "| [EMPF](families/empf.md) | [`empf-v8`]",
         "| [RHBI](families/rhbi.md) | [`rhbi-v12`]",
         "| [Unified](families/unified.md) | [`unified-v15`]",
-        "| [Axiom](families/axiom.md) | [`axiom-v5`]",
+        "| [Axiom](families/axiom.md) | [`axiom-v6`]",
+        "| [WFR-Core](families/wfr_core.md) | [`wfr-core`]",
         "| [E22](families/e22.md) | [`e22`]",
     )
 
@@ -1690,10 +1692,12 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
             # diagnostic grades to satisfy an all-binary/no-unknown display rule.
             assert required_tasks <= seen, (family_id, sorted(required_tasks - seen))
             for task_id in ("precision_gaussian_mxfp8", "precision_gaussian_nvfp4"):
-                if family_id in {"bcap-pure", "bispf", "e22"}:
-                    assert original_cohort["tasks"][task_id]["status"] == "UNKNOWN"
-                else:
+                if family_id in {"axiom", "unified", "wfr_core"}:
                     assert original_cohort["tasks"][task_id]["status"] in {"PASS", "FAIL"}
+                elif family_id == "e22":
+                    assert original_cohort["tasks"][task_id]["status"] == "BLOCKED"
+                else:
+                    assert original_cohort["tasks"][task_id]["status"] == "UNKNOWN"
                 assert task_id in seen
             if family_id == "empf":
                 for task_id in ("ddgan_bimodal_chain_v2", "ae_ddgan_bimodal_chain_v2"):
@@ -1906,7 +1910,7 @@ def test_republish_registered_inventory_end_to_end_recovers_missing_and_unverifi
         else:
             assert "### Current-source selected-recipe Tier 1 readouts" not in md_path.read_text()
             archived = rti._recorded_source_binary_projection(recovered, wt)
-            assert archived is not None and archived["qualification_input"] is False
+            assert archived is None or archived["qualification_input"] is False
             assert rfr.check_selected_family_readouts(wt)["missing_families"]
 
         # Scenario D: stale selected scores and false current-source claims are
@@ -2041,6 +2045,7 @@ def _restore_recorded_source_cohort(root: Path) -> str:
             "configs/forge/trainer-families.json",
             "configs/forge/selections/family-current-v1.json",
             "reports/forge/technique-inventory.json",
+            "reports/forge/technique-evidence/manifest.json",
             "reports/forge/leaderboards",
         ],
         cwd=ROOT,

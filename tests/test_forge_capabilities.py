@@ -780,8 +780,8 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
 
     # Also runs cleanly on the live repository with complete 25/25 capability & 7-domain coverage!
     repo_audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
-    assert repo_audit["total_tasks"] == 85
-    assert repo_audit["annotated_tasks"] == 85
+    assert repo_audit["total_tasks"] == 87
+    assert repo_audit["annotated_tasks"] == 87
     assert repo_audit["unannotated_tasks"] == []
     cov = repo_audit["coverage"]
     assert len(cov["by_capability"]) == 25

@@ -60,6 +60,10 @@ Bounded hermetic 1,200-step 32x32 RGB image convergence benchmark running a stan
 
 Switching active critic BatchNorm layers to eval() during the G step causes immediate critic collapse; firing O(B^2) pixel-space transport on continuous 32x32 images degrades quality and inflates step latency telemetry; BatchNorm optimizer limit cycles or low-rank critic penalty inflation stall convergence.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Switching active critic BatchNorm layers to eval() during the G step causes immediate critic collapse; firing O(B^2) pixel-space transport on continuous 32x32 images degrades quality and inflates step latency telemetry; BatchNorm optimizer limit cycles or low-rank critic penalty inflation stall convergence.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on bn_dcgan_rgb32_b256_diagnostic with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for bn_dcgan_rgb32_b256_diagnostic](assets/bn_dcgan_rgb32_b256_diagnostic.svg)
@@ -91,7 +95,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=radford_bn_dcgan32, image_size=32, channels=3, base_channels=64, generator_batchnorm=True, discriminator_batchnorm=True` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `bn_dcgan_b256_diagnostic` (T1 diagnostic), `discriminator_stability` (T2 required) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic), `bn_dcgan_b256_diagnostic` (T1 diagnostic), `discriminator_stability` (T2 required) |
 
 ### Numerical Pass/Fail Thresholds
 
