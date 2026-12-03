@@ -1,10 +1,12 @@
 """Unit, invariance, negative-control, and checkpoint-continuation tests for unified_v17 Law 2.
 
 Covers:
-- Law 2.1 Exact Inverse-BCE-Curvature Logit Gauge Anchor:
-  * Causal ``cosh^2(min(|ema_margin| / 4, 2.0))`` gauge scaling uniformly across vector and spatial
-    critics, exact ``gamma_gauge * mean_logit^2`` at zero/uninitialized margin, exact symmetry in
-    ``+-ema_margin``, bounded cap at ``cosh(2.0)^2``, and ``gamma_gauge=0.0`` negative control.
+- Law 2.1 Exact BCE Half-Curvature-Thresholded Logit Gauge Anchor:
+  * Causal ``1 + (0.25 / 0.03) * tanh^2(relu(|ema_margin| - Delta_half) / 4)`` with analytical
+    ``Delta_half = 4 * ln(1 + sqrt(2))`` (``sech^2(Delta/4) = 1/2``) uniformly across vector and
+    spatial critics, exact ``gamma_gauge * mean_logit^2`` for ``|ema_margin| <= Delta_half`` or
+    uninitialized margin, exact symmetry in ``+-ema_margin``, bounded saturation cap ``1 + 0.25/0.03``,
+    and ``gamma_gauge=0.0`` negative control.
   * Exact zero gauge gradient at ``mean_logit == 0.0`` even under saturated ``|ema_margin| = 8.0``,
     preserving unbiased mixed-AD RoR cosine alignment.
   * 24-decade coordinate scale equivariance (``1e-8..1e+8``) of logit gauge, ``ema_margin``, and
@@ -174,7 +176,7 @@ def _avg_penalty_param_grad(
 
 
 def test_law21_inverse_bce_curvature_gauge_scaling_vector_and_spatial() -> None:
-    """Gauge penalty must scale by exact cosh^2(min(|m|/4, 2)) + (0.25/0.03)*tanh^2(|m|/4) uniformly on vector & spatial."""
+    """Gauge penalty must scale by exact 1 + (0.25/0.03)*tanh^2(relu(|m| - 4*ln(1+sqrt(2)))/4) on vector & spatial."""
     torch.set_num_threads(1)
     rng = torch.Generator().manual_seed(2027)
     xr_img = torch.randn((4, 3, 16, 16), generator=rng)
@@ -190,6 +192,7 @@ def test_law21_inverse_bce_curvature_gauge_scaling_vector_and_spatial() -> None:
         vec_crit[2].weight.zero_()
         vec_crit[2].bias.fill_(2.0)
 
+    half_curv = 4.0 * math.log(1.0 + math.sqrt(2.0))
     for crit, xr, xf, label in (
         (gn_crit, xr_img, xf_img, "spatial_gn_sdpa"),
         (vec_crit, xr_vec, xf_vec, "vector_mlp"),
@@ -206,14 +209,13 @@ def test_law21_inverse_bce_curvature_gauge_scaling_vector_and_spatial() -> None:
         expected_base = 0.5 * coeff * gamma * 4.0
         assert abs(val_uninit - expected_base) < 1e-5, f"{label} uninit gauge mismatch: {val_uninit} vs {expected_base}"
 
-        # Initialized margin must match exact BCE-curvature conservation + inverse-sech^2 tail, symmetric in sign
-        for m_val in (0.0, 1.0, -2.5, 4.0, -8.0, 20.0):
+        # Initialized margin: exact scale = 1.0 below BCE half-curvature threshold, C^1 tanh^2 conservation above
+        for m_val in (0.0, 1.5, -3.5, 4.0, -8.0, 20.0):
             opt_d.record.ema_margin = m_val
             opt_d.record.margin_initialized = True
             val = float(pen(crit, xr, xf).detach().item())
-            u_raw = abs(m_val) * 0.25
-            u_cap = min(u_raw, 2.0)
-            scale = (math.cosh(u_cap) ** 2) + (0.25 / 0.03) * (math.tanh(u_raw) ** 2)
+            e = max(0.0, abs(m_val) - half_curv) * 0.25
+            scale = 1.0 + (0.25 / 0.03) * (math.tanh(e) ** 2)
             expected = 0.5 * coeff * gamma * scale * 4.0
             assert abs(val - expected) < 1e-4, f"{label} m={m_val}: got {val:.6f}, expected {expected:.6f}"
 

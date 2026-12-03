@@ -230,6 +230,9 @@ def _debiased_fwad_sq(sq: torch.Tensor) -> torch.Tensor:
     return (1.0 - alpha) * sq + alpha * sq.mean()
 
 
+_BCE_HALF_CURVATURE_MARGIN: float = 4.0 * math.log(1.0 + math.sqrt(2.0))
+
+
 class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
     """Unified-v17 strictly zero-``autograd.grad`` 3-regime Born-Infeld critic penalty kernel.
 
@@ -635,28 +638,29 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         d_f_2d: torch.Tensor,
         ref_tensor: torch.Tensor,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
-        """Exact BCE-curvature-conserving additive logit gauge anchor (Law 2.1, zero host syncs).
+        """Exact BCE half-curvature-thresholded logit gauge anchor (Law 2.1, 0 host syncs).
 
         For non-saturating BCE at separation ``Delta = E[D_r] - E[D_f]``, the intrinsic
-        adversarial curvature anchoring ``mean(D) = 0`` decays as ``0.25 * sech^2(Delta / 4)``,
-        leaving an exact missing curvature ``0.25 * (1 - sech^2(Delta / 4)) = 0.25 * tanh^2(Delta / 4)``.
-        Scaling ``gamma_gauge`` causally by
-        ``cosh^2(min(|ema_margin| / 4, 2.0)) + (0.25 / 0.03) * tanh^2(|ema_margin| / 4)``
-        conserves total gauge curvature at moderate margins (via ``0.25 * tanh^2``) and
-        maintains inverse-``sech^2`` damping under deep logit saturation, while staying
-        identically ``gamma_gauge * mean_logit^2`` at zero/uninitialized margin, linear in
-        ``gamma_gauge``, strictly scale-equivariant, clock-free, and exact zero-gradient at
-        ``mean_logit == 0``.
+        adversarial curvature anchoring ``mean(D) = 0`` decays as ``sech^2(Delta / 4)``.
+        It drops below half its equilibrium value precisely at the analytical threshold
+        ``Delta_half = 4 * arccosh(sqrt(2)) = 4 * ln(1 + sqrt(2)) ≈ 3.5255``.
+        For ``|Delta| <= Delta_half``, BCE retains ``> 50%`` of its intrinsic gauge curvature,
+        so the anchor stays identically ``gamma_gauge * mean_logit^2`` (preserving unsaturated
+        vector, chart, and cold-wakeup trajectories bit-for-bit). Above ``Delta_half`` (deep
+        sigmoid saturation), scaling ``gamma_gauge`` causally by the ``C^1``-smooth bounded
+        factor ``1 + (0.25 / 0.03) * tanh^2(relu(|ema_margin| - Delta_half) / 4)`` restores
+        the missing ``0.25 * tanh^2`` gauge curvature without exponential overshoot, while
+        staying linear in ``gamma_gauge``, strictly scale-equivariant, clock-free, and exact
+        zero-gradient at ``mean_logit == 0``.
         """
         if self.gamma_gauge <= 0.0:
             zero = ref_tensor.new_zeros((), dtype=torch.float32)
             return zero, zero
         mean_logit = 0.5 * (d_r_2d.float().mean() + d_f_2d.float().mean())
         abs_m = self._device_abs_ema_margin(mean_logit.device)
-        u_raw = abs_m * 0.25
-        c2 = torch.cosh(u_raw.clamp_max(2.0)).square()
-        th2 = torch.tanh(u_raw).square()
-        gauge_scale = (c2 + (0.25 / 0.03) * th2).to(dtype=torch.float32).detach()
+        e = (abs_m - _BCE_HALF_CURVATURE_MARGIN).clamp_min(0.0) * 0.25
+        th2 = torch.tanh(e).square()
+        gauge_scale = (1.0 + (0.25 / 0.03) * th2).to(dtype=torch.float32).detach()
         gauge_pen = (self.gamma_gauge * gauge_scale) * mean_logit.square()
         return mean_logit, gauge_pen
 
