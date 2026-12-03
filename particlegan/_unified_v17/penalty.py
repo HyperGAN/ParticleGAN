@@ -605,6 +605,61 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             eff_beta = eff_beta + self.settle_beta * (settle_u * settle_u)
         return eff_beta
 
+    def _device_abs_ema_margin(self, dev: torch.device) -> torch.Tensor:
+        """Zero-sync read of ``|ema_margin|`` when ``margin_initialized`` is active, else ``0.0`` (FP64 scalar)."""
+        rec = self.record
+        init_t = getattr(rec, "_margin_init_t", None)
+        if init_t is not None and init_t.device == dev:
+            is_init = init_t > 0.5
+        else:
+            if init_t is not None and hasattr(rec, "_flush_ema_scalars"):
+                rec._flush_ema_scalars()
+            init_flag = bool(getattr(rec, "_margin_initialized_val", getattr(rec, "margin_initialized", False)))
+            is_init = torch.tensor(init_flag, device=dev, dtype=torch.bool)
+        m_t = getattr(rec, "_ema_margin_t", None)
+        if m_t is not None and m_t.device == dev:
+            m_val = m_t.detach().double()
+        else:
+            if m_t is not None and hasattr(rec, "_flush_ema_scalars"):
+                rec._flush_ema_scalars()
+            m_val = torch.tensor(
+                float(getattr(rec, "_ema_margin_val", getattr(rec, "ema_margin", 0.0))),
+                device=dev,
+                dtype=torch.float64,
+            )
+        return torch.where(is_init & torch.isfinite(m_val), m_val.abs(), m_val.new_zeros(()))
+
+    def _compute_gauge_penalty(
+        self,
+        d_r_2d: torch.Tensor,
+        d_f_2d: torch.Tensor,
+        ref_tensor: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Exact BCE-curvature-conserving additive logit gauge anchor (Law 2.1, zero host syncs).
+
+        For non-saturating BCE at separation ``Delta = E[D_r] - E[D_f]``, the intrinsic
+        adversarial curvature anchoring ``mean(D) = 0`` decays as ``0.25 * sech^2(Delta / 4)``,
+        leaving an exact missing curvature ``0.25 * (1 - sech^2(Delta / 4)) = 0.25 * tanh^2(Delta / 4)``.
+        Scaling ``gamma_gauge`` causally by
+        ``cosh^2(min(|ema_margin| / 4, 2.0)) + (0.25 / 0.03) * tanh^2(|ema_margin| / 4)``
+        conserves total gauge curvature at moderate margins (via ``0.25 * tanh^2``) and
+        maintains inverse-``sech^2`` damping under deep logit saturation, while staying
+        identically ``gamma_gauge * mean_logit^2`` at zero/uninitialized margin, linear in
+        ``gamma_gauge``, strictly scale-equivariant, clock-free, and exact zero-gradient at
+        ``mean_logit == 0``.
+        """
+        if self.gamma_gauge <= 0.0:
+            zero = ref_tensor.new_zeros((), dtype=torch.float32)
+            return zero, zero
+        mean_logit = 0.5 * (d_r_2d.float().mean() + d_f_2d.float().mean())
+        abs_m = self._device_abs_ema_margin(mean_logit.device)
+        u_raw = abs_m * 0.25
+        c2 = torch.cosh(u_raw.clamp_max(2.0)).square()
+        th2 = torch.tanh(u_raw).square()
+        gauge_scale = (c2 + (0.25 / 0.03) * th2).to(dtype=torch.float32).detach()
+        gauge_pen = (self.gamma_gauge * gauge_scale) * mean_logit.square()
+        return mean_logit, gauge_pen
+
     def _compute_zero_jensen_hill_lambda(
         self,
         s_batch: torch.Tensor,
@@ -612,13 +667,15 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         img_floor: float,
         alpha_ema: float = 0.35,
     ) -> torch.Tensor:
-        """Strictly causal, zero-Jensen Anticipatory C^1 Hill-Cap stiffness ``lam_eff`` (0 host syncs).
+        """Strictly causal, zero-Jensen margin-coupled Anticipatory C^1 Hill-Cap ``lam_eff`` (0 host syncs).
 
-        Evaluates ``lam_eff`` strictly from the pre-update EMA ``ema_grad_sq`` so it is statistically
-        independent of the current stochastic probe direction ``u``:
+        Evaluates ``lam_eff`` strictly from pre-update EMAs (``ema_grad_sq`` and dimensionless
+        ``ema_margin``) so it is statistically independent of the current stochastic probe direction ``u``:
         - Exact zero-Jensen linearity wrt current batch probe (unbiased RoR gradient, cosine -> 1.0).
-        - Exact zero cap below ``0.85 * kappa`` (preserves D-09 floor & negative control cleanly).
-        - Smooth ``C^1`` anticipatory Hill ramp ``e^2 / (e^2 + w^2)`` (``w = 0.30 * kappa``)
+        - Exact zero cap below ``0.85 * k_eff`` (preserves D-09 floor & negative control cleanly),
+          with causal margin contraction ``k_eff = kappa / (1 + 0.40 * relu(|ema_margin| - 1.50))``
+          preventing saturated-logit runaway.
+        - Smooth ``C^1`` anticipatory Hill ramp ``e^2 / (e^2 + w^2)`` (``w = 0.30 * k_eff``)
           eliminating delayed-feedback phase-lag overshoot across the Lipschitz boundary.
         - Updates ``record._ema_grad_sq_t`` AFTER computing ``lam_eff`` via symmetric unbiased EMA.
         """
@@ -651,8 +708,10 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             s_ref = torch.where(was_init, prev_s.clamp_min(0.0), torch.where(fin_s, s_det, s_det.new_zeros(())))
 
         r_bar = s_ref.clamp_min(0.0).sqrt()
-        onset = 0.85 * float(self.kappa)
-        half_w = max(1e-6, 0.30 * float(self.kappa))
+        abs_m = self._device_abs_ema_margin(dev)
+        k_eff = float(self.kappa) / (1.0 + 0.40 * torch.relu(abs_m - 1.50))
+        onset = 0.85 * k_eff
+        half_w = (0.30 * k_eff).clamp_min(1e-6)
         excess = torch.relu(r_bar - onset)
         ex2 = excess * excess
         lam_cap = ex2 / (ex2 + half_w * half_w)
@@ -699,12 +758,7 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             total = total + self.lambda_floor * (
                 self.real_weight * sq_r.mean() + self.fake_weight * sq_f.mean()
             )
-        if self.gamma_gauge > 0.0:
-            mean_logit = 0.5 * (d_r_2d.float().mean() + d_f_2d.float().mean())
-            gauge_pen = self.gamma_gauge * mean_logit.square()
-        else:
-            mean_logit = x_real.new_zeros((), dtype=torch.float32)
-            gauge_pen = x_real.new_zeros((), dtype=torch.float32)
+        mean_logit, gauge_pen = self._compute_gauge_penalty(d_r_2d, d_f_2d, x_real)
 
         norm_stat = 0.5 * (norm_r.detach().mean() + norm_f.detach().mean())
         pen_lip = 0.5 * coefficient * total
@@ -1369,7 +1423,12 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         eff_beta = self._compute_eff_beta()
         cid = id(critic_module) if critic_module is not None else id(live)
         needs_secant = _critic_needs_secant(critic_module) or (cid in self._fwad_unsupported)
-        k_probes = 8 if dim <= 1024 else (2 if dim <= 8192 else 1)
+        if dim <= 1024:
+            k_probes = 8
+        elif dim <= 8192:
+            k_probes = max(2, min(8, 786_432 // max(1, (b_r + b_f) * dim)))
+        else:
+            k_probes = 1
 
         reused_endpoints = False
         try:
@@ -1661,12 +1720,7 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     else:
                         norm_stat = x_real.new_zeros((), dtype=torch.float32)
 
-                if self.gamma_gauge > 0.0:
-                    mean_logit = 0.5 * (d_r_2d.float().mean() + d_f_2d.float().mean())
-                    gauge_pen = self.gamma_gauge * mean_logit.square()
-                else:
-                    mean_logit = x_real.new_zeros((), dtype=torch.float32)
-                    gauge_pen = x_real.new_zeros((), dtype=torch.float32)
+                _, gauge_pen = self._compute_gauge_penalty(d_r_2d, d_f_2d, x_real)
             finally:
                 self.record._in_penalty = False
 
