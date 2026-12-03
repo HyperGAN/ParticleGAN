@@ -41,7 +41,7 @@ hide:
   <a class="portal-card" href="leaderboard/">
     <div class="portal-card-kicker">Benchmarks &amp; Telemetry</div>
     <h3>Interactive Leaderboard &amp; Energy Pareto</h3>
-    <p>Sortable family scores across the 71-test full suite and 115 view requirements, NVML <code>J-to-PASS</code> Pareto scatter plots, Law coverage heatmap, and side-by-side training GIFs streamed from Hugging Face.</p>
+    <p>Sortable family scores across the 66-test active full suite and 107 view requirements, NVML <code>J-to-PASS</code> Pareto scatter plots, Law coverage heatmap, and side-by-side training GIFs streamed from Hugging Face.</p>
     <span class="portal-card-link">Open Leaderboard →</span>
   </a>
 

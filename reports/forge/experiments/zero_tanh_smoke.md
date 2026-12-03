@@ -113,6 +113,14 @@ flowchart LR
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed the declared final zero-tanh bounds | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/zero_tanh_smoke.gif) |
 | **E22** | `e22` | `BLOCKED` | zero_tanh_smoke: clean/live scoring has no declared policy-control evidence and served-sam | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
 
+### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v5` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and prior `aligned-laws-v4` / `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 396 J (J-to-PASS) | mean_abs_error=7.539e-13, p99_abs_error=1.01e-12, rms_error=7.645e-13, saturated_fraction=0 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
+
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
 *Official Forge `aligned-laws-v4` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and historical `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
