@@ -133,7 +133,7 @@ flowchart LR
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7c868f9e` | **PASS** | — | 300 J (J-to-PASS) | distribution_tv=0.1875, hq=1, mean_rmse=0.003463, modes=2 | [263b448be20548c995cd09374d46653a.json](../technique-receipts/263b448be20548c995cd09374d46653a.json) |
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 846 J (J-to-PASS) | distribution_tv=0.0625, hq=1, mean_rmse=0.002811, modes=2 | [858fda28326f41548a096797ef608359.json](../technique-receipts/858fda28326f41548a096797ef608359.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 1.07 kJ (J-to-PASS) | distribution_tv=0.03125, hq=1, mean_rmse=0.004179, modes=2 | [0724c78cc6d14d5781d1af5288b42247.json](../technique-receipts/0724c78cc6d14d5781d1af5288b42247.json) |
-| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 923 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.002779, modes=2 | [dde03540caf24a60b134ce3e87b7820e.json](../technique-receipts/dde03540caf24a60b134ce3e87b7820e.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 883 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.002779, modes=2 | [4784d8f7a66e418ea672dcd13229872d.json](../technique-receipts/4784d8f7a66e418ea672dcd13229872d.json) |
 
 ## Reproduce This Experiment
 

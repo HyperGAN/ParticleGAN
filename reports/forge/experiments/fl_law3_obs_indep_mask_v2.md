@@ -120,6 +120,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 2.93 kJ (J-to-PASS) | center_shrinkage_err=0.001441, final_min_margin=0.1765, finite_fraction=1, hq=1 | [1a6eb715056c4059b8d7fc97382bdc8a.json](../technique-receipts/1a6eb715056c4059b8d7fc97382bdc8a.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.176` | 3.73 kJ (J-to-PASS) | center_shrinkage_err=0.001036, final_min_margin=0.1765, finite_fraction=1, hq=1 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
@@ -129,11 +130,20 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.176` | 3.40 kJ (J-to-PASS) | center_shrinkage_err=0.001036, final_min_margin=0.1765, finite_fraction=1, hq=1 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 2.93 kJ (J-to-PASS) | center_shrinkage_err=0.001441, final_min_margin=0.1765, finite_fraction=1, hq=1 | [1a6eb715056c4059b8d7fc97382bdc8a.json](../technique-receipts/1a6eb715056c4059b8d7fc97382bdc8a.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.176` | 3.73 kJ (J-to-PASS) | center_shrinkage_err=0.001036, final_min_margin=0.1765, finite_fraction=1, hq=1 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.495` | 1.87 kJ | center_shrinkage_err=0.0151, final_min_margin=0.07996, finite_fraction=1, hq=0.918 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-0.921` | 2.14 kJ | center_shrinkage_err=0.03815, final_min_margin=-0.4603, finite_fraction=1, hq=0.9717 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-6.598` | 6.33 kJ | center_shrinkage_err=0.9094, final_min_margin=-6.578, finite_fraction=1, hq=0 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-7.199` | 4.25 kJ | center_shrinkage_err=0.9732, final_min_margin=-7.11, finite_fraction=1, hq=0 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 2.93 kJ (J-to-PASS) | center_shrinkage_err=0.001441, final_min_margin=0.1765, finite_fraction=1, hq=1 | [1a6eb715056c4059b8d7fc97382bdc8a.json](../technique-receipts/1a6eb715056c4059b8d7fc97382bdc8a.json) |
 
 ## Reproduce This Experiment
 

@@ -146,6 +146,20 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert u15_rtx["occam_pass"] == 16 and u15_rtx["occam_executed"] == 16 and u15_rtx["occam_timeouts"] == 0
     assert u15_rtx["grid100_j_to_pass"] < 4500.0
 
+    # Verify new uncontended Colab NVIDIA L4 energy benchmark for unified-v15/v16/v17.
+    u17_l4 = next(
+        row
+        for row in exports["energy_rows"]
+        if row["candidate_id"] == "unified-v17"
+        and row["hardware_gpu"] == "NVIDIA L4"
+        and row["evidence_scope"] == "study_energy_benchmark"
+    )
+    assert u17_l4["family_id"] == "unified"
+    assert u17_l4["contended"] is False
+    assert u17_l4["occam_pass"] == 14 and u17_l4["occam_executed"] == 14 and u17_l4["occam_timeouts"] == 0
+    assert u17_l4["r256_joules_per_step"] == pytest.approx(6.46452, rel=1e-3)
+    assert u17_l4["r256_ms_per_step"] == pytest.approx(92.189, rel=1e-2)
+
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
     assert unified["candidate_id"] == "unified-v15"

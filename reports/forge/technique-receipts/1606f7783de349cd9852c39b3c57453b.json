@@ -1,0 +1,113 @@
+{
+  "attempt_id": "1606f7783de349cd9852c39b3c57453b",
+  "attempt_status": "completed",
+  "campaign_id": "unified-v17-rev23-l4",
+  "candidate_id": "unified-v17",
+  "candidate_revision": "db4612e6658bf73dcfa05f02c55dca6fe54236a820766237ca43ce8bcc2b831d",
+  "certificate_validated": true,
+  "cost_owner": {
+    "campaign": "unified-v17-rev23-l4",
+    "request": "ad190cb070b461fdfe8eb332",
+    "revision": "db4612e6658bf73dcfa05f02c55dca6fe54236a820766237ca43ce8bcc2b831d"
+  },
+  "evidence_scope": "published_summary",
+  "note": "Display summary only. Regrading requires the byte-exact archived original receipts; this projection cannot qualify a technique.",
+  "provenance": {
+    "canonical_result_hash": "2cdcd1006914c1f2a02e12b06ae982ddaf8d14c1d77b13ee113f6410fa107e1c",
+    "original_files": {
+      "evidence": {
+        "path": "reports/forge/attempts/1606f7783de349cd9852c39b3c57453b/evidence.json",
+        "sha256": "5f17de1afa2c79d8866991038d85375d867db6128d9d6fe4021408dbc8d86048"
+      },
+      "request": {
+        "path": "reports/forge/attempts/1606f7783de349cd9852c39b3c57453b/request.json",
+        "sha256": "658c73df06bc0c9927ec6aa82b80a2be970effbad06158fb861a37d7c3b9dfb3"
+      },
+      "result": {
+        "path": "reports/forge/attempts/1606f7783de349cd9852c39b3c57453b/result.json",
+        "sha256": "4380ff2efa1b55a0544fb395bb06e9d2812eab6f0b4f64d3dd4e154c1cd6ce28"
+      }
+    },
+    "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
+    "source_origin_commit": "63ffef5de68b1438ee8baa91073170023e20aec8"
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "request_id": "ad190cb070b461fdfe8eb332",
+  "runtime": {
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "packages": {
+      "numpy": "2.4.6",
+      "scipy": "1.16.3",
+      "torch": "2.14.1+cu130"
+    },
+    "python": "3.13.16",
+    "system": "Linux"
+  },
+  "schema_version": 1,
+  "summary_version": "forge-technique-receipt-summary-v1",
+  "task_results": [
+    {
+      "api_version": "forge-api-v1",
+      "claim_contract": {
+        "sampling_law": "task_declared",
+        "schedule": "scheduled",
+        "scoring_weights": "live"
+      },
+      "compatibility_key": "1a36d230c98f708340bb73cef15104206bf53556b2244cf2653d80c88e4b9bdf",
+      "cost": {
+        "adapter_reported_inclusive_seconds": 3.5002785269999777,
+        "adapter_seconds": 3.5913003329999924,
+        "charged_task": "clockfree_audit_measurement_v1",
+        "completed_steps": 24,
+        "completed_updates": 24,
+        "component_timing": "unavailable; legacy elapsed time includes evaluation and sampling",
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 28.406475367084237,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 4.169958333333322,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 100.07899999999972,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 23.462888597000017,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 9.442990022000004,
+        "wall_seconds": 23.462888597000017
+      },
+      "evaluator_summary": {},
+      "execution_path": "public_trainer",
+      "gate_status": "PASS",
+      "metrics": {
+        "parity_comparisons": 4
+      },
+      "raw_status": "completed",
+      "reason": "declared state/horizon/cadence/restart comparisons agree; source audit bound",
+      "reasons": [
+        "declared state/horizon/cadence/restart comparisons agree; source audit bound"
+      ],
+      "sampling": {
+        "eval_output_noise": "clean",
+        "sampling_contract_version": 1,
+        "sampling_law": "public_prior_without_output_noise",
+        "scoring_weights": "live"
+      },
+      "status": "PASS",
+      "task_id": "clockfree_audit_measurement_v1"
+    }
+  ]
+}

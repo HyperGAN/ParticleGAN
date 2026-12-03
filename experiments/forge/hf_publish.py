@@ -552,6 +552,7 @@ def _collect_study_energy_rows(
                         "occam_executed": occam_executed,
                         "occam_timeouts": occam_timeouts,
                         "evidence_scope": scope,
+                        "_source_digest": _opt_str(entry.get("source_digest")),
                     }
                 )
         elif isinstance(doc.get("benchmarks"), list):

@@ -1825,6 +1825,8 @@ def _load_aligned_laws_view_readouts(
 
     receipts_dir = root / "reports/forge/technique-receipts"
     if receipts_dir.is_dir():
+        anchored_cohorts: set[tuple[str, str, str, str]] = set()
+        deferred_colab: list[tuple[tuple[str, str, str, str], dict[str, Any]]] = []
         for path in sorted(receipts_dir.glob("*.json")):
             try:
                 doc = json.loads(path.read_text(encoding="utf-8"))
@@ -1844,9 +1846,11 @@ def _load_aligned_laws_view_readouts(
                 or view_id in campaign_id
                 or view_id in study_id
             )
+            is_colab_catchup = campaign_id.startswith("colab-catchup-")
             cand_rev = str(doc.get("candidate_revision") or "").strip()
             prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
             origin_commit = str(prov.get("source_origin_commit") or doc.get("source_origin_commit") or "").strip()
+            source_digest = str(prov.get("source_digest") or "").strip()
             explicit_ts = _parse_receipt_timestamp(doc)
             view_rev = _extract_view_revision(doc)
             fam = fam_map.get(cand, "")
@@ -1861,7 +1865,8 @@ def _load_aligned_laws_view_readouts(
                 tid = str(tr.get("task_id") or "")
                 if not tid:
                     continue
-                if not ((is_view_doc and (not allowed or tid in allowed)) or tid in exclusive_probes):
+                direct_match = (is_view_doc and (not allowed or tid in allowed)) or tid in exclusive_probes
+                if not direct_match and not (is_colab_catchup and allowed and tid in allowed and source_digest):
                     continue
                 status = str(tr.get("gate_status") or tr.get("status") or "UNKNOWN").upper()
                 metrics = tr.get("metrics") if isinstance(tr.get("metrics"), dict) else {}
@@ -1869,22 +1874,32 @@ def _load_aligned_laws_view_readouts(
                 cost = tr.get("cost") if isinstance(tr.get("cost"), dict) else {}
                 en = cost.get("energy") if isinstance(cost.get("energy"), dict) else {}
                 gpu = str(en.get("gpu_name") or default_gpu or "")
-                _collect(
-                    tid=tid,
-                    fam=fam,
-                    cand=cand,
-                    cand_rev=cand_rev,
-                    origin_commit=origin_commit,
-                    explicit_ts=explicit_ts,
-                    view_revision=view_rev,
-                    gpu=gpu,
-                    status=status,
-                    metrics=metrics,
-                    eval_summary=eval_summary,
-                    en=en,
-                    readout_rel=rel,
-                    source_kind_rank=0,
-                )
+                cohort_key = (cand, gpu, cand_rev, source_digest)
+                payload = {
+                    "tid": tid,
+                    "fam": fam,
+                    "cand": cand,
+                    "cand_rev": cand_rev,
+                    "origin_commit": origin_commit,
+                    "explicit_ts": explicit_ts,
+                    "view_revision": view_rev,
+                    "gpu": gpu,
+                    "status": status,
+                    "metrics": metrics,
+                    "eval_summary": eval_summary,
+                    "en": en,
+                    "readout_rel": rel,
+                    "source_kind_rank": 0,
+                }
+                if direct_match:
+                    if source_digest and gpu:
+                        anchored_cohorts.add(cohort_key)
+                    _collect(**payload)
+                else:
+                    deferred_colab.append((cohort_key, payload))
+        for cohort_key, payload in deferred_colab:
+            if cohort_key in anchored_cohorts:
+                _collect(**payload)
 
     if not raw_entries:
         return by_task
