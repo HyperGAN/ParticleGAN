@@ -82,7 +82,7 @@ Supply ordinary `torch.nn.Module` networks. `GANTrainer` binds the recipe's opti
         angle = torch.randint(8, (n, 1)) * torch.pi / 4
         return torch.cat([angle.cos(), angle.sin()], 1) + 0.05 * torch.randn(n, 2)
 
-    recipe = get_recipe(total_steps=2000)  # default: "unified_v16" (unified-v16 Five-Laws research default)
+    recipe = get_recipe(total_steps=2000)  # default: "unified_v17" (unified-v17 Five-Laws research default)
     G = nn.Sequential(nn.Linear(recipe.z_dim, 128), nn.LeakyReLU(0.2), nn.Linear(128, 2))
     D = nn.Sequential(nn.Linear(2, 128), nn.LeakyReLU(0.2), nn.Linear(128, 1))
     init.deterministic_orthogonal_(G, seed=0)
@@ -111,7 +111,8 @@ Supply ordinary `torch.nn.Module` networks. `GANTrainer` binds the recipe's opti
     ```python
     from particlegan import get_recipe
 
-    default = get_recipe()                # unified_v16 (Five-Laws capability-complete default: 15/17 aligned-laws-v4, 10/10 four-laws-v2, 60/67 rev-23 L4)
+    default = get_recipe()                # unified_v17 (Five-Laws capability-complete default: 17/17 aligned-laws-v5, 10/10 four-laws-v2, 63/67 rev-23 L4)
+    v16 = get_recipe("unified_v16")       # explicit 0.15.0 Unified-v16 preset (15/17 aligned-laws-v4, 60/67 rev-23 L4)
     axiom = get_recipe("axiom")           # Axiom (axiom-v6: clean-slate 9-module core, schema-2 checkpoints, ME-Adam)
     wfr = get_recipe("wfr_core")          # WFR-Core (clean-slate RpGAN + fwAD/MATH-SDPA RoR + Sharp Sinkhorn + ME-Adam)
     v15 = get_recipe("unified_v15")       # Unified-v15 (rev-22 pinned screening cohort)
@@ -138,7 +139,7 @@ flowchart LR
 ```
 
 !!! important "Scientific Governance & Provisional Evidence"
-    - **Research-preview default, not a qualified winner:** `DEFAULT_RECIPE = "unified_v16"` (matching `unified-v16`) is the current research-preview default. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
+    - **Research-preview default, not a qualified winner:** `DEFAULT_RECIPE = "unified_v17"` (matching `unified-v17`) is the current research-preview default. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
     - **Single-seed screening disclosure:** Forge screening runs use protocol `seed = 0` with deterministic orthogonal initialization across synthetic distributions, discrete visual benchmarks, and mock-noise DCGAN speed/energy workloads. Multi-seed and natural-image FID/Recall confirmation remain open.
     - **Failures and gaps remain visible:** Numerical `FAIL`, `BLOCKED`, `INCOMPATIBLE`, and `NOT MEASURED` outcomes stay distinct and are never dropped from fixed full-suite denominators. Tuning budgets and adaptive selection lineage are disclosed on every leaderboard row.
     - **Canonical source of truth:** See the [Canonical Forge Leaderboard](technique-inventory.md), [Unresolved Problems](studies/problems.md), and the [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard).

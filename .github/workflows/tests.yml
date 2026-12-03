@@ -148,10 +148,10 @@ jobs:
           assert MoGParticlePrior(sigma=0.1).sample(2)[0].shape == (2, 4)
           assert DDGAN().steps == 4
           default = get_recipe()
-          assert DEFAULT_RECIPE == "unified_v16"
-          assert default.optimizer_family == "unified_v16_equil"
-          assert default.critic_formulation == "unified_v16"
-          assert default.prior_regularizer == "unified_v16"
+          assert DEFAULT_RECIPE == "unified_v17"
+          assert default.optimizer_family == "unified_v17_equil"
+          assert default.critic_formulation == "unified_v17"
+          assert default.prior_regularizer == "unified_v17"
           assert default.training_precision == "bf16_channels_last"
           assert default == get_recipe(DEFAULT_RECIPE)
           assert Recipe(**get_recipe_fields()) == default

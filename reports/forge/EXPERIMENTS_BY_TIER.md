@@ -4464,4 +4464,4 @@ The wider question review also links standalone experiments outside the Forge ti
 
 Declaration input digest: `09552a0b058fe8dc9797b526d0dda4353328f917ecc622526f4b95f1e51549fb`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `301dea299df96a7dbd5f4314b1dda6ee3fdd66a4e9b25e09ff52b200bd6403ee`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `90ba5f23a31d3b499f70eb95c96b98bacc7ac3f202481f1488e0459b4ee8615c`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

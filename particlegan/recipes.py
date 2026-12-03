@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "unified_v16"
+DEFAULT_RECIPE = "unified_v17"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -3036,24 +3036,22 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"unified_v16"`` is the selected Five-Laws capability-complete default
-    (``DEFAULT_RECIPE``, matching ``unified-v16``): an isolated, strictly
-    clock-free core (``particlegan/_unified_v16/``, schema-validated
+    ``"unified_v17"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v17``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v17/``, schema-validated
     checkpoints, zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``)
-    uniting Cholesky-whitened Born-Infeld Burg Log-Det pullback, smooth curved
-    charts, and Feydy vertex debiasing (Law 1), Zero-Jensen causal Anticipatory
-    C^1 Hill-Cap spatial critic regularization with cyclic 1-pass ``fwAD`` on
-    high-res ``dim > 8192`` critics and singleton-spatial gauge parity (Law 2),
-    FP64 co-observed masked transport, zero-``eigh`` block subspace iteration
-    with Marchenko-Pastur rank guard, affine-invariant Satterthwaite-Inverse-
-    Wishart Stein/KL conditional fiber transport, and pooled Cholesky-whitened
-    Sinkhorn+SW2 continuous BiGAN inversion (Law 3), plus exact 2x Huber-clamped
-    scale tracking, shock-gated peak relaxation, depth-covariant homothety scale
-    transport, and depth-gated deep-critic FP32 Polar-Then-Settle with zero-state
-    4D Conv2d Frob-MP (Law 4/5, ``optimizer_family="unified_v16_equil"``,
+    extending ``unified_v16`` with exact analytical BCE half-curvature-thresholded
+    logit gauge conservation (``Delta_half = 4*ln(1+sqrt(2))``) and element-budgeted
+    orthogonal spatial probes (Law 2), contracting spatial-conv ratio floor
+    (``0.50`` at ``0.0 B/param`` 4D Conv2d state), multi-objective peak relaxation,
+    and zero-sync Deep-Nash equilibrium settling with depth-gated deep-generator
+    Polar-Then-Settle (Law 4/5, ``optimizer_family="unified_v17_equil"``,
     ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``,
     ``prior_lr_mult=2.9``, ``prior_reg=0.02``, ``ebi_beta=12.0``,
     ``optimizer_smoothing=0.0061``).
+    ``"unified_v16"`` retains the explicit 0.15.0 Five-Laws capability-complete
+    preset (matching ``unified-v16``, ``particlegan/_unified_v16/``,
+    ``optimizer_family="unified_v16_equil"``).
     ``"axiom"`` retains the explicit clean-slate 9-module Four-Laws preset
     (matching ``axiom-v6``, ``particlegan/_axiom/``, schema-2 fail-closed
     checkpoints, strictly zero ``torch.autograd.grad``, zero
@@ -3064,8 +3062,6 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     zero-``pinv`` ``direction_blend``).
     ``"unified_v15"`` retains the explicit Unified-v15 Four-Laws preset
     (matching ``unified-v15``).
-    ``"unified_v17"`` selects the explicit Unified-v17 precision-settling & critic-gauge
-    refinement preset (matching ``unified-v17``).
     ``"unified_v12"`` retains the explicit 0.12.0 Unified 4-Law preset
     (matching ``unified-v12``): preserves Laws 1–3
     (``critic_formulation="unified_v11"``, ``prior_regularizer="unified_v11"``,

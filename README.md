@@ -17,7 +17,7 @@ critic penalty and prior regularizer.
 Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.15.0)
+python -m pip install particlegan           # the library (0.16.0)
 ```
 
 To run the examples, experiments and tests, install from source with the extras you need:
@@ -67,30 +67,34 @@ for _ in range(recipe.total_steps):
 samples = trainer.sample(1024)
 ```
 
-`get_recipe()` returns the default recipe, **Unified-v16** (`DEFAULT_RECIPE = "unified_v16"` in
-[particlegan/recipes.py](particlegan/recipes.py), matching `unified-v16`).
-It is our isolated Five-Laws capability-complete core (`particlegan/_unified_v16/`, schema-validated
-fail-closed checkpoints, zero modifications to `_unified_v11..v15`, exact `179` `Recipe` fields) with
+`get_recipe()` returns the default recipe, **Unified-v17** (`DEFAULT_RECIPE = "unified_v17"` in
+[particlegan/recipes.py](particlegan/recipes.py), matching `unified-v17`).
+It is our isolated Five-Laws capability-complete core (`particlegan/_unified_v17/`, schema-validated
+fail-closed checkpoints, zero modifications to `_unified_v11..v16`, exact `179` `Recipe` fields) with
 strictly **zero `torch.autograd.grad`, zero SVD, zero `eigh`, zero `pinv`, and strictly clock-free
-dynamics**, uniting: for Law 1, `UnifiedV16PriorRegularizer` (`O(d)`-equivariant Cholesky-whitened
+dynamics**, uniting: for Law 1, `UnifiedV17PriorRegularizer` (`O(d)`-equivariant Cholesky-whitened
 Born-Infeld Burg Log-Det pullback for `d <= 64`, Marchenko-Pastur shrinkage + 1D Fisher mode
 isolation, Mahalanobis Born-Infeld OT, continuous thermal freeze + Feydy vertex debiasing
-`feydy_atomic_v16`, and minority-spill control, `prior_reg = 0.02`); for Law 2 & Law 5,
-`UnifiedV16CriticPenalty` (Zero-Jensen causal Anticipatory $C^1$ Hill-Cap spatial critic
-regularization driven by checkpointed `ema_grad_sq`, uniform declared floor/gauge, cyclic 1-pass
-`fwAD` on `dim > 8192` spatial critics cutting `dcgan_r256` peak VRAM `-31.7%` to `784.3 MiB`, and
-`(B,D) <-> (B,D,1,1)` singleton-spatial gauge parity); for Law 3, `UnifiedV16GANLoss` /
-`UnifiedV16CouplingLoss` / `UnifiedV16CondFiberBank` (FP64 co-observed masked transport, zero-`eigh`
-block subspace iteration with Marchenko-Pastur rank guard, spatial distance-contrast confidence
-skip, affine-invariant Satterthwaite-Inverse-Wishart Stein/KL conditional fiber transport with
-bounded quadratic OOS radial drift, and pooled Cholesky-whitened Sinkhorn+SW2 continuous BiGAN
-inversion); and for Law 4 & Law 5, `UnifiedV16Optimizer` (`optimizer_family = "unified_v16_equil"`:
-exact `2x` Huber-clamped fast scale + shock-gated / spike-locked peak relaxation, depth-covariant
-homothety scale gauge transport, depth-gated batched FP32 Polar-Then-Settle on deep `>= 8`-layer
-non-spatial critics, zero-state 4D Conv2d Frob-MP using **`8 bytes`** total optimizer state across
-23.4M DCGAN parameters, zero-`pinv` analytic `direction_blend`, `optimizer_smoothing = 0.0061`, and
+`feydy_atomic_v17`, and minority-spill control, `prior_reg = 0.02`); for Law 2 & Law 5,
+`UnifiedV17CriticPenalty` (Zero-Jensen causal Anticipatory $C^1$ Hill-Cap spatial critic
+regularization driven by checkpointed `ema_grad_sq`, exact analytical BCE half-curvature-thresholded
+logit gauge conservation at $`\Delta_{\mathrm{half}} = 4 \ln(1 + \sqrt{2})`$, element-budgeted
+orthogonal spatial probes on `1024 < dim <= 8192`, cyclic 1-pass `fwAD` on `dim > 8192` spatial
+critics keeping `dcgan_r256` peak VRAM at `784.3 MiB`, and `(B,D) <-> (B,D,1,1)` singleton-spatial
+gauge parity); for Law 3, `UnifiedV17GANLoss` / `UnifiedV17CouplingLoss` / `UnifiedV17CondFiberBank`
+(FP64 co-observed masked transport, zero-`eigh` block subspace iteration with Marchenko-Pastur rank
+guard, spatial distance-contrast confidence skip, affine-invariant Satterthwaite-Inverse-Wishart
+Stein/KL conditional fiber transport with bounded quadratic OOS radial drift, and pooled
+Cholesky-whitened Sinkhorn+SW2 continuous BiGAN inversion); and for Law 4 & Law 5,
+`UnifiedV17Optimizer` (`optimizer_family = "unified_v17_equil"`: exact `2x` Huber-clamped fast scale
++ shock-gated / spike-locked and multi-objective peak relaxation, depth-covariant homothety scale
+gauge transport, contracting spatial-conv ratio floor `0.50`, zero-sync Deep-Nash equilibrium
+settling with depth-gated batched FP32 Polar-Then-Settle on deep `>= 8`-layer non-spatial critics
+and generators, zero-state 4D Conv2d Frob-MP using **`8 bytes`** total optimizer state across 23.4M
+DCGAN parameters, zero-`pinv` analytic `direction_blend`, `optimizer_smoothing = 0.0061`, and
 `bf16_channels_last` conv training at constant rates).
-Explicit `get_recipe("axiom")` (0.14.0 clean-slate 9-module core matching `axiom-v6`),
+Explicit `get_recipe("unified_v16")` (0.15.0 Five-Laws default matching `unified-v16`),
+`get_recipe("axiom")` (0.14.0 clean-slate 9-module core matching `axiom-v6`),
 `get_recipe("wfr_core")` (clean-slate RpGAN + Sharp Sinkhorn + ME-Adam), `get_recipe("unified_v15")`
 (rev-22 pinned screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
 `get_recipe("unified_v11")` (0.11.x preset), `get_recipe("minimal")` (compact zero-Newton-Schulz
@@ -136,28 +140,33 @@ Explore the live research and benchmark evidence across three synchronized views
 What the evidence does and does not show today:
 
 - **The default is a research selection, not a qualified winner.** Across matched single-`source_digest`
-  Forge evaluations (`35090c655`, `seed = 0`, `deterministic_orthogonal_`), the promoted
-  **`unified_v16`** default (`DEFAULT_RECIPE = "unified_v16"`, matching `unified-v16`, PR #704)
-  reaches **`15/17` probes PASS** on NVIDIA RTX A6000 `aligned-laws-v4`
-  ([`readout-48782dd8`](reports/forge/records/readout-48782dd838eebf6031607db8.json) &
-  [LAWS_HUB.md](reports/forge/LAWS_HUB.md): `3/3` Law 1, `2/3` Law 2, `5/5` Law 3 up from `0/5`,
-  `4/5` Law 4, `1/1` Law 5 — **+6 probes** over both `unified-v15` `9/17` and `axiom-v6` `9/17`,
-  cutting amortized energy to **`7.74 kJ/PASS`** and wasted energy to **`9.37 kJ`**), **`3/3`**
-  `cap_*` probes PASS on RTX A6000, **`10/10` (`100%`)** on NVIDIA L4 `four-laws-adherence-v2`,
-  and **`60/67` PASS** on NVIDIA L4 `discriminator_stability` rev-23 (**`59/66` active full suite =
-  `89.4%`** vs `unified-v15`'s `43/66` = `65.2%`; `39/42` Required, `20/24` Stretch, `1/1`
-  Diagnostic). On the uncontended RTX A6000 NVML energy benchmark
-  ([`rtx-a6000-unified-v16-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json)),
-  `unified-v16` runs `dcgan_performance_r256` at **`44.90 ms/step` / `356.9 img/s` / `12.36 J/step` /
-  `784.3 MiB`** peak VRAM (vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state
-  across 23.4M parameters, and reaches sustained PASS on `fl_law5_energy_action_frontier` in
-  **`1.26 kJ`**. On the canonical [technique inventory](reports/forge/technique-inventory.md)
+  Forge evaluations (`94177a413` / `8c7ef2d2a`, `seed = 0`, `deterministic_orthogonal_`), the promoted
+  **`unified_v17`** default (`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`, PR #709) is
+  the first recipe in repository history to sweep **`17/17` (`100%`) probes PASS** on uncontended
+  NVIDIA RTX A6000 `aligned-laws-v5`
+  ([`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json) &
+  [LAWS_HUB.md](reports/forge/LAWS_HUB.md): `3/3` Law 1, `3/3` Law 2, `5/5` Law 3, `5/5` Law 4,
+  `1/1` Law 5; **`26/27` total PASS**, **`0.00 kJ` wasted**, **`7.57 kJ/PASS`**), **`16/17` probes
+  PASS** on RTX A6000 `aligned-laws-v4`
+  ([`readout-764d61e4`](reports/forge/records/readout-764d61e41d9a536ae8f20b45.json): `25/27` total,
+  `4.45 kJ` wasted, `-52.5%` vs `unified-v16`), **`3/3`** standalone `cap_*` probes PASS on RTX
+  A6000, **`10/10` (`100%`)** on NVIDIA L4 `four-laws-adherence-v2` (`46.70 kJ`), and **`63/67` PASS**
+  on NVIDIA L4 `discriminator_stability` rev-23 (**`62/66` active full suite = `93.9%`** vs
+  `unified-v16`'s `59/66` = `89.4%` and `unified-v15`'s `43/66` = `65.2%`; **`41/42` Required**
+  including `28/28` T2 and `3/3` T3, **`21/24` Stretch**, **`1/1` Diagnostic**, `592.66 kJ` total).
+  On the uncontended RTX A6000 NVML energy benchmark
+  ([`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json)),
+  `unified-v17` runs `dcgan_performance_r256` at **`45.68 ms/step` / `348.7 img/s` / `784.27 MiB`**
+  peak VRAM (vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state across 23.4M
+  parameters (`0.0 B/param` Conv2d discriminator state). On the canonical
+  [technique inventory](reports/forge/technique-inventory.md)
   (`configs/forge/selections/family-current-v1.json`, 13 families pinned on `discriminator_stability`
   rev-22 NVIDIA L4), the `unified` family row retains its pinned rev-22 `unified-v15` cohort
   (`43 PASS / 17 FAIL` rev-22, `44/61` incl. diagnostic, `90/107` counted view requirements) while
   `axiom` pins `axiom-v6` (`29/60` rev-22, `3/3` Tier-3 endurance, passes `bn_dcgan_rgb32_b256_diagnostic`)
-  and `wfr_core` pins `wfr-core` as the 13th family; `unified-v16` receipts are already published across
-  [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all 85 experiment pages, and Hugging Face Parquet exports.
+  and `wfr_core` pins `wfr-core` as the 13th family; `unified-v17` and `unified-v16` receipts are
+  published across [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, and Hugging Face
+  Parquet exports.
   Source-bound scope corrections in
   [`reports/forge/evidence-corrections-2026-11-08.json`](reports/forge/evidence-corrections-2026-11-08.json)
   and [`reports/forge/evidence-corrections-2026-11-26.json`](reports/forge/evidence-corrections-2026-11-26.json)
@@ -167,10 +176,10 @@ What the evidence does and does not show today:
   [Axiom v6 study](reports/axiom/axiom-v6-study.md). Forge's screening calibration remains
   provisional (`BLOCKED` under `criteria-v1.json`; see
   [r3-calibration-holdout](reports/forge/studies/r3-calibration-holdout.md)), Tier 2/3 full-tier
-  qualification is incomplete, and remaining `unified-v16` non-passes (`7/67` rev-23 L4:
-  `fl_law4_cond_swap_deep_critic_v2`, `model_misgan_four_mode`, `five_word_joint_hold_v2`,
-  `bn_dcgan_rgb32_b256_diagnostic`, `model_ae_gan_multimodal`, `fl_law2_deriv_smooth_vit`,
-  `grid100_mlp16_10k`; `2/17` `aligned-laws-v4`) stay explicitly visible.
+  qualification is incomplete, and remaining `unified-v17` non-passes (`4/67` rev-23 L4:
+  `model_ae_gan_multimodal`, `cap_temporal_shock_and_cold_wakeup`, legacy
+  `fl_law4_cond_swap_deep_critic_v2`, legacy `model_misgan_four_mode`; RTX A6000 `aligned-laws-v5`:
+  `model_misgan_four_mode_v2`) stay explicitly visible.
 - **Controlled prior comparison** ([matched prior ablation, 2026-10-25](reports/prior-ablation-2026-10-25/README.md)).
   Each arm changes only the prior policy. Architecture, data, budget, seed 0 and
   the initial table are the same. These are one-seed diagnostics with no
@@ -240,9 +249,9 @@ qualification and review of the winner. The
 acquisition, settling, endurance and recovery required again.
 
 **Changing the default.** A promotion changes one line in
-[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v16"`.
+[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v17"`.
 All model-family factories inherit that trainer preset. Explicit presets such as
-`get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
+`get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
 `get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
 `get_recipe("ka2")` remain available. This is the owner-selected research default;
 Forge calibration remains provisional (`BLOCKED`), Tier 2/3 qualification is incomplete,
@@ -322,7 +331,7 @@ transport their parent's Adam history at half mass.
 
 ## Learn more
 
-- [Explore by Laws & `aligned-laws-v4` Leaderboard](reports/forge/LAWS_HUB.md): official RTX A6000 `aligned-laws-v4` evaluation of the current `0.15.0` default `unified_v16` (`15/17` probes PASS, `7.74 kJ/PASS`, `9.37 kJ` wasted) alongside [RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json) (`44.90 ms/step`, `784.3 MiB`, `8 B` optimizer state).
+- [Explore by Laws & `aligned-laws-v5` Leaderboard](reports/forge/LAWS_HUB.md): official RTX A6000 `aligned-laws-v5` evaluation of the current `0.16.0` default `unified_v17` (`17/17` probes PASS, `0.00 kJ` wasted, `7.57 kJ/PASS`) alongside [RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json) (`45.68 ms/step`, `784.3 MiB`, `8 B` optimizer state).
 - [Axiom v6 clean-slate 4-Law study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks
