@@ -128,6 +128,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.159` | 2.31 kJ (J-to-PASS) | canon_plane_eig_min=0.6633, core_eig_max=1.927, core_eig_min=0.5275, final_min_margin=0.1598 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.152` | 2.00 kJ (J-to-PASS) | canon_plane_eig_min=0.8259, core_eig_max=2.053, core_eig_min=0.5591, final_min_margin=0.1543 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.119` | 4.57 kJ (J-to-PASS) | canon_plane_eig_min=0.4663, core_eig_max=2.686, core_eig_min=0.3472, final_min_margin=0.1219 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-0.994` | 6.79 kJ | canon_plane_eig_min=0.2064, core_eig_max=6.426, core_eig_min=0.002456, final_min_margin=-0.9902 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
@@ -141,6 +142,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.157` | 1.77 kJ (J-to-PASS) | canon_plane_eig_min=0.6553, core_eig_max=1.954, core_eig_min=0.5102, final_min_margin=0.1594 | [77c73867129a46e88d1cd4480928c539.json](../technique-receipts/77c73867129a46e88d1cd4480928c539.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | `+0.154` | 1.48 kJ (J-to-PASS) | canon_plane_eig_min=0.7125, core_eig_max=1.971, core_eig_min=0.5319, final_min_margin=0.1573 | [9751cc3fe91e47fb9afdbf5d7a0bf122.json](../technique-receipts/9751cc3fe91e47fb9afdbf5d7a0bf122.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 2.38 kJ (J-to-PASS) | canon_plane_eig_min=0.3776, core_eig_max=2.435, core_eig_min=0.2613, finite_fraction=1 | [1782f5e30eef45bb8e5d01c376caf1af.json](../technique-receipts/1782f5e30eef45bb8e5d01c376caf1af.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `db04aaf2` | **PASS** | `+0.000` | 2.40 kJ (J-to-PASS) | canon_plane_eig_min=0.3776, core_eig_max=2.435, core_eig_min=0.2613, finite_fraction=1 | [00c9bf47e43947e696e78e3ec4a7663b.json](../technique-receipts/00c9bf47e43947e696e78e3ec4a7663b.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | `+0.000` | 3.35 kJ (J-to-PASS) | canon_plane_eig_min=0.4086, core_eig_max=2.707, core_eig_min=0.3161, finite_fraction=1 | [5175800788e44a459aa8cae72f13b03c.json](../technique-receipts/5175800788e44a459aa8cae72f13b03c.json) |
