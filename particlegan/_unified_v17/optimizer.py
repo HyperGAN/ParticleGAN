@@ -40,6 +40,23 @@ zero-SVD, zero-`pinv`, zero-`autograd.grad`, zero-extra-sync GPU efficiency:
      `depth_sc = 1 / sqrt(n_deep / 4)`) with exact 2D-Linear vs ungrouped `1x1 Conv2d` parity and
      deadband Schatten-6 on deep critics, while keeping all shallow critics and spatial Conv2d DCGAN
      critics at ``0`` Critic NS and ``0.0 B/p`` GPU state.
+6. **Law 4.1/4.3 Late-Step Equilibrium Settling & Contracting Conv Conditioning (`unified-v17`):**
+   - Floors spatial convolution aspect ratio at the standard ``2:1`` decoder halving ratio
+     (``max(0.50, out_ch / in_ch)``) in ``_conv_metrics``, leaving all encoder and interior
+     ``C -> C/2`` stages untouched while preventing extreme ``>2:1`` contraction chokepoints on
+     low-channel RGB output heads (zero GPU state, zero NS, zero extra compute).
+   - Relaxes generator peak envelope cleanly on multi-objective non-simplicial/non-cond-fiber
+     steps (``_protected.shape[0] >= 2``, where the single-objective secant trust band is inactive
+     and initial auxiliary reconstruction peaks otherwise lock adversarial updates), while keeping
+     exact ``1x..8x`` stationary/cold-wakeup settling memory on all single-objective, simplicial,
+     and conditional-fiber tasks.
+   - Applies clock-free, scale-homogeneous deep-Nash equilibrium settling strictly when
+     ``|ema_margin| < 0.020`` and ``ema_push_res < 0.042`` (computed after the single batched
+     ``_apply_flushed_ema_values`` sync for zero extra GPU-CPU syncs): harmonizes critic settling
+     across hidden matrices, ``m=1`` readout hyperplanes, and 1D biases, and restores equilibrium
+     settling on deep non-stiff low-``ema_fg`` generators via depth-gated Polar-Then-Settle
+     (``n_deep >= 8`` non-spatial ``m >= 2`` layers, preventing compounded Tikhonov minor-axis
+     singular-value pinching while keeping shallow networks and spatial Conv2d DCGAN nets untouched).
 """
 from __future__ import annotations
 
@@ -64,10 +81,16 @@ _FAST_RATIO_LO = 0.50  # Huber-clamped downward ratio per step (0.5^10 = 1/1024 
 _FAST_RATIO_HI = 2.00  # Huber-clamped upward ratio per step (1-step spike <= 2x, 2-step 1e9 spike <= 4x vs v15 16x)
 _NONSTAT_PEAK_DECAY = 0.85  # Smooth downward peak relaxation gated strictly by non-magnitude shift/residual signals
 _SPIKE_LOCK_RATIO = 8.0  # Stationary off-manifold relaxation floor: cures 500x spike locks without erasing 1x..8x settling memory
+_CONV_CONTRACT_RATIO_FLOOR = 0.50  # Standard 2:1 decoder halving floor: avoids extreme >2:1 RGB-head contraction chokepoints
 _DEEP_CRITIC_MIN_LAYERS = 8  # Depth-gated Polar-Then-Settle threshold (0 Critic NS on shallow & spatial Conv2d critics)
 _REL_SMOOTH_MAX = 0.50
 _REL_SMOOTH_GEN = 1.0  # Two-player mean-Frobenius settling multiplier for generators/encoders
 _REL_SMOOTH_CRITIC = 2.5  # Two-player mean-Frobenius settling multiplier for neural-G critics
+_CRITIC_EQ_REL_BOOST = 10.0  # Deep-Nash equilibrium critic settling boost (0 identically off-equilibrium)
+_CRITIC_EQ_MARGIN_HI = 0.020  # Deep-Nash |ema_margin| upper threshold (smoothly ramps over 0.005..0.020)
+_CRITIC_EQ_MARGIN_WIDTH = 0.015
+_CRITIC_EQ_PUSH_HI = 0.042  # Deep-Nash ema_push_res upper threshold (smoothly ramps over 0.020..0.042)
+_CRITIC_EQ_PUSH_WIDTH = 0.022
 _REL_SMOOTH_GF_CRITIC = 14.0  # Per-param relative settling multiplier for generator-free critics
 _REL_SMOOTH_PRIOR_REF = 1.0  # Coupled prior scale reference multiplier on mean-Frobenius scale S_mean
 _CRITIC_SCHATTEN6_LAM = 0.25
@@ -313,7 +336,7 @@ def quintic_orthogonalize_batched(
     frob_gain = (target_frob / out_frob).clamp_max(1.15)
     if has_smooth and s_ten is not None:
         g_rms = (frob * safe_max) / max(target_frob, 1.0)
-        s_scale = g_rms / torch.hypot(g_rms, s_ten).clamp_min(1e-30)
+        s_scale = g_rms / torch.hypot(g_rms, s_ten).clamp_min(1e-38)
         out = out * (frob_gain * s_scale)
     else:
         out = out * frob_gain
@@ -668,7 +691,8 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             return factor, sv_denom_sqrt
         m_g = float(max(1, min(out_ch // max(1, groups_c), in_ch // max(1, groups_c))))
         k_eff = float(max(1, (kh * kw) // 4)) if is_trans else float(max(1, kh * kw))
-        factor = math.sqrt(float(out_ch) / float(max(1, in_ch))) * math.sqrt(float(groups_c) / k_eff) * (m_g ** 0.25)
+        ar_eff = max(_CONV_CONTRACT_RATIO_FLOOR, float(out_ch) / float(max(1, in_ch)))
+        factor = math.sqrt(ar_eff) * math.sqrt(float(groups_c) / k_eff) * (m_g ** 0.25)
         return factor, sv_denom_sqrt
 
     def _dense_metrics(self, p: torch.Tensor) -> Tuple[float, float]:
@@ -905,9 +929,13 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
         s_therm: float,
         p_dec: float,
         relax_gate: float = 0.0,
+        off_gate: float = 0.0,
         stiff_gate: float,
         is_critic_role: bool,
         deep_critic_polar: bool = False,
+        deep_gen_polar: bool = False,
+        critic_rel_mult: float = _REL_SMOOTH_CRITIC,
+        critic_sv_floor: float = 1.0,
         track_secant: bool,
         coh_vals: List[torch.Tensor],
         applied_deltas: List[Tuple[torch.Tensor, torch.Tensor]],
@@ -954,14 +982,20 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 init_fast = float(st.get("fast_rms_val", float(st.get("peak_rms_val", 0.0))))
                 st["fast_rms"] = gf_safe.new_full((), init_fast)
             peak_new_t, fast_new_t = _update_scale_envelope_t(
-                st["peak_rms"], st["fast_rms"], cur_sv_rms_t, finite & torch.isfinite(cur_sv_rms_t), p_dec, relax_gate
+                st["peak_rms"],
+                st["fast_rms"],
+                cur_sv_rms_t,
+                finite & torch.isfinite(cur_sv_rms_t),
+                p_dec,
+                relax_gate,
+                0.0 if is_critic_role else off_gate,
             )
             st["peak_rms"].copy_(peak_new_t)
             st["fast_rms"].copy_(fast_new_t)
 
         has_smooth = s_base > 0.0
         if has_smooth:
-            rel_mult = _REL_SMOOTH_CRITIC if is_critic_role else _REL_SMOOTH_GEN
+            rel_mult = critic_rel_mult if is_critic_role else _REL_SMOOTH_GEN
             if is_critic_role and deep_critic_polar:
                 s_eff_t = torch.minimum((rel_mult * s_base) * peak_new_t, _REL_SMOOTH_MAX * peak_new_t)
             else:
@@ -974,6 +1008,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 s_eff_t = torch.minimum((rel_mult * s_base) * ref_t, _REL_SMOOTH_MAX * peak_new_t)
         else:
             s_eff_t = gf_safe.new_zeros(())
+        sv_smooth = max(sv_denom_sqrt, critic_sv_floor) if is_critic_role else sv_denom_sqrt
 
         is_scalar_1d = p.ndim == 1 and p.numel() == 1
         use_moments = (b1_eff > 0.0) or (stiff_gate > 0.0) or is_scalar_1d
@@ -1003,7 +1038,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 step_mult = (-rate_p * factor) * coh
                 needs_t = r_d > c_d
                 mat_canon = mat.T if needs_t else mat
-                post_settle_b = bool(is_critic_role and deep_critic_polar)
+                post_settle_b = bool((is_critic_role and deep_critic_polar) or ((not is_critic_role) and deep_gen_polar))
                 m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth, post_settle_b)
                 pending_dense.setdefault(m_key, []).append(
                     (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t)
@@ -1018,7 +1053,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     _enqueue_s6(pending_s6, p, r_d, c_d, aspect_factor, torch.where(g_active, s6_rate_t, gf_safe.new_zeros(())))
                 return
 
-            s_scaled = (s_eff_t * sv_denom_sqrt) / sc.clamp_min(1e-38)
+            s_scaled = (s_eff_t * sv_smooth) / sc.clamp_min(1e-38)
             denom_m = torch.hypot(m_norm, s_scaled).clamp_min(1e-30) if has_smooth else m_norm.clamp_min(1e-30)
             unit_m = torch.where(g_active & (m_norm > 1e-30), m_hat / denom_m, torch.zeros_like(m_hat))
             delta_m = (unit_m * ((-rate_p * factor) * coh)).to(p.dtype)
@@ -1051,7 +1086,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             )
             needs_t = r_d > c_d
             mat_canon = mat.T if needs_t else mat
-            post_settle_b = bool(is_critic_role and deep_critic_polar)
+            post_settle_b = bool((is_critic_role and deep_critic_polar) or ((not is_critic_role) and deep_gen_polar))
             m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth, post_settle_b)
             pending_dense.setdefault(m_key, []).append(
                 (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t)
@@ -1066,7 +1101,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 _enqueue_s6(pending_s6, p, r_d, c_d, aspect_factor, torch.where(g_active, s6_rate_t, gf_safe.new_zeros(())))
             return
         if has_smooth:
-            s_scaled = (s_eff_t * sv_denom_sqrt) / safe_scale.clamp_min(1e-38)
+            s_scaled = (s_eff_t * sv_smooth) / safe_scale.clamp_min(1e-38)
             denom = torch.hypot(scaled_norm, s_scaled).clamp_min(1e-30)
         else:
             denom = scaled_norm.clamp_min(1e-30)
@@ -1273,11 +1308,15 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             is_simp = bool(getattr(rec, "_simplicial_step", False)) if rec is not None else False
             is_cond_fiber = bool(getattr(rec, "t1c_cond_initialized", False)) if rec is not None else False
             is_critic_opt = getattr(self, "critic", None) is not None
+            is_multi_obj = (
+                self.direction_blend
+                and self._protected is not None
+                and int(self._protected.shape[0]) >= 2
+            )
             is_two_obj_cond = (
                 is_cond_fiber
-                and self.direction_blend
-                and self._protected is not None
-                and int(self._protected.shape[0]) == 2
+                and is_multi_obj
+                and int(self._protected.shape[0]) == 2  # type: ignore[union-attr]
             )
             p_dec = 0.9995 if (is_two_obj_cond and s_therm >= 0.5) else 1.0
 
@@ -1379,9 +1418,11 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             coh_vals: List[torch.Tensor] = []
             fast_coh_count = 0
 
-            # Depth-gated Polar-Then-Settle strictly for deep (>= 8 non-spatial m>=2 layers) neural critics:
-            # leaves all shallow critics (2-4L) and all spatial Conv2d DCGAN critics at 0 Critic NS & 0 B/p!
+            # Depth-gated Polar-Then-Settle for deep (>= 8 non-spatial m>=2 layers) neural critics & generators:
+            # leaves all shallow networks (2-4L) and all spatial Conv2d DCGAN nets untouched (0 Critic NS, 0 B/p),
+            # while preventing 16-layer compounded Tikhonov minor-axis singular-value pinching on deep MLPs.
             use_deep_critic_polar = False
+            use_deep_gen_polar = False
             d_depth_sc = 1.0
             if is_critic_opt:
                 n_deep_critic = 0
@@ -1399,6 +1440,23 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 if (not has_spatial_critic_conv) and n_deep_critic >= _DEEP_CRITIC_MIN_LAYERS:
                     use_deep_critic_polar = True
                     d_depth_sc = 1.0 / math.sqrt(float(n_deep_critic) / 4.0)
+            else:
+                n_deep_gen = 0
+                has_spatial_gen_conv = False
+                for grp_g in self.param_groups:
+                    if self._player(grp_g["role"]) != "generator":
+                        continue
+                    for p_g in grp_g["params"]:
+                        if self._is_spatial_conv(p_g):
+                            has_spatial_gen_conv = True
+                        elif p_g.ndim >= 2:
+                            _, _, m_g_dim, _, _ = self._cached_dense_metrics(p_g)
+                            if m_g_dim >= 2:
+                                n_deep_gen += 1
+                if (not has_spatial_gen_conv) and n_deep_gen >= _DEEP_CRITIC_MIN_LAYERS:
+                    use_deep_gen_polar = True
+
+            fg_damp_raw = _smoothstep01((0.30 - ema_fg_rel) / 0.12)
 
             for grp in self.param_groups:
                 role = grp["role"]
@@ -1406,7 +1464,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 is_critic_role = player == "critic"
                 stiff_gate = stiff_gate_raw if player == "generator" else 0.0
                 b1, b2 = grp["betas"]
-                fg_damp = _smoothstep01((0.30 - ema_fg_rel) / 0.12) if player == "generator" else 0.0
+                fg_damp = fg_damp_raw if player == "generator" else 0.0
                 s_base = self.smoothing * (1.0 - max(stiff_gate, fg_damp))
                 c_rel = float(s_base) if s_base > 0.0 else 0.0
                 s_base_prior = float(self.smoothing) if (self.smoothing > 0.0 and self._v4_prior_scale >= 1.0) else 0.0
@@ -1641,8 +1699,18 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                         mg_gate = _smoothstep01((cur_m - 1.00) / 0.50) if math.isfinite(cur_m) else 0.0
                     else:
                         mg_gate = 0.0
-                    off_gate = max(pr_gate, mg_gate)
-            relax_gate = shock_gate
+                    if is_multi_obj and (not is_cond_fiber) and (not is_simp) and (not is_critic_opt):
+                        # Multi-objective steps disable the single-objective secant trust band (gen_probe_active=False),
+                        # so relax initial auxiliary-loss gradient peaks cleanly whenever off-manifold.
+                        off_gate = 0.0
+                        relax_gate = max(shock_gate, pr_gate, mg_gate)
+                    else:
+                        off_gate = max(pr_gate, mg_gate)
+                        relax_gate = shock_gate
+                else:
+                    relax_gate = shock_gate
+            else:
+                relax_gate = shock_gate
 
             gen_v4_mult_f = (
                 (v4_g_scale_f * v4_pre_g_f)
@@ -1746,6 +1814,57 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 s_ref_f = opt_mean_f
             g_ref_f = _REL_SMOOTH_PRIOR_REF * s_ref_f
 
+            # Law 4.3 Deep-Nash equilibrium settling (scale-homogeneous, clock-free, 0 extra syncs, 0 extra state):
+            # Computed strictly AFTER rec._apply_flushed_ema_values() so zero extra GPU-CPU syncs occur.
+            # Identically 0.0 off-equilibrium; activates strictly when both |ema_margin| and ema_push_res are deep in
+            # equilibrium: (a) on critics, harmonizes settling across hidden matrices, m=1 readout, and 1D biases;
+            # (b) on low-ema_fg non-stiff generators (fg_damp_raw > 0), restores equilibrium Polar-Then-Settle settling.
+            critic_eq_gate = 0.0
+            gen_eq_gate = 0.0
+            if (
+                (is_critic_opt or fg_damp_raw > 0.0)
+                and rec is not None
+                and s_therm >= 0.5
+                and (not is_simp)
+                and (not is_cond_fiber)
+                and getattr(rec, "margin_initialized", False)
+            ):
+                eq_m = abs(float(getattr(rec, "ema_margin", 1.0)))
+                eq_pr = float(getattr(rec, "ema_push_res", 1.0))
+                if math.isfinite(eq_m) and math.isfinite(eq_pr):
+                    eq_gate_val = (
+                        _smoothstep01((_CRITIC_EQ_MARGIN_HI - eq_m) / _CRITIC_EQ_MARGIN_WIDTH)
+                        * _smoothstep01((_CRITIC_EQ_PUSH_HI - eq_pr) / _CRITIC_EQ_PUSH_WIDTH)
+                    )
+                    if is_critic_opt:
+                        critic_eq_gate = eq_gate_val
+                    else:
+                        gen_eq_gate = eq_gate_val
+            critic_rel_eff = _REL_SMOOTH_CRITIC + _CRITIC_EQ_REL_BOOST * critic_eq_gate
+            critic_sv_floor = 1.0
+            if is_critic_opt and critic_eq_gate > 0.0:
+                sv_list_c: List[float] = []
+                for it_f in fast_ready:
+                    if it_f[0][11] and it_f[0][8] > 1.0:
+                        sv_list_c.append(float(it_f[0][8]))
+                for it_d in dense2d_ready:
+                    if it_d[0][12] and it_d[0][8] > 1.0:
+                        sv_list_c.append(float(it_d[0][8]))
+                for it_s in slow_queue:
+                    if it_s[9]:
+                        p_sc = it_s[0]
+                        if self._is_spatial_conv(p_sc):
+                            _, sv_sc = self._cached_conv_metrics(p_sc)
+                        elif p_sc.ndim >= 2:
+                            _, _, _, _, sv_sc = self._cached_dense_metrics(p_sc)
+                        else:
+                            sv_sc = 1.0
+                        if sv_sc > 1.0:
+                            sv_list_c.append(float(sv_sc))
+                if sv_list_c:
+                    sv_mean_c = sum(sv_list_c) / float(len(sv_list_c))
+                    critic_sv_floor = 1.0 + critic_eq_gate * max(0.0, sv_mean_c - 1.0)
+
             # Zero-State, Zero-Copy Foreach Frobenius-MP Fast Path (Spatial Conv2d, Neural-G Critic D, 1D, m=1):
             for (
                 (
@@ -1762,11 +1881,16 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 )
                 if rate_p <= 0.0:
                     continue
-                if s_base_p > 0.0:
-                    rel_mult = _REL_SMOOTH_CRITIC if is_critic_role else _REL_SMOOTH_GEN
+                if gen_eq_gate > 0.0 and is_gen_v4:
+                    s_base_eff_f = float(self.smoothing * (1.0 - max(stiff_gate, fg_damp_raw * (1.0 - gen_eq_gate))))
+                else:
+                    s_base_eff_f = s_base_p
+                if s_base_eff_f > 0.0:
+                    rel_mult = critic_rel_eff if is_critic_role else _REL_SMOOTH_GEN
                     ref_p = s_ref_f if s_ref_f > 0.0 else (peak_new * sv_denom_sqrt)
-                    s_eff = min((rel_mult * s_base_p) * ref_p, _REL_SMOOTH_MAX * peak_new)
-                    denom = math.hypot(g_norm, s_eff * sv_denom_sqrt)
+                    sv_s_eff = max(sv_denom_sqrt, critic_sv_floor) if is_critic_role else sv_denom_sqrt
+                    s_eff = min((rel_mult * s_base_eff_f) * ref_p, _REL_SMOOTH_MAX * peak_new)
+                    denom = math.hypot(g_norm, s_eff * sv_s_eff)
                 else:
                     denom = g_norm
                 if denom <= 1e-30:
@@ -1798,13 +1922,17 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 rate_p = lr_p_no_v4 * (gen_v4_mult_f if is_gen_v4 else (d_couple_f if is_critic_polar else 1.0))
                 if rate_p <= 0.0:
                     continue
-                has_s = s_base_p > 0.0
+                if gen_eq_gate > 0.0 and is_gen_v4:
+                    s_base_eff_d = float(self.smoothing * (1.0 - fg_damp_raw * (1.0 - gen_eq_gate)))
+                else:
+                    s_base_eff_d = s_base_p
+                has_s = s_base_eff_d > 0.0
                 if has_s:
                     if is_critic_polar:
-                        s_eff = min((_REL_SMOOTH_CRITIC * s_base_p) * peak_new, _REL_SMOOTH_MAX * peak_new)
+                        s_eff = min((critic_rel_eff * s_base_eff_d) * peak_new, _REL_SMOOTH_MAX * peak_new)
                     else:
                         ref_d = s_ref_f if s_ref_f > 0.0 else (peak_new * sv_denom_sqrt)
-                        s_eff = min((_REL_SMOOTH_GEN * s_base_p) * ref_d, _REL_SMOOTH_MAX * peak_new)
+                        s_eff = min((_REL_SMOOTH_GEN * s_base_eff_d) * ref_d, _REL_SMOOTH_MAX * peak_new)
                 else:
                     s_eff = 0.0
                 mat = g.reshape(r_d, c_d)
@@ -1812,7 +1940,8 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 mat_canon = mat.T if needs_t else mat
                 if track_sec:
                     fast_coh_count += 1
-                m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_s, is_critic_polar)
+                post_settle_d = bool(is_critic_polar or use_deep_gen_polar)
+                m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_s, post_settle_d)
                 pending_dense.setdefault(m_key, []).append(
                     (p, mat_canon, g.new_full((), -rate_p * factor), g.new_full((), s_eff), track_sec, needs_t)
                 )
@@ -1830,6 +1959,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             slow_peaks_pre: List[Optional[torch.Tensor]] = [None] * len(slow_queue)
             if slow_queue and opt_mean_f <= 0.0:
                 pf_slow: List[torch.Tensor] = []
+                pf_slow_nonscalar: List[torch.Tensor] = []
                 for idx_s, s_item in enumerate(slow_queue):
                     p_s, g_s = s_item[0], s_item[1]
                     st_s = self.state[p_s]
@@ -1860,9 +1990,13 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     st_s["peak_rms"].copy_(pk_s)
                     st_s["fast_rms"].copy_(fk_s)
                     slow_peaks_pre[idx_s] = pk_s
-                    pf_slow.append(pk_s * sv_s)
-                if pf_slow:
-                    slow_opt_mean_t = _scale_safe_mean_tensors(pf_slow)
+                    pf_val_s = pk_s * sv_s
+                    pf_slow.append(pf_val_s)
+                    if not (p_s.ndim == 1 and p_s.numel() == 1):
+                        pf_slow_nonscalar.append(pf_val_s)
+                pf_slow_ref = pf_slow_nonscalar if pf_slow_nonscalar else pf_slow
+                if pf_slow_ref:
+                    slow_opt_mean_t = _scale_safe_mean_tensors(pf_slow_ref)
                     if not is_critic_opt:
                         self._g_peak_ref = 0.0
                         self._g_peak_ref_t = slow_opt_mean_t.detach().clone()
@@ -1892,6 +2026,11 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                 else:
                     rate_val = lr_p_no_v4 * (gen_v4_mult_f if is_gen_v4 else (d_couple_f if is_critic_role else 1.0))
                     rate_pos = float(rate_val) > 0.0
+                s_base_eff_s = (
+                    float(self.smoothing * (1.0 - max(stiff_gate, fg_damp_raw * (1.0 - gen_eq_gate))))
+                    if (gen_eq_gate > 0.0 and is_gen_v4)
+                    else s_base_p
+                )
                 self._apply_slow_param_zerosync(
                     p,
                     g,
@@ -1900,16 +2039,20 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     rate_positive=rate_pos,
                     b1_eff=b1_eff,
                     b2_eff=b2_eff,
-                    s_base=s_base_p,
+                    s_base=s_base_eff_s,
                     peak_precomputed=slow_peaks_pre[idx_s],
                     scale_ref_f=s_ref_f,
                     scale_ref_t=slow_s_ref_t,
                     s_therm=s_therm,
                     p_dec=p_dec,
                     relax_gate=relax_gate,
+                    off_gate=off_gate,
                     stiff_gate=stiff_gate,
                     is_critic_role=is_critic_role,
                     deep_critic_polar=(is_critic_role and use_deep_critic_polar),
+                    deep_gen_polar=((not is_critic_role) and use_deep_gen_polar),
+                    critic_rel_mult=critic_rel_eff,
+                    critic_sv_floor=critic_sv_floor,
                     track_secant=track_sec,
                     coh_vals=coh_vals,
                     applied_deltas=applied_deltas,
