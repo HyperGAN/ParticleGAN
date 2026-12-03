@@ -22,7 +22,7 @@
   ],
   "api_version": "forge-api-v1",
   "changed_factors": [
-    "Law 2 (particlegan/_unified_v17/penalty.py): Exact BCE-curvature-conserving zero-mean logit gauge anchor gamma_gauge*(cosh^2(min(|ema_margin|/4,2))+(0.25/0.03)*tanh^2(|ema_margin|/4))*mean_logit^2 (eliminating smooth-ViT saturation gauge drift while keeping exact 1.0x curvature at zero margin), causal margin-coupled Hill-Cap contraction kappa/(1+0.40*relu(|ema_margin|-1.50)), and element-budgeted orthogonal spatial probes (k_probes in [2,8] on 1024<dim<=8192, preserving k=2 on bn_dcgan and k=1 on r256).",
+    "Law 2 (particlegan/_unified_v17/penalty.py): Exact BCE-curvature-conserving zero-mean logit gauge anchor gamma_gauge*(cosh^2(min(|ema_margin|/4,2))+(0.25/0.03)*tanh^2(|ema_margin|/4))*mean_logit^2 (eliminating smooth-ViT saturation gauge drift while keeping exact 1.0x curvature at zero margin) and element-budgeted orthogonal spatial probes (k_probes in [2,8] on 1024<dim<=8192, preserving k=2 on bn_dcgan and k=1 on r256).",
     "Law 4 (particlegan/_unified_v17/optimizer.py): Contracting spatial-conv ratio floor (_CONV_CONTRACT_RATIO_FLOOR=0.50 lifting extreme 64->3 RGB heads at 0 B/p state), multi-objective peak relaxation on non-simplicial non-cond-fiber multi-objective tasks (clearing initial auxiliary-loss peak locks while preserving 1x..8x stationary/cold-wakeup memory), and zero-extra-sync Deep-Nash equilibrium settling (|ema_margin|<0.020 & ema_push_res<0.042) harmonizing critic Tikhonov settling across hidden/readout/1D params plus depth-gated Polar-Then-Settle on deep (>=8L non-spatial m>=2) low-ema_fg generators."
   ],
   "claim_contract": {

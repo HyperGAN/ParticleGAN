@@ -407,18 +407,14 @@ def test_law23_margin_coupled_hill_cap_causality_deadzone_and_probe_budget() -> 
         expected_ema = 0.65 * (r_val * r_val) + 0.35 * 99.0
         assert abs(opt_d.record.ema_grad_sq - expected_ema) < 1e-5
 
-    # 2. Causal margin contraction for |ema_margin| > 1.50: k_eff = kappa / (1 + 0.40 * (|m| - 1.50))
+    # 2. Margin-invariant deadzone on Hill-Cap (margin conservation lives purely in _compute_gauge_penalty)
     for m_val in (4.0, -4.0):
         opt_d.record.ema_margin = m_val
         opt_d.record.margin_initialized = True
         opt_d.record.ema_grad_sq = 0.60 * 0.60
         opt_d.record.grad_sq_initialized = True
         lam_m = float(reg._compute_zero_jensen_hill_lambda(torch.tensor(0.0), img_floor=0.0).item())
-        k_eff = 1.0 / (1.0 + 0.40 * (4.0 - 1.50))  # 0.50
-        ex = 0.60 - 0.85 * k_eff
-        hw = 0.30 * k_eff
-        expected_lam = (ex * ex) / (ex * ex + hw * hw)
-        assert abs(lam_m - expected_lam) < 1e-5, f"margin={m_val}: got {lam_m:.6f}, expected {expected_lam:.6f}"
+        assert lam_m == 0.0, f"margin={m_val}: expected exact deadzone 0.0 below 0.85*kappa, got {lam_m:.6f}"
 
     # 3. Below-kappa (||g|| = 0.80) penalty stays strictly on the linear floor (no Jensen blowup)
     crit_80 = _LinearImgCritic((3, 16, 16), norm_val=0.80)

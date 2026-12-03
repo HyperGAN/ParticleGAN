@@ -667,15 +667,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         img_floor: float,
         alpha_ema: float = 0.35,
     ) -> torch.Tensor:
-        """Strictly causal, zero-Jensen margin-coupled Anticipatory C^1 Hill-Cap ``lam_eff`` (0 host syncs).
+        """Strictly causal, zero-Jensen Anticipatory C^1 Hill-Cap ``lam_eff`` (0 host syncs).
 
-        Evaluates ``lam_eff`` strictly from pre-update EMAs (``ema_grad_sq`` and dimensionless
-        ``ema_margin``) so it is statistically independent of the current stochastic probe direction ``u``:
+        Evaluates ``lam_eff`` strictly from pre-update ``ema_grad_sq`` so it is statistically
+        independent of the current stochastic probe direction ``u``:
         - Exact zero-Jensen linearity wrt current batch probe (unbiased RoR gradient, cosine -> 1.0).
-        - Exact zero cap below ``0.85 * k_eff`` (preserves D-09 floor & negative control cleanly),
-          with causal margin contraction ``k_eff = kappa / (1 + 0.40 * relu(|ema_margin| - 1.50))``
-          preventing saturated-logit runaway.
-        - Smooth ``C^1`` anticipatory Hill ramp ``e^2 / (e^2 + w^2)`` (``w = 0.30 * k_eff``)
+        - Exact zero cap below ``0.85 * kappa`` (preserves D-09 floor & negative control cleanly).
+        - Smooth ``C^1`` anticipatory Hill ramp ``e^2 / (e^2 + w^2)`` (``w = 0.30 * kappa``)
           eliminating delayed-feedback phase-lag overshoot across the Lipschitz boundary.
         - Updates ``record._ema_grad_sq_t`` AFTER computing ``lam_eff`` via symmetric unbiased EMA.
         """
@@ -708,10 +706,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             s_ref = torch.where(was_init, prev_s.clamp_min(0.0), torch.where(fin_s, s_det, s_det.new_zeros(())))
 
         r_bar = s_ref.clamp_min(0.0).sqrt()
-        abs_m = self._device_abs_ema_margin(dev)
-        k_eff = float(self.kappa) / (1.0 + 0.40 * torch.relu(abs_m - 1.50))
+        k_eff = float(self.kappa)
         onset = 0.85 * k_eff
-        half_w = (0.30 * k_eff).clamp_min(1e-6)
+        half_w = max(0.30 * k_eff, 1e-6)
         excess = torch.relu(r_bar - onset)
         ex2 = excess * excess
         lam_cap = ex2 / (ex2 + half_w * half_w)
