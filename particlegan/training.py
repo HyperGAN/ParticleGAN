@@ -962,7 +962,22 @@ class GANTrainer:
         had_instance_step = "step" in self.opt_g.__dict__
         prev_instance_step = self.opt_g.__dict__.get("step")
         base_step = self.opt_g.step
+        initial_count = (
+            self._gradient_response.packet["count"]
+            if self._gradient_response.packet is not None
+            else 0
+        )
         def wrapped_step(*args, **kwargs):
+            # Pullback helpers that handle `_gradient_response` inline (e.g.
+            # unified_v16_pullback_step with bind_v4_modulation) call observe()
+            # before opt_g.step(); avoid applying gradient response twice.
+            current_count = (
+                self._gradient_response.packet["count"]
+                if self._gradient_response.packet is not None
+                else 0
+            )
+            if current_count > initial_count:
+                return base_step(*args, **kwargs)
             return self._step_with_gradient_response(base_step, *args, **kwargs)
         self.opt_g.step = wrapped_step
         try:

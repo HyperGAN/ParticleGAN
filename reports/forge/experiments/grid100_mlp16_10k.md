@@ -50,6 +50,10 @@ Calibrated 10,000-step accuracy budget for the 16-layer skip-free MLP `grid100` 
 
 Without pathology-driven spectral equilibration, singular-value contraction across 16 skip-free linear layers prevents full 100-mode acquisition even over 10,000 updates.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Without pathology-driven spectral equilibration, singular-value contraction across 16 skip-free linear layers prevents full 100-mode acquisition even over 10,000 updates.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on grid100_mlp16_10k with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for grid100_mlp16_10k](assets/grid100_mlp16_10k.svg)

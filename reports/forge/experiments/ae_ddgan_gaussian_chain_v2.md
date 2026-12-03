@@ -57,6 +57,10 @@ Clean oracle-free v2 AE-DDGAN Gaussian chain coupling a learned particle autoenc
 
 Removing host-side cluster tethering exposes true AE-DDGAN coordinate drift: recipes must maintain faithful conditioned transition slices and ancestral distributions through the public API alone.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Removing host-side cluster tethering exposes true AE-DDGAN coordinate drift: recipes must maintain faithful conditioned transition slices and ancestral distributions through the public API alone.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on ae_ddgan_gaussian_chain_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for ae_ddgan_gaussian_chain_v2](assets/ae_ddgan_gaussian_chain_v2.svg)

@@ -61,6 +61,10 @@ Combines >600x critic overcapacity and hostile off-manifold initialization with 
 
 Even if the generator escapes the initial corner, critic dominance collapses the narrow sigma=0.07 mode or distorts component covariances.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Even if the generator escapes the initial corner, critic dominance collapses the narrow sigma=0.07 mode or distorts component covariances.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on nash_unequal_width_hostile_imbalance with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for nash_unequal_width_hostile_imbalance](assets/nash_unequal_width_hostile_imbalance.svg)

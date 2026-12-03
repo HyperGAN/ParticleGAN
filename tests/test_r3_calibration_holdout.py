@@ -99,8 +99,8 @@ def r3_checkout(tmp_path_factory):
 
 
 def test_default_recipe_and_frozen_criteria_preserved():
-    assert particlegan.DEFAULT_RECIPE == "axiom"
-    assert particlegan.get_recipe().name == "axiom"
+    assert particlegan.DEFAULT_RECIPE == "unified_v16"
+    assert particlegan.get_recipe().name == "unified_v16"
     criteria_path = ROOT / "configs/forge/calibration/criteria-v1.json"
     assert file_hash(criteria_path) == CRITERIA_SHA256
     ds = load_view(ROOT, "discriminator_stability")

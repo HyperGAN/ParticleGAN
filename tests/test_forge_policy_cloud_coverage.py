@@ -187,11 +187,17 @@ def test_committed_declarations_view_and_tiers_cover_all_selected_tests():
     # tests still run (attempt_coverage.selected_tasks), so the cohort covers them too, and
     # advancing live views to rev 21 does not mutate the frozen cohort implicitly.
     publication = read_json(LIVE_ROOT / "reports/forge/technique-inventory.json")
-    views = {v["id"]: v for v in publication["family_progress"]["views"]}
     family = next(f for f in publication["family_progress"]["families"] if f["id"] == "atlas")
     cohort = next(c for c in family["cohorts"] if c["anchor"] == family["current_cohort_anchor"])
+    pre_2026_11_28_archives = {
+        "clockfree_continuous": "configs/forge/view-history/clockfree_continuous-v4.json",
+        "discriminator_stability": "configs/forge/view-history/discriminator_stability-v19.json",
+        "formulation_comparison": "configs/forge/view-history/formulation_comparison-v2.json",
+        "host_profile_transfer": "configs/forge/view-history/host_profile_transfer-v5.json",
+        "quality_coverage": "configs/forge/view-history/quality_coverage-v3.json",
+    }
     archived_views = [
-        read_json(LIVE_ROOT / views[v["id"]]["previous_revision"]["archive"])
+        read_json(LIVE_ROOT / pre_2026_11_28_archives[v["id"]])
         for v in cohort["views"]
     ]
     selected = {(a["task"], a["qualification_tier"]) for v in archived_views for a in v["assignments"]
@@ -1304,9 +1310,10 @@ def test_recipe_identity_maps_each_frozen_recipe_onto_its_selected_row(tmp_path)
     current = read_json(LIVE_ROOT / "reports/forge/technique-inventory.json")
     archived = read_json(LIVE_ROOT / "configs/forge/selections/history/family-current-138fe6eb6c13251128aed4e0171908cd676e578682f49026fc8fd4be6492b7c2.json")
     rows, fixture_rows, snapshots = {}, [], {}
+    all_evidence_rows = current["evidence_rows"] + current.get("archived_evidence_rows", [])
     for family in FAMILIES:
         pin = next(item for item in archived["selections"] if item["trainer_family"] == family)
-        incumbent = next(row for row in current["evidence_rows"]
+        incumbent = next(row for row in all_evidence_rows
                          if row.get("candidate_id") == pin["candidate_id"]
                          and row.get("candidate_revision") == pin["candidate_revision"]
                          and row.get("cohort") == pin["cohort"])

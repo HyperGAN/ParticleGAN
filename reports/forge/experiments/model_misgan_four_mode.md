@@ -55,6 +55,10 @@ Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its 
 
 Leaking mask gradients into data generation or collapsing imputer uncertainty produces off-plane points or overwrites observed coordinates.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Leaking mask gradients into data generation or collapsing imputer uncertainty produces off-plane points or overwrites observed coordinates.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on model_misgan_four_mode with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for model_misgan_four_mode](assets/model_misgan_four_mode.svg)

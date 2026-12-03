@@ -56,6 +56,10 @@ Smallest convolutional image transfer test: learn both 8x8 stripe orientations (
 
 Unregularized Conv2d critics or cross-valley barycentric averaging produce blurry '+' cross hybrids instead of crisp stripes.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Unregularized Conv2d critics or cross-valley barycentric averaging produce blurry '+' cross hybrids instead of crisp stripes.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on img_stripes2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for img_stripes2](assets/img_stripes2.svg)

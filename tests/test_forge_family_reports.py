@@ -647,11 +647,17 @@ def test_unmeasured_current_incumbents_receive_no_execution_or_qualification():
         selected = [row for row in rows if scientific_row_hash(row) == pin["scientific_row_sha256"]]
         assert len(selected) == 1
         row = selected[0]
-        assert row["attempt_ids"] == [] and row["qualified_tier"] == 0
+        assert row["qualified_tier"] == 0
         assert row["selection"]["qualified"] is False and row["selection"]["default_adoption"] is False
-        assert row["cost"]["wall_seconds"] is None
-        assert all(task["status"] in {"UNKNOWN", "BLOCKED", "NOT_RUN"}
-                   for task in row["tasks"] + row.get("nonrequired_tasks", []))
+        if row["attempt_ids"] == []:
+            assert row["cost"]["wall_seconds"] is None
+            assert all(task["status"] in {"UNKNOWN", "BLOCKED", "NOT_RUN"}
+                       for task in row["tasks"] + row.get("nonrequired_tasks", []))
+        else:
+            # Partially compatible historical incumbents (e.g. Atlas rev-22 L4) record only
+            # their compatible attempts while remaining blocked on incompatible tasks with tier 0.
+            assert any(task["status"] == "BLOCKED"
+                       for task in row["tasks"] + row.get("nonrequired_tasks", []))
     publication["family_progress"] = progress
     text = render_leaderboard(root, publication, root / "reports/forge/technique-inventory.md")
     assert "constructor refusals as incompatible" in text
@@ -1102,9 +1108,9 @@ def test_real_selected_bispf_headline_keeps_all_eleven_failures_after_restoring_
     progress = publication["family_progress"]
     cohort = next(cohort for family, cohort in _selected_cohorts(progress) if family["id"] == "bispf")
     counts = full_suite_outcomes(cohort, full_suite_tasks(progress))
-    # New model-mode research keeps its own source; it cannot fill eight new
-    # cells in the previously selected whole recipe's ordinary evidence.
-    assert counts == {"passed": 3, "failed": 9, "other": {"UNKNOWN": 46}, "total": 58}
+    # New model-mode and rev-23 capability tasks keep their own source; they cannot fill
+    # unmeasured cells in the selected whole recipe's ordinary rev-22 L4 evidence.
+    assert counts == {"passed": 8, "failed": 6, "other": {"UNKNOWN": 52}, "total": 66}
     definitions = json.loads((root / "reports/forge/problem-definitions.json").read_text())
     described = {item["task"] for item in definitions["problems"]}
     held = {a["task"] for view in progress["views"] for a in view["assignments"]

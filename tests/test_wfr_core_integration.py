@@ -189,6 +189,7 @@ elif mode == "resume":
     assert torch.equal(w1, w2)
 
 
+@pytest.mark.cuda
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 def test_wfr_core_cuda_deterministic_and_grid100_speed():
     """Verify deterministic CUDA across vector/ViT/masked/BiGAN regimes and fast RTX A6000 step speed."""
@@ -334,6 +335,7 @@ def test_wfr_core_mechanism_audit_and_forge_adapter_smokes(tmp_path):
     assert mechanism_blockers(grid_res["evidence"]["guards"]["mechanism_audit"]) == []
 
 
+@pytest.mark.cuda
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 def test_wfr_core_bf16_channels_last_conv_bn_uses_fwad_without_ror_fallback():
     """Verify Conv2d+BatchNorm2d critic under bf16_channels_last runs fwAD (never poisons _fwad_unsupported)."""

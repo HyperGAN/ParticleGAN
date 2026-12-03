@@ -130,11 +130,22 @@ def test_every_selected_family_exercises_training_or_its_declared_blocker(family
 
 
 def test_adding_unmeasured_stretch_tasks_preserves_source_bound_display_records():
+    import subprocess
     from reports.forge.regenerate_technique_inventory import (
         _formulaic_display_payload,
+        _recorded_source_binary_projection,
         _selected_recipe_binary_task_statuses,
     )
-    publication = json.loads((ROOT / "reports/forge/technique-inventory.json").read_text())
+    live_publication = json.loads((ROOT / "reports/forge/technique-inventory.json").read_text())
+    live_statuses = _selected_recipe_binary_task_statuses(live_publication, ROOT)
+    assert live_statuses
+    # Live rev-22 L4 cohorts must not inherit pre-precision attempt-coverage.json projections.
+    assert _recorded_source_binary_projection(live_publication, ROOT) is None
+
+    # Replay the archived pre-rev22 publication (v0.14.0) to verify pre-precision display projection.
+    publication = json.loads(subprocess.check_output(
+        ["git", "show", "b3521de72:reports/forge/technique-inventory.json"], cwd=ROOT
+    ))
     before = deepcopy(publication["rows"])
     display = _formulaic_display_payload(publication, ROOT)
     statuses = _selected_recipe_binary_task_statuses(publication, ROOT)

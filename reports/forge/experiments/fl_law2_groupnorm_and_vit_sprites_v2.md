@@ -57,6 +57,10 @@ Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x
 
 Forward-mode fwAD breaks or loses gradient fidelity on SDPA attention / GroupNorm layers where exact reverse-over-reverse (RoR) is required, causing blurred sprites or mode imbalance.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Forward-mode fwAD breaks or loses gradient fidelity on SDPA attention / GroupNorm layers where exact reverse-over-reverse (RoR) is required, causing blurred sprites or mode imbalance.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law2_groupnorm_and_vit_sprites_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law2_groupnorm_and_vit_sprites_v2](assets/fl_law2_groupnorm_and_vit_sprites_v2.svg)

@@ -47,6 +47,10 @@ Calibrated v2 falsification probe for discrete-atomic support under sigma/Delta=
 
 Zero-radius atomic detectors miss 2%-jittered atoms while rigid 1-to-1 particle ledgers distort the 8:1 Zipf weights or leave high outlier rates.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Zero-radius atomic detectors miss 2%-jittered atoms while rigid 1-to-1 particle ledgers distort the 8:1 Zipf weights or leave high outlier rates.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law1_noisy_atomic_codebook_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law1_noisy_atomic_codebook_v2](assets/fl_law1_noisy_atomic_codebook_v2.svg)

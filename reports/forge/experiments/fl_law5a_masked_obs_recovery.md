@@ -48,6 +48,10 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 
 Omitting mask metadata or coupling independent masks via ambient L2^2 shrinks recovered modes toward X* = p * E[Y] (var_ratio_err = 0.4375 at p = 0.75) or breaks cross-sensor subspace alignment (off_plane_rms >> 0.08).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Omitting mask metadata or coupling independent masks via ambient L2^2 shrinks recovered modes toward X* = p * E[Y] (var_ratio_err = 0.4375 at p = 0.75) or breaks cross-sensor subspace alignment (off_plane_rms >> 0.08).
+
+- *Recommended research focus:* Close the remaining numerical gate failures on fl_law5a_masked_obs_recovery with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law5a_masked_obs_recovery](assets/fl_law5a_masked_obs_recovery.svg)

@@ -50,6 +50,10 @@ Core Tier-1 multimodal acquisition test upgraded to Protocol v4 4-sigma core cov
 
 Mode dropping, inter-mode bridges along chords of the circle (caught by max_component_spill > 0.05), or collapsed per-mode eigenvalues (component_core_min_eigen_ratio < 0.15) caused by poor Law 1 support geometry or unstable critic forces.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Mode dropping, inter-mode bridges along chords of the circle (caught by max_component_spill > 0.05), or collapsed per-mode eigenvalues (component_core_min_eigen_ratio < 0.15) caused by poor Law 1 support geometry or unstable critic forces.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on ring16_acquisition_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for ring16_acquisition_v2](assets/ring16_acquisition_v2.svg)

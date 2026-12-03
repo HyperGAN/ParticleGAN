@@ -55,6 +55,10 @@ Clean v2 cohort of `grid100_res16_scaled_tanh` with `preserve_latent_norm=false`
 
 Residual branch drift saturates internal or output tanh layers when step scaling is uncalibrated for depth.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Residual branch drift saturates internal or output tanh layers when step scaling is uncalibrated for depth.
+
+- *Recommended research focus:* Close the remaining numerical gate failures on grid100_res16_scaled_tanh_v2 with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for grid100_res16_scaled_tanh_v2](assets/grid100_res16_scaled_tanh_v2.svg)
