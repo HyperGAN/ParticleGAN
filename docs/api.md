@@ -516,25 +516,29 @@ Schedule-free E22 and Atlas retain `total_steps=None`; pass `max_steps` to bound
 their execution without inserting a schedule. Their policy hooks use that
 external allowance without changing the formulation.
 
-`get_recipe()` constructs the selected **Unified-v16** Five-Laws capability-complete research recipe
-(`DEFAULT_RECIPE = "unified_v16"`, matching `unified-v16`, `particlegan/_unified_v16/`, schema-validated
-checkpoints): non-saturating loss augmented with `UnifiedV16GANLoss` / `UnifiedV16CouplingLoss` /
-`UnifiedV16CondFiberBank` (FP64 co-observed masked transport, zero-`eigh` block subspace split with
+`get_recipe()` constructs the selected **Unified-v17** Five-Laws capability-complete research recipe
+(`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`, `particlegan/_unified_v17/`, schema-validated
+checkpoints): non-saturating loss augmented with `UnifiedV17GANLoss` / `UnifiedV17CouplingLoss` /
+`UnifiedV17CondFiberBank` (FP64 co-observed masked transport, zero-`eigh` block subspace split with
 Marchenko-Pastur rank guard, spatial distance-contrast confidence skip, affine-invariant Stein/KL
 conditional fiber transport with bounded quadratic OOS radial drift, and pooled Cholesky-whitened
-Sinkhorn+SW2 continuous BiGAN inversion), `UnifiedV16CriticPenalty` (Zero-Jensen causal Anticipatory
-$C^1$ Hill-Cap spatial critic regularization driven by checkpointed `ema_grad_sq`, uniform declared
-floor/gauge, cyclic 1-pass `fwAD` on `dim > 8192` critics, and singleton-spatial gauge parity),
-`UnifiedV16PriorRegularizer` (Cholesky-whitened Born-Infeld Burg Log-Det pullback, Marchenko-Pastur
-shrinkage + 1D Fisher mode isolation, Mahalanobis Born-Infeld OT, continuous thermal freeze + Feydy
-vertex debiasing `feydy_atomic_v16`, `prior_reg=.02`), `UnifiedV16Optimizer` (`unified_v16_equil`:
-exact `2x` Huber-clamped scale tracking, shock-gated / spike-locked peak relaxation, depth-covariant
-homothety scale gauge transport, depth-gated batched FP32 Polar-Then-Settle on deep non-spatial
-critics, zero-state 4D Conv2d Frob-MP with `8 B` total optimizer state on 23.4M-param `dcgan_r256`,
-zero SVD/`eigh`/`pinv`, `bf16_channels_last`, smoothing `.0061`), analytic zero-`pinv` direction
-blending, and constant G/E, D and prior rates `.014`, `.021` and `.0406`. `GANTrainer` binds sampled
-rows and the protected adversarial objective automatically. Additive training noise and KA2
-interventions are disabled. Explicit `get_recipe("axiom")` (0.14.0 default), `get_recipe("wfr_core")`,
+Sinkhorn+SW2 continuous BiGAN inversion), `UnifiedV17CriticPenalty` (Zero-Jensen causal Anticipatory
+$C^1$ Hill-Cap spatial critic regularization driven by checkpointed `ema_grad_sq`, exact analytical
+BCE half-curvature-thresholded logit gauge conservation at $`\Delta_{\mathrm{half}} = 4 \ln(1 + \sqrt{2})`$,
+element-budgeted orthogonal spatial probes on `1024 < dim <= 8192`, cyclic 1-pass `fwAD` on
+`dim > 8192` critics, and singleton-spatial gauge parity), `UnifiedV17PriorRegularizer`
+(Cholesky-whitened Born-Infeld Burg Log-Det pullback, Marchenko-Pastur shrinkage + 1D Fisher mode
+isolation, Mahalanobis Born-Infeld OT, continuous thermal freeze + Feydy vertex debiasing
+`feydy_atomic_v17`, `prior_reg=.02`), `UnifiedV17Optimizer` (`unified_v17_equil`: exact `2x`
+Huber-clamped scale tracking, shock-gated / spike-locked and multi-objective peak relaxation,
+depth-covariant homothety scale gauge transport, contracting spatial-conv ratio floor `0.50`,
+zero-sync Deep-Nash equilibrium settling with depth-gated batched FP32 Polar-Then-Settle on deep
+non-spatial critics and generators, zero-state 4D Conv2d Frob-MP with `8 B` total optimizer state on
+23.4M-param `dcgan_r256`, zero SVD/`eigh`/`pinv`, `bf16_channels_last`, smoothing `.0061`), analytic
+zero-`pinv` direction blending, and constant G/E, D and prior rates `.014`, `.021` and `.0406`.
+`GANTrainer` binds sampled rows and the protected adversarial objective automatically. Additive
+training noise and KA2 interventions are disabled. Explicit `get_recipe("unified_v16")` (0.15.0
+default), `get_recipe("axiom")` (0.14.0 default), `get_recipe("wfr_core")`,
 `get_recipe("unified_v15")`, `get_recipe("unified_v12")` (0.12.0 default), and
 `get_recipe("unified_v11")` (0.11.x preset) retain named presets.
 See [the selected settings and evidence](#recipes-and-defaults).
@@ -991,7 +995,7 @@ Transport weights remain zero, `critic_step_mode="none"`, and
 `optimizer_svd_backend="native"`. Use
 `get_recipe("bcap", constraint_geometry_mode="none")` for the earlier winning
 DualNorm recipe. Pin `trainer="bcap"` on a model family to select these settings;
-the shared default is Unified-v16 (`unified_v16`). `Recipe()` and partial constructors are
+the shared default is Unified-v17 (`unified_v17`). `Recipe()` and partial constructors are
 disabled. Use `get_recipe()` for new runs and `Recipe.from_dict(saved_fields)` for checkpoint restoration.
 Each setting can be overridden explicitly.
 `optimizer_svd_backend="newton_schulz"` selects a separate numerical backend
@@ -1082,8 +1086,8 @@ second derivatives use explicit straight-through quantizer surrogates. The
 defines the format/scaling rules, higher-precision operations, gates and native
 validation still needed. Existing precision settings and recipes are unchanged.
 
-Explicit `"empf"` and `"bispf_optimized"` select both policies (the current `"unified_v16"`
-default and explicit `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
+Explicit `"empf"` and `"bispf_optimized"` select both policies (the current `"unified_v17"`
+default and explicit `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
 zero-SVD Law-4 equilibration, while explicit `"rhbi_optimized"` uses `optimizer_svd_backend="native"`,
 `optimizer_dense_profile="polar_cpu_v1"` and `training_precision="float32"`):
 
@@ -1276,9 +1280,10 @@ examples, gradient caveats, DDGAN integration and measured evidence.
 ## Recipes and defaults
 
 ```python
-get_recipe(**overrides)        # Current default: Unified-v16 Five-Laws capability-complete core (DEFAULT_RECIPE = "unified_v16", unified-v16).
+get_recipe(**overrides)        # Current default: Unified-v17 Five-Laws capability-complete core (DEFAULT_RECIPE = "unified_v17", unified-v17).
 get_recipe("gan", **overrides) # Named components, current shared hyperparameters.
-get_recipe("unified_v16", **overrides) # Five-Laws capability-complete Unified preset (unified-v16).
+get_recipe("unified_v17", **overrides) # Five-Laws capability-complete Unified preset (unified-v17, 0.16.0 default).
+get_recipe("unified_v16", **overrides) # Explicit 0.15.0 Five-Laws Unified preset (unified-v16).
 get_recipe("axiom", **overrides) # Clean-slate 9-module Four-Laws core (axiom-v6, schema-2 checkpoints, 0.14.0 default).
 get_recipe("wfr_core", **overrides) # Clean-slate WFR-Core preset (RpGAN + Sharp Sinkhorn + ME-Adam).
 get_recipe("unified_v15", **overrides) # Explicit Unified-v15 Four-Laws zero-SVD/zero-eigh/zero-autograd recipe.
@@ -1310,21 +1315,22 @@ To promote a future registered trainer preset, change this single line in
 [`particlegan/recipes.py`](../particlegan/recipes.py):
 
 ```python
-DEFAULT_RECIPE = "unified_v16"
+DEFAULT_RECIPE = "unified_v17"
 ```
 
 The selector affects `get_recipe()`, `get_recipe("gan")` and all model-family
 recipes. Explicit presets and `Recipe.from_dict(saved_fields)` remain independent of
 it. Save resolved recipes, rather than resolving the current default when
 resuming. The selected recipe matches the complete
-[`unified-v16` candidate](../configs/forge/ideas/unified-v16.json) (isolated Five-Laws
-capability-complete core in `particlegan/_unified_v16/`, schema-validated fail-closed checkpoints,
-strictly zero `autograd.grad`/SVD/`eigh`/`pinv`, `15/17` RTX A6000 `aligned-laws-v4` PASS at
-`7.74 kJ/PASS`, `10/10` NVIDIA L4 `four-laws-adherence-v2` PASS, `60/67` NVIDIA L4
-`discriminator_stability` rev-23 PASS / `59/66` active full suite = `89.4%`, and `44.90 ms/step` /
-`784.3 MiB` / `8 B` optimizer state on uncontended RTX A6000 `dcgan_r256`, documented in
+[`unified-v17` candidate](../configs/forge/ideas/unified-v17.json) (isolated Five-Laws
+capability-complete core in `particlegan/_unified_v17/`, schema-validated fail-closed checkpoints,
+strictly zero `autograd.grad`/SVD/`eigh`/`pinv`, `17/17` (100%) RTX A6000 `aligned-laws-v5` PASS at
+`0.00 kJ` wasted / `7.57 kJ/PASS`, `16/17` RTX A6000 `aligned-laws-v4` PASS, `3/3` standalone `cap_*`
+PASS, `10/10` NVIDIA L4 `four-laws-adherence-v2` PASS, `63/67` NVIDIA L4 `discriminator_stability`
+rev-23 PASS / `62/66` active full suite = `93.9%`, and `45.68 ms/step` / `348.7 img/s` / `784.3 MiB`
+/ `8 B` optimizer state on uncontended RTX A6000 `dcgan_r256`, documented in
 [`LAWS_HUB.md`](../reports/forge/LAWS_HUB.md),
-[`rtx-a6000-unified-v16-energy-benchmark.json`](../reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json),
+[`rtx-a6000-unified-v17-energy-benchmark.json`](../reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json),
 [`unified.md`](../reports/forge/families/unified.md),
 [Laws of Adversarial Generative Learning](theory-laws.md),
 [Empirical Learnings & Failure Postmortems](theory-learnings.md), and the
@@ -1333,24 +1339,27 @@ retains its pinned rev-22 `unified-v15` cohort).
 The selection is an owner-directed research default prioritizing Five-Laws capability coverage
 and energy/VRAM economy, and adds no accepted calibration (`BLOCKED`), full
 Tier 2/3 qualification, universal architecture, or natural-image quality claim. Explicit
-`get_recipe("axiom")` retains the 0.14.0 [`axiom-v6` candidate](../configs/forge/ideas/axiom-v6.json)
+`get_recipe("unified_v16")` retains the 0.15.0 [`unified-v16` candidate](../configs/forge/ideas/unified-v16.json)
+(`particlegan/_unified_v16/`), explicit `get_recipe("axiom")` retains the 0.14.0 [`axiom-v6` candidate](../configs/forge/ideas/axiom-v6.json)
 (9-module clean-slate core in `particlegan/_axiom/`, [`axiom-v6-study.md`](../reports/axiom/axiom-v6-study.md),
 [`axiom.md`](../reports/forge/families/axiom.md)), explicit `get_recipe("wfr_core")` retains the
 clean-slate [`wfr-core` candidate](../configs/forge/ideas/wfr-core.json), explicit
 `get_recipe("unified_v15")` retains the rev-22 pinned [`unified-v15` candidate](../configs/forge/ideas/unified-v15.json),
 explicit `get_recipe("unified_v12")` retains the 0.12.0 [`unified-v12` candidate](../configs/forge/ideas/unified-v12.json)
 (`39.22 ms/step` / `11.37 J/step`), and explicit `get_recipe("unified_v11")` retains the 0.11.x
-[`unified-v11` candidate](../configs/forge/ideas/unified-v11.json). `unified_v16` pairs
-`UnifiedV16GANLoss` / `UnifiedV16CouplingLoss` / `UnifiedV16CondFiberBank` (FP64 co-observed masked
+[`unified-v11` candidate](../configs/forge/ideas/unified-v11.json). `unified_v17` pairs
+`UnifiedV17GANLoss` / `UnifiedV17CouplingLoss` / `UnifiedV17CondFiberBank` (FP64 co-observed masked
 transport, zero-`eigh` block subspace split, spatial distance-contrast confidence skip, Stein/KL
 conditional fiber transport with bounded quadratic OOS drift, and continuous BiGAN inversion),
-`UnifiedV16CriticPenalty` (Zero-Jensen Anticipatory $C^1$ Hill-Cap spatial critic regularization,
-uniform floor/gauge, cyclic 1-pass `fwAD` on `dim > 8192`, and singleton-spatial gauge parity),
-`UnifiedV16PriorRegularizer` (Cholesky-whitened Born-Infeld Burg Log-Det pullback, Marchenko-Pastur
-shrinkage + 1D Fisher isolation, and Feydy vertex debiasing `feydy_atomic_v16`), and
-`UnifiedV16Optimizer` (`unified_v16_equil`, `8 B` total optimizer state on 23.4M-param `dcgan_r256`,
-exact `2x` Huber-clamped scale tracking, homothety scale transport, depth-gated deep-critic FP32
-Polar-Then-Settle, analytic zero-`pinv` `direction_blend`, `optimizer_smoothing=.0061`,
+`UnifiedV17CriticPenalty` (Zero-Jensen Anticipatory $C^1$ Hill-Cap spatial critic regularization,
+exact analytical BCE half-curvature-thresholded logit gauge anchor, element-budgeted orthogonal
+spatial probes, cyclic 1-pass `fwAD` on `dim > 8192`, and singleton-spatial gauge parity),
+`UnifiedV17PriorRegularizer` (Cholesky-whitened Born-Infeld Burg Log-Det pullback, Marchenko-Pastur
+shrinkage + 1D Fisher isolation, and Feydy vertex debiasing `feydy_atomic_v17`), and
+`UnifiedV17Optimizer` (`unified_v17_equil`, `8 B` total optimizer state on 23.4M-param `dcgan_r256`,
+exact `2x` Huber-clamped scale tracking, homothety scale transport, contracting spatial-conv floor
+`0.50`, multi-objective peak relaxation, zero-sync Deep-Nash equilibrium settling with depth-gated
+FP32 Polar-Then-Settle, analytic zero-`pinv` `direction_blend`, `optimizer_smoothing=.0061`,
 `bf16_channels_last`, and constant G/E, D, and prior rates `.014`, `.021`, and `.0406`). Historical
 Axiom-v4 comparative evidence stays archived
 in the [Axiom comparative Forge study](../reports/axiom/axiom-study.md) ([design spec](../reports/axiom/design-spec.md),
@@ -1423,8 +1432,9 @@ and fields are rejected. Restore a complete saved configuration with
 
 | Name | Components and dimensions |
 | --- | --- |
-| `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2, no sampling noise (inherits `DEFAULT_RECIPE = "unified_v16"`) |
-| `unified_v16` | Promoted Five-Laws capability-complete default (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v16_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
+| `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2, no sampling noise (inherits `DEFAULT_RECIPE = "unified_v17"`) |
+| `unified_v17` | Promoted Five-Laws capability-complete default (`unified-v17`, `particlegan/_unified_v17/`); `17/17` (100%) RTX A6000 `aligned-laws-v5`, `16/17` `aligned-laws-v4`, `3/3` `cap_*`, `10/10` L4 `four-laws-adherence-v2`, `63/67` (`62/66` active = `93.9%`) rev-23 L4 `discriminator_stability`, `45.68 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v17_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
+| `unified_v16` | Explicit 0.15.0 Five-Laws capability-complete preset (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, `unified_v16_equil` ([family report](../reports/forge/families/unified.md)) |
 | `axiom` | Explicit clean-slate 9-module Four-Laws preset (`axiom-v6`, schema-2 checkpoints, 0.14.0 default); `AxiomGANLoss`/`AxiomTransportLoss`/`AxiomCondFiberBank`, zero-`autograd.grad` `fwAD` + capability-based secant `AxiomCriticPenalty`, anisotropic LTC `PrototypeAtlas` + Whitened Burg Log-Det `AxiomPriorRegularizer`, `AxiomOptimizer` (`ME-Adam`, zero SVD/`eigh`/`pinv`, single-backward `direction_blend`), `prior_reg=.02`, `bf16_channels_last`, and constant rates ([v6 study](../reports/axiom/axiom-v6-study.md), [family report](../reports/forge/families/axiom.md)) |
 | `wfr_core` | Explicit clean-slate WFR-Core preset (`wfr-core`, `particlegan/_wfr_core/`); RpGAN, `fwAD` + `SDPBackend.MATH` Rayleigh-Ritz RoR, isotropic sharp debiased Sinkhorn + SW2 / PT-Resid fibers, and `ME-Adam` with depth-gated `L>=8` Polar ([family report](../reports/forge/families/wfr_core.md)) |
 | `unified_v15` | Explicit Unified-v15 Four-Laws preset (`unified-v15`); `74/79` measured receipts, `16/16` Occam, zero `autograd.grad` / SVD / `eigh` / `pinv`, `unified_v15_equil`, `ebi_beta=12`, `prior_reg=.02`, and constant rates ([family report](../reports/forge/families/unified.md)) |
@@ -1518,10 +1528,10 @@ opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 | `z_dim`, `num_particles` | `2`, `20_000` |
 | `prior_kind`, `sigma_rel`, `standardize` | `particles`, `0`, `True` (standardize applies only to MoG) |
 | `lr`, `d_lr_mult`, `prior_lr_mult` | `.014`, `1.5`, `2.9` |
-| `optimizer_family`, `optimizer_momentum`, `optimizer_smoothing` | `unified_v16_equil`, `0`, `.0061` |
+| `optimizer_family`, `optimizer_momentum`, `optimizer_smoothing` | `unified_v17_equil`, `0`, `.0061` |
 | `optimizer_dense_profile`, `training_precision` | `default`, `bf16_channels_last` |
 | `optimizer_convolution`, `optimizer_svd_backend` | `none`, `native` |
-| `optimizer_convolution_rule` | `polar` (unused by `unified_v16_equil`) |
+| `optimizer_convolution_rule` | `polar` (unused by `unified_v17_equil`) |
 | `betas`, `d_betas`, `prior_betas` | `(0, .999)`, `None`, `None` (role overrides inherit shared betas) |
 | `eps`, `d_eps`, `prior_eps` | `1e-8`, `None`, `None` (role overrides inherit shared epsilon) |
 | `adam_variant`, `loss_labels` | `pytorch`, `(0,1,1)` |
@@ -1529,10 +1539,10 @@ opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 | `lr_decay_rate`, `lr_decay_steps`, `lr_decay_staircase` | `.96`, `50000`, `False` (exponential schedule only) |
 | `loss` | `non_saturating` (also `relativistic`, `hinge`, `wasserstein`, `least_squares`) |
 | `constraint_geometry_mode` | `direction_blend` |
-| `critic_formulation`, `reg_arm` | `unified_v16`, `None` |
-| `reg_coeff`, `reg_kappa`, `ebi_beta` | `1`, `1`, `12` (Unified-v16 Zero-Jensen Anticipatory Hill-Cap critic penalty strength, cap, and sharpness) |
-| `reg_every` | `1` (Unified-v16 critic penalty is clock-free and requires `reg_every=1`) |
-| `prior_update`, `prior_regularizer`, `prior_reg`, `prior_l2`, `ema_decay` | `learned`, `unified_v16`, `.02`, `0`, `0` |
+| `critic_formulation`, `reg_arm` | `unified_v17`, `None` |
+| `reg_coeff`, `reg_kappa`, `ebi_beta` | `1`, `1`, `12` (Unified-v17 Zero-Jensen Anticipatory Hill-Cap + BCE half-curvature gauge critic penalty strength, cap, and sharpness) |
+| `reg_every` | `1` (Unified-v17 critic penalty is clock-free and requires `reg_every=1`) |
+| `prior_update`, `prior_regularizer`, `prior_reg`, `prior_l2`, `ema_decay` | `learned`, `unified_v17`, `.02`, `0`, `0` |
 | `lr_anneal_start`, `lr_floor` | `.6`, `1` (constant prior rate) |
 | `network_lr_horizon_cap`, `network_lr_floor` | `None`, `1` (constant G/D rates) |
 | `reg_anchor_min_decay`, `reg_anchor_weight`, `critic_r1_real` | `.9`, `0`, `True` (inactive KA2 settings) |
@@ -1574,7 +1584,7 @@ The previous K3P critic replays through
 `benchmarks.legacy.recipe` ([K3P](k3p.md#replaying-k3p)).
 
 The following loop and Adam controller descriptions use the explicit KA2 recipe.
-The default Unified-v16 recipe (`"unified_v16"`) and explicit `"axiom"`, `"wfr_core"`, `"unified_v15"`, `"unified_v12"`, `"unified_v11"`, `"empf"`, `"rhbi_optimized"`, `"rhbi"`, and `"bispf_optimized"` recipes use the protected-backward contract below, and caller-owned loops should wire `bind_formulation_records` and `critic_g_step_mode` (as shown in `examples/pytorch_loop.py`).
+The default Unified-v17 recipe (`"unified_v17"`) and explicit `"unified_v16"`, `"axiom"`, `"wfr_core"`, `"unified_v15"`, `"unified_v12"`, `"unified_v11"`, `"empf"`, `"rhbi_optimized"`, `"rhbi"`, and `"bispf_optimized"` recipes use the protected-backward contract below, and caller-owned loops should wire `bind_formulation_records` and `critic_g_step_mode` (as shown in `examples/pytorch_loop.py`).
 
 When binding G and E to `UpdatePolicy`, pass `separate_encoder_groups=True`.
 Native Adam then uses distinct homogeneous generator and encoder groups with
