@@ -105,6 +105,14 @@ flowchart LR
 | **RHBI** | `rhbi-v12` | NVIDIA RTX A6000 | `COMPLETED` | 590.59 | 27.1 | 3706.6 | [RHBI](../families/rhbi.md) |
 | **bcap-dualnorm** | `recipe-prior-refactor-bcap-pure-v1` | NVIDIA RTX A6000 | `COMPLETED` | 3116.94 | 5.0 | 2086.3 | [bcap-dualnorm](../families/bcap-dualnorm.md) |
 
+### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v5` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and prior `aligned-laws-v4` / `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 558 J | completed_updates=13, finite_update_fraction=1, first_update_ms=664.1, images_per_second=338.6 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
+
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
 *Official Forge `aligned-laws-v4` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and historical `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*

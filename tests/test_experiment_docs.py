@@ -371,6 +371,8 @@ def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     assert "Median ms/step" in r256
     assert "Peak Allocated MiB" in r256
     hub = LAWS_HUB.read_text(encoding="utf-8")
+    assert "## Aligned Laws v5 Diagnostic Leaderboard (NVIDIA RTX A6000 Cohort)" in hub
+    assert "**17/17**" in hub
     assert "## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)" in hub
     assert "`axiom-v4`" in hub
     fl_page = (EXPERIMENTS_DIR / "fl_law41_trust_rare1pct_tanh.md").read_text(encoding="utf-8")
