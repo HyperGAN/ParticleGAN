@@ -82,7 +82,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=simple_mlp, hidden=192, layers=3, out_dim=32, in_dim=32, fourier=0` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -123,6 +123,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.176` | 1.62 kJ (J-to-PASS) | core_scale_ratio_err=0.08002, final_min_margin=0.1759, finite_fraction=1, mass_tv=0.01313 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.176` | 1.57 kJ (J-to-PASS) | core_scale_ratio_err=0.08002, final_min_margin=0.1759, finite_fraction=1, mass_tv=0.01313 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.161` | 2.22 kJ (J-to-PASS) | core_scale_ratio_err=0.2876, final_min_margin=0.161, finite_fraction=1, mass_tv=0.008861 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-0.187` | 5.26 kJ | core_scale_ratio_err=0.534, final_min_margin=-0.1867, finite_fraction=1, mass_tv=0.1545 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.321` | 2.28 kJ | core_scale_ratio_err=0.4872, final_min_margin=-0.08272, finite_fraction=1, mass_tv=0.01747 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |

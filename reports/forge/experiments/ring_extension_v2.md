@@ -126,6 +126,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **PASS** | — | 3.86 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [1d63d14fdd36458d88dcdd6a6768a656.json](../technique-receipts/1d63d14fdd36458d88dcdd6a6768a656.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 3.12 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [af53d0c13c6a44da886eb7f034e5fe0c.json](../technique-receipts/af53d0c13c6a44da886eb7f034e5fe0c.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 3.27 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [3133cc7fa8434f75a01a1d4351aa0a3e.json](../technique-receipts/3133cc7fa8434f75a01a1d4351aa0a3e.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 3.07 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [004ec411ad90461b901751c49d2f9b1c.json](../technique-receipts/004ec411ad90461b901751c49d2f9b1c.json) |
 
 ## Reproduce This Experiment
 

@@ -127,6 +127,7 @@ flowchart LR
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.085` | 1.38 kJ (J-to-PASS) | critic_valley_auc=1, final_min_margin=0.1409, finite_fraction=1, hq=0.9697 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-0.147` | 4.12 kJ | critic_valley_auc=0.6758, final_min_margin=-0.1467, finite_fraction=1, hq=0.999 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | `-0.208` | 4.62 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **FAIL** | `-0.208` | 4.45 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-0.310` | 5.56 kJ | critic_valley_auc=0.6139, final_min_margin=-0.2778, finite_fraction=1, hq=0.99 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-5.250` | 5.36 kJ | critic_valley_auc=0.5133, final_min_margin=-5.25, finite_fraction=1, hq=0 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 
@@ -137,6 +138,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **FAIL** | `-0.087` | 3.14 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [a648c69550a44431b19238f5085786ae.json](../technique-receipts/a648c69550a44431b19238f5085786ae.json) |
 
 ## Reproduce This Experiment
 

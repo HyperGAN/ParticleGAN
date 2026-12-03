@@ -54,7 +54,7 @@ Backfill coverage: **1109/1109 distinct recipe/test pairs attempted (selected an
 | [KA2](families/ka2.md) | 7 | **7** | 47 | 5 blocked | 24: 0 PASS, 1 FAIL, 21 not measured, 2 other | 66 | 11 registered searches (18 grid configurations); 9 declared candidate cards; selected recipe descends from `ka2-family-defaults-round1-v1` (tuned on Tier ≤3) |
 | [R1/R2](families/r1r2.md) | 5 | **9** | 52 | 0 | 24: 0 PASS, 1 FAIL, 23 not measured | 66 | 12 registered searches (34 grid configurations); 21 declared candidate cards; selected recipe descends from `r1r2-modern-family-round1-v1` (tuned on Tier ≤3) |
 | [RHBI](families/rhbi.md) | 7 | **7** | 52 | 0 | 24: 0 PASS, 1 FAIL, 23 not measured | 66 | no registered configuration search; 12 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [Unified](families/unified.md) | 43 | **17** | 6 | 0 | 24: 10 PASS, 8 FAIL, 6 not measured | 66 | no registered configuration search; 38 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [Unified](families/unified.md) | 43 | **17** | 6 | 0 | 24: 10 PASS, 8 FAIL, 6 not measured | 66 | no registered configuration search; 39 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
 | [WFR-Core](families/wfr_core.md) | 19 | **35** | 12 | 0 | 24: 4 PASS, 10 FAIL, 10 not measured | 66 | untuned: no registered configuration search; 1 declared candidate card; selected recipe declared directly (no selecting search in its lineage) |
 
 Not measured and other outcomes are not scientific failures and earn no pass credit. Separate diagnostic and historical passes remain on the problem and family pages; they do not replace a selected recipe's result. Tuning budgets count the family's registered configuration searches (declared grid sizes) and every declared candidate card (ideas and configurations, including hand-declared variants); a family with no search and a single card is labelled untuned. Rows with different budgets are not equally tuned comparisons.
@@ -653,5 +653,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `dc0d9f08c90c39352d2345512ef0394aa6fb5546b5c3c3fddba042b72b80aadd`.
+Publication input digest `d5280367b9c1ebb386491570952639cb743508a328a833a436af728e159fc425`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.

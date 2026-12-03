@@ -1,0 +1,167 @@
+<!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
+
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+
+# Public-API 3-Pair MisGAN v2 on 4-Mode 8D Block-Masked Data (Recipe-Owned prior_lr_mult) (`model_misgan_four_mode_v2`)
+
+| Field | Value |
+| --- | --- |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 3.1](../LAWS_HUB.md#law3_obs) *(isolates)* · [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) *(isolates)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution), [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
+| **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
+| **Edge Cases** | `masked-observation` `neural-imputer` `8d-subspace` `recipe-owned-prior-lr` |
+| **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
+| **Four Laws Adherence Role** | — |
+| **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
+| **Adapter / Domain** | `public_api_misgan_v2` / `transfer_sustained` |
+| **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
+| **Update Budget** | `1200` steps |
+
+## What This Experiment Tests
+
+Explicit v2 cohort of the compact public-API 3-pair MisGAN benchmark on 4-mode 8D Hadamard block-masked data: identical target, masks, architectures, and 12 numerical gates as model_misgan_four_mode, executing each candidate recipe's own declared prior_lr_mult without Forge's legacy 0.02 host clamp.
+
+> [!NOTE]
+> **Protocol notes:** Research diagnostic model-mode MisGAN v2 task (4 modes on 8D Hadamard subspace; prior_lr_policy='recipe_owned'; preserves model_misgan_four_mode and api_model_misgan.py byte-for-byte).
+
+## Problem Capabilities
+
+*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+
+### Isolates (Discriminating)
+
+- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
+- **[`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) — Conditional Fiber & Outer-Tail Deconfounding** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover conditional distributions P(Y | c) across overlapping classes, drifting continuous contexts, multi-step denoising chains, and sparse outer-quantile strata (alpha * B / T <= 1) without base-manifold mean-drift variance confounding or tail leverage starvation.
+
+### Exercises (Contextual)
+
+- **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+- **[`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) — Closed-Loop Two-Player Timescale & Capacity Balance** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.
+
+## Laws & Edge Cases Targeted
+
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** — `Isolates` ([Law 3.3a theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Symplectic Multi-Player and Multi-Objective Game Dynamics](../LAWS_HUB.md#domain-symplectic-game)** (`symplectic-game`) — `Exercises` ([symplectic-game theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?
+- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
+- **Edge-case tags:** `masked-observation`, `neural-imputer`, `8d-subspace`, `recipe-owned-prior-lr`
+
+## Common Failure Mode
+
+Leaking mask gradients into data generation, collapsing imputer uncertainty on ambiguous single-sensor queries, failing masked observation transport, or starving prior particle mobility produces off-plane points, poor complete HQ, or collapsed ambiguous posteriors.
+
+## Visual Schematic
+
+![Target and protocol schematic for model_misgan_four_mode_v2](assets/model_misgan_four_mode_v2.svg)
+
+*Target & Protocol Schematic · not training output — generated deterministically from the declared task contract.*
+
+## Protocol & Architecture Diagram
+
+```mermaid
+flowchart LR
+    Obs["Incomplete 8D Data (x * m, m)"] --> Dx["Data Critic D_x (detached m)"]
+    Obs --> Dm["Mask Critic D_m"]
+    P["Prior: mog (sigma=0.025, P=64, z=2)"] --> Gx["Data Generator G_x"]
+    Gm["Mask Generator G_m"] --> Dm
+    Gx --> Dx
+    Obs --> Gi["Neural Imputer G_i(x*m, m, z_i)"]
+    Gi --> Di["Imputer Critic D_i"]
+    Di --> Gate["Gate: transfer_sustained (1200 steps, 5 sustained)"]
+```
+
+## Task Contract & Numerical Gates
+
+### Execution & Sampling Contract
+
+| Contract Field | Declared Value |
+| --- | --- |
+| Initializer | `deterministic_orthogonal` |
+| Prior | `mog` (sigma=`0.025`, standardize=`False`) |
+| Update Budget | `1200` steps |
+| Batch Size | `256` |
+| Particles / Latent Dim | `P=64` / `z_dim=2` |
+| Sampling Law | `task_model_kernel_and_posterior_without_serving_noise` |
+| Evaluation Output Noise | `clean` |
+| Scoring Weights | `live` |
+| Integrity Guards | `finite_state`, `rng_isolation`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised` |
+| Assigned Views | `aligned-laws-v5` (T1 diagnostic) |
+
+### Numerical Pass/Fail Thresholds
+
+| Metric | Operator | Threshold |
+| --- | :---: | ---: |
+| `modes` | `>=` | `4` |
+| `hq` | `>=` | `0.9` |
+| `mass_tv` | `<=` | `0.1` |
+| `off_plane` | `<=` | `0.04` |
+| `mask_tv` | `<=` | `0.05` |
+| `imputer_observed_error` | `<=` | `1e-06` |
+| `imputer_accuracy` | `>=` | `0.94` |
+| `ambiguous_hq` | `>=` | `0.9` |
+| `ambiguous_mass_tv` | `<=` | `0.12` |
+| `ambiguous_query_coverage` | `>=` | `0.9` |
+| `ambiguous_std_ratio` | `>=` | `0.7` |
+| `ambiguous_std_ratio` | `<=` | `1.3` |
+
+## Recorded Family Results
+
+> [!IMPORTANT]
+> Screening outcomes below come from recorded single-seed (`seed = 0`) Forge evidence. `NOT MEASURED`, `BLOCKED`, and `INCOMPATIBLE` are non-numerical states — not scientific failures — and confer no pass or qualification credit.
+
+| Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
+| --- | --- | :---: | --- | --- | --- |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | — |
+
+## Reproduce This Experiment
+
+```bash
+# Validate this task declaration and inspect planned dependencies
+python -m experiments.forge validate
+python -m experiments.forge plan --view aligned-laws-v5 --candidate unified-v12 --tasks model_misgan_four_mode_v2
+```
+
+**Declaration & Source Files:**
+
+- Task contract: [configs/forge/tasks/model_misgan_four_mode_v2.json](../../../configs/forge/tasks/model_misgan_four_mode_v2.json)
+- Source code: [benchmarks/toy_audit/api_model_misgan_v2.py](../../../benchmarks/toy_audit/api_model_misgan_v2.py)
+- Source code: [benchmarks/toy_audit/api_contract.py](../../../benchmarks/toy_audit/api_contract.py)
+- Source code: [benchmarks/toy_audit/api_model_misgan.py](../../../benchmarks/toy_audit/api_model_misgan.py)
+- Source code: [benchmarks/toy_audit/api_run.py](../../../benchmarks/toy_audit/api_run.py)
+- Source code: [benchmarks/toy_audit/reproducibility.py](../../../benchmarks/toy_audit/reproducibility.py)
+- Source code: [experiments/forge/misgan_v2_adapter.py](../../../experiments/forge/misgan_v2_adapter.py)
+- Source code: [particlegan/policy.py](../../../particlegan/policy.py)
+- Source code: [particlegan/recipe_compat.py](../../../particlegan/recipe_compat.py)
+
+## Annotation Provenance
+
+This page was assembled read-only from the following versioned inputs without altering any task execution/evaluation fingerprint:
+
+- **Task contract JSON:** [configs/forge/tasks/model_misgan_four_mode_v2.json](../../../configs/forge/tasks/model_misgan_four_mode_v2.json)
+- **Editorial task documentation sidecar:** [configs/forge/task-documentation/model_misgan_four_mode_v2.json](../../../configs/forge/task-documentation/model_misgan_four_mode_v2.json)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_model_misgan_v2.py](../../../benchmarks/toy_audit/api_model_misgan_v2.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_contract.py](../../../benchmarks/toy_audit/api_contract.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_model_misgan.py](../../../benchmarks/toy_audit/api_model_misgan.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [benchmarks/toy_audit/api_run.py](../../../benchmarks/toy_audit/api_run.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [benchmarks/toy_audit/reproducibility.py](../../../benchmarks/toy_audit/reproducibility.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [experiments/forge/misgan_v2_adapter.py](../../../experiments/forge/misgan_v2_adapter.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [particlegan/policy.py](../../../particlegan/policy.py) (AST symbols: `__doc__`)
+- **Read-only Python AST source:** [particlegan/recipe_compat.py](../../../particlegan/recipe_compat.py) (AST symbols: `__doc__`)
+- **Problem-side capabilities registry:** [configs/forge/capabilities.json](../../../configs/forge/capabilities.json)

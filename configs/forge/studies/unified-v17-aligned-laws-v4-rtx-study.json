@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 86400,
+    "candidate_budget_seconds": 86400,
+    "id": "unified-v17-aligned-laws-v4-rtx-study"
+  },
+  "candidate": "unified-v17",
+  "competing_explanation": "Faithful numerical FAIL on any aligned-laws-v4 probe or anchor where unified-v17 misses a declared threshold.",
+  "control": {
+    "candidate_id": "unified-v16",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "modes",
+    "op": "<",
+    "phase": "final",
+    "task_id": "fl_law5_energy_action_frontier",
+    "threshold": 25
+  },
+  "hypothesis": "Unchanged global unified-v17: matched NVIDIA RTX A6000 aligned-laws-v4 diagnostic certification across all 27 tasks for direct LAWS_HUB.md comparison against unified-v16/v15/axiom-v6 (protocol seed 0).",
+  "id": "unified-v17-aligned-laws-v4-rtx-study",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "modes",
+    "op": ">=",
+    "phase": "final",
+    "task_id": "fl_law5_energy_action_frontier",
+    "threshold": 25
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "candidate_id": "unified-v16",
+        "study_id": "unified-v16-aligned-laws-v4-rtx-final-study"
+      },
+      "path": "reports/forge/records/readout-48782dd838eebf6031607db8.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA RTX A6000",
+    "execution_backend": "cuda",
+    "through_tier": 1,
+    "view": "aligned-laws-v4"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

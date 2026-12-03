@@ -81,7 +81,7 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `formulation_comparison` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T1 required), `quality_coverage` (T1 required) (+2 more) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic), `clockfree_continuous` (T1 required), `discriminator_stability` (T1 required), `formulation_comparison` (T1 required), `four-laws-adherence-v2` (T1 diagnostic), `host_profile_transfer` (T1 required) (+3 more) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -123,6 +123,7 @@ flowchart LR
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **PASS** | — | 337 J (J-to-PASS) | mean_abs_error=0.001929, p99_abs_error=0.007088, rms_error=0.002511, saturated_fraction=0 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | — | 743 J (J-to-PASS) | mean_abs_error=0.00196, p99_abs_error=0.0125, rms_error=0.003193, saturated_fraction=0 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | — | 338 J (J-to-PASS) | mean_abs_error=7.539e-13, p99_abs_error=1.01e-12, rms_error=7.645e-13, saturated_fraction=0 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 396 J (J-to-PASS) | mean_abs_error=7.539e-13, p99_abs_error=1.01e-12, rms_error=7.645e-13, saturated_fraction=0 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | — | 1.54 kJ (J-to-PASS) | mean_abs_error=0.004589, p99_abs_error=0.02036, rms_error=0.006297, saturated_fraction=0 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -141,6 +142,7 @@ flowchart LR
 | `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `2236ea49` | **PASS** | — | 139 J (J-to-PASS) | mean_abs_error=0.001291, p99_abs_error=0.005825, rms_error=0.001798, saturated_fraction=0 | [8b4f80eb94d34fac9117eec7eeabbc8c.json](../technique-receipts/8b4f80eb94d34fac9117eec7eeabbc8c.json) |
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 571 J (J-to-PASS) | mean_abs_error=0.001193, p99_abs_error=0.01115, rms_error=0.002571, saturated_fraction=0 | [64ca441018b94a158387f5ccc3a71500.json](../technique-receipts/64ca441018b94a158387f5ccc3a71500.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 304 J (J-to-PASS) | mean_abs_error=7.458e-13, p99_abs_error=1.006e-12, rms_error=7.572e-13, saturated_fraction=0 | [36ce04374f364e6dbffad78cf5dbbf8c.json](../technique-receipts/36ce04374f364e6dbffad78cf5dbbf8c.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 286 J (J-to-PASS) | mean_abs_error=7.458e-13, p99_abs_error=1.006e-12, rms_error=7.572e-13, saturated_fraction=0 | [bf99cd4fcee34ed29d0f022a89918673.json](../technique-receipts/bf99cd4fcee34ed29d0f022a89918673.json) |
 
 ## Reproduce This Experiment
 

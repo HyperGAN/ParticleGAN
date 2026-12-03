@@ -78,7 +78,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=tri_arm_arc12_saddle3d_hex16_mlp, hidden=64, layers=3, out_dim=2, fourier=2` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -121,6 +121,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.064` | 4.99 kJ (J-to-PASS) | endpoint_hq=1, final_min_margin=0.06383, finite_fraction=1, interp_arc_bins=31 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.064` | 5.81 kJ (J-to-PASS) | endpoint_hq=1, final_min_margin=0.06383, finite_fraction=1, interp_arc_bins=31 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | `+0.042` | 9.41 kJ (J-to-PASS) | endpoint_hq=1, final_min_margin=0.06383, finite_fraction=1, interp_arc_bins=29 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.106` | 5.18 kJ | endpoint_hq=1, final_min_margin=0.002291, finite_fraction=1, interp_arc_bins=30 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-0.367` | 15.94 kJ | endpoint_hq=1, final_min_margin=-0.3671, finite_fraction=1, interp_arc_bins=30 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |

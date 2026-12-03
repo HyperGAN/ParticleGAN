@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **85 tasks**; **85 assigned** to at least one view; **0 unassigned**. Showing **20/20 views**.
+Catalog: **87 tasks**; **87 assigned** to at least one view; **0 unassigned**. Showing **21/21 views**.
 
-Declared priors across the catalog: **66 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **68 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -36,6 +36,7 @@ This report follows changing declarations and published evidence; it selects no 
 | --- | ---: | --- | --- | --- | --- | --- |
 | [aligned-laws-v3](../../configs/forge/views/aligned-laws-v3.json) | 1 | 24 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [aligned-laws-v4](../../configs/forge/views/aligned-laws-v4.json) | 1 | 27 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
+| [aligned-laws-v5](../../configs/forge/views/aligned-laws-v5.json) | 1 | 27 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [bcap_convolution_images](../../configs/forge/views/bcap_convolution_images.json) | 1 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [bispf_throughput_small](../../configs/forge/views/bispf_throughput_small.json) | 2 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [bn_dcgan_b256_diagnostic](../../configs/forge/views/bn_dcgan_b256_diagnostic.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
@@ -157,6 +158,70 @@ No published solution leaderboard for this view yet; task registration and relat
 | [fl_law4_narrow_trust_kreiss](../../configs/forge/tasks/fl_law4_narrow_trust_kreiss.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-narrow-trust-kreiss) | aligned_laws / fl_law4_narrow_trust_kreiss | 600 | 600 | — |
 | [fl_law4_bn_conv_stability](../../configs/forge/tasks/fl_law4_bn_conv_stability.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-bn-conv-stability) | aligned_laws / fl_law4_bn_conv_stability | 600 | 600 | — |
 | [fl_law4_cond_swap_deep_critic_v2](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v2.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-swap-deep-critic-v2) | aligned_laws / fl_law4_cond_swap_deep_critic_v2 | 800 | 600 | — |
+| [fl_law4_cond_resbn_conv1x1_v3](../../configs/forge/tasks/fl_law4_cond_resbn_conv1x1_v3.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-resbn-conv1x1-v3) | aligned_laws / fl_law4_cond_resbn_conv1x1_v3 | 500 | 600 | — |
+| [fl_law4_cond_scale_shock_and_nvfp4](../../configs/forge/tasks/fl_law4_cond_scale_shock_and_nvfp4.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-scale-shock-and-nvfp4) | aligned_laws / fl_law4_cond_scale_shock_and_nvfp4 | 800 | 600 | — |
+| [dcgan_performance_r256](../../configs/forge/tasks/dcgan_performance_r256.json) | diagnostic | ParticlePrior (sigma=0) | deterministic_orthogonal; — | [Question, results, GIFs](#experiment-dcgan-performance-r256) | dcgan_performance_v1 / image_training_performance | 13 | 300 | — |
+| [fl_law5_energy_action_frontier](../../configs/forge/tasks/fl_law5_energy_action_frontier.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law5-energy-action-frontier) | aligned_laws / fl_law5_energy_action_frontier | 1000 | 900 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
+## aligned-laws-v5
+
+Declaration: [aligned-laws-v5](../../configs/forge/views/aligned-laws-v5.json); revision 1; goal: `discriminator_stability`.
+
+Declared calibration status: **provisional**.
+
+Aligned Laws v5 calibrated diagnostic suite updates two defective v4 items while preserving aligned-laws-v4, aligned-laws-v3, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte: (1) replaces fl_law4_cond_swap_deep_critic_v2 with fl_law4_cond_swap_deep_critic_v3 (adding a standalone critic-only 16L angular-valley arm to eliminate Law-1 valley starvation), and (2) replaces model_misgan_four_mode with model_misgan_four_mode_v2 (removing Forge's legacy prior_lr_mult=0.02 host clamp so each candidate executes its own declared prior_lr_mult). Supplies cohort-isolated research diagnostic telemetry only.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+27 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [zero_tanh_smoke](../../configs/forge/tasks/zero_tanh_smoke.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-zero-tanh-smoke) | transfer_vector / zero_tanh_smoke | 1000 | 120 | — |
+| [gaussian1d_smoke_v2](../../configs/forge/tasks/gaussian1d_smoke_v2.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-gaussian1d-acquisition) | transfer_vector / transfer_sustained | 1000 | 180 | — |
+| [grid100](../../configs/forge/tasks/grid100.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid100) | native100 / native_accuracy | 7000 | 3600 | — |
+| [bytegan_hypercube8](../../configs/forge/tasks/bytegan_hypercube8.json) | diagnostic | ParticlePrior (sigma=0) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-bytegan-hypercube8) | bytegan / bytegan_hypercube8 | 4000 | 600 | — |
+| [fl_law1_aniso_unequal_modes](../../configs/forge/tasks/fl_law1_aniso_unequal_modes.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law1-aniso-unequal-modes) | four_laws / fl_law1_aniso_unequal_modes | 1500 | 600 | — |
+| [fl_law1_highd_rank_d32_v2](../../configs/forge/tasks/fl_law1_highd_rank_d32_v2.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law1-highd-rank-d32-v2) | four_laws / fl_law1_highd_rank_d32_v2 | 1400 | 900 | — |
+| [fl_law1_chart_smooth_and_atomic](../../configs/forge/tasks/fl_law1_chart_smooth_and_atomic.json) | diagnostic | ParticlePrior (sigma=0) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law1-chart-smooth-and-atomic) | aligned_laws / fl_law1_chart_smooth_and_atomic | 900 | 600 | — |
+| [bn_dcgan_rgb32_b256_diagnostic](../../configs/forge/tasks/bn_dcgan_rgb32_b256_diagnostic.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-bn-dcgan-rgb32-b256-diagnostic) | bn_dcgan_guard / bn_dcgan_rgb32_b256_diagnostic | 1200 | 600 | — |
+| [fl_law2_dissip_codim1_v2](../../configs/forge/tasks/fl_law2_dissip_codim1_v2.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law2-dissip-codim1-v2) | aligned_laws / fl_law2_dissip_codim1_v2 | 1200 | 600 | — |
+| [fl_law2_deriv_gn_vit_sprites_v3](../../configs/forge/tasks/fl_law2_deriv_gn_vit_sprites_v3.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law2-deriv-gn-vit-sprites-v3) | aligned_laws / fl_law2_deriv_gn_vit_sprites_v3 | 1600 | 900 | — |
+| [fl_law2_deriv_smooth_vit](../../configs/forge/tasks/fl_law2_deriv_smooth_vit.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law2-deriv-smooth-vit) | aligned_laws / fl_law2_deriv_smooth_vit | 600 | 900 | — |
+| [ddgan_gaussian_chain_v2](../../configs/forge/tasks/ddgan_gaussian_chain_v2.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-api-model-ddgan-gaussian-chain-v2) | public_api_model_toy_v2 / transfer_sustained | 2500 | 600 | — |
+| [model_misgan_four_mode_v2](../../configs/forge/tasks/model_misgan_four_mode_v2.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-model-misgan-four-mode-v2) | public_api_misgan_v2 / transfer_sustained | 1200 | 600 | — |
+| [fl_law3_obs_indep_mask_v2](../../configs/forge/tasks/fl_law3_obs_indep_mask_v2.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law3-obs-indep-mask-v2) | aligned_laws / fl_law3_obs_indep_mask_v2 | 1200 | 600 | — |
+| [fl_law3_metric_intrinsic_d64_v2](../../configs/forge/tasks/fl_law3_metric_intrinsic_d64_v2.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law3-metric-intrinsic-d64-v2) | aligned_laws / fl_law3_metric_intrinsic_d64_v2 | 1200 | 600 | — |
+| [fl_law3_metric_orphan_d32_v3](../../configs/forge/tasks/fl_law3_metric_orphan_d32_v3.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law3-metric-orphan-d32-v3) | aligned_laws / fl_law3_metric_orphan_d32_v3 | 1200 | 600 | — |
+| [fl_law3_cond_fiber_tail](../../configs/forge/tasks/fl_law3_cond_fiber_tail.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law3-cond-fiber-tail) | aligned_laws / fl_law3_cond_fiber_tail | 1000 | 600 | — |
+| [fl_law3_bigan_continuous_inv](../../configs/forge/tasks/fl_law3_bigan_continuous_inv.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law3-bigan-continuous-inv) | aligned_laws / fl_law3_bigan_continuous_inv | 1000 | 600 | — |
+| [grid100_mlp16_10k](../../configs/forge/tasks/grid100_mlp16_10k.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid100) | native100 / native_accuracy | 10000 | 5400 | [grid100](../../configs/forge/tasks/grid100.json) (gate) |
+| [precision_gaussian_nvfp4](../../configs/forge/tasks/precision_gaussian_nvfp4.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
+| [fl_law4_narrow_trust_kreiss](../../configs/forge/tasks/fl_law4_narrow_trust_kreiss.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-narrow-trust-kreiss) | aligned_laws / fl_law4_narrow_trust_kreiss | 600 | 600 | — |
+| [fl_law4_bn_conv_stability](../../configs/forge/tasks/fl_law4_bn_conv_stability.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-bn-conv-stability) | aligned_laws / fl_law4_bn_conv_stability | 600 | 600 | — |
+| [fl_law4_cond_swap_deep_critic_v3](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-swap-deep-critic-v3) | aligned_laws_v3 / fl_law4_cond_swap_deep_critic_v3 | 800 | 600 | — |
 | [fl_law4_cond_resbn_conv1x1_v3](../../configs/forge/tasks/fl_law4_cond_resbn_conv1x1_v3.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-resbn-conv1x1-v3) | aligned_laws / fl_law4_cond_resbn_conv1x1_v3 | 500 | 600 | — |
 | [fl_law4_cond_scale_shock_and_nvfp4](../../configs/forge/tasks/fl_law4_cond_scale_shock_and_nvfp4.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-scale-shock-and-nvfp4) | aligned_laws / fl_law4_cond_scale_shock_and_nvfp4 | 800 | 600 | — |
 | [dcgan_performance_r256](../../configs/forge/tasks/dcgan_performance_r256.json) | diagnostic | ParticlePrior (sigma=0) | deterministic_orthogonal; — | [Question, results, GIFs](#experiment-dcgan-performance-r256) | dcgan_performance_v1 / image_training_performance | 13 | 300 | — |
@@ -2783,6 +2848,39 @@ No measured Forge outcome for these exact task IDs in the current solution publi
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
+### Experiment: fl-law4-cond-swap-deep-critic-v3
+
+Learn an 8-mode 2D ring with a 3L G + 16L skip-free critic (8/8 modes, hq >= 0.90, mass_tv <= 0.12, valley_fraction <= 0.05) while independently proving the identical 16L skip-free critic architecture separates ring modes from same-radius angular-valley negatives on a paired critic-only arm (valley_arm_critic_auc >= 0.85), decoupling deep-critic conditioning from fast Law-1 generator convergence.
+
+Forge declarations: [fl_law4_cond_swap_deep_critic_v3](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json).
+
+Declared Forge numerical gates and sampling:
+
+[fl_law4_cond_swap_deep_critic_v3](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 8 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.12 |
+| valley_fraction | <= 0.05 |
+| valley_arm_critic_auc | >= 0.85 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.08) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: fl-law4-narrow-trust-kreiss
 
 Recover all 4 major modes plus a 1% rare saturated-tanh rail mode at (0, 2.94) under a 16x narrow-G (width=64, 3*tanh) vs wide-D (width=256) Kreiss mismatch (5/5 modes, narrow_rare_recall >= 0.45, narrow_mass_tv <= 0.12).
@@ -3620,6 +3718,50 @@ Related public-API demonstrations, with their own recorded contracts:
 | --- | --- | --- | --- | --- | --- |
 | [api-model-misgan-four-mode](../toy_audit/api_contract/misgan_bispf/media/bispf-misgan-transport-settle-v1.gif) | Learn an 8D four-mode complete distribution and the block-mask law using only incomplete rows, then learn a stochastic neural imputer whose held-out single-sensor queries cover both ambiguous branches with correct mass. Scope: Explicit four-corner sigma=.08 target with a fixed Hadamard 8x2 lift. Same four block masks and masses as original MisGAN; sensor7 sees x+y, leaving two equally probable branches at zero. Original 100-mode MLP questions remain unchanged. Absolute task-owned MoG sigma=.025; relative calibration is bypassed. Recommended scoped recipe: bispf-misgan-transport-settle-v1 | MoGParticlePrior (sigma_rel=0) | COMPLETE / PASS; 1200/1200 updates | bispf / cuda:0 / d2b5cf8eba1f | [definition](../toy_audit/api_contract/misgan_bispf/publication.json); [readout](../toy_audit/api_contract/misgan_bispf/publication.json); [recipe and provenance](../toy_audit/api_contract/misgan_bispf/publication.json) |
 
+### Experiment: model-misgan-four-mode-v2
+
+Learn an 8D four-mode complete distribution and the block-mask law using only incomplete rows, then learn a stochastic neural imputer whose held-out single-sensor queries cover both ambiguous branches with correct mass — executing the candidate recipe's own declared prior_lr_mult without Forge's legacy 0.02 host clamp.
+
+Forge declarations: [model_misgan_four_mode_v2](../../configs/forge/tasks/model_misgan_four_mode_v2.json).
+
+Declared Forge numerical gates and sampling:
+
+[model_misgan_four_mode_v2](../../configs/forge/tasks/model_misgan_four_mode_v2.json)
+
+| Metric | Required bound |
+| --- | --- |
+| modes | >= 4 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.1 |
+| off_plane | <= 0.04 |
+| mask_tv | <= 0.05 |
+| imputer_observed_error | <= 1e-06 |
+| imputer_accuracy | >= 0.94 |
+| ambiguous_hq | >= 0.9 |
+| ambiguous_mass_tv | <= 0.12 |
+| ambiguous_query_coverage | >= 0.9 |
+| ambiguous_std_ratio | >= 0.7 |
+| ambiguous_std_ratio | <= 1.3 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, prior, discriminator; exact optimizer updates = True; mechanism exercised = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.025) |
+| Sampling law | task_model_kernel_and_posterior_without_serving_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+Related public-API demonstrations, with their own recorded contracts:
+
+| Variant / actual-training GIF | What this variant tests | Recorded prior code path | Recorded result / failed bounds | Recipe / compute / source | Evidence |
+| --- | --- | --- | --- | --- | --- |
+| [api-model-misgan-four-mode](../toy_audit/api_contract/misgan_bispf/media/bispf-misgan-transport-settle-v1.gif) | Learn an 8D four-mode complete distribution and the block-mask law using only incomplete rows, then learn a stochastic neural imputer whose held-out single-sensor queries cover both ambiguous branches with correct mass. Scope: Explicit four-corner sigma=.08 target with a fixed Hadamard 8x2 lift. Same four block masks and masses as original MisGAN; sensor7 sees x+y, leaving two equally probable branches at zero. Original 100-mode MLP questions remain unchanged. Absolute task-owned MoG sigma=.025; relative calibration is bypassed. Recommended scoped recipe: bispf-misgan-transport-settle-v1 | MoGParticlePrior (sigma_rel=0) | COMPLETE / PASS; 1200/1200 updates | bispf / cuda:0 / d2b5cf8eba1f | [definition](../toy_audit/api_contract/misgan_bispf/publication.json); [readout](../toy_audit/api_contract/misgan_bispf/publication.json); [recipe and provenance](../toy_audit/api_contract/misgan_bispf/publication.json) |
+
 ### Experiment: nash-overpowered-critic-ring16
 
 Recover all 16 equal-mass Gaussian ring modes (R=3.0, sigma=0.10) under severe critic overcapacity (512x4 Fourier-3 critic vs 32x2 0.08x-compressed generator; >600x parameter ratio) and hostile non-complementary initialization (generator shifted to (-4.5, -4.5) against an upside-down (-3.5, -3.5) critic tilt).
@@ -4320,6 +4462,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `33cb01e4c52d66a0ca20ff8a2de8f89f7f3f3ec1d5dfcb5dc7686cf099d82449`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `09552a0b058fe8dc9797b526d0dda4353328f917ecc622526f4b95f1e51549fb`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `fff78795ddf2662af84054983c76790ae8a2b804facc1f268b718631562c6464`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `90ba5f23a31d3b499f70eb95c96b98bacc7ac3f202481f1488e0459b4ee8615c`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

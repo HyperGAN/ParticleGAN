@@ -125,7 +125,7 @@ def task_recipe_resources(task):
         return {"num_particles": LOCKED_SHARED.n_particles, "z_dim": 4, "batch_size": 128}
     if adapter in {"native100", "native100_continuation"} and "native_profile" in execution:
         return deepcopy(execution["host_definition"]["resources"])
-    if adapter in {"word_joint", "public_api_model_toy", "public_api_model_toy_v2", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "aligned_laws", "capability_probe"}:
+    if adapter in {"word_joint", "public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "aligned_laws", "aligned_laws_v3", "capability_probe"}:
         return deepcopy(execution["host_definition"]["resources"])
     return deepcopy(execution.get("resources", {}))
 
@@ -153,6 +153,17 @@ def task_recipe_overrides(candidate, task):
     from .tier1_policy import is_policy_task
     bound = bind_task_candidate(candidate, task)
     execution = task["execution"]
+    if task["adapter"] == "public_api_misgan_v2":
+        from .misgan_v2_adapter import validate_task
+        validate_task(task, allow_software_prefix=str(task.get("id", "")).endswith("-software-prefix"))
+        resources = {**task_recipe_resources(task), **execution["recipe_fields"]}
+        overrides = host_recipe_overrides(bound, execution, resources)
+        overrides.update(
+            COMPONENT_HOST_BOUNDARY_OVERRIDES,
+            prior_kind="mog",
+            total_steps=execution.get("original_schedule_horizon", execution.get("steps", 1200)),
+        )
+        return overrides
     if task["adapter"] in {"public_api_model_toy", "public_api_model_toy_v2"}:
         if task["adapter"] == "public_api_model_toy_v2":
             from .model_toy_v2_adapter import validate_task
@@ -240,7 +251,7 @@ def task_formulation_context(candidate, task, protocol=None, *, device="cpu", ro
         raise CapabilityError(blockers)
     overrides = task_recipe_overrides(candidate, task)
     is_encoder = overrides.get("encoder_mode", "none") != "none"
-    is_model_toy = task.get("adapter") in {"public_api_model_toy", "public_api_model_toy_v2"}
+    is_model_toy = task.get("adapter") in {"public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2"}
     is_clean_word = task.get("adapter") in {"word_joint", "bytegan_bigan", "cgan_overlap", "bigan_continuous"} and not is_policy_task(task)
     is_clean_behavior = (task.get("adapter") == "transfer_behavior"
                          and task.get("execution", {}).get("host") != "mode_hold"
@@ -281,7 +292,7 @@ def task_formulation_context(candidate, task, protocol=None, *, device="cpu", ro
                       extension_recipe_bindings=context.bindings["recipe"])
     if context.recipe.constraint_geometry_mode != "none":
         if (context.execution_path == "public_components"
-                and task["adapter"] not in {"public_api_model_toy", "public_api_model_toy_v2", "t3_isolation", "law5_probe", "aligned_laws", "capability_probe"}
+                and task["adapter"] not in {"public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "t3_isolation", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe"}
                 and task["execution"].get("host") not in COMPONENT_OBJECTIVE_HOSTS):
             raise CapabilityError(["constraint_geometry protected-loss hook is unavailable for this host"])
         if context.recipe.constraint_geometry_mode == "strict_progress" and (
@@ -297,9 +308,9 @@ def task_formulation_context(candidate, task, protocol=None, *, device="cpu", ro
 PUBLIC_TRAINER_POLICY_ADAPTERS = frozenset({
     "transfer_vector", "transfer_image", "native100", "native100_continuation",
     "ring_endurance", "paired_adaptation", "clockfree_audit",
-    "word_joint", "public_api_model_toy", "public_api_model_toy_v2", "transfer_behavior", "particle_interpolation",
+    "word_joint", "public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "transfer_behavior", "particle_interpolation",
     "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws",
-    "law5_probe", "aligned_laws", "capability_probe",
+    "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe",
 })
 
 
@@ -315,7 +326,10 @@ def task_policy_blockers(task, candidate):
                 or host.get("provider") not in {"benchmarks.toy_audit.api_model_ddgan", "benchmarks.toy_audit.api_model_ddgan_v2"}):
             return ["conditional energy score requires an explicitly supported paired conditional host"]
     if ((recipe.masked_mixture_weight or recipe.masked_transport_weight or recipe.imputer_component_weight)
-            and task.get("execution", {}).get("host_definition", {}).get("provider") != "benchmarks.toy_audit.api_model_misgan"):
+            and task.get("execution", {}).get("host_definition", {}).get("provider") not in {
+                "benchmarks.toy_audit.api_model_misgan",
+                "benchmarks.toy_audit.api_model_misgan_v2",
+            }):
         return ["masked mixture/imputer objectives require the explicit MisGAN component consumer"]
     from .tier1_policy import blocked_host, is_policy_task
     policy_task = is_policy_task(task)
@@ -638,7 +652,7 @@ class FormulationContext:
                 "policy_controls": policy_controls(self.recipe),
                 "policy_serving": self.recipe.serve_average > 0,
                 "served_sampling": bool(self.policy_task) and policy_controls(self.recipe),
-                "secant_critic": self.recipe.effective_critic_formulation in ("t2_secant", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "cond_fiber", "minimal", "axiom", "axiom_v7"),
+                "secant_critic": self.recipe.effective_critic_formulation in ("t2_secant", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "unified_v17", "cond_fiber", "minimal", "axiom", "axiom_v7"),
                 "wfr_core_critic": self.recipe.effective_critic_formulation == "wfr_core",
                 **{name: True for name in self.extension_values}}
 

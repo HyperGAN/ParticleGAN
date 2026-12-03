@@ -88,7 +88,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=narrow_kreiss_tanh_mlp, narrow_g_width=64, wide_d_width=256` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v4` (T1 diagnostic) |
+| Assigned Views | `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -129,6 +129,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.903` | 1.07 kJ (J-to-PASS) | final_min_margin=0.9293, finite_fraction=1, min_margin=0.9033, narrow_mass_tv=0.008486 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | `+0.356` | 779 J (J-to-PASS) | final_min_margin=0.4106, finite_fraction=1, min_margin=0.3563, narrow_mass_tv=0.007197 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.356` | 737 J (J-to-PASS) | final_min_margin=0.4106, finite_fraction=1, min_margin=0.3563, narrow_mass_tv=0.009883 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.356` | 715 J (J-to-PASS) | final_min_margin=0.4106, finite_fraction=1, min_margin=0.3563, narrow_mass_tv=0.009883 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.457` | 1.39 kJ | final_min_margin=0.8505, finite_fraction=1, min_margin=-0.4575, narrow_mass_tv=0.01794 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-1.245` | 2.16 kJ | final_min_margin=-1.236, finite_fraction=1, min_margin=-1.245, narrow_mass_tv=0.2684 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 

@@ -138,6 +138,7 @@ flowchart LR
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 88 J | parity_comparisons=4 | [df76048f9461415b85ea0d921e20f419.json](../technique-receipts/df76048f9461415b85ea0d921e20f419.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 104 J | parity_comparisons=4 | [afd769e9e74b4c6589e6ec0a4fe142a2.json](../technique-receipts/afd769e9e74b4c6589e6ec0a4fe142a2.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 108 J | parity_comparisons=4 | [818e8bd8a20d4296b229817d182eca80.json](../technique-receipts/818e8bd8a20d4296b229817d182eca80.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 105 J | parity_comparisons=4 | [4881ab94de784957bfa2c98de1b7c8a0.json](../technique-receipts/4881ab94de784957bfa2c98de1b7c8a0.json) |
 | `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `08c3d754` | **FAIL** | — | 57 J | — | [b18d2f813f4d480284c28682171a503e.json](../technique-receipts/b18d2f813f4d480284c28682171a503e.json) |
 | `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | `2dfa4d81` | **FAIL** | — | 56 J | — | [3ab00aec6eb8478bac415e1c1da17437.json](../technique-receipts/3ab00aec6eb8478bac415e1c1da17437.json) |
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `ae60fe82` | **FAIL** | — | 48 J | — | [6b3380a68d794fdfb95625bec64fcbf1.json](../technique-receipts/6b3380a68d794fdfb95625bec64fcbf1.json) |

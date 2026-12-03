@@ -86,7 +86,7 @@ flowchart LR
 | Scoring Weights | `live` |
 | Architecture | `family=paired_grid25_and_conv64_energy, grid_modes=25, conv_image_size=64, conv_base_channels=32` |
 | Integrity Guards | `finite_state`, `optimizer_roles`, `exact_optimizer_updates`, `mechanism_exercised`, `rng_isolation` |
-| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `discriminator_stability` (T2 stretch) |
+| Assigned Views | `aligned-laws-v3` (T1 diagnostic), `aligned-laws-v4` (T1 diagnostic), `aligned-laws-v5` (T1 diagnostic), `discriminator_stability` (T2 stretch) |
 
 ### Numerical Pass/Fail Thresholds
 
@@ -127,6 +127,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.101` | 1.26 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1073, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.101` | 1.32 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1073, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | `+0.100` | 1.60 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1054, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.000` | 1.79 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=8, final_min_margin=0, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-0.667` | 7.36 kJ | conv_opt_state_bytes_per_param=0, final_min_margin=-0.6667, finite_fraction=1, first_pass_step_fraction=1 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
@@ -139,6 +140,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.100` | 1.08 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [a92bc8c894344efb949fba81717a56b7.json](../technique-receipts/a92bc8c894344efb949fba81717a56b7.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | `+0.100` | 1.03 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [3c59c45ab3284d459e9bb4f7e3b4788d.json](../technique-receipts/3c59c45ab3284d459e9bb4f7e3b4788d.json) |
 
 ## Reproduce This Experiment
 

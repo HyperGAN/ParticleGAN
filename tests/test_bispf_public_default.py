@@ -17,18 +17,27 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_public_default_matches_every_selected_candidate_field_except_label():
-    unified_v16_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v16.json").read_text())
+    unified_v17_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v17.json").read_text())
     actual = json.loads(json.dumps(asdict(get_recipe())))
-    assert DEFAULT_RECIPE == actual["name"] == "unified_v16"
-    for field, value in unified_v16_candidate["recipe_overrides"].items():
+    assert DEFAULT_RECIPE == actual["name"] == "unified_v17"
+    for field, value in unified_v17_candidate["recipe_overrides"].items():
         if field != "name":
             assert actual[field] == value, field
-    assert get_recipe() == get_recipe("unified_v16")
+    assert get_recipe() == get_recipe("unified_v17")
     assert Recipe.from_dict(get_recipe().to_dict()) == get_recipe()
-    assert actual["optimizer_family"] == "unified_v16_equil"
-    assert actual["critic_formulation"] == "unified_v16"
-    assert actual["prior_regularizer"] == "unified_v16"
+    assert actual["optimizer_family"] == "unified_v17_equil"
+    assert actual["critic_formulation"] == "unified_v17"
+    assert actual["prior_regularizer"] == "unified_v17"
     assert actual["training_precision"] == "bf16_channels_last"
+    # Explicit unified_v16 (0.15.0 default) matches every non-label unified-v16 candidate field.
+    unified_v16_candidate = json.loads((ROOT / "configs/forge/ideas/unified-v16.json").read_text())
+    v16_actual = json.loads(json.dumps(asdict(get_recipe("unified_v16"))))
+    for field, value in unified_v16_candidate["recipe_overrides"].items():
+        if field != "name":
+            assert v16_actual[field] == value, field
+    assert v16_actual["optimizer_family"] == "unified_v16_equil"
+    assert v16_actual["critic_formulation"] == "unified_v16"
+    assert v16_actual["prior_regularizer"] == "unified_v16"
     # Explicit axiom (0.14.0 default) matches every non-label axiom-v6 candidate field.
     axiom_candidate = json.loads((ROOT / "configs/forge/ideas/axiom-v6.json").read_text())
     axiom_actual = json.loads(json.dumps(asdict(get_recipe("axiom"))))
@@ -102,7 +111,7 @@ def test_public_default_matches_every_selected_candidate_field_except_label():
     assert get_recipe("bispf").prior_reg == .05
 
 
-@pytest.mark.parametrize("name", ["gan", "unified_v16", "axiom", "axiom_v6", "axiom_v7", "wfr_core", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
+@pytest.mark.parametrize("name", ["gan", "unified_v17", "unified_v16", "axiom", "axiom_v6", "axiom_v7", "wfr_core", "unified_v15", "unified_v12", "unified_v11", "minimal", "rhbi_optimized", "rhbi", "empf", "bispf_optimized", "bispf", "mog", "ae_ddgan", "ka2"])
 def test_plain_fields_match_validated_recipe(name):
     assert get_recipe_fields(name) == asdict(get_recipe(name))
 
@@ -122,9 +131,9 @@ sys.modules[spec.name] = module
 spec.loader.exec_module(module)
 values = module.get_recipe_fields('ae_gan', z_dim=3)
 assert values['name'] == 'ae_gan'
-assert values['z_dim'] == 3 and values['optimizer_family'] == 'unified_v16_equil'
-assert values['critic_formulation'] == 'unified_v16'
-assert values['prior_regularizer'] == 'unified_v16'
+assert values['z_dim'] == 3 and values['optimizer_family'] == 'unified_v17_equil'
+assert values['critic_formulation'] == 'unified_v17'
+assert values['prior_regularizer'] == 'unified_v17'
 assert values['constraint_geometry_mode'] == 'direction_blend'
 assert values['training_precision'] == 'bf16_channels_last'
 assert 'torch' not in sys.modules and 'particlegan' not in sys.modules

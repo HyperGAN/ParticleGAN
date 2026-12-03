@@ -141,6 +141,7 @@ flowchart LR
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 22.67 kJ | abs_cov_trace_bias=0.06831, accuracy_score=0.5811, center_max_sigma=0.1384, center_rms_sigma=0.06433 | [e411bea11094438a896d550bf43ddc5a.json](../technique-receipts/e411bea11094438a896d550bf43ddc5a.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 6.62 kJ (J-to-PASS) | abs_cov_trace_bias=0.01082, accuracy_score=0.3137, center_max_sigma=0.3051, center_rms_sigma=0.07878 | [973d0c2c0dfc4b94b2309e254381e068.json](../technique-receipts/973d0c2c0dfc4b94b2309e254381e068.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 6.48 kJ (J-to-PASS) | abs_cov_trace_bias=0.01314, accuracy_score=0.3129, center_max_sigma=0.1475, center_rms_sigma=0.07041 | [12c107107aa045c381a223edd679c28a.json](../technique-receipts/12c107107aa045c381a223edd679c28a.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 6.38 kJ (J-to-PASS) | abs_cov_trace_bias=0.01144, accuracy_score=0.3165, center_max_sigma=0.1601, center_rms_sigma=0.0719 | [28478bc273eb4cf99c6764439e4c22f2.json](../technique-receipts/28478bc273eb4cf99c6764439e4c22f2.json) |
 
 ## Reproduce This Experiment
 

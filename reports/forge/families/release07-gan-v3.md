@@ -537,6 +537,73 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5"></a>
+
+## aligned-laws-v5
+
+**aligned-laws-v5 — revision 1**. [View declaration](../../../configs/forge/views/aligned-laws-v5.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Aligned Laws v5 calibrated diagnostic suite updates two defective v4 items while preserving aligned-laws-v4, aligned-laws-v3, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte: (1) replaces fl_law4_cond_swap_deep_critic_v2 with fl_law4_cond_swap_deep_critic_v3 (adding a standalone critic-only 16L angular-valley arm to eliminate Law-1 valley starvation), and (2) replaces model_misgan_four_mode with model_misgan_four_mode_v2 (removing Forge's legacy prior_lr_mult=0.02 host clamp so each candidate executes its own declared prior_lr_mult). Supplies cohort-isolated research diagnostic telemetry only.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (27 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [zero_tanh_smoke](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
+| [grid100](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
+| [bytegan_hypercube8](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_aniso_unequal_modes](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | changed since run |
+| [fl_law1_highd_rank_d32_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law1_chart_smooth_and_atomic](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law2_dissip_codim1_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_gn_vit_sprites_v3](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [ddgan_gaussian_chain_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [model_misgan_four_mode_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_obs_indep_mask_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_intrinsic_d64_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_orphan_d32_v3](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_cond_fiber_tail](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_cond_fiber_tail) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_bigan_continuous_inv](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_bigan_continuous_inv) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100_mlp16_10k](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | matches recorded run |
+| [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law4_narrow_trust_kreiss](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_bn_conv_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_bn_conv_stability) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v3](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_resbn_conv1x1_v3](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_scale_shock_and_nvfp4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [dcgan_performance_r256](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-09ccd56831f0-bcap_convolution_images"></a>
 
 ## bcap_convolution_images
@@ -1667,7 +1734,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -1745,7 +1812,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [bytegan_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [bytegan_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -1985,7 +2052,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [dcgan_performance / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [dcgan_performance / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2140,7 +2207,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.25); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -2288,7 +2355,7 @@ Test definition: **changed since run**. Test definition changed since this run: 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2325,7 +2392,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2362,7 +2429,7 @@ Test definition: **changed since run**. Test definition changed since this run: 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2434,7 +2501,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2472,7 +2539,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -2507,7 +2574,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2619,7 +2686,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2652,7 +2719,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2758,7 +2825,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2795,7 +2862,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2830,7 +2897,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3014,7 +3081,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3048,7 +3115,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3082,7 +3149,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3143,6 +3210,41 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v3"></a>
+
+### fl_law4_cond_swap_deep_critic_v3
+
+**fl_law4_cond_swap_deep_critic_v3: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json) · [Experiment page](../experiments/fl_law4_cond_swap_deep_critic_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 8 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.12 |
+| valley_fraction | <= 0.05 |
+| valley_arm_critic_auc | >= 0.85 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 800 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss"></a>
 
 ### fl_law4_narrow_trust_kreiss
@@ -3156,7 +3258,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3226,7 +3328,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -3364,7 +3466,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -3416,7 +3518,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3510,7 +3612,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4105,6 +4207,48 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2"></a>
+
+### model_misgan_four_mode_v2
+
+**model_misgan_four_mode_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/model_misgan_four_mode_v2.json) · [Experiment page](../experiments/model_misgan_four_mode_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| modes | >= 4 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.1 |
+| off_plane | <= 0.04 |
+| mask_tv | <= 0.05 |
+| imputer_observed_error | <= 1e-06 |
+| imputer_accuracy | >= 0.94 |
+| ambiguous_hq | >= 0.9 |
+| ambiguous_mass_tv | <= 0.12 |
+| ambiguous_query_coverage | >= 0.9 |
+| ambiguous_std_ratio | >= 0.7 |
+| ambiguous_std_ratio | <= 1.3 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, prior, discriminator; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-model_vae_categorical"></a>
 
 ### model_vae_categorical
@@ -4450,7 +4594,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4992,7 +5136,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -5328,6 +5472,73 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-aligned-laws-v5"></a>
+
+## aligned-laws-v5
+
+**aligned-laws-v5 — revision 1**. [View declaration](../../../configs/forge/views/aligned-laws-v5.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Aligned Laws v5 calibrated diagnostic suite updates two defective v4 items while preserving aligned-laws-v4, aligned-laws-v3, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte: (1) replaces fl_law4_cond_swap_deep_critic_v2 with fl_law4_cond_swap_deep_critic_v3 (adding a standalone critic-only 16L angular-valley arm to eliminate Law-1 valley starvation), and (2) replaces model_misgan_four_mode with model_misgan_four_mode_v2 (removing Forge's legacy prior_lr_mult=0.02 host clamp so each candidate executes its own declared prior_lr_mult). Supplies cohort-isolated research diagnostic telemetry only.
+
+<a name="cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (27 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [zero_tanh_smoke](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-zero_tanh_smoke) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [gaussian1d_smoke_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-gaussian1d_smoke_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-grid100) | diagnostic | UNKNOWN | changed since run |
+| [bytegan_hypercube8](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law1_aniso_unequal_modes](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law1_highd_rank_d32_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law1_chart_smooth_and_atomic](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_dissip_codim1_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_gn_vit_sprites_v3](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [ddgan_gaussian_chain_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [model_misgan_four_mode_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-model_misgan_four_mode_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_obs_indep_mask_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_intrinsic_d64_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_orphan_d32_v3](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_cond_fiber_tail](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law3_cond_fiber_tail) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_bigan_continuous_inv](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law3_bigan_continuous_inv) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100_mlp16_10k](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_narrow_trust_kreiss](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_narrow_trust_kreiss) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_bn_conv_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_bn_conv_stability) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v3](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_swap_deep_critic_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_resbn_conv1x1_v3](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_scale_shock_and_nvfp4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [dcgan_performance_r256](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-dcgan_performance_r256) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-4"></a>
 
 ### Tier 4
 
@@ -6459,7 +6670,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -6533,7 +6744,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [bytegan_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [bytegan_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -6782,7 +6993,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [dcgan_performance / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [dcgan_performance / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -6931,7 +7142,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1).
 
 Current pass criteria:
 
@@ -7073,7 +7284,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -7108,7 +7319,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7145,7 +7356,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -7213,7 +7424,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7251,7 +7462,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -7286,7 +7497,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7394,7 +7605,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7427,7 +7638,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7531,7 +7742,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7568,7 +7779,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7603,7 +7814,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7779,7 +7990,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7813,7 +8024,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7847,7 +8058,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7908,6 +8119,41 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_swap_deep_critic_v3"></a>
+
+### fl_law4_cond_swap_deep_critic_v3
+
+**fl_law4_cond_swap_deep_critic_v3: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json) · [Experiment page](../experiments/fl_law4_cond_swap_deep_critic_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 8 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.12 |
+| valley_fraction | <= 0.05 |
+| valley_arm_critic_auc | >= 0.85 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 800 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-fl_law4_narrow_trust_kreiss"></a>
 
 ### fl_law4_narrow_trust_kreiss
@@ -7921,7 +8167,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -7991,7 +8237,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -8097,7 +8343,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1).
 
 Current pass criteria:
 
@@ -8133,7 +8379,7 @@ Test definition: **changed since run**. Test definition changed since this run: 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-t4-strange-architectures-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -8225,7 +8471,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-t4-strange-architectures-v1-tier-1).
 
 Current pass criteria:
 
@@ -8741,6 +8987,48 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-model_misgan_four_mode_v2"></a>
+
+### model_misgan_four_mode_v2
+
+**model_misgan_four_mode_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/model_misgan_four_mode_v2.json) · [Experiment page](../experiments/model_misgan_four_mode_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| modes | >= 4 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.1 |
+| off_plane | <= 0.04 |
+| mask_tv | <= 0.05 |
+| imputer_observed_error | <= 1e-06 |
+| imputer_accuracy | >= 0.94 |
+| ambiguous_hq | >= 0.9 |
+| ambiguous_mass_tv | <= 0.12 |
+| ambiguous_query_coverage | >= 0.9 |
+| ambiguous_std_ratio | >= 0.7 |
+| ambiguous_std_ratio | <= 1.3 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, prior, discriminator; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-model_vae_categorical"></a>
 
 ### model_vae_categorical
@@ -9030,7 +9318,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -9510,7 +9798,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-t4-strange-architectures-v1-tier-1).
 
 Current pass criteria:
 
@@ -9833,6 +10121,73 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-c195899a64af-aligned-laws-v4-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-aligned-laws-v5"></a>
+
+## aligned-laws-v5
+
+**aligned-laws-v5 — revision 1**. [View declaration](../../../configs/forge/views/aligned-laws-v5.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Aligned Laws v5 calibrated diagnostic suite updates two defective v4 items while preserving aligned-laws-v4, aligned-laws-v3, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte: (1) replaces fl_law4_cond_swap_deep_critic_v2 with fl_law4_cond_swap_deep_critic_v3 (adding a standalone critic-only 16L angular-valley arm to eliminate Law-1 valley starvation), and (2) replaces model_misgan_four_mode with model_misgan_four_mode_v2 (removing Forge's legacy prior_lr_mult=0.02 host clamp so each candidate executes its own declared prior_lr_mult). Supplies cohort-isolated research diagnostic telemetry only.
+
+<a name="cohort-cuda-c195899a64af-aligned-laws-v5-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (27 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [zero_tanh_smoke](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-zero_tanh_smoke) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [gaussian1d_smoke_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-gaussian1d_smoke_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-grid100) | diagnostic | UNKNOWN | changed since run |
+| [bytegan_hypercube8](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law1_aniso_unequal_modes](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law1_highd_rank_d32_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law1_chart_smooth_and_atomic](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_dissip_codim1_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_gn_vit_sprites_v3](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [ddgan_gaussian_chain_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [model_misgan_four_mode_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-model_misgan_four_mode_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_obs_indep_mask_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_intrinsic_d64_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_orphan_d32_v3](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_cond_fiber_tail](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law3_cond_fiber_tail) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_bigan_continuous_inv](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law3_bigan_continuous_inv) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100_mlp16_10k](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_narrow_trust_kreiss](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_narrow_trust_kreiss) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_bn_conv_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_bn_conv_stability) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v3](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_cond_swap_deep_critic_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_resbn_conv1x1_v3](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_scale_shock_and_nvfp4](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [dcgan_performance_r256](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-dcgan_performance_r256) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-aligned-laws-v5-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-aligned-laws-v5-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-aligned-laws-v5-tier-4"></a>
 
 ### Tier 4
 
@@ -10964,7 +11319,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -11038,7 +11393,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [bytegan_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [bytegan_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -11270,7 +11625,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [dcgan_performance / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [dcgan_performance / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -11419,7 +11774,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1).
 
 Current pass criteria:
 
@@ -11561,7 +11916,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -11596,7 +11951,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -11633,7 +11988,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -11701,7 +12056,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -11739,7 +12094,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -11774,7 +12129,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -11882,7 +12237,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -11915,7 +12270,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12019,7 +12374,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12056,7 +12411,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12091,7 +12446,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12267,7 +12622,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12301,7 +12656,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12335,7 +12690,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12396,6 +12751,41 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-fl_law4_cond_swap_deep_critic_v3"></a>
+
+### fl_law4_cond_swap_deep_critic_v3
+
+**fl_law4_cond_swap_deep_critic_v3: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json) · [Experiment page](../experiments/fl_law4_cond_swap_deep_critic_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 8 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.12 |
+| valley_fraction | <= 0.05 |
+| valley_arm_critic_auc | >= 0.85 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 800 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-fl_law4_narrow_trust_kreiss"></a>
 
 ### fl_law4_narrow_trust_kreiss
@@ -12409,7 +12799,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -12479,7 +12869,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -12585,7 +12975,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1).
 
 Current pass criteria:
 
@@ -12621,7 +13011,7 @@ Test definition: **changed since run**. Test definition changed since this run: 
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-t4-strange-architectures-v1-tier-1).
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -12713,7 +13103,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-t4-strange-architectures-v1-tier-1).
 
 Current pass criteria:
 
@@ -13229,6 +13619,48 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-model_misgan_four_mode_v2"></a>
+
+### model_misgan_four_mode_v2
+
+**model_misgan_four_mode_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/model_misgan_four_mode_v2.json) · [Experiment page](../experiments/model_misgan_four_mode_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| modes | >= 4 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.1 |
+| off_plane | <= 0.04 |
+| mask_tv | <= 0.05 |
+| imputer_observed_error | <= 1e-06 |
+| imputer_accuracy | >= 0.94 |
+| ambiguous_hq | >= 0.9 |
+| ambiguous_mass_tv | <= 0.12 |
+| ambiguous_query_coverage | >= 0.9 |
+| ambiguous_std_ratio | >= 0.7 |
+| ambiguous_std_ratio | <= 1.3 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, prior, discriminator; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-model_vae_categorical"></a>
 
 ### model_vae_categorical
@@ -13518,7 +13950,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -13998,7 +14430,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-t4-strange-architectures-v1-tier-1).
 
 Current pass criteria:
 

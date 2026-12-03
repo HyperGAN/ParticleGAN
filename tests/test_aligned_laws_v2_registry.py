@@ -260,7 +260,7 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
     legacy_ids = set(EXPECTED_LEGACY_ALIASES)
 
     sidecar_paths = sorted((ROOT / "configs/forge/task-documentation").glob("*.json"))
-    assert len(sidecar_paths) == 85
+    assert len(sidecar_paths) == 87
     sidecars: dict[str, dict] = {}
     for p in sidecar_paths:
         doc = json.loads(p.read_text(encoding="utf-8"))

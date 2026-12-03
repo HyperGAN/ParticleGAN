@@ -183,6 +183,18 @@ from ._unified_v16 import (
     bind_unified_v16_record,
     record_unified_v16_generator_probe,
 )
+from ._unified_v17 import (
+    UnifiedV17CondFiberBank,
+    UnifiedV17CouplingLoss,
+    UnifiedV17CriticAdam,
+    UnifiedV17CriticPenalty,
+    UnifiedV17GANLoss,
+    UnifiedV17Optimizer,
+    UnifiedV17PriorRegularizer,
+    UnifiedV17StepRecord,
+    bind_unified_v17_record,
+    record_unified_v17_generator_probe,
+)
 from .cond_fiber import (
     CondFiberBank,
     CondFiberCriticAdam,
@@ -263,6 +275,7 @@ __all__ = [
     "UnifiedV11CondFiberBank", "UnifiedV11CriticAdam", "UnifiedV11CriticPenalty", "UnifiedV11EquilibratedOptimizer", "UnifiedV11GANLoss", "UnifiedV11PriorRegularizer", "UnifiedV11StepRecord", "bind_unified_v11_record", "record_unified_v11_generator_probe",
     "UnifiedV15CouplingLoss", "UnifiedV15CriticAdam", "UnifiedV15CriticPenalty", "UnifiedV15GANLoss", "UnifiedV15Optimizer", "UnifiedV15PriorRegularizer", "UnifiedV15StepRecord", "bind_unified_v15_record", "record_unified_v15_generator_probe",
     "UnifiedV16CondFiberBank", "UnifiedV16CouplingLoss", "UnifiedV16CriticAdam", "UnifiedV16CriticPenalty", "UnifiedV16GANLoss", "UnifiedV16Optimizer", "UnifiedV16PriorRegularizer", "UnifiedV16StepRecord", "bind_unified_v16_record", "record_unified_v16_generator_probe",
+    "UnifiedV17CondFiberBank", "UnifiedV17CouplingLoss", "UnifiedV17CriticAdam", "UnifiedV17CriticPenalty", "UnifiedV17GANLoss", "UnifiedV17Optimizer", "UnifiedV17PriorRegularizer", "UnifiedV17StepRecord", "bind_unified_v17_record", "record_unified_v17_generator_probe",
     "CondFiberBank", "CondFiberCriticAdam", "CondFiberCriticPenalty", "CondFiberGANLoss", "CondFiberStepRecord", "bind_cond_fiber_record",
     "MinimalConstraintGeneratorOptimizer", "MinimalCriticOptimizer", "MinimalCriticPenalty", "MinimalGeneratorOptimizer", "MinimalLoss", "MinimalPriorRegularizer", "MinimalStepRecord", "bind_minimal_record",
     "AxiomCondFiberBank", "AxiomCriticPenalty", "AxiomGANLoss", "AxiomOptimizer", "AxiomPenaltyKernel", "AxiomPriorRegularizer", "AxiomStepRecord", "AxiomTransportLoss", "bind_axiom_record",
