@@ -11,7 +11,7 @@
       "benchmark/shared": 6,
       "benchmark/smart_descent": 9,
       "benchmark/toy100": 21,
-      "benchmark/toy_audit": 108,
+      "benchmark/toy_audit": 110,
       "benchmark/transfer_suite": 88,
       "config/100gaussians": 4,
       "config/cifar_ddgan": 77,
@@ -42,7 +42,7 @@
       "experiment/toy": 3,
       "experiment/trajectory": 2,
       "experiment/transition": 7,
-      "forge_engine": 145,
+      "forge_engine": 147,
       "lrfree/feature-cells-cb64-ra": 4042,
       "report/atlas-explanation": 5,
       "report/axiom": 6,
@@ -109,7 +109,7 @@
       "candidate_patch": 26,
       "configuration": 811,
       "driver": 408,
-      "engine_support": 145,
+      "engine_support": 147,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
       "frozen_driver": 28,
@@ -117,18 +117,18 @@
       "frozen_support": 28,
       "narrative": 1000,
       "structured_evidence": 4413,
-      "support": 1576,
+      "support": 1578,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 8975
+    "files": 8979
   },
   "coverage": {
-    "declared_count": 8975,
+    "declared_count": 8979,
     "missing": [],
     "stale": [],
-    "tracked_count": 8975,
+    "tracked_count": 8979,
     "unclassified": [],
     "valid": true
   },
@@ -957,6 +957,13 @@
     },
     {
       "family": "benchmark/toy_audit",
+      "git_blob": "d6c4692dcfd358506de1ae1099832bc5c9172504",
+      "path": "benchmarks/toy_audit/api_aligned_laws_v3.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
       "git_blob": "810fe74190906970f68313ed2415bc70700f3f00",
       "path": "benchmarks/toy_audit/api_bigan_continuous.py",
       "role": "support",
@@ -994,7 +1001,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "46b50256d6aaaf7f7b18358da1bd291ac9e42e9c",
+      "git_blob": "aabcb0f643f706eeffe57fde27eca9a6d4a1c6e7",
       "path": "benchmarks/toy_audit/api_conditionals.py",
       "role": "support",
       "suggested_tiers": []
@@ -1131,6 +1138,13 @@
       "family": "benchmark/toy_audit",
       "git_blob": "d44bbbb71f359294ecca0c1e421396ded447e4ab",
       "path": "benchmarks/toy_audit/api_model_misgan.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
+      "git_blob": "b5d0b904fa0f9d11f205be36c51e69a275682971",
+      "path": "benchmarks/toy_audit/api_model_misgan_v2.py",
       "role": "support",
       "suggested_tiers": []
     },
@@ -7543,7 +7557,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "dfa662d84c7402c5dc553ad1afbb8428e9b49c3a",
+      "git_blob": "bfc469ca00adf08c773a71710d4fb58352819216",
       "path": "experiments/forge/adapters.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7557,7 +7571,14 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "79b13e2b9878eee4b10279294f3b106841eef327",
+      "git_blob": "06e7440008c3abd44711ce1eddff4aa805021e3e",
+      "path": "experiments/forge/aligned_laws_v3_adapter.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
+      "git_blob": "e6bc7d103e80204f9c1b2a98eb249547100b2c60",
       "path": "experiments/forge/api.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7634,7 +7655,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "f9377b8c17f5f88be2b945e47cd447adc37138eb",
+      "git_blob": "15e611cd8689c3d725b3767897d4fe1c89867cce",
       "path": "experiments/forge/boundaries.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7788,7 +7809,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "2093888abcd24907d8c51ce9eb2458f58a8ebda7",
+      "git_blob": "af9d422a79eb568de6f8e494e93ae619f7c094e0",
       "path": "experiments/forge/clockfree.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7872,7 +7893,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "e311e8e4af8bd53977d294b1cd8f50b89e297160",
+      "git_blob": "eb8d393e500b8dd2703714c09e837fae775d9fdd",
       "path": "experiments/forge/experiment_docs.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7921,7 +7942,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "b7678e2f24688c2d0ca2028412302d5ec80bcbb3",
+      "git_blob": "29ad05456aa93602b45fd1cfd98872abd259479f",
       "path": "experiments/forge/hf_publish.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7935,7 +7956,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "5d4ce30937dace5600bd461bcbb882679ccebcc0",
+      "git_blob": "a8cad7ab99f77334664c6e54de323b069a70f7fb",
       "path": "experiments/forge/hostprofiles.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7991,7 +8012,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "43ef3a4784f1ef4aa0884bc327d19d215c005c62",
+      "git_blob": "ceb051476e2ff56f161ec294d197599b74554033",
       "path": "experiments/forge/leaderboard_contract.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8014,6 +8035,13 @@
       "family": "forge_engine",
       "git_blob": "e0253037706bb973414e2ab78f852db75e4c1dbc",
       "path": "experiments/forge/mechanisms.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
+      "git_blob": "47bdc5f874c75e0058d5e073e05db649482a26b4",
+      "path": "experiments/forge/misgan_v2_adapter.py",
       "role": "engine_support",
       "suggested_tiers": []
     },
@@ -8096,7 +8124,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "5efad21a38185087811ccc9b63e8b6326eb3d991",
+      "git_blob": "6e55237f0c3b51e197a600ca966d2d838951c8c2",
       "path": "experiments/forge/planning.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8285,7 +8313,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "b03011afec088b67d87640650b0f384c0e158631",
+      "git_blob": "71aaa26fc9edd71ee8b09839469a7f75db8fb2a9",
       "path": "experiments/forge/sampling.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8397,7 +8425,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "9a1a4f98bece55a7690d2e2fabdd36c65228e03e",
+      "git_blob": "38f2b9b8ab52a43e5bc3022f0f4a0322e0dc0979",
       "path": "experiments/forge/taskrecipes.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8418,7 +8446,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "8474870f030540930e705cb5358921d28b4fb480",
+      "git_blob": "15085f9f8c2dcc7e7c384ac689997bc28e646284",
       "path": "experiments/forge/techniques.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8502,7 +8530,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "84f0270713bf37c97131ddfe6b4b667aadea8307",
+      "git_blob": "cda805b2b15f24a6ae905fe1758a6ea08172aacf",
       "path": "experiments/forge/views.py",
       "role": "engine_support",
       "suggested_tiers": []
