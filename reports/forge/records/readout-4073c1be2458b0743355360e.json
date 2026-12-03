@@ -1,0 +1,4158 @@
+{
+  "attempt_ids": [
+    "039576ee343d4be8b6ddad44337c2bb7",
+    "0446acf3c86a47839b59a5c6d29a4f42",
+    "0653ce73889a46379a6e59e5c7e2bb73",
+    "1346266fc6884a9d9b16a893cae77114",
+    "1760b5b7aad64b39bac0174352e17dae",
+    "293c5a571ce1419ba63835bafc362c31",
+    "295cd99bcfaf4a3b8bfefa5c04c8e59a",
+    "30e8209e253d44c593ac261819ec8c6f",
+    "569390cb9f0a40b78492b073de2c1f79",
+    "5f779145cd9d4b35aed9c605d5081853",
+    "628cd302b8a643deb7b8fd0c89b67deb",
+    "63fee3f041f442e0b9c40e2dfb62a8d4",
+    "6ae050992e3b497288f1c3b94fc3b926",
+    "70688c1587dd467096f315a08008ddcf",
+    "71e9316f58a643ffa92d01cde43a47b7",
+    "803d3070d8284768affc7dadd6ad318e",
+    "809dbdefc7bb463cbf6e3fc2a4fa4ec3",
+    "892470f595a04319b60e1476788ae9e4",
+    "99e31f9e1e7c45b3afc392f13b37ab07",
+    "9f325cf2a9a04e5ca940fd597ba37efd",
+    "a389f4071fde4930974cad34c7321a08",
+    "b020b87a6db148c0acd77e0e5ea46164",
+    "c054171fe1b346c0b57d8b1f127e79b8",
+    "d92f47ce49de43bfb849fbfc36a08413",
+    "efea07c9c48c49beb6c68420566ed4a9",
+    "f024f395512f41e9b5b6f6f64847f45e",
+    "f99a5ff77a71434faa2a5172d58ea422"
+  ],
+  "candidate_id": "unified-v17",
+  "candidate_revision": "4e999f2fb4a25d3aa1da379dfae8a9b918cfa9547d762476be402a206c7ee594",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "Improved over unified-v16 (15/17 aligned-laws-v4 probes, 7.74 kJ/PASS, 9.37 kJ wasted) and unified-v15 (9/17, 11.83 kJ/PASS, 35.81 kJ wasted) by flipping fl_law2_deriv_smooth_vit, bn_dcgan_rgb32_b256_diagnostic, and grid100_mlp16_10k to PASS while passing fl_law4_cond_swap_deep_critic_v3 and eliminating all wasted probe energy.",
+  "conclusion": "Unchanged global unified-v17 (8c7ef2d2a / 94177a413) achieved 17/17 (100%) aligned-laws-v5 probes PASS and 26/27 total PASS on uncontended NVIDIA RTX A6000 (0/27 contended), with 128.73 kJ probe energy, 0.00 kJ wasted, 7.57 kJ/PASS, and 57.50 kJ sum J2P. All five Laws passed 100%: Law 1 3/3, Law 2 3/3, Law 3 5/5, Law 4 5/5, Law 5 1/1; anchors bn_dcgan_rgb32_b256_diagnostic, grid100_mlp16_10k, precision_gaussian_nvfp4, and dcgan_performance_r256 (47.01 ms/step, 338.6 img/s, 784.27 MiB) all passed; only model_misgan_four_mode_v2 did not pass.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "039576ee343d4be8b6ddad44337c2bb7",
+        "0446acf3c86a47839b59a5c6d29a4f42",
+        "0653ce73889a46379a6e59e5c7e2bb73",
+        "1346266fc6884a9d9b16a893cae77114",
+        "1760b5b7aad64b39bac0174352e17dae",
+        "293c5a571ce1419ba63835bafc362c31",
+        "295cd99bcfaf4a3b8bfefa5c04c8e59a",
+        "30e8209e253d44c593ac261819ec8c6f",
+        "569390cb9f0a40b78492b073de2c1f79",
+        "5f779145cd9d4b35aed9c605d5081853",
+        "628cd302b8a643deb7b8fd0c89b67deb",
+        "63fee3f041f442e0b9c40e2dfb62a8d4",
+        "6ae050992e3b497288f1c3b94fc3b926",
+        "70688c1587dd467096f315a08008ddcf",
+        "71e9316f58a643ffa92d01cde43a47b7",
+        "803d3070d8284768affc7dadd6ad318e",
+        "809dbdefc7bb463cbf6e3fc2a4fa4ec3",
+        "892470f595a04319b60e1476788ae9e4",
+        "99e31f9e1e7c45b3afc392f13b37ab07",
+        "9f325cf2a9a04e5ca940fd597ba37efd",
+        "a389f4071fde4930974cad34c7321a08",
+        "b020b87a6db148c0acd77e0e5ea46164",
+        "c054171fe1b346c0b57d8b1f127e79b8",
+        "d92f47ce49de43bfb849fbfc36a08413",
+        "efea07c9c48c49beb6c68420566ed4a9",
+        "f024f395512f41e9b5b6f6f64847f45e",
+        "f99a5ff77a71434faa2a5172d58ea422"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "33ce475e186cf5fdddb7d84b6c1b759a9732b2d9d04654a4bd7a49a795f0d288",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 25
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 25
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "039576ee343d4be8b6ddad44337c2bb7",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "de7cc7a9ad0546bfe40cb42a1d74926039e5716b9df804b8eb41ef177e40206c",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "0446acf3c86a47839b59a5c6d29a4f42",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "35518bb4bc406b8e6623d7c7ca3a5a9f06e41f75938ffc47d51e14cdda8371e3",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "0653ce73889a46379a6e59e5c7e2bb73",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "ed7931d8f165badd61ed2b0dc953c6e2f8362a18e04cb9c928805a1326369b24",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "1346266fc6884a9d9b16a893cae77114",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "10b5be2fdb80b3dea3f61c99f6a36b94996a64cba9a01977c2bd36e76895262d",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "1760b5b7aad64b39bac0174352e17dae",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "faaceca09b35a066054d06a84a79d6aa860cf03de5d1fda9856e2b2cec564a3e",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "293c5a571ce1419ba63835bafc362c31",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "632abbe6c4f55c8b17e065f07512ffca518948b504cc3c876a8b7fb9976ff4f0",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "295cd99bcfaf4a3b8bfefa5c04c8e59a",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "181c677a938042d0a6fb81f078ff0c0101ddef559159f98c274f33e00777878e",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "30e8209e253d44c593ac261819ec8c6f",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "d1ae7e7239613a937b7b24bb06d461d665eb7ead56c0bbec3a3e6f5da95d8c60",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "569390cb9f0a40b78492b073de2c1f79",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "9f0b606332df7f5cb4eb6956fda5588e161741623162057894ebcc46a045cfa8",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "5f779145cd9d4b35aed9c605d5081853",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "a008bbacc1d68bcaebb2863f963431f13a5599f0b3ed9d641776d3eabbb85e95",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "628cd302b8a643deb7b8fd0c89b67deb",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "562a63dc37a2b54cb4dd7e8e8314401f15447aad4edcedbde1af39c1660f9e88",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "63fee3f041f442e0b9c40e2dfb62a8d4",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "b9e5b7ad8880c1167647c25690b770c4a6e0a89151c38a3385b85fc90ca53257",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "6ae050992e3b497288f1c3b94fc3b926",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "4f0600ffc7221c09c1b2a5d6a7bc9da152fbd8bcff6bcbfd7bb913e9ae0f59fb",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "70688c1587dd467096f315a08008ddcf",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "9ccb8b9482931fbd6ee1b80fe7664b334a4c618f41ac56e06e6cfc50a8ab804a",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "71e9316f58a643ffa92d01cde43a47b7",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "db90306014fdf1acc09fafedcbcc8e1e7891f1dce13dd5c88b95971678810c63",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "803d3070d8284768affc7dadd6ad318e",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "2292f07a628a6823547dff006273b987897a72f3697c750111fce4b2326ba46b",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "809dbdefc7bb463cbf6e3fc2a4fa4ec3",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "d030095bd55ac4ff6c88239f20ae2fb5fb3ad9a1348118b6d54740e6c0a7bc9b",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "892470f595a04319b60e1476788ae9e4",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "c926be9d005ca26a136982685ff80299a35a212cc6581df836a7782d9e90dd96",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "99e31f9e1e7c45b3afc392f13b37ab07",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "aec7a2d3e1106e3079806d1c4142e7224c19aa01593cd880746632124d2f0d41",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "9f325cf2a9a04e5ca940fd597ba37efd",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "ce6e672b4b7b26da730038052fefb0a65ca1e8abb502ac088f21c0365393c2d4",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "a389f4071fde4930974cad34c7321a08",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "0384b4341fe70b221485a931adc72da1be0c1523dfb14ab4fe713970eb5cb31e",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "b020b87a6db148c0acd77e0e5ea46164",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "2d3d87d1d3d15b675cfa7b256859a32bd1ebff91b0dc523b347b21170557e126",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "c054171fe1b346c0b57d8b1f127e79b8",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "1c5063c441b3a5a38a36bd5a6fd18da3d33998e7a0166c2302761218524cdb1d",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "d92f47ce49de43bfb849fbfc36a08413",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "bd3c83d5f06d114d1ddd6f9a049c075dca87e4aa099ae5761ff6112539f89426",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "efea07c9c48c49beb6c68420566ed4a9",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "15b6ff4e7aea26b716b2360c596d5d3bafa57aea00de974d55610cb243bca98e",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "f024f395512f41e9b5b6f6f64847f45e",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "498241bc19ae4950131b432e541098edf5ab7d2c16a9defd29885f7998bdb1e5",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "f99a5ff77a71434faa2a5172d58ea422",
+          "producer_request_id": "da5de173aa4f1ecc803e46cd",
+          "producer_study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+          "result_hash": "43834fd24067478ac65a50bbfcdef6d438e3d453d7a3d61511cfff81f5d7035e",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "88c4a1768dd6283d0ab3372288ef51bf2efcec66bbb164af0248ca1c9490c6ac",
+        "contract_sha256": "33ce475e186cf5fdddb7d84b6c1b759a9732b2d9d04654a4bd7a49a795f0d288",
+        "control_binding_sha256": "cb15d1b5dea80535ccd79be8ec58e3154c0be371effbdc40603aa336704e85e2",
+        "policy_fingerprint": "ae88b892e0de7615b20216bb5e9b09a4eb2de938b813268435d54aeb97e0d32a",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "f76e439db286ddefcef040433d0146eb5eef2a68945898869413ee7469dd9aa1"
+      },
+      "study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+      "study_sha256": "f76e439db286ddefcef040433d0146eb5eef2a68945898869413ee7469dd9aa1"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "aligned-laws-v5",
+  "hypothesis": "Unchanged global unified-v17 (exact BCE half-curvature logit gauge anchor + orthogonal spatial probes + contracting conv floor + Deep-Nash settling): matched uncontended NVIDIA RTX A6000 aligned-laws-v5 final certification across all 27 tasks (protocol seed 0).",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Complete matched 67-task NVIDIA L4 discriminator_stability rev-23 certification, record aligned-laws-v4 diagnostic readout for LAWS_HUB.md, and merge feat/unified-v17 into develop.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "039576ee343d4be8b6ddad44337c2bb7",
+        "result_hash": "de7cc7a9ad0546bfe40cb42a1d74926039e5716b9df804b8eb41ef177e40206c",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "0446acf3c86a47839b59a5c6d29a4f42",
+        "result_hash": "35518bb4bc406b8e6623d7c7ca3a5a9f06e41f75938ffc47d51e14cdda8371e3",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "0653ce73889a46379a6e59e5c7e2bb73",
+        "result_hash": "ed7931d8f165badd61ed2b0dc953c6e2f8362a18e04cb9c928805a1326369b24",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "1346266fc6884a9d9b16a893cae77114",
+        "result_hash": "10b5be2fdb80b3dea3f61c99f6a36b94996a64cba9a01977c2bd36e76895262d",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "1760b5b7aad64b39bac0174352e17dae",
+        "result_hash": "faaceca09b35a066054d06a84a79d6aa860cf03de5d1fda9856e2b2cec564a3e",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "293c5a571ce1419ba63835bafc362c31",
+        "result_hash": "632abbe6c4f55c8b17e065f07512ffca518948b504cc3c876a8b7fb9976ff4f0",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "295cd99bcfaf4a3b8bfefa5c04c8e59a",
+        "result_hash": "181c677a938042d0a6fb81f078ff0c0101ddef559159f98c274f33e00777878e",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "30e8209e253d44c593ac261819ec8c6f",
+        "result_hash": "d1ae7e7239613a937b7b24bb06d461d665eb7ead56c0bbec3a3e6f5da95d8c60",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "569390cb9f0a40b78492b073de2c1f79",
+        "result_hash": "9f0b606332df7f5cb4eb6956fda5588e161741623162057894ebcc46a045cfa8",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "5f779145cd9d4b35aed9c605d5081853",
+        "result_hash": "a008bbacc1d68bcaebb2863f963431f13a5599f0b3ed9d641776d3eabbb85e95",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "628cd302b8a643deb7b8fd0c89b67deb",
+        "result_hash": "562a63dc37a2b54cb4dd7e8e8314401f15447aad4edcedbde1af39c1660f9e88",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "63fee3f041f442e0b9c40e2dfb62a8d4",
+        "result_hash": "b9e5b7ad8880c1167647c25690b770c4a6e0a89151c38a3385b85fc90ca53257",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "6ae050992e3b497288f1c3b94fc3b926",
+        "result_hash": "4f0600ffc7221c09c1b2a5d6a7bc9da152fbd8bcff6bcbfd7bb913e9ae0f59fb",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "70688c1587dd467096f315a08008ddcf",
+        "result_hash": "9ccb8b9482931fbd6ee1b80fe7664b334a4c618f41ac56e06e6cfc50a8ab804a",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "71e9316f58a643ffa92d01cde43a47b7",
+        "result_hash": "db90306014fdf1acc09fafedcbcc8e1e7891f1dce13dd5c88b95971678810c63",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "803d3070d8284768affc7dadd6ad318e",
+        "result_hash": "2292f07a628a6823547dff006273b987897a72f3697c750111fce4b2326ba46b",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "809dbdefc7bb463cbf6e3fc2a4fa4ec3",
+        "result_hash": "d030095bd55ac4ff6c88239f20ae2fb5fb3ad9a1348118b6d54740e6c0a7bc9b",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "892470f595a04319b60e1476788ae9e4",
+        "result_hash": "c926be9d005ca26a136982685ff80299a35a212cc6581df836a7782d9e90dd96",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "99e31f9e1e7c45b3afc392f13b37ab07",
+        "result_hash": "aec7a2d3e1106e3079806d1c4142e7224c19aa01593cd880746632124d2f0d41",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "9f325cf2a9a04e5ca940fd597ba37efd",
+        "result_hash": "ce6e672b4b7b26da730038052fefb0a65ca1e8abb502ac088f21c0365393c2d4",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "a389f4071fde4930974cad34c7321a08",
+        "result_hash": "0384b4341fe70b221485a931adc72da1be0c1523dfb14ab4fe713970eb5cb31e",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "b020b87a6db148c0acd77e0e5ea46164",
+        "result_hash": "2d3d87d1d3d15b675cfa7b256859a32bd1ebff91b0dc523b347b21170557e126",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "c054171fe1b346c0b57d8b1f127e79b8",
+        "result_hash": "1c5063c441b3a5a38a36bd5a6fd18da3d33998e7a0166c2302761218524cdb1d",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "d92f47ce49de43bfb849fbfc36a08413",
+        "result_hash": "bd3c83d5f06d114d1ddd6f9a049c075dca87e4aa099ae5761ff6112539f89426",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "efea07c9c48c49beb6c68420566ed4a9",
+        "result_hash": "15b6ff4e7aea26b716b2360c596d5d3bafa57aea00de974d55610cb243bca98e",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "f024f395512f41e9b5b6f6f64847f45e",
+        "result_hash": "498241bc19ae4950131b432e541098edf5ab7d2c16a9defd29885f7998bdb1e5",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "f99a5ff77a71434faa2a5172d58ea422",
+        "result_hash": "43834fd24067478ac65a50bbfcdef6d438e3d453d7a3d61511cfff81f5d7035e",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-4073c1be2458b0743355360e",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/039576ee343d4be8b6ddad44337c2bb7/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 86400,
+      "candidate_budget_seconds": 86400,
+      "id": "unified-v17-aligned-laws-v5-rtx-final-study"
+    },
+    "candidate": "unified-v17",
+    "competing_explanation": "Faithful numerical FAIL on any aligned-laws-v5 probe or anchor where unified-v17 misses a declared threshold.",
+    "control": {
+      "candidate_id": "unified-v16",
+      "task_map": {}
+    },
+    "falsifier": {
+      "metric": "modes",
+      "op": "<",
+      "phase": "final",
+      "task_id": "fl_law5_energy_action_frontier",
+      "threshold": 25
+    },
+    "hypothesis": "Unchanged global unified-v17 (exact BCE half-curvature logit gauge anchor + orthogonal spatial probes + contracting conv floor + Deep-Nash settling): matched uncontended NVIDIA RTX A6000 aligned-laws-v5 final certification across all 27 tasks (protocol seed 0).",
+    "id": "unified-v17-aligned-laws-v5-rtx-final-study",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "modes",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "fl_law5_energy_action_frontier",
+      "threshold": 25
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "candidate_id": "unified-v16",
+          "study_id": "unified-v16-aligned-laws-v4-rtx-final-study"
+        },
+        "path": "reports/forge/records/readout-48782dd838eebf6031607db8.json",
+        "selector": [],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "cuda_model": "NVIDIA RTX A6000",
+      "execution_backend": "cuda",
+      "through_tier": 1,
+      "view": "aligned-laws-v5"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "unified-v17-aligned-laws-v5-rtx-final-study",
+  "study_sha256": "f76e439db286ddefcef040433d0146eb5eef2a68945898869413ee7469dd9aa1",
+  "task_results": [
+    {
+      "compatibility_key": "426d0c4c9e0c5d531aecef8e9636fc281b05e2c05f2b96806679071729de0ad1",
+      "cost": {
+        "adapter_loop_seconds": 105.57486677495763,
+        "adapter_seconds": 105.93639543373138,
+        "charged_task": "fl_law2_deriv_gn_vit_sprites_v3",
+        "completed_steps": 1600,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 134.91863401340245,
+          "checkpoint_joules": {
+            "1000": 8329.441000014544,
+            "1067": 8955.377000004053,
+            "1134": 9553.54200002551,
+            "1200": 10162.989000022411,
+            "1267": 10777.421000003815,
+            "1334": 11382.577000021935,
+            "134": 1067.1680000126362,
+            "1400": 12001.854000002146,
+            "1467": 12608.160000026226,
+            "1534": 13218.937000006437,
+            "1600": 13831.23400002718,
+            "200": 1592.9930000007153,
+            "267": 2133.462999999523,
+            "334": 2696.037000000477,
+            "400": 3242.1590000092983,
+            "467": 3793.248000025749,
+            "534": 4345.733000010252,
+            "600": 4891.015000015497,
+            "667": 5453.976000010967,
+            "67": 532.2960000038147,
+            "734": 6020.019000023603,
+            "800": 6578.57800000906,
+            "867": 7170.284000009298,
+            "934": 7754.903000026941
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2696.037000000477,
+          "cumulative_joules_to_sustained_pass": 4891.015000015497,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 334,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 8.927463750001044,
+          "joules_to_first_pass": 2696.037000000477,
+          "joules_to_sustained_pass": 4891.015000015497,
+          "joules_total": 14283.942000001669,
+          "sustained_pass_step": 600
+        },
+        "execution_seconds": 113.40408783499151,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1600,
+          "generator": 1600,
+          "prior": 1600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 101.30504463613033,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 12.347662403713912
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1600,
+              "seconds": 88.95738223241642
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 107.11078561283648,
+        "wall_seconds": 113.40408783499151
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17647058823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.17647058823529416,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "critic_grad_finite": 1.0,
+        "critic_logit_gauge_abs": 0.027688980102539062,
+        "critic_whitened_slope_med": 0.0376286543905735,
+        "critic_whitened_slope_p99": 0.08781393617391586,
+        "final_min_margin": 0.17647058823529416,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.0390625,
+        "min_margin": 0.17647058823529416,
+        "mode_coverage": 1.0,
+        "penalty_grad_cos_ror": 0.7490599856672571,
+        "sprite_hq": 1.0,
+        "step": 1600,
+        "suffix_min_margin": 0.17647058823529416,
+        "template_rmse": 0.08081492781639099
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law2_deriv_gn_vit_sprites_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law2_deriv_gn_vit_sprites_v3"
+    },
+    {
+      "compatibility_key": "2a3d9571bc5910eee12d396f357d8a1fcbcf18d1d87a8980b1c47342c95761d8",
+      "cost": {
+        "adapter_loop_seconds": 19.156111846212298,
+        "adapter_seconds": 19.5677623283118,
+        "charged_task": "zero_tanh_smoke",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 87.38738511968292,
+          "checkpoint_joules": {
+            "1000": 1703.180999994278,
+            "125": 255.91899999976158,
+            "167": 325.85400000214577,
+            "209": 396.4189999997616,
+            "250": 466.363999992609,
+            "292": 528.0029999911785,
+            "334": 597.7660000026226,
+            "375": 659.6889999806881,
+            "417": 729.8659999966621,
+            "42": 117.10699999332428,
+            "459": 800.9600000083447,
+            "500": 871.2849999964237,
+            "542": 933.5539999902248,
+            "584": 1003.7870000004768,
+            "625": 1074.2899999916553,
+            "667": 1145.3790000081062,
+            "709": 1206.9379999935627,
+            "750": 1278.3739999830723,
+            "792": 1349.9459999799728,
+            "834": 1420.972000002861,
+            "84": 186.40199998021126,
+            "875": 1483.9899999797344,
+            "917": 1554.8260000050068,
+            "959": 1624.817000001669
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 117.10699999332428,
+          "cumulative_joules_to_sustained_pass": 396.4189999997616,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 42,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 1.703180999994278,
+          "joules_to_first_pass": 117.10699999332428,
+          "joules_to_sustained_pass": 396.4189999997616,
+          "joules_total": 1703.180999994278,
+          "sustained_pass_step": 209
+        },
+        "execution_seconds": 26.520022199954838,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 18.709663718938828,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.011143179144710302
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.006695506628602743
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 18.691825033165514
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 20.559108540881425,
+        "wall_seconds": 26.520022199954838
+      },
+      "evaluator_summary": {
+        "metric_checks": {
+          "mean_abs_error": {
+            "margin": 0.004999999999246075,
+            "metric": "mean_abs_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.005,
+            "value": 7.539243751866764e-13
+          },
+          "p99_abs_error": {
+            "margin": 0.02499999999899025,
+            "metric": "p99_abs_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.025,
+            "value": 1.0097523945457043e-12
+          },
+          "rms_error": {
+            "margin": 0.009999999999235478,
+            "metric": "rms_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.01,
+            "value": 7.64521475640767e-13
+          },
+          "saturated_fraction": {
+            "margin": -0.0,
+            "metric": "saturated_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 0.0,
+            "value": 0.0
+          }
+        },
+        "passed": true
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "mean_abs_error": 7.539243751866764e-13,
+        "p99_abs_error": 1.0097523945457043e-12,
+        "rms_error": 7.64521475640767e-13,
+        "sample_count": 4096,
+        "saturated_fraction": 0.0,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed the declared final zero-tanh bounds",
+      "task_id": "zero_tanh_smoke"
+    },
+    {
+      "compatibility_key": "310e475b62863dcd42a0f71bbe8bcdc95f0ef4cbcd0e625e72e9b79fba8649ed",
+      "cost": {
+        "adapter_loop_seconds": 136.26226275600493,
+        "adapter_seconds": 136.6347851739265,
+        "charged_task": "fl_law1_chart_smooth_and_atomic",
+        "completed_steps": 900,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 99.99318179329407,
+          "checkpoint_joules": {
+            "113": 1593.9540000259876,
+            "150": 2133.5069999992847,
+            "188": 2640.8930000066757,
+            "225": 3150.809000015259,
+            "263": 3682.1830000281334,
+            "300": 4189.745000004768,
+            "338": 4732.067000001669,
+            "375": 5267.216000020504,
+            "38": 609.8760000169277,
+            "413": 5813.790000021458,
+            "450": 6354.10300001502,
+            "488": 6919.655000001192,
+            "525": 7458.896000027657,
+            "563": 8012.618000000715,
+            "600": 8565.74200001359,
+            "638": 9135.598000019789,
+            "675": 9686.958000004292,
+            "713": 10260.319000005722,
+            "75": 1090.7650000154972,
+            "750": 10831.134000003338,
+            "788": 11412.247000008821,
+            "825": 11965.45300000906,
+            "863": 12540.25,
+            "900": 13102.93100002408
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 3682.1830000281334,
+          "cumulative_joules_to_sustained_pass": 5813.790000021458,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 263,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 15.17336777779791,
+          "joules_to_first_pass": 3682.1830000281334,
+          "joules_to_sustained_pass": 5813.790000021458,
+          "joules_total": 13656.03100001812,
+          "sustained_pass_step": 413
+        },
+        "execution_seconds": 143.68443201528862,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 900,
+          "generator": 900,
+          "prior": 900
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 129.39585741702467,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.2259054658934474
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 900,
+              "seconds": 129.16995195113122
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 137.78794364677742,
+        "wall_seconds": 143.68443201528862
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.06382978723404262,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.06382978723404262,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "endpoint_hq": 1.0,
+        "final_min_margin": 0.06382978723404262,
+        "finite_fraction": 1.0,
+        "interp_arc_bins": 31,
+        "interp_hq": 0.9710144996643066,
+        "midpoint_novelty": 0.31978359818458557,
+        "min_margin": 0.06382978723404262,
+        "noisy_atom_recall": 1.0,
+        "noisy_mass_tv": 0.02880859375,
+        "saddle_bary_hq": 0.8387096524238586,
+        "step": 900,
+        "suffix_min_margin": 0.06382978723404262
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law1_chart_smooth_and_atomic gates (5/5 terminal checks passed)",
+      "task_id": "fl_law1_chart_smooth_and_atomic"
+    },
+    {
+      "compatibility_key": "dbd80c12753d84173cf751fe57ee943cb2160943b040deb765893404d832086c",
+      "cost": {
+        "adapter_loop_seconds": 107.08750704303384,
+        "adapter_seconds": 110.541559683159,
+        "charged_task": "ddgan_gaussian_chain_v2",
+        "completed_steps": 2500,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 91.95914345412326,
+          "checkpoint_joules": {
+            "0": 48.25400000810623,
+            "1042": 4058.7580000162125,
+            "105": 490.00699999928474,
+            "1146": 4463.946000009775,
+            "1250": 4869.693000018597,
+            "1355": 5267.122999995947,
+            "1459": 5658.444000005722,
+            "1563": 6075.678000003099,
+            "1667": 6486.7639999985695,
+            "1771": 6908.802000015974,
+            "1875": 7324.629999995232,
+            "1980": 7742.430000007153,
+            "2084": 8161.8160000145435,
+            "209": 870.2459999918938,
+            "2188": 8582.50300002098,
+            "2292": 8995.705000013113,
+            "2396": 9426.575000017881,
+            "2500": 9869.730000019073,
+            "313": 1251.3040000200272,
+            "417": 1651.53900000453,
+            "521": 2062.451999992132,
+            "625": 2458.6240000128746,
+            "730": 2865.520000010729,
+            "834": 3264.8230000138283,
+            "938": 3664.5080000162125
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 3264.8230000138283,
+          "cumulative_joules_to_sustained_pass": 3264.8230000138283,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 834,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.063427999997139,
+          "joules_to_first_pass": 3264.8230000138283,
+          "joules_to_sustained_pass": 3264.8230000138283,
+          "joules_total": 10158.569999992847,
+          "sustained_pass_step": 834
+        },
+        "execution_seconds": 117.55978357605636,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 2500,
+          "encoder": 0,
+          "generator": 2500,
+          "prior": 2500
+        },
+        "runner_seconds": 111.52567612798885,
+        "wall_seconds": 117.55978357605636
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.9168,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 2292,
+          "first_pass_step": 834,
+          "minimum_stable_checks": 1,
+          "observations": 24,
+          "passing_observations": 13,
+          "passing_suffix": 3,
+          "stable_from_seconds": null,
+          "stable_from_step": 2292
+        },
+        "metric_checks": {
+          "final_covariance_eigen_max": {
+            "margin": 0.26806142913318975,
+            "metric": "final_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.1319385708668102
+          },
+          "final_covariance_eigen_min": {
+            "margin": 0.37169799241119794,
+            "metric": "final_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 1.021697992411198
+          },
+          "final_normalized_mean": {
+            "margin": 0.16511296000895687,
+            "metric": "final_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.08488703999104313
+          },
+          "final_projection_cdf": {
+            "margin": 0.07128735696966448,
+            "metric": "final_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.04871264303033551
+          },
+          "panel_count": {
+            "margin": 0,
+            "metric": "panel_count",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 8,
+            "value": 8
+          },
+          "samples_per_panel": {
+            "margin": 0,
+            "metric": "samples_per_panel",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 2048,
+            "value": 2048
+          },
+          "t1_q0_covariance_eigen_max": {
+            "margin": 0.25198123193874644,
+            "metric": "t1_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.1480187680612535
+          },
+          "t1_q0_covariance_eigen_min": {
+            "margin": 0.7161739802712838,
+            "metric": "t1_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.4,
+            "value": 1.1161739802712838
+          },
+          "t1_q0_normalized_mean": {
+            "margin": 0.20440152932601016,
+            "metric": "t1_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.45,
+            "value": 0.24559847067398985
+          },
+          "t1_q0_projection_cdf": {
+            "margin": 0.16803231667473095,
+            "metric": "t1_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.26,
+            "value": 0.09196768332526906
+          },
+          "t1_q1_covariance_eigen_max": {
+            "margin": 0.3215443618449598,
+            "metric": "t1_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.07845563815504
+          },
+          "t1_q1_covariance_eigen_min": {
+            "margin": 0.46002237903861865,
+            "metric": "t1_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.4,
+            "value": 0.8600223790386187
+          },
+          "t1_q1_normalized_mean": {
+            "margin": 0.3140108703197325,
+            "metric": "t1_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.45,
+            "value": 0.13598912968026752
+          },
+          "t1_q1_projection_cdf": {
+            "margin": 0.1944268916874895,
+            "metric": "t1_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.26,
+            "value": 0.06557310831251051
+          },
+          "t2_q0_covariance_eigen_max": {
+            "margin": 0.4553475146072379,
+            "metric": "t2_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.944652485392762
+          },
+          "t2_q0_covariance_eigen_min": {
+            "margin": 0.22366182059233208,
+            "metric": "t2_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.6,
+            "value": 0.8236618205923321
+          },
+          "t2_q0_normalized_mean": {
+            "margin": 0.23050280401602302,
+            "metric": "t2_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.35,
+            "value": 0.11949719598397694
+          },
+          "t2_q0_projection_cdf": {
+            "margin": 0.1355762439420159,
+            "metric": "t2_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.06442375605798412
+          },
+          "t2_q1_covariance_eigen_max": {
+            "margin": 0.4552122652629319,
+            "metric": "t2_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.944787734737068
+          },
+          "t2_q1_covariance_eigen_min": {
+            "margin": 0.26191254485807014,
+            "metric": "t2_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.6,
+            "value": 0.8619125448580701
+          },
+          "t2_q1_normalized_mean": {
+            "margin": 0.2960408597726151,
+            "metric": "t2_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.35,
+            "value": 0.05395914022738493
+          },
+          "t2_q1_projection_cdf": {
+            "margin": 0.1616191598571885,
+            "metric": "t2_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.03838084014281151
+          },
+          "t3_q0_covariance_eigen_max": {
+            "margin": 0.3774616392811674,
+            "metric": "t3_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0225383607188325
+          },
+          "t3_q0_covariance_eigen_min": {
+            "margin": 0.291623826051842,
+            "metric": "t3_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.941623826051842
+          },
+          "t3_q0_normalized_mean": {
+            "margin": 0.1801004558276456,
+            "metric": "t3_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.06989954417235437
+          },
+          "t3_q0_projection_cdf": {
+            "margin": 0.07541299948517521,
+            "metric": "t3_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.04458700051482478
+          },
+          "t3_q1_covariance_eigen_max": {
+            "margin": 0.31008726041262635,
+            "metric": "t3_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0899127395873736
+          },
+          "t3_q1_covariance_eigen_min": {
+            "margin": 0.2964598246110691,
+            "metric": "t3_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9464598246110691
+          },
+          "t3_q1_normalized_mean": {
+            "margin": 0.22178714719393466,
+            "metric": "t3_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.028212852806065333
+          },
+          "t3_q1_projection_cdf": {
+            "margin": 0.0952517238205034,
+            "metric": "t3_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.024748276179496598
+          },
+          "t4_q0_covariance_eigen_max": {
+            "margin": 0.36137831911576646,
+            "metric": "t4_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0386216808842335
+          },
+          "t4_q0_covariance_eigen_min": {
+            "margin": 0.3479723596540548,
+            "metric": "t4_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9979723596540548
+          },
+          "t4_q0_normalized_mean": {
+            "margin": 0.2458471439819221,
+            "metric": "t4_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.004152856018077902
+          },
+          "t4_q0_projection_cdf": {
+            "margin": 0.10288952003401886,
+            "metric": "t4_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.01711047996598114
+          },
+          "t4_q1_covariance_eigen_max": {
+            "margin": 0.38008062061438785,
+            "metric": "t4_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.019919379385612
+          },
+          "t4_q1_covariance_eigen_min": {
+            "margin": 0.30750320681249854,
+            "metric": "t4_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9575032068124986
+          },
+          "t4_q1_normalized_mean": {
+            "margin": 0.22518365495612083,
+            "metric": "t4_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.024816345043879178
+          },
+          "t4_q1_projection_cdf": {
+            "margin": 0.09483310323808758,
+            "metric": "t4_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.025166896761912416
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_covariance_eigen_max": 1.1319385708668102,
+        "final_covariance_eigen_min": 1.021697992411198,
+        "final_normalized_mean": 0.08488703999104313,
+        "final_projection_cdf": 0.04871264303033551,
+        "panel_count": 8,
+        "samples_per_panel": 2048,
+        "step": 2500,
+        "t1_q0_covariance_eigen_max": 1.1480187680612535,
+        "t1_q0_covariance_eigen_min": 1.1161739802712838,
+        "t1_q0_normalized_mean": 0.24559847067398985,
+        "t1_q0_projection_cdf": 0.09196768332526906,
+        "t1_q1_covariance_eigen_max": 1.07845563815504,
+        "t1_q1_covariance_eigen_min": 0.8600223790386187,
+        "t1_q1_normalized_mean": 0.13598912968026752,
+        "t1_q1_projection_cdf": 0.06557310831251051,
+        "t2_q0_covariance_eigen_max": 0.944652485392762,
+        "t2_q0_covariance_eigen_min": 0.8236618205923321,
+        "t2_q0_normalized_mean": 0.11949719598397694,
+        "t2_q0_projection_cdf": 0.06442375605798412,
+        "t2_q1_covariance_eigen_max": 0.944787734737068,
+        "t2_q1_covariance_eigen_min": 0.8619125448580701,
+        "t2_q1_normalized_mean": 0.05395914022738493,
+        "t2_q1_projection_cdf": 0.03838084014281151,
+        "t3_q0_covariance_eigen_max": 1.0225383607188325,
+        "t3_q0_covariance_eigen_min": 0.941623826051842,
+        "t3_q0_normalized_mean": 0.06989954417235437,
+        "t3_q0_projection_cdf": 0.04458700051482478,
+        "t3_q1_covariance_eigen_max": 1.0899127395873736,
+        "t3_q1_covariance_eigen_min": 0.9464598246110691,
+        "t3_q1_normalized_mean": 0.028212852806065333,
+        "t3_q1_projection_cdf": 0.024748276179496598,
+        "t4_q0_covariance_eigen_max": 1.0386216808842335,
+        "t4_q0_covariance_eigen_min": 0.9979723596540548,
+        "t4_q0_normalized_mean": 0.004152856018077902,
+        "t4_q0_projection_cdf": 0.01711047996598114,
+        "t4_q1_covariance_eigen_max": 1.019919379385612,
+        "t4_q1_covariance_eigen_min": 0.9575032068124986,
+        "t4_q1_normalized_mean": 0.024816345043879178,
+        "t4_q1_projection_cdf": 0.025166896761912416,
+        "worst_transition_cdf": 0.09196768332526906
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "ddgan_gaussian_chain_v2"
+    },
+    {
+      "compatibility_key": "61f003385801974f3c17f6b9ec74c1bf79b12a63cc38decb70a0cdf1bd14e8c8",
+      "cost": {
+        "adapter_loop_seconds": 52.27655410813168,
+        "adapter_seconds": 52.65027027018368,
+        "charged_task": "fl_law2_deriv_smooth_vit",
+        "completed_steps": 600,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 124.24881152644478,
+          "checkpoint_joules": {
+            "100": 955.2520000040531,
+            "125": 1194.638000011444,
+            "150": 1435.3180000185966,
+            "175": 1676.802000015974,
+            "200": 1919.7120000123978,
+            "225": 2162.675000011921,
+            "25": 240.88000002503395,
+            "250": 2419.287000000477,
+            "275": 2681.2620000243187,
+            "300": 2924.309000015259,
+            "325": 3167.907000005245,
+            "350": 3411.349000006914,
+            "375": 3668.302000015974,
+            "400": 3915.6990000009537,
+            "425": 4163.553000003099,
+            "450": 4410.917000025511,
+            "475": 4658.3270000219345,
+            "50": 476.34800001978874,
+            "500": 4907.084000021219,
+            "525": 5168.647000014782,
+            "550": 5472.932000011206,
+            "575": 5799.910000026226,
+            "600": 6115.170000016689,
+            "75": 715.2810000181198
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 240.88000002503395,
+          "cumulative_joules_to_sustained_pass": 3668.302000015974,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 25,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 10.88920166666309,
+          "joules_to_first_pass": 240.88000002503395,
+          "joules_to_sustained_pass": 3668.302000015974,
+          "joules_total": 6533.520999997854,
+          "sustained_pass_step": 375
+        },
+        "execution_seconds": 59.91757034603506,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 48.31853343360126,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 12.664525650441647
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 35.654007783159614
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 53.81695389095694,
+        "wall_seconds": 59.91757034603506
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.08231232005337213,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.08231232005337213,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "critic_grad_finite": 1.0,
+        "critic_logit_gauge_abs": 0.028018474578857422,
+        "critic_whitened_slope_med": 0.1854606419801712,
+        "critic_whitened_slope_p99": 0.4711073338985443,
+        "final_min_margin": 0.08231232005337213,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.037109375,
+        "min_margin": 0.08231232005337213,
+        "mode_coverage": 1.0,
+        "penalty_grad_cos_ror": 0.974081088048035,
+        "sprite_hq": 1.0,
+        "step": 600,
+        "suffix_min_margin": 0.08231232005337213,
+        "template_rmse": 0.07860060781240463
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law2_deriv_smooth_vit gates (5/5 terminal checks passed)",
+      "task_id": "fl_law2_deriv_smooth_vit"
+    },
+    {
+      "compatibility_key": "8389327952e2f867d3113d03e740312aa6d7beff6442d99bec9eddd5ec2d424f",
+      "cost": {
+        "adapter_loop_seconds": 1009.3779976950027,
+        "adapter_seconds": 1009.7879799138755,
+        "charged_task": "grid100_mlp16_10k",
+        "completed_steps": 10000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 122.87107829270172,
+          "checkpoint_joules": {
+            "0": 36.712000012397766,
+            "1": 78.77700001001358,
+            "10": 134.4679999947548,
+            "100": 775.5850000083447,
+            "1000": 10789.413000017405,
+            "10000": 123940.3030000031,
+            "1250": 13883.469999998808,
+            "1500": 16976.120999991894,
+            "1750": 20100.949000000954,
+            "2000": 23210.27000001073,
+            "2250": 26365.277000010014,
+            "25": 243.23100000619888,
+            "250": 2046.680999994278,
+            "2500": 29491.00299999118,
+            "2750": 32615.72800001502,
+            "3000": 35790.21999999881,
+            "3250": 38891.77000001073,
+            "3500": 42043.63300001621,
+            "3750": 45225.663000017405,
+            "4000": 48370.1590000093,
+            "4250": 51546.310000002384,
+            "4500": 54653.629000008106,
+            "4750": 57749.97299998999,
+            "50": 424.2310000061989,
+            "500": 4888.245999991894,
+            "5000": 60892.506999999285,
+            "5250": 64066.37200000882,
+            "5500": 67238.65400001407,
+            "5750": 70395.87700000405,
+            "6000": 73554.55200001597,
+            "6250": 76699.90099999309,
+            "6500": 79861.96099999547,
+            "6750": 83015.36300000548,
+            "7000": 86171.77599999309,
+            "7250": 89300.09499999881,
+            "750": 7765.501000016928,
+            "7500": 92434.75699999928,
+            "7750": 95617.55200001597,
+            "8000": 98763.60300001502,
+            "8250": 101935.34000000358,
+            "8500": 105068.77799999714,
+            "8750": 108200.08900001645,
+            "9000": 111343.06700000167,
+            "9250": 114477.63499999046,
+            "9500": 117614.17500001192,
+            "9750": 120778.00499999523
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 10789.413000017405,
+          "cumulative_joules_to_sustained_pass": 23210.27000001073,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 1000,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 12.406524599999189,
+          "joules_to_first_pass": 10789.413000017405,
+          "joules_to_sustained_pass": 23210.27000001073,
+          "joules_total": 124065.2459999919,
+          "sustained_pass_step": 2000
+        },
+        "execution_seconds": 1017.7133206785657,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 10000,
+          "generator": 10000,
+          "prior": 10000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 1003.8662844714709,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 47,
+              "seconds": 5.717072306666523
+            },
+            "sampling": {
+              "calls": 94,
+              "seconds": 0.28046582313254476
+            },
+            "training_updates": {
+              "calls": 10000,
+              "seconds": 997.8687463416718
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 1010.7728455360048,
+        "wall_seconds": 1017.7133206785657
+      },
+      "evaluator_summary": {
+        "coverage_status": "PASS",
+        "final_metrics": {
+          "abs_cov_trace_bias": 0.04095217868069734,
+          "accuracy_pass": true,
+          "accuracy_score": 0.5271787566890365,
+          "all_finite": true,
+          "center_max_sigma": 0.2507591296477273,
+          "center_rms_sigma": 0.09479940925136889,
+          "cov_frob_rms": 0.14159863324103142,
+          "cov_trace_bias": -0.04095217868069734,
+          "frozen_pass": true,
+          "mass_tv": 0.0491,
+          "n": 20000,
+          "passed": true,
+          "precision": 0.9868,
+          "precision_gap": 0.0020910034617577233,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.016274514414359786,
+          "valid_n": 20000,
+          "within_radius_n": 19736
+        },
+        "holdout_ema_metrics": {
+          "abs_cov_trace_bias": 0.022223327620028765,
+          "accuracy_pass": true,
+          "accuracy_score": 0.3400881142968179,
+          "all_finite": true,
+          "center_max_sigma": 0.13545595776414515,
+          "center_rms_sigma": 0.058292269959399894,
+          "cov_frob_rms": 0.08436907005907308,
+          "cov_trace_bias": -0.022223327620028765,
+          "frozen_pass": true,
+          "mass_tv": 0.038329999999999996,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98516,
+          "precision_gap": 0.003731003461757698,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.00831297991426605,
+          "valid_n": 100000,
+          "within_radius_n": 98516
+        },
+        "holdout_metrics": {
+          "abs_cov_trace_bias": 0.022223327620028765,
+          "accuracy_pass": true,
+          "accuracy_score": 0.3400881142968179,
+          "all_finite": true,
+          "center_max_sigma": 0.13545595776414515,
+          "center_rms_sigma": 0.058292269959399894,
+          "cov_frob_rms": 0.08436907005907308,
+          "cov_trace_bias": -0.022223327620028765,
+          "frozen_pass": true,
+          "mass_tv": 0.038329999999999996,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98516,
+          "precision_gap": 0.003731003461757698,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.00831297991426605,
+          "valid_n": 100000,
+          "within_radius_n": 98516
+        },
+        "oracle_metrics": {
+          "abs_cov_trace_bias": 0.0002794449587595338,
+          "accuracy_pass": true,
+          "accuracy_score": 0.11341721050570538,
+          "all_finite": true,
+          "center_max_sigma": 0.10090990917529204,
+          "center_rms_sigma": 0.041737606908836516,
+          "cov_frob_rms": 0.05610274287219167,
+          "cov_trace_bias": 0.0002794449587595338,
+          "frozen_pass": true,
+          "mass_tv": 0.012260000000000004,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98914,
+          "precision_gap": 0.0002489965382422854,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.001514120982308409,
+          "valid_n": 100000,
+          "within_radius_n": 98914
+        },
+        "passed": true,
+        "problem": "grid100",
+        "reason": "sustained live accuracy and independent holdout pass",
+        "status": "PASS",
+        "terminal_summary": {
+          "checks": 5,
+          "passing_checks": 5,
+          "status_counts": {
+            "PASS": 5
+          }
+        }
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "abs_cov_trace_bias": 0.022223327620028765,
+        "accuracy_pass": true,
+        "accuracy_score": 0.3400881142968179,
+        "all_finite": true,
+        "center_max_sigma": 0.13545595776414515,
+        "center_rms_sigma": 0.058292269959399894,
+        "cov_frob_rms": 0.08436907005907308,
+        "cov_trace_bias": -0.022223327620028765,
+        "frozen_pass": true,
+        "mass_tv": 0.038329999999999996,
+        "n": 100000,
+        "passed": true,
+        "precision": 0.98516,
+        "precision_gap": 0.003731003461757698,
+        "problem": "grid100",
+        "protocol": "toy100-accuracy-v1",
+        "radial_ks": 0.00831297991426605,
+        "valid_n": 100000,
+        "within_radius_n": 98516
+      },
+      "raw_status": "completed",
+      "reason": "sustained live accuracy and independent holdout pass",
+      "task_id": "grid100_mlp16_10k"
+    },
+    {
+      "compatibility_key": "79aef19cf6b03a2273c426b73ab56178eebb7df1b4c4ae4d940068714b518f3d",
+      "cost": {
+        "adapter_loop_seconds": 117.57357049919665,
+        "adapter_seconds": 118.06450848886743,
+        "charged_task": "precision_gaussian_nvfp4",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 95.66224801166727,
+          "checkpoint_joules": {
+            "1000": 10823.109999984503,
+            "125": 1349.3159999847412,
+            "167": 1800.5200000107288,
+            "209": 2235.3019999861717,
+            "250": 2654.8739999830723,
+            "292": 3093.6949999928474,
+            "334": 3526.8669999837875,
+            "375": 3952.074999988079,
+            "417": 4389.477999985218,
+            "42": 488.9390000104904,
+            "459": 4838.639999985695,
+            "500": 5280.342999994755,
+            "542": 5733.562000006437,
+            "584": 6197.910999983549,
+            "625": 6662.630999982357,
+            "667": 7121.340999990702,
+            "709": 7572.95300000906,
+            "750": 8018.277000010014,
+            "792": 8474.053999990225,
+            "834": 8930.358000010252,
+            "84": 927.294999986887,
+            "875": 9379.141999989748,
+            "917": 9859.898999989033,
+            "959": 10360.793999999762
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1800.5200000107288,
+          "cumulative_joules_to_sustained_pass": 3526.8669999837875,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 167,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 11.287463999986649,
+          "joules_to_first_pass": 1800.5200000107288,
+          "joules_to_sustained_pass": 3526.8669999837875,
+          "joules_total": 11287.463999986649,
+          "sustained_pass_step": 334
+        },
+        "execution_seconds": 125.06392509397119,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 112.10574748693034,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.007567223627120256
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.08483725413680077
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 112.01334300916642
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 119.07473297091201,
+        "wall_seconds": 125.06392509397119
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.334,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 334,
+          "first_pass_step": 167,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 21,
+          "passing_suffix": 21,
+          "stable_from_seconds": null,
+          "stable_from_step": 167
+        },
+        "metric_checks": {
+          "cdf_ks": {
+            "margin": 0.026956164513990258,
+            "metric": "cdf_ks",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.023043835486009745
+          },
+          "finite_fraction": {
+            "margin": -0.0,
+            "metric": "finite_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 1.0,
+            "value": 1.0
+          },
+          "mean_error_sigma": {
+            "margin": 0.19672126770019532,
+            "metric": "mean_error_sigma",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.0032787322998046875
+          },
+          "sample_count": {
+            "margin": 0,
+            "metric": "sample_count",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4096,
+            "value": 4096
+          },
+          "std_ratio": {
+            "margin": 0.19486298380421085,
+            "metric": "std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.2,
+            "value": 1.005137016195789
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cdf_ks": 0.023043835486009745,
+        "finite_fraction": 1.0,
+        "mean": 1.9983606338500977,
+        "mean_error_sigma": 0.0032787322998046875,
+        "sample_count": 4096,
+        "std": 0.5025685080978946,
+        "std_ratio": 1.005137016195789,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "precision_gaussian_nvfp4"
+    },
+    {
+      "compatibility_key": "d687b9a42f17c05ec833fcfb02354bf4393e91086aac7a398489af2ebce17a8a",
+      "cost": {
+        "adapter_loop_seconds": 44.6421886049211,
+        "adapter_seconds": 44.999540365766734,
+        "charged_task": "fl_law2_dissip_codim1_v2",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 89.30342805754445,
+          "checkpoint_joules": {
+            "100": 343.7819999754429,
+            "1000": 3057.1879999935627,
+            "1050": 3214.002000004053,
+            "1100": 3361.3689999878407,
+            "1150": 3507.9839999973774,
+            "1200": 3665.1379999816418,
+            "150": 483.7619999945164,
+            "200": 633.9939999878407,
+            "250": 785.488999992609,
+            "300": 936.8240000009537,
+            "350": 1079.1469999849796,
+            "400": 1230.141999989748,
+            "450": 1382.016999989748,
+            "50": 203.6550000011921,
+            "500": 1525.8089999854565,
+            "550": 1678.1079999804497,
+            "600": 1846.341999977827,
+            "650": 1998.7719999849796,
+            "700": 2152.572999984026,
+            "750": 2307.313999980688,
+            "800": 2453.727999985218,
+            "850": 2599.0379999876022,
+            "900": 2754.8479999899864,
+            "950": 2901.8629999756813
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 343.7819999754429,
+          "cumulative_joules_to_sustained_pass": 936.8240000009537,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 100,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 3.3439899999896685,
+          "joules_to_first_pass": 343.7819999754429,
+          "joules_to_sustained_pass": 936.8240000009537,
+          "joules_total": 4012.7879999876022,
+          "sustained_pass_step": 300
+        },
+        "execution_seconds": 51.923122970853,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 40.075537950731814,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.07389002712443471
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 40.00164792360738
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 46.15740189189091,
+        "wall_seconds": 51.923122970853
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.06666666666666667,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.06666666666666667,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "angular_tv": 0.03564453125,
+        "critic_logit_gauge_abs": 0.005240121623501182,
+        "critic_normal_grad_med": 0.011062915436923504,
+        "critic_normal_grad_p99": 0.05156506970524788,
+        "critic_whitened_slope_med": 0.016265220940113068,
+        "critic_whitened_slope_p99": 0.05699487775564194,
+        "final_min_margin": 0.06666666666666667,
+        "finite_fraction": 1.0,
+        "manifold_coverage": 1.0,
+        "manifold_mae": 0.017136653885245323,
+        "min_margin": 0.06666666666666667,
+        "normal_harmonic_ptp": 0.013296348042786121,
+        "normal_rms_tail": 0.02199403941631317,
+        "step": 1200,
+        "suffix_min_margin": 0.06666666666666667
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law2_dissip_codim1_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law2_dissip_codim1_v2"
+    },
+    {
+      "compatibility_key": "dca078a9f76a4c12bbbb4f79d8f33849ed62248d944627c97ac423d301d26746",
+      "cost": {
+        "adapter_loop_seconds": 79.15100202709436,
+        "adapter_seconds": 79.50789014622569,
+        "charged_task": "fl_law3_metric_intrinsic_d64_v2",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 94.7432028994978,
+          "checkpoint_joules": {
+            "100": 667.5379999876022,
+            "1000": 5965.056999981403,
+            "1050": 6279.180999994278,
+            "1100": 6593.349000006914,
+            "1150": 6899.826000005007,
+            "1200": 7196.643000006676,
+            "150": 954.0329999923706,
+            "200": 1248.7010000050068,
+            "250": 1526.725999981165,
+            "300": 1823.6949999928474,
+            "350": 2120.8589999973774,
+            "400": 2411.2599999904633,
+            "450": 2702.88299998641,
+            "50": 355.43399998545647,
+            "500": 2995.033999979496,
+            "550": 3297.439999997616,
+            "600": 3600.695999979973,
+            "650": 3906.0329999923706,
+            "700": 4194.04699999094,
+            "750": 4483.845999985933,
+            "800": 4774.310000002384,
+            "850": 5083.699999988079,
+            "900": 5376.766999989748,
+            "950": 5669.946999996901
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2120.8589999973774,
+          "cumulative_joules_to_sustained_pass": 4483.845999985933,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 350,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 6.272418333316843,
+          "joules_to_first_pass": 2120.8589999973774,
+          "joules_to_sustained_pass": 4483.845999985933,
+          "joules_total": 7526.901999980211,
+          "sustained_pass_step": 750
+        },
+        "execution_seconds": 86.57915121782571,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 74.99285490717739,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.09277876187115908
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 74.90007614530623
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 80.68366456776857,
+        "wall_seconds": 86.57915121782571
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.15062040441176475,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.15062040441176475,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.15062040441176475,
+        "finite_fraction": 1.0,
+        "intrinsic_core_eig_min": 0.43463978295955863,
+        "intrinsic_hq": 0.97802734375,
+        "mass_tv": 0.026796866208314896,
+        "min_margin": 0.15062040441176475,
+        "modes": 5,
+        "nuisance_rms_ratio": 0.9671873599290848,
+        "orphan_recall": 1.0,
+        "step": 1200,
+        "suffix_min_margin": 0.15062040441176475
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_metric_intrinsic_d64_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_metric_intrinsic_d64_v2"
+    },
+    {
+      "compatibility_key": "2b27b1868f8d3c176075cbf60b0fd239d7e711c1bf66608e045f4e67424909e6",
+      "cost": {
+        "adapter_loop_seconds": 150.72436513658613,
+        "adapter_seconds": 150.85039895400405,
+        "charged_task": "model_misgan_four_mode_v2",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 104.97622064704593,
+          "checkpoint_joules": {
+            "100": 1166.6599999964237,
+            "1000": 12658.784000009298,
+            "1050": 13325.090000003576,
+            "1100": 13994.64699998498,
+            "1150": 14664.347999989986,
+            "1200": 15334.938999980688,
+            "150": 1761.1929999887943,
+            "200": 2386.548999994993,
+            "250": 2989.222000002861,
+            "300": 3596.375,
+            "350": 4198.0999999940395,
+            "400": 4813.850999981165,
+            "450": 5434.152999997139,
+            "50": 615.5569999814034,
+            "500": 6068.229000002146,
+            "550": 6714.939999997616,
+            "600": 7367.2699999809265,
+            "650": 8015.053000003099,
+            "700": 8666.655000001192,
+            "750": 9312.590000003576,
+            "800": 9961.780000001192,
+            "850": 10631.634000003338,
+            "900": 11320.185000002384,
+            "950": 12004.456999987364
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 10631.634000003338,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 850,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 13.19035583332181,
+          "joules_to_first_pass": 10631.634000003338,
+          "joules_to_sustained_pass": null,
+          "joules_total": 15828.426999986172,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 158.03184264572337,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "encoder": 0,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "runner_seconds": 151.84486842202023,
+        "wall_seconds": 158.03184264572337
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 2.0,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": null,
+          "first_pass_step": 850,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 4,
+          "passing_suffix": 0,
+          "stable_from_seconds": null,
+          "stable_from_step": null
+        },
+        "metric_checks": {
+          "ambiguous_hq": {
+            "margin": 0.05922851562499998,
+            "metric": "ambiguous_hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 0.959228515625
+          },
+          "ambiguous_mass_tv": {
+            "margin": -0.009882812500000004,
+            "metric": "ambiguous_mass_tv",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.12,
+            "value": 0.1298828125
+          },
+          "ambiguous_query_coverage": {
+            "margin": 0.09999999999999998,
+            "metric": "ambiguous_query_coverage",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 1.0
+          },
+          "ambiguous_std_ratio": {
+            "margin": 0.368915605545044,
+            "metric": "ambiguous_std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.3,
+            "value": 0.931084394454956
+          },
+          "hq": {
+            "margin": 0.09999999999999998,
+            "metric": "hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 1.0
+          },
+          "imputer_accuracy": {
+            "margin": 0.03705078125000005,
+            "metric": "imputer_accuracy",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.94,
+            "value": 0.97705078125
+          },
+          "imputer_observed_error": {
+            "margin": 1e-06,
+            "metric": "imputer_observed_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1e-06,
+            "value": 0.0
+          },
+          "mask_tv": {
+            "margin": 0.03759765550494194,
+            "metric": "mask_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.01240234449505806
+          },
+          "mass_tv": {
+            "margin": 0.059228515625000006,
+            "metric": "mass_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.1,
+            "value": 0.040771484375
+          },
+          "modes": {
+            "margin": 0,
+            "metric": "modes",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4,
+            "value": 4
+          },
+          "off_plane": {
+            "margin": 0.03669287889264524,
+            "metric": "off_plane",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.04,
+            "value": 0.00330712110735476
+          }
+        },
+        "passed": false,
+        "shortfall": 0.0068630642361111145,
+        "status": "FAIL"
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "ambiguous_hq": 0.959228515625,
+        "ambiguous_mass_tv": 0.1298828125,
+        "ambiguous_query_coverage": 1.0,
+        "ambiguous_std_ratio": 0.931084394454956,
+        "hq": 1.0,
+        "imputer_accuracy": 0.97705078125,
+        "imputer_observed_error": 0.0,
+        "mask_tv": 0.01240234449505806,
+        "mass_tv": 0.040771484375,
+        "modes": 4,
+        "off_plane": 0.00330712110735476,
+        "step": 1200
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "model_misgan_four_mode_v2"
+    },
+    {
+      "compatibility_key": "06676816c6a46639e128ffdba03ae68a27776afcfdaa2d6fcdfb3becf7628460",
+      "cost": {
+        "adapter_loop_seconds": 29.454618135932833,
+        "adapter_seconds": 29.818929138127714,
+        "charged_task": "fl_law4_narrow_trust_kreiss",
+        "completed_steps": 600,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 90.71186896635146,
+          "checkpoint_joules": {
+            "100": 422.69100001454353,
+            "125": 523.6159999966621,
+            "150": 614.1340000033379,
+            "175": 715.2210000157356,
+            "200": 807.2060000002384,
+            "225": 907.761000007391,
+            "25": 140.5290000140667,
+            "250": 999.3910000026226,
+            "275": 1100.6840000152588,
+            "300": 1193.2129999995232,
+            "325": 1294.5509999990463,
+            "350": 1386.722000002861,
+            "375": 1488.6050000190735,
+            "400": 1580.6070000231266,
+            "425": 1681.4500000178814,
+            "450": 1783.0850000083447,
+            "475": 1901.6350000202656,
+            "50": 231.62999999523163,
+            "500": 2001.9890000224113,
+            "525": 2104.3070000112057,
+            "550": 2197.030000001192,
+            "575": 2299.2269999980927,
+            "600": 2401.86700001359,
+            "75": 332.2039999961853
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 332.2039999961853,
+          "cumulative_joules_to_sustained_pass": 715.2210000157356,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 75,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.498241666704416,
+          "joules_to_first_pass": 332.2039999961853,
+          "joules_to_sustained_pass": 715.2210000157356,
+          "joules_total": 2698.9450000226498,
+          "sustained_pass_step": 175
+        },
+        "execution_seconds": 37.139044880867004,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 25.708260485436767,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.02591505693271756
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 25.68234542850405
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 31.02323292987421,
+        "wall_seconds": 37.139044880867004
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.41059030930692814,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.35633683587204634,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.41059030930692814,
+        "finite_fraction": 1.0,
+        "min_margin": 0.35633683587204634,
+        "narrow_mass_tv": 0.009882812388241291,
+        "narrow_modes": 5,
+        "narrow_rare_recall": 0.6347656391881177,
+        "step": 600,
+        "suffix_min_margin": 0.35633683587204634
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_narrow_trust_kreiss gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_narrow_trust_kreiss"
+    },
+    {
+      "compatibility_key": "051ecbf8c0a3734c1b03f6342e4e64c1e8ffdf145a4b64c8660c09efd711bc51",
+      "cost": {
+        "adapter_loop_seconds": 282.39992223121226,
+        "adapter_seconds": 282.7749546961859,
+        "charged_task": "grid100",
+        "completed_steps": 7000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 155.97821957185423,
+          "checkpoint_joules": {
+            "0": 32.83200001716614,
+            "1": 73.8910000026226,
+            "10": 117.24200001358986,
+            "100": 611.3589999973774,
+            "1000": 5689.93900001049,
+            "1250": 7137.493000000715,
+            "1500": 8615.879000008106,
+            "1750": 10147.659999996424,
+            "2000": 11654.529000014067,
+            "2250": 13186.016000002623,
+            "25": 206.9050000011921,
+            "250": 1433.9239999949932,
+            "2500": 14735.050000011921,
+            "2750": 16332.788000017405,
+            "3000": 17921.969999998808,
+            "3250": 19522.59999999404,
+            "3500": 21132.351999998093,
+            "3750": 22752.51700001955,
+            "4000": 24420.64500001073,
+            "4250": 26031.511999994516,
+            "4500": 27659.710000008345,
+            "4750": 29294.57300001383,
+            "50": 341.2810000181198,
+            "500": 2837.4970000088215,
+            "5000": 30962.860000014305,
+            "5250": 32596.23600000143,
+            "5500": 34226.49799999595,
+            "5750": 35826.74799999595,
+            "6000": 37458.92900002003,
+            "6250": 39114.90500000119,
+            "6500": 40748.07800000906,
+            "6750": 42355.453999996185,
+            "7000": 43993.04000002146,
+            "750": 4249.462000012398
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 4249.462000012398,
+          "cumulative_joules_to_sustained_pass": 10147.659999996424,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 750,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 6.29945500000034,
+          "joules_to_first_pass": 4249.462000012398,
+          "joules_to_sustained_pass": 10147.659999996424,
+          "joules_total": 44096.185000002384,
+          "sustained_pass_step": 1750
+        },
+        "execution_seconds": 291.4776139552705,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 7000,
+          "generator": 7000,
+          "prior": 7000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 278.7943243556656,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 35,
+              "seconds": 4.293786507099867
+            },
+            "sampling": {
+              "calls": 70,
+              "seconds": 0.05636037839576602
+            },
+            "training_updates": {
+              "calls": 7000,
+              "seconds": 274.44417747016996
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 283.79715968994424,
+        "wall_seconds": 291.4776139552705
+      },
+      "evaluator_summary": {
+        "coverage_status": "PASS",
+        "final_metrics": {
+          "abs_cov_trace_bias": 0.01627692966435612,
+          "accuracy_pass": true,
+          "accuracy_score": 0.43777049621754854,
+          "all_finite": true,
+          "center_max_sigma": 0.29015464834778393,
+          "center_rms_sigma": 0.13356510170050553,
+          "cov_frob_rms": 0.121083118977192,
+          "cov_trace_bias": -0.01627692966435612,
+          "frozen_pass": true,
+          "mass_tv": 0.04565,
+          "n": 20000,
+          "passed": true,
+          "precision": 0.97455,
+          "precision_gap": 0.014341003461757706,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.006386153855630877,
+          "valid_n": 20000,
+          "within_radius_n": 19491
+        },
+        "holdout_ema_metrics": {
+          "abs_cov_trace_bias": 0.00857604817009805,
+          "accuracy_pass": true,
+          "accuracy_score": 0.30400758254179977,
+          "all_finite": true,
+          "center_max_sigma": 0.17469606469565005,
+          "center_rms_sigma": 0.08287915938169907,
+          "cov_frob_rms": 0.06549990925243925,
+          "cov_trace_bias": -0.00857604817009805,
+          "frozen_pass": true,
+          "mass_tv": 0.03837,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.97349,
+          "precision_gap": 0.015401003461757767,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.00305496206230893,
+          "valid_n": 100000,
+          "within_radius_n": 97349
+        },
+        "holdout_metrics": {
+          "abs_cov_trace_bias": 0.00857604817009805,
+          "accuracy_pass": true,
+          "accuracy_score": 0.30400758254179977,
+          "all_finite": true,
+          "center_max_sigma": 0.17469606469565005,
+          "center_rms_sigma": 0.08287915938169907,
+          "cov_frob_rms": 0.06549990925243925,
+          "cov_trace_bias": -0.00857604817009805,
+          "frozen_pass": true,
+          "mass_tv": 0.03837,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.97349,
+          "precision_gap": 0.015401003461757767,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.00305496206230893,
+          "valid_n": 100000,
+          "within_radius_n": 97349
+        },
+        "oracle_metrics": {
+          "abs_cov_trace_bias": 0.0002794449587595338,
+          "accuracy_pass": true,
+          "accuracy_score": 0.11341721050570538,
+          "all_finite": true,
+          "center_max_sigma": 0.10090990917529204,
+          "center_rms_sigma": 0.041737606908836516,
+          "cov_frob_rms": 0.05610274287219167,
+          "cov_trace_bias": 0.0002794449587595338,
+          "frozen_pass": true,
+          "mass_tv": 0.012260000000000004,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98914,
+          "precision_gap": 0.0002489965382422854,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.001514120982308409,
+          "valid_n": 100000,
+          "within_radius_n": 98914
+        },
+        "passed": true,
+        "problem": "grid100",
+        "reason": "sustained live accuracy and independent holdout pass",
+        "status": "PASS",
+        "terminal_summary": {
+          "checks": 5,
+          "passing_checks": 5,
+          "status_counts": {
+            "PASS": 5
+          }
+        }
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "abs_cov_trace_bias": 0.00857604817009805,
+        "accuracy_pass": true,
+        "accuracy_score": 0.30400758254179977,
+        "all_finite": true,
+        "center_max_sigma": 0.17469606469565005,
+        "center_rms_sigma": 0.08287915938169907,
+        "cov_frob_rms": 0.06549990925243925,
+        "cov_trace_bias": -0.00857604817009805,
+        "frozen_pass": true,
+        "mass_tv": 0.03837,
+        "n": 100000,
+        "passed": true,
+        "precision": 0.97349,
+        "precision_gap": 0.015401003461757767,
+        "problem": "grid100",
+        "protocol": "toy100-accuracy-v1",
+        "radial_ks": 0.00305496206230893,
+        "valid_n": 100000,
+        "within_radius_n": 97349
+      },
+      "raw_status": "completed",
+      "reason": "sustained live accuracy and independent holdout pass",
+      "task_id": "grid100"
+    },
+    {
+      "compatibility_key": "29293de289af25ce865e65525e201e182ee858768d99f193fcd24ce399581245",
+      "cost": {
+        "adapter_loop_seconds": 55.142702877987176,
+        "adapter_seconds": 55.528198970947415,
+        "charged_task": "fl_law4_bn_conv_stability",
+        "completed_steps": 600,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 96.51544825756395,
+          "checkpoint_joules": {
+            "100": 893.9049999713898,
+            "125": 1095.0599999725819,
+            "150": 1306.4099999964237,
+            "175": 1509.0299999713898,
+            "200": 1737.005999982357,
+            "225": 1949.2359999716282,
+            "25": 276.7849999964237,
+            "250": 2162.0109999775887,
+            "275": 2367.402999997139,
+            "300": 2572.242999970913,
+            "325": 2778.2909999787807,
+            "350": 2984.688999980688,
+            "375": 3191.552999973297,
+            "400": 3399.0849999785423,
+            "425": 3606.792999982834,
+            "450": 3814.71099999547,
+            "475": 4022.7569999992847,
+            "50": 484.2809999883175,
+            "500": 4232.035999983549,
+            "525": 4441.293999999762,
+            "550": 4652.190999984741,
+            "575": 4862.622999995947,
+            "600": 5074.591999977827,
+            "75": 693.5159999728203
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 693.5159999728203,
+          "cumulative_joules_to_sustained_pass": 1509.0299999713898,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 75,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 8.921584999958673,
+          "joules_to_first_pass": 693.5159999728203,
+          "joules_to_sustained_pass": 1509.0299999713898,
+          "joules_total": 5352.9509999752045,
+          "sustained_pass_step": 175
+        },
+        "execution_seconds": 62.732241552788764,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 51.66096463240683,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.10186637099832296
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 51.55909826140851
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 56.728326708078384,
+        "wall_seconds": 62.732241552788764
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17647058823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.17647058823529416,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "bn_conv_hq": 1.0,
+        "bn_conv_margin_in_band": 1.0,
+        "bn_conv_mass_tv": 0.0625,
+        "bn_conv_modes": 4,
+        "final_min_margin": 0.17647058823529416,
+        "finite_fraction": 1.0,
+        "min_margin": 0.17647058823529416,
+        "step": 600,
+        "suffix_min_margin": 0.17647058823529416
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_bn_conv_stability gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_bn_conv_stability"
+    },
+    {
+      "compatibility_key": "3a1c84d8402d2641a61bdc93660b4e6386a724b84614b85732192d7d10ee2816",
+      "cost": {
+        "adapter_loop_seconds": 67.12257512286305,
+        "adapter_seconds": 67.46663653338328,
+        "charged_task": "fl_law1_highd_rank_d32_v2",
+        "completed_steps": 1400,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 97.0732576720365,
+          "checkpoint_joules": {
+            "1050": 4498.470999985933,
+            "1109": 4751.282999992371,
+            "1167": 4993.668999999762,
+            "117": 507.88599997758865,
+            "1225": 5236.527999997139,
+            "1284": 5500.128999978304,
+            "1342": 5755.539999991655,
+            "1400": 6020.692000001669,
+            "175": 744.6920000016689,
+            "234": 1039.6649999916553,
+            "292": 1325.9979999959469,
+            "350": 1565.1850000023842,
+            "409": 1813.869999974966,
+            "467": 2071.5439999997616,
+            "525": 2313.128999978304,
+            "584": 2554.567000001669,
+            "59": 280.3449999988079,
+            "642": 2787.3069999814034,
+            "700": 3031.00799998641,
+            "759": 3275.4709999859333,
+            "817": 3521.287000000477,
+            "875": 3758.7569999992847,
+            "934": 3997.9899999797344,
+            "992": 4248.606999993324
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1325.9979999959469,
+          "cumulative_joules_to_sustained_pass": 2313.128999978304,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 292,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.673202857140984,
+          "joules_to_first_pass": 1325.9979999959469,
+          "joules_to_sustained_pass": 2313.128999978304,
+          "joules_total": 6542.483999997377,
+          "sustained_pass_step": 525
+        },
+        "execution_seconds": 74.69398314366117,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1400,
+          "generator": 1400,
+          "prior": 1400
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 61.170015135314316,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.08059273706749082
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1400,
+              "seconds": 61.089422398246825
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 68.50658918730915,
+        "wall_seconds": 74.69398314366117
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.15981158088235298,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.1592371323529412,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "canon_plane_eig_min": 0.6633350517004342,
+        "core_eig_max": 1.927130200805116,
+        "core_eig_min": 0.5274734001710045,
+        "final_min_margin": 0.15981158088235298,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.011113282293081284,
+        "min_margin": 0.1592371323529412,
+        "modes": 5,
+        "orphan_recall": 1.1088053943694844,
+        "precision": 0.98583984375,
+        "step": 1400,
+        "suffix_min_margin": 0.1592371323529412
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law1_highd_rank_d32_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law1_highd_rank_d32_v2"
+    },
+    {
+      "compatibility_key": "e77b22285ca3996e10c52f2567bfe1b3f89850e4e0962cc5f2a9622fabc4110f",
+      "cost": {
+        "adapter_seconds": 5.484282512683421,
+        "charged_task": "dcgan_performance_r256",
+        "completed_steps": 13,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 102.91013392494803,
+          "checkpoint_joules": null,
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 42.89307692188483,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 557.6099999845028,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 12.231482706032693,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 6.448516556061804,
+        "wall_seconds": 12.231482706032693
+      },
+      "evaluator_summary": {},
+      "gate_status": "PASS",
+      "metrics": {
+        "completed_updates": 13,
+        "finite_update_fraction": 1.0,
+        "first_update_ms": 664.0528570860624,
+        "images_per_second": 338.58212611799553,
+        "measured_updates": 10,
+        "parameter_count_discriminator": 11156224,
+        "parameter_count_generator": 12196736,
+        "peak_allocated_mib": 784.26513671875,
+        "peak_reserved_mib": 1068.0,
+        "total_wall_seconds": 5.1756469970569015,
+        "update_ms_median": 47.007743967697024,
+        "update_ms_p95": 48.74918574932963,
+        "warmup_ms_median": 48.056310042738914
+      },
+      "raw_status": "completed",
+      "reason": "complete finite public-trainer timing budget; diagnostic performance evidence only",
+      "task_id": "dcgan_performance_r256"
+    },
+    {
+      "compatibility_key": "6a73e45bf9776e4d7a139254673936cbb533de981d76a35c3c7e59708ba4457b",
+      "cost": {
+        "adapter_loop_seconds": 66.07425310090184,
+        "adapter_seconds": 66.44296554196626,
+        "charged_task": "fl_law1_aniso_unequal_modes",
+        "completed_steps": 1500,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 90.44142310396482,
+          "checkpoint_joules": {
+            "1000": 3561.2260000109673,
+            "1063": 3792.0119999945164,
+            "1125": 4013.4580000042915,
+            "1188": 4235.608999997377,
+            "125": 443.2159999907017,
+            "1250": 4459.025999993086,
+            "1313": 4683.201000005007,
+            "1375": 4907.196000009775,
+            "1438": 5132.881999999285,
+            "1500": 5359.467000007629,
+            "188": 656.0309999883175,
+            "250": 869.3089999854565,
+            "313": 1082.3879999816418,
+            "375": 1288.5379999876022,
+            "438": 1512.5160000026226,
+            "500": 1736.7229999899864,
+            "563": 1979.727999985218,
+            "625": 2197.6859999895096,
+            "63": 248.71299999952316,
+            "688": 2425.4020000100136,
+            "750": 2644.54699999094,
+            "813": 2873.2629999816418,
+            "875": 3102.729999989271,
+            "938": 3332.3989999890327
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2644.54699999094,
+          "cumulative_joules_to_sustained_pass": 4013.4580000042915,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 750,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.0018160000046095,
+          "joules_to_first_pass": 2644.54699999094,
+          "joules_to_sustained_pass": 4013.4580000042915,
+          "joules_total": 6002.724000006914,
+          "sustained_pass_step": 1125
+        },
+        "execution_seconds": 73.65877511398867,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1500,
+          "generator": 1500,
+          "prior": 1500
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 58.49396300595254,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.07474881689995527
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1500,
+              "seconds": 58.41921418905258
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 67.55427992390469,
+        "wall_seconds": 73.65877511398867
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.15550321691176475,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.15550321691176475,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.15550321691176475,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.021728515625,
+        "max_cov_eig_ratio": 1.1172451733883126,
+        "mean_aspect_ratio": 9.813742629944358,
+        "min_cov_eig_ratio": 0.5347089315389322,
+        "min_margin": 0.15550321691176475,
+        "mode_recall": 1.0,
+        "modes": 8,
+        "precision": 0.982177734375,
+        "step": 1500,
+        "suffix_min_margin": 0.15550321691176475
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law1_aniso_unequal_modes gates (5/5 terminal checks passed)",
+      "task_id": "fl_law1_aniso_unequal_modes"
+    },
+    {
+      "compatibility_key": "12dd5149d5c5bc42322e6912faf38a9dc5faefae6dee839a397c1ff189d332fd",
+      "cost": {
+        "adapter_loop_seconds": 37.39086006488651,
+        "adapter_seconds": 37.86048805201426,
+        "charged_task": "gaussian1d_smoke_v2",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 89.36711682411398,
+          "checkpoint_joules": {
+            "1000": 3377.3009999990463,
+            "125": 450.8240000009537,
+            "167": 586.5180000066757,
+            "209": 722.8250000178814,
+            "250": 850.5370000004768,
+            "292": 986.1660000085831,
+            "334": 1130.9110000133514,
+            "375": 1258.4500000178814,
+            "417": 1395.847000002861,
+            "42": 189.52400001883507,
+            "459": 1538.1050000190735,
+            "500": 1671.9800000190735,
+            "542": 1821.7829999923706,
+            "584": 1972.9320000112057,
+            "625": 2106.787000000477,
+            "667": 2240.0940000116825,
+            "709": 2392.9280000030994,
+            "750": 2527.5290000140667,
+            "792": 2672.1290000081062,
+            "834": 2808.0119999945164,
+            "84": 324.77599999308586,
+            "875": 2951.96099999547,
+            "917": 3087.2560000121593,
+            "959": 3232.7150000035763
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 450.8240000009537,
+          "cumulative_joules_to_sustained_pass": 986.1660000085831,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 125,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 3.377300999999046,
+          "joules_to_first_pass": 450.8240000009537,
+          "joules_to_sustained_pass": 986.1660000085831,
+          "joules_total": 3377.3009999990463,
+          "sustained_pass_step": 292
+        },
+        "execution_seconds": 44.61728170001879,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 36.91026032716036,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.007434041239321232
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.008169888984411955
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 36.894656396936625
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 38.84735715435818,
+        "wall_seconds": 44.61728170001879
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.292,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 292,
+          "first_pass_step": 125,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 22,
+          "passing_suffix": 22,
+          "stable_from_seconds": null,
+          "stable_from_step": 125
+        },
+        "metric_checks": {
+          "cdf_ks": {
+            "margin": 0.033497085057355686,
+            "metric": "cdf_ks",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.016502914942644317
+          },
+          "finite_fraction": {
+            "margin": -0.0,
+            "metric": "finite_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 1.0,
+            "value": 1.0
+          },
+          "mean_error_sigma": {
+            "margin": 0.19077618052251638,
+            "metric": "mean_error_sigma",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.00922381947748363
+          },
+          "sample_count": {
+            "margin": 0,
+            "metric": "sample_count",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4096,
+            "value": 4096
+          },
+          "std_ratio": {
+            "margin": 0.19675752899643228,
+            "metric": "std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.2,
+            "value": 1.0032424710035677
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cdf_ks": 0.016502914942644317,
+        "finite_fraction": 1.0,
+        "mean": 2.004611909738742,
+        "mean_error_sigma": 0.00922381947748363,
+        "sample_count": 4096,
+        "std": 0.5016212355017838,
+        "std_ratio": 1.0032424710035677,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "gaussian1d_smoke_v2"
+    },
+    {
+      "compatibility_key": "4e94bb08249562c01e94611317ea26d6d90e5764ff636e6e0320e26a754074ba",
+      "cost": {
+        "adapter_loop_seconds": 78.66329283965752,
+        "adapter_seconds": 80.81821634015068,
+        "charged_task": "bn_dcgan_rgb32_b256_diagnostic",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 165.33537656677024,
+          "checkpoint_joules": {
+            "100": 1109.6449999809265,
+            "1000": 10747.141999989748,
+            "1100": 11888.722999989986,
+            "1200": 13041.40000000596,
+            "200": 2108.1629999876022,
+            "300": 3165.8959999978542,
+            "400": 4210.081999987364,
+            "500": 5274.462999999523,
+            "600": 6361.268000006676,
+            "700": 7447.768000006676,
+            "800": 8534.215999990702,
+            "900": 9646.171000003815
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 10747.141999989748,
+          "cumulative_joules_to_sustained_pass": 13041.40000000596,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 1000,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 11.125744166672229,
+          "joules_to_first_pass": 10747.141999989748,
+          "joules_to_sustained_pass": 13041.40000000596,
+          "joules_total": 13350.893000006676,
+          "sustained_pass_step": 1200
+        },
+        "execution_seconds": 89.4570524757728,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 75.61381303705275,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 12,
+              "seconds": 2.3539570095017552
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 73.259856027551
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 81.78527384530753,
+        "wall_seconds": 89.4570524757728
+      },
+      "evaluator_summary": {
+        "cuda_latency_enforced": false,
+        "cuda_latency_gate_status": "telemetry_above_reference",
+        "cuda_latency_max_ms": 38.0,
+        "cuda_latency_passed": false,
+        "minimum_stable_checks": 3,
+        "passed": true,
+        "quality_passed": true,
+        "terminal_passed": 3,
+        "update_ms_median": 40.21182586438954
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "class_coverage": 1.0,
+        "class_entropy_norm": 0.9478911454795684,
+        "class_mass_tv": 0.17929688096046448,
+        "completed_updates": 1200,
+        "critic_accuracy": 0.5,
+        "critic_fake_mean": 0.4627807140350342,
+        "critic_logit_std": 0.1814407855272293,
+        "critic_margin": 0.14291232824325562,
+        "critic_pair_acc": 0.71875,
+        "critic_real_mean": 0.6056930422782898,
+        "cuda_latency_enforced": false,
+        "cuda_latency_gate_status": "telemetry_above_reference",
+        "data_pooled8_med_nn_ratio": 0.5913833646845533,
+        "feature_fid": 38.1021415200928,
+        "finite_fraction": 1.0,
+        "images_per_second": 6321.053341868908,
+        "measured_updates": 1192,
+        "min_class_mass": 0.021484375,
+        "pixel_diversity_ratio": 0.9724623861434679,
+        "runtime_device_type": "cuda",
+        "sample_count": 1024.0,
+        "spectral_l1": 0.03717420622706413,
+        "step": 1200,
+        "update_ms_median": 40.21182586438954,
+        "update_ms_p95": 42.04289691988379
+      },
+      "raw_status": "completed",
+      "reason": "recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency telemetry 40.21ms (ref <= 38ms, status=telemetry_above_reference)",
+      "task_id": "bn_dcgan_rgb32_b256_diagnostic"
+    },
+    {
+      "compatibility_key": "0d1959c00d6df6e22d92502027d81313402ea2280159da3df02dd9f3f7d5ff55",
+      "cost": {
+        "adapter_loop_seconds": 70.32252875203267,
+        "adapter_seconds": 70.73144814418629,
+        "charged_task": "fl_law4_cond_swap_deep_critic_v3",
+        "completed_steps": 800,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 94.33924053387616,
+          "checkpoint_joules": {
+            "100": 777.7689999938011,
+            "134": 1028.9370000064373,
+            "167": 1269.8779999911785,
+            "200": 1512.2919999957085,
+            "234": 1782.5819999873638,
+            "267": 2051.1710000038147,
+            "300": 2296.1030000150204,
+            "334": 2549.919999986887,
+            "34": 299.0900000035763,
+            "367": 2796.5060000121593,
+            "400": 3043.946000009775,
+            "434": 3310.3610000014305,
+            "467": 3558.5399999916553,
+            "500": 3817.326999992132,
+            "534": 4075.7150000035763,
+            "567": 4335.400999993086,
+            "600": 4587.238000005484,
+            "634": 4849.462000012398,
+            "667": 5111.5940000116825,
+            "67": 537.5430000126362,
+            "700": 5366.009000003338,
+            "734": 5630.301999986172,
+            "767": 5885.0029999911785,
+            "800": 6140.530000001192
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 777.7689999938011,
+          "cumulative_joules_to_sustained_pass": 1782.5819999873638,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 100,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 8.33256875000894,
+          "joules_to_first_pass": 777.7689999938011,
+          "joules_to_sustained_pass": 1782.5819999873638,
+          "joules_total": 6666.055000007153,
+          "sustained_pass_step": 234
+        },
+        "execution_seconds": 77.7080378131941,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 800,
+          "generator": 800,
+          "prior": 800
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 64.14992413157597,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.10514121316373348
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 800,
+              "seconds": 64.04478291841224
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 71.7615259513259,
+        "wall_seconds": 77.7080378131941
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.10297309027777775,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.10243055555555552,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.10297309027777775,
+        "finite_fraction": 1.0,
+        "hq": 0.99267578125,
+        "main_arm_critic_valley_auc": 0.5956268310546875,
+        "mass_tv": 0.013671875,
+        "min_margin": 0.10243055555555552,
+        "modes": 8,
+        "step": 800,
+        "suffix_min_margin": 0.10243055555555552,
+        "valley_arm_critic_auc": 1.0,
+        "valley_fraction": 0.0
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_cond_swap_deep_critic_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_cond_swap_deep_critic_v3"
+    },
+    {
+      "compatibility_key": "60cb826adca6519397c353b0a505cbf0fd3a8af5695fa6a6141ed8921515920c",
+      "cost": {
+        "adapter_loop_seconds": 62.98099945904687,
+        "adapter_seconds": 63.333871903363615,
+        "charged_task": "fl_law3_obs_indep_mask_v2",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 93.53768535850918,
+          "checkpoint_joules": {
+            "100": 457.7619999945164,
+            "1000": 4658.04699999094,
+            "1050": 4887.800000011921,
+            "1100": 5129.004000008106,
+            "1150": 5360.824999988079,
+            "1200": 5593.361999988556,
+            "150": 688.5029999911785,
+            "200": 919.0480000078678,
+            "250": 1141.067000001669,
+            "300": 1363.6410000026226,
+            "350": 1596.6879999935627,
+            "400": 1855.3510000109673,
+            "450": 2097.423000007868,
+            "50": 246.9860000014305,
+            "500": 2321.7150000035763,
+            "550": 2556.2150000035763,
+            "600": 2791.557999998331,
+            "650": 3018.634000003338,
+            "700": 3254.6369999945164,
+            "750": 3492.3510000109673,
+            "800": 3729.997999995947,
+            "850": 3958.6459999978542,
+            "900": 4198.027999997139,
+            "950": 4427.462999999523
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2791.557999998331,
+          "cumulative_joules_to_sustained_pass": 3729.997999995947,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 600,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.9315558333446585,
+          "joules_to_first_pass": 2791.557999998331,
+          "joules_to_sustained_pass": 3729.997999995947,
+          "joules_total": 5917.86700001359,
+          "sustained_pass_step": 800
+        },
+        "execution_seconds": 70.90350722009316,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 58.82737135607749,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.029906220734119415
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 58.79746513534337
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 64.50625438429415,
+        "wall_seconds": 70.90350722009316
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17647058823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.17647058823529416,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "center_shrinkage_err": 0.0010357448000339886,
+        "final_min_margin": 0.17647058823529416,
+        "finite_fraction": 1.0,
+        "hq": 1.0,
+        "mass_tv": 0.04833984375,
+        "min_margin": 0.17647058823529416,
+        "modes": 4,
+        "off_plane_rms": 0.03082318790256977,
+        "step": 1200,
+        "suffix_min_margin": 0.17647058823529416,
+        "var_ratio_err": 0.008930235624831195
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_obs_indep_mask_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_obs_indep_mask_v2"
+    },
+    {
+      "compatibility_key": "c99fa2d56771fdcb32a024601d196c394fb0a895e36d77c3a2fa27bceb9564ab",
+      "cost": {
+        "adapter_loop_seconds": 53.51894694380462,
+        "adapter_seconds": 53.875385644845665,
+        "charged_task": "fl_law3_metric_orphan_d32_v3",
+        "completed_steps": 1200,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 93.55949113521284,
+          "checkpoint_joules": {
+            "100": 424.19200000166893,
+            "1000": 3945.474000006914,
+            "1050": 4138.516000002623,
+            "1100": 4332.630000025034,
+            "1150": 4537.143000006676,
+            "1200": 4733.03100001812,
+            "150": 616.5820000171661,
+            "200": 810.7250000238419,
+            "250": 1004.6900000274181,
+            "300": 1189.5540000200272,
+            "350": 1375.319000005722,
+            "400": 1570.3650000095367,
+            "450": 1758.675000011921,
+            "50": 240.64200001955032,
+            "500": 1982.3150000274181,
+            "550": 2179.4610000252724,
+            "600": 2368.0139999985695,
+            "650": 2567.350000023842,
+            "700": 2757.6890000104904,
+            "750": 2949.5730000138283,
+            "800": 3140.309000015259,
+            "850": 3340.755000025034,
+            "900": 3550.929000020027,
+            "950": 3742.815000027418
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 810.7250000238419,
+          "cumulative_joules_to_sustained_pass": 1570.3650000095367,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 200,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.195511666685343,
+          "joules_to_first_pass": 810.7250000238419,
+          "joules_to_sustained_pass": 1570.3650000095367,
+          "joules_total": 5034.614000022411,
+          "sustained_pass_step": 400
+        },
+        "execution_seconds": 60.95882900385186,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 49.544327615294605,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.06514602387323976
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 49.479181591421366
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 55.0198137210682,
+        "wall_seconds": 60.95882900385186
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.1758961397058824,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.1758961397058824,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "core_scale_ratio_err": 0.08002181596998736,
+        "final_min_margin": 0.1758961397058824,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.013125013560056686,
+        "min_margin": 0.1758961397058824,
+        "modes": 5,
+        "orphan_recall": 0.9847005428431056,
+        "precision": 0.99951171875,
+        "step": 1200,
+        "suffix_min_margin": 0.1758961397058824
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_metric_orphan_d32_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_metric_orphan_d32_v3"
+    },
+    {
+      "compatibility_key": "9c79ca3e770e008d99eb1ddd39aeeac3ea8b385240fbb50bf56fc5c4fedbb1ec",
+      "cost": {
+        "adapter_loop_seconds": 178.3650654037483,
+        "adapter_seconds": 178.76783577306196,
+        "charged_task": "bytegan_hypercube8",
+        "completed_steps": 4000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 103.27853345506557,
+          "checkpoint_joules": {
+            "1000": 4278.972000002861,
+            "1167": 4994.4910000264645,
+            "1334": 5719.391000002623,
+            "1500": 6463.022000014782,
+            "1667": 7209.812000006437,
+            "167": 749.3740000128746,
+            "1834": 7964.61700001359,
+            "2000": 8706.637000024319,
+            "2167": 9454.219000011683,
+            "2334": 10215.844000011683,
+            "2500": 10999.489000022411,
+            "2667": 11760.029000014067,
+            "2834": 12526.997000008821,
+            "3000": 13297.749000012875,
+            "3167": 14070.71700000763,
+            "3334": 14845.5,
+            "334": 1436.3770000040531,
+            "3500": 15621.466000020504,
+            "3667": 16417.694000005722,
+            "3834": 17194.273000001907,
+            "4000": 17963.30100002885,
+            "500": 2155.302000015974,
+            "667": 2863.442000001669,
+            "834": 3567.822000026703
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 3567.822000026703,
+          "cumulative_joules_to_sustained_pass": 6463.022000014782,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 834,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.613890750005841,
+          "joules_to_first_pass": 3567.822000026703,
+          "joules_to_sustained_pass": 6463.022000014782,
+          "joules_total": 18455.563000023365,
+          "sustained_pass_step": 1500
+        },
+        "execution_seconds": 185.47702373983338,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 4000,
+          "generator": 4000,
+          "prior": 4000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 171.36505556525663,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.08245672704651952
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.00622046273201704
+            },
+            "training_updates": {
+              "calls": 4000,
+              "seconds": 171.2763783754781
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 179.8546616639942,
+        "wall_seconds": 185.47702373983338
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.6275132521986961,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.6069062501192093,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "collision_count": 0,
+        "final_min_margin": 0.6275132521986961,
+        "finite_fraction": 1.0,
+        "latent_nn_hamming_mean": 1.0390625,
+        "mass_tv": 0.0,
+        "max_bit_error": 0.1486310362815857,
+        "mean_abs_bit": 0.9862462878227234,
+        "min_bit_margin": 0.8513689637184143,
+        "min_margin": 0.6069062501192093,
+        "orphan_count": 0,
+        "rms_bit_error": 0.044698409736156464,
+        "step": 4000,
+        "suffix_min_margin": 0.6069062501192093,
+        "unique_bytes": 256,
+        "valid_collision_count": 0,
+        "valid_particle_fraction": 1.0,
+        "valid_unique_bytes": 256
+      },
+      "raw_status": "completed",
+      "reason": "recomputed bytegan_hypercube8 gates (5/5 terminal checks passed)",
+      "task_id": "bytegan_hypercube8"
+    },
+    {
+      "compatibility_key": "28cfbc8af90d8fad5b821f3e92144a8a992fe69145e997935c2a8d5fa6f74699",
+      "cost": {
+        "adapter_loop_seconds": 129.59703049855307,
+        "adapter_seconds": 129.96868753805757,
+        "charged_task": "fl_law4_cond_resbn_conv1x1_v3",
+        "completed_steps": 500,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 99.86391502748316,
+          "checkpoint_joules": {
+            "105": 1729.5399999916553,
+            "125": 2091.8469999730587,
+            "146": 2448.8409999907017,
+            "167": 2806.736999988556,
+            "188": 3261.7029999792576,
+            "209": 3855.71099999547,
+            "21": 416.68299999833107,
+            "230": 4434.833999991417,
+            "250": 5008.948999971151,
+            "271": 5607.2249999940395,
+            "292": 6168.217999994755,
+            "313": 6800.050999999046,
+            "334": 7418.214999973774,
+            "355": 8039.551999986172,
+            "375": 8634.05499997735,
+            "396": 9257.412999987602,
+            "417": 9893.687999993563,
+            "42": 737.4449999928474,
+            "438": 10533.471999973059,
+            "459": 11184.05499997735,
+            "480": 11828.24699997902,
+            "500": 12441.412999987602,
+            "63": 1068.986999988556,
+            "84": 1393.600999981165
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2448.8409999907017,
+          "cumulative_joules_to_sustained_pass": 4434.833999991417,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 146,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 25.944881999969482,
+          "joules_to_first_pass": 2448.8409999907017,
+          "joules_to_sustained_pass": 4434.833999991417,
+          "joules_total": 12972.440999984741,
+          "sustained_pass_step": 230
+        },
+        "execution_seconds": 137.08227807702497,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 500,
+          "generator": 500,
+          "prior": 500
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 123.56222987920046,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 1.3187658521346748
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 500,
+              "seconds": 122.24346402706578
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 131.1747009800747,
+        "wall_seconds": 137.08227807702497
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.7350198589265347,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.727714154869318,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "conv1x1_sw1": 0.026498014107346535,
+        "conv1x1_sw1_abs_diff": 5.947239696979523e-05,
+        "final_min_margin": 0.7350198589265347,
+        "finite_fraction": 1.0,
+        "min_margin": 0.727714154869318,
+        "step": 500,
+        "suffix_min_margin": 0.727714154869318,
+        "sw1": 0.02643854171037674,
+        "var_ratio_err": 0.011386104745939707
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_cond_resbn_conv1x1_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_cond_resbn_conv1x1_v3"
+    },
+    {
+      "compatibility_key": "4b05ef7d96684793d13a4280d3a6cef6e82b9398f0357d42c6999966b5cb68a0",
+      "cost": {
+        "adapter_loop_seconds": 40.52040372788906,
+        "adapter_seconds": 40.87628571689129,
+        "charged_task": "fl_law3_bigan_continuous_inv",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 88.93658800986002,
+          "checkpoint_joules": {
+            "1000": 3350.435000002384,
+            "125": 452.4560000002384,
+            "167": 584.9510000050068,
+            "209": 718.4079999923706,
+            "250": 851.2770000100136,
+            "292": 985.0180000066757,
+            "334": 1117.638000011444,
+            "375": 1251.3310000002384,
+            "417": 1384.807999998331,
+            "42": 189.4230000078678,
+            "459": 1517.7580000162125,
+            "500": 1660.811000019312,
+            "542": 1813.3390000164509,
+            "584": 1966.4259999990463,
+            "625": 2102.238999992609,
+            "667": 2237.7540000081062,
+            "709": 2382.724000006914,
+            "750": 2518.224000006914,
+            "792": 2655.6389999985695,
+            "834": 2792.9090000092983,
+            "84": 320.4020000100136,
+            "875": 2930.4580000042915,
+            "917": 3067.561000019312,
+            "959": 3213.7319999933243
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 584.9510000050068,
+          "cumulative_joules_to_sustained_pass": 1117.638000011444,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 167,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 3.629687000006437,
+          "joules_to_first_pass": 584.9510000050068,
+          "joules_to_sustained_pass": 1117.638000011444,
+          "joules_total": 3629.6870000064373,
+          "sustained_pass_step": 334
+        },
+        "execution_seconds": 47.88937040697783,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 37.08019259246066,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.0319927460514009
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 37.04819984640926
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 42.044101954903454,
+        "wall_seconds": 47.88937040697783
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.059792258522727265,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.05701793323863636,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "bigan_hq": 0.9326171875,
+        "bigan_modes": 4,
+        "bigan_recon_rmse": 0.08459562808275223,
+        "final_min_margin": 0.059792258522727265,
+        "finite_fraction": 1.0,
+        "min_margin": 0.05701793323863636,
+        "step": 1000,
+        "suffix_min_margin": 0.05701793323863636
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_bigan_continuous_inv gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_bigan_continuous_inv"
+    },
+    {
+      "compatibility_key": "e912eab12ac4d6b03600e8a213a8ecf135709633d9d7e261e7c6e90c5913ace7",
+      "cost": {
+        "adapter_loop_seconds": 47.9330894947052,
+        "adapter_seconds": 48.340193261392415,
+        "charged_task": "fl_law5_energy_action_frontier",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 89.12693692508294,
+          "checkpoint_joules": {
+            "1000": 3838.509000003338,
+            "125": 747.8490000069141,
+            "167": 898.2020000219345,
+            "209": 1040.6960000097752,
+            "250": 1182.2820000052452,
+            "292": 1324.9340000152588,
+            "334": 1467.9310000240803,
+            "375": 1617.7920000255108,
+            "417": 1784.7790000140667,
+            "42": 316.6380000114441,
+            "459": 1935.8030000030994,
+            "500": 2079.395000010729,
+            "542": 2224.0740000009537,
+            "584": 2368.600000023842,
+            "625": 2514.466000020504,
+            "667": 2659.4490000009537,
+            "709": 2813.6650000214577,
+            "750": 2950.9769999980927,
+            "792": 3105.4800000190735,
+            "834": 3252.4310000240803,
+            "84": 568.3670000135899,
+            "875": 3407.897000014782,
+            "917": 3554.2190000116825,
+            "959": 3691.9110000133514
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 747.8490000069141,
+          "cumulative_joules_to_sustained_pass": 1324.9340000152588,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 125,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 4.302368000000715,
+          "joules_to_first_pass": 747.8490000069141,
+          "joules_to_sustained_pass": 1324.9340000152588,
+          "joules_total": 4302.368000000715,
+          "sustained_pass_step": 292
+        },
+        "execution_seconds": 55.427190439775586,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 42.021216860506684,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.04042166378349066
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 41.98079519672319
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 49.540270009078085,
+        "wall_seconds": 55.427190439775586
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.10731336805555552,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.10053168402777775,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "conv_opt_state_bytes_per_param": 0.0,
+        "final_min_margin": 0.10731336805555552,
+        "finite_fraction": 1.0,
+        "first_pass_step_fraction": 0.125,
+        "hq": 0.99658203125,
+        "mass_tv": 0.038349609822034836,
+        "min_margin": 0.10053168402777775,
+        "modes": 25,
+        "step": 1000,
+        "suffix_min_margin": 0.10053168402777775
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law5_energy_action_frontier gates (5/5 terminal checks passed)",
+      "task_id": "fl_law5_energy_action_frontier"
+    },
+    {
+      "compatibility_key": "ab394001f88e67ca690cf30289f71ae63b95b3874f38addce0d4ff9ea01ace07",
+      "cost": {
+        "adapter_loop_seconds": 89.82457019481808,
+        "adapter_seconds": 90.18092058505863,
+        "charged_task": "fl_law3_cond_fiber_tail",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 93.28756041459211,
+          "checkpoint_joules": {
+            "1000": 8075.826999992132,
+            "125": 951.347000002861,
+            "167": 1250.0539999902248,
+            "209": 1578.4210000038147,
+            "250": 1923.9109999835491,
+            "292": 2253.6629999876022,
+            "334": 2584.9939999878407,
+            "375": 2907.4159999787807,
+            "417": 3223.0180000066757,
+            "42": 303.13299998641014,
+            "459": 3567.0789999961853,
+            "500": 3902.91400000453,
+            "542": 4239.798999994993,
+            "584": 4579.785999983549,
+            "625": 4920.034999996424,
+            "667": 5261.289999991655,
+            "709": 5612.995000004768,
+            "750": 5966.020999997854,
+            "792": 6338.5419999957085,
+            "834": 6695.924999982119,
+            "84": 626.8439999818802,
+            "875": 7034.891000002623,
+            "917": 7384.141999989748,
+            "959": 7734.011000007391
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 5966.020999997854,
+          "cumulative_joules_to_sustained_pass": 8075.826999992132,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 750,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 8.406523999989032,
+          "joules_to_first_pass": 5966.020999997854,
+          "joules_to_sustained_pass": 8075.826999992132,
+          "joules_total": 8406.523999989033,
+          "sustained_pass_step": 1000
+        },
+        "execution_seconds": 97.1890508197248,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 86.04928251169622,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.044761715456843376
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 86.00452079623938
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 91.34632443031296,
+        "wall_seconds": 97.1890508197248
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.02267803362681448,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.02267803362681448,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cond_tail_eig_max": 1.2310677539797972,
+        "cond_tail_eig_min": 0.562472918494748,
+        "cond_tail_mean_err": 0.05489669740200043,
+        "final_min_margin": 0.02267803362681448,
+        "finite_fraction": 1.0,
+        "min_margin": 0.02267803362681448,
+        "step": 1000,
+        "suffix_min_margin": 0.02267803362681448
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_cond_fiber_tail gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_cond_fiber_tail"
+    },
+    {
+      "compatibility_key": "5e6c46eff3153060b8c901c5511c0376555949d6c126e7fde2fdc19da55775cc",
+      "cost": {
+        "adapter_loop_seconds": 155.87797304661945,
+        "adapter_seconds": 156.28519638022408,
+        "charged_task": "fl_law4_cond_scale_shock_and_nvfp4",
+        "completed_steps": 800,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 97.26125431878718,
+          "checkpoint_joules": {
+            "100": 1796.9280000030994,
+            "134": 2386.6759999990463,
+            "167": 2963.6430000066757,
+            "200": 3535.189999997616,
+            "234": 4129.076999992132,
+            "267": 4717.663000017405,
+            "300": 5311.224000006914,
+            "334": 5925.773000001907,
+            "34": 635.4670000076294,
+            "367": 6534.927000015974,
+            "400": 7119.340000003576,
+            "434": 7735.967000007629,
+            "467": 8347.333000004292,
+            "500": 8944.159999996424,
+            "534": 9573.597000002861,
+            "567": 10194.916999995708,
+            "600": 10820.534999996424,
+            "634": 11462.28299999237,
+            "667": 12085.15600001812,
+            "67": 1200.7860000133514,
+            "700": 12700.805999994278,
+            "734": 13338.626000016928,
+            "767": 13967.768000006676,
+            "800": 14588.973000019789
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 4717.663000017405,
+          "cumulative_joules_to_sustained_pass": 7119.340000003576,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 267,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 18.9921950000152,
+          "joules_to_first_pass": 4717.663000017405,
+          "joules_to_sustained_pass": 7119.340000003576,
+          "joules_total": 15193.75600001216,
+          "sustained_pass_step": 400
+        },
+        "execution_seconds": 163.6153508988209,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 800,
+          "generator": 800,
+          "prior": 800
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 148.66460321331397,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.27457135217264295
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 800,
+              "seconds": 148.39003186114132
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 157.50056709116325,
+        "wall_seconds": 163.6153508988209
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.14548476537068683,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.14548476537068683,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.14548476537068683,
+        "finite_fraction": 1.0,
+        "high_scale_hq": 0.99853515625,
+        "high_scale_modes": 4,
+        "low_scale_hq": 0.990234375,
+        "low_scale_modes": 4,
+        "min_margin": 0.14548476537068683,
+        "nvfp4_ks": 0.03278053811945758,
+        "nvfp4_mean_err": 0.0126190185546875,
+        "nvfp4_std_ratio": 1.0254182815551758,
+        "scale_sw1_parity": 0.04394865408539772,
+        "step": 800,
+        "suffix_min_margin": 0.14548476537068683
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_cond_scale_shock_and_nvfp4 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_cond_scale_shock_and_nvfp4"
+    }
+  ]
+}
