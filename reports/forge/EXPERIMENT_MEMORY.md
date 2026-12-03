@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1274. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1276. Inventory coverage: incomplete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -6004,6 +6004,22 @@ Completed dcgan_performance seed-0 CUDA execution for t1-coupling-v1 (PASS 6/6: 
 
 [Record and receipt provenance](records/readout-3f4e2e77a7e690e73f330683.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v17 · readout-4073c1be2458b0743355360e
+
+**Scope:** research_diagnostic; scientific; revision `4e999f2fb4a25d3aa1da379dfae8a9b918cfa9547d762476be402a206c7ee594`.
+
+Unchanged global unified-v17 (exact BCE half-curvature logit gauge anchor + orthogonal spatial probes + contracting conv floor + Deep-Nash settling): matched uncontended NVIDIA RTX A6000 aligned-laws-v5 final certification across all 27 tasks (protocol seed 0).
+
+**Observed:** {'FAIL': 1, 'PASS': 26}; wall seconds 3482.655; mechanism `structural`.
+
+fl_law2_deriv_gn_vit_sprites_v3: mass_tv=0.039062
+
+Unchanged global unified-v17 (8c7ef2d2a / 94177a413) achieved 17/17 (100%) aligned-laws-v5 probes PASS and 26/27 total PASS on uncontended NVIDIA RTX A6000 (0/27 contended), with 128.73 kJ probe energy, 0.00 kJ wasted, 7.57 kJ/PASS, and 57.50 kJ sum J2P. All five Laws passed 100%: Law 1 3/3, Law 2 3/3, Law 3 5/5, Law 4 5/5, Law 5 1/1; anchors bn_dcgan_rgb32_b256_diagnostic, grid100_mlp16_10k, precision_gaussian_nvfp4, and dcgan_performance_r256 (47.01 ms/step, 338.6 img/s, 784.27 MiB) all passed; only model_misgan_four_mode_v2 did not pass.
+
+**Next:** Complete matched 67-task NVIDIA L4 discriminator_stability rev-23 certification, record aligned-laws-v4 diagnostic readout for LAWS_HUB.md, and merge feat/unified-v17 into develop.
+
+[Record and receipt provenance](records/readout-4073c1be2458b0743355360e.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### recipe-prior-refactor-release07-gan-v3-v1 · readout-40767bea377ac807d62a047a
 
 **Scope:** research_diagnostic; scientific; revision `af91a2d7a18e4a328dc19baedc201f2d690a135aff5df6ea7a9d59cb29c9e7ca`.
@@ -7763,6 +7779,22 @@ Registered mode-hold diagnostic FAIL: 0/8 modes, HQ 0, zero passing observations
 **Next:** Conclude this mode-only diagnostic. Preserve the negative in memory; do not fill this exact calibration profile solely for adoption, since all three smoke predicates fail and the unchanged criteria require a positive with no false rejection. A new justified profile or independently compatible positive reference is needed; no general downstream or universal algorithm claim.
 
 [Record and receipt provenance](records/readout-75d5cdc5a88167d59ceff1b2.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### unified-v17 · readout-764d61e41d9a536ae8f20b45
+
+**Scope:** research_diagnostic; scientific; revision `4e999f2fb4a25d3aa1da379dfae8a9b918cfa9547d762476be402a206c7ee594`.
+
+Unchanged global unified-v17: matched NVIDIA RTX A6000 aligned-laws-v4 diagnostic certification across all 27 tasks for direct LAWS_HUB.md comparison against unified-v16/v15/axiom-v6 (protocol seed 0).
+
+**Observed:** {'FAIL': 2, 'PASS': 25}; wall seconds 3457.167; mechanism `structural`.
+
+fl_law2_deriv_gn_vit_sprites_v3: mass_tv=0.039062
+
+Unchanged global unified-v17 (8c7ef2d2a / 94177a413) achieved 16/17 aligned-laws-v4 probes PASS and 25/27 total PASS on uncontended NVIDIA RTX A6000 (0/27 contended), with 126.52 kJ probe energy, 4.45 kJ wasted (-52.5% vs unified-v16), 7.91 kJ/PASS, and 55.72 kJ sum J2P. Law 1 3/3, Law 2 3/3, Law 3 5/5, Law 4 4/5 (only legacy Cross-Law Leak 2 fl_law4_cond_swap_deep_critic_v2 non-PASS; fixed v3 passes), Law 5 1/1; only legacy host-override model_misgan_four_mode non-PASS among anchors.
+
+**Next:** Record alongside aligned-laws-v5 17/17 readout and matched 67-task NVIDIA L4 discriminator_stability rev-23 receipts in LAWS_HUB.md and technique-inventory.md.
+
+[Record and receipt provenance](records/readout-764d61e41d9a536ae8f20b45.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### k3p · readout-7650981f9a48a164aebbd631
 
@@ -12530,4 +12562,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `107767c16071a9c9b63c8f23e415d8c4d89d20434bf245524d7298817f14121a`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `0f12c21b0e3296aba5f88377824a132527e13cb689a2cdf149b1285da01d30d3`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

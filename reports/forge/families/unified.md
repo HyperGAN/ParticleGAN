@@ -39,7 +39,7 @@ stats = trainer.step(torch.randn(recipe.batch_size, 2))
 
 ## Technique overview
 
-Unified (pinned rev-22 screening leaderboard cohort `unified-v15`; current `0.15.0` public research default `DEFAULT_RECIPE = "unified_v16"`; see `minimal` for the compact zero-NS core) is a clock-free, constant-learning-rate ParticleGAN formulation uniting mechanisms across all five evolving learning laws with zero `torch.autograd.grad`, zero `torch.linalg.svd/svdvals`, zero `torch.linalg.eigh/eigvalsh`, and zero `torch.linalg.pinv`. The promoted `unified-v16` public default (`particlegan/_unified_v16/`, PR #704, source `35090c655`) reaches **15/17 PASS** on RTX A6000 `aligned-laws-v4` (`3/3` Law 1, `2/3` Law 2, `5/5` Law 3, `4/5` Law 4, `1/1` Law 5; `7.74 kJ/PASS`, `9.37 kJ` wasted), **10/10 PASS** on NVIDIA L4 `four-laws-adherence-v2`, **60/67 PASS** on NVIDIA L4 `discriminator_stability` rev-23 (**59/66** active full suite = **89.4%**), and **44.90 ms/step / 784.3 MiB / 8 B optimizer state** on uncontended RTX A6000 `dcgan_r256` (`1.26 kJ` `fl_law5_energy_action_frontier`). On the pinned `discriminator_stability` rev 22 (`NVIDIA L4`, frozen commit `87a3d9c7f8f6`) leaderboard row, `unified-v15` delivers **43 PASS / 17 FAIL / 0 not measured** on the 60-test active full suite (**44 PASS / 17 FAIL** including diagnostic `precision_gaussian_fp32` PASS; **90/107** counted view requirements: `26/28` Tier 1, `58/72` Tier 2, `6/7` Tier 3; `fl_law5a_masked_obs_recovery` PASS, `fl_law5b_intrinsic_subspace_d64` honest FAIL), alongside separate RTX A6000 measurements (**16/16** `r4-occam-ablation-v1`, **42.81 ms/step** DCGAN `r256`, and `4,135.0 J` uncontended `grid100` J-to-PASS). It pairs streaming Laguerre-Pythagorean prototype quantization, Cholesky-whitened Born-Infeld Burg Log-Det pullback covariance isometry, and discrete-atomic ByteGAN bijection (Law 1), Zero-Jensen causal Anticipatory Hill-Cap / interleaved 1-probe `fwAD` Elastic Born-Infeld critic regularization with zero-mean logit gauge and an explicit slope floor (Law 2), co-observed masked transport, zero-eigh block subspace split, scale-invariant k=4 density-ratio orphan macro-transport, and Stein/KL conditional fiber + continuous BiGAN transport (Law 3), and dynamic-1e-38 Marchenko-Pastur scaling, Quintic Tikhonov polar equilibration with zero-state 4D Conv2d Frob-MP, realized generator pushforward secant trust, and analytic 1x1/2x2 non-ascent `direction_blend` projection (Law 4). Forge screening calibration remains BLOCKED under `criteria-v1.json`, so `unified-v15` carries `default_adoption: false` and all remaining honest numerical failures (7/67 rev-23 L4 and 2/17 `aligned-laws-v4` on `unified-v16`; 17/60 rev-22 L4 on `unified-v15`) stay explicitly visible.
+Unified (pinned rev-22 screening leaderboard cohort `unified-v15`; current `0.15.0` public research default `DEFAULT_RECIPE = "unified_v16"`; latest opt-in `unified_v17`; see `minimal` for the compact zero-NS core) is a clock-free, constant-learning-rate ParticleGAN formulation uniting mechanisms across all five evolving learning laws with zero `torch.autograd.grad`, zero `torch.linalg.svd/svdvals`, zero `torch.linalg.eigh/eigvalsh`, and zero `torch.linalg.pinv`. Opt-in `unified-v17` (`particlegan/_unified_v17/`, source `94177a413` / `8c7ef2d2a`) is the first recipe in repository history to sweep **17/17 (100%) PASS** on uncontended RTX A6000 `aligned-laws-v5` (`3/3` Law 1, `3/3` Law 2, `5/5` Law 3, `5/5` Law 4, `1/1` Law 5; `26/27` total, `0.00 kJ` wasted, `7.57 kJ/PASS`, `readout-4073c1be`), **16/17 PASS** on RTX A6000 `aligned-laws-v4` (`25/27` total, `4.45 kJ` wasted, `readout-764d61e4`), **3/3 PASS** on standalone `cap_*` probes, **10/10 PASS** on NVIDIA L4 `four-laws-adherence-v2` (`46.70 kJ`), **63/67 PASS** on NVIDIA L4 `discriminator_stability` rev-23 (**62/66** active full suite = **93.9%**, **41/42** Required, `592.66 kJ` total), and **45.68 ms/step / 348.7 img/s / 784.3 MiB / 8 B optimizer state** on uncontended RTX A6000 `dcgan_r256` (`rtx-a6000-unified-v17-energy-benchmark.json`), adding exact analytical BCE half-curvature-thresholded logit gauge conservation (`Delta_half = 4*ln(1+sqrt(2))`), element-budgeted orthogonal spatial probes, contracting spatial-conv floor, multi-objective peak relaxation, and zero-sync Deep-Nash equilibrium settling. The `0.15.0` public default `unified-v16` (`particlegan/_unified_v16/`, PR #704, source `35090c655`) reaches **15/17 PASS** on RTX A6000 `aligned-laws-v4` (`7.74 kJ/PASS`, `9.37 kJ` wasted), **10/10 PASS** on NVIDIA L4 `four-laws-adherence-v2`, **60/67 PASS** on NVIDIA L4 `discriminator_stability` rev-23 (**59/66** active = **89.4%**), and **44.90 ms/step / 784.3 MiB / 8 B optimizer state** on uncontended RTX A6000 `dcgan_r256`. On the pinned `discriminator_stability` rev 22 (`NVIDIA L4`, frozen commit `87a3d9c7f8f6`) leaderboard row, `unified-v15` delivers **43 PASS / 17 FAIL / 0 not measured** on the 60-test active full suite (**44 PASS / 17 FAIL** including diagnostic `precision_gaussian_fp32` PASS; **90/107** counted view requirements). Forge screening calibration remains BLOCKED under `criteria-v1.json`, so `unified-v15` carries `default_adoption: false` and all remaining honest numerical failures (4/67 rev-23 L4 on `unified-v17`: `model_ae_gan_multimodal`, `cap_temporal_shock_and_cold_wakeup`, legacy `fl_law4_cond_swap_deep_critic_v2`, legacy `model_misgan_four_mode`; 7/67 rev-23 L4 on `unified-v16`; 17/60 rev-22 L4 on `unified-v15`) stay explicitly visible.
 
 <a name="how-it-addresses-laws"></a>
 
@@ -167,7 +167,7 @@ For each task-owned training update:
 - All bank tensors, FIFO rings, low-discrepancy phases, and thermal scalars live exclusively on instance-bound state dicts and travel bit-for-bit across fresh-process checkpoint save/load with tamper rejection.
 - Honest governance disclosure (AGENTS.md): tuning budget spans 11 hand-declared unified-v1..v11 candidate cards across Round 2-4 studies (no registered grid search). Forge calibration acceptance remains BLOCKED under configs/forge/calibration/criteria-v1.json (see reports/forge/studies/r3-calibration-holdout.md and reports/forge/calibration/r3-calibration-holdout.json). Remaining honest numerical failures on unified-v11 (staggered100 / staggered100_14k, grid100_res16_tanh, five_word_joint_hold, model_ddgan_bimodal_chain, model_ae_ddgan_gaussian_chain, interp_img_patch_shift, interp_saddle_barycentric) and 12 unimplemented Tier-4 stretch hosts remain explicitly visible. For a compact <900-LOC zero-Newton-Schulz fast core (55.50 ms/step on DCGAN r256), see the separate Minimal family (preset="minimal").
 - One global trainer configuration supplies every displayed result across Tier 1-4; task-owned architectures, priors, initializations, budgets, and gates remain fixed.
-- Pinned screening cohort vs. current research default: `configs/forge/selections/family-current-v1.json` pins `unified-v15` on `discriminator_stability` rev 22 (`NVIDIA L4`, `87a3d9c7f8f6`, `default_adoption: false`, **43 PASS / 17 FAIL / 0 not measured** of 60 active quality/frontier tests + diagnostic `precision_gaussian_fp32` PASS = **44/61**, **90/107** counted view requirements, `fl_law5a_masked_obs_recovery` PASS, `fl_law5b_intrinsic_subspace_d64` FAIL, `bn_dcgan_rgb32_b256_diagnostic` FAIL), alongside archived RTX A6000 rev-9 receipts (`44 PASS / 4 FAIL`, `42.81 ms/step` / `1,147.6 MiB` DCGAN `r256`, `16/16` Occam PASS, `4,135.0 J` uncontended RTX A6000 `grid100` J-to-PASS), while `particlegan/recipes.py` sets `DEFAULT_RECIPE = "unified_v16"` (`unified-v16`, `35090c655`: **15/17** RTX A6000 `aligned-laws-v4`, **10/10** L4 `four-laws-adherence-v2`, **60/67** rev-23 L4 `discriminator_stability`, **44.90 ms/step / 784.3 MiB / 8 B** optimizer state RTX A6000 `dcgan_r256`) as the uncalibrated `0.15.0` public research default pending calibrated adoption.
+- Pinned screening cohort vs. current research default & latest opt-in: `configs/forge/selections/family-current-v1.json` pins `unified-v15` on `discriminator_stability` rev 22 (`NVIDIA L4`, `87a3d9c7f8f6`, `default_adoption: false`, **43/60** active / **44/61** total, **90/107** counted view requirements); `particlegan/recipes.py` sets `DEFAULT_RECIPE = "unified_v16"` (`35090c655`: **15/17** RTX A6000 `aligned-laws-v4`, **10/10** L4 `four-laws-adherence-v2`, **60/67** rev-23 L4 `discriminator_stability`, **44.90 ms/step / 784.3 MiB / 8 B** `dcgan_r256`) as the `0.15.0` public research default; and opt-in `unified_v17` (`94177a413` / `8c7ef2d2a`) reaches **17/17 (100%)** RTX A6000 `aligned-laws-v5` (`26/27` total, `0.00 kJ` wasted, `7.57 kJ/PASS`), **16/17** RTX A6000 `aligned-laws-v4` (`25/27` total), **3/3** standalone `cap_*`, **10/10** L4 `four-laws-adherence-v2` (`46.70 kJ`), **63/67** rev-23 L4 `discriminator_stability` (**62/66** active = **93.9%**, **41/42** Required), and **45.68 ms/step / 348.7 img/s / 784.3 MiB / 8 B** optimizer state uncontended RTX A6000 `dcgan_r256`.
 - Committed `unified-v12` Forge receipts (4 files, RTX A6000 seed 0): `readout-b51ab67c` (46/48 `discriminator_stability`, 29/29 required), `readout-c1ee5c3b` (7/7 standalone `t4-arch`), `readout-624964f4` (16/16 Occam), and `readout-59898e1a` (6/6 uncontended `dcgan_performance`, 41.39 ms / 1,243.4 MiB `r256`). NVIDIA L4 cross-GPU waves exposed 5 numerical failures (`grid100_res16_tanh`, `rotated100_affine_square_named_v1`, `vector_unequal_width_published`, `interp_img_patch_shift`, `interp_saddle_barycentric`), 2 timeouts (`model_ae_ddgan_gaussian_chain`, 180.3s), and 2 runner errors.
 - Direct Four-Law lineage cumulative selection budget audited in P8: 68 declared candidate cards, 190 concluded readouts, 2,143 task evaluations, and 78.27 GPU-hours to `unified-v12` (card #69 opt-in `unified-v13`), vs. 8.40 GPU-h for `empf`, 10.12 GPU-h for `rhbi`, and 2 cards for `minimal`. `r3-tier3-long-horizon-holdout-v1` overlaps active screening on 13/18 tasks (14/18 including shift recovery).
 
@@ -210,8 +210,20 @@ These links support the explanation. Recorded results below remain bound to thei
 - [configs/forge/ideas/unified-v13.json](../../../configs/forge/ideas/unified-v13.json)
 - [configs/forge/ideas/unified-v14.json](../../../configs/forge/ideas/unified-v14.json)
 - [configs/forge/ideas/unified-v15.json](../../../configs/forge/ideas/unified-v15.json)
+- [configs/forge/ideas/unified-v16.json](../../../configs/forge/ideas/unified-v16.json)
+- [configs/forge/ideas/unified-v17.json](../../../configs/forge/ideas/unified-v17.json)
+- [particlegan/_unified_v17/penalty.py](../../../particlegan/_unified_v17/penalty.py)
+- [particlegan/_unified_v17/optimizer.py](../../../particlegan/_unified_v17/optimizer.py)
 - [configs/forge/studies/unified-v15-disc-stab-rtx-study.json](../../../configs/forge/studies/unified-v15-disc-stab-rtx-study.json)
+- [configs/forge/studies/unified-v17-aligned-laws-v5-rtx-final-study.json](../../../configs/forge/studies/unified-v17-aligned-laws-v5-rtx-final-study.json)
+- [configs/forge/studies/unified-v17-aligned-laws-v4-rtx-study.json](../../../configs/forge/studies/unified-v17-aligned-laws-v4-rtx-study.json)
+- [configs/forge/studies/unified-v17-rev23-l4.json](../../../configs/forge/studies/unified-v17-rev23-l4.json)
 - [reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json](../studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json)
+- [reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json](../studies/rtx-a6000-unified-v16-energy-benchmark.json)
+- [reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json](../studies/rtx-a6000-unified-v17-energy-benchmark.json)
+- [reports/forge/records/readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json)
+- [reports/forge/records/readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json)
+- [reports/forge/records/readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json)
 - [reports/forge/studies/unified-bytegan-bijection.md](../studies/unified-bytegan-bijection.md)
 - [reports/forge/studies/law4-optimizer-laws.md](../studies/law4-optimizer-laws.md)
 - [reports/forge/records/readout-b51ab67c4d97526186e23651.json](../records/readout-b51ab67c4d97526186e23651.json)
@@ -545,6 +557,73 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5"></a>
+
+## aligned-laws-v5
+
+**aligned-laws-v5 — revision 1**. [View declaration](../../../configs/forge/views/aligned-laws-v5.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Aligned Laws v5 calibrated diagnostic suite updates two defective v4 items while preserving aligned-laws-v4, aligned-laws-v3, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte: (1) replaces fl_law4_cond_swap_deep_critic_v2 with fl_law4_cond_swap_deep_critic_v3 (adding a standalone critic-only 16L angular-valley arm to eliminate Law-1 valley starvation), and (2) replaces model_misgan_four_mode with model_misgan_four_mode_v2 (removing Forge's legacy prior_lr_mult=0.02 host clamp so each candidate executes its own declared prior_lr_mult). Supplies cohort-isolated research diagnostic telemetry only.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (27 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [zero_tanh_smoke](unified.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | diagnostic | PASS | matches recorded run |
+| [gaussian1d_smoke_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | PASS | matches recorded run |
+| [grid100](unified.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | PASS | matches recorded run |
+| [bytegan_hypercube8](unified.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | PASS | matches recorded run |
+| [fl_law1_aniso_unequal_modes](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | PASS | changed since run |
+| [fl_law1_highd_rank_d32_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | FAIL | changed since run |
+| [fl_law1_chart_smooth_and_atomic](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [bn_dcgan_rgb32_b256_diagnostic](unified.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | FAIL | matches recorded run |
+| [fl_law2_dissip_codim1_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law2_deriv_gn_vit_sprites_v3](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [ddgan_gaussian_chain_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | PASS | matches recorded run |
+| [model_misgan_four_mode_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_obs_indep_mask_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_intrinsic_d64_v2](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_metric_orphan_d32_v3](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_cond_fiber_tail](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_cond_fiber_tail) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law3_bigan_continuous_inv](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_bigan_continuous_inv) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [grid100_mlp16_10k](unified.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | PASS | matches recorded run |
+| [precision_gaussian_nvfp4](unified.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | diagnostic | FAIL | matches recorded run |
+| [fl_law4_narrow_trust_kreiss](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law4_bn_conv_stability](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_bn_conv_stability) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v3](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_resbn_conv1x1_v3](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law4_cond_scale_shock_and_nvfp4](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [dcgan_performance_r256](unified.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](unified.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | DIAG_PASS | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-4"></a>
 
 ### Tier 4
 
@@ -1787,7 +1866,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](unified.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [bn_dcgan_b256_diagnostic / Tier 1](unified.md#cohort-cuda-09ccd56831f0-bn_dcgan_b256_diagnostic-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Recorded final metrics:
 
@@ -1925,7 +2004,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [bytegan_stretch / Tier 1](unified.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [bytegan_stretch / Tier 1](unified.md#cohort-cuda-09ccd56831f0-bytegan_stretch-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded final metrics:
 
@@ -2204,7 +2283,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [dcgan_performance / Tier 1](unified.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [dcgan_performance / Tier 1](unified.md#cohort-cuda-09ccd56831f0-dcgan_performance-tier-1) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Current pass criteria:
 
@@ -2407,7 +2486,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -2650,7 +2729,7 @@ Test definition: **changed since run**. Test definition changed since this run: 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded final metrics:
 
@@ -2706,7 +2785,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2743,7 +2822,7 @@ Test definition: **changed since run**. Test definition changed since this run: 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1).
 
 Recorded final metrics:
 
@@ -2849,7 +2928,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -2887,7 +2966,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -2924,7 +3003,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3072,7 +3151,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3105,7 +3184,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3228,7 +3307,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3265,7 +3344,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3300,7 +3379,7 @@ Test definition: **recorded definition unavailable**. Recorded test definition u
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3556,7 +3635,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3592,7 +3671,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3628,7 +3707,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3689,6 +3768,41 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v3"></a>
+
+### fl_law4_cond_swap_deep_critic_v3
+
+**fl_law4_cond_swap_deep_critic_v3: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v3.json) · [Experiment page](../experiments/fl_law4_cond_swap_deep_critic_v3.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| modes | == 8 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.12 |
+| valley_fraction | <= 0.05 |
+| valley_arm_critic_auc | >= 0.85 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 800 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss"></a>
 
 ### fl_law4_narrow_trust_kreiss
@@ -3704,7 +3818,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1).
+Used by: [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
 
 Current pass criteria:
 
@@ -3776,7 +3890,7 @@ Separate diagnostic evidence: **DIAG_PASS** (`research_diagnostic`, cohort match
 
 Execution: **not run**.
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Current pass criteria:
 
@@ -3914,7 +4028,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](unified.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](unified.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](unified.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](unified.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](unified.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](unified.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](unified.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](unified.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1).
 
 Recorded final metric checks:
 
@@ -3966,7 +4080,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 2](unified.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](unified.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](unified.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](unified.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 2](unified.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [formulation_comparison / Tier 2](unified.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 2](unified.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) · [quality_coverage / Tier 2](unified.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metrics:
 
@@ -4112,7 +4226,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 4](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 4](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metrics:
 
@@ -4889,6 +5003,48 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2"></a>
+
+### model_misgan_four_mode_v2
+
+**model_misgan_four_mode_v2: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/model_misgan_four_mode_v2.json) · [Experiment page](../experiments/model_misgan_four_mode_v2.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| modes | >= 4 |
+| hq | >= 0.9 |
+| mass_tv | <= 0.1 |
+| off_plane | <= 0.04 |
+| mask_tv | <= 0.05 |
+| imputer_observed_error | <= 1e-06 |
+| imputer_accuracy | >= 0.94 |
+| ambiguous_hq | >= 0.9 |
+| ambiguous_mass_tv | <= 0.12 |
+| ambiguous_query_coverage | >= 0.9 |
+| ambiguous_std_ratio | >= 0.7 |
+| ambiguous_std_ratio | <= 1.3 |
+
+At least 5 consecutive passing terminal observations.
+All 24 declared observations and final live metrics are required.
+Execution guards: finite state = True; rng isolation = True; optimizer roles = generator, prior, discriminator; exact optimizer updates = True; mechanism exercised = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-model_vae_categorical"></a>
 
 ### model_vae_categorical
@@ -5341,7 +5497,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
 
 Recorded final metric checks:
 
@@ -6059,7 +6215,7 @@ Test definition: **matches recorded run**. Test definition matches the recorded 
 
 Actual task device: `0` (recorded execution receipt).
 
-Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [clockfree_continuous / Tier 1](unified.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](unified.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](unified.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](unified.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
+Used by: [aligned-laws-v3 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [clockfree_continuous / Tier 1](unified.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) · [discriminator_stability / Tier 1](unified.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [formulation_comparison / Tier 1](unified.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) · [four-laws-adherence-v2 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-1) · [host_profile_transfer / Tier 1](unified.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) · [quality_coverage / Tier 1](unified.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) · [r4-occam-ablation-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-r4-occam-ablation-v1-tier-1) · [t4-strange-architectures-v1 / Tier 1](unified.md#cohort-cuda-09ccd56831f0-t4-strange-architectures-v1-tier-1).
 
 Recorded final metric checks:
 

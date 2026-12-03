@@ -125,6 +125,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.728` | 4.43 kJ (J-to-PASS) | conv1x1_sw1=0.0265, conv1x1_sw1_abs_diff=5.947e-05, final_min_margin=0.735, finite_fraction=1 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.722` | 4.43 kJ (J-to-PASS) | conv1x1_sw1=0.02651, conv1x1_sw1_abs_diff=0.00058, final_min_margin=0.7291, finite_fraction=1 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.677` | 3.58 kJ (J-to-PASS) | conv1x1_sw1=0.03233, conv1x1_sw1_abs_diff=1.304e-07, final_min_margin=0.6767, finite_fraction=1 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.620` | 3.51 kJ (J-to-PASS) | conv1x1_sw1=0.0334, conv1x1_sw1_abs_diff=0.001328, final_min_margin=0.666, finite_fraction=1 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |

@@ -131,6 +131,7 @@ flowchart LR
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | — | 1.79 kJ (J-to-PASS) | cdf_ks=0.02679, finite_fraction=1, mean=1.981, mean_error_sigma=0.03896 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | — | 980 J (J-to-PASS) | cdf_ks=0.02341, finite_fraction=1, mean=2.011, mean_error_sigma=0.02253 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | — | 956 J (J-to-PASS) | cdf_ks=0.01663, finite_fraction=1, mean=2.005, mean_error_sigma=0.009592 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 986 J (J-to-PASS) | cdf_ks=0.0165, finite_fraction=1, mean=2.005, mean_error_sigma=0.009224 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | — | 355 J (J-to-PASS) | cdf_ks=0.03213, finite_fraction=1, mean=2.026, mean_error_sigma=0.05263 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | — | 976 J | cdf_ks=0.3305, finite_fraction=1, mean=2.351, mean_error_sigma=0.7028 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 
@@ -141,6 +142,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 809 J (J-to-PASS) | cdf_ks=0.01612, finite_fraction=1, mean=2.003, mean_error_sigma=0.005809 | [c03d960d13494b9d837be08bc0d03cc4.json](../technique-receipts/c03d960d13494b9d837be08bc0d03cc4.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 738 J (J-to-PASS) | cdf_ks=0.01606, finite_fraction=1, mean=2.003, mean_error_sigma=0.005693 | [be7ee036bf754f8884ae249101f13daf.json](../technique-receipts/be7ee036bf754f8884ae249101f13daf.json) |
 
 ## Reproduce This Experiment
 

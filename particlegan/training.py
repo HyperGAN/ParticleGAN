@@ -23,6 +23,7 @@ _FORMULATION_BF16_ATTRS = {
     "unified_v11": "_unified_v4_bf16_autocast",
     "unified_v15": "_unified_v4_bf16_autocast",
     "unified_v16": "_unified_v4_bf16_autocast",
+    "unified_v17": "_unified_v4_bf16_autocast",
     "r4_autograd_critic": "_unified_v4_bf16_autocast",
     "t4_nash_v3": "_nash_v3_bf16_autocast",
     "minimal": "_minimal_bf16_autocast",
@@ -44,7 +45,7 @@ _PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
 })
 _FLOAT_OUTPUT_COUPLED_PREFIXES = ("_rhbi", "_t1c", "_rgdt", "_axiom")
 _HIGHRES_SIMPLICIAL_4D_FORMULATIONS = frozenset({"unified", "unified_v4", "r4_autograd_critic", "cond_fiber"})
-_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "unified_v16", "axiom", "axiom_v7", "wfr_core"})
+_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "unified_v16", "unified_v17", "axiom", "axiom_v7", "wfr_core"})
 
 
 def _resolve_training_precision(training_precision):
@@ -354,6 +355,9 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
     elif formulation == "unified_v16":
         from ._unified_v16 import bind_unified_v16_record
         bind_unified_v16_record(record, loss, prior_regularizer)
+    elif formulation == "unified_v17":
+        from ._unified_v17 import bind_unified_v17_record
+        bind_unified_v17_record(record, loss, prior_regularizer)
     elif formulation == "cond_fiber":
         from .cond_fiber import bind_cond_fiber_record
         bind_cond_fiber_record(record, loss, prior_regularizer)
@@ -391,7 +395,7 @@ def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *
         from .t1_coupling import bind_t1_coupling_record
         bind_t1_coupling_record(record, loss, prior_regularizer)
     if (
-        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "unified_v16", "axiom", "axiom_v7", "minimal")
+        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "unified_v16", "unified_v17", "axiom", "axiom_v7", "minimal")
         and prior_regularizer is not None
         and getattr(prior_regularizer, "_bound_device", None) is None
         and generator is not None
@@ -717,7 +721,7 @@ class GANTrainer:
             raise TypeError("require_latent_damping must be a boolean or None")
         # The recipe picks the regularization formulation; its
         # step-time work runs inside these optimizers' step().
-        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core") else deepcopy(self.D)
+        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "unified_v17", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core") else deepcopy(self.D)
         self.opt_g, self.opt_d = recipe.make_optimizers(
             self.G, self.D, self.prior, ema_critic=ema_critic,
             require_latent_damping=require_latent_damping, **self.optimizer_options)
@@ -1044,6 +1048,14 @@ class GANTrainer:
         ):
             self.G.train()
             latent, indices = self._sample_training_prior(len(real))
+            use_unified_v17_pb = False
+            if recipe.prior_regularizer == "unified_v17" and recipe.t1_pullback_weight > 0.0:
+                from ._unified_v17 import should_use_unified_v17_pullback
+                from ._unified_v17.obs_metric import extract_masked_observation
+                use_unified_v17_pb = (
+                    should_use_unified_v17_pullback(self, real, latent, indices)
+                    and extract_masked_observation(real)[0] is None
+                )
             use_unified_v16_pb = False
             if recipe.prior_regularizer == "unified_v16" and recipe.t1_pullback_weight > 0.0:
                 from ._unified_v16 import should_use_unified_v16_pullback
@@ -1087,7 +1099,22 @@ class GANTrainer:
             if recipe.prior_regularizer == "unified" and recipe.t1_pullback_weight > 0.0:
                 from ._unified import should_use_unified_pullback
                 use_unified_pb = should_use_unified_pullback(self, real, latent, indices)
-            if use_unified_v16_pb:
+            if use_unified_v17_pb:
+                from ._unified_v17 import unified_v17_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v17_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_unified_v16_pb:
                 from ._unified_v16 import unified_v16_pullback_step
                 simplex_loss = None
                 loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v16_pullback_step(
