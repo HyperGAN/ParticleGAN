@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law3_bigan_continuous_inv",
+  "title": "Aligned Law 3.3b Probe: Continuous 4-Mode Joint BiGAN Round-Trip Inversion",
+  "laws": [
+    "law3_bigan_inv"
+  ],
+  "capabilities": {
+    "isolates": [
+      "invert_bidirectional_encoder_fibers"
+    ],
+    "exercises": []
+  },
+  "edge_cases": [
+    "continuous-bigan-inversion",
+    "discrete-center-snapping",
+    "joint-encoder-discriminator"
+  ],
+  "intuition": "Standalone Law 3.3b bidirectional fiber inversion probe training a 4-mode continuous 2D joint BiGAN (G(z), E(x), D(x,z)) via public components, gating all 4 modes, sample quality (bigan_hq >= 0.88), and continuous intra-mode round-trip reconstruction G(E(x)) (bigan_recon_rmse <= 0.12).",
+  "failure_mode": "Discrete codebook-snapping encoders collapse intra-mode variation onto 4 mode centers (failing bigan_recon_rmse <= 0.12 even when sample quality passes), while unstable joint critics drop modes.",
+  "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 1,000 updates, B=64, P=64, public_components; decoupled from conditional tail fibers).",
+  "diagram_kind": "bigan_dictionary",
+  "custom_mermaid": null
+}

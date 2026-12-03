@@ -505,11 +505,6 @@
         "Redefinition of unused `spec` from an earlier line: `spec` redefined here": 4
       }
     },
-    "tests/test_forge_dispositions.py": {
-      "F401": {
-        "`experiments.forge.contracts.atomic_json` imported but unused": 1
-      }
-    },
     "tests/test_forge_dualnorm_smoothing_search.py": {
       "F401": {
         "`test_forge_configuration_search.checkout` imported but unused": 1,
@@ -526,12 +521,6 @@
     "tests/test_forge_family_documentation.py": {
       "F401": {
         "`pathlib.Path` imported but unused": 1
-      }
-    },
-    "tests/test_forge_gaussian_smoke.py": {
-      "F401": {
-        "`experiments.forge.gaussian_tasks.bounds` imported but unused": 1,
-        "`experiments.forge.views.grade_result` imported but unused": 1
       }
     },
     "tests/test_forge_grouped_evidence.py": {
@@ -554,20 +543,6 @@
         "Local variable `new` is assigned to but never used": 1
       }
     },
-    "tests/test_forge_native_profiles.py": {
-      "F401": {
-        "`experiments.forge.nativeprofiles.resolve_host_initialization` imported but unused": 1,
-        "`experiments.forge.nativeprofiles.task_from_profile` imported but unused": 1
-      }
-    },
-    "tests/test_forge_ntier.py": {
-      "F401": {
-        "`experiments.forge.contracts.read_json` imported but unused": 1,
-        "`experiments.forge.tier_report.TIER_NAMES` imported but unused": 1,
-        "`experiments.forge.views.IMPORTANCES` imported but unused": 1,
-        "`experiments.forge.views.load_view` imported but unused": 1
-      }
-    },
     "tests/test_forge_ntier_challenger.py": {
       "F401": {
         "`experiments.forge.family_reports._table_header` imported but unused": 1,
@@ -582,11 +557,6 @@
         "Local variable `first` is assigned to but never used": 1
       }
     },
-    "tests/test_forge_planning.py": {
-      "F401": {
-        "`copy.deepcopy` imported but unused": 1
-      }
-    },
     "tests/test_forge_research_diagnostics.py": {
       "F401": {
         "`test_forge_calibration.current` imported but unused": 1,
@@ -599,15 +569,8 @@
         "Redefinition of unused `knowledge_setup` from an earlier line: `knowledge_setup` redefined here": 3
       }
     },
-    "tests/test_forge_sampling.py": {
-      "F401": {
-        "`experiments.forge.sampling.BEHAVIOR_POLICIES` imported but unused": 1,
-        "`experiments.forge.sampling.grade_sampling` imported but unused": 1
-      }
-    },
     "tests/test_forge_scaling.py": {
       "F401": {
-        "`json` imported but unused": 1,
         "`test_forge_configuration_search.checkout` imported but unused": 1
       },
       "F811": {
@@ -654,11 +617,6 @@
         "Local variable `result` is assigned to but never used": 1
       }
     },
-    "tests/test_forge_tier1_policy_coverage.py": {
-      "F401": {
-        "`experiments.forge.contracts.atomic_json` imported but unused": 1
-      }
-    },
     "tests/test_forge_tier5_adversarial.py": {
       "F401": {
         "`copy.deepcopy` imported but unused": 1,
@@ -672,13 +630,6 @@
       },
       "F841": {
         "Local variable `tasks` is assigned to but never used": 4
-      }
-    },
-    "tests/test_forge_word_joint.py": {
-      "F401": {
-        "`benchmarks.toy_audit.api_images.score_words` imported but unused": 1,
-        "`benchmarks.toy_audit.api_images.word_bank` imported but unused": 1,
-        "`types.SimpleNamespace` imported but unused": 1
       }
     },
     "tests/test_forge_workers.py": {
@@ -739,11 +690,6 @@
         "`particlegan.get_recipe` imported but unused": 1
       }
     },
-    "tests/test_sigreg.py": {
-      "F401": {
-        "`experiments.forge.api.task_formulation_context` imported but unused": 1
-      }
-    },
     "tests/test_solvability_tanh.py": {
       "F401": {
         "`copy.deepcopy` imported but unused": 1
@@ -778,11 +724,6 @@
     "tests/test_toy_api_diagnostics.py": {
       "F401": {
         "`copy.deepcopy` imported but unused": 1
-      }
-    },
-    "tests/test_toy_api_model_ddgan.py": {
-      "F401": {
-        "`benchmarks.toy_audit.api_model_ddgan.CASES` imported but unused": 1
       }
     },
     "tests/test_toy_api_model_vae.py": {

@@ -11,6 +11,7 @@ from experiments.forge.model_toy_adapter import ModelToyExecutionError, prefligh
 from experiments.forge.state import state_digest
 from experiments.forge.views import grade_result
 from recipe_entrypoint_compat import model_source_blockers
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -20,12 +21,14 @@ def candidate():
 
 
 def task(name="model_vae_hard"):
-    return json.loads((ROOT / f"configs/forge/tasks/{name}.json").read_text())
+    return load_task_or_retired(name, ROOT)
 
 
 def test_objective_adaptation_preserves_the_global_trainer_and_prior_policy():
     for path in sorted((ROOT / "configs/forge/tasks").glob("model_*.json")):
         value = json.loads(path.read_text())
+        if value.get("adapter") != "public_api_model_toy":
+            continue
         # Changed restoration syntax is a new source cohort, even though the
         # selected recipe below is unchanged. Never rebind a frozen task hash.
         assert preflight(value, candidate(), root=ROOT) == model_source_blockers(ROOT, value)

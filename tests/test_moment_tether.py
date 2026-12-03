@@ -12,6 +12,7 @@ from particlegan.moment_tether import MomentTetherRegularizer
 from experiments.forge.api import FormulationContext
 from experiments.forge.behavior_adapters import run_behavior
 from experiments.forge.techniques import recipe_field_active, validate_same_technique
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -184,7 +185,7 @@ def test_word_policy_resume_restores_original_reference():
 
 
 def test_behavioral_multi_prior_reference_is_persistent_and_penalty_activates(tmp_path):
-    task = json.loads((ROOT / "configs/forge/tasks/cover_leftover.json").read_text())
+    task = load_task_or_retired("cover_leftover", ROOT)
     task["execution"]["steps"] = 2
     candidate = deepcopy(LEADER)
     candidate["recipe_overrides"].update(prior_regularizer="moment_tether", prior_reg=.01)

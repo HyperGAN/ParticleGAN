@@ -12,6 +12,7 @@ from experiments.forge.api import CapabilityError
 from experiments.forge.behavior_adapters import BehaviorComponents, behavior_preflight
 from experiments.forge.priors import task_prior
 from experiments.forge.views import load_tasks, task_execution_fingerprint
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,7 +22,7 @@ PARTICLES = dict(kind="particle_cloud", sigma=0., standardize=False, learnable=T
 
 
 def task():
-    value = json.loads((ROOT / "configs/forge/tasks/vector_two_broad.json").read_text())
+    value = json.loads((ROOT / "configs/forge/tasks/vector_unequal_width.json").read_text())
     # Explicit legacy cohort: archived task-owned policy and host penalties.
     value["execution"].pop("prior_contract", None)
     value["execution"]["prior"]["learnable"] = True
@@ -35,10 +36,10 @@ def test_catalog_rejects_missing_prior_and_partial_declarations(tmp_path, field)
         del value["execution"]["prior"]
     else:
         del value["execution"]["prior"][field]
-    path = tmp_path / "configs/forge/tasks/vector_two_broad.json"
+    path = tmp_path / "configs/forge/tasks/vector_unequal_width.json"
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps(value))
-    with pytest.raises(ValueError, match="vector_two_broad: execution.prior requires explicit"):
+    with pytest.raises(ValueError, match="vector_unequal_width: execution.prior requires explicit"):
         load_tasks(tmp_path)
 
 
@@ -53,7 +54,7 @@ def test_catalog_rejects_missing_prior_and_partial_declarations(tmp_path, field)
 def test_task_rejects_invalid_prior_before_execution(prior):
     value = task()
     value["execution"]["prior"] = prior
-    with pytest.raises(ValueError, match="vector_two_broad: execution."):
+    with pytest.raises(ValueError, match="vector_unequal_width: execution."):
         task_prior(value)
     assert adapter_preflight(value, {})
 
@@ -112,14 +113,14 @@ def test_released_gan_v3_task_adaptation_uses_the_experiment_prior(prior, expect
 
 
 def test_frozen_behavior_host_cannot_claim_a_different_prior_code_path():
-    value = json.loads((ROOT / "configs/forge/tasks/trajectory.json").read_text())
+    value = load_task_or_retired("trajectory", ROOT)
     value["execution"]["prior"] = {k: v for k, v in MOG.items() if k != "learnable"}
     value["requires_capabilities"] = ["mog_prior"]
     assert any("requires prior kind particle_cloud" in reason for reason in behavior_preflight(value, {}))
 
 
 def test_behavior_checks_constructed_prior_before_binding_models_or_updates():
-    value = json.loads((ROOT / "configs/forge/tasks/ae_gan_hold.json").read_text())
+    value = load_task_or_retired("ae_gan_hold", ROOT)
     components = BehaviorComponents(dict(candidate={}, protocol=dict(seed=0)), value)
     wrong = ParticlePrior(12, 2, generator=torch.Generator().manual_seed(0))
     with pytest.raises(CapabilityError, match="constructed prior differs"):

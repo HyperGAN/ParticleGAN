@@ -127,14 +127,72 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
     gan_stretch = {
         "api-alice-spiral-bigan", "api-cgan-overlapping-classes",
         "api-cramer-energy-overlap", "api-cyclegan-unpaired-constellation",
-        "api-grid100-res16-scaled-tanh",
+        "api-grid100-res16-scaled-tanh", "api-grid100-res16-scaled-tanh-v2",
         "api-infogan-anisotropic-modes", "api-misgan-mcar-p50-recovery",
         "api-misgan-mcar-p80-anchored", "api-pacgan-unequal-mass", "api-pacgan8-grid100",
     }
+    four_laws_stretch = {
+        "fl_law1_aniso_unequal_modes",
+        "fl_law1_noisy_atomic_codebook",
+        "fl_law2_pure_adversarial_codim1",
+        "fl_law2_groupnorm_and_vit_sprites",
+        "fl_law3_highd_orphan_d32",
+        "fl_law41_trust_rare1pct_tanh",
+        "fl_law42_swap_deep_critic_16l",
+        "fl_law42_deep_resbn_and_conv1x1",
+        "fl_law44_highd_sparse_prior_and_shock",
+    }
+    bn_dcgan_guard = {"bn_dcgan_rgb32_b256_diagnostic"}
+    law5_probes = {"fl_law5a_masked_obs_recovery", "fl_law5b_intrinsic_subspace_d64"}
+    aligned_laws_probes = {
+        "fl_law1_chart_smooth_and_atomic",
+        "fl_law2_dissip_codim1_v2",
+        "fl_law2_deriv_gn_vit_sprites_v3",
+        "fl_law2_deriv_smooth_vit",
+        "fl_law3_obs_indep_mask_v2",
+        "fl_law3_metric_intrinsic_d64_v2",
+        "fl_law3_metric_orphan_d32_v3",
+        "fl_law3_fiber_cond_and_bigan",
+        "fl_law3_cond_fiber_tail",
+        "fl_law3_bigan_continuous_inv",
+        "fl_law4_cond_swap_deep_critic_v2",
+        "fl_law4_cond_resbn_conv1x1_v3",
+        "fl_law4_realize_width_trust_kreiss",
+        "fl_law4_narrow_trust_kreiss",
+        "fl_law4_bn_conv_stability",
+        "fl_law4_cond_scale_shock_and_nvfp4",
+        "fl_law5_energy_action_frontier",
+    }
+    capability_probes = {
+        "cap_curved_normal_dissipation",
+        "cap_temporal_shock_and_cold_wakeup",
+        "cap_pure_adversarial_rotation",
+    }
+    aligned_laws_v3_probes = {
+        "fl_law4_cond_swap_deep_critic_v3",
+    }
+    misgan_v2_cases = {
+        "api-model-misgan-four-mode-v2",
+    }
     assert gan_stretch <= cases.keys()
+    assert four_laws_stretch <= cases.keys()
+    assert bn_dcgan_guard <= cases.keys()
+    assert law5_probes <= cases.keys()
+    assert aligned_laws_probes <= cases.keys()
+    assert capability_probes <= cases.keys()
+    assert aligned_laws_v3_probes <= cases.keys()
+    assert misgan_v2_cases <= cases.keys()
     historical = {name: case for name, case in cases.items()
-                  if case["provider"] not in api_contract.MODEL_PROVIDERS and name not in gan_stretch}
+                  if case["provider"] not in api_contract.MODEL_PROVIDERS
+                  and name not in gan_stretch
+                  and name not in four_laws_stretch
+                  and name not in bn_dcgan_guard
+                  and name not in law5_probes
+                  and name not in aligned_laws_probes
+                  and name not in capability_probes
+                  and name not in aligned_laws_v3_probes
+                  and name not in misgan_v2_cases}
     assert len(historical) == 186
-    assert len(cases) == 205  # Eight model cases, scoped MisGAN and ten GAN stretch cases.
+    assert len(cases) == 240  # Eight model cases, scoped MisGAN v1/v2, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, seventeen Aligned Laws v3/v4 probes, one Aligned Laws v3 deep-critic probe, and three Capability-Gap probes.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())

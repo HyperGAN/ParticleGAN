@@ -10,6 +10,7 @@ from experiments.forge.clockfree import run_clockfree, source_audit
 from experiments.forge.state import state_digest
 from experiments.forge.sampling import FIELDS, expected_policy
 from experiments.forge.views import grade_result
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def probe():
     previous = torch.get_num_threads()
     torch.set_num_threads(1)
-    task = json.loads((ROOT / "configs/forge/tasks/clockfree_audit.json").read_text())
+    task = load_task_or_retired("clockfree_audit", ROOT)
     request = {"candidate": {"recipe_overrides": {"critic_formulation": "k3p", "lr_floor": 1, "network_lr_floor": 1,
         "input_noise_std": 0, "output_noise_warmup": 0, "d_guard_min_steps": 0}},
         "protocol": {"seed": 0}}

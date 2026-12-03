@@ -6,7 +6,7 @@ constants as effective candidate settings.
 """
 from __future__ import annotations
 
-from copy import deepcopy
+from .contracts import clone_json as deepcopy
 from dataclasses import dataclass, fields
 
 from particlegan import Recipe
@@ -35,6 +35,9 @@ TUNABLE_FIELDS = frozenset({
     "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_simplex_weight",
     "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain",
     "rhbi_cond_step_damp",
+    "t1_pullback_weight", "t1_iso_weight", "t1_laguerre_lr", "t1_prior_row_lr",
+    "t1c_weight", "t1c_chart_weight", "t1c_halo_mult", "t1c_grad_deconflict",
+    "rgdt_macro_slack_weight", "rgdt_fiber_residual_weight", "rgdt_manifold_chart_weight",
     "lr_anneal_start", "lr_floor", "network_lr_floor", "beta2_end", "beta2_anneal_end",
 })
 TASK_RECIPE_FIELDS = RESOURCE_FIELDS | {"prior_kind", "sigma_rel", "standardize"}
@@ -54,18 +57,20 @@ TECHNIQUE_RECIPE_FIELDS = frozenset({
     "constraint_geometry_mode", "row_policy", "optimizer_family", "optimizer_convolution", "loss_labels", "adam_variant", "lr_schedule", "lr_decay_staircase",
     "critic_step_mode", "bispf_shape_gates", "bispf_gate_overrides", "prior_code_law", "generator_gradient_response",
     "rhbi_self_coupling", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_settle_mode", "rhbi_cond_ot_mode", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_ae_coord_whiten", "rhbi_support_completion",
+    "t1c_multiscale_horizon", "t1c_cond_drift_deconflict",
+    "rgdt_conformal_horizon",
 })
 HYPERPARAMETER_RECIPE_FIELDS = TUNABLE_FIELDS | {
     "conditional_energy_weight", "conditional_energy_samples",
     "prior_sigreg_projections", "prior_sigreg_knots",
-    "kinetic_transport_projections", "rhbi_iters",
+    "kinetic_transport_projections", "rhbi_iters", "t1c_chart_capacity",
     "ucd_weight", "alpha_bar", "ema_decay", "network_lr_horizon_cap",
     "reg_anchor_min_decay", "reg_anchor_weight", "d_guard_ratio", "d_guard_min_steps",
     "latent_damping_max_rate", "direct_particle_betas", "input_noise_std",
     "input_noise_anneal_end", "output_noise_std", "output_noise_warmup",
     "routing_temperature", "observation_sigma", "reconstruction_weight", "serve_average",
     "birth_death_cells", "birth_death_metric_rank", "birth_death_chunk",
-    "kappa_radial",
+    "kappa_radial", "t1_max_prototypes",
 }
 RECIPE_FIELD_OWNERS = {
     **dict.fromkeys(TASK_RECIPE_FIELDS, "task"),
@@ -153,7 +158,7 @@ def task_owned_recipe_fields(task):
         owned |= BEHAVIOR_HOST_FIELDS
         if host != "ae_gan_hold":
             owned |= {"routing_temperature", "distance_reduction"}
-    if task.get("adapter") == "public_api_model_toy":
+    if task.get("adapter") in {"public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2"}:
         owned |= frozenset(task["execution"].get("recipe_fields", {}))
     if recipe_owned_prior(task):
         owned = owned - {"prior_reg"}
@@ -306,7 +311,7 @@ def ownership_receipt(candidate, task, resolved_recipe, protocol=None, initializ
             result[name] = _record(None, owner, "task prior-control applicability",
                                    status="not_applicable", reference_recipe_value=_json_value(value),
                                    representation=prior_binding["representation"])
-        elif name == "joint_reconstruction_weight" and task.get("adapter") != "word_joint":
+        elif name == "joint_reconstruction_weight" and task.get("adapter") not in {"word_joint", "bytegan_bigan", "bigan_continuous"}:
             result[name] = _record(None, owner, "task joint-inverse reconstruction applicability",
                                    status="not_applicable", reference_recipe_value=_json_value(value))
         elif name in {"reg_real_weight", "reg_fake_weight"} and (

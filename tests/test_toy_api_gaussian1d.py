@@ -16,8 +16,25 @@ from experiments.forge import adapters
 from experiments.forge.state import state_digest
 from experiments.forge.views import grade_result
 from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+from tests.retired_forge_fixtures import load_task_or_retired, restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture(autouse=True)
+def retired_gaussian1d_task(tmp_path, monkeypatch):
+    restored = restore_retired_configs(
+        tmp_path / "retired_gaussian1d",
+        tasks=True,
+        variants=False,
+        views=False,
+        only=["gaussian1d_acquisition"],
+    )
+    monkeypatch.setattr(
+        api_gaussian1d,
+        "TASK_PATH",
+        restored / "configs/forge/tasks/gaussian1d_acquisition.json",
+    )
 
 
 @pytest.fixture(autouse=True)
@@ -93,7 +110,7 @@ def test_scalar_initial_prior_law_is_task_bound_without_trainer_tuning(family):
 
 
 def test_forge_scalar_adapter_and_incomplete_short_protocol(tmp_path):
-    task = json.loads((ROOT / "configs/forge/tasks/gaussian1d_acquisition.json").read_text())
+    task = load_task_or_retired("gaussian1d_acquisition", ROOT)
     task["execution"]["steps"] = 2  # Integration proof; full task still needs 1,000.
     candidate = {"recipe_overrides": {"name": "k3p", "critic_formulation": "k3p"}}
     assert adapters.adapter_preflight(task, candidate, root=ROOT) == []
@@ -110,7 +127,7 @@ def test_forge_scalar_adapter_and_incomplete_short_protocol(tmp_path):
 
 
 def test_forge_preflight_rejects_wrong_scalar_target_or_missing_scorer():
-    task = json.loads((ROOT / "configs/forge/tasks/gaussian1d_acquisition.json").read_text())
+    task = load_task_or_retired("gaussian1d_acquisition", ROOT)
     candidate = {"recipe_overrides": {"name": "k3p", "critic_formulation": "k3p"}}
     missing = deepcopy(task)
     missing["evaluation"].pop("sample_evaluator")
@@ -119,12 +136,21 @@ def test_forge_preflight_rejects_wrong_scalar_target_or_missing_scorer():
     assert any("positive sigma" in message for message in adapters.adapter_preflight(task, candidate))
 
 
-def test_declared_scorer_is_bound_before_execution_in_a_fresh_process():
+def test_declared_scorer_is_bound_before_execution_in_a_fresh_process(tmp_path):
     # Parent imports must not accidentally supply a scorer missing from a new receipt.
-    code = """
+    restored = restore_retired_configs(
+        tmp_path / "fresh_gaussian1d",
+        tasks=True,
+        variants=False,
+        views=False,
+        only=["gaussian1d_acquisition"],
+    )
+    task_path = restored / "configs/forge/tasks/gaussian1d_acquisition.json"
+    code = f"""
 from hashlib import sha256
 from pathlib import Path
 from benchmarks.toy_audit import api_gaussian1d, api_run
+api_gaussian1d.TASK_PATH = Path({str(task_path)!r})
 case = api_gaussian1d.list_cases()[0]
 assert case['sample_evaluator'] == 'benchmarks.toy_audit.gaussian1d_quality:score_samples'
 path = 'benchmarks/toy_audit/gaussian1d_quality.py'

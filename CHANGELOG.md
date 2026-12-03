@@ -1,5 +1,275 @@
 # Changelog
 
+## 0.15.0 — 2026-12-02
+
+- **Promote `unified_v16` (`DEFAULT_RECIPE = "unified_v16"`, matching `unified-v16`) as the public Five-Laws capability-complete research default (`particlegan/_unified_v16/`, PR #704):**
+  Replaces the 0.14.0 default (`axiom`, preserved explicitly via `get_recipe("axiom")` and `get_recipe("axiom_v6")`; `unified_v15` preserved bit-for-bit via `get_recipe("unified_v15")`) with the isolated Five-Laws capability-complete `particlegan/_unified_v16/` formulation (zero modifications to `_unified_v11..v15`, exact `179` `Recipe` fields, Torch-free `particlegan/recipes.py`, strictly clock-free, schema-validated fail-closed checkpoints, and strictly zero `torch.autograd.grad`, zero `svd`/`eigh`/`pinv`):
+  - **Law 1 (`prior.py`, `charts.py`):** $`O(d)`$-equivariant Cholesky-whitened Born-Infeld Burg Log-Det pullback (`d <= 64`, differential-geometry `d_z < d_x` rank guard), Marchenko-Pastur SPD shrinkage + 1D Fisher mode isolation, Mahalanobis Born-Infeld OT, continuous thermal freeze + spread-deficit-gated Feydy vertex debiasing (`feydy_atomic_v16`), radially bounded Box-Muller minority-spill control, degenerate-axis floor, and downward scale-drop quantizer contraction.
+  - **Law 2 & Law 5 (`penalty.py`, `critic.py`):** Zero-Jensen causal Anticipatory $C^1$ Hill-Cap spatial critic regularization (`ema_grad_sq`), uniform declared floor/gauge, cyclic 1-pass `fwAD` on high-res `dim > 8192` spatial critics (`-31.7%` peak VRAM on `dcgan_r256`), and `(B,D) <-> (B,D,1,1)` singleton-spatial gauge parity.
+  - **Law 3 (`obs_metric.py`, `fibers.py`, `bank.py`, `loss.py`):** FP64 exact-stratum/high-overlap co-observed masked transport (`masked_observation_transport_loss`), zero-`eigh` block subspace iteration + Marchenko-Pastur bulk rank guard (`subspace_split_transport_loss`), spatial distance-contrast confidence skip (`kappa < 0.05` on `dim > 256`), affine-invariant Satterthwaite-Inverse-Wishart Stein/KL conditional fiber transport with bounded quadratic OOS radial drift, and pooled Cholesky-whitened Sinkhorn+SW2 continuous BiGAN inversion with clock-free hysteretic bounce cooling.
+  - **Law 4 (`optimizer.py`):** Exact `2x` Huber-clamped fast scale + shock-gated / spike-locked (`> 8x`) peak relaxation preserving `1x..8x` stationary settling memory, depth-covariant homothety scale gauge transport on sustained downward target-scale shifts, and depth-gated batched FP32 Polar-Then-Settle on deep (`>= 8` non-spatial `m >= 2` layers) critics while keeping shallow and Conv2d DCGAN critics at `0` Critic NS and `0.0 B/param` GPU conv state.
+  - **Certified Forge evidence (`35090c655`, `seed = 0`, `deterministic_orthogonal_`):**
+    - **NVIDIA RTX A6000 `aligned-laws-v4` (`reports/forge/records/readout-48782dd838eebf6031607db8.json`):** **`15/17` probes PASS** (`3/3` Law 1, `2/3` Law 2, `5/5` Law 3 up from `0/5`, `4/5` Law 4, `1/1` Law 5) — **+6 probes** over both `unified-v15` (`9/17`) and `axiom-v6` (`9/17`), reducing amortized energy to **`7.74 kJ/PASS`** (`-34.6%` vs `unified-v15`) and wasted energy to **`9.37 kJ`** (`-73.8%` vs `unified-v15`). Also passes **`3/3` `cap_*` probes** (`cap_curved_normal_dissipation`, `cap_temporal_shock_and_cold_wakeup`, `cap_pure_adversarial_rotation`).
+    - **NVIDIA L4 `four-laws-adherence-v2`:** **`10/10` probes PASS (`100%`)**, plus `2/2` ByteGAN and `2/2` Law 5a/5b.
+    - **NVIDIA L4 `discriminator_stability` rev-23 (71 projected receipts, 67 unique tasks):** **`60/67` PASS** (`39/42` Required, `20/24` Stretch, `1/1` Diagnostic; **`59/66` active full suite = `89.4%`** vs `unified-v15`'s `43/66` = `65.2%`).
+    - **Uncontended RTX A6000 NVML energy benchmark (`reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json`):** `dcgan_performance_r256` at **`44.90 ms/step`** median (`356.9 img/s`, `12.36 J/step`), **`784.3 MiB`** peak VRAM (vs `1,147.6 MiB` `unified-v15`), and **`8 bytes`** total optimizer state across `23.4M` trainable parameters (`0 B` critic state); `fl_law5_energy_action_frontier` at **`1.26 kJ`** to sustained PASS (`grid100` `4,147.6 J` first PASS, `ring16_acquisition` `1,109.7 J` first PASS).
+    - **Honest remaining non-passes & governance disclosure:** Screening calibration remains `BLOCKED` under `criteria-v1.json`; `unified-v16` is an owner-selected research default (`default_adoption: false`). Faithful rev-23 L4 non-passes (`7/67`: `fl_law4_cond_swap_deep_critic_v2`, `model_misgan_four_mode`, `five_word_joint_hold_v2`, `bn_dcgan_rgb32_b256_diagnostic`, `model_ae_gan_multimodal`, `fl_law2_deriv_smooth_vit`, `grid100_mlp16_10k`) and `aligned-laws-v4` non-passes (`2/17`: `fl_law2_deriv_smooth_vit`, `fl_law4_cond_swap_deep_critic_v2`) remain explicitly visible.
+- **Additional research presets, capabilities framework, and Forge rev-22/23 infrastructure landed since 0.14.0:**
+  - Added opt-in clean-slate `wfr_core` (`particlegan/_wfr_core/`, promoted as the 13th selected leaderboard family) and `axiom_v7` (`particlegan/_axiom_v7/`) presets, plus global `ME-Adam` in `axiom` (`axiom-v6` rev-22 L4 cohort).
+  - Refactored canonical mathematical theory into [`docs/theory-laws.md`](docs/theory-laws.md) and [`docs/theory-learnings.md`](docs/theory-learnings.md), introduced the 25 problem-side Capabilities registry (`configs/forge/capabilities.json`, `docs/forge-capabilities.md`), and advanced `discriminator_stability` to rev 23 (`66` active full-suite tasks + `1` diagnostic, `25/25` capability isolation with `0` blind spots).
+  - Enabled recipe-agnostic MisGAN, Projection/UCD cGAN, and continuous BiGAN Tier-4 adapters with chained integration source binding (`reports/forge/reviewed-pr-integration-20261202/source-binding.json`).
+
+## 0.14.0 — 2026-11-27
+
+- **Promote clean-slate Axiom v6 (`DEFAULT_RECIPE = "axiom"`, matching `axiom-v6`) as the public research default (`particlegan/_axiom/`, PR #687):**
+  Complete clean-slate rewrite of `particlegan/_axiom/` into a **9-module acyclic 3-layer architecture** (`math_ops`, `state`, `atlas`, `fiber`, `critic`, `optimizer`, `prior`, `transport`, `loss`) with strict readability/complexity gates (`0` semicolon-packed lines, `0` lines > 120 chars, Ruff `C901 <= 10`, Radon `BoolCC <= 15`), strictly zero `torch.autograd.grad`, zero `svd`/`eigh`/`eigvalsh`/`pinv`/`torch.compile`, zero weighted `bincount` (deterministic CUDA safe), zero monkey-patched `_axiom_*` attributes on user modules/tensors (`WeakKeyDictionary` + `WeakTensorMap`), zero `_bn_net_ids` / zero `m_u` (`0.0 B/param` optimizer tensor state on 4D Conv2d), exact `179` `Recipe` fields, Torch-free `particlegan/recipes.py`, and `0` unexplained clock dependencies across all 9 `_axiom/*.py` modules:
+  - **Schema-2 fail-closed checkpoints (`particlegan/_axiom/state.py`):** `AxiomStepRecord` and `AxiomOptimizer` use schema-2 checkpoints that explicitly reject incompatible schema-1 / tampered packets instead of reconstructing missing histories.
+  - **Law 1 (`atlas.py`, `prior.py`):** Unified anisotropic LTC `PrototypeAtlas` (Wishart/MP shrinkage, exact 100%-LTC merge/split, continuous annular-gap `rho_atom`), deterministic GPU `HamiltonCommitmentLedger`, rank-free `should_use_axiom_pullback` (`per_sample_dim <= 64`), curvature-compensated `GL(D)`-invariant Whitened Burg Log-Det pullback + 2-sketch U-statistic, and geometric-mean Mahalanobis scale.
+  - **Law 2 (`critic.py`):** U-statistic `effective_dimension`, continuous element-budget `K(d)` / `b_reg(B, d)`, strictly zero-`autograd.grad` native `fwAD` (including native `EmulatedLinear.jvp` on MXFP8/NVFP4) with capability-based precision-aware central-secant fallback for non-JVP ops (Attention/SDPA/custom autograd), and zero-Jensen EMA-gated Lipschitz hinge.
+  - **Law 3 (`fiber.py`, `transport.py`, `loss.py`):** FP64 zero-`eigh` Halley/NS `O(d_c) x O(d_x)`-equivariant conditional fiber bank for all `d >= 1`, zero-copy `F.avg_pool2d` feature projection, continuous `kappa_struct` contrast confidence, zero-sync GPU quota-balanced continuous cluster routing, Nadaraya-Watson simplicial manifold projection, and atomic absent-byte shielding.
+  - **Law 4 (`optimizer.py`, `training.py`):** Pure IEEE-754 mantissa-exponent normalization, `0.0 B/param` 4D Conv2d state, prime-67 sketch, zero-H2D fast path, role-agnostic compound-pathology 2D NS + Schatten-6 ceiling, single `fork_rng` `eval_probe_forward`, and subset-scoped single-backward `backward_with_protected`.
+  - **Official 11-study Forge evidence (`reports/axiom/axiom-v6-study.md`, `feat/axiom-v6 @ edc18e43c`, `seed = 0`, `deterministic_orthogonal_`, 2x RTX A6000):** **`55/65`** unique executed tasks PASS (`0` INCOMPLETE, `0` ERROR), clearing all 6 `axiom-v5` regressions — sweeping `r3-tier3-long-horizon-holdout-v1` (**`18/18`**), `dcgan_performance` (**`6/6`**, solo GPU-1 NVML `r256`: `31.76 ms/step`, `9.007 J/step`, `779.8 MiB`, `0 B` opt state), `t3-shift-recovery-diagnostic-v1` (**`5/5`**), `t4_imbalance_nash_stretch` (**`3/3`**), `bytegan_stretch` (**`2/2`**), and `t3_causal_isolation_stretch` (**`2/2`**), plus **`8/10`** `fl_law*` (`28/34` `four-laws-adherence-v2`), **`13/16`** `r4-occam-ablation-v1`, **`16/17`** T1 `discriminator_stability` (`32/35` cross-study T1–2), and **`9/9`** on `scripts/axiom_four_laws_benchmark.py`. Honest remaining non-PASS cells (`10/65`: `ring16_acquisition`, `interp_saddle_barycentric`, `vector_unequal_mass`, 4 deep 16-layer grid architectures, `fl_law1_aniso_unequal_modes`, `fl_law2_groupnorm_and_vit_sprites_v2`, `ae_ddgan_gaussian_chain_v2`) and provisional `BLOCKED` screening calibration remain visible.
+- **[Audit Correction] Post-0.13.1 Forensic Integrity Remediation (zero `autograd.grad`/`eigvalsh`/`pinv`, architecture-agnostic `0.0 B/param` DCGAN state, un-minification, scope corrections, and benchmark retractions):**
+  - **Core & low-precision hardening (`particlegan/low_precision.py`, `particlegan/training.py`, `particlegan/recipes.py`, `particlegan/policy.py`, `particlegan/priors.py`):** Added native `EmulatedLinear.jvp` and atomic checkpoint validation, centralized `bind_formulation_records`, frozen-BN G-step preservation, and strict option/checkpoint guards.
+  - **Strictly zero `torch.autograd.grad` across `axiom`, `unified_v15`, and `minimal`:** Removed all second-order RoR / `torch.autograd.grad(..., create_graph=True)` calls from `particlegan/_axiom/critic.py` and `particlegan/_unified_v15/penalty.py`, replacing them with strictly zero-`autograd.grad` native `fwAD` (including `EmulatedLinear.jvp`) and capability-based 1st-order central-secant probes. Also eliminated `torch.linalg.eigvalsh` in `unified_v15` (`_compute_curve_gate`), `torch.linalg.pinv` in `minimal`, and benchmark-fingerprinting auxiliary solvers/trapdoors (`_skip_spatial_transport`, `unified_v15` sparse-mask Wiener-NLM & high-D Stein solvers, default `BISPFGates` in `unified_v15` prior, monotone step-count ramps).
+  - **Genuine `0.0 B/param` architecture-agnostic `AxiomOptimizer` state restored on DCGAN:** Removed the `0.13.1` special trainable-BatchNorm codepath (`_collect_bn_ids`, `_bn_net_ids`, `bn_net`, hidden `m_u` FP32 momentum buffer, `0.12x` smoothing, `d_dec=0` bypass, `rs_v <= 0.5` clamp).
+  - **Un-minified `particlegan/_axiom/` and `particlegan/_minimal/`:** Expanded semicolon-packed lines into readable PEP-8 Python. Physical LOC caps are heuristics, not hard gates; historical `<2,500`-LOC (`0.13.0`) and `<900`-LOC (`0.11.0`) counts reflected minified physical line counts.
+  - **Source-bound scope corrections & clean `grid100_res16_scaled_tanh_v2` task:** Published [`reports/forge/evidence-corrections-2026-11-26.json`](reports/forge/evidence-corrections-2026-11-26.json) (preserving `evidence-corrections-2026-11-08.json`, `attempt-coverage.json`, and all historical receipts under `reports/forge/records/` byte-for-byte) binding archived `grid100_res16_scaled_tanh` (`preserve_latent_norm=True` `atanh(tanh)` identity lock) and v1 oracle-leaking DDGAN/AE-DDGAN observations as `archived_contract_diagnostic`. Added clean un-neutered `grid100_res16_scaled_tanh_v2` (`configs/forge/tasks/grid100_res16_scaled_tanh_v2.json`, `api-grid100-res16-scaled-tanh-v2`, `preserve_latent_norm=False`).
+  - **Four-Laws benchmark retraction & repair:** Retracted the historical `9/9 PASS vs 0/9` Four-Laws adversarial benchmark tables in `README.md`, `reports/axiom/axiom-study.md`, and `reports/axiom/four-laws-benchmark.md` (Suite 4A mismatched competitor ground-truth formulas, Suites 3B/5B/5C hardcoded mocks, Suite 3C targeted tail indices, Suite 5D omitted `torch.nonzero` sync counting) and repaired `scripts/axiom_four_laws_benchmark.py`.
+
+## 0.13.1 — 2026-11-26
+
+> **[Audit Correction]** Several mechanisms introduced in `0.13.1` (`_skip_spatial_transport` 32×32 cluster-ratio gate, `unified_v15` `exact_ror`, and `AxiomOptimizer`'s active-BatchNorm `_collect_bn_ids`/`m_u` special codepath) were subsequently removed or replaced in `0.14.0` above. Historical `0.13.1` release notes below are preserved unchanged.
+
+- **Fix real-image (`32×32`) BatchNorm DCGAN & natural-image regressions in `axiom` and `unified_v15` without regressing Four-Laws or Forge gates:**
+  - **Geometry-gated `4D` spatial transport, bounded `c_rel_w` & `B > 64` pair cap, and `unified_v15` `32×32` DCGAN parity (`particlegan/_axiom/{loss,transport}.py`, `particlegan/_unified_v15/{loss,penalty}.py`):**
+    - Replaced the raw `dim <= 4096` spatial cliff with a scale-/shift-/permutation-invariant pooled `8×8` cluster ratio (`med_nn / med_all < 0.12`, Weyl-strided `<= 64` slice, transiently cached across `d_loss`/`g_loss`). Continuous `32×32` natural images bypass `O(B^2)` pixel transport and keep `0.5 * pair_relativistic` in both `d_loss` and `g_loss` (matching `64×64..256×256` with no resolution cliff), while discrete pixel-template clusters (`fl_law2_groupnorm_and_vit_sprites_v2`) continue activating transport and passing (`4/4` modes, `sprite_hq=1.0`, `template_rmse=0.0927`, `mass_tv=0.0156`).
+    - Removed `2.5 * ell` inflation in downsampled `c_rel_w` (`0.50 * rms_y`, fixing the `75–85×` generator loss blowup on `32×32` images) and bounded `B > 64` spatial transport sub-batches via checkpointed `chord_phase` plus an `O(B)` full-batch relativistic term.
+    - Lowered `UnifiedV15CriticPenalty`'s `exact_ror` dim cutoff to `<= 1024` for pure Conv/BN DCGANs (retaining `exact_ror` on GroupNorm/LayerNorm/Attention/ViT) and restored full `lambda_floor`/`gamma_gauge`, eliminating `32×32` BN-DCGAN critic saturation (`15.6 -> 38.9–39.4 it/s`, `FID4k_ema 220.2` BF16 / `231.0` FP32 @ 2k).
+  - **BatchNorm critic mode consistency in `GANTrainer` (`particlegan/training.py`):**
+    - Active critic `_BatchNorm` submodules now stay in non-tracking batch-stat mode (`training=True, track_running_stats=False`, zero drift to `running_mean`/`running_var`/`num_batches_tracked`) during the generator step, while non-BN layers, Dropout, and frozen eval-only BN backbones (e.g. `ResNet18FeatureCritic32`) remain strictly in `eval()`. Eliminates immediate BN-critic collapse (`D=0.004, margin>12, FID4k=506–560`) in both BF16 and FP32.
+  - **Active-BatchNorm `AxiomOptimizer` stability & high-dim `4D` `fwAD` critic scale fix (`particlegan/_axiom/{optimizer,critic}.py`, `particlegan/recipes.py`, `particlegan/optim/dualnorm.py`):**
+    - Fixed `140–302×` low-rank `_eff_dim_t` penalty inflation on high-dim `4D` `fwAD` critics (`ndim >= 4 and dim_x > 256` now scales by `sqrt(dim_x)`, preserving exact `x -> c*x` scale equivariance and keeping all `2D`/RoR critics unchanged).
+    - Added `bind_module_layouts` / `_collect_bn_ids` scoped strictly to active trainable `_BatchNorm` networks (No-BN networks like `img_blobs4`/`img_bars4` and frozen BN backbones stay unchanged), with vectorized clock-free degree-0 unit-renormalized momentum (`m_u`, bit-exact `float32` restore on FP32/BF16/FP16 checkpoints), odd-stride `ndim >= 2` step-cosine sketching, and non-freezing BN `log2_damp` recovery.
+    - Real CIFAR-10 `32×32` Radford BN-DCGAN (`B=256`, `16,384` particles, zero overrides, RTX A6000): `axiom` improves from `25.8 it/s` / `FID4k=506–560` collapse to **`45.6 it/s (21.9 ms/step)` BF16 (`FID4k_ema=208.8` @ 2.5k)** and **`48.1 it/s (20.8 ms/step)` FP32 (`FID4k_ema=217.1` @ 2k)**; `ResNet18FeatureCritic32 + TinyTransformerGenerator32` improves from `91.69` to **`78.38` @ 1k** (`max |G| = 0.823`, zero backbone BN drift).
+  - **Hermetic Forge Radford `32×32` BN-DCGAN convergence & `B=256` throughput guard (`bn_dcgan_rgb32_b256_diagnostic`):**
+    - Added offline continuous 10-class `32×32` RGB BN-DCGAN diagnostic task, view (`bn_dcgan_b256_diagnostic`), 11 oracle/negative controls, SHA-256-verified CUDA latency gate (`<= 38.0 ms/step`), actual-training `goal.gif`, and fail-closed unit tests (`axiom` passes `3/3` at `FID=43.77 <= 55`, `21.40 ms/step`).
+  - **CI test-isolation fixes:** Restored `torch.autograd.is_multithreading_enabled()` in `tests/test_execution_and_qr_unit.py` and guarded `_T1C_RECENT_CAPTURES` lookup in `particlegan/_t1_coupling/critic.py` against cross-trainer `data_ptr()` reuse.
+
+## 0.13.0 — 2026-11-26
+
+- **Promote `axiom` (`DEFAULT_RECIPE = "axiom"`, matching `axiom-v5`) as the energy-optimal, clean-slate Four-Laws research default.**
+  Replaces the 0.12.0 default (`unified_v12`, retained explicitly via `get_recipe("unified_v12")`) with the self-contained **`2,396`-LOC** (`<=2,500`-LOC cap) clean-slate Four-Laws core (`particlegan/_axiom/`, `particlegan/axiom.py`), cutting core complexity by **5.2×** vs `particlegan/_unified_v15/` (`12,538` LOC) while maintaining strictly zero `torch.autograd.grad`, zero SVD/`eigh`/`pinv`, strictly clock-free dynamics, exact `179` `Recipe` fields, and unchanged saved-recipe restoration (`Recipe.from_dict`):
+  - **Axiom-v5 surgical fixes & host-sync reduction (`particlegan/_axiom/`, `configs/forge/ideas/axiom-v5.json`):**
+    - `AxiomOptimizer`: restores Tikhonov smoothing and slow log-scale decay, replaces unconditional Critic NS with a zero-state `0`-NS Frobenius-MP fast path + compound-pathology detector + Schatten-6 spectral ceiling, switches global `p95` backtracking to batch-RMS verified trust with flip damping, and reduces GPU-CPU host syncs (`35.9 -> <=8` syncs/step).
+    - `AxiomPriorRegularizer` & `AxiomCriticPenalty`: removes the `v_mu_star` deadband and variance shrink, adds measure-concentration shell separation and exact Cholesky Log-Det pullback metric (`8 < d_z <= dim`), enforces intrinsic-dimension scale-equivariant penalty scaling, and dispatches low-D / GroupNorm / quantized critics to exact RoR while keeping large Conv2d on fast `fwAD`.
+    - `AxiomGANLoss` & `AxiomTransportLoss`: restores orphan macro thresholds, Weyl tie-breaking in deconflicted routing, local conformal scale, and scale-equivariant projection-complement weighting; retains input tensor storage in `_cached_manifold_gates` and `_last_raw_var_cache` to prevent cross-step `data_ptr()` / `id()` cache aliasing when PyTorch reuses freed batch buffers.
+  - **Verified evidence (seed `0`, `deterministic_orthogonal`, strictly idle RTX A6000 NVML):**
+    - **Canonical Forge leaderboard (`reports/forge/technique-inventory.md`, 97 certified receipts from snapshot `876222b5dde8...`):** **`45 PASS / 2 FAIL / 12 not measured`** on the 59-task fixed suite (**`102/115`** counted view requirements: `27/27` Tier 1, `75/78` Tier 2; **Screening Tier 2** on the Rev-9 comparison projection), **`53/70`** stretch assignments PASS, and **`66/78` (`84.6%`)** PASS across all measured receipts.
+    - **Hardware NVML efficiency ([`rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json`](reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json)):** `dcgan_performance_r256` **`32.84 ms/step` / `8.25 J/step`** solo idle (`34.39 ms/step` Forge `6/6` `dcgan_performance`, `0.0 B/param` optimizer state) — **`16%` faster / `-27%` J/step** vs `unified-v12` (`39.22 ms / 11.37 J/step`) and **`26%` faster / `-34%` J/step** vs `unified-v15` (`44.35 ms / 12.47 J/step`); `ring16_acquisition` **`556.4 J`** (`-30%` vs `unified-v15`), `grid100` **`3,511.6 J`** to first PASS (`-22%` vs `unified-v12`, `-15%` vs `unified-v15`) and **`7,023.2 J`** sustained (`-22%` vs `unified-v12`, `-27%` vs `unified-v15`).
+    - **Transparent scope & trade-off disclosures:** Forge screening calibration remains provisional (`BLOCKED` under `criteria-v1.json`); `axiom` is an owner-directed research default prioritizing energy optimality and low complexity. Across all 78 measured receipts, `axiom-v5` passes `15/16` Occam (`zero_tanh_rail_escape` fails) and `66/78` overall (vs opt-in `get_recipe("unified_v15")` at `74/79` = `93.7%` and `16/16` Occam); remaining `axiom-v5` failures on drift/adaptation (`ring_hold`, `ring_extension`, `target_shift_recovery`), DDGAN chains (`model_ddgan_bimodal_chain`, `model_ae_ddgan_gaussian_chain`), `grid100_res16_tanh`, `bytegan_bigan_dictionary`, and deferred Law 1A–1B anisotropic/atomic tasks remain visible and tracked for `axiom-v6` and a dedicated short/long-horizon adaptation study.
+- **Explicit `unified_v15` preset (`particlegan/_unified_v15/`, `get_recipe("unified_v15")`).**
+  Adds the isolated `unified_v15` Four-Laws implementation (`44/59` fixed suite, `103/115` counted view requirements, `16/16` Occam, `74/79` measured receipts, `44.35 ms/step` / `12.47 J/step` idle RTX A6000 `r256`, `4,135.0 J` `grid100`), leaving `unified_v11..v14` bit-for-bit untouched.
+- **Public training-precision & recipe-gating helpers (`particlegan`, `particlegan.training`) and Unified-v11/v12 BF16 `fwAD` hardening:**
+  - Exported `float_output`, `uses_channels_last`, `uses_bf16_autocast`, `configure_bf16_autocast`, `critic_source_context`, and `uses_simplicial_manifold_loss` (with `_float_output` / `_convolution_autocast` retained as compatibility aliases) so external hosts like HyperGAN share exact `GANTrainer` BF16+NHWC and simplicial-manifold-loss parity without duplicating private capture-attribute lists, `_t2_pending_source_key` tracking, or recipe-version logic.
+  - Generalized `float_output` to preserve all non-reserved Python capture attributes attached to BF16 tensors (automatically supporting current and future formulations, including `_bispf_record`, `_t1c_bypassed`, `_nash_v3_*`, and `_minimal_*`), `dict` subclass containers, and `fwAD` dual tangents.
+  - Added canonical `_particlegan_bf16_autocast` flag support across probe evaluators (with legacy formulation flag compatibility) so `configure_bf16_autocast` works for arbitrary/future recipes including `unified_v14`.
+  - Extended `UnifiedV11CriticPenalty._eval_image_fwad_sq` to attach the BF16 dual hook to `_InstanceNorm` layers and cleanly fall back to FP32 `fwAD` whenever BF16 is active on a non-BN critic.
+  - Vectorized `UnifiedV12Optimizer`'s `stiff_gate > 0` moment update path (`_apply_slow_moment_batch_foreach`), secant `applied_deltas` rescaling, and zero-pad-copy `_sketch_grad_67_finite` flip-controller using `torch._foreach_*` (eliminating ~6,500 per-parameter CUDA kernel launches/step; 4.1x–9.8x faster stiff `opt_g.step()` on RTX A6000 with exact parity and zero `new_tensor` allocations).
+- **Forge leaderboard refresh tooling, reporting source-digest isolation, and CI acceleration (PR #679, PR #680, PR #681):**
+  - Added single-command multi-surface leaderboard refresh and verification (`ops/refresh_leaderboard.py`, `docs/leaderboard-refresh.md`) covering GitHub reports, Hugging Face Dataset/Space Pareto frontier, and GitHub Pages.
+  - Isolated pure post-run reporting/docs/publishing modules (`NON_SCIENTIFIC_SOURCE_PATHS` in `experiments/forge/sources.py`, verified by AST import-isolation tests) so documentation/publishing edits no longer invalidate scientific `source_digest` hashes, and added cryptographically verified `--source-snapshot` promotion in `reports/forge/regenerate_technique_inventory.py`.
+  - Optimized slow tests and added parallel shard workers to `scripts/ci_pytest.py`.
+
+## 0.12.0 — 2026-11-23
+
+- **Promote `unified_v12` (`DEFAULT_RECIPE = "unified_v12"`) as the energy-optimal 4-Law research default (PR #615, PR #620).**
+  Preserves Laws 1–3 (`critic_formulation="unified_v11"`, `prior_regularizer="unified_v11"`,
+  strictly `0` `torch.autograd.grad`, `0` `svd`/`eigh`/`pinv`, exact `179` `Recipe` fields,
+  and explicit `get_recipe("unified_v11")` byte-identically) while introducing:
+  - **Energy-optimal Law-4 optimizer (`particlegan/_unified_v12/`, `optimizer_family="unified_v12_equil"`, PR #620):**
+    Replaces redundant 4D Conv2d Newton–Schulz with zero-state (`0.0000 B/param`)
+    polar-matched Frobenius-MP (`torch._foreach_norm` + in-place updates), applies Law 4.4
+    asymmetric `0`-NS 2D critic equilibration with automatic generator-free 2D NS fallback
+    (`0` critic secant probes), adds CountSketch spectral preconditioning on stiff deep 2D
+    generators, and opts into `_SUPPORTS_ZEROSYNC_V4_TENSORS = True` with strict schema-bound
+    checkpoint continuation (`tests/test_unified_v12.py`).
+  - **Zero-sync pullback fast-path (`particlegan/_unified_v11/`, PR #615):**
+    Eliminates redundant dual-branch `torch.where` work in `unified_v11_pullback_step` and
+    `update_quantizer` via single-batched control-flag syncs (`3.0` syncs/step on `r256` and
+    `five_word_joint_smoke`; `12.0` syncs/step on `grid100` and `grid100_mlp16`) while
+    preserving float64-reciprocal CUDA parity.
+  - **Verified evidence (seed `0`, `deterministic_orthogonal`, strictly idle RTX A6000 NVML):**
+    - **All-time record breadth:** **`18/18` (`100%`)** on untouched
+      `r3-tier3-long-horizon-holdout-v1` (vs post-PR-#612 `unified-v11` `16/18`: passes
+      `grid100_14k`, `rotated100_14k`, `staggered100`, `staggered100_14k`, `ring_extension`,
+      `five_word_joint_hold`, `target_shift_recovery`, `zero_tanh_rail_escape`),
+      **`46/48`** Tiers 1–2 `discriminator_stability` PASS (`17/17` T1 + `29/31` T2,
+      **`29/29` required = `100%`**, `readout-5002641a64ddaa91f1fc3b87.json`), **`2/2`
+      combined AE-DDGAN PASS** (`model_ae_ddgan_gaussian_chain` `paired_nmse=0.0480`,
+      `t1_q0_cdf=0.2227`; `model_ae_ddgan_bimodal_chain` `paired_nmse=0.0313`,
+      `t1_q0_cdf=0.1278`), **`16/16`** `r4-occam-ablation-v1`, **`6/6`** `dcgan_performance`
+      (`r256 = 39.76 ms/step` median, `1,243.9 MiB`).
+    - **Hardware NVML `Joules-to-PASS` (`util_before=[0,0]`, [`law4-phase2-energy-benchmark.json`](reports/forge/studies/law4-phase2-energy-benchmark.json)):**
+      `dcgan_performance_r256` **`39.22 ms/step` / `11.37 J/step`** (`1.87×` faster,
+      **`-45.8%`** J/st vs matched post-PR-#612+#615 `unified-v11` `73.21 ms / 20.96 J`;
+      `2.19×` faster / **`-52.0%`** J/st vs pre-Phase-3 fixed `unified-v11` `85.81 ms / 23.70 J`),
+      `ring16_acquisition` **`462.5 J`** (`-26.3%`), `grid100` **`4,512.9 J`** (`-36.3%`),
+      `five_word_joint_smoke` **`1,398.9 J`** (`17.67 ms/step`, **`-78.8%` / `4.72×` less J**),
+      and `staggered100` **`10,743.4 J`** (live-suffix PASS vs `unified-v11` FAIL).
+    - **Transparent scope & trade-off disclosures:** Forge screening calibration remains
+      provisional (`BLOCKED` under `criteria-v1.json`); `unified_v12` is an owner-directed
+      research default selection. Standalone `t4-strange-architectures-v1` passes **`7/7`**
+      (`readout-731e752ff3c4f97e29a84145.json`); combined with PR #615's float64
+      `shock_t64`/`tv_now64` restoration, `grid100_res16_tanh` passes the `100k` independent
+      holdout (`prec=0.9831, ctr=0.1224, score=0.6562, sat=0.0`) and `4/5` terminal checks
+      with a 1-ULP step-`6250` `modes=99` dip (`6/7` combined). On `grid100_mlp16`, CountSketch
+      adds `+3.1%` per-step time (`75.96` vs `73.69 ms/step`, both PASS).
+- **CI & Forge evidence hygiene fixes.**
+  - Preserve strict null-energy checks on historical receipts without `cost.energy` while
+    validating non-null NVML `joules_total` / `energy_backend` on energy-instrumented Forge
+    receipts (`tests/test_forge_hf_publish.py`).
+  - Read archived `precision-stretch` preview GIFs via `git show <source_commit>:<path>` when
+    evicted from the working tree (`tests/test_forge_precision.py`), and refresh compiled
+    Forge reports (`ops.refresh_forge_readouts --reports-only`).
+
+## 0.11.2 — 2026-11-21
+
+- **Fix high-D 2D vector critic silencing, premature thermal freeze, and probe lockout in `unified_v11` (PR #591).**
+  Fixes three interacting `DEFAULT_RECIPE` (`unified_v11`) failure modes on high-dimensional
+  2D vector and sparse masked tabular domains (`[B, D]` with `D > 1024`, e.g. `[x * m, m]`)
+  while preserving `0` `torch.autograd.grad`, `0` `svd`/`eigh`/`pinv`, zero step clocks,
+  and unchanged checkpoint schemas:
+  - **Confident critic non-silencing & high-D 2D vector bypass (`_t1_coupling/primitive.py`, `_unified_v11/critic.py`, `_unified_v11/loss.py`, `training.py`):**
+    Adds an OT-scale-matched active-pair relativistic critic term in `T1CouplingLoss` when
+    `relativistic_weight == 0.0` and `tau > 0.0` so `_sinkhorn_slack` cannot extinguish
+    `∂L_G/∂d_fake` as critic margin grows (preserving exact zero Feydy bias at `tau == 0.0`),
+    extends the `dim > 1024` high-D bypass from `ndim >= 4` to `ndim >= 2` with stale-capture
+    `_t1c_bypassed` guarding, and keeps `ema_data_scale` / `ema_push_res` live on bypassed
+    2D vectors.
+  - **Prevent premature thermal freeze & cooling interactions (`_t1_coupling/critic.py`, `_unified_v11/critic.py`, `_unified_v11/prior.py`, `_unified/penalty.py`, `_unified_v11/penalty.py`):**
+    Adds spread-gated under-dispersion residual in `_T1CouplingRecordMixin.ema_residual` and
+    a critic-margin guard (`ema_margin`) in `_UnifiedV11RecordMixin.ema_residual` so collapsed
+    masked high-D inputs stay hot while genuine equilibrium cools to `1e-6`, lifts
+    `sbnp_thermal_full_max_dim` on `UnifiedV11PriorRegularizer` so `z_dim > 4` scales
+    thermally when cooled, and separates `gamma_gauge` zero-mean logit anchoring from the
+    Lipschitz penalty with `sqrt(s_therm)` scaling.
+  - **Symmetric high-D Law 4 secant probing & no `ema_func_gain` lockout (`_unified_v11/critic.py`, `_unified_v11/optimizer.py`):**
+    Removes the `dim <= 32` cap on `_d_probe_list` using the same element-budgeted slice
+    (`max(2, min(16, 8192 // in_dim))`) and BN/Dropout-safe eval baseline as generator
+    probing, and makes `free_ratio` / `step_active_probe` scale-aware in
+    `pre_gain_applied * step_scale * th_tikh * coh_eff` with `1.15 * ema_func_gain`
+    hysteresis and a `1e-4` equilibrium floor.
+- **Public Unified-v11 composite generator probe capture & RNG-safe replay (`particlegan.unified_v11`).**
+  - Export `record_unified_v11_generator_probe` (with recursive nested container/dict slicing for conditioning inputs and eval-mode baseline capture for BatchNorm/Dropout subgraphs) and `UnifiedV11EquilibratedOptimizer.set_generator_probe_parameters(...)` so composite multi-component generators (such as HyperGAN `ComponentGraph` models) can register full-graph secant probes without mutating checkpoint schemas.
+  - Preserve CPU/CUDA/Python/NumPy RNG states in addition to per-submodule `.training` modes and BatchNorm running statistics during Unified-v11 probe replay (`_eval_v11_probe_forward`).
+  - Expose transient runtime probe-consumption counters (`last_probe_consumed`, `probe_consumptions`) on `UnifiedV11EquilibratedOptimizer` without changing optimizer `state_dict()` schemas.
+- **CI integration optimization (PR #590).**
+  Reduce duplicate CI runs and balance regression shards.
+
+## 0.11.1 — 2026-11-20
+
+- **Fix autograd-hook VRAM leak in live-endpoint critic captures (PR #585).**
+  Break the closure reference cycle across all six critic hook sites (`_unified_v11`,
+  `_unified_v4`, `_unified`, `_t2_critic`, `_nash_v3`, `_minimal`) where `_live_captures`
+  entries held strong references to autograd-attached `unscaled` logit tensors via
+  `register_hook` lambdas, causing linear GPU memory growth during long training runs
+  (e.g., `920 -> 3,898 MiB` over 800 CIFAR-10 steps). Adds CPU & CUDA weakref / flat-VRAM
+  regression tests (`tests/test_unified_critic_vram_leak.py`), flattening peak VRAM to
+  `953–968 MiB` across 2,000 steps.
+- **Universal 1st-order `fwAD` Laws 2–4 and function-space equilibrated optimizer for `unified_v11` (PR #587).**
+  Fixes `unified_v11`'s 4D high-resolution image failure while preserving `0`
+  `torch.autograd.grad`, `0` `svd`/`eigh`/`pinv`, exact `179` `Recipe` fields, and untouched
+  frozen `_unified/` & `_unified_v4/` baselines:
+  - **Law 2 (`particlegan/_unified_v11/penalty.py`):** Replaces the `dim <= 1024` and
+    `dim > 1024` finite-difference image secant branches (BF16 ULP underflow at
+    `img_delta=0.02`, ReLU `O(1/delta)` kink impulses, mixed real+fake BN stat shift, and
+    6× over-strong logit gauge) with one universal 1st-order `fwAD.dual_level()` per-sample
+    Born-Infeld critic penalty (`live_endpoints_reused=True`, `eff_floor=0.0005/dim`,
+    `eff_gauge=min(gamma_gauge, 0.005)`, temporary BN `eval()` + BF16 dual-tangent cast
+    hook `_bn_dual_bf16_hook`).
+  - **Law 3 (`particlegan/_unified_v11/loss.py`, `critic.py`):** Keeps `ema_margin`,
+    `ema_data_scale`, and `ema_push_res` live across all tensor ranks without caching 4D
+    images in `_t1c_capture`, and retains `fibre_rel_blend=0.50` scalar logit-space
+    relativistic coupling (`softplus(f - r)` / `softplus(r - f)`) when `loss == "non_saturating"`
+    and pixel-space `t1c` capture is skipped (respecting explicit user `loss` overrides).
+  - **Law 4 (`particlegan/_unified_v11/critic.py`) & Universal Equilibrated Optimizer (`optimizer.py`):**
+    Removes syntactic `L_count` / `deep_gate` and `ndim != 2` / `dim > 32` generator probe
+    gates; replaces them with an element-budgeted, BN-safe generator secant probe driving
+    checkpointed envelope-tracked `_ema_func_gain` + generator-only `stiff_gate`, degree-0
+    `peak_rms` batched Tikhonov smoothing, exact `1×1` Conv2d `sqrt(out_ch / in_ch)` scaling,
+    and lifted `min(r, c) <= 512` per-singular-value Tikhonov polar.
+  - **Checkpoint compatibility note:** `UnifiedV11EquilibratedOptimizer` now checkpoints
+    `_ema_func_gain` and per-parameter `peak_rms` with strict validation and explicitly
+    rejects older `0.11.0` optimizer checkpoints rather than silently reconstructing missing
+    history.
+  - **Verified evidence (seed `0`, zero recipe overrides):** On real CIFAR-10
+    (`benchmarks.cifar_toy`, `B=128`), `unified_v11` drops FID from `2730.72 -> 458.95`
+    (`N=200`, `s800`, `TV=0.109`, best `436.99` @ `s2000`, `8.22–8.49 it/s`, `953 MiB`) and
+    `2618.93 -> 728.10` @ `s800` -> `432.43` @ `s2000` (`N=16384`, `10/10` cov,
+    `8.17–8.56 it/s`, `967 MiB`, `1.67×–2.18×` faster than `empf`). Official 7,000-step
+    100-Gaussians gate passes at `100/100` modes, `hq = 99.025%` (`+0.50%` over `0.11.0`),
+    `mode_tv = 0.0436`. Forge `discriminator_stability` Tiers 1–2 reaches `25/27` required
+    PASS (`11/11` T1, `14/16` T2 — `+1` net required gain over `0.11.0`'s `24/27`, gaining
+    `five_word_joint_hold` and `staggered100`, with `39/46` total graded PASS and 7
+    non-passes transparently disclosed: `model_ddgan_gaussian_chain`,
+    `model_ae_ddgan_gaussian_chain`, `vector_unequal_width`, `interp_sparse_arc`,
+    `interp_img_patch_shift`, `interp_saddle_barycentric`, `t3_iso_scale_mass_8x`).
+    Historical `0.11.0` Forge receipts remain untouched.
+- **Reproducible CIFAR-10 Transformer-G / ResNet-18-feature-D benchmark (PR #586).**
+  Add `benchmarks/cifar_toy/` and `tests/test_cifar_toy_benchmark.py` (registered in
+  `experiments/forge/history.py`) with SHA-256-verified frozen ImageNet ResNet-18 critic and
+  independent ResNet-34 Feature-FID/KID/coverage evaluator, pure public API, and matched
+  cross-trainer provenance digests.
+
+## 0.11.0 — 2026-11-20
+
+- **Default Unified 4-Law research selection (`DEFAULT_RECIPE = "unified_v11"`).**
+  Promote `unified_v11` (matching [`unified-v11`](configs/forge/ideas/unified-v11.json),
+  [`particlegan/unified_v11.py`](particlegan/unified_v11.py)) as the public default
+  trainer preset while preserving explicit `get_recipe("minimal")`, `get_recipe("empf")`
+  (`empf-v8`), `get_recipe("rhbi_optimized")` (`rhbi-v12`), `get_recipe("rhbi")`
+  (`rhbi-v1`), `get_recipe("bispf_optimized")`, and `Recipe.from_dict(saved_fields)`
+  historical restoration (`particlegan/recipe_compat.py` untouched). `unified_v11`
+  runs with strictly **`0` `torch.autograd.grad`, `0` `svd`/`svdvals`, `0` `eigh`/`eigvalsh`,
+  and `0` `pinv`** across every forward, backward, penalty, transport, conditional fiber
+  bank, prior, and optimizer path, uniting all four GAN laws with fused `Z=[X,Y]` Quintic
+  Tikhonov polar equilibration, zero-`autograd.grad`/zero-`pinv` analytic `direction_blend`,
+  zero-`eigh` cyclic-Jacobi cross-batch conditional fiber operator matching, and
+  scale-invariant `k=4` density-ratio orphan macro-transport. Across `9` concluded Forge
+  studies on `NVIDIA RTX A6000` (seed `0`, see
+  [`reports/forge/studies/r4-solution-complete.md`](reports/forge/studies/r4-solution-complete.md)
+  and the [technique inventory](reports/forge/technique-inventory.md)), `unified-v11`
+  leads the canonical leaderboard at **`95/115` counted view requirements** (`27/27`
+  Tier 1, `68/78` Tier 2), **`40/69` full-suite passes** (`6` FAIL, `11` not measured,
+  `12` blocked), **`50/68` stretch view assignments**, and **`41/47` Tiers 1–2
+  `discriminator_stability` PASS** (`55/62` deduplicated unique runnable tasks PASS;
+  `90.24 ms/step` median and `1,372.60 MiB` allocated VRAM on matched 66-cell
+  `dcgan_performance_r256`, `89.19 ms/step` in `readout-1e5fb235`), including `11/11`
+  required Tier 1, `3/3` precision (`fp32`/`mxfp8`/`nvfp4`),
+  `model_ddgan_gaussian_chain`, `3/3` extreme Nash imbalance, `2/2` causal isolation, `5/5`
+  shift/rail recovery, `3/3` `7.5k` ring endurance, `6/7` 16-layer strange architectures,
+  `15/17` Tier-3 `14k` holdout (`grid100_14k` and `rotated100_14k`), and `3/4` runnable
+  Tier-4 tasks — ahead of `empf-v8` (`83/115`, `23/69`, `129.72 ms/step`) and `rhbi-v12`
+  (`83/115`, `33/69`, `590.59 ms/step`). Forge screening calibration remains provisional
+  (`BLOCKED` under
+  `criteria-v1.json`; see [`reports/forge/studies/r3-calibration-holdout.md`](reports/forge/studies/r3-calibration-holdout.md)),
+  and remaining failures (`staggered100` / `staggered100_14k`, `grid100_res16_tanh`,
+  `five_word_joint_hold`, `model_ddgan_bimodal_chain`, `model_ae_ddgan_gaussian_chain`,
+  `interp_img_patch_shift`, `interp_saddle_barycentric`, plus `12` unimplemented Tier-4
+  stretch hosts) stay explicitly disclosed.
+- **Minimal-Principle `<900`-LOC fast core (`preset="minimal"`, `particlegan/minimal.py`).**
+  Add the self-contained `899`-LOC, zero-sibling-import core (`minimal-v2`) with zero
+  `autograd.grad`, zero SVD/`eigh`/`pinv`, and zero Newton-Schulz (`55.50 ms/step` and
+  `1344.84 MiB` peak allocated VRAM on `dcgan_performance_r256`, `6/6` PASS; see
+  [`reports/forge/studies/r4-minimal-core.md`](reports/forge/studies/r4-minimal-core.md)).
+- **The Four Laws of Stable, Energy-Efficient GAN Convergence ([`docs/four-laws.md`](docs/four-laws.md)) & Occam's Razor causal ablation (Rounds 1–4).**
+  Document the four laws proved across Rounds 1–4 — Law 1 (Measure & Prior Topology: `t1_prior`, `t1_coupling`), Law 2 (First-Order Zero-`autograd.grad` Critic Geometry: `t2_secant`), Law 3 (Scale–Mass–Fiber Gauge Identifiability: `rgdt`, `cond_fiber`), and Law 4 (Function-Space Two-Player Equilibration & Depth/Rail Trust: `t4_nash`, `t4_nash_v3`, `t4_arch`) — together with unified synthesis (`unified_v4`..`unified_v11`), bounded Tier-3/Tier-4 calibration holdout audits (`r3-calibration-holdout`), and Round-4 Track 2's 8-arm Occam's Razor causal knockout study (`r4-occam-ablation-razor`, showing the four laws collapse into Two Mathematical Halves with depth-gated 2D Newton-Schulz strictly on `L > 5` skip-free MLPs while identifying redundant epicycles).
+- **Automated release pipeline from `master`.**
+  Publish new versions automatically to PyPI via Trusted Publishing on `master` merges and
+  publish a verified GitHub source release at the tested commit after PyPI succeeds
+  (`.github/workflows/release.yml`, `scripts/publish_github_source.py`).
+
 ## 0.10.1 — 2026-11-16
 
 - **Default EMPF research selection (`DEFAULT_RECIPE = "empf"`).**

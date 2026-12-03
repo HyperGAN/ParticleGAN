@@ -55,9 +55,21 @@ sections below describe.
   what it tests, what fails and which configurations have passed it.
 - The [compiled experiment memory](reports/forge/EXPERIMENT_MEMORY.md) is a
   reference index. Query it with `recall` instead of reading it in full.
+- The [canonical mathematical theory](docs/theory-laws.md) and its companion
+  [empirical learnings and postmortems](docs/theory-learnings.md) document the
+  evolving laws, failure obstructions, and audit findings indexed by
+  [Explore by Laws](reports/forge/LAWS_HUB.md).
 - For a new research question or host, follow the
   [experiment creation guide](docs/forge-new-experiment.md). It has worked ring and
   joint BiGAN examples, scorer controls, registration and artifact publication.
+- To drain missing Forge cache cells in parallel on Google Colab GPUs (with automatic
+  GPU right-sizing, decentralized branch-merge catch-up, crash-proof VM teardown, and
+  local Hugging Face publication), see the
+  [Colab Forge catch-up guide](docs/forge-colab-catchup.md).
+- To refresh leaderboards across GitHub, Hugging Face Dataset/Space, and GitHub Pages
+  (including Pareto energy benchmarks and clean-commit family promotions), see the
+  [Leaderboard Refresh Runbook](docs/leaderboard-refresh.md) and
+  [`ops/refresh_leaderboard.py`](ops/refresh_leaderboard.py).
 
 Register ordinary new questions as required Tier 1 tasks in the existing
 `discriminator_stability` view, or assign frontier/extra-credit/optional questions
@@ -78,7 +90,7 @@ with the repository's `configs/forge/` declarations.
 
 **The framework is ready to use.** The
 [final readiness audit](reports/forge/FRAMEWORK_READINESS_AUDIT.md) verifies the
-requested engineering scope. [Full CI](https://github.com/255BITS/ParticleGAN/actions/runs/36677816874)
+requested engineering scope. [Full CI](https://github.com/HyperGAN/ParticleGAN/actions/runs/36677816874)
 passed 1,807 tests and 18 subtests; the [physical two-GPU pilot](reports/forge/PHYSICAL_GPU_PILOT_READOUT.md)
 and [fresh-checkout walkthrough](reports/forge/FRESH_CHECKOUT.md) verified the
 queue, recovery, cancellation, reuse, logs and readout workflow. Use the public

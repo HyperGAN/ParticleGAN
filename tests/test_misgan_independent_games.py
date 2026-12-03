@@ -86,7 +86,7 @@ def test_fresh_object_restores_complete_state_and_exact_next_update(regularizer)
     assert state_digest(saved) == frozen
 
 
-@pytest.mark.parametrize("defect", ["old_version", "missing_aux_optimizer", "bad_aux_moment",
+@pytest.mark.parametrize("defect", ["old_version", "old_v2_version", "missing_aux_optimizer", "bad_aux_moment",
                                     "contradictory_history", "bad_aux_cooler", "bad_aux_weight",
                                     "bad_rng", "bad_regularizer", "changed_recipe"])
 def test_bad_auxiliary_state_is_rejected_before_any_live_mutation(defect):
@@ -94,6 +94,8 @@ def test_bad_auxiliary_state_is_rejected_before_any_live_mutation(defect):
     state = f.state_dict()
     if defect == "old_version":
         state["version"] = "misgan-four-mode-v1"
+    elif defect == "old_v2_version":
+        state["version"] = "misgan-four-mode-independent-games-v2"
     elif defect == "missing_aux_optimizer":
         del state["critic_optimizers"]["mask"]
     elif defect == "bad_aux_moment":
@@ -141,10 +143,51 @@ def test_interrupted_update_requires_complete_restore(monkeypatch):
 
 @pytest.mark.parametrize("overrides", [dict(input_noise_std=.1), dict(output_noise_std=.1),
                                        dict(kinetic_transport_weight=.1), dict(kinetic_transport_local_weight=.1),
-                                       dict(training_precision="bf16_channels_last"), dict(kappa_radial=.5)])
+                                       dict(serve_average=.5), dict(prior_code_law="fresh_gaussian"),
+                                       dict(kappa_radial=.5)])
 def test_unsupported_mechanism_refuses_before_model_construction(monkeypatch, overrides):
     def no_models():
         raise AssertionError("unsupported recipe reached model construction")
     monkeypatch.setattr(api, "Generators", no_models)
     with pytest.raises(ValueError, match="intact recipe mechanisms"):
         fixture(**overrides)
+
+
+@pytest.mark.parametrize("idea_name", ["axiom-v6", "unified-v15", "bcap"])
+def test_recipe_agnostic_formulations_execute_resume_and_never_ppost(idea_name, monkeypatch):
+    import json
+    from pathlib import Path
+    from particlegan import get_recipe
+    root = Path(__file__).resolve().parents[1]
+    case = api.list_cases()[0]
+    idea_path = root / f"configs/forge/ideas/{idea_name}.json"
+    if idea_path.is_file():
+        overrides = json.loads(idea_path.read_text())["recipe_overrides"]
+        base = api.Recipe.from_dict(overrides)
+    else:
+        base = get_recipe(idea_name)
+    recipe = base.replace(
+        **api.RESOURCES, prior_kind="mog", standardize=False, sigma_rel=0.,
+        model="gan", conditioning="scalar", encoder_mode="none",
+        observation_sigma=.08, reconstruction_weight=1., total_steps=1200,
+    )
+    f = api.MisGANFixture(case, recipe=recipe, max_steps=4)
+    f.step()
+    saved = f.state_dict()
+    frozen = state_digest(saved)
+    f.step()
+    expected = state_digest(f.state_dict())
+    resumed = api.MisGANFixture(case, recipe=recipe, max_steps=4)
+    resumed.load_state_dict(saved)
+    assert state_digest(resumed.state_dict()) == frozen
+    resumed.step()
+    assert state_digest(resumed.state_dict()) == expected
+    obs = resumed.observe(n=256)
+    assert obs["observed_sampling"]["posterior_resampling"] is False
+    # Deliberate weight damage to the live neural imputer must change the observed metrics.
+    with torch.no_grad():
+        for p in resumed.G.data.parameters():
+            p.zero_()
+    damaged = resumed.observe(n=256)
+    assert not damaged["passed"]
+    assert damaged["metrics"]["modes"] == 0

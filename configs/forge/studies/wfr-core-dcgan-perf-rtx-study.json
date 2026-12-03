@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 3600,
+    "candidate_budget_seconds": 3600,
+    "id": "wfr-core-dcgan-perf-rtx-study"
+  },
+  "candidate": "wfr-core",
+  "competing_explanation": "If wfr-core M2.2 regresses any numerical gate or latency bound on dcgan_performance, the affected task will record a faithful numerical FAIL.",
+  "control": {
+    "candidate_id": "axiom-v6",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "update_ms_median",
+    "op": ">",
+    "phase": "final",
+    "task_id": "dcgan_performance_r256",
+    "threshold": 38.0
+  },
+  "hypothesis": "Unchanged global wfr-core M2.2 (1,655 LOC clean-slate WFR saddle core, SCHEMA_VERSION=2): evaluate DCGAN throughput and memory scaling on dcgan_performance (through tier 1, NVIDIA RTX A6000, protocol seed 0).",
+  "id": "wfr-core-dcgan-perf-rtx-study",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "update_ms_median",
+    "op": "<=",
+    "phase": "final",
+    "task_id": "dcgan_performance_r256",
+    "threshold": 38.0
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA RTX A6000",
+    "execution_backend": "cuda",
+    "through_tier": 1,
+    "view": "dcgan_performance"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def actual_receipt(tmp_path):
     old_threads = torch.get_num_threads()
     torch.set_num_threads(1)
-    task = read_json(ROOT / "configs/forge/tasks/vector_two_broad.json")
+    task = read_json(ROOT / "configs/forge/tasks/vector_unequal_width.json")
     task["execution"]["steps"] = 2
     task["execution"]["host_definition"].update(hidden=8, layers=1, batch=4, particles=12)
     runtime = runtime_manifest()

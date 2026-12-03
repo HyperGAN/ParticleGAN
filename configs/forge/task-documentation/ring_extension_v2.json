@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "task_id": "ring_extension_v2",
+  "title": "8-Mode Ring Standalone Long-Horizon Endurance (200+1200+300)",
+  "laws": [
+    "law3_metric",
+    "law4_cond",
+    "law4_game"
+  ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "preserve_clockfree_restart_invariance",
+      "contract_pure_adversarial_rotation",
+      "maintain_two_player_timescale_balance",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
+  "edge_cases": [
+    "long-horizon-stability",
+    "dense-convergence-gate",
+    "mode-retention"
+  ],
+  "intuition": "Standalone uninterrupted 8-mode 2D Gaussian ring endurance benchmark (up to 7,500 updates): enforces the full dense ConvergenceGate (start_step=1200, 200 consecutive confirmation checks within 4,800 settling steps, 1,200 consecutive hold checks, plus 300 immediate extension checks) without requiring separate ring_hold or mode_hold prerequisites.",
+  "failure_mode": "Slow prior drift, step-size decay artifacts, or undamped minimax cycles cause delayed mode collapse or quality dips below 0.90 across the dense 1,700-step sustained window.",
+  "protocol_notes": "Tier-3 required standalone endurance task (v2); zero dependencies, full 200+1200+300 dense ConvergenceGate on clean live public prior samples.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

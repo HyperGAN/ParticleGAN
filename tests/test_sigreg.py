@@ -9,10 +9,11 @@ from torch import nn
 
 from particlegan import Recipe, SIGReg, get_recipe, init
 from particlegan.sigreg import sigreg_statistic
-from experiments.forge.api import FormulationContext, task_formulation_context
+from experiments.forge.api import FormulationContext
 from experiments.forge.behavior_adapters import run_behavior
 from experiments.forge.boundaries import recipe_field_owner
 from experiments.forge.techniques import recipe_field_active, validate_same_technique
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -153,7 +154,7 @@ def test_active_sigreg_respects_existing_regularization_row_law(particles, expec
 @pytest.mark.parametrize("host", ["trajectory", "residual_student", "cover_leftover", "ae_gan_hold"])
 @pytest.mark.parametrize("device", ["cpu", pytest.param("cuda:0", marks=[pytest.mark.cuda, pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA unavailable")])])
 def test_behavior_hosts_apply_sigreg_and_archive_projection_state(tmp_path, monkeypatch, host, device):
-    task = json.loads((ROOT / "configs/forge/tasks" / (host + ".json")).read_text())
+    task = load_task_or_retired(host, ROOT)
     task["execution"]["steps"] = 2
     calls = []
     original = SIGReg.forward
@@ -183,7 +184,7 @@ def test_sigreg_fields_have_explicit_ownership_and_coefficient_search_preserves_
 def test_word_public_component_checkpoint_replays_regularizer_and_named_streams():
     from benchmarks.toy_audit.api_images import WordFixture
     from experiments.forge.word_adapter import word_context
-    task = json.loads((ROOT / "configs/forge/tasks/five_word_joint_smoke.json").read_text())
+    task = load_task_or_retired("five_word_joint_smoke", ROOT)
     candidate = json.loads((ROOT / "configs/forge/ideas/recipe-prior-refactor-bcap-pure-v1.json").read_text())
     candidate["recipe_overrides"].update(prior_regularizer="sigreg", prior_reg=.001)
     request = {"candidate": candidate, "protocol": {"seed": 0}}

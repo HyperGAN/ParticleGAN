@@ -180,10 +180,8 @@ STRETCH_VECTOR_HOSTS = frozenset({
     "misgan_mcar_p80_anchored",
     "pacgan_unequal_mass",
     "pacgan8_grid100",
-    "ring16_bigan_continuous",
     "alice_spiral_bigan",
     "infogan_anisotropic_modes",
-    "cgan_overlapping_classes",
     "cramer_energy_overlap",
     "cyclegan_unpaired_constellation",
 })

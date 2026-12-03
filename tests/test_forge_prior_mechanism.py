@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from pathlib import Path
+import shutil
 
 import pytest
 import torch
@@ -30,6 +31,7 @@ from experiments.forge.priors import (
 )
 from experiments.forge.state import require_consistent_rng, state_digest
 from experiments.forge.views import load_tasks
+from tests.retired_forge_fixtures import load_tasks_with_retired, restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -158,7 +160,7 @@ def test_existing_candidate_revision_unchanged_without_prior_mechanism():
 
 
 def test_policy_blockers_respect_opt_in_prior_mechanism():
-    tasks = load_tasks(ROOT)
+    tasks = load_tasks_with_retired(ROOT)
     legacy_atlas = load_idea(ROOT, "atlas")
     assert task_policy_blockers(tasks["grid100"], legacy_atlas)
     assert task_policy_blockers(tasks["gaussian1d_smoke"], legacy_atlas)
@@ -277,7 +279,7 @@ def test_native_profile_and_deterministic_init_unwrap_manipulated_prior():
     assert state_digest(ctx_grid_2.state_dict()) == state_digest(state)
 
     # 2. Deterministic orthogonal parameter seed parity ("z" vs plain ParticlePrior)
-    g1d_task = tasks["gaussian1d_smoke"]
+    g1d_task = tasks["gaussian1d_smoke_v2"]
     ctx_manip = task_formulation_context(candidate, g1d_task, protocol, device="cpu", root=ROOT)
     p_manip = ctx_manip.build_prior()
 
@@ -305,19 +307,33 @@ def test_native_profile_and_deterministic_init_unwrap_manipulated_prior():
         [
             {
                 "class": "particlegan.priors.NormalNoiseManipulator",
-                "config": {"penalty_weight": 1.0, "sigma": 0.1},
+                "config": {"penalty_weight": 1.0, "sigma": 0.1, "kappa_radial": 1.0},
             }
         ]
     ]
 
 
-def test_screening_submission_and_host_profile_validation_with_prior_mechanism():
+def test_screening_submission_and_host_profile_validation_with_prior_mechanism(tmp_path):
     """Verify promotion.validate_screening_submission and hostprofiles accept prior_mechanism."""
     from experiments.forge.hostprofiles import _validate_candidate_identity
     from experiments.forge.promotion import validate_screening_submission
 
+    repo = tmp_path / "repo"
+    for name in ("configs", "particlegan", "experiments", "benchmarks", "lib"):
+        shutil.copytree(ROOT / name, repo / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    for rel in (
+        "reports/develop-gates-20261001/atlas19-replay.json",
+        "reports/transfer_suite/unadjusted/leading_profile.json",
+    ):
+        src = ROOT / rel
+        if src.is_file():
+            dst = repo / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(src, dst)
+    restore_retired_configs(repo, tasks=True, variants=True, views=True, overwrite=False)
+
     request = resolve_idea(
-        ROOT,
+        repo,
         "atlas-particle-normal-v1",
         study="atlas-particle-normal-replication-study-v1",
     )
@@ -325,7 +341,7 @@ def test_screening_submission_and_host_profile_validation_with_prior_mechanism()
     assert request["study_review"]["status"] == "READY"
     validate_screening_submission(
         request,
-        root=ROOT,
+        root=repo,
         campaign=request["study"]["campaign"],
     )
     _validate_candidate_identity(request)

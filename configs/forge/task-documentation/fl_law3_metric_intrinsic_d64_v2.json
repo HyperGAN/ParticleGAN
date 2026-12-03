@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law3_metric_intrinsic_d64_v2",
+  "title": "Aligned Law 3.2 Probe (v2): Haar-Rotated Multi-Scale 6:1 Skewed 5-Mode Subspace in R^64 + 62D Nuisance",
+  "laws": [
+    "law3_metric"
+  ],
+  "capabilities": {
+    "isolates": [
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "transport_across_beyond_horizon_valleys"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support"
+    ]
+  },
+  "edge_cases": [
+    "ambient-nuisance-62d",
+    "multiscale-widths-4x",
+    "unequal-mass-6to1",
+    "distant-orphan-mode"
+  ],
+  "intuition": "Repaired Law 3.2 intrinsic-metric probe embedding 5 multi-scale (4x width span) 6:1 unequal-mass modes (including a distant 8% orphan) via a Haar rotation into R^64 alongside 62D orthogonal Gaussian nuisance (sigma_nuis=0.05), eliminating the plain-MLP loophole of uniform 4-corner d=64 mixtures.",
+  "failure_mode": "Ambient Euclidean horizons scale with sqrt(62)*sigma_nuis and wash out narrow multi-scale core widths and the distant 8% orphan mode, either collapsing intrinsic_core_eig_min or dropping orphan_recall.",
+  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,200 updates, B=128, P=256, supersedes `fl_law5b_intrinsic_subspace_d64`).",
+  "diagram_kind": "highd_manifold",
+  "custom_mermaid": null
+}

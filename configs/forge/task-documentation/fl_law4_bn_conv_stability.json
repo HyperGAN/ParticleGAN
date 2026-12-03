@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law4_bn_conv_stability",
+  "title": "Aligned Law 4.1b Probe: Compact 16x16x3 Radford BN-DCGAN Operator Stability",
+  "laws": [
+    "law4_bn_conv"
+  ],
+  "capabilities": {
+    "isolates": [
+      "preserve_operator_and_norm_realization_parity"
+    ],
+    "exercises": [
+      "maintain_two_player_timescale_balance",
+      "maintain_scale_equivariant_critic_slope"
+    ]
+  },
+  "edge_cases": [
+    "bn-dcgan-1d-overdrive",
+    "conv2d-batchnorm-stability",
+    "critic-logit-band"
+  ],
+  "intuition": "Standalone Law 4.1b BatchNorm & Conv2d stability probe training a compact 16x16x3 4-class RGB Radford BN-DCGAN (W=128), gating 4/4 modes, sample HQ >= 0.85, balanced class mass (mass_tv <= 0.14), and bounded critic logit margin in [-5, 10] \u2014 cleanly separated from non-BN MLP width/trust tasks.",
+  "failure_mode": "Overdriving 1D BatchNorm/bias parameters with Glorot matrix scaling, excessive gradient chatter damping, or uncalibrated critic penalties causes mode skew (mass_tv > 0.14), visual collapse, or runaway logit margins.",
+  "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 600 updates, B=64, P=64; decoupled from narrow MLP trust).",
+  "diagram_kind": "bn_dcgan_rgb32",
+  "custom_mermaid": null
+}

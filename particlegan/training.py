@@ -1,4 +1,5 @@
 """A checkpointable training loop using the current recipe formulation."""
+from contextlib import contextmanager
 from copy import deepcopy
 import math
 
@@ -12,11 +13,52 @@ from .priors import unwrap_prior
 from .recipes import Recipe, learning_rate_scales
 from .policy import UpdatePolicy, _state_to_device, _validate_optimizer_state, input_noise_std as input_noise_std, output_noise_std
 
+_VALID_TRAINING_PRECISIONS = ("float32", "bf16_channels_last")
 
-def _convolution_autocast(module, enabled):
-    if not enabled or not any(isinstance(child, (nn.Conv2d, nn.ConvTranspose2d))
-                              and max(child.in_channels, child.out_channels) // child.groups > 32
-                              for child in module.modules()):
+_CANONICAL_BF16_ATTR = "_particlegan_bf16_autocast"
+
+_FORMULATION_BF16_ATTRS = {
+    "t4_nash": "_t4_bf16_autocast",
+    "unified_v4": "_unified_v4_bf16_autocast",
+    "unified_v11": "_unified_v4_bf16_autocast",
+    "unified_v15": "_unified_v4_bf16_autocast",
+    "unified_v16": "_unified_v4_bf16_autocast",
+    "r4_autograd_critic": "_unified_v4_bf16_autocast",
+    "t4_nash_v3": "_nash_v3_bf16_autocast",
+    "minimal": "_minimal_bf16_autocast",
+    "axiom": "_axiom_bf16_autocast",
+    "axiom_v7": "_axiom_v7_bf16_autocast",
+    "wfr_core": "_wfr_core_bf16_autocast",
+}
+
+_PYTORCH_RESERVED_TENSOR_ATTRS = frozenset({
+    "_backward_hooks",
+    "_post_accumulate_grad_hooks",
+    "_cdata",
+    "_base",
+    "_grad",
+    "_grad_fn",
+    "_version",
+    "_is_view",
+    "_tensor_impl",
+})
+_FLOAT_OUTPUT_COUPLED_PREFIXES = ("_rhbi", "_t1c", "_rgdt", "_axiom")
+_HIGHRES_SIMPLICIAL_4D_FORMULATIONS = frozenset({"unified", "unified_v4", "r4_autograd_critic", "cond_fiber"})
+_HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS = frozenset({"unified_v11", "unified_v15", "unified_v16", "axiom", "axiom_v7", "wfr_core"})
+
+
+def _resolve_training_precision(training_precision):
+    if hasattr(training_precision, "training_precision") and not isinstance(training_precision, (str, bool)):
+        training_precision = training_precision.training_precision
+    if isinstance(training_precision, bool):
+        return "bf16_channels_last" if training_precision else "float32"
+    if not isinstance(training_precision, str) or training_precision not in _VALID_TRAINING_PRECISIONS:
+        raise ValueError("training_precision must be float32 or bf16_channels_last")
+    return training_precision
+
+
+def _cuda_bf16_supported(module):
+    if module is None:
         return False
     parameter = next(module.parameters(), None)
     if parameter is None or parameter.device.type != "cuda":
@@ -25,30 +67,339 @@ def _convolution_autocast(module, enabled):
         return torch.cuda.is_bf16_supported(including_emulation=False)
 
 
-def _float_output(value):
+def _has_bf16_convolution(module):
+    if module is None:
+        return False
+    return any(
+        isinstance(child, (nn.Conv2d, nn.ConvTranspose2d))
+        and max(child.in_channels, child.out_channels) // child.groups > 32
+        for child in module.modules()
+    )
+
+
+def uses_channels_last(module, training_precision="bf16_channels_last"):
+    """Return True when ``module`` should use CUDA ``channels_last`` (NHWC) layout."""
+    precision = _resolve_training_precision(training_precision)
+    if precision != "bf16_channels_last" or not _has_bf16_convolution(module):
+        return False
+    return _cuda_bf16_supported(module)
+
+
+def uses_bf16_autocast(module, training_precision="bf16_channels_last"):
+    """Return True when ``module`` should run training forwards under CUDA BF16 autocast."""
+    precision = _resolve_training_precision(training_precision)
+    if precision == "float32":
+        return False
+    return uses_channels_last(module, precision)
+
+
+def configure_bf16_autocast(recipe, module, enabled):
+    """Set canonical and formulation-specific BF16 autocast probe flags on ``module`` and return ``bool(enabled)``."""
+    flag = bool(enabled)
+    if module is not None:
+        setattr(module, _CANONICAL_BF16_ATTR, flag)
+        custom_attr = None if isinstance(recipe, str) else getattr(recipe, "bf16_autocast_attr", None)
+        if isinstance(custom_attr, str) and custom_attr:
+            setattr(module, custom_attr, flag)
+        formulation = (
+            recipe
+            if isinstance(recipe, str)
+            else getattr(recipe, "effective_critic_formulation", None)
+        )
+        attr = _FORMULATION_BF16_ATTRS.get(formulation)
+        if attr is not None:
+            setattr(module, attr, flag)
+    return flag
+
+
+def uses_simplicial_manifold_loss(
+    recipe,
+    real=None,
+    *,
+    prior=None,
+    is_discrete_prior=None,
+    conditioned=False,
+):
+    """Return True when ``recipe`` should evaluate ``simplicial_manifold_loss`` on ``real``.
+
+    Centralizes ParticleGAN's formulation-owned high-dimensional bypass rules
+    (e.g. ``per_sample_numel > 1024`` on unified formulations) so external hosts
+    never hardcode recipe-version checks.
+    """
+    if recipe is None or conditioned:
+        return False
+    if float(getattr(recipe, "rhbi_simplex_weight", 0.0) or 0.0) <= 0.0:
+        return False
+    if is_discrete_prior is False:
+        return False
+    if prior is not None:
+        base_prior = unwrap_prior(prior)
+        if is_discrete_prior is None and type(base_prior) is not ParticlePrior:
+            return False
+        table = getattr(base_prior, "z", None)
+        if not isinstance(table, torch.Tensor) or not table.requires_grad or len(table) < 2:
+            return False
+    if isinstance(real, torch.Tensor) and real.ndim >= 2 and real.shape[0] > 0:
+        per_sample = int(real[0].numel())
+        explicit_cap = getattr(recipe, "simplicial_max_dim", None)
+        if explicit_cap is not None and per_sample > int(explicit_cap):
+            return False
+        formulation = getattr(recipe, "effective_critic_formulation", None)
+        if formulation in _HIGHRES_SIMPLICIAL_ANYD_FORMULATIONS and per_sample > 1024:
+            return False
+        if formulation in _HIGHRES_SIMPLICIAL_4D_FORMULATIONS and real.ndim >= 4 and per_sample > 1024:
+            return False
+    return True
+
+
+def _convolution_autocast(module, enabled):
+    return uses_channels_last(module, bool(enabled))
+
+
+def float_output(value):
+    """Cast ``torch.bfloat16`` tensor outputs to ``torch.float32``, preserving attached capture metadata.
+
+    Copies all non-reserved Python instance attributes attached to ``value`` so
+    current and future formulation hooks retain capture metadata automatically.
+    Recursively converts tensors inside ``tuple``, ``list``, and ``dict`` containers,
+    preserves ``torch.autograd.forward_ad`` dual tangents, and returns non-BF16
+    tensors untouched without copying.
+    """
     if isinstance(value, torch.Tensor):
-        result = value.float() if value.dtype == torch.bfloat16 else value
-        if hasattr(value, "_bispf_input"):
-            result._bispf_input = value._bispf_input
-        if hasattr(value, "_empf_input"):
-            result._empf_input = value._empf_input
-        if hasattr(value, "_empf_record"):
-            result._empf_record = value._empf_record
-        if hasattr(value, "_empf_conditioned"):
-            result._empf_conditioned = value._empf_conditioned
-        if hasattr(value, "_rhbi_input"):
-            result._rhbi_input = value._rhbi_input
-            result._rhbi_cond = getattr(value, "_rhbi_cond", None)
-            result._rhbi_cont_cond = bool(getattr(value, "_rhbi_cont_cond", False))
-            result._rhbi_parts = getattr(value, "_rhbi_parts", None)
-        if hasattr(value, "_rhbi_record"):
-            result._rhbi_record = value._rhbi_record
+        if value.dtype != torch.bfloat16:
+            return value
+        result = value.float()
+        attrs = getattr(value, "__dict__", None)
+        if attrs:
+            for attr, attr_val in attrs.items():
+                if (
+                    attr in _PYTORCH_RESERVED_TENSOR_ATTRS
+                    or (attr.startswith("__") and attr.endswith("__"))
+                ):
+                    continue
+                setattr(result, attr, attr_val)
+            for prefix in _FLOAT_OUTPUT_COUPLED_PREFIXES:
+                if f"{prefix}_input" in attrs:
+                    if not hasattr(result, f"{prefix}_cond"):
+                        setattr(result, f"{prefix}_cond", None)
+                    setattr(result, f"{prefix}_cont_cond", bool(getattr(result, f"{prefix}_cont_cond", False)))
+                    if not hasattr(result, f"{prefix}_parts"):
+                        setattr(result, f"{prefix}_parts", None)
+        from ._wfr_core.state import propagate_wfr_capture
+        propagate_wfr_capture(value, result)
         return result
     if isinstance(value, tuple):
-        return tuple(_float_output(item) for item in value)
+        converted = tuple(float_output(item) for item in value)
+        return value if all(new is old for new, old in zip(converted, value)) else converted
     if isinstance(value, list):
-        return [_float_output(item) for item in value]
+        converted = [float_output(item) for item in value]
+        return value if all(new is old for new, old in zip(converted, value)) else converted
+    if isinstance(value, dict):
+        if not value:
+            return value
+        converted = {k: float_output(v) for k, v in value.items()}
+        if all(converted[k] is value[k] for k in value):
+            return value
+        try:
+            return type(value)(converted)
+        except TypeError:
+            return converted
     return value
+
+
+_float_output = float_output
+
+
+@contextmanager
+def critic_source_context(critic, source):
+    """Bind pre-transform ``source`` tensor identity on ``critic`` for live-endpoint reuse.
+
+    Use around critic calls when an input transform (such as ``channels_last``
+    conversion or additive input noise) allocates a new tensor storage pointer so
+    formulation hooks still match ``source`` during critic penalty evaluation.
+    """
+    from ._axiom.state import axiom_source_context
+    from ._axiom_v7.state import axiom_v7_source_context
+    from ._wfr_core.state import wfr_source_context
+
+    target = critic
+    if target is not None and not hasattr(target, "_t2_record"):
+        inner = getattr(target, "critic", None)
+        if inner is not None and hasattr(inner, "_t2_record"):
+            target = inner
+    has_t2 = target is not None and source is not None and hasattr(target, "_t2_record")
+    sentinel = object()
+    prev_t2 = sentinel
+    if has_t2:
+        from ._t2_critic.critic import _tensor_identity_key
+        prev_t2 = getattr(target, "_t2_pending_source_key", sentinel)
+        target._t2_pending_source_key = _tensor_identity_key(source)
+    try:
+        with axiom_source_context(critic, source), axiom_v7_source_context(critic, source), wfr_source_context(critic, source):
+            yield
+    finally:
+        if has_t2:
+            target._t2_pending_source_key = None if prev_t2 is sentinel else prev_t2
+
+
+def _is_frozen_bn(module):
+    if not isinstance(module, nn.modules.batchnorm._BatchNorm):
+        return False
+    params = list(module.parameters(recurse=False))
+    return bool(params) and not any(p.requires_grad for p in params)
+
+
+def _enter_critic_g_step_mode(critic):
+    """Switch ``critic`` into G-step evaluation mode and return restoration state.
+
+    Non-BatchNorm modules (including the critic root and Dropout layers) enter
+    ``eval()`` and all critic parameters are temporarily frozen. Any
+    ``_BatchNorm`` submodule that was actively in training mode during the D
+    step remains in batch-statistics mode with ``track_running_stats=False`` so
+    G-step logits match the D-step normalization law without mutating
+    ``running_mean``, ``running_var``, or ``num_batches_tracked``. Frozen
+    eval-only BatchNorm backbones (e.g. ``ResNet18FeatureCritic32``) stay
+    strictly in ``eval()``.
+    """
+    active_bns = [
+        (module, module.track_running_stats)
+        for module in critic.modules()
+        if isinstance(module, nn.modules.batchnorm._BatchNorm) and module.training
+    ]
+    critic.eval()
+    bn_states = [(module, module.training, track) for module, track in active_bns]
+    flags = [p.requires_grad for p in critic.parameters()]
+    try:
+        critic.requires_grad_(False)
+        for module, _, _ in bn_states:
+            module.training = True
+            module.track_running_stats = False
+    except BaseException:
+        _exit_critic_g_step_mode(critic, (bn_states, flags))
+        raise
+    return bn_states, flags
+
+
+def _exit_critic_g_step_mode(critic, state):
+    """Restore critic BatchNorm modes/tracking flags and parameter ``requires_grad``."""
+    bn_states, flags = state
+    for module, eval_training, track in bn_states:
+        module.training = eval_training
+        module.track_running_stats = track
+    for parameter, flag in zip(critic.parameters(), flags):
+        parameter.requires_grad_(flag)
+
+
+@contextmanager
+def critic_g_step_mode(critic, *, restore_training=True):
+    """Context manager for generator-step critic evaluation.
+
+    Freezes critic parameter gradients while preserving input-gradient flow
+    through ``critic(fake)``. Active training BatchNorm layers stay in
+    batch-statistics mode with ``track_running_stats=False`` so G-step logits
+    match the D-step normalization law without mutating running statistics,
+    while frozen eval-only BatchNorm backbones remain strictly in ``eval()``.
+
+    When ``restore_training=True`` (default, for caller-owned loops), every
+    submodule's original ``training`` mode is restored on exit. Pass
+    ``restore_training=False`` to leave ``critic`` in ``eval()`` after exit.
+    """
+    saved_modes = [(module, module.training) for module in critic.modules()] if restore_training else None
+    state = _enter_critic_g_step_mode(critic)
+    from ._wfr_core.state import wfr_g_step_context
+    try:
+        with wfr_g_step_context(critic):
+            yield critic
+    finally:
+        _exit_critic_g_step_mode(critic, state)
+        if saved_modes is not None:
+            for module, was_training in saved_modes:
+                module.training = was_training
+
+
+def bind_formulation_records(recipe, opt_d, loss=None, prior_regularizer=None, *, generator=None):
+    """Bind the critic optimizer's formulation step record to ``loss`` and ``prior_regularizer``.
+
+    Centralizes formulation record wiring and ``_bound_device`` attachment so
+    ``GANTrainer`` and caller-owned training loops share identical record
+    binding without duplicating recipe-version dispatch.
+    """
+    record = getattr(opt_d, "record", None)
+    if record is None:
+        return None
+    formulation = recipe.effective_critic_formulation
+    if formulation == "bispf":
+        # Readers of the critic thermal scale use this trainer's checkpointed
+        # critic record, never another trainer's state.
+        from .bispf import bind_thermal_source
+        bind_thermal_source(record, loss, prior_regularizer)
+    elif formulation == "empf":
+        from .empf import bind_empf_record
+        bind_empf_record(record, loss, prior_regularizer)
+    elif formulation == "t2_secant":
+        from .t2_critic import bind_t2_record
+        bind_t2_record(record, loss, prior_regularizer)
+    elif formulation == "unified":
+        from .unified import bind_unified_record
+        bind_unified_record(record, loss, prior_regularizer)
+    elif formulation in ("unified_v4", "r4_autograd_critic"):
+        from .unified_v4 import bind_unified_v4_record
+        bind_unified_v4_record(record, loss, prior_regularizer)
+    elif formulation == "unified_v11":
+        from .unified_v11 import bind_unified_v11_record
+        bind_unified_v11_record(record, loss, prior_regularizer)
+    elif formulation == "unified_v15":
+        from ._unified_v15 import bind_unified_v15_record
+        bind_unified_v15_record(record, loss, prior_regularizer)
+    elif formulation == "unified_v16":
+        from ._unified_v16 import bind_unified_v16_record
+        bind_unified_v16_record(record, loss, prior_regularizer)
+    elif formulation == "cond_fiber":
+        from .cond_fiber import bind_cond_fiber_record
+        bind_cond_fiber_record(record, loss, prior_regularizer)
+    elif formulation == "axiom":
+        from ._axiom.state import bind_axiom_record
+        bind_axiom_record(record, loss, prior_regularizer)
+    elif formulation == "axiom_v7":
+        from ._axiom_v7.state import bind_axiom_v7_record
+        bind_axiom_v7_record(record, loss, prior_regularizer)
+    elif formulation == "wfr_core":
+        from ._wfr_core.state import bind_wfr_core_record
+        bind_wfr_core_record(record, loss, prior_regularizer)
+    elif formulation == "rhbi":
+        from .rhbi import bind_rhbi_record
+        bind_rhbi_record(record, loss, prior_regularizer)
+    elif formulation == "t1_coupling":
+        from .t1_coupling import bind_t1_coupling_record
+        bind_t1_coupling_record(record, loss, prior_regularizer)
+    elif formulation == "rgdt":
+        from .t3_dynamics import bind_rgdt_record
+        bind_rgdt_record(record, loss, prior_regularizer)
+    elif formulation == "t4_nash":
+        from .t4_nash import bind_t4_nash_record
+        bind_t4_nash_record(record, loss, prior_regularizer)
+    elif formulation == "t4_nash_v3":
+        from .nash_v3 import bind_nash_v3_record
+        bind_nash_v3_record(record, loss, prior_regularizer)
+    elif formulation == "minimal":
+        from .minimal import bind_minimal_record
+        bind_minimal_record(record, loss, prior_regularizer)
+    elif recipe.rhbi_weight > 0 or recipe.rhbi_critic_weight > 0:
+        from .rhbi import bind_rhbi_record
+        bind_rhbi_record(record, loss, prior_regularizer)
+    elif getattr(recipe, "t1c_weight", 0.0) > 0:
+        from .t1_coupling import bind_t1_coupling_record
+        bind_t1_coupling_record(record, loss, prior_regularizer)
+    if (
+        formulation in ("unified_v4", "r4_autograd_critic", "unified_v11", "unified_v15", "unified_v16", "axiom", "axiom_v7", "minimal")
+        and prior_regularizer is not None
+        and getattr(prior_regularizer, "_bound_device", None) is None
+        and generator is not None
+    ):
+        g_dev = next((p.device for p in generator.parameters()), None)
+        if g_dev is not None:
+            prior_regularizer._bound_device = g_dev
+    return record
 
 
 class InputNoise(nn.Module):
@@ -63,23 +414,33 @@ class InputNoise(nn.Module):
     def __init__(self, critic, std=0.0, generator=None, *, bf16=False):
         super().__init__()
         self.critic, self.std, self.generator = critic, float(std), generator
-        self.bf16 = _convolution_autocast(critic, bf16)
+        self._channels_last = uses_channels_last(critic, bf16)
+        self.bf16 = uses_bf16_autocast(critic, bf16)
 
-    def _forward(self, x, *args, **kwargs):
-        if not self.bf16 or x.device.type != "cuda":
-            return self.critic(x, *args, **kwargs)
-        with torch.autocast("cuda", dtype=torch.bfloat16):
-            return _float_output(self.critic(x.contiguous(memory_format=torch.channels_last), *args, **kwargs))
+    def _forward(self, x, *args, _source_x=None, **kwargs):
+        src = x if _source_x is None else _source_x
+        with critic_source_context(self.critic, src):
+            if not self.bf16 or x.device.type != "cuda":
+                return self.critic(x, *args, **kwargs)
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                inp = (
+                    x.contiguous(memory_format=torch.channels_last)
+                    if self._channels_last and x.ndim == 4
+                    else x
+                )
+                return float_output(self.critic(inp, *args, **kwargs))
 
     def forward(self, x, *args, **kwargs):
         if self.std == 0:
             return self._forward(x, *args, **kwargs)
         noise = torch.randn(x.shape, generator=self.generator, device=x.device, dtype=x.dtype)
-        out = self._forward(x + self.std * noise, *args, **kwargs)
+        out = self._forward(x + self.std * noise, *args, **kwargs, _source_x=x)
         target = out[0] if isinstance(out, (tuple, list)) and out else out
         if isinstance(target, torch.Tensor):
             target._bispf_input = x
             target._empf_input = x
+            target._t2_input = x
+            target._t4_input = x
             if hasattr(target, "_rhbi_input") or hasattr(self.critic, "_rhbi_record"):
                 from .rhbi import _extract_critic_inputs_parts, _record_rhbi_capture
                 rec = getattr(target, "_rhbi_record", getattr(self.critic, "_rhbi_record", None))
@@ -96,6 +457,44 @@ class InputNoise(nn.Module):
                         float_parts=float_parts,
                         overwrite=True,
                     )
+            if hasattr(target, "_t1c_input") or hasattr(self.critic, "_t1c_record"):
+                from ._t1_coupling.critic import _extract_t1c_inputs_parts, _record_t1c_capture
+                rec_t1c = getattr(target, "_t1c_record", getattr(self.critic, "_t1c_record", None))
+                if rec_t1c is None or not getattr(rec_t1c, "_in_penalty", False):
+                    x_clean_t, cond_disc_t, has_cont_t, float_parts_t = _extract_t1c_inputs_parts(
+                        (x, *args), kwargs, int(target.shape[0])
+                    )
+                    _record_t1c_capture(
+                        out,
+                        x_clean_t,
+                        cond_disc_t,
+                        rec_t1c,
+                        has_cont_cond=has_cont_t,
+                        float_parts=float_parts_t,
+                        overwrite=True,
+                    )
+            if hasattr(target, "_rgdt_input") or hasattr(self.critic, "_rgdt_record"):
+                from .t3_dynamics import _extract_rgdt_inputs_parts, _record_rgdt_capture
+                rec_t3 = getattr(target, "_rgdt_record", getattr(self.critic, "_rgdt_record", None))
+                if rec_t3 is None or not getattr(rec_t3, "_in_penalty", False):
+                    x_clean, cond_disc, has_cont_cond, float_parts = _extract_rgdt_inputs_parts(
+                        (x, *args), kwargs, int(target.shape[0])
+                    )
+                    _record_rgdt_capture(
+                        out,
+                        x_clean,
+                        cond_disc,
+                        rec_t3,
+                        has_cont_cond=has_cont_cond,
+                        float_parts=float_parts,
+                        overwrite=True,
+                    )
+            from ._axiom.state import override_axiom_capture_input
+            from ._axiom_v7.state import override_axiom_v7_capture_input
+            from ._wfr_core.state import override_wfr_capture_input
+            override_axiom_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
+            override_axiom_v7_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
+            override_wfr_capture_input(out, x, critic=self.critic, args=args, kwargs=kwargs)
         return out
 
 
@@ -157,7 +556,16 @@ _ADDED_RECIPE_FIELDS = {"reg_anchor_weight": 1.0, "direct_particle_gain": True,
                         "rhbi_simplex_chart_weight": 0.0, "rhbi_tail_spill_gain": 0.0,
                         "rhbi_simplex_macro_settle": False, "rhbi_simplex_curve_settle": False,
                         "rhbi_cond_step_damp": 0.0, "rhbi_ae_coord_whiten": False,
-                        "rhbi_support_completion": False}
+                        "rhbi_support_completion": False,
+                        "t1_pullback_weight": 0.0, "t1_iso_weight": 0.60,
+                        "t1_laguerre_lr": 0.015, "t1_prior_row_lr": 0.06,
+                        "t1_max_prototypes": 256,
+                        "t1c_weight": 0.0, "t1c_chart_capacity": 256,
+                        "t1c_chart_weight": 0.0, "t1c_halo_mult": 2.1,
+                        "t1c_multiscale_horizon": False, "t1c_grad_deconflict": 0.0,
+                        "t1c_cond_drift_deconflict": False,
+                        "rgdt_conformal_horizon": True, "rgdt_macro_slack_weight": 0.0,
+                        "rgdt_fiber_residual_weight": 0.0, "rgdt_manifold_chart_weight": 0.0}
 
 
 class GANTrainer:
@@ -247,9 +655,10 @@ class GANTrainer:
                 or recipe.encoder_mode != "none"):
             raise ValueError("GANTrainer supports unconditional scalar GANs with particle priors and no encoder")
         self.recipe, self.G, self.D = recipe, generator, discriminator
+        self._eval_bns = set()
+        self._record_eval_bns(initial=True)
         for module in (self.G, self.D):
-            if (_convolution_autocast(module, recipe.training_precision == "bf16_channels_last")
-                    and next(module.parameters()).device.type == "cuda"):
+            if uses_channels_last(module, recipe.training_precision):
                 module.to(memory_format=torch.channels_last)
         if recipe.constraint_geometry_mode == "strict_progress" and (recipe.input_noise_std or recipe.output_noise_std or recipe.standardize):
             raise ValueError("strict_progress requires zero additive noise and unstandardized prior for deterministic replay")
@@ -308,7 +717,7 @@ class GANTrainer:
             raise TypeError("require_latent_damping must be a boolean or None")
         # The recipe picks the regularization formulation; its
         # step-time work runs inside these optimizers' step().
-        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi") else deepcopy(self.D)
+        ema_critic = None if recipe.effective_critic_formulation in ("bispf", "empf", "rhbi", "t1_coupling", "t2_secant", "rgdt", "t4_nash", "t4_nash_v3", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "r4_autograd_critic", "cond_fiber", "minimal", "axiom", "axiom_v7", "wfr_core") else deepcopy(self.D)
         self.opt_g, self.opt_d = recipe.make_optimizers(
             self.G, self.D, self.prior, ema_critic=ema_critic,
             require_latent_damping=require_latent_damping, **self.optimizer_options)
@@ -316,23 +725,13 @@ class GANTrainer:
         self._gradient_response = None
         if getattr(recipe, "generator_gradient_response", "none") != "none":
             from .gradient_response import GradientCoherence
-            self._gradient_response = GradientCoherence()
+            self._gradient_response = GradientCoherence.for_mode(recipe.generator_gradient_response)
         self.loss = recipe.make_loss()
         self.prior_regularizer = recipe.make_prior_regularizer(
             weight=1.0 if recipe.prior_regularizer == "vicreg" or recipe.prior_reg > 0 else 0.,
             prior=self.prior, reference=self.prior)
         self.penalty = recipe.make_critic_penalty(self.opt_d, **self.penalty_options)
-        if recipe.effective_critic_formulation == "bispf":
-            # Readers of the critic thermal scale use this trainer's checkpointed
-            # critic record, never another trainer's state.
-            from .bispf import bind_thermal_source
-            bind_thermal_source(self.opt_d.record, self.loss, self.prior_regularizer)
-        elif recipe.effective_critic_formulation == "empf":
-            from .empf import bind_empf_record
-            bind_empf_record(self.opt_d.record, self.loss, self.prior_regularizer)
-        elif recipe.effective_critic_formulation == "rhbi" or recipe.rhbi_weight > 0 or recipe.rhbi_critic_weight > 0:
-            from .rhbi import bind_rhbi_record
-            bind_rhbi_record(self.opt_d.record, self.loss, self.prior_regularizer)
+        bind_formulation_records(recipe, self.opt_d, self.loss, self.prior_regularizer, generator=self.G)
         if eval_generator is not None and any(eval_generator is stream for stream in (
                 latent_generator, penalty_generator, noise_generator, input_noise_generator,
                 prior_noise_generator, model_generator)):
@@ -374,8 +773,10 @@ class GANTrainer:
                 for name in self._STREAMS if name not in ("eval_generator", "model_generator"))):
             raise ValueError("model stream must be separate from other training streams and global draws")
         self._noisy_D = InputNoise(self.D, 0.0, self.input_noise_generator,
-                                   bf16=recipe.training_precision == "bf16_channels_last")
-        self._bf16_generator = _convolution_autocast(self.G, recipe.training_precision == "bf16_channels_last")
+                                   bf16=recipe.training_precision)
+        self._bf16_generator = uses_bf16_autocast(self.G, recipe.training_precision)
+        configure_bf16_autocast(recipe, self.G, self._bf16_generator)
+        configure_bf16_autocast(recipe, self.D, self._noisy_D.bf16)
         self._in_training_step = False
         # Manipulator hooks resolved once; plain priors have neither.
         self._postprocesses = bool(getattr(self.prior, "postprocesses_generated", False))
@@ -423,7 +824,7 @@ class GANTrainer:
             raise ValueError("pass sampled row IDs as indices or rows, not both")
         if self._in_training_step and self._bf16_generator and latent.device.type == "cuda":
             with torch.autocast("cuda", dtype=torch.bfloat16):
-                return _float_output(self.policy.generate(latent, sigma=sigma, stream=stream, model=model,
+                return float_output(self.policy.generate(latent, sigma=sigma, stream=stream, model=model,
                                     rows=indices if rows is None else rows))
         return self.policy.generate(latent, sigma=sigma, stream=stream, model=model,
                                     rows=indices if rows is None else rows)
@@ -513,6 +914,91 @@ class GANTrainer:
         self.max_steps = max_total_steps
         return self.max_steps
 
+    def _record_eval_bns(self, *, initial=False):
+        for module in self.D.modules():
+            if not isinstance(module, nn.modules.batchnorm._BatchNorm):
+                continue
+            if module.training:
+                self._eval_bns.discard(module)
+            elif initial or self.D.training or _is_frozen_bn(module):
+                self._eval_bns.add(module)
+
+    def _trainable_generator_params(self):
+        return [p for p in self.G.parameters() if p.requires_grad]
+
+    def _step_with_gradient_response(self, step_fn, *args, **kwargs):
+        params = self._trainable_generator_params()
+        grads = [torch.zeros_like(p) if p.grad is None else p.grad for p in params]
+        gain = self._gradient_response.observe(grads)
+        weight = self._gradient_response.packet["weight"]
+        # Replace noisy stochastic parameter gradients with bias-corrected EMA mean
+        # on trainable parameters only (never write .grad onto frozen parameters).
+        for p, m in zip(params, self._gradient_response.packet["means"]):
+            p.grad = (m / weight).to(p).clone()
+        # Temporarily scale generator proposal learning rate (works for both
+        # DualNorm groups carrying "role" and plain/formulation groups via policy.roles).
+        policy_roles = self.policy.roles[0]
+        saved_lrs = []
+        for idx, group in enumerate(self.opt_g.param_groups):
+            saved_lrs.append(group["lr"])
+            role = group.get("role")
+            if role is None and idx < len(policy_roles):
+                role = policy_roles[idx]
+            if role == "generator":
+                group["lr"] = group["lr"] * gain
+        try:
+            result = step_fn(*args, **kwargs)
+        finally:
+            for group, lr in zip(self.opt_g.param_groups, saved_lrs):
+                group["lr"] = lr
+        self._gradient_response.response["applied_steps"] += 1
+        return result
+
+    @contextmanager
+    def _gradient_response_step_scope(self):
+        if self._gradient_response is None:
+            yield
+            return
+        had_instance_step = "step" in self.opt_g.__dict__
+        prev_instance_step = self.opt_g.__dict__.get("step")
+        base_step = self.opt_g.step
+        initial_count = (
+            self._gradient_response.packet["count"]
+            if self._gradient_response.packet is not None
+            else 0
+        )
+        def wrapped_step(*args, **kwargs):
+            # Pullback helpers that handle `_gradient_response` inline (e.g.
+            # unified_v16_pullback_step with bind_v4_modulation) call observe()
+            # before opt_g.step(); avoid applying gradient response twice.
+            current_count = (
+                self._gradient_response.packet["count"]
+                if self._gradient_response.packet is not None
+                else 0
+            )
+            if current_count > initial_count:
+                return base_step(*args, **kwargs)
+            return self._step_with_gradient_response(base_step, *args, **kwargs)
+        self.opt_g.step = wrapped_step
+        try:
+            yield
+        finally:
+            if had_instance_step:
+                self.opt_g.step = prev_instance_step
+            else:
+                self.opt_g.__dict__.pop("step", None)
+
+    @contextmanager
+    def _discrete_prior_step_scope(self):
+        try:
+            yield
+        finally:
+            prim_cleanup = getattr(self.loss, "t1c", None) or getattr(self.loss, "rhbi", None)
+            if prim_cleanup is not None and hasattr(prim_cleanup, "bind_discrete_prior_step"):
+                prim_cleanup.bind_discrete_prior_step(False)
+            if hasattr(self.loss, "bind_discrete_prior_step"):
+                self.loss.bind_discrete_prior_step(False)
+
     def _step(self, real, *, generator_real=None, collect_stats=False):
         self._serve_release()
         recipe = self.recipe
@@ -531,154 +1017,455 @@ class GANTrainer:
         noise = self.noise_generator
         critic = self._noisy_D
         critic.std = sigma_in
+        self._record_eval_bns()
         self.D.train()
+        for module in self._eval_bns:
+            module.eval()
         self.G.eval()
         with torch.no_grad():
             latent, indices_d = self._sample_training_prior(len(real))
             self.policy.observe_support(latent)
             fake = self._postprocess(self.prior, self._generate(self.G, latent, sigma_out, noise, rows=indices_d))
         self.policy.observe_critic_pair(real, fake)
+        self.opt_d.zero_grad()
         loss_d = self.loss.d_loss(critic(real), critic(fake))
         self.penalty.collect_stats = collect_stats
         penalty = self.penalty(critic, real, fake)
         penalty_stats = self.penalty.last_stats
         loss_d = loss_d + penalty
-        self.opt_d.zero_grad()
         loss_d.backward()
         self.opt_d.step()
         self.policy.after_critic_step()
 
-        self.D.eval()
-        self.G.train()
-        flags = [p.requires_grad for p in self.D.parameters()]
-        try:
-            self.D.requires_grad_(False)
+        with (
+            critic_g_step_mode(self.D, restore_training=False),
+            self._gradient_response_step_scope(),
+            self._discrete_prior_step_scope(),
+        ):
+            self.G.train()
             latent, indices = self._sample_training_prior(len(real))
-            fake_g = self._postprocess(self.prior, self._generate(self.G, latent, sigma_out, noise, rows=indices))
-            if hasattr(self.opt_g, "bind_origin_sample"):
-                self.opt_g.bind_origin_sample(fake_g)
-            if hasattr(self.loss, "rhbi") and hasattr(self.loss.rhbi, "bind_discrete_prior_step"):
-                simplicial_active = (
-                    recipe.rhbi_simplex_weight > 0.0
-                    and recipe.rhbi_simplex_chart_weight > 0.0
-                    and recipe.rhbi_simplex_macro_settle
+            use_unified_v16_pb = False
+            if recipe.prior_regularizer == "unified_v16" and recipe.t1_pullback_weight > 0.0:
+                from ._unified_v16 import should_use_unified_v16_pullback
+                from ._unified_v16.obs_metric import extract_masked_observation
+                use_unified_v16_pb = (
+                    should_use_unified_v16_pullback(self, real, latent, indices)
+                    and extract_masked_observation(real)[0] is None
+                )
+            use_unified_v15_pb = False
+            if recipe.prior_regularizer == "unified_v15" and recipe.t1_pullback_weight > 0.0:
+                from ._unified_v15 import should_use_unified_v15_pullback
+                use_unified_v15_pb = should_use_unified_v15_pullback(self, real, latent, indices)
+            use_axiom_pb = False
+            if recipe.prior_regularizer == "axiom" and recipe.t1_pullback_weight > 0.0:
+                from ._axiom.prior import should_use_axiom_pullback
+                use_axiom_pb = should_use_axiom_pullback(self, real)
+            use_axiom_v7_pb = False
+            if recipe.prior_regularizer == "axiom_v7" and recipe.t1_pullback_weight > 0.0:
+                from ._axiom_v7.prior import should_use_axiom_v7_pullback
+                use_axiom_v7_pb = should_use_axiom_v7_pullback(self, real)
+            use_unified_v11_pb = False
+            if recipe.prior_regularizer == "unified_v11" and recipe.t1_pullback_weight > 0.0:
+                from ._unified_v11 import should_use_unified_v11_pullback
+                use_unified_v11_pb = should_use_unified_v11_pullback(self, real, latent, indices)
+            use_minimal_pb = False
+            if recipe.prior_regularizer == "minimal" and recipe.t1_pullback_weight > 0.0:
+                from .minimal import should_use_minimal_pullback
+                use_minimal_pb = should_use_minimal_pullback(self, real, latent, indices)
+            use_unified_v4_pb = False
+            if recipe.prior_regularizer == "unified_v4" and recipe.t1_pullback_weight > 0.0:
+                from ._unified_v4 import should_use_unified_v4_pullback
+                use_unified_v4_pb = should_use_unified_v4_pullback(self, real, latent, indices)
+            use_r4_ablation_pb = False
+            if (
+                recipe.prior_regularizer in ("r4_no_pullback_iso", "r4_no_coalesce_ltv", "r4_no_chart_laguerre", "r4_no_sat_probe")
+                and recipe.t1_pullback_weight > 0.0
+            ):
+                from ._r4_ablation import should_use_r4_ablation_pullback
+                use_r4_ablation_pb = should_use_r4_ablation_pullback(self, real, latent, indices)
+            use_unified_pb = False
+            if recipe.prior_regularizer == "unified" and recipe.t1_pullback_weight > 0.0:
+                from ._unified import should_use_unified_pullback
+                use_unified_pb = should_use_unified_pullback(self, real, latent, indices)
+            if use_unified_v16_pb:
+                from ._unified_v16 import unified_v16_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v16_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_unified_v15_pb:
+                from ._unified_v15 import unified_v15_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v15_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_axiom_pb:
+                from ._axiom.prior import axiom_pullback_step
+                rec_ax_pb = getattr(self.opt_d, "record", None)
+                if rec_ax_pb is not None and hasattr(rec_ax_pb, "_simplicial_step"):
+                    rec_ax_pb._simplicial_step = False
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = axiom_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_axiom_v7_pb:
+                from ._axiom_v7.prior import axiom_v7_pullback_step
+                rec_ax_pb = getattr(self.opt_d, "record", None)
+                if rec_ax_pb is not None and hasattr(rec_ax_pb, "_simplicial_step"):
+                    rec_ax_pb._simplicial_step = False
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = axiom_v7_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_unified_v11_pb:
+                from ._unified_v11 import unified_v11_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v11_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_minimal_pb:
+                from .minimal import minimal_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = minimal_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_unified_v4_pb:
+                from ._unified_v4 import unified_v4_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_v4_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_r4_ablation_pb:
+                from ._r4_ablation import r4_ablation_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = r4_ablation_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif use_unified_pb:
+                from ._unified import unified_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = unified_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif (
+                recipe.prior_regularizer == "t4_arch"
+                and recipe.t1_pullback_weight > 0.0
+                and recipe.encoder_mode == "none"
+            ):
+                from ._t4_arch import t4_arch_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = t4_arch_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            elif recipe.prior_regularizer == "t1_pullback" and recipe.t1_pullback_weight > 0.0:
+                from ._t1_prior import t1_pullback_step
+                simplex_loss = None
+                loss_g, loss_gan, prior_reg, prior_manip_loss, transport, transport_local = t1_pullback_step(
+                    self,
+                    real,
+                    generator_real,
+                    latent,
+                    indices,
+                    sigma_out=sigma_out,
+                    noise=noise,
+                    critic=critic,
+                    loss_d=loss_d,
+                    penalty=penalty,
+                )
+            else:
+                fake_g = self._postprocess(self.prior, self._generate(self.G, latent, sigma_out, noise, rows=indices))
+                if hasattr(self.opt_g, "bind_origin_sample"):
+                    self.opt_g.bind_origin_sample(fake_g)
+                use_simplex = uses_simplicial_manifold_loss(
+                    recipe,
+                    real,
+                    prior=self.prior,
+                    is_discrete_prior=(self.prior_noise_generator is None),
+                )
+                prim_op = getattr(self.loss, "t1c", None) or getattr(self.loss, "rhbi", None)
+                is_axiom_atomic = False
+                if recipe.effective_critic_formulation == "axiom":
+                    from ._axiom.transport import prepare_axiom_transport_step
+                    rec_ax_step = getattr(self.opt_d, "record", None)
+                    base_p = unwrap_prior(self.prior)
+                    simplicial_active = prepare_axiom_transport_step(
+                        prim_op,
+                        rec_ax_step,
+                        real,
+                        prior_table=getattr(base_p, "z", None),
+                        batch_rows=indices,
+                        is_discrete_prior=(self.prior_noise_generator is None),
+                        use_simplex=use_simplex,
+                        simplex_chart_weight=recipe.rhbi_simplex_chart_weight,
+                    )
+                    is_axiom_atomic = bool(
+                        use_simplex and recipe.rhbi_simplex_chart_weight > 0.0 and not simplicial_active
+                    )
+                elif recipe.effective_critic_formulation == "axiom_v7":
+                    from ._axiom_v7.transport import prepare_axiom_v7_transport_step
+                    rec_ax_step = getattr(self.opt_d, "record", None)
+                    base_p = unwrap_prior(self.prior)
+                    simplicial_active = prepare_axiom_v7_transport_step(
+                        prim_op,
+                        rec_ax_step,
+                        real,
+                        prior_table=getattr(base_p, "z", None),
+                        batch_rows=indices,
+                        is_discrete_prior=(self.prior_noise_generator is None),
+                        use_simplex=use_simplex,
+                        simplex_chart_weight=recipe.rhbi_simplex_chart_weight,
+                    )
+                    is_axiom_atomic = bool(
+                        use_simplex and recipe.rhbi_simplex_chart_weight > 0.0 and not simplicial_active
+                    )
+                elif prim_op is not None and hasattr(prim_op, "bind_discrete_prior_step"):
+                    simplicial_active = (
+                        use_simplex
+                        and recipe.rhbi_simplex_chart_weight > 0.0
+                        and recipe.rhbi_simplex_macro_settle
+                    )
+                    prim_op.bind_discrete_prior_step(
+                        self.prior_noise_generator is None,
+                        simplicial_active=simplicial_active,
+                    )
+                if hasattr(self.loss, "bind_discrete_prior_step") and hasattr(self.loss, "manifold_chart_loss"):
+                    rgdt_manifold_active = (
+                        recipe.rgdt_manifold_chart_weight > 0.0
+                        and self.prior_noise_generator is None
+                        and self.prior.z.requires_grad
+                        and 2 <= len(self.prior.z) <= 128
+                    )
+                    self.loss.bind_discrete_prior_step(
+                        self.prior_noise_generator is None,
+                        manifold_active=rgdt_manifold_active,
+                    )
+                fake_logits = critic(fake_g)
+                real_g = generator_real() if callable(generator_real) else generator_real
+                real_g = real if real_g is None else self._batch(real_g, "generator_real")
+                if real_g.shape[1:] != real.shape[1:]:
+                    raise ValueError("generator_real must match the real sample shape")
+                if len(real_g) != len(real):
+                    raise ValueError("RpGAN generator_real must match the real batch size")
+                real_logits = critic(real_g)
+                loss_gan = self.loss.g_loss(fake_logits, real_logits)
+                transport = (recipe.kinetic_transport_loss(fake_g, real_g)
+                             if recipe.kinetic_transport_weight else loss_gan.new_zeros(()))
+                transport_local = (recipe.kinetic_transport_local_loss(fake_g, real_g)
+                                   if recipe.kinetic_transport_local_weight else loss_gan.new_zeros(()))
+                prior_reg = loss_gan.new_zeros(())
+                if self.prior.z.requires_grad and (recipe.prior_regularizer == "vicreg" or recipe.prior_reg > 0):
+                    # Keep the historical unweighted diagnostic, even at weight 0.
+                    # Its contribution to the training objective is recipe.prior_reg.
+                    raw = self.prior.z if recipe.num_particles <= 1024 else self.prior.z[torch.unique(indices)]
+                    prior_reg = self.prior_regularizer(raw)
+                aux_terms = []
+                if recipe.prior_reg > 0 and prior_reg.requires_grad:
+                    aux_terms.append(recipe.prior_reg * prior_reg)
+                loss_g = loss_gan + recipe.prior_reg * prior_reg
+                if self.prior.z.requires_grad and recipe.prior_l2 > 0:
+                    l2_term = recipe.prior_l2 * self.prior.z.square().mean()
+                    aux_terms.append(l2_term)
+                    loss_g = loss_g + l2_term
+                prior_manip_loss = None
+                if self._prior_penalty:
+                    raw_rows = self.prior.z if recipe.num_particles <= 1024 else self.prior.z[torch.unique(indices)]
+                    prior_manip_loss = self.prior.regularize(
+                        raw_rows,
+                        sampled_codes=latent,
+                        indices=indices,
+                        generated=fake_g,
+                        logits=fake_logits,
+                    )
+                    loss_g = loss_g + prior_manip_loss
+                if recipe.kinetic_transport_weight:
+                    loss_g = loss_g + transport
+                if recipe.kinetic_transport_local_weight:
+                    loss_g = loss_g + transport_local
+                simplex_loss = None
+                if use_simplex and recipe.effective_critic_formulation == "wfr_core" and hasattr(self.loss, "transport"):
+                    raw_base = unwrap_prior(self.prior).z
+                    base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
+                    simplex_loss = self.loss.transport.sparse_chart_loss(
+                        base_table,
+                        lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
+                        critic,
+                        real_g,
+                        real_logits.detach().float().mean(),
+                    )
+                    if simplex_loss.requires_grad:
+                        aux_terms.append(simplex_loss)
+                    loss_g = loss_g + simplex_loss
+                elif use_simplex and not is_axiom_atomic and prim_op is not None:
+                    raw_base = unwrap_prior(self.prior).z
+                    base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
+                    if recipe.effective_critic_formulation in ("axiom", "axiom_v7"):
+                        simplex_loss = recipe.rhbi_simplex_weight * prim_op.simplicial_manifold_loss(
+                            base_table,
+                            lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
+                            real_g,
+                            record=getattr(self.opt_d, "record", None),
+                            chart_weight=recipe.rhbi_simplex_chart_weight,
+                        )
+                    else:
+                        simplex_loss = recipe.rhbi_simplex_weight * prim_op.simplicial_manifold_loss(
+                            base_table,
+                            lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
+                            real_g,
+                            record=getattr(self.opt_d, "record", None),
+                            chart_weight=recipe.rhbi_simplex_chart_weight,
+                            macro_settle=recipe.rhbi_simplex_macro_settle,
+                            curve_settle=recipe.rhbi_simplex_curve_settle,
+                        )
+                    if simplex_loss.requires_grad:
+                        aux_terms.append(simplex_loss)
+                    loss_g = loss_g + simplex_loss
+                rgdt_chart_loss = None
+                if (
+                    recipe.rgdt_manifold_chart_weight > 0.0
                     and self.prior_noise_generator is None
                     and self.prior.z.requires_grad
-                    and len(self.prior.z) >= 2
-                )
-                self.loss.rhbi.bind_discrete_prior_step(
-                    self.prior_noise_generator is None,
-                    simplicial_active=simplicial_active,
-                )
-            fake_logits = critic(fake_g)
-            real_g = generator_real() if callable(generator_real) else generator_real
-            real_g = real if real_g is None else self._batch(real_g, "generator_real")
-            if real_g.shape[1:] != real.shape[1:]:
-                raise ValueError("generator_real must match the real sample shape")
-            if len(real_g) != len(real):
-                raise ValueError("RpGAN generator_real must match the real batch size")
-            real_logits = critic(real_g)
-            loss_gan = self.loss.g_loss(fake_logits, real_logits)
-            transport = (recipe.kinetic_transport_loss(fake_g, real_g)
-                         if recipe.kinetic_transport_weight else loss_gan.new_zeros(()))
-            transport_local = (recipe.kinetic_transport_local_loss(fake_g, real_g)
-                               if recipe.kinetic_transport_local_weight else loss_gan.new_zeros(()))
-            prior_reg = loss_gan.new_zeros(())
-            if self.prior.z.requires_grad and (recipe.prior_regularizer == "vicreg" or recipe.prior_reg > 0):
-                # Keep the historical unweighted diagnostic, even at weight 0.
-                # Its contribution to the training objective is recipe.prior_reg.
-                raw = self.prior.z if recipe.num_particles <= 1024 else self.prior.z[torch.unique(indices)]
-                prior_reg = self.prior_regularizer(raw)
-            loss_g = loss_gan + recipe.prior_reg * prior_reg
-            if self.prior.z.requires_grad and recipe.prior_l2 > 0:
-                loss_g = loss_g + recipe.prior_l2 * self.prior.z.square().mean()
-            prior_manip_loss = None
-            if self._prior_penalty:
-                raw_rows = self.prior.z if recipe.num_particles <= 1024 else self.prior.z[torch.unique(indices)]
-                prior_manip_loss = self.prior.regularize(
-                    raw_rows,
-                    sampled_codes=latent,
-                    indices=indices,
-                    generated=fake_g,
-                    logits=fake_logits,
-                )
-                loss_g = loss_g + prior_manip_loss
-            if recipe.kinetic_transport_weight:
-                loss_g = loss_g + transport
-            if recipe.kinetic_transport_local_weight:
-                loss_g = loss_g + transport_local
-            simplex_loss = None
-            if (
-                recipe.rhbi_simplex_weight > 0.0
-                and self.prior_noise_generator is None
-                and self.prior.z.requires_grad
-                and len(self.prior.z) >= 2
-                and hasattr(self.loss, "rhbi")
-            ):
-                raw_base = unwrap_prior(self.prior).z
-                base_table = raw_base if recipe.num_particles <= 1024 else raw_base[torch.unique(indices)]
-                simplex_loss = recipe.rhbi_simplex_weight * self.loss.rhbi.simplicial_manifold_loss(
-                    base_table,
-                    lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
-                    real_g,
-                    record=getattr(self.opt_d, "record", None),
-                    chart_weight=recipe.rhbi_simplex_chart_weight,
-                    macro_settle=recipe.rhbi_simplex_macro_settle,
-                    curve_settle=recipe.rhbi_simplex_curve_settle,
-                )
-                loss_g = loss_g + simplex_loss
-            self.opt_g.zero_grad()
-            protected_evaluator = None
-            if recipe.constraint_geometry_mode == "strict_progress":
-                # Same sampled indices and fixed within-component perturbation;
-                # probes never call a sampler or draw training/output noise.
-                locations = self.prior.z.detach().clone()
-                sampled_latent = latent.detach().clone()
-                def protected_evaluator():
-                    rec = getattr(self.opt_d, "record", None)
-                    prev_probe = getattr(rec, "_in_protected_probe", False) if rec is not None else False
-                    if rec is not None:
-                        rec._in_protected_probe = True
-                    try:
-                        replay = sampled_latent + (self.prior.z[indices] - locations[indices])
-                        generated = self._postprocess(
-                            self.prior, self._generate(self.G, replay, sigma_out, noise, rows=indices))
-                        logits = critic(generated)
-                        return (self.loss.g_loss(logits, real_logits),)
-                    finally:
+                    and 2 <= len(self.prior.z) <= 128
+                    and hasattr(self.loss, "manifold_chart_loss")
+                ):
+                    raw_base_t3 = unwrap_prior(self.prior).z
+                    rgdt_chart_loss = self.loss.manifold_chart_loss(
+                        raw_base_t3,
+                        lambda z_q: self._postprocess(self.prior, self._generate(self.G, z_q, 0.0, noise)),
+                        real_g,
+                        record=getattr(self.opt_d, "record", None),
+                    )
+                    if rgdt_chart_loss.requires_grad:
+                        aux_terms.append(rgdt_chart_loss)
+                    loss_g = loss_g + rgdt_chart_loss
+                self.opt_g.zero_grad()
+                protected_evaluator = None
+                if recipe.constraint_geometry_mode == "strict_progress":
+                    # Same sampled indices and fixed within-component perturbation;
+                    # probes never call a sampler or draw training/output noise.
+                    locations = self.prior.z.detach().clone()
+                    sampled_latent = latent.detach().clone()
+                    def protected_evaluator():
+                        rec = getattr(self.opt_d, "record", None)
+                        prev_probe = getattr(rec, "_in_protected_probe", False) if rec is not None else False
                         if rec is not None:
-                            rec._in_protected_probe = prev_probe
-            constraint_geometry_backward(loss_g, self.opt_g, (loss_gan,),
-                                         protected_evaluator=protected_evaluator)
-            self.policy.after_generator_backward(
-                loss_gan=loss_gan.detach(), loss_critic=(loss_d - penalty).detach())
-            if self._gradient_response is not None:
-                params = list(self.G.parameters())
-                grads = [torch.zeros_like(p) if p.grad is None else p.grad for p in params]
-                gain = self._gradient_response.observe(grads)
-                # Replace noisy stochastic parameter gradients with bias-corrected EMA mean
-                for p, m in zip(params, self._gradient_response.packet["means"]):
-                    p.grad = (m / self._gradient_response.packet["weight"]).to(p).clone()
-                # Temporarily scale generator proposal learning rate
-                saved_lrs = []
-                for group in self.opt_g.param_groups:
-                    saved_lrs.append(group["lr"])
-                    if group.get("role") == "generator":
-                        group["lr"] = group["lr"] * gain
-                try:
-                    self.opt_g.step()
-                finally:
-                    for group, lr in zip(self.opt_g.param_groups, saved_lrs):
-                        group["lr"] = lr
-                    self._gradient_response.response["applied_steps"] += 1
-            else:
+                            rec._in_protected_probe = True
+                        try:
+                            replay = sampled_latent + (self.prior.z[indices] - locations[indices])
+                            generated = self._postprocess(
+                                self.prior, self._generate(self.G, replay, sigma_out, noise, rows=indices))
+                            logits = critic(generated)
+                            return (self.loss.g_loss(logits, real_logits),)
+                        finally:
+                            if rec is not None:
+                                rec._in_protected_probe = prev_probe
+                use_axiom_single_bw = (
+                    recipe.optimizer_family in ("axiom", "axiom_v7", "wfr_core")
+                    and recipe.constraint_geometry_mode == "direction_blend"
+                    and hasattr(self.opt_g, "backward_with_protected")
+                    and not self._prior_penalty
+                    and not recipe.kinetic_transport_weight
+                    and not recipe.kinetic_transport_local_weight
+                )
+                if use_axiom_single_bw:
+                    aux_loss = sum(aux_terms[1:], aux_terms[0]) if aux_terms else None
+                    self.opt_g.backward_with_protected(loss_gan, aux_loss)
+                else:
+                    constraint_geometry_backward(loss_g, self.opt_g, (loss_gan,),
+                                                 protected_evaluator=protected_evaluator)
+                self.policy.after_generator_backward(
+                    loss_gan=loss_gan.detach(), loss_critic=(loss_d - penalty).detach())
                 self.opt_g.step()
-            self.policy.after_generator_step()
-        finally:
-            if hasattr(self.loss, "rhbi") and hasattr(self.loss.rhbi, "bind_discrete_prior_step"):
-                self.loss.rhbi.bind_discrete_prior_step(False)
-            for parameter, flag in zip(self.D.parameters(), flags):
-                parameter.requires_grad_(flag)
+                self.policy.after_generator_step()
         self.policy.finish_step()
         if self.serve_after_step:
             self._serve_apply()
@@ -863,7 +1650,7 @@ class GANTrainer:
         gradient_response = None
         if self._gradient_response is not None:
             gradient_response = deepcopy(self._gradient_response)
-            gradient_response.load_state_dict(state["gradient_response"], self.G.parameters())
+            gradient_response.load_state_dict(state["gradient_response"], self._trainable_generator_params())
             if steps and (gradient_response.packet is None
                           or gradient_response.packet["count"] < steps
                           or gradient_response.response["applied_steps"] < steps):
@@ -877,6 +1664,7 @@ class GANTrainer:
                 or state["models"].keys() != expected["models"].keys()
                 or state["streams"].keys() != expected["streams"].keys()):
             raise ValueError("invalid checkpoint model or RNG schema")
+        from .low_precision import validate_emulated_extra_states
         for name, tensors in state["models"].items():
             current = expected["models"][name]
             if not isinstance(tensors, dict) or tensors.keys() != current.keys():
@@ -889,6 +1677,7 @@ class GANTrainer:
                         raise ValueError(f"checkpoint model {name} has incompatible tensors")
                 elif saved != value:
                     raise ValueError(f"checkpoint model {name} has incompatible state")
+            validate_emulated_extra_states(getattr(self, name), tensors)
         if self.recipe.prior_regularizer == "coulomb" and self.recipe.prior_reg > 0 and self.recipe.prior_update == "learned":
             from .coulomb_prior import CENTER_BUFFER, RADIUS_BUFFER
             for name in ("prior", "ema_prior"):
@@ -995,8 +1784,11 @@ class GANTrainer:
             self.row_evidence.load_state_dict(state["row_evidence"])
         if self.policy.surprise is not None:
             self.policy.surprise.load_state_dict(_state_to_device(state["surprise"], self.device))
-        if self.policy.loss_surprise is not None and "loss_surprise" in state:
-            self.policy.loss_surprise.load_state_dict(_state_to_device(state["loss_surprise"], self.device))
+        if self.policy.loss_surprise is not None:
+            if "loss_surprise" in state:
+                self.policy.loss_surprise.load_state_dict(_state_to_device(state["loss_surprise"], self.device))
+            else:
+                self.policy.loss_surprise.reset()
         if self.policy.reopen_guard is not None:
             self.policy.reopen_guard.load_state_dict(state["reopen_guard"], roles=self.policy.roles,
                                                      completed_steps=state["completed_steps"],

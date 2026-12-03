@@ -8,11 +8,16 @@ No function in this module launches training, rewrites receipts, or enqueues wor
 from __future__ import annotations
 
 from collections import Counter
+from contextlib import contextmanager
+from contextvars import ContextVar
 from copy import deepcopy
 import hashlib
 import json
 import math
+import os
 from pathlib import Path
+import re
+import stat
 
 from .sampling import grade_sampling, validate_declaration
 from .priors import task_prior
@@ -142,16 +147,48 @@ def _validate_measurement_contract(task):
     elif kind in {"word_smoke", "word_hold"}:
         from .word_adapter import validate_word_task
         validate_word_task(measured)
+    elif kind == "word_hold_v2":
+        from .word_hold_v2 import validate_task as validate_word_hold_v2_task
+        validate_word_hold_v2_task(measured)
     elif kind == "transfer_sustained":
         from benchmarks.locked_shared.observation import OBSERVATIONS, MIN_STABLE_CHECKS
         declared = evaluation.get("evaluator") == "experiments.forge.transfer_cadence:test_verdict"
-        if declared:
+        model_toy_eval = (
+            (measured.get("adapter") == "public_api_model_toy"
+             and evaluation.get("evaluator") == "experiments.forge.model_toy_adapter:test_verdict")
+            or (measured.get("adapter") == "public_api_model_toy_v2"
+                and evaluation.get("evaluator") == "experiments.forge.model_toy_v2_adapter:test_verdict")
+            or (measured.get("adapter") == "public_api_misgan_v2"
+                and evaluation.get("evaluator") == "experiments.forge.misgan_v2_adapter:test_verdict")
+        )
+        if model_toy_eval:
+            if measured.get("adapter") == "public_api_model_toy_v2":
+                from . import model_toy_v2_adapter as _mt_adapter
+                default_min_checks = 1
+            elif measured.get("adapter") == "public_api_misgan_v2":
+                from . import misgan_v2_adapter as _mt_adapter
+                default_min_checks = MIN_STABLE_CHECKS
+            else:
+                from . import model_toy_adapter as _mt_adapter
+                default_min_checks = MIN_STABLE_CHECKS
+            case_def = _mt_adapter.definition(measured)
+            min_checks = int(case_def.get("terminal_observations", default_min_checks))
+            if min_checks < 1:
+                raise ValueError(f"{task['id']}: minimum_stable_checks must be positive")
             count = evaluation.get("observations")
-            if type(count) is not int or not MIN_STABLE_CHECKS <= count <= task["execution"]["steps"]:
+            if type(count) is not int or not min_checks <= count <= task["execution"]["steps"]:
                 raise ValueError(f"{task['id']}: declared observations must fit the full update budget")
-        fixed.update(evaluator="experiments.forge.transfer_cadence:test_verdict" if declared else "benchmarks.transfer_suite.protocol:test_verdict",
-                     observations=evaluation["observations"] if declared else OBSERVATIONS,
-                     minimum_stable_checks=MIN_STABLE_CHECKS)
+            fixed.update(evaluator=evaluation["evaluator"],
+                         observations=count,
+                         minimum_stable_checks=min_checks)
+        else:
+            if declared:
+                count = evaluation.get("observations")
+                if type(count) is not int or not MIN_STABLE_CHECKS <= count <= task["execution"]["steps"]:
+                    raise ValueError(f"{task['id']}: declared observations must fit the full update budget")
+            fixed.update(evaluator="experiments.forge.transfer_cadence:test_verdict" if declared else "benchmarks.transfer_suite.protocol:test_verdict",
+                         observations=evaluation["observations"] if declared else OBSERVATIONS,
+                         minimum_stable_checks=MIN_STABLE_CHECKS)
     elif kind == "native_accuracy":
         from benchmarks.toy100.accuracy import LIMITS
         from benchmarks.toy100.accuracy_gate import HOLDOUT_N
@@ -190,6 +227,12 @@ def _validate_measurement_contract(task):
         validate_task(task)
         fixed.update(evaluator="experiments.forge.scaling_adapter:grade", training_feedback=False,
                      qualification_input=False)
+    elif kind == "bn_dcgan_rgb32_b256_diagnostic":
+        import torch
+        from .bn_dcgan_guard import validate_task
+        with torch.random.fork_rng(devices=[]):
+            validate_task(task)
+        fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
     elif kind == "zero_tanh_smoke":
         # The implemented point-mass adapter draws 4,096 clean live samples.
         # This task has final bounds, without a sustained-suffix requirement.
@@ -450,6 +493,12 @@ def validate_view(view: dict, tasks: dict) -> None:
     diagnostic = view.get("evidence_scope") in DIAGNOSTIC_SCOPES
     if any(tasks[name]["adapter"] == "dcgan_performance_v1" for name in index) and view.get("evidence_scope") != "research_diagnostic":
         raise ValueError("image performance tasks require a separate research_diagnostic view and cannot grant qualification")
+    if any(
+        tasks[name]["adapter"] == "bn_dcgan_guard"
+        and tasks[name].get("evaluation", {}).get("qualification_input") is False
+        for name in index
+    ) and view.get("evidence_scope") != "research_diagnostic":
+        raise ValueError("bn_dcgan_guard tasks require a separate research_diagnostic view and cannot grant qualification")
     if diagnostic and any(a["importance"] != "diagnostic" or a["qualification_tier"] != 1 for a in assignments):
         raise ValueError("diagnostic views require only diagnostic tasks in Tier 1")
     if not diagnostic and required_tiers != set(range(1, highest + 1)):
@@ -599,6 +648,56 @@ def _guards(task, evidence):
         reasons = mechanism_blockers(guards.get("mechanism_audit"))
         if guards.get("hooks_exercised") is not True or reasons:
             return _verdict("BLOCKED", "; ".join(reasons) or "required mechanism activation has not been demonstrated")
+    aux_trainers_guard = guards.get("aux_trainers")
+    if aux_trainers_guard is not None:
+        if not isinstance(aux_trainers_guard, dict):
+            return _verdict("INCOMPLETE", "aux_trainers guard summary must be an object")
+        from .mechanisms import mechanism_blockers
+        from .priors import expected_prior_updates
+        task_steps = task["execution"]["steps"]
+        host_def = task["execution"].get("host_definition")
+        declared_aux = (
+            host_def.get("aux_prior", {}).get("aux_steps")
+            if isinstance(host_def, dict) and isinstance(host_def.get("aux_prior"), dict)
+            else None
+        )
+        paired_arm_scope = host_def.get("paired_arm_scope") if isinstance(host_def, dict) else None
+        aux_active_roles_by_scope = {
+            ("public_trainer_with_equilibrium_critic_arm", "eq_normal"): frozenset({"discriminator"}),
+            ("public_trainer_with_pure_adversarial_arm", "pure_rot"): frozenset({"generator", "discriminator"}),
+            ("public_trainer_with_deep_critic_valley_arm", "deep_valley_critic"): frozenset({"discriminator"}),
+        }
+        for aux_name, aux_entry in sorted(aux_trainers_guard.items()):
+            if not isinstance(aux_entry, dict):
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} guard summary must be an object")
+            aux_updates = aux_entry.get("optimizer_updates")
+            if not isinstance(aux_updates, dict):
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing optimizer_updates")
+            aux_steps = aux_entry.get("expected_steps", task_steps)
+            if type(aux_steps) is not int or aux_steps < 1 or aux_steps > task_steps:
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} has invalid expected_steps")
+            if declared_aux is None and aux_steps != task_steps:
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} expected_steps diverges from declared task budget")
+            if type(declared_aux) is int and len(aux_trainers_guard) == 1 and aux_steps != min(task_steps, declared_aux):
+                return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} expected_steps diverges from declared aux_steps")
+            active_aux_roles = aux_active_roles_by_scope.get((paired_arm_scope, aux_name))
+            for role in expected.get("optimizer_roles", []):
+                count = aux_updates.get(role)
+                if type(count) is not int or count < 0:
+                    return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} missing valid {role} optimizer update count")
+                if active_aux_roles is not None and role not in active_aux_roles:
+                    expected_count = 0
+                else:
+                    expected_count = (expected_prior_updates(task, evidence, aux_steps)
+                                      if role == "prior" else aux_steps)
+                if count == 0 and expected_count != 0:
+                    return _verdict("FAIL", f"aux_trainer {aux_name!r} {role} did not perform an intended optimizer update")
+                if (expected.get("exact_optimizer_updates") or expected_count == 0) and count != expected_count:
+                    return _verdict("INCOMPLETE", f"aux_trainer {aux_name!r} {role} optimizer updates do not complete the declared task budget")
+            if expected.get("mechanism_exercised"):
+                aux_reasons = mechanism_blockers(aux_entry.get("mechanism_audit"))
+                if aux_entry.get("hooks_exercised") is not True or aux_reasons:
+                    return _verdict("BLOCKED", f"aux_trainer {aux_name!r}: " + ("; ".join(aux_reasons) or "required mechanism activation has not been demonstrated"))
     if expected.get("rng_isolation"):
         deviations = guards.get("unintended_rng_deviations")
         if type(deviations) is not int or deviations < 0:
@@ -614,8 +713,21 @@ def _transfer(task, evidence):
 
     evaluation = task["evaluation"]
     declared = evaluation.get("evaluator") == "experiments.forge.transfer_cadence:test_verdict"
-    count = evaluation["observations"] if declared else 24
+    model_toy_eval = (
+        (task.get("adapter") == "public_api_model_toy"
+         and evaluation.get("evaluator") == "experiments.forge.model_toy_adapter:test_verdict")
+        or (task.get("adapter") == "public_api_model_toy_v2"
+            and evaluation.get("evaluator") == "experiments.forge.model_toy_v2_adapter:test_verdict")
+        or (task.get("adapter") == "public_api_misgan_v2"
+            and evaluation.get("evaluator") == "experiments.forge.misgan_v2_adapter:test_verdict")
+    )
+    count = evaluation["observations"] if (declared or model_toy_eval) else 24
     spec = {"steps": task["execution"]["steps"], "thresholds": evaluation["thresholds"], "observations": count}
+    if model_toy_eval:
+        spec["minimum_stable_checks"] = evaluation.get(
+            "minimum_stable_checks",
+            1 if task.get("adapter") == "public_api_model_toy_v2" else 5,
+        )
     expected = [math.ceil(i * spec["steps"] / count) for i in range(1, count + 1)]
     points = evidence.get("observations", evidence.get("curve"))
     try:
@@ -627,7 +739,16 @@ def _transfer(task, evidence):
     live = evidence.get("live")
     if not isinstance(live, dict) or any(not _finite(live.get(key)) for key, _, _ in spec["thresholds"]):
         return _verdict("INCOMPLETE", "missing finite final live metrics")
-    grade = (test_verdict_declared if declared else test_verdict)(spec, {"observations": points, "live": live})
+    if model_toy_eval:
+        if task.get("adapter") == "public_api_model_toy_v2":
+            from .model_toy_v2_adapter import test_verdict as test_verdict_model_toy
+        elif task.get("adapter") == "public_api_misgan_v2":
+            from .misgan_v2_adapter import test_verdict as test_verdict_model_toy
+        else:
+            from .model_toy_adapter import test_verdict as test_verdict_model_toy
+        grade = test_verdict_model_toy(spec, {"observations": points, "live": live})
+    else:
+        grade = (test_verdict_declared if declared else test_verdict)(spec, {"observations": points, "live": live})
     return _verdict(grade["status"], "recomputed complete live curve and terminal suffix",
                     metrics=live, evaluator_result=grade)
 
@@ -686,7 +807,8 @@ def _native(task, evidence, *, diagnostic=False):
         return _verdict("INVALID", "native artifact observation cadence differs from declared task")
     if config.get("eval_samples") != task["evaluation"]["eval_samples"]:
         return _verdict("INVALID", "native evaluation sample count differs from declared task")
-    if config.get("early_eval_steps") != task["evaluation"]["early_eval_steps"]:
+    expected_early = list(task["evaluation"].get("early_eval_steps", [0, 1, 10, 25, 50, 100]))
+    if config.get("early_eval_steps") != expected_early:
         return _verdict("INVALID", "native early observation schedule differs from declared task")
     if task["execution"].get("preserve_prefix_steps"):
         prefix = evidence.get("prefix_parity", {})
@@ -697,9 +819,37 @@ def _native(task, evidence, *, diagnostic=False):
         from .continuation import verify_native_prefix
         verify_native_prefix(task, evidence, diagnostic=diagnostic)
     grade = evaluate_suite(path, problem=problem, write=False)["problems"][problem]
+    metrics = dict(grade.get("holdout_metrics", {}) or {})
+    if "max_saturated_fraction" in task["evaluation"] and grade.get("status") != "INVALID":
+        import numpy as np
+        max_sat = float(task["evaluation"]["max_saturated_fraction"])
+        tanh_scale = float(task["execution"].get("model", {}).get("tanh_scale", 1.0))
+        rail = 0.99 * tanh_scale
+        run_dir = path / problem
+        summary = _read(run_dir / "summary.json")
+        min_stable = int(task["evaluation"].get("minimum_stable_checks", 5))
+        term_steps = list(summary.get("eval_steps", []))[-min_stable:]
+        term_sats = []
+        for s_step in term_steps:
+            with np.load(run_dir / "quality_checks" / f"step_{s_step:06d}.npz", allow_pickle=False) as archive:
+                term_sats.append(float((np.abs(archive["live"]) >= rail).mean()))
+        with np.load(run_dir / "holdout_samples.npz", allow_pickle=False) as archive:
+            holdout_sat = float((np.abs(archive["live"]) >= rail).mean())
+        metrics["saturated_fraction"] = holdout_sat
+        metrics["terminal_max_saturated_fraction"] = max(term_sats) if term_sats else holdout_sat
+        if holdout_sat > max_sat or any(val > max_sat for val in term_sats):
+            grade = {
+                **grade,
+                "status": "FAIL",
+                "passed": False,
+                "reason": (
+                    f"saturated_fraction exceeded max_saturated_fraction={max_sat} "
+                    f"(holdout={holdout_sat:.6f}, terminal_max={metrics['terminal_max_saturated_fraction']:.6f})"
+                ),
+            }
     verify_artifacts(path, manifest)
     return _verdict(grade["status"], grade["reason"],
-                    metrics=grade.get("holdout_metrics", {}), evaluator_result=grade)
+                    metrics=metrics, evaluator_result=grade)
 
 
 # Evidence identity of the ring grader. Task declarations (ring_hold,
@@ -914,7 +1064,121 @@ STRETCH_EVALUATOR_KINDS = frozenset({
     "interp_sparse_arc",
     "interp_img_patch_shift",
     "interp_saddle_barycentric",
+    "t3_iso_scale_mass_8x",
+    "t3_iso_beyond_horizon_init",
+    "t3_iso_horizon_saddle_shift",
+    "nash_overpowered_critic_ring16",
+    "nash_overpowered_generator_ring16",
+    "nash_unequal_width_hostile_imbalance",
+    "bytegan_hypercube8",
+    "bytegan_bigan_dictionary",
 })
+
+FOUR_LAWS_EVALUATOR_KINDS = frozenset({
+    "fl_law1_aniso_unequal_modes",
+    "fl_law1_noisy_atomic_codebook",
+    "fl_law2_pure_adversarial_codim1",
+    "fl_law2_groupnorm_and_vit_sprites",
+    "fl_law3_highd_orphan_d32",
+    "fl_law41_trust_rare1pct_tanh",
+    "fl_law42_swap_deep_critic_16l",
+    "fl_law42_deep_resbn_and_conv1x1",
+    "fl_law44_highd_sparse_prior_and_shock",
+    "fl_law1_noisy_atomic_codebook_v2",
+    "fl_law1_highd_rank_d32_v2",
+    "fl_law2_groupnorm_and_vit_sprites_v2",
+    "fl_law3_highd_orphan_d32_v2",
+    "fl_law42_deep_resbn_and_conv1x1_v2",
+    "fl_law44_scale_shock",
+    "fl_law44_two_scale_stationary",
+})
+
+LAW5_EVALUATOR_KINDS = frozenset({
+    "fl_law5a_masked_obs_recovery",
+    "fl_law5b_intrinsic_subspace_d64",
+})
+
+ALIGNED_LAWS_EVALUATOR_KINDS = frozenset({
+    "fl_law3_obs_indep_mask_v2",
+    "fl_law3_metric_intrinsic_d64_v2",
+    "fl_law2_dissip_codim1_v2",
+    "fl_law2_deriv_gn_vit_sprites_v3",
+    "fl_law2_deriv_smooth_vit",
+    "fl_law3_metric_orphan_d32_v3",
+    "fl_law1_chart_smooth_and_atomic",
+    "fl_law3_fiber_cond_and_bigan",
+    "fl_law3_cond_fiber_tail",
+    "fl_law3_bigan_continuous_inv",
+    "fl_law4_cond_swap_deep_critic_v2",
+    "fl_law4_cond_resbn_conv1x1_v3",
+    "fl_law4_realize_width_trust_kreiss",
+    "fl_law4_narrow_trust_kreiss",
+    "fl_law4_bn_conv_stability",
+    "fl_law4_cond_scale_shock_and_nvfp4",
+    "fl_law5_energy_action_frontier",
+})
+
+CAPABILITY_PROBE_EVALUATOR_KINDS = frozenset({
+    "cap_curved_normal_dissipation",
+    "cap_temporal_shock_and_cold_wakeup",
+    "cap_pure_adversarial_rotation",
+})
+
+ALIGNED_LAWS_V3_EVALUATOR_KINDS = frozenset({
+    "fl_law4_cond_swap_deep_critic_v3",
+})
+
+
+_EXACT_CEILING_METRICS = frozenset({
+    "finite_fraction",
+    "critic_grad_finite",
+    "mode_recall",
+    "mode_coverage",
+    "bn_conv_margin_in_band",
+})
+
+
+def _is_exact_guard_threshold(name: str, op: str, bound: float) -> bool:
+    """Return True for equality/unit-ceiling guards whose maximum passing margin is 0.0."""
+    return op == "==" or (op == ">=" and bound == 1.0 and name in _EXACT_CEILING_METRICS)
+
+
+def _point_continuous_min_margin(point: dict, thresholds: list) -> float:
+    """Compute signed normalized min_margin for one observation point.
+
+    Exact equality/ceiling guards act as hard fail gates (contributing < 0.0 on
+    failure), but are excluded when passing so continuous safety headroom is not
+    clamped to +0.00.
+    """
+    if not thresholds:
+        return -10.0
+    all_margins: list[float] = []
+    continuous_margins: list[float] = []
+    for name, op, bound in thresholds:
+        b = float(bound)
+        scale = max(abs(b), 1e-6) if b != 0.0 else 1.0
+        val = point.get(name)
+        if not _finite(val):
+            margin = -10.0
+        else:
+            v = float(val)
+            if op == ">=":
+                margin = (v - b) / scale
+            elif op == "<=":
+                margin = (b - v) / scale
+            elif op == "==":
+                margin = 0.0 if v == b else -abs(v - b) / scale
+            else:
+                margin = -10.0
+            if not math.isfinite(margin):
+                margin = -10.0
+        all_margins.append(margin)
+        if not _is_exact_guard_threshold(str(name), str(op), b):
+            continuous_margins.append(margin)
+    worst_all = min(all_margins)
+    if worst_all < 0.0:
+        return float(worst_all)
+    return float(min(continuous_margins)) if continuous_margins else float(worst_all)
 
 
 def _stretch_thresholds(task, evidence):
@@ -959,6 +1223,7 @@ def _stretch_thresholds(task, evidence):
     terminal_passed = sum(1 for f in tail_failures if not f)
     failed = list(dict.fromkeys(b for f in tail_failures for b in f))
     passed = terminal_passed == len(tail)
+    graded_points = list(tail)
     if evaluation["kind"] == "zero_tanh_rail_escape":
         shift_step = int(task.get("execution", {}).get("shift_step", 1001))
         recovery_deadline = int(evaluation.get("recovery_deadline", 400))
@@ -966,22 +1231,32 @@ def _stretch_thresholds(task, evidence):
         post_deadline = [pt for pt in points if int(pt.get("step", 0)) >= shift_step + recovery_deadline]
         if pre_shift and any(_point_failures(pt) for pt in pre_shift):
             passed = False
+            graded_points.extend(pre_shift)
             for pt in pre_shift:
                 for b in _point_failures(pt):
                     if f"pre_shift:{b}" not in failed:
                         failed.append(f"pre_shift:{b}")
         if post_deadline and any(_point_failures(pt) for pt in post_deadline):
             passed = False
+            graded_points.extend(post_deadline)
             for pt in post_deadline:
                 for b in _point_failures(pt):
                     if b not in failed:
                         failed.append(b)
+    final_min_margin = _point_continuous_min_margin(points[-1], thresholds)
+    suffix_min_margin = float(min(_point_continuous_min_margin(pt, thresholds) for pt in graded_points))
+    live_metrics = dict(live)
+    live_metrics["final_min_margin"] = final_min_margin
+    live_metrics["suffix_min_margin"] = suffix_min_margin
+    live_metrics["min_margin"] = suffix_min_margin
     status = "PASS" if passed else "FAIL"
     reason = (f"recomputed {evaluation['kind']} gates ({terminal_passed}/{len(tail)} terminal checks passed)"
               if passed else f"failed {evaluation['kind']} thresholds: {', '.join(failed)}")
-    return _verdict(status, reason, metrics=live,
+    return _verdict(status, reason, metrics=live_metrics,
                     evaluator_result={"passed": passed, "terminal_passed": terminal_passed,
-                                      "minimum_stable_checks": min_stable, "failed_bounds": failed})
+                                      "minimum_stable_checks": min_stable, "failed_bounds": failed,
+                                      "suffix_min_margin": suffix_min_margin,
+                                      "final_min_margin": final_min_margin})
 
 
 def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
@@ -1028,6 +1303,61 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         interp_check = interpolation_grade(task, evidence)
         if interp_check is not None:
             return _verdict(*interp_check)
+    if task.get("adapter") == "t3_isolation":
+        from .t3_isolation import grade as t3_isolation_grade
+        t3_check = t3_isolation_grade(task, evidence)
+        if t3_check is not None:
+            return _verdict(*t3_check)
+    if task.get("adapter") == "imbalance_nash":
+        from .imbalance_nash import grade as imbalance_nash_grade
+        nash_check = imbalance_nash_grade(task, evidence)
+        if nash_check is not None:
+            return _verdict(*nash_check)
+    if task.get("adapter") in {"bytegan", "bytegan_bigan"}:
+        from .bytegan import grade as bytegan_grade
+        bytegan_check = bytegan_grade(task, evidence)
+        if bytegan_check is not None:
+            return _verdict(*bytegan_check)
+    if task.get("adapter") == "cgan_overlap":
+        from .cgan_overlap import grade as cgan_overlap_grade
+        cgan_check = cgan_overlap_grade(task, evidence)
+        if cgan_check is not None:
+            return _verdict(*cgan_check)
+    if task.get("adapter") == "bigan_continuous":
+        from .bigan_continuous import grade as bigan_continuous_grade
+        bigan_check = bigan_continuous_grade(task, evidence)
+        if bigan_check is not None:
+            return _verdict(*bigan_check)
+    if task.get("adapter") == "four_laws":
+        from .four_laws import grade as four_laws_grade
+        four_laws_check = four_laws_grade(task, evidence)
+        if four_laws_check is not None:
+            return _verdict(*four_laws_check)
+    if task.get("adapter") == "law5_probe":
+        from .law5_adapter import grade as law5_grade
+        law5_check = law5_grade(task, evidence)
+        if law5_check is not None:
+            return _verdict(*law5_check)
+    if task.get("adapter") == "aligned_laws":
+        from .aligned_laws_adapter import grade as aligned_laws_grade
+        aligned_check = aligned_laws_grade(task, evidence)
+        if aligned_check is not None:
+            return _verdict(*aligned_check)
+    if task.get("adapter") == "aligned_laws_v3":
+        from .aligned_laws_v3_adapter import grade as aligned_laws_v3_grade
+        aligned_v3_check = aligned_laws_v3_grade(task, evidence)
+        if aligned_v3_check is not None:
+            return _verdict(*aligned_v3_check)
+    if task.get("adapter") == "capability_probe":
+        from .capability_probe_adapter import grade as capability_probe_grade
+        cap_check = capability_probe_grade(task, evidence)
+        if cap_check is not None:
+            return _verdict(*cap_check)
+    if task.get("adapter") == "public_api_misgan_v2":
+        from .misgan_v2_adapter import grade as misgan_v2_grade
+        misgan_v2_check = misgan_v2_grade(task, evidence)
+        if misgan_v2_check is not None:
+            return _verdict(*misgan_v2_check)
     from .tier1_policy import is_policy_task
     if is_policy_task(task) and task["adapter"] != "clockfree_audit":
         from .tier1_policy import validate_evidence
@@ -1042,15 +1372,23 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     else:
         from .gaussian_tasks import grade as gaussian_grade
     from .word_tasks import grade as word_grade
+    from .word_hold_v2 import grade as word_hold_v2_grade
     from .scaling_adapter import grade as performance_grade
+    from .bn_dcgan_guard import grade as bn_dcgan_guard_grade
     graders = {"gaussian_smoke": gaussian_grade, "gaussian_stability": gaussian_grade,
-               "word_smoke": word_grade, "word_hold": word_grade,
+               "word_smoke": word_grade, "word_hold": word_grade, "word_hold_v2": word_hold_v2_grade,
                "transfer_sustained": _transfer, "native_accuracy": _native,
                "ring_hold": _ring, "ring_extension": _ring,
                "paired_adaptation": _adaptation, "clockfree_parity": _clockfree,
                "image_training_performance": performance_grade,
+               "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
-               **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS}}
+               **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_V3_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:
         return _verdict("BLOCKED", f"unsupported evaluator {task['evaluation']['kind']}")
@@ -1213,7 +1551,24 @@ def qualify(view: dict, tasks: dict, results: list[dict], *, candidate: dict | N
                         proof.get("artifact_manifest") == parent.get("artifact_manifest") and
                         prerequisite.get("compatibility_key") == producer.get("compatibility_key") and
                         (not producer.get("_attempt_id") or prerequisite.get("attempt_id") == producer["_attempt_id"]))
-                if not uninterrupted and not native_resume:
+                word_resume = False
+                if tasks[name]["adapter"] == "word_joint" and tasks[name]["evaluation"].get("kind") == "word_hold_v2":
+                    parent_ckpt = parent.get("checkpoint") or {}
+                    producer = selected.get(dep["task"], {})
+                    word_resume = bool(
+                        a.get("restored_exactly") is True
+                        and a.get("history_reset") is False
+                        and a.get("parent_smoke_status") == "PASS"
+                        and a.get("same_recipe_prior_architecture") is True
+                        and parent_ckpt.get("sha256")
+                        and a.get("parent_checkpoint_sha256") == parent_ckpt.get("sha256")
+                        and parent_ckpt.get("state_sha256")
+                        and a.get("parent_state_sha256") == parent_ckpt.get("state_sha256")
+                        and a.get("parent_confirmed_step") == parent_ckpt.get("completed_steps")
+                        and producer.get("compatibility_key")
+                        and a.get("parent_compatibility_key") == producer.get("compatibility_key")
+                    )
+                if not uninterrupted and not native_resume and not word_resume:
                     reason = ("fresh-process checkpoint restoration has no supported proof contract; uninterrupted continuation required"
                               if a.get("mode") == "verified_checkpoint" else
                               "checkpoint continuation is not bound to the producer's own state")
@@ -1319,3 +1674,271 @@ def qualify(view: dict, tasks: dict, results: list[dict], *, candidate: dict | N
             "stretch_tiers": [t["qualification_tier"] for t in tiers if t["status"] in {"HELD", "STRETCH"}],
             "counted_tiers": counted,
             "cost_seconds": sum(row["cost"] for row in rows.values())}
+
+
+_EVIDENCE_SCOPE_SIMPLE_RE = re.compile(rb'"evidence_scope"\s*:\s*(?:"([^"\\]*)"|null)')
+_DIAG_PASS_FILE_CACHE: dict[tuple[str, str, int, int, int], tuple | None] = {}
+_DIAG_PASS_DIR_CACHE: dict[tuple[str, str, tuple], dict[str, tuple[tuple, ...]]] = {}
+_DIAG_PASS_FILE_CACHE_LIMIT = 16384
+_DIAG_PASS_DIR_CACHE_LIMIT = 64
+
+
+def _may_be_diagnostic_json_bytes(raw: bytes) -> bool:
+    """Sound pre-filter: returns False only when a file cannot qualify for compatible_diagnostic_passes."""
+    if b"\\u" in raw:
+        return True
+    raw_lower = raw.lower()
+    has_diag = b"diagnostic" in raw_lower
+    has_cert_summary = (
+        b"published_summary" in raw
+        and b"certificate_validated" in raw
+        and b"true" in raw_lower
+    )
+    if not has_diag and not has_cert_summary:
+        return False
+    count = raw.count(b'"evidence_scope"')
+    if count == 0:
+        return False
+    matches = _EVIDENCE_SCOPE_SIMPLE_RE.findall(raw)
+    if len(matches) != count:
+        return True
+    for value in matches:
+        if not value:
+            continue
+        if has_diag and b"diagnostic" in value.lower():
+            return True
+        if has_cert_summary and value == b"published_summary":
+            return True
+    return False
+
+
+def _parse_diagnostic_pass_file(path_str: str, *, kind: str, name: str, st: os.stat_result) -> tuple | None:
+    cache_key = (kind, path_str, st.st_ino, st.st_mtime_ns, st.st_size)
+    if cache_key in _DIAG_PASS_FILE_CACHE:
+        return _DIAG_PASS_FILE_CACHE[cache_key]
+
+    parsed: tuple | None = None
+    try:
+        with open(path_str, "rb") as stream:
+            raw = stream.read()
+    except OSError:
+        return None
+    if _may_be_diagnostic_json_bytes(raw):
+        try:
+            doc = json.loads(raw.decode("utf-8"))
+        except Exception:
+            doc = None
+        if isinstance(doc, dict):
+            cand = doc.get("candidate_id")
+            scope = str(doc.get("evidence_scope") or "")
+            is_diag_scope = scope in DIAGNOSTIC_SCOPES or "diagnostic" in scope.lower()
+            is_cert_summary = scope == "published_summary" and doc.get("certificate_validated") is True
+            if isinstance(cand, str) and cand and (is_diag_scope or is_cert_summary):
+                passing_tasks: list[str] = []
+                for tr in doc.get("task_results") or []:
+                    if not isinstance(tr, dict):
+                        continue
+                    tid = tr.get("task_id")
+                    status = str(tr.get("gate_status") or tr.get("status") or "").upper()
+                    if isinstance(tid, str) and tid and status == "PASS":
+                        passing_tasks.append(tid)
+                if passing_tasks:
+                    prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
+                    doc_rev = doc.get("candidate_revision")
+                    doc_src = prov.get("source_digest")
+                    stem = name[:-5] if name.endswith(".json") else name
+                    if kind == "record":
+                        rel_path = f"reports/forge/records/{name}"
+                        record_id = str(doc.get("record_id") or stem)
+                        study_id = doc.get("study_id") or (doc.get("study") or {}).get("id")
+                        goal = doc.get("goal")
+                        tie_key = f"1:{name}"
+                    else:
+                        rel_path = f"reports/forge/technique-receipts/{name}"
+                        record_id = str(doc.get("attempt_id") or stem)
+                        study_id = doc.get("campaign_id")
+                        goal = None
+                        tie_key = f"0:{name}"
+                    parsed = (
+                        cand,
+                        scope,
+                        is_diag_scope,
+                        doc_rev,
+                        doc_src,
+                        record_id,
+                        rel_path,
+                        study_id,
+                        goal,
+                        tie_key,
+                        tuple(passing_tasks),
+                    )
+
+    if len(_DIAG_PASS_FILE_CACHE) >= _DIAG_PASS_FILE_CACHE_LIMIT:
+        _DIAG_PASS_FILE_CACHE.clear()
+    _DIAG_PASS_FILE_CACHE[cache_key] = parsed
+    return parsed
+
+
+def _diagnostic_pass_dir_index(directory: Path, *, kind: str) -> dict[str, tuple[tuple, ...]]:
+    dir_path = os.fspath(directory)
+    if not os.path.isdir(dir_path):
+        return {}
+    entries: list[tuple[str, str, os.stat_result]] = []
+    try:
+        with os.scandir(dir_path) as it:
+            for entry in it:
+                name = entry.name
+                if not name.endswith(".json"):
+                    continue
+                if kind == "record" and not name.startswith("readout-"):
+                    continue
+                try:
+                    st = entry.stat()
+                except OSError:
+                    continue
+                if not stat.S_ISREG(st.st_mode):
+                    continue
+                entries.append((name, entry.path, st))
+    except OSError:
+        return {}
+    entries.sort(key=lambda item: item[0])
+    sig = tuple((name, st.st_ino, st.st_mtime_ns, st.st_size) for name, _, st in entries)
+    dir_key = (kind, os.path.realpath(dir_path), sig)
+    cached = _DIAG_PASS_DIR_CACHE.get(dir_key)
+    if cached is not None:
+        return cached
+
+    by_candidate: dict[str, list[tuple]] = {}
+    for name, path_str, st in entries:
+        parsed = _parse_diagnostic_pass_file(path_str, kind=kind, name=name, st=st)
+        if parsed is not None:
+            by_candidate.setdefault(parsed[0], []).append(parsed)
+    frozen = {cand: tuple(rows) for cand, rows in by_candidate.items()}
+    if len(_DIAG_PASS_DIR_CACHE) >= _DIAG_PASS_DIR_CACHE_LIMIT:
+        _DIAG_PASS_DIR_CACHE.clear()
+    _DIAG_PASS_DIR_CACHE[dir_key] = frozen
+    return frozen
+
+
+_ACTIVE_DIAG_INDEX: ContextVar[tuple[str, tuple[dict[str, tuple[tuple, ...]], dict[str, tuple[tuple, ...]]]] | None] = ContextVar(
+    "_ACTIVE_DIAG_INDEX",
+    default=None,
+)
+
+
+def build_diagnostic_pass_index(root: Path | str) -> tuple[dict[str, tuple[tuple, ...]], dict[str, tuple[tuple, ...]]]:
+    """Snapshot diagnostic PASS indexes for records and receipts once per batch lookup."""
+    active = _ACTIVE_DIAG_INDEX.get()
+    if active is not None and active[0] == os.path.realpath(os.fspath(root)):
+        return active[1]
+    root_path = Path(root)
+    return (
+        _diagnostic_pass_dir_index(root_path / "reports/forge/records", kind="record"),
+        _diagnostic_pass_dir_index(root_path / "reports/forge/technique-receipts", kind="receipt"),
+    )
+
+
+@contextmanager
+def diagnostic_pass_cache(root: Path | str):
+    """Reuse one diagnostic PASS directory snapshot across read-only batch renders."""
+    root_key = os.path.realpath(os.fspath(root))
+    active = _ACTIVE_DIAG_INDEX.get()
+    if active is not None and active[0] == root_key:
+        yield active[1]
+        return
+    root_path = Path(root)
+    snapshot = (
+        _diagnostic_pass_dir_index(root_path / "reports/forge/records", kind="record"),
+        _diagnostic_pass_dir_index(root_path / "reports/forge/technique-receipts", kind="receipt"),
+    )
+    token = _ACTIVE_DIAG_INDEX.set((root_key, snapshot))
+    try:
+        yield snapshot
+    finally:
+        _ACTIVE_DIAG_INDEX.reset(token)
+
+
+def compatible_diagnostic_passes(
+    root: Path | str,
+    *,
+    candidate_id: str | None = None,
+    candidate_revision: str | None = None,
+    source_digest: str | None = None,
+    allow_revision_fallback: bool = True,
+    _index: tuple[dict[str, tuple[tuple, ...]], dict[str, tuple[tuple, ...]]] | None = None,
+) -> dict[str, dict]:
+    """Index committed diagnostic PASS receipts separately from ordinary qualification.
+
+    Strictly read-only display metadata: never grants ordinary ``qualified_tier``
+    or required-pass credit. Distinguishes compatible diagnostic passes
+    (``DIAG_PASS``) from truly unmeasured ``UNKNOWN`` / ``NOT_RUN`` cells.
+    """
+    if not isinstance(candidate_id, str) or not candidate_id.strip():
+        return {}
+    target_cand = candidate_id.strip()
+    target_rev = candidate_revision.strip() if isinstance(candidate_revision, str) and candidate_revision.strip() else None
+    target_src = source_digest.strip() if isinstance(source_digest, str) and source_digest.strip() else None
+
+    # Map task_id -> (rank_tuple, entry) where exact revision/source matches outrank separate diagnostic revisions.
+    best: dict[str, tuple[tuple[int, int, str], dict]] = {}
+
+    def _record(task_id: str, entry: dict, *, exact_rev: bool, exact_src: bool, tie_key: str) -> None:
+        rank = (1 if exact_rev else 0, 1 if exact_src else 0, tie_key)
+        prev = best.get(task_id)
+        if prev is None or rank > prev[0]:
+            best[task_id] = (rank, entry)
+
+    index_pair = _index if _index is not None else build_diagnostic_pass_index(root)
+    for bucket in index_pair:
+        rows = bucket.get(target_cand)
+        if not rows:
+            continue
+        for (
+            _cand,
+            scope,
+            is_diag_scope,
+            doc_rev,
+            doc_src,
+            record_id,
+            rel_path,
+            study_id,
+            goal,
+            tie_key,
+            passing_tasks,
+        ) in rows:
+            exact_src = bool(target_src and doc_src == target_src)
+            if not is_diag_scope and not exact_src:
+                continue
+            exact_rev = bool(target_rev and doc_rev == target_rev)
+            if target_rev and doc_rev and not exact_rev and not allow_revision_fallback:
+                continue
+            if target_src and doc_src and not exact_src and not allow_revision_fallback:
+                continue
+            cohort_match = (
+                "exact"
+                if (exact_rev or not target_rev or not doc_rev) and (exact_src or not target_src or not doc_src)
+                else "separate_diagnostic_revision"
+            )
+            for tid in passing_tasks:
+                _record(
+                    tid,
+                    {
+                        "status": "DIAG_PASS",
+                        "gate_status": "PASS",
+                        "evidence_scope": scope,
+                        "record_id": record_id,
+                        "readout": rel_path,
+                        "study_id": study_id,
+                        "goal": goal,
+                        "candidate_id": target_cand,
+                        "candidate_revision": doc_rev,
+                        "cohort_match": cohort_match,
+                        "qualification_input": False,
+                        "qualification_reuse": False,
+                    },
+                    exact_rev=exact_rev,
+                    exact_src=exact_src,
+                    tie_key=tie_key,
+                )
+
+    return {tid: entry for tid, (_, entry) in sorted(best.items())}

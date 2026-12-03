@@ -12,12 +12,13 @@ from experiments.forge.imageprofiles import (
     PROFILE_SOURCE, PROFILE_SHA256, build_image_models, image_profile_blockers,
     profile_declaration, resolve_image_spec, task_from_profile,
 )
+from tests.retired_forge_fixtures import load_task_or_retired
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def read_task(name):
-    return json.loads((ROOT / "configs/forge/tasks" / f"{name}.json").read_text())
+    return load_task_or_retired(name, ROOT)
 
 
 def context(task):

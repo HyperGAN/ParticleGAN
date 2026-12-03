@@ -13,7 +13,6 @@ Levels:
 
 from __future__ import annotations
 
-import json
 import math
 from pathlib import Path
 
@@ -43,7 +42,8 @@ GRID100_TASK_PATH = REPO_ROOT / "configs" / "forge" / "tasks" / "pacgan8_grid100
 
 
 def _load_thresholds(path: Path) -> list[tuple[str, str, float]]:
-    cfg = json.loads(path.read_text(encoding="utf-8"))
+    from tests.retired_forge_fixtures import load_task_or_retired
+    cfg = load_task_or_retired(path.stem, REPO_ROOT)
     assert cfg["adapter"] == "transfer_vector"
     assert cfg["execution"]["prior_contract"] == "recipe_owned_v1"
     return [(str(m), str(op), float(val)) for m, op, val in cfg["evaluation"]["thresholds"]]
@@ -437,11 +437,10 @@ def test_pacgan4_repulsion_discriminator_contract_and_gradients() -> None:
     disc = PacGAN4RepulsionDiscriminator(in_pts=4, pt_dim=2, hidden_dim=128)
     assert disc.feature_dim == 23
 
-    # Legacy discriminator subclass contract
-    assert issubclass(PacGANDiscriminator, PacGAN4RepulsionDiscriminator)
-    disc_legacy = PacGANDiscriminator(in_dim=8, hidden_dim=128)
-    assert disc_legacy.feature_dim == 23
-    assert disc_legacy.in_pts == 4
+    # Clean raw-packed MLP discriminator must NOT inherit hand-crafted repulsion features
+    assert not issubclass(PacGANDiscriminator, PacGAN4RepulsionDiscriminator)
+    disc_clean = PacGANDiscriminator(in_dim=8, hidden_dim=128)
+    assert disc_clean(torch.randn(5, 8)).shape == (5,)
 
     # Shape contract: (B, 4, 2) and flat (B, 8)
     x3d = torch.randn(5, 4, 2, requires_grad=True)

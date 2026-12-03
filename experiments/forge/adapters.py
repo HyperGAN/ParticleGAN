@@ -13,6 +13,7 @@ import json
 import math
 from pathlib import Path
 import shutil
+import sys
 import time
 
 import numpy as np
@@ -24,6 +25,7 @@ from .api import (CapabilityError, task_formulation_context, task_recipe_resourc
                   task_policy_blockers)
 from .artifacts import manifest_artifacts, save_provenance_checkpoint, verify_artifacts
 from .contracts import atomic_json, file_hash, read_json, stable_hash
+from .energy import EnergyMonitor, active_energy_monitor, extract_pass_steps
 from .initialization import task_initializer
 from .mechanisms import MechanismAudit, mechanism_blockers
 from .priors import task_prior
@@ -33,7 +35,72 @@ from .telemetry import PhaseTimer, normalize_adapter_costs
 from .taskrecipes import bind_task_candidate
 
 
+def _record_active_energy_checkpoint(step) -> None:
+    """Observer-only hook recording cumulative NVML Joules at a scheduled eval step."""
+    if isinstance(step, int) and not isinstance(step, bool) and step >= 0:
+        mon = active_energy_monitor()
+        if mon is not None:
+            mon.record_checkpoint(step)
+
+
+class _CheckpointObservingStream:
+    """Transparent stdout pass-through capturing observation step checkpoints for NVML telemetry.
+
+    Strictly observer-only: never modifies bytes written to stdout, RNG streams,
+    model weights, or optimizer state. Enables cumulative checkpoint Joules on
+    pinned legacy adapters (e.g. ``behavior_adapters``, ``api_run``) without
+    modifying their source bytes.
+    """
+
+    def __init__(self, wrapped, monitor: EnergyMonitor) -> None:
+        self._wrapped = wrapped
+        self._monitor = monitor
+        self._buf = ""
+
+    def _inspect_line(self, line: str) -> None:
+        text = line.strip()
+        if not text or not (text.startswith("{") and text.endswith("}")):
+            return
+        if '"step"' not in text:
+            return
+        try:
+            obj = json.loads(text)
+        except Exception:
+            return
+        if not isinstance(obj, dict):
+            return
+        step = obj.get("step")
+        if not isinstance(step, int) or isinstance(step, bool) or step < 0:
+            return
+        if obj.get("event") == "observation" or "metric_passed" in obj:
+            self._monitor.record_checkpoint(step)
+
+    def write(self, data: str):
+        written = self._wrapped.write(data)
+        if isinstance(data, str) and data:
+            self._buf += data
+            while "\n" in self._buf:
+                line, self._buf = self._buf.split("\n", 1)
+                self._inspect_line(line)
+        return written
+
+    def writelines(self, lines):
+        for chunk in lines:
+            self.write(chunk)
+
+    def flush(self):
+        if self._buf:
+            self._inspect_line(self._buf)
+            self._buf = ""
+        return self._wrapped.flush()
+
+    def __getattr__(self, name: str):
+        return getattr(self._wrapped, name)
+
+
 def _event(event, **values):
+    if event == "observation":
+        _record_active_energy_checkpoint(values.get("step"))
     print(json.dumps({"event": event, **values}, sort_keys=True, allow_nan=False), flush=True)
 
 
@@ -44,20 +111,247 @@ def _context(request, task, device, resources):
     return task_formulation_context(request["candidate"], task, request.get("protocol"), device=device)
 
 
-def adapter_preflight(task, candidate, *, root=None):
-    """Report unsupported task/host bindings before reserving training compute."""
+_TASK_VALIDATE_CACHE: dict[tuple, tuple[bool, str | None]] = {}
+_TASK_VALIDATE_CACHE_LIMIT = 512
+_ORIG_ADAPTER_FUNCS: dict[str, tuple] = {}
+
+
+def _cached_task_validate(adapter_key: str, validate_fn, oracle_fn, task: dict, *, root=None, allow_prefix: bool = False) -> str | None:
+    """Memoize pure task-level contract + oracle-control checks across candidates."""
+    sources_sig = None
+    if root is not None and adapter_key in {"bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous"}:
+        root_path = Path(root)
+        sources_sig = tuple(
+            (rel, file_hash(root_path / rel) if (root_path / rel).is_file() else None)
+            for rel in sorted(task.get("evaluation", {}).get("sources", {}))
+        )
+    cache_key = (
+        adapter_key,
+        id(validate_fn),
+        id(oracle_fn),
+        allow_prefix,
+        stable_hash(task),
+        sources_sig,
+    )
+    cached = _TASK_VALIDATE_CACHE.get(cache_key)
+    if cached is not None:
+        ok, err = cached
+        return None if ok else err
     try:
-        task_prior(task)
-        task_initializer(task, candidate)
-        candidate = bind_task_candidate(candidate, task)
-    except ValueError as error:
+        validate_fn(task, root=root, allow_software_prefix=allow_prefix)
+    except (ValueError, KeyError, TypeError, OSError) as error:
+        res = (False, str(error))
+    else:
+        res = (True, None)
+    if len(_TASK_VALIDATE_CACHE) >= _TASK_VALIDATE_CACHE_LIMIT:
+        _TASK_VALIDATE_CACHE.clear()
+    _TASK_VALIDATE_CACHE[cache_key] = res
+    return None if res[0] else res[1]
+
+
+def _fast_context_preflight(
+    adapter_key: str,
+    mod,
+    oracle_fn,
+    task: dict,
+    candidate: dict,
+    *,
+    root=None,
+    context=None,
+    check_context,
+) -> list[str]:
+    orig = _ORIG_ADAPTER_FUNCS.get(adapter_key)
+    if orig is None:
+        orig = (mod.preflight, mod.validate_task)
+        _ORIG_ADAPTER_FUNCS[adapter_key] = orig
+    if mod.preflight is not orig[0] or mod.validate_task is not orig[1]:
+        return mod.preflight(task, candidate, root=root)
+    allow_prefix = str(task.get("id", "")).endswith("-software-prefix")
+    err = _cached_task_validate(adapter_key, mod.validate_task, oracle_fn, task, root=root, allow_prefix=allow_prefix)
+    if err is not None:
+        return [err]
+    try:
+        ctx = context if context is not None else task_formulation_context(
+            candidate, task, {"seed": 0}, device="cpu", root=root
+        )
+        check_context(ctx)
+    except CapabilityError as error:
+        return list(error.blockers)
+    except (ValueError, KeyError, TypeError, OSError) as error:
         return [str(error)]
+    return []
+
+
+def adapter_preflight(task, candidate, *, root=None, _context=None):
+    """Report unsupported task/host bindings before reserving training compute."""
+    if _context is None:
+        try:
+            task_prior(task)
+            task_initializer(task, candidate)
+            candidate = bind_task_candidate(candidate, task)
+        except ValueError as error:
+            return [str(error)]
+    else:
+        try:
+            candidate = bind_task_candidate(candidate, task)
+        except ValueError as error:
+            return [str(error)]
     adapter = task["adapter"]
     if adapter == "public_api_model_toy":
         from .model_toy_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "public_api_model_toy_v2":
+        from .model_toy_v2_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "public_api_misgan_v2":
+        from .misgan_v2_adapter import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "particle_interpolation":
-        from .interpolation import preflight
+        from . import interpolation as _interp_mod
+        from benchmarks.toy_audit import api_interpolation as _api_interp
+
+        def _check_interp(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["particle interpolation requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["particle interpolation requires Recipe.prior_code_law == 'table'"])
+            if ctx.prior_config.get("kind") != "particle_cloud" or float(ctx.prior_config.get("sigma", -1.0)) != 0.0:
+                raise CapabilityError(["particle interpolation requires an effective zero-sigma ParticlePrior"])
+
+        return _fast_context_preflight(
+            adapter, _interp_mod, _api_interp.interpolation_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_interp,
+        )
+    if adapter == "t3_isolation":
+        from .t3_isolation import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "imbalance_nash":
+        from . import imbalance_nash as _nash_mod
+        from benchmarks.toy_audit import api_imbalance_nash as _api_nash
+
+        def _check_nash(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["imbalance_nash requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["imbalance_nash requires Recipe.prior_code_law == 'table'"])
+            if ctx.prior_config.get("kind") != "mog":
+                raise CapabilityError(["imbalance_nash requires an effective MoGParticlePrior"])
+
+        return _fast_context_preflight(
+            adapter, _nash_mod, _api_nash.imbalance_nash_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_nash,
+        )
+    if adapter in {"bytegan", "bytegan_bigan"}:
+        from . import bytegan as _bytegan_mod
+        from benchmarks.toy_audit import api_bytegan as _api_bytegan
+        from .priors import prior_noise_sigma
+
+        def _check_bytegan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["bytegan requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["bytegan requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "particle_cloud"
+                or float(ctx.prior_config.get("sigma", -1.0)) != 0.0
+                or prior_noise_sigma(ctx.prior_config) != 0.0
+            ):
+                raise CapabilityError(["bytegan requires an effective zero-sigma ParticlePrior"])
+            if adapter == "bytegan_bigan":
+                if (
+                    ctx.recipe.model != "gan"
+                    or ctx.recipe.conditioning != "scalar"
+                    or ctx.recipe.encoder_mode != "none"
+                    or ctx.recipe.row_policy != "independent"
+                ):
+                    raise CapabilityError([
+                        "bytegan_bigan binds its own encoder and joint adversarial objective; "
+                        "requires model='gan', conditioning='scalar', encoder_mode='none', row_policy='independent'"
+                    ])
+
+        return _fast_context_preflight(
+            adapter, _bytegan_mod, _api_bytegan.bytegan_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_bytegan,
+        )
+    if adapter == "cgan_overlap":
+        from . import cgan_overlap as _cgan_mod
+        from benchmarks.toy_audit import api_cgan_overlap as _api_cgan
+        from .priors import prior_noise_sigma
+
+        def _check_cgan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["cgan_overlap requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["cgan_overlap requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "mog"
+                or float(ctx.prior_config.get("sigma", -1.0)) != _api_cgan.PRIOR_SIGMA
+                or prior_noise_sigma(ctx.prior_config) != _api_cgan.PRIOR_SIGMA
+            ):
+                raise CapabilityError([f"cgan_overlap requires an effective MoGParticlePrior(sigma={_api_cgan.PRIOR_SIGMA})"])
+            if (
+                ctx.recipe.model != "gan"
+                or ctx.recipe.conditioning not in ("scalar", "ucd")
+                or ctx.recipe.encoder_mode != "none"
+                or ctx.recipe.row_policy != "independent"
+            ):
+                raise CapabilityError([
+                    "cgan_overlap requires model='gan', conditioning in {'scalar', 'ucd'}, "
+                    "encoder_mode='none', row_policy='independent'"
+                ])
+
+        return _fast_context_preflight(
+            adapter, _cgan_mod, _api_cgan.cgan_overlap_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_cgan,
+        )
+    if adapter == "bigan_continuous":
+        from . import bigan_continuous as _bigan_mod
+        from benchmarks.toy_audit import api_bigan_continuous as _api_bigan
+        from .priors import prior_noise_sigma
+
+        def _check_bigan(ctx):
+            if ctx.initializer != "deterministic_orthogonal":
+                raise CapabilityError(["bigan_continuous requires named deterministic_orthogonal initialization"])
+            if ctx.recipe.prior_code_law != "table":
+                raise CapabilityError(["bigan_continuous requires Recipe.prior_code_law == 'table'"])
+            if (
+                ctx.prior_config.get("kind") != "mog"
+                or float(ctx.prior_config.get("sigma", -1.0)) != _api_bigan.PRIOR_SIGMA
+                or prior_noise_sigma(ctx.prior_config) != _api_bigan.PRIOR_SIGMA
+            ):
+                raise CapabilityError([f"bigan_continuous requires an effective MoGParticlePrior(sigma={_api_bigan.PRIOR_SIGMA})"])
+            if (
+                ctx.recipe.model != "gan"
+                or ctx.recipe.conditioning != "scalar"
+                or ctx.recipe.encoder_mode != "none"
+                or ctx.recipe.row_policy != "independent"
+            ):
+                raise CapabilityError([
+                    "bigan_continuous binds its own encoder and joint adversarial objective; "
+                    "requires model='gan', conditioning='scalar', encoder_mode='none', row_policy='independent'"
+                ])
+
+        return _fast_context_preflight(
+            adapter, _bigan_mod, _api_bigan.bigan_continuous_oracle_controls,
+            task, candidate, root=root, context=_context, check_context=_check_bigan,
+        )
+    if adapter == "four_laws":
+        from .four_laws import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "law5_probe":
+        from .law5_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "aligned_laws":
+        from .aligned_laws_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "aligned_laws_v3":
+        from .aligned_laws_v3_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "capability_probe":
+        from .capability_probe_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "bn_dcgan_guard":
+        from .bn_dcgan_guard import preflight
         return preflight(task, candidate, root=root)
     from .tier1_policy import is_policy_task
     if is_policy_task(task):
@@ -86,6 +380,9 @@ def adapter_preflight(task, candidate, *, root=None):
             return error.blockers if isinstance(error, CapabilityError) else [str(error)]
         return []
     if adapter == "word_joint":
+        if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+            from .word_hold_v2 import preflight
+            return preflight(task, candidate, root=root)
         from .word_adapter import word_preflight
         return word_preflight(task, candidate, root=root)
     if adapter == "dcgan_performance_v1":
@@ -152,12 +449,13 @@ def adapter_preflight(task, candidate, *, root=None):
         if recipe and "lr_floor" in recipe:
             blockers.extend(source_audit(recipe, candidate.get("extensions", {}))["unexplained_clock_dependencies"])
     # Planning, preflight and execution share the exact public binding path.
-    try:
-        task_formulation_context(candidate, task, device="cpu", root=root)
-    except CapabilityError as error:
-        blockers.extend(error.blockers)
-    except ValueError as error:
-        blockers.append(str(error))
+    if _context is None:
+        try:
+            task_formulation_context(candidate, task, device="cpu", root=root)
+        except CapabilityError as error:
+            blockers.extend(error.blockers)
+        except ValueError as error:
+            blockers.append(str(error))
     return blockers
 
 
@@ -408,6 +706,7 @@ class _Run:
             if not pure:
                 raise RuntimeError("selected-policy observation changed public training state")
         self.finite = self.finite and _finite_tree(result)
+        _record_active_energy_checkpoint(self.trainer.completed_steps)
         return result
 
     def sample(self, n, *, ema=False):
@@ -509,22 +808,36 @@ def _vector(request, task, output, device, *, retain_scored_outputs=True):
             from benchmarks.toy_audit.ring16_quality import score_samples
         else:
             raise CapabilityError([f"unsupported vector sample evaluator: {scorer}"])
-    from .tanh_point_mass import accepts_origin_smoke, refuse_unsupported_tanh
+    from .tanh_point_mass import (
+        accepts_origin_smoke,
+        accepts_rail_escape,
+        refuse_unsupported_tanh,
+        sample_rail_escape_target,
+        score_rail_escape_samples,
+    )
     from .vectorprofiles import build_vector_models, resolve_vector_spec
     # Routing refusal is independent of card validation. An unsupported tanh
-    # host, including zero_tanh_rail_escape, stops here.
+    # host stops here; published zero_tanh_smoke and zero_tanh_rail_escape route cleanly.
     refuse_unsupported_tanh(task, task.get("execution", {}).get("host_definition"))
     spec = resolve_vector_spec(task)
     # The frozen vector law has no tanh branch. Only the published origin
-    # smoke card is redirected; every other host keeps the import above.
+    # smoke and rail-escape cards are redirected; every other host keeps the import above.
     tanh_smoke = scorer is None and accepts_origin_smoke(task, spec)
+    tanh_rail_escape = scorer is None and accepts_rail_escape(task, spec)
     if tanh_smoke:
         from .tanh_point_mass import sample_target, score_samples
+    elif tanh_rail_escape:
+        sample_target = lambda card_spec, count, rng, completed_steps: sample_rail_escape_target(
+            task, card_spec, count, rng, completed_steps
+        )
+        score_samples = lambda fake, card_spec, completed_steps: score_rail_escape_samples(
+            fake, task, card_spec, completed_steps
+        )
     # Oracle noise floors are reporting-only fields next to the frozen vector
     # scorer's gates. An eval_draw_contract other than fixed_v1 is an explicit,
     # versioned new evaluation cohort (see metric_uncertainty).
     from benchmarks.transfer_suite import metric_uncertainty
-    plain_vector = scorer is None and not tanh_smoke
+    plain_vector = scorer is None and not tanh_smoke and not tanh_rail_escape
     contract = task["evaluation"].get("eval_draw_contract", "fixed_v1")
     metric_uncertainty.evaluation_seeds(contract, 0)
     if contract != "fixed_v1" and not plain_vector:
@@ -542,6 +855,13 @@ def _vector(request, task, output, device, *, retain_scored_outputs=True):
     data = context.streams.generator("data", component="target", purpose="training", device="cpu")
     observations, records = [], []
     checkpoints = set(_checkpoints(task))
+    if tanh_rail_escape:
+        shift_step = int(task["execution"]["shift_step"])
+        deadline = int(task["evaluation"].get("recovery_deadline", 400))
+        total_budget = int(task["execution"]["steps"])
+        for extra_step in (shift_step - 1, shift_step + deadline, total_budget):
+            if 1 <= extra_step <= total_budget:
+                checkpoints.add(extra_step)
     batch_digest = hashlib.sha256()
     def evaluate():
         samples = run.sample(4096).cpu()
@@ -672,14 +992,19 @@ def _native(request, task, output, device, *, prerequisites=None, diagnostic=Fal
     from benchmarks.toy100.metrics import evaluate_samples
     from benchmarks.toy100.accuracy_evidence import AccuracyEvidence
     from benchmarks.toy100.train import evaluation_steps
-    from .nativeprofiles import build_native_models, resolve_native_spec, validate_native_continuation
+    from .nativeprofiles import (
+        build_declared_native_models,
+        build_native_models,
+        resolve_native_spec,
+        validate_native_continuation,
+    )
     problem = task["execution"]["problem"]
     evaluation = task["evaluation"]
     spec = resolve_native_spec(task)
     if task["execution"].get("continuation_of"):
         validate_native_continuation(request["tasks"][task["execution"]["continuation_of"]], task)
     context = _context(request, task, device, spec["resources"] if spec else task["execution"]["resources"])
-    g, d = build_native_models(context, spec) if spec else _models(context, task["execution"]["model"])
+    g, d = build_native_models(context, spec) if spec else build_declared_native_models(context, task["execution"]["model"])
     prefix_cap = context.recipe.total_steps
     if task["execution"].get("preserve_prefix_steps") and prefix_cap is None:
         # A schedule-free recipe has no horizon; its producer's external cap
@@ -738,9 +1063,10 @@ def _native(request, task, output, device, *, prerequisites=None, diagnostic=Fal
     # Only a registered as-served policy cohort keeps the learned output noise;
     # its run measurement law then applies it to the holdout draws as well.
     served = run.measurement is not None and run.measurement.output_noise
+    early_eval_steps = list(evaluation.get("early_eval_steps", [0, 1, 10, 25, 50, 100]))
     config = {"problem": problem, "steps": task["execution"]["steps"], "device": str(device),
               "seed": request["protocol"]["seed"], "eval_interval": evaluation["eval_interval"],
-              "early_eval_steps": evaluation["early_eval_steps"], "eval_samples": evaluation["eval_samples"],
+              "early_eval_steps": early_eval_steps, "eval_samples": evaluation["eval_samples"],
               "snapshot_samples": min(4096, evaluation["eval_samples"]),
               "eval_output_noise": run.measurement.law if served else "clean",
               "forge_recipe": context.recipe.to_dict(), "forge_prior": context.prior_config}
@@ -820,14 +1146,56 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter == "public_api_model_toy":
         from .model_toy_adapter import run
         return run(request, task, output_dir, device)
+    if adapter == "public_api_model_toy_v2":
+        from .model_toy_v2_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "public_api_misgan_v2":
+        from .misgan_v2_adapter import run
+        return run(request, task, output_dir, device)
     if adapter == "particle_interpolation":
         from .interpolation import run
+        return run(request, task, output_dir, device)
+    if adapter == "t3_isolation":
+        from .t3_isolation import run
+        return run(request, task, output_dir, device)
+    if adapter == "imbalance_nash":
+        from .imbalance_nash import run
+        return run(request, task, output_dir, device)
+    if adapter in {"bytegan", "bytegan_bigan"}:
+        from .bytegan import run
+        return run(request, task, output_dir, device)
+    if adapter == "cgan_overlap":
+        from .cgan_overlap import run
+        return run(request, task, output_dir, device)
+    if adapter == "bigan_continuous":
+        from .bigan_continuous import run
+        return run(request, task, output_dir, device)
+    if adapter == "four_laws":
+        from .four_laws import run
+        return run(request, task, output_dir, device)
+    if adapter == "law5_probe":
+        from .law5_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "aligned_laws":
+        from .aligned_laws_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "aligned_laws_v3":
+        from .aligned_laws_v3_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "capability_probe":
+        from .capability_probe_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "bn_dcgan_guard":
+        from .bn_dcgan_guard import run
         return run(request, task, output_dir, device)
     from .tier1_policy import blocked_host, is_policy_task
     if blocked_host(task) is not None:
         # Explicit ownership boundary: refuse before any host-specific setup.
         raise CapabilityError(task_policy_blockers(task, bind_task_candidate(request["candidate"], task)))
     if adapter == "word_joint":
+        if task.get("evaluation", {}).get("kind") == "word_hold_v2":
+            from .word_hold_v2 import run_word_hold_v2
+            return run_word_hold_v2(request, task, output_dir, device, prerequisites=job.get("prerequisites"))
         from .word_adapter import run_word
         return run_word(request, task, output_dir, device, prerequisites=job.get("prerequisites"))
     if adapter == "dcgan_performance_v1":
@@ -875,13 +1243,97 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     raise CapabilityError([f"no public adapter for {adapter}; implement and validate the declared capability before training"])
 
 
+def _attach_energy_summary(
+    result: dict,
+    tasks_map: dict,
+    primary_task_id: str | None,
+    monitor: EnergyMonitor,
+    device: str,
+) -> None:
+    if not monitor.available:
+        return
+    gpu_name = None
+    if isinstance(device, str) and device.startswith("cuda") and torch.cuda.is_available():
+        try:
+            gpu_name = torch.cuda.get_device_name(torch.device(device))
+        except Exception:
+            gpu_name = None
+
+    def _attach_member(member: dict, member_task: dict | None) -> dict | None:
+        if not isinstance(member, dict):
+            return None
+        from .energy import extract_completed_steps
+        cost = member.setdefault("cost", {})
+        completed_steps = extract_completed_steps(member)
+        if completed_steps is not None and cost.get("completed_steps") is None:
+            cost["completed_steps"] = completed_steps
+        fp_step, sp_step = extract_pass_steps(member_task, member)
+        summary = monitor.summary(
+            completed_steps,
+            first_pass_step=fp_step,
+            sustained_pass_step=sp_step,
+            gpu_name=gpu_name,
+        )
+        if summary is not None:
+            cost["energy"] = summary
+        from .aligned_laws_adapter import attach_cohort_energy_gate
+        attach_cohort_energy_gate(member_task, member, summary)
+        return summary
+
+    if "task_results" in result and isinstance(result["task_results"], dict):
+        first_summary = None
+        for name, member in result["task_results"].items():
+            member_task = tasks_map.get(name) if isinstance(tasks_map, dict) else None
+            member_summary = _attach_member(member, member_task)
+            if first_summary is None and member_summary is not None:
+                first_summary = member_summary
+        if first_summary is not None:
+            result.setdefault("cost", {})["energy"] = first_summary
+    else:
+        primary_task = tasks_map.get(primary_task_id) if isinstance(tasks_map, dict) and primary_task_id else None
+        _attach_member(result, primary_task)
+
+
 @serial_autograd()
 def run_task(request: dict, job: dict, output_dir: Path, device: str) -> dict:
-    result = normalize_adapter_costs(_dispatch_task(request, job, output_dir, device))
-    result["autograd_multithreading_enabled"] = torch.autograd.is_multithreading_enabled()
-    # Normalize the common diagnostic receipt too. The certified bulk evidence
-    # lives in separate artifact roots and is not modified by timing annotation.
-    receipt = Path(output_dir) / "adapter-receipt.json"
-    if receipt.is_file():
-        atomic_json(receipt, normalize_adapter_costs(read_json(receipt)))
-    return result
+    monitor = EnergyMonitor.for_device(device)
+    monitor.start()
+    prev_stdout = sys.stdout
+    if monitor.available:
+        sys.stdout = _CheckpointObservingStream(prev_stdout, monitor)
+    try:
+        raw = _dispatch_task(request, job, output_dir, device)
+    finally:
+        if sys.stdout is not prev_stdout:
+            try:
+                sys.stdout.flush()
+            except Exception:
+                pass
+            sys.stdout = prev_stdout
+        if isinstance(device, str) and device.startswith("cuda") and torch.cuda.is_available():
+            try:
+                torch.cuda.synchronize(torch.device(device))
+            except Exception:
+                pass
+        monitor.stop()
+    try:
+        result = normalize_adapter_costs(raw)
+        result["autograd_multithreading_enabled"] = torch.autograd.is_multithreading_enabled()
+        tasks_map = request.get("tasks", {}) if isinstance(request, dict) else {}
+        if monitor.available:
+            _attach_energy_summary(result, tasks_map, job.get("task_id"), monitor, device)
+        else:
+            from .aligned_laws_adapter import attach_cohort_energy_gate
+            primary_task = tasks_map.get(job.get("task_id")) if isinstance(tasks_map, dict) and job.get("task_id") else None
+            attach_cohort_energy_gate(primary_task, result, None)
+        # Normalize the common diagnostic receipt too. The certified bulk evidence
+        # lives in separate artifact roots and is not modified by timing annotation.
+        receipt = Path(output_dir) / "adapter-receipt.json"
+        if receipt.is_file():
+            receipt_doc = normalize_adapter_costs(read_json(receipt))
+            if monitor.available and isinstance(result.get("cost"), dict) and "energy" in result["cost"]:
+                receipt_doc.setdefault("cost", {})["energy"] = result["cost"]["energy"]
+            atomic_json(receipt, receipt_doc)
+        return result
+    finally:
+        monitor.shutdown()

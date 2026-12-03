@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from contextlib import contextmanager
-from copy import deepcopy
+from .contracts import clone_json as deepcopy
 from dataclasses import asdict
 from pathlib import Path
 import threading
@@ -63,6 +63,30 @@ def _binding_sig(candidate: dict) -> str:
     """
     return canonical({"blockers": _blocker_sig(candidate),
                       "recipe_overrides": candidate.get("recipe_overrides") or {}})
+
+
+def catalog_extra_source_paths(root: Path, all_tasks: dict, idea: dict | None = None) -> list[str]:
+    """Return sorted repo-relative extra source paths included in Forge's canonical source manifest."""
+    from .hostprofiles import profile_source_paths
+    from .model_toy_sources import model_toy_source_paths
+
+    root = Path(root).resolve()
+    extra: set[str] = set((idea or {}).get("source_files", []))
+    for task in all_tasks.values():
+        extra.update(
+            relative
+            for relative in (task.get("evaluation") or {}).get("sources", {})
+            if (root / relative).is_file()
+        )
+        try:
+            profile_sources = profile_source_paths(task)
+        except (KeyError, TypeError, ValueError):
+            profile_sources = ()
+        extra.update(relative for relative in profile_sources if (root / relative).is_file())
+        extra.update(
+            relative for relative in model_toy_source_paths(task) if (root / relative).is_file()
+        )
+    return sorted(extra)
 
 
 class ResolutionCache:
@@ -196,21 +220,7 @@ class ResolutionCache:
 
     def get_base_extra_sources(self) -> set[str]:
         if self._base_extra_sources is None:
-            from .hostprofiles import profile_source_paths
-            from .model_toy_sources import model_toy_source_paths
-            extra: set[str] = set()
-            for task in self.get_all_tasks().values():
-                extra.update(relative for relative in task["evaluation"].get("sources", {})
-                             if (self.root / relative).is_file())
-                try:
-                    profile_sources = profile_source_paths(task)
-                except (KeyError, TypeError, ValueError):
-                    profile_sources = {}
-                extra.update(relative for relative in profile_sources
-                             if (self.root / relative).is_file())
-                extra.update(relative for relative in model_toy_source_paths(task)
-                             if (self.root / relative).is_file())
-            self._base_extra_sources = extra
+            self._base_extra_sources = set(catalog_extra_source_paths(self.root, self.get_all_tasks()))
         return self._base_extra_sources
 
     def get_source(self, extra_tuple: tuple[str, ...]) -> dict:
@@ -322,7 +332,7 @@ class ResolutionCache:
                     execution_path=idea.get("execution_path", "public_trainer"),
                 )
                 from particlegan.recipe_compat import without_default_additions
-                recipe = without_default_additions(asdict(context.recipe), fields=("ebi_beta", "kappa_radial", "generator_gradient_response", 'reg_real_weight', 'reg_fake_weight', 'joint_reconstruction_weight', 'conditional_energy_weight', 'conditional_energy_samples', 'masked_mixture_weight', 'masked_transport_weight', 'imputer_component_weight', "rhbi_weight", "rhbi_rho", "rhbi_tau", "rhbi_eps", "rhbi_iters", "rhbi_c_max", "rhbi_beta_ell", "rhbi_nn_quantile", "rhbi_critic_weight", "rhbi_self_coupling", "rhbi_relativistic_weight", "rhbi_lambda_floor", "rhbi_gamma_gauge", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_slack_gain", "rhbi_chord_weight", "rhbi_thermal_tau", "rhbi_thermal_shock_mu", "rhbi_settle_beta", "rhbi_settle_mode", "rhbi_fibre_rel_blend", "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_cond_ot_mode", "rhbi_simplex_weight", "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_cond_step_damp", "rhbi_ae_coord_whiten", "rhbi_support_completion"))
+                recipe = without_default_additions(asdict(context.recipe), fields=("ebi_beta", "kappa_radial", "generator_gradient_response", 'reg_real_weight', 'reg_fake_weight', 'joint_reconstruction_weight', 'conditional_energy_weight', 'conditional_energy_samples', 'masked_mixture_weight', 'masked_transport_weight', 'imputer_component_weight', "rhbi_weight", "rhbi_rho", "rhbi_tau", "rhbi_eps", "rhbi_iters", "rhbi_c_max", "rhbi_beta_ell", "rhbi_nn_quantile", "rhbi_critic_weight", "rhbi_self_coupling", "rhbi_relativistic_weight", "rhbi_lambda_floor", "rhbi_gamma_gauge", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_slack_gain", "rhbi_chord_weight", "rhbi_thermal_tau", "rhbi_thermal_shock_mu", "rhbi_settle_beta", "rhbi_settle_mode", "rhbi_fibre_rel_blend", "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_cond_ot_mode", "rhbi_simplex_weight", "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_cond_step_damp", "rhbi_ae_coord_whiten", "rhbi_support_completion", "t1_pullback_weight", "t1_iso_weight", "t1_laguerre_lr", "t1_prior_row_lr", "t1_max_prototypes", "t1c_weight", "t1c_chart_capacity", "t1c_chart_weight", "t1c_halo_mult", "t1c_multiscale_horizon", "t1c_grad_deconflict", "t1c_cond_drift_deconflict", "rgdt_conformal_horizon", "rgdt_macro_slack_weight", "rgdt_fiber_residual_weight", "rgdt_manifold_chart_weight"))
                 if "configuration_id" in idea:
                     from .configuration_search import recipe_identity_fields
                     if stable_hash(recipe_identity_fields(recipe)) != stable_hash(recipe_identity_fields(idea["resolved_configuration_recipe"])):
@@ -506,7 +516,7 @@ def candidate_revision_for(source_digest: str, candidate: dict) -> str:
         formulation["host_adaptation"] = candidate["host_adaptation"]
     if candidate.get("prior_mechanism") is not None:
         formulation["prior_mechanism"] = candidate["prior_mechanism"]
-    resolved_recipe = without_default_additions(candidate["resolved_recipe"], fields=("ebi_beta", "kappa_radial", "generator_gradient_response", 'reg_real_weight', 'reg_fake_weight', 'joint_reconstruction_weight', 'conditional_energy_weight', 'conditional_energy_samples', 'masked_mixture_weight', 'masked_transport_weight', 'imputer_component_weight', "rhbi_weight", "rhbi_rho", "rhbi_tau", "rhbi_eps", "rhbi_iters", "rhbi_c_max", "rhbi_beta_ell", "rhbi_nn_quantile", "rhbi_critic_weight", "rhbi_self_coupling", "rhbi_relativistic_weight", "rhbi_lambda_floor", "rhbi_gamma_gauge", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_slack_gain", "rhbi_chord_weight", "rhbi_thermal_tau", "rhbi_thermal_shock_mu", "rhbi_settle_beta", "rhbi_settle_mode", "rhbi_fibre_rel_blend", "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_cond_ot_mode", "rhbi_simplex_weight", "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_cond_step_damp", "rhbi_ae_coord_whiten", "rhbi_support_completion"))
+    resolved_recipe = without_default_additions(candidate["resolved_recipe"], fields=("ebi_beta", "kappa_radial", "generator_gradient_response", 'reg_real_weight', 'reg_fake_weight', 'joint_reconstruction_weight', 'conditional_energy_weight', 'conditional_energy_samples', 'masked_mixture_weight', 'masked_transport_weight', 'imputer_component_weight', "rhbi_weight", "rhbi_rho", "rhbi_tau", "rhbi_eps", "rhbi_iters", "rhbi_c_max", "rhbi_beta_ell", "rhbi_nn_quantile", "rhbi_critic_weight", "rhbi_self_coupling", "rhbi_relativistic_weight", "rhbi_lambda_floor", "rhbi_gamma_gauge", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_slack_gain", "rhbi_chord_weight", "rhbi_thermal_tau", "rhbi_thermal_shock_mu", "rhbi_settle_beta", "rhbi_settle_mode", "rhbi_fibre_rel_blend", "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_cond_ot_mode", "rhbi_simplex_weight", "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_cond_step_damp", "rhbi_ae_coord_whiten", "rhbi_support_completion", "t1_pullback_weight", "t1_iso_weight", "t1_laguerre_lr", "t1_prior_row_lr", "t1_max_prototypes", "t1c_weight", "t1c_chart_capacity", "t1c_chart_weight", "t1c_halo_mult", "t1c_multiscale_horizon", "t1c_grad_deconflict", "t1c_cond_drift_deconflict", "rgdt_conformal_horizon", "rgdt_macro_slack_weight", "rgdt_fiber_residual_weight", "rgdt_manifold_chart_weight"))
     formulation.update(resolved_recipe=resolved_recipe, prior=candidate["prior"],
                        api_version=candidate.get("api_version", "forge-api-v1"))
     return stable_hash({"source": source_digest, "formulation": formulation})
@@ -677,7 +687,7 @@ def resolve_idea(root: Path, idea_id: str, *, view_id: str | None = None,
             extensions=idea.get("extensions", {}), initializer=idea.get("initializer", "deterministic_orthogonal"),
             execution_path=idea.get("execution_path", "public_trainer"))
         from particlegan.recipe_compat import without_default_additions
-        recipe = without_default_additions(asdict(context.recipe), fields=("ebi_beta", "kappa_radial", "generator_gradient_response", 'reg_real_weight', 'reg_fake_weight', 'joint_reconstruction_weight', 'conditional_energy_weight', 'conditional_energy_samples', 'masked_mixture_weight', 'masked_transport_weight', 'imputer_component_weight', "rhbi_weight", "rhbi_rho", "rhbi_tau", "rhbi_eps", "rhbi_iters", "rhbi_c_max", "rhbi_beta_ell", "rhbi_nn_quantile", "rhbi_critic_weight", "rhbi_self_coupling", "rhbi_relativistic_weight", "rhbi_lambda_floor", "rhbi_gamma_gauge", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_slack_gain", "rhbi_chord_weight", "rhbi_thermal_tau", "rhbi_thermal_shock_mu", "rhbi_settle_beta", "rhbi_settle_mode", "rhbi_fibre_rel_blend", "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_cond_ot_mode", "rhbi_simplex_weight", "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_cond_step_damp", "rhbi_ae_coord_whiten", "rhbi_support_completion"))
+        recipe = without_default_additions(asdict(context.recipe), fields=("ebi_beta", "kappa_radial", "generator_gradient_response", 'reg_real_weight', 'reg_fake_weight', 'joint_reconstruction_weight', 'conditional_energy_weight', 'conditional_energy_samples', 'masked_mixture_weight', 'masked_transport_weight', 'imputer_component_weight', "rhbi_weight", "rhbi_rho", "rhbi_tau", "rhbi_eps", "rhbi_iters", "rhbi_c_max", "rhbi_beta_ell", "rhbi_nn_quantile", "rhbi_critic_weight", "rhbi_self_coupling", "rhbi_relativistic_weight", "rhbi_lambda_floor", "rhbi_gamma_gauge", "rhbi_rapidity_screening", "rhbi_scale_log_odds", "rhbi_conditional_fibre", "rhbi_akt_horizon", "rhbi_akt_mode", "rhbi_slack_gain", "rhbi_chord_weight", "rhbi_thermal_tau", "rhbi_thermal_shock_mu", "rhbi_settle_beta", "rhbi_settle_mode", "rhbi_fibre_rel_blend", "rhbi_step_damp", "rhbi_cond_ot_weight", "rhbi_cond_ot_mode", "rhbi_simplex_weight", "rhbi_cvx_mu_gain", "rhbi_simplex_chart_weight", "rhbi_tail_spill_gain", "rhbi_simplex_macro_settle", "rhbi_simplex_curve_settle", "rhbi_cond_step_damp", "rhbi_ae_coord_whiten", "rhbi_support_completion", "t1_pullback_weight", "t1_iso_weight", "t1_laguerre_lr", "t1_prior_row_lr", "t1_max_prototypes", "t1c_weight", "t1c_chart_capacity", "t1c_chart_weight", "t1c_halo_mult", "t1c_multiscale_horizon", "t1c_grad_deconflict", "t1c_cond_drift_deconflict", "rgdt_conformal_horizon", "rgdt_macro_slack_weight", "rgdt_fiber_residual_weight", "rgdt_manifold_chart_weight"))
         if "configuration_id" in idea:
             from .configuration_search import recipe_identity_fields
             if stable_hash(recipe_identity_fields(recipe)) != stable_hash(recipe_identity_fields(idea["resolved_configuration_recipe"])):
@@ -697,27 +707,10 @@ def resolve_idea(root: Path, idea_id: str, *, view_id: str | None = None,
         if name not in capabilities:
             blockers.append(f"view requires capability {name}")
     # Referenced evaluator source outside normal code roots must travel with a job.
-    extra_sources = set(idea.get("source_files", []))
     # A view selects evidence, not a different candidate implementation. Capture
     # the same catalog evaluator support set for every view so quality/stability
     # requests can share their identical task receipts.
-    for task in all_tasks.values():
-        extra_sources.update(relative for relative in task["evaluation"].get("sources", {})
-                             if (root / relative).is_file())
-        # Published architecture declarations can live outside the code roots.
-        # Capture the catalog's support set regardless of selected view. The
-        # selected task's preflight validates every hash and reports missing or
-        # malformed declarations as BLOCKED, before any worker is allocated.
-        from .hostprofiles import profile_source_paths
-        try:
-            profile_sources = profile_source_paths(task)
-        except (KeyError, TypeError, ValueError):
-            profile_sources = {}
-        extra_sources.update(relative for relative in profile_sources
-                             if (root / relative).is_file())
-        from .model_toy_sources import model_toy_source_paths
-        extra_sources.update(relative for relative in model_toy_source_paths(task)
-                             if (root / relative).is_file())
+    extra_sources = set(catalog_extra_source_paths(root, all_tasks, idea))
     for task in tasks.values():
         for relative in task["evaluation"].get("sources", {}):
             if (root / relative).is_file():

@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "task_id": "fl_law4_cond_swap_deep_critic_v2",
+  "title": "Aligned Law 4.2 Probe (v2): 16-Layer Skip-Free Deep Critic with Trajectory Peak Valley ROC-AUC",
+  "laws": [
+    "law4_cond"
+  ],
+  "capabilities": {
+    "isolates": [
+      "recover_deep_spectral_conditioning"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
+  "edge_cases": [
+    "deep-16-layer-critic",
+    "rank-collapse",
+    "dead-critic-ot-loophole",
+    "skip-free-conditioning"
+  ],
+  "intuition": "Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 16L skip-free D, fourier=0) that closes the direct-OT dead-critic loophole without the Nash-equilibrium terminal-decay paradox: gates running trajectory peak held-out D(x) core-vs-valley ROC-AUC (peak_critic_valley_auc >= 0.85) alongside terminal generated mode/HQ/valley metrics.",
+  "failure_mode": "Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the dead critic stays near ~0.50 peak core-vs-valley ROC-AUC across training and fails.",
+  "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, B=256, P=256, gates trajectory peak_critic_valley_auc >= 0.85).",
+  "diagram_kind": "deep_spectral_flow",
+  "custom_mermaid": null
+}

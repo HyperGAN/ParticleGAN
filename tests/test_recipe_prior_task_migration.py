@@ -2,8 +2,10 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+import shutil
 import subprocess
 from pr_integration_compat import before_pr_integration
+from tests.retired_forge_fixtures import restore_retired_configs
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -11,7 +13,16 @@ BASELINE = "03466efa4de8271b9a2c964406dc6f4f0f260792"
 MIGRATION = "9a0b16887798e6006d25b4d98e77f5754a49c09b"
 
 
-def test_current_prior_questions_change_only_declared_ownership_and_source_bindings():
+def test_current_prior_questions_change_only_declared_ownership_and_source_bindings(tmp_path):
+    mirror = tmp_path / "repo"
+    mirror.mkdir()
+    for item in ROOT.iterdir():
+        if item.name == "configs":
+            continue
+        (mirror / item.name).symlink_to(item, target_is_directory=item.is_dir())
+    shutil.copytree(ROOT / "configs", mirror / "configs")
+    restore_retired_configs(mirror, tasks=True, variants=True, views=False, overwrite=False)
+
     migrated = []
     # Audit the exact 33-card migration; later registered questions own their
     # separate protocols and were never part of this before/after comparison.
@@ -19,8 +30,8 @@ def test_current_prior_questions_change_only_declared_ownership_and_source_bindi
         ["git", "diff-tree", "--no-commit-id", "--name-only", "-r", MIGRATION,
          "--", "configs/forge/tasks"], cwd=ROOT, text=True).splitlines()
     for relative in paths:
-        path = ROOT / relative
-        current = before_pr_integration(ROOT, json.loads(path.read_text()), relative)
+        path = mirror / relative
+        current = before_pr_integration(mirror, json.loads(path.read_text()), relative)
         original = json.loads(subprocess.check_output(
             ["git", "show", f"{BASELINE}:{relative}"], cwd=ROOT))
         expected = deepcopy(original)

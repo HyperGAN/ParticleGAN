@@ -9,16 +9,21 @@ from __future__ import annotations
 from copy import deepcopy
 import hashlib
 import math
+from typing import Any
 
 import torch
 from torch import nn
 import torch.nn.functional as F
 
 from particlegan import (
+    InputNoise,
     ManipulatedPrior,
     MoGParticlePrior,
     ParticlePrior,
     Recipe,
+    UpdatePolicy,
+    bind_formulation_records,
+    critic_g_step_mode,
     get_recipe,
     init,
     scale_learning_rates,
@@ -26,21 +31,73 @@ from particlegan import (
     ucd_loss,
     unwrap_prior,
 )
+from particlegan.conditioning import UCD
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
-from .reproducibility import DEFAULT_SEED
+from .reproducibility import DEFAULT_SEED, construction_rng
 
-VERSION = "cgan-overlap-v1"
+VERSION = "cgan-overlap-v2"
 CASE_ID = "api-cgan-overlapping-classes"
+KIND = "cgan_overlapping_classes"
 NUM_CLASSES = 4
 SIGMA = 0.35
 SIGMA_SQ = SIGMA ** 2
 OVERLAP_HALF_WIDTH = 0.35
+PRIOR_SIGMA = 0.025
 CLASS_CENTERS = (
     (-0.50, -0.50),
     (-0.50, +0.50),
     (+0.50, -0.50),
     (+0.50, +0.50),
 )
+
+_NO_EMA_FORMULATIONS = frozenset({
+    "bispf",
+    "empf",
+    "rhbi",
+    "t1_coupling",
+    "t2_secant",
+    "rgdt",
+    "t4_nash",
+    "t4_nash_v3",
+    "unified",
+    "unified_v4",
+    "unified_v11",
+    "unified_v15",
+    "r4_autograd_critic",
+    "cond_fiber",
+    "axiom",
+    "minimal",
+})
+
+HOST_DEFINITION = {
+    "case_id": CASE_ID,
+    "target": "4 overlapping 2D Gaussian classes",
+    "centers": [list(c) for c in CLASS_CENTERS],
+    "sigma": SIGMA,
+    "overlap_half_width": OVERLAP_HALF_WIDTH,
+    "num_classes": NUM_CLASSES,
+    "resources": {
+        "num_particles": 256,
+        "z_dim": 2,
+        "batch_size": 256,
+    },
+    "model": {
+        "family": "projection_ucd_cgan",
+        "generator": "conditional_mlp_6_128_128_2",
+        "discriminator": "projection_ucd_2_128_128_4",
+    },
+    "steps": 3000,
+    "eval_samples": 4096,
+}
+
+THRESHOLDS = [
+    ["classes_covered", "==", 4],
+    ["class_mass_tv", "<=", 0.08],
+    ["mean_center_err", "<=", 0.12],
+    ["min_cov_eig_ratio", ">=", 0.60],
+    ["max_cov_eig_ratio", "<=", 1.50],
+    ["overlap_density_ratio", ">=", 0.55],
+]
 
 _CASES = [
     {
@@ -50,9 +107,10 @@ _CASES = [
         "goal": (
             "Fit 4 overlapping 2D Gaussian classes (centers at (+-0.50, +-0.50), sigma=0.35) "
             "using a Projection Conditional Discriminator D(x, y) = psi(phi(x)) + <phi(x), V y> "
-            "(and optional UCD supervision) without AC-GAN boundary repulsion or variance truncation."
+            "dispatched through particlegan.conditioning.UCD without AC-GAN boundary repulsion "
+            "or variance truncation."
         ),
-        "kind": "cgan_overlapping_classes",
+        "kind": KIND,
         "scope": (
             "Prospective public-API conditional GAN benchmark based on Miyato & Koyama (ICLR 2018) "
             "and Odena et al. (ICML 2017), evaluating per-class coverage, mass balance, center accuracy, "
@@ -67,7 +125,8 @@ _CASES = [
         "evaluation_observations": 24,
         "sampling": (
             "4 uniform 2D Gaussian classes at (-0.5,-0.5), (-0.5,0.5), (0.5,-0.5), (0.5,0.5) "
-            "with isotropic sigma=0.35; 256-particle prior (z_dim=2) paired with class y = i mod 4"
+            "with isotropic sigma=0.35; 256-particle MoGParticlePrior (z_dim=2, sigma=0.025) "
+            "paired with class y = i mod 4; live clean sampling without output noise"
         ),
         "thresholds": {
             "classes_covered": 4,
@@ -77,8 +136,18 @@ _CASES = [
             "max_cov_eig_ratio_max": 1.50,
             "overlap_density_ratio_min": 0.55,
         },
+        "host_definition": deepcopy(HOST_DEFINITION),
     }
 ]
+
+
+def _first_tensor_output(out):
+    return out[0] if isinstance(out, tuple) else out
+
+
+def _seed_int(label: str, seed: int) -> int:
+    digest = hashlib.sha256(f"{label}:{int(seed)}".encode("utf-8")).digest()
+    return int.from_bytes(digest[:8], "little") & 0x7FFF_FFFF_FFFF_FFFF
 
 
 def list_cases():
@@ -121,6 +190,7 @@ def score_cgan_overlap(
     overlap_half_width: float = OVERLAP_HALF_WIDTH,
 ) -> dict:
     """Evaluate N=4096 class-conditioned 2D samples (x, y) against the overlapping 4-class target law."""
+    del target_labels
     if centers is None:
         centers = class_centers(device=samples.device, dtype=torch.float32)
     else:
@@ -281,6 +351,63 @@ def score_cgan_overlap(
     }
 
 
+@torch.no_grad()
+def cgan_overlap_oracle_controls() -> dict[str, dict]:
+    """Deterministic Level-1 oracle and Level-3 destructive controls for scorer verification."""
+    centers = class_centers(device="cpu", dtype=torch.float32)
+    rng = torch.Generator(device="cpu").manual_seed(20261128)
+    n = 4096
+    labels = torch.arange(n, dtype=torch.long) % NUM_CLASSES
+    clean = centers[labels] + SIGMA * torch.randn(n, 2, generator=rng)
+
+    controls = {}
+
+    def _rec(name: str, samples: torch.Tensor, y: torch.Tensor, expected_pass: bool) -> None:
+        obs = score_cgan_overlap(samples, y, centers=centers, sigma=SIGMA)
+        controls[name] = {
+            "expected_pass": expected_pass,
+            "passed": obs["passed"],
+            "failed_bounds": obs["failed_bounds"],
+            "metrics": obs["metrics"],
+        }
+
+    _rec("oracle_clean", clean, labels, True)
+
+    missing = clean.clone()
+    missing[labels == 3] = torch.tensor([-3.0, -3.0])
+    _rec("missing_class", missing, labels, False)
+
+    skewed_y = torch.cat([
+        torch.zeros(2048, dtype=torch.long),
+        torch.ones(682, dtype=torch.long),
+        torch.full((683,), 2, dtype=torch.long),
+        torch.full((683,), 3, dtype=torch.long),
+    ])
+    _rec("skewed_mass", centers[skewed_y] + SIGMA * torch.randn(n, 2, generator=rng), skewed_y, False)
+
+    _rec("shifted_centers", clean + 0.25, labels, False)
+
+    acgan = (centers * 1.70)[labels] + 0.12 * torch.randn(n, 2, generator=rng)
+    _rec("acgan_boundary_repulsion", acgan, labels, False)
+
+    trunc = centers[labels] + 0.20 * torch.randn(n, 2, generator=rng)
+    _rec("variance_truncation", trunc, labels, False)
+
+    wide = centers[labels] + 0.50 * torch.randn(n, 2, generator=rng)
+    _rec("variance_explosion", wide, labels, False)
+
+    hollow = clean.clone()
+    in_box = (hollow[:, 0].abs() <= OVERLAP_HALF_WIDTH) & (hollow[:, 1].abs() <= OVERLAP_HALF_WIDTH)
+    hollow[in_box] = centers[labels[in_box]] * 1.5
+    _rec("hollow_overlap", hollow, labels, False)
+
+    bad = clean.clone()
+    bad[0, 0] = float("nan")
+    _rec("nonfinite", bad, labels, False)
+
+    return controls
+
+
 class ConditionalGenerator(nn.Module):
     """Conditional Generator G(z, one_hot(y, 4)): R^{2+4=6} -> R^2."""
 
@@ -319,7 +446,7 @@ class ProjectionConditionalDiscriminator(nn.Module):
     Miyato & Koyama (ICLR 2018): models the log density ratio directly via an inner
     product between the feature trunk phi(x) in R^{128} and class embedding V y,
     preserving within-class variance in overlapping density regions. Also exposes
-    per-class logits for optional UCD supervision (particlegan.conditioning).
+    per-class logits for UCD supervision (particlegan.conditioning).
     """
 
     def __init__(self, x_dim: int = 2, num_classes: int = NUM_CLASSES, hidden: int = 128):
@@ -362,6 +489,47 @@ class ProjectionConditionalDiscriminator(nn.Module):
         return scalar + proj
 
 
+class ProjectionUCDDiscriminator(nn.Module):
+    """Projection Conditional Discriminator dispatched through particlegan.conditioning.UCD.
+
+    Produces ``(scores, class_logits)`` where ``scores == psi(phi(x)) + <phi(x), V y>``
+    is computed by ``particlegan.conditioning.UCD(projection.class_logits, num_classes=4)``.
+    Keeping ``x`` (continuous 2D) and ``y`` (discrete class index) separate lets every
+    public critic penalty differentiate only with respect to continuous ``x`` and lets
+    class-conditional formulations observe discrete ``y`` natively.
+    """
+
+    def __init__(self, x_dim: int = 2, num_classes: int = NUM_CLASSES, hidden: int = 128):
+        super().__init__()
+        self.x_dim = int(x_dim)
+        self.num_classes = int(num_classes)
+        self.hidden = int(hidden)
+        self.projection = ProjectionConditionalDiscriminator(
+            x_dim=self.x_dim,
+            num_classes=self.num_classes,
+            hidden=self.hidden,
+        )
+        self.ucd = UCD(self.projection.class_logits, num_classes=self.num_classes, validate_args=False)
+
+    def class_logits(self, x: torch.Tensor) -> torch.Tensor:
+        return self.projection.class_logits(x)
+
+    def forward(self, x: torch.Tensor, y: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        if y.ndim == 2:
+            y = y.argmax(dim=1)
+        return self.ucd(x, y.long())
+
+
+def build_models_for_spec(spec: dict | None = None) -> tuple[ConditionalGenerator, ProjectionUCDDiscriminator]:
+    spec = HOST_DEFINITION if spec is None else spec
+    res = spec["resources"]
+    num_classes = int(spec["num_classes"])
+    z_dim = int(res["z_dim"])
+    g = ConditionalGenerator(z_dim=z_dim, num_classes=num_classes, out_dim=2, hidden=128)
+    d = ProjectionUCDDiscriminator(x_dim=2, num_classes=num_classes, hidden=128)
+    return g, d
+
+
 def _resolve_recipe(case: dict, recipe_name: str | None = "bispf", recipe: Recipe | str | None = None) -> Recipe:
     if isinstance(recipe, Recipe):
         return recipe
@@ -379,12 +547,17 @@ def _resolve_recipe(case: dict, recipe_name: str | None = "bispf", recipe: Recip
 class CGANOverlapFixture:
     api_components = (
         "particlegan.Recipe",
+        "particlegan.Recipe.make_prior",
         "particlegan.Recipe.make_optimizers",
         "particlegan.Recipe.make_loss",
         "particlegan.Recipe.make_critic_penalty",
+        "particlegan.Recipe.make_prior_regularizer",
         "particlegan.Recipe.prior_regularization",
-        "particlegan.ParticlePrior",
-        "particlegan.conditioning",
+        "particlegan.bind_formulation_records",
+        "particlegan.UpdatePolicy",
+        "particlegan.InputNoise",
+        "particlegan.conditioning.UCD",
+        "particlegan.conditioning.ucd_loss",
         "particlegan.init",
     )
 
@@ -398,53 +571,185 @@ class CGANOverlapFixture:
         device: str | torch.device = "cpu",
         seed: int = DEFAULT_SEED,
         max_steps: int | None = None,
+        components: Any = None,
     ):
         self.metadata = deepcopy(_CASES[0] if case is None else case)
         self.case = self.metadata
         self.case_id = self.metadata["id"]
+        self.spec = deepcopy(HOST_DEFINITION)
         self.device = torch.device(device)
         self.seed = int(seed)
         self.num_classes = NUM_CLASSES
         self.sigma = SIGMA
-        self.completed_steps = 0
         self.limit = self.metadata["default_steps"] if max_steps is None else max_steps
         if type(self.limit) is not int or not 0 < self.limit <= self.metadata["default_steps"]:
             raise ValueError("max_steps must be in the declared budget")
 
-        self.recipe = _resolve_recipe(self.metadata, recipe_name=recipe_name, recipe=recipe)
+        self._public_components = components is not None
         self.centers = class_centers(device=self.device, dtype=torch.float32)
+        self.transport = None
 
-        self.G = ConditionalGenerator(z_dim=2, num_classes=self.num_classes, out_dim=2, hidden=128).to(self.device)
-        self.D = ProjectionConditionalDiscriminator(x_dim=2, num_classes=self.num_classes, hidden=128).to(self.device)
+        if components is not None:
+            self.recipe = components.recipe
+            res = self.spec["resources"]
+            if (
+                self.recipe.model != "gan"
+                or self.recipe.conditioning not in ("scalar", "ucd")
+                or self.recipe.encoder_mode != "none"
+                or self.recipe.row_policy != "independent"
+            ):
+                raise ValueError(
+                    "cgan_overlapping_classes requires model='gan', conditioning in {'scalar', 'ucd'}, "
+                    "encoder_mode='none', row_policy='independent'"
+                )
+            if self.recipe.prior_code_law != "table":
+                raise ValueError("cgan_overlapping_classes requires Recipe.prior_code_law == 'table'")
+            if (self.recipe.num_particles, self.recipe.z_dim, self.recipe.batch_size) != (
+                int(res["num_particles"]),
+                int(res["z_dim"]),
+                int(res["batch_size"]),
+            ):
+                raise ValueError("cgan_overlapping_classes resources contradict the frozen host specification")
 
-        if prior is None:
-            prior_init_rng = torch.Generator(device=self.device).manual_seed(self.seed + 50)
-            self.prior = ParticlePrior(
-                num_particles=256,
-                z_dim=2,
-                init_std=0.5,
-                device=self.device,
-                generator=prior_init_rng,
-            ).to(self.device)
-            init.deterministic_orthogonal_(self.prior, seed=self.seed + 3)
-        else:
-            self.prior = prior.to(self.device)
+            if self.recipe.kinetic_transport_weight or self.recipe.kinetic_transport_local_weight:
+                if components.component_transport != "output_marginal_v1":
+                    raise ValueError("cgan_overlapping_classes transport requires output_marginal_v1 consumer")
+                from particlegan.conditional_transport import OutputMarginalTransport
+                self.transport = OutputMarginalTransport(self.recipe)
 
-        init.deterministic_orthogonal_(self.G, seed=self.seed + 1)
-        init.deterministic_orthogonal_(self.D, seed=self.seed + 2)
+            devices = (
+                [self.device.index if self.device.index is not None else torch.cuda.current_device()]
+                if self.device.type == "cuda"
+                else []
+            )
+            with torch.random.fork_rng(devices=devices):
+                self.G = components.construct(
+                    lambda: build_models_for_spec(self.spec)[0], component="generator"
+                ).to(self.device)
+                self.D = components.construct(
+                    lambda: build_models_for_spec(self.spec)[1], component="discriminator"
+                ).to(self.device)
+                components.initialize(self.G, component="generator")
+                components.initialize(self.D, component="discriminator")
+                self.prior = components.build_prior()
+                if type(unwrap_prior(self.prior)) is not MoGParticlePrior:
+                    raise ValueError("cgan_overlapping_classes requires a MoGParticlePrior")
+
+                ema_critic = (
+                    None
+                    if self.recipe.effective_critic_formulation in _NO_EMA_FORMULATIONS
+                    else deepcopy(self.D)
+                )
+                self.opt_g, self.opt_d = self.recipe.make_optimizers(
+                    self.G,
+                    self.D,
+                    self.prior,
+                    ema_critic=ema_critic,
+                )
+                self.loss = self.recipe.make_loss()
+                self.regularizer = self.recipe.make_prior_regularizer(prior=self.prior, reference=self.prior)
+                self.penalty = self.recipe.make_critic_penalty(
+                    self.opt_d,
+                    collect_stats=True,
+                    output=_first_tensor_output,
+                )
+                bind_formulation_records(
+                    self.recipe,
+                    self.opt_d,
+                    self.loss,
+                    self.regularizer,
+                    generator=self.G,
+                )
+                policy_streams = {
+                    "latent_generator": components.streams.generator("prior", component="latent", purpose="indices"),
+                    "penalty_generator": components.streams.generator("noise", component="penalty", purpose="training"),
+                    "eval_generator": components.streams.generator("eval", component="sampler", purpose="samples"),
+                    "noise_generator": components.streams.generator("noise", component="generator", purpose="output"),
+                }
+                self.policy = UpdatePolicy(
+                    self.recipe,
+                    self.G,
+                    self.D,
+                    prior=self.prior,
+                    generator_optimizer=self.opt_g,
+                    critic_optimizer=self.opt_d,
+                    row_semantics="conditional",
+                    seed=self.seed,
+                    penalty=self.penalty,
+                    streams=policy_streams,
+                )
+                self.prior_noise_rng = components.streams.generator("noise", component="prior", purpose="gaussian")
+                self.input_noise_generator = components.streams.generator("noise", component="critic", purpose="input")
+                self.noisy_critic = InputNoise(self.D, generator=self.input_noise_generator)
+
+            self.data_rng = components.streams.generator("data", component="target", purpose="training", device="cpu")
+            self.generator_data_rng = components.streams.generator(
+                "data", component="generator_target", purpose="training", device="cpu"
+            )
+            self.eval_rng = components.streams.generator("eval", component="live", purpose="samples")
+            self.eval_noise_rng = components.streams.generator("eval", component="live", purpose="prior_noise")
+            self.eval_target_rng = components.streams.generator(
+                "eval", component="live", purpose="target_reference", device="cpu"
+            )
+            self.batch_sequence_sha256 = hashlib.sha256(b"api-cgan-overlap-batches-v2").hexdigest()
+            self.last_losses: dict[str, float] = {}
+            self.metadata["checkpoint_capabilities"] = {
+                "round_trip": True,
+                "preserves_rng": True,
+                "owner": "UpdatePolicy.state_dict + prior_regularizer + transport + caller RNGs",
+            }
+            return
+
+        # Standalone backward-compatible construction path
+        self._standalone_steps = 0
+        self.policy = None
+        self.recipe = _resolve_recipe(self.metadata, recipe_name=recipe_name, recipe=recipe)
+        with construction_rng(self.seed, self.device):
+            self.G, self.D = build_models_for_spec(self.spec)
+            self.G = self.G.to(self.device)
+            self.D = self.D.to(self.device)
+            if prior is None:
+                prior_init_rng = torch.Generator(device=self.device).manual_seed(self.seed + 50)
+                self.prior = ParticlePrior(
+                    num_particles=256,
+                    z_dim=2,
+                    init_std=0.5,
+                    device=self.device,
+                    generator=prior_init_rng,
+                ).to(self.device)
+                init.deterministic_orthogonal_(self.prior, seed=self.seed + 3)
+            else:
+                self.prior = prior.to(self.device)
+            init.deterministic_orthogonal_(self.G, seed=self.seed + 1)
+            init.deterministic_orthogonal_(self.D, seed=self.seed + 2)
 
         self.data_rng = torch.Generator(device=self.device).manual_seed(self.seed + 101)
         self.generator_data_rng = torch.Generator(device=self.device).manual_seed(self.seed + 102)
         self.latent_rng = torch.Generator(device=self.device).manual_seed(self.seed + 103)
         self.noise_rng = torch.Generator(device=self.device).manual_seed(self.seed + 104)
         self.eval_rng = torch.Generator(device=self.device).manual_seed(self.seed + 105)
-        self.batch_sequence_sha256 = hashlib.sha256(b"api-cgan-overlap-batches-v1").hexdigest()
+        self.input_noise_generator = torch.Generator(device=self.device).manual_seed(self.seed + 106)
+        self.noisy_critic = InputNoise(self.D, generator=self.input_noise_generator)
+        self.batch_sequence_sha256 = hashlib.sha256(b"api-cgan-overlap-batches-v2").hexdigest()
         self.last_losses = {}
-
         self.rebind_trainer(self.recipe, prior=self.prior)
 
+    @property
+    def completed_steps(self) -> int:
+        if self.policy is not None:
+            return self.policy.completed_steps
+        return self._standalone_steps
+
+    @completed_steps.setter
+    def completed_steps(self, value: int) -> None:
+        if self.policy is not None:
+            raise AttributeError("completed_steps is owned by UpdatePolicy in public_components mode")
+        self._standalone_steps = int(value)
+
     def rebind_trainer(self, recipe: Recipe | str, prior: nn.Module | None = None):
-        """Rebind the fixture to any ParticleGAN Recipe and optional prior."""
+        """Rebind the standalone fixture to any ParticleGAN Recipe and optional prior."""
+        if self._public_components:
+            raise RuntimeError("public_components CGANOverlapFixture does not rebind trainers post-construction")
         self.recipe = _resolve_recipe(self.metadata, recipe_name=None, recipe=recipe)
         if prior is not None:
             self.prior = prior.to(self.device)
@@ -454,22 +759,32 @@ class CGANOverlapFixture:
             del base_prior.z
             base_prior.register_parameter("z", nn.Parameter(z_data))
 
-        ema_critic = deepcopy(self.D) if self.recipe.effective_critic_formulation != "bispf" else None
+        ema_critic = (
+            None
+            if self.recipe.effective_critic_formulation in _NO_EMA_FORMULATIONS
+            else deepcopy(self.D)
+        )
         self.opt_g, self.opt_d = self.recipe.make_optimizers(
             self.G,
             self.D,
             self.prior,
             ema_critic=ema_critic,
-            foreach=False,
-            fused=False,
         )
         self.base_rates = [[group["lr"] for group in opt.param_groups] for opt in (self.opt_g, self.opt_d)]
         self.loss = self.recipe.make_loss()
-        self.penalty = self.recipe.make_critic_penalty(self.opt_d)
+        self.penalty = self.recipe.make_critic_penalty(
+            self.opt_d,
+            collect_stats=True,
+            output=_first_tensor_output,
+        )
         self.regularizer = self.recipe.make_prior_regularizer(prior=self.prior, reference=self.prior)
-        if self.recipe.effective_critic_formulation == "bispf":
-            from particlegan.bispf import bind_thermal_source
-            bind_thermal_source(self.opt_d.record, self.loss, self.regularizer)
+        bind_formulation_records(
+            self.recipe,
+            self.opt_d,
+            self.loss,
+            self.regularizer,
+            generator=self.G,
+        )
         return self
 
     def _sample_prior(
@@ -478,8 +793,8 @@ class CGANOverlapFixture:
         generator: torch.Generator | None = None,
         noise_generator: torch.Generator | None = None,
     ) -> tuple[torch.Tensor, torch.LongTensor]:
-        gen = self.latent_rng if generator is None else generator
-        ngen = self.noise_rng if noise_generator is None else noise_generator
+        gen = (self.policy.latent_generator if self.policy is not None else self.latent_rng) if generator is None else generator
+        ngen = (self.prior_noise_rng if self._public_components else self.noise_rng) if noise_generator is None else noise_generator
         if isinstance(self.prior, (MoGParticlePrior, ManipulatedPrior)):
             z, idx = self.prior.sample(batch_size, generator=gen, noise_generator=ngen)
         else:
@@ -488,18 +803,159 @@ class CGANOverlapFixture:
 
     def sample_target_given_labels(self, labels: torch.Tensor, generator: torch.Generator | None = None) -> torch.Tensor:
         rng = self.data_rng if generator is None else generator
-        eps = torch.randn(len(labels), 2, generator=rng, device=self.device)
-        return self.centers[labels] + self.sigma * eps
+        eps = torch.randn(len(labels), 2, generator=rng, device=rng.device).to(device=self.device, dtype=torch.float32)
+        return self.centers[labels.to(device=self.device, dtype=torch.long)] + self.sigma * eps
 
     def sample_target(self, n: int, generator: torch.Generator | None = None) -> tuple[torch.Tensor, torch.Tensor]:
         rng = self.data_rng if generator is None else generator
-        labels = torch.arange(n, device=self.device, dtype=torch.long) % self.num_classes
-        perm = torch.randperm(n, generator=rng, device=self.device)
-        labels = labels[perm]
+        labels = torch.arange(n, device=rng.device, dtype=torch.long) % self.num_classes
+        perm = torch.randperm(n, generator=rng, device=rng.device)
+        labels = labels[perm].to(self.device)
         x = self.sample_target_given_labels(labels, generator=rng)
         return x, labels
 
+    def _generate_conditioned(self, z: torch.Tensor, y: torch.Tensor, *, output_sigma: float = 0.0) -> torch.Tensor:
+        x = self.G(z, y)
+        if getattr(self.prior, "postprocesses_generated", False):
+            x = self.prior.postprocess_generated(x)
+        if output_sigma > 0.0:
+            gen = self.policy.noise_generator if self.policy is not None else self.noise_rng
+            x = x + output_sigma * torch.randn(x.shape, generator=gen, device=x.device, dtype=x.dtype)
+        return x
+
+    def _step_public_components(self) -> dict:
+        if self.completed_steps >= self.limit:
+            raise RuntimeError("cgan_overlapping_classes execution budget exhausted")
+        batch_size = self.recipe.batch_size
+        base_prior = unwrap_prior(self.prior)
+        eps_d_cpu = torch.randn(batch_size, 2, generator=self.data_rng, device="cpu")
+        eps_g_cpu = torch.randn(batch_size, 2, generator=self.generator_data_rng, device="cpu")
+        step_hash = hashlib.sha256(eps_d_cpu.numpy().tobytes() + eps_g_cpu.numpy().tobytes()).digest()
+        self.batch_sequence_sha256 = hashlib.sha256(
+            bytes.fromhex(self.batch_sequence_sha256) + step_hash
+        ).hexdigest()
+        eps_d = eps_d_cpu.to(self.device)
+        eps_g = eps_g_cpu.to(self.device)
+
+        modes = [(m, m.training) for root in (self.G, self.D) for m in root.modules()]
+        try:
+            with torch.autograd.set_multithreading_enabled(False):
+                self.D.train()
+                self.G.eval()
+                with torch.no_grad():
+                    z_d, idx_d = self._sample_prior(batch_size)
+                    y_d = idx_d % self.num_classes
+                    x_real_d = self.centers[y_d] + self.sigma * eps_d
+                noise = self.policy.begin_step(x_real_d, execution_limit=self.limit)
+                self.noisy_critic.std = noise.input_sigma
+                with torch.no_grad():
+                    x_fake_d = self._generate_conditioned(z_d, y_d, output_sigma=noise.output_sigma)
+                self.policy.observe_support(z_d)
+                self.policy.observe_critic_pair(x_real_d, x_fake_d)
+
+                d_real_score, d_real_logits = self.noisy_critic(x_real_d, y_d)
+                d_fake_score, d_fake_logits = self.noisy_critic(x_fake_d, y_d)
+                loss_adv_d = self.loss.d_loss(d_real_score, d_fake_score)
+                loss_d = loss_adv_d
+                if self.recipe.conditioning == "ucd":
+                    targets_d = ucd_labels(y_d, num_classes=self.num_classes, validate_args=False)
+                    loss_d = loss_d + ucd_loss(
+                        d_real_logits,
+                        d_fake_logits,
+                        targets_d,
+                        weight=self.recipe.ucd_weight,
+                    )
+                reg_d = self.penalty(self.noisy_critic, x_real_d, x_fake_d, y_d)
+                total_d = loss_d + reg_d
+                self.opt_d.zero_grad(set_to_none=True)
+                self.policy.before_critic_backward()
+                total_d.backward()
+                self.opt_d.step()
+                self.policy.after_critic_step()
+
+                with critic_g_step_mode(self.D):
+                    self.G.train()
+                    z_g, idx_g = self._sample_prior(batch_size)
+                    y_g = idx_g % self.num_classes
+                    x_fake = self._generate_conditioned(z_g, y_g, output_sigma=noise.output_sigma)
+                    x_real_g = self.centers[y_g] + self.sigma * eps_g
+                    self.policy.observe_sampled_rows(idx_g)
+                    if hasattr(self.opt_g, "bind_origin_sample"):
+                        self.opt_g.bind_origin_sample(x_fake)
+
+                    fake_score, _ = self.noisy_critic(x_fake, y_g)
+                    real_score, _ = self.noisy_critic(x_real_g, y_g)
+                    loss_adv = self.loss.g_loss(fake_score, real_score)
+                    prior_reg = self.recipe.prior_regularization(
+                        base_prior.z,
+                        regularizer=self.regularizer,
+                        prior=self.prior,
+                    )
+                    loss_g = loss_adv + prior_reg
+                    if isinstance(self.prior, ManipulatedPrior) and self.prior.has_regularizer:
+                        loss_g = loss_g + self.prior.regularize(
+                            base_prior.z,
+                            sampled_codes=z_g,
+                            indices=idx_g,
+                            generated=x_fake,
+                            logits=fake_score,
+                        )
+                    if self.transport is not None:
+                        loss_g = self.transport.add(loss_g, x_fake, x_real_g)
+
+                    self.opt_g.zero_grad(set_to_none=True)
+                    self.policy.before_generator_backward()
+                    protected_evaluator = None
+                    if self.recipe.constraint_geometry_mode == "strict_progress":
+                        width_noise = (z_g - base_prior.z[idx_g]).detach()
+
+                        def protected_evaluator():
+                            cur_z = base_prior.z[idx_g] + width_noise
+                            cur_x = self._generate_conditioned(cur_z, y_g, output_sigma=0.0)
+                            cur_fake, _ = self.noisy_critic(cur_x, y_g)
+                            cur_real, _ = self.noisy_critic(x_real_g, y_g)
+                            return (self.loss.g_loss(cur_fake, cur_real),)
+
+                    if self.recipe.constraint_geometry_mode != "none":
+                        constraint_geometry_backward(
+                            loss_g,
+                            self.opt_g,
+                            (loss_adv,),
+                            protected_evaluator=protected_evaluator,
+                        )
+                    else:
+                        loss_g.backward()
+                    self.policy.after_generator_backward(
+                        loss_gan=loss_adv.detach(),
+                        loss_critic=loss_adv_d.detach(),
+                    )
+                    self.opt_g.step()
+                    self.policy.after_generator_step()
+                self.policy.finish_step()
+        except Exception:
+            self.policy.abort_step()
+            raise
+        finally:
+            for m, flag in modes:
+                m.training = flag
+
+        ld_v, lg_v, ladv_v, preg_v, regd_v = torch.stack(
+            (loss_d, loss_g, loss_adv, prior_reg, reg_d)
+        ).detach().tolist()
+        self.last_losses = {
+            "loss_d": float(ld_v),
+            "loss_g": float(lg_v),
+            "loss_adv": float(ladv_v),
+            "prior_reg": float(preg_v),
+            "reg_d": float(regd_v),
+        }
+        if not all(math.isfinite(v) for v in self.last_losses.values()):
+            raise FloatingPointError("nonfinite conditional GAN update")
+        return {"step": self.completed_steps, **self.last_losses}
+
     def step(self) -> dict:
+        if self._public_components:
+            return self._step_public_components()
         if self.completed_steps >= self.limit:
             raise RuntimeError("declared execution cap reached")
 
@@ -523,46 +979,36 @@ class CGANOverlapFixture:
         with torch.no_grad():
             z_d, idx_d = self._sample_prior(batch_size, generator=self.latent_rng, noise_generator=self.noise_rng)
             y_d = idx_d % self.num_classes
-            y_d_onehot = F.one_hot(y_d, num_classes=self.num_classes).float()
-            x_fake_d = self.G(z_d, y_d_onehot)
-            if isinstance(self.prior, ManipulatedPrior) and self.prior.postprocesses_generated:
-                x_fake_d = self.prior.postprocess_generated(x_fake_d)
+            x_fake_d = self._generate_conditioned(z_d, y_d, output_sigma=0.0)
             x_real_d = self.sample_target_given_labels(y_d, generator=self.data_rng)
-            pair_real = torch.cat([x_real_d, y_d_onehot], dim=1)
-            pair_fake = torch.cat([x_fake_d, y_d_onehot], dim=1)
 
         self.opt_d.zero_grad(set_to_none=True)
-        d_real = self.D(pair_real)
-        d_fake = self.D(pair_fake.detach())
+        d_real, d_real_logits = self.D(x_real_d, y_d)
+        d_fake, d_fake_logits = self.D(x_fake_d.detach(), y_d)
         loss_d = self.loss.d_loss(d_real, d_fake)
         if self.recipe.conditioning == "ucd":
             targets_d = ucd_labels(y_d, num_classes=self.num_classes, validate_args=False)
             loss_d = loss_d + ucd_loss(
-                self.D.class_logits(x_real_d),
-                self.D.class_logits(x_fake_d.detach()),
+                d_real_logits,
+                d_fake_logits,
                 targets_d,
                 weight=self.recipe.ucd_weight,
             )
-        reg_d = self.penalty(self.D, pair_real, pair_fake.detach())
+        reg_d = self.penalty(self.D, x_real_d, x_fake_d.detach(), y_d)
         (loss_d + reg_d).backward()
         self.opt_d.step()
 
-        flags = [p.requires_grad for p in self.D.parameters()]
-        try:
-            self.D.requires_grad_(False)
+        with critic_g_step_mode(self.D):
             z_g, idx_g = self._sample_prior(batch_size, generator=self.latent_rng, noise_generator=self.noise_rng)
             y_g = idx_g % self.num_classes
-            y_g_onehot = F.one_hot(y_g, num_classes=self.num_classes).float()
-            x_fake = self.G(z_g, y_g_onehot)
-            if isinstance(self.prior, ManipulatedPrior) and self.prior.postprocesses_generated:
-                x_fake = self.prior.postprocess_generated(x_fake)
+            x_fake = self._generate_conditioned(z_g, y_g, output_sigma=0.0)
             x_real_g = self.sample_target_given_labels(y_g, generator=self.generator_data_rng)
-            pair_fake_g = torch.cat([x_fake, y_g_onehot], dim=1)
-            pair_real_g = torch.cat([x_real_g, y_g_onehot], dim=1)
+            if hasattr(self.opt_g, "bind_origin_sample"):
+                self.opt_g.bind_origin_sample(x_fake)
 
-            fake_logits = self.D(pair_fake_g)
-            real_logits = self.D(pair_real_g)
-            loss_adv = self.loss.g_loss(fake_logits, real_logits)
+            fake_score, _ = self.D(x_fake, y_g)
+            real_score, _ = self.D(x_real_g, y_g)
+            loss_adv = self.loss.g_loss(fake_score, real_score)
 
             base_prior = unwrap_prior(self.prior)
             prior_reg = self.recipe.prior_regularization(
@@ -577,7 +1023,7 @@ class CGANOverlapFixture:
                     sampled_codes=z_g,
                     indices=idx_g,
                     generated=x_fake,
-                    logits=fake_logits,
+                    logits=fake_score,
                 )
             if self.recipe.kinetic_transport_weight:
                 loss_g = loss_g + self.recipe.kinetic_transport_loss(x_fake, x_real_g)
@@ -592,49 +1038,77 @@ class CGANOverlapFixture:
             else:
                 loss_g.backward()
             self.opt_g.step()
-        finally:
-            for p, f in zip(self.D.parameters(), flags):
-                p.requires_grad_(f)
 
-        self.completed_steps += 1
+        self._standalone_steps += 1
+        ld_v, lg_v, ladv_v, preg_v, regd_v = torch.stack(
+            (loss_d, loss_g, loss_adv, prior_reg, reg_d)
+        ).detach().tolist()
         self.last_losses = {
-            "loss_d": float(loss_d.detach()),
-            "loss_g": float(loss_g.detach()),
-            "loss_adv": float(loss_adv.detach()),
-            "prior_reg": float(prior_reg.detach()),
-            "reg_d": float(reg_d.detach()),
+            "loss_d": float(ld_v),
+            "loss_g": float(lg_v),
+            "loss_adv": float(ladv_v),
+            "prior_reg": float(preg_v),
+            "reg_d": float(regd_v),
         }
         if not all(math.isfinite(v) for v in self.last_losses.values()):
             raise FloatingPointError("nonfinite conditional GAN update")
         return {"step": self.completed_steps, **self.last_losses}
 
     @torch.no_grad()
-    def observe(self, n: int = 4096, seed: int = 10000) -> dict:
-        self.G.eval()
-        self.D.eval()
-        eval_gen = torch.Generator(device=self.device).manual_seed(int(seed))
-        eval_noise_gen = torch.Generator(device=self.device).manual_seed(int(seed) + 1)
-        target_gen = torch.Generator(device=self.device).manual_seed(int(seed) + 2)
+    def observe(self, n: int = 4096, seed: int | None = 10000) -> dict:
+        modes = [(m, m.training) for root in (self.G, self.D) for m in root.modules()]
+        try:
+            self.G.eval()
+            self.D.eval()
+            if self._public_components and seed is None:
+                eval_gen = self.eval_rng
+                eval_noise_gen = self.eval_noise_rng
+                target_gen = self.eval_target_rng
+            else:
+                eval_seed = 10000 if seed is None else int(seed)
+                eval_gen = torch.Generator(device=self.device).manual_seed(eval_seed)
+                eval_noise_gen = torch.Generator(device=self.device).manual_seed(eval_seed + 1)
+                target_gen = torch.Generator(device="cpu").manual_seed(eval_seed + 2)
 
-        z, idx = self._sample_prior(n, generator=eval_gen, noise_generator=eval_noise_gen)
-        y = idx % self.num_classes
-        y_onehot = F.one_hot(y, num_classes=self.num_classes).float()
-        samples = self.G(z, y_onehot)
-        if isinstance(self.prior, ManipulatedPrior) and self.prior.postprocesses_generated:
-            samples = self.prior.postprocess_generated(samples)
+            z, idx = self._sample_prior(n, generator=eval_gen, noise_generator=eval_noise_gen)
+            y = idx % self.num_classes
+            samples = self._generate_conditioned(z, y, output_sigma=0.0)
 
-        target_y = torch.arange(n, device=self.device, dtype=torch.long) % self.num_classes
-        target = self.sample_target_given_labels(target_y, generator=target_gen)
-        return score_cgan_overlap(
-            samples,
-            y,
-            target=target,
-            target_labels=target_y,
-            centers=self.centers,
-            sigma=self.sigma,
-        )
+            target_y = torch.arange(n, device=self.device, dtype=torch.long) % self.num_classes
+            target = self.sample_target_given_labels(target_y, generator=target_gen)
+            return score_cgan_overlap(
+                samples,
+                y,
+                target=target,
+                target_labels=target_y,
+                centers=self.centers,
+                sigma=self.sigma,
+            )
+        finally:
+            for m, flag in modes:
+                m.training = flag
 
     def state_dict(self) -> dict:
+        if self._public_components:
+            state = {
+                "version": VERSION,
+                "case_id": self.case_id,
+                "seed": self.seed,
+                "limit": self.limit,
+                "recipe": self.recipe.to_dict(),
+                "batch_sequence_sha256": self.batch_sequence_sha256,
+                "data_rng": self.data_rng.get_state().clone(),
+                "generator_data_rng": self.generator_data_rng.get_state().clone(),
+                "prior_noise_rng": self.prior_noise_rng.get_state().clone(),
+                "input_noise_rng": self.input_noise_generator.get_state().clone(),
+                "last_losses": deepcopy(self.last_losses),
+                "api_components": self.api_components,
+                "api_state": self.policy.state_dict(),
+                **self.recipe.prior_regularizer_checkpoint(self.regularizer),
+            }
+            if self.transport is not None:
+                state["component_transport"] = self.transport.state_dict()
+            return state
         return {
             "version": VERSION,
             "case_id": self.case_id,
@@ -656,17 +1130,54 @@ class CGANOverlapFixture:
             **self.recipe.prior_regularizer_checkpoint(self.regularizer),
         }
 
-    def load_state_dict(self, state: dict):
-        self.completed_steps = state["completed_steps"]
+    def load_state_dict(self, state: dict) -> None:
+        if not isinstance(state, dict) or state.get("version") != VERSION:
+            raise ValueError("incompatible historical cgan_overlap checkpoint; resume with its original source")
+        if state.get("case_id") != self.case_id:
+            raise ValueError("checkpoint case_id mismatch")
+        if state.get("recipe") != self.recipe.to_dict():
+            raise ValueError("checkpoint recipe mismatch")
+        if self._public_components:
+            if "batch_sequence_sha256" not in state or "api_state" not in state:
+                raise ValueError("incomplete public_components cgan_overlap checkpoint")
+            self.recipe.restore_prior_regularizer(
+                self.regularizer, state.get("prior_regularizer"), validate_only=True
+            )
+            if self.transport is None:
+                if state.get("component_transport") is not None:
+                    raise ValueError("inactive cgan_overlap fixture cannot restore active transport")
+            else:
+                if state.get("component_transport") is None:
+                    raise ValueError("active cgan_overlap fixture is missing transport checkpoint")
+                self.transport.load_state_dict(state["component_transport"])
+            self.policy.load_state_dict(state["api_state"])
+            self.recipe.restore_prior_regularizer(self.regularizer, state.get("prior_regularizer"))
+            self.batch_sequence_sha256 = str(state["batch_sequence_sha256"])
+            self.last_losses = deepcopy(state["last_losses"])
+            self.data_rng.set_state(state["data_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
+            self.generator_data_rng.set_state(
+                state["generator_data_rng"].detach().to(device="cpu", dtype=torch.uint8).clone()
+            )
+            self.prior_noise_rng.set_state(
+                state["prior_noise_rng"].detach().to(device="cpu", dtype=torch.uint8).clone()
+            )
+            self.input_noise_generator.set_state(
+                state["input_noise_rng"].detach().to(device="cpu", dtype=torch.uint8).clone()
+            )
+            return
+
+        self._standalone_steps = int(state["completed_steps"])
         self.G.load_state_dict(state["generator"])
         self.D.load_state_dict(state["critic"])
         self.prior.load_state_dict(state["prior"])
         self.opt_g.load_state_dict(state["opt_g"])
         self.opt_d.load_state_dict(state["opt_d"])
-        self.data_rng.set_state(state["data_rng"])
-        self.generator_data_rng.set_state(state["generator_data_rng"])
-        self.latent_rng.set_state(state["latent_rng"])
-        self.noise_rng.set_state(state["noise_rng"])
+        self.data_rng.set_state(state["data_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
+        self.generator_data_rng.set_state(
+            state["generator_data_rng"].detach().to(device="cpu", dtype=torch.uint8).clone()
+        )
+        self.latent_rng.set_state(state["latent_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
+        self.noise_rng.set_state(state["noise_rng"].detach().to(device="cpu", dtype=torch.uint8).clone())
         self.batch_sequence_sha256 = state.get("batch_sequence_sha256", self.batch_sequence_sha256)
         self.last_losses = deepcopy(state["last_losses"])
         self.recipe.restore_prior_regularizer(self.regularizer, state.get("prior_regularizer"))
@@ -681,6 +1192,7 @@ def build_case(
     max_steps: int | None = None,
     recipe: Recipe | str | None = None,
     prior: nn.Module | None = None,
+    components: Any = None,
 ) -> CGANOverlapFixture:
     if case_id != CASE_ID:
         raise ValueError(f"unknown cgan overlap case: {case_id!r}")
@@ -692,4 +1204,5 @@ def build_case(
         device=device,
         seed=seed,
         max_steps=max_steps,
+        components=components,
     )

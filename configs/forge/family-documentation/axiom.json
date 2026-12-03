@@ -1,0 +1,141 @@
+{
+  "overview": "Axiom (`preset=\"axiom\"`, promoted rev-22 candidate `axiom-v6`, clean-slate 9-module acyclic architecture under `particlegan/_axiom/` with zero sibling legacy imports, zero `torch.autograd.grad`/`svd`/`eigh`/`pinv`/`torch.compile`, zero new `Recipe` fields, and strictly clock-free schema-2 checkpointing) implements the revised provisional Four Laws of Adversarial Generative Learning (`docs/four-laws.md`, accompanied by provisional Law 5) paired with global architecture-agnostic Mantissa-Exponent Adam (`ME-Adam`: `lr=0.0002`, `d_lr_mult=1.0`, `prior_lr_mult=200.0`, `betas=d_betas=(0.5, 0.999)`). On `discriminator_stability` rev 22 (`NVIDIA L4`, frozen commit `87a3d9c7f8f6`, following PR #692's 4 Law-4 optimizer bug fixes), `axiom-v6` achieves **29 PASS / 29 FAIL / 2 UNKNOWN (gated)** on the 60-test active quality/frontier suite (**30 PASS / 29 FAIL / 2 gated** including diagnostic `precision_gaussian_fp32` PASS — **+4 PASS** over rev 21), **sweeps 3/3 (100%) Tier-3 Required long-horizon endurance** (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), becomes the **first selected family to pass `fl_law1_highd_rank_d32_v2`**, passes all three `native100` grids (`grid100`, `rotated100`, `staggered100`), passes all 4 newly promoted Tier-2 Required Four-Laws tasks plus provisional Law-5B (`fl_law5b_intrinsic_subspace_d64`), and **passes `bn_dcgan_rgb32_b256_diagnostic`** (directly confirming the 32x32 CIFAR-10 Radford BN-DCGAN postmortem in `reports/me-adam-bn-2026-11-28.md`, where `ME-Adam` reached `41.32` `fid50k_train` @ 100k at `42.7 it/s` while `unified-v15` failed `bn_dcgan_rgb32_b256_diagnostic` and stalled at `239.66 @ 10k`). Separate uncontended speed/energy benchmarks measure **`41.93 ms/step` / `970.0 MiB`** RTX A6000 DCGAN `r256` (`380.7 img/s`, faster and leaner than `unified-v15`'s `42.81 ms` / `1,147.6 MiB`) and `79.61 ms/step` / `5.41 J/step` NVIDIA L4 DCGAN `r256` (`17,152 J` `grid100` J-to-first-pass). Honest rev-22 failures remain visible across 6/11 Tier-1 Required tasks (`img_stripes2`, `interp_sparse_arc`, `model_ae_gan_multimodal`, `model_vae_categorical`, `model_vae_hard`, `ring16_acquisition_v2`), provisional Law-5A (`fl_law5a_masked_obs_recovery`), both DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2`, gating their bimodal children), deep `grid100_*`, `precision_gaussian_nvfp4`, and the 3 Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`). Screening calibration remains BLOCKED under `criteria-v1.json`, `DEFAULT_RECIPE = \"unified_v12\"` stays untouched, and `default_adoption: false` applies.",
+  "symbols": "$G$ is the generator, $D$ the raw-score critic, $P$ the task prior with $M$ locations in $`\\mathbb R^{d_z}`$, $x$ a real batch of size $`B_r`$, $z\\sim P$ a latent batch, and $y=G(z)$ the generated batch of size $`B_f`$. $`(w_k, \\mu_k, \\Sigma_k, b_k)`$ are the stationary-confidence anisotropic Laguerre prototype weights, centers, covariances ($D\\le 64$ full SPD, $D>64$ diagonal), and unbiased variance multipliers; $`s_t\\in[10^{-6},1]`$ is the 6-channel shock-filtered thermal scale; $`\\ell_t`$ is the Poisson-Weibull AKT conformal local horizon; and $`(m_{\\mathrm{unit}}, v_{\\mathrm{unit}}, \\log_2 s_{\\mathrm{ref}})`$ are the Mantissa-Exponent Adam per-parameter FP32 moment mantissas and shared FP64 exponent tracker.",
+  "pseudocode": [
+    "Fix one unchanged global clock-free recipe (`preset=\"axiom\"`, ME-Adam lr=0.0002, d_lr_mult=1.0, prior_lr_mult=200.0, betas=d_betas=(0.5, 0.999), strictly constant learning rates).",
+    "For each task-owned training update:",
+    "  Sample real batch x and latent z from the task prior P; compute detached fake batch y_det = stop_grad(G(z)) and push compact feature projections into the detach-surviving capture ring.",
+    "  Evaluate critic loss plus zero-autograd.grad scale-equivariant R1+R2 penalty (fwAD primary + capability-based precision-aware central secant fallback, continuous element-budget K(d) & b_reg(B,d) probes, U-statistic d_eff on vectors and sqrt(dim_x) on 4D images with dim_x>256, EMA hinge onset at 4*kappa^2) and zero-mean logit gauge.",
+    "  Step D via AxiomOptimizer (global architecture-agnostic Mantissa-Exponent Adam: FP32 m_unit & v_unit with clamped log2_ref upward tracking, fused _foreach_* fast path, prime-67 coprime odd-stride sketch chatter damping, and 36-decade loss-scale invariance).",
+    "  With D fixed, recompute differentiable y = G(z) and evaluate generator loss: distance-contrast-gated (kappa_struct) conformal k=3 Voronoi Sinkhorn-debiased transport + k=4 orphan rescue + dimension-agnostic FP64 Halley/coupled-NS conditional fiber operator bank + GPU-vectorized Hamilton atomic commitment ledger + anisotropic Laguerre-Pythagorean prototype atlas & Whitened Burg Log-Det pullback isometry.",
+    "  Project conflicting protected objectives via streaming zero-pinv direction_blend and enforce fork_rng-isolated batch-RMS verified pushforward trust.",
+    "  Step G, trainable prior P, and optional encoder E via AxiomOptimizer's fused _foreach_* ME-Adam fast path."
+  ],
+  "training_details": {
+    "loss": "Selectable non-saturating logistic adversarial loss augmented with distance-contrast-gated (`kappa_struct`) conformal k=3 Voronoi Sinkhorn-debiased relativistic transport, k=4 orphan rescue, dimension-agnostic O(dc)xO(dx)-equivariant FP64 Halley/coupled-NS conditional fiber operator matching on conditioned hosts, GPU-vectorized Hamilton atomic commitment ledger on discrete-atomic hosts, smoothly `g_conn`-gated simplicial manifold interpolation, and anisotropic Laguerre-Pythagorean prototype & Whitened Burg Log-Det pullback isometry.",
+    "optimizer": "AxiomOptimizer (`optimizer_family=\"axiom\"`, `particlegan/_axiom/optimizer.py`, `ME-Adam`, `betas=d_betas=(0.5, 0.999)`, `prior_betas=(0.0, 0.999)`, BF16 channels-last conv training, streaming zero-pinv `direction_blend`): global architecture-agnostic Mantissa-Exponent Adam tracking FP32 `m_unit` & `v_unit` under a shared FP64 exponent `log2_ref` (clamped `+0.25` bits/step upward for spike immunity, unclamped downward for automatic Adam SNR braking), fused `_foreach_*` kernels, prime-67 coprime odd-stride sketch chatter damping, 36-decade loss-scale invariance, and `fork_rng`-isolated batch-RMS verified pushforward trust (zero `_bn_net_ids` or architecture-sniffing hacks).",
+    "learning_rates": "Strictly constant (`lr_floor=1.0`, `network_lr_floor=1.0`): global LR $0.0002$, critic multiplier $1.0$, and prior multiplier $200.0$ (`prior_reg=0.02`, `t1_prior_row_lr=0.06`), with zero step-count annealing.",
+    "gradient_clipping": "None. Step equilibration operates through Mantissa-Exponent Adam's clamped upward `log2_ref` spike guard, prime-67 sketch chatter damping, and `fork_rng`-isolated batch-RMS pushforward trust without hard parameter clipping.",
+    "critic_penalty": "Zero-`autograd.grad` scale-equivariant R1+R2 critic regularizer (`critic_formulation=\"axiom\"`, `reg_coeff=1.0`, `reg_kappa=1.0`, `ema_decay=0.995`, zero-mean logit gauge): `fwAD` primary with capability-based precision-aware central secant fallback (no class-name sniffing), continuous element-budget `K(d)` and `b_reg(B, d)` probes, U-statistic intrinsic effective dimension `d_eff` on vectors/small tensors and `sqrt(dim_x)` coordinate scaling on 4D images with `dim_x > 256`, and zero-Jensen EMA hinge onset at `4.0 * kappa^2`.",
+    "damping_and_guards": "Strictly clock-free, weak-registry attr-free schema-2 checkpointed state preserving FP32 optimizer mantissas across BF16/FP16 reload, carrying 6-channel thermal EMA (`kappa >= 0.5` observation guard), stationary-confidence anisotropic Laguerre prototype atlas (`b_k >= 1`, 100%-LTC merge/principal-axis split, directional LTC coalescence + Marchenko-Pastur shrinkage), continuous annular-gap ratio `rho_atom` + GPU Hamilton commitment ledger, detach-surviving capture ring, and `C1` chi-squared tail-guarded FP64 conditional fiber bank; zero global state and zero step counters.",
+    "noise": "Zero scheduled additive critic-input or generator-output training noise (`input_noise_std=0.0`, `output_noise_std=0.0`). Task-declared MoG intrinsic sigma and serving contracts are preserved unchanged.",
+    "averaging": "Generator EMA decay=$`0.995`$ declared in recipe metadata with `serve_average=0.0`; all evaluations score live unaveraged weights."
+  },
+  "configuration_notes": [
+    "Clean-slate modular architecture: 9 acyclic modules under `particlegan/_axiom/` (`math_ops.py`, `state.py`, `atlas.py`, `fiber.py`, `critic.py`, `optimizer.py`, `prior.py`, `transport.py`, `loss.py`) plus `particlegan/axiom.py`, enforcing Ruff C901 <= 10 and Radon BoolCC <= 15 with zero `autograd.grad`/`svd`/`eigh`/`pinv`/`torch.compile`, zero sibling legacy imports, and zero new `Recipe` fields (179 exact).",
+    "Opt-in research/production family (`preset=\"axiom\"`): keeps `DEFAULT_RECIPE = \"unified_v12\"` unchanged and carries `default_adoption: false`; Forge calibration acceptance remains BLOCKED under `configs/forge/calibration/criteria-v1.json`.",
+    "Promoted `axiom-v6` `discriminator_stability` rev-22 NVIDIA L4 results (`87a3d9c7f8f6`): **29 PASS / 29 FAIL / 2 UNKNOWN (gated)** on the 60-test active quality/frontier suite (**30 PASS / 29 FAIL / 2 gated** across all 61 tasks including diagnostic `precision_gaussian_fp32` PASS; **+4 PASS** over rev 21), **5/11** Tier-1 Required + **1/1** Tier-1 Stretch PASS (`t3_iso_beyond_horizon_init`), **16/28** Tier-2 Required (including 4/4 promoted Four-Laws tasks + `fl_law5b_intrinsic_subspace_d64`), **3/3 (100%) Tier-3 Required long-horizon endurance sweep** (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), **PASSED `bn_dcgan_rgb32_b256_diagnostic`**, flipped `gaussian1d_smoke_v2`, `t3_iso_scale_mass_8x`, `bytegan_bigan_dictionary`, `precision_gaussian_fp32`, `precision_gaussian_mxfp8`, and **`fl_law1_highd_rank_d32_v2`** (first selected family ever to pass!) from FAIL to PASS following PR #692's 4 Law-4 optimizer bug fixes.",
+    "Real-world BN-DCGAN postmortem (`reports/me-adam-bn-2026-11-28.md`, 32x32 CIFAR-10 Radford BN-DCGAN, `B=256`, `fid50k_train`): `axiom-v6` (`ME-Adam`, zero overrides) converged smoothly without spikes to **`41.32` FID @ 100k** (`57.85 @ 10k`, `42.48 @ 30k`, `42.7 it/s`, `opt_G/D.log2_damp = 0.00`), whereas Glorot per-step unit-RMS `beta1=0` stalled at `103.15 @ 10k -> 117.66 @ 30k` (`opt_D.log2_damp = -8.28`, `311x` critic slowdown) and `unified-v15` stalled at `239.66 @ 10k` (`9-15 it/s`, saturated critic `margin=+12.0`). Separate uncontended scaling/energy measurements: **`41.93 ms/step` / `970.0 MiB`** RTX A6000 DCGAN `r256` (`380.7 img/s`, `axiom-v6-dcgan-perf-rev22-rtx-study`) and `79.61 ms/step` / `5.41 J/step` NVIDIA L4 DCGAN `r256` (`17,152 J` `grid100` J-to-first-pass, `reports/forge/studies/axiom-v6-l4-energy-benchmark.json`).",
+    "Honest remaining rev-22 numerical failures on `axiom-v6` (`87a3d9c7f8f6`, `NVIDIA L4`): 6/11 Tier-1 Required tasks (`img_stripes2`, `interp_sparse_arc`, `model_ae_gan_multimodal`, `model_vae_categorical`, `model_vae_hard`, `ring16_acquisition_v2`), provisional Law-5A (`fl_law5a_masked_obs_recovery`), DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2` gating both bimodal children), deep `grid100_*`, `precision_gaussian_nvfp4`, `fl_law1_aniso_unequal_modes`, `fl_law2_groupnorm_and_vit_sprites_v2`, `fl_law3_highd_orphan_d32_v2`, `fl_law42_deep_resbn_and_conv1x1_v2`, and the 3 active Tier-4 roadmap tasks (`cgan_overlapping_classes`, `model_misgan_four_mode`, `ring16_bigan_continuous`). Historical `axiom-v5` rev-9 RTX A6000 results (`45 PASS / 2 FAIL`, `32.84 ms/step`, `8.254 J/step` idle NVML) remain preserved separately in archived policy cohorts and `reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json`."
+  ],
+  "references": [
+    {
+      "title": "Sinkhorn Distances: Lightspeed Computation of Optimal Transport",
+      "url": "https://arxiv.org/abs/1306.0895",
+      "component": "Entropic Optimal Transport Sinkhorn-Knopp scaling used in conformal k=3 Voronoi debiased transport."
+    },
+    {
+      "title": "Adam: A Method for Stochastic Optimization",
+      "url": "https://arxiv.org/abs/1412.6980",
+      "component": "First/second moment adaptive stepping generalized into scale-invariant Mantissa-Exponent Adam (ME-Adam) with clamped upward log2_ref spike immunity and automatic SNR braking."
+    },
+    {
+      "title": "e-means: outperforming k-means (in one-tenth the epochs)",
+      "url": "https://arxiv.org/abs/2611.09501",
+      "component": "Online prototype quantization adapted into the stationary-confidence anisotropic Laguerre-Pythagorean prototype atlas."
+    }
+  ],
+  "sources": [
+    "particlegan/axiom.py",
+    "particlegan/_axiom/__init__.py",
+    "particlegan/_axiom/math_ops.py",
+    "particlegan/_axiom/state.py",
+    "particlegan/_axiom/atlas.py",
+    "particlegan/_axiom/fiber.py",
+    "particlegan/_axiom/prior.py",
+    "particlegan/_axiom/critic.py",
+    "particlegan/_axiom/loss.py",
+    "particlegan/_axiom/transport.py",
+    "particlegan/_axiom/optimizer.py",
+    "particlegan/recipes.py",
+    "configs/forge/ideas/axiom-v1.json",
+    "configs/forge/ideas/axiom-v4.json",
+    "configs/forge/ideas/axiom-v5.json",
+    "configs/forge/ideas/axiom-v6.json",
+    "reports/me-adam-bn-2026-11-28.md",
+    "reports/forge/studies/axiom-v6-l4-energy-benchmark.json",
+    "reports/forge/studies/rtx-a6000-v14-v15-axiom-v5-energy-benchmark.json",
+    "reports/axiom/axiom-study.md",
+    "reports/axiom/axiom-v4-failure-analysis.md",
+    "reports/axiom/design-spec.md",
+    "reports/axiom/four-laws-benchmark.md",
+    "reports/axiom/gap-analysis.md"
+  ],
+  "equations": [
+    {
+      "label": "Anisotropic Laguerre Prototype Atlas & Whitened Burg Log-Det Pullback",
+      "latex": "\\sum_{k=1}^{K} w_k = 1,\\qquad b_k \\ge 1,\\qquad \\mathcal L_{\\mathrm{pull}} = \\frac{1}{2}\\left(\\mathrm{tr}(\\hat\\Sigma_k^{-1} J_G J_G^{\\top}) - \\log\\det(\\hat\\Sigma_k^{-1} J_G J_G^{\\top}) - D\\right)",
+      "explanation": "Maintains stationary-confidence anisotropic covariances (full SPD for D<=64, diagonal for D>64) with 100%-LTC merge/split and Marchenko-Pastur shrinkage, while curvature-compensated GL(D)-invariant Whitened Burg Log-Det pullback matches local generator covariance geometry."
+    },
+    {
+      "label": "Zero-Autograd Scale-Equivariant Critic Regularizer",
+      "latex": "R_{\\mathrm{axiom}}(D) = \\lambda_{\\mathrm{hinge}}(\\hat s)\\left(\\mathbb E_x[\\lVert\\nabla_x D(x)\\rVert_2^2] + \\mathbb E_y[\\lVert\\nabla_y D(y)\\rVert_2^2]\\right) + \\frac{\\gamma_{\\mathrm{gauge}}}{2}\\bar D^2",
+      "explanation": "Uses fwAD primary probes with capability-based precision-aware central secant fallback (zero torch.autograd.grad), continuous element-budget K(d) & b_reg(B,d) probe sizing, U-statistic d_eff on vectors and sqrt(dim_x) on 4D images (dim_x>256), and zero-Jensen EMA hinge onset at 4*kappa^2."
+    },
+    {
+      "label": "Mantissa-Exponent Adam (ME-Adam) Scale-Invariant Equilibration",
+      "latex": "\\tilde g_t = \\mathrm{ldexp}(g_t, -\\log_2 s_{\\mathrm{ref},t}),\\qquad \\Delta\\theta_t = -\\eta\\thinspace\\frac{m_{\\mathrm{unit},t}}{\\sqrt{v_{\\mathrm{unit},t}} + \\varepsilon}",
+      "explanation": "Tracks FP32 unit-mantissa moments (m_unit, v_unit) under a shared FP64 exponent log2_ref clamped to +0.25 bits/step upward (36-decade scale invariance and 2-step spike immunity) and unclamped downward (preserving Adam coordinate-wise SNR braking across wide Conv+BN GANs without _bn_net_ids hacks)."
+    }
+  ],
+  "law_mechanisms": {
+    "law1": {
+      "status": "addressed",
+      "mechanism": "Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger",
+      "how_it_works": "Maintains clock-free stationary hit confidence `n_k`, unbiased `b_k >= 1` anisotropic covariances with 100%-LTC merge/principal-axis split and Marchenko-Pastur shrinkage, continuous annular-gap ratio `rho_atom`, single GPU-vectorized Hamilton atomic commitment ledger (zero CPU bounce), and GL(D)-invariant Whitened Burg Log-Det pullback (`particlegan/_axiom/atlas.py`, `particlegan/_axiom/prior.py`). On `discriminator_stability` rev 22 (`NVIDIA L4`), passes `fl_law1_noisy_atomic_codebook_v2`, `fl_law1_highd_rank_d32_v2` (first selected family ever to pass!), `gaussian1d_smoke_v2`, `bytegan_hypercube8`, `bytegan_bigan_dictionary`, all three `native100` grids (`grid100`, `rotated100`, `staggered100`), `grid100_14k`, `five_word_joint_smoke_1800s`, and `five_word_joint_hold_v2`.",
+      "known_limits": "Under uniform `lr=0.0002`, narrow short-horizon MLPs still fail `ring16_acquisition_v2`, `model_vae_categorical`, and `model_vae_hard` within rev-22 budgets, and `fl_law1_aniso_unequal_modes` remains an honest numerical FAIL."
+    },
+    "law2": {
+      "status": "addressed",
+      "mechanism": "Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge",
+      "how_it_works": "Eliminates `torch.autograd.grad` and class-name sniffing in favor of `fwAD` primary + capability-based precision-aware central secant fallback, continuous element-budget probe sizing `K(d)` and `b_reg(B,d)`, U-statistic `d_eff` on vectors and `sqrt(dim_x)` scaling on 4D images with `dim_x > 256` (`particlegan/_axiom/critic.py`), zero-Jensen EMA hinge at `4*kappa^2`, and zero-mean logit gauge. Passes `fl_law2_pure_adversarial_codim1`, `bn_dcgan_rgb32_b256_diagnostic`, `precision_gaussian_fp32`, `precision_gaussian_mxfp8`, and `img_bars4_residual16_v2` on rev-22 `NVIDIA L4` while supporting `41.32` CIFAR-10 FID @ 100k.",
+      "known_limits": "Fails `fl_law2_groupnorm_and_vit_sprites_v2` under GroupNorm + ViT critics and fails `precision_gaussian_nvfp4` under rev-22 uniform `lr=0.0002` budgets."
+    },
+    "law3": {
+      "status": "partial",
+      "mechanism": "Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3.2) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3.3); partial-observation injectivity (3.1) remains open in axiom-v6",
+      "how_it_works": "Replaces hard `dim > 1024/4096` cliffs with dimension-free feature projection `P_feat`, continuous distance-contrast confidence `kappa_struct` (0.50 natural-image cutoff, passing `fl_law5b_intrinsic_subspace_d64` on rev-22 `NVIDIA L4`), scale-invariant BI-vs-critic balance, conformal `k=3` horizon & `k=4` orphan rescue, smoothly `g_conn`-gated simplicial interpolation (`particlegan/_axiom/transport.py`), and an O(dc)xO(dx)-equivariant FP64 conditional fiber bank using Halley eigensplit, coupled-NS whitening, equilibrium-unbiased mean, and `C1` chi-squared tail guard (`particlegan/_axiom/fiber.py`). Passes `t3_iso_scale_mass_8x`, `t3_iso_beyond_horizon_init`, `fl_law5b_intrinsic_subspace_d64`, and 3/3 Tier-3 endurance (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`) on rev-22 `NVIDIA L4`.",
+      "known_limits": "Assumes complete uncorrupted observations rather than co-observed mask-consistent transport: fails Law 3.1 partial observation (`fl_law5a_masked_obs_recovery`, `model_misgan_four_mode`), fails both DDGAN chains (`ddgan_gaussian_chain_v2`, `ae_ddgan_gaussian_chain_v2`, gating both bimodal children), `fl_law3_highd_orphan_d32_v2`, `cgan_overlapping_classes`, `ring16_bigan_continuous` (discrete snapping `recon_rmse=0.210`), `interp_sparse_arc`, `interp_saddle_barycentric`, and `interp_img_patch_shift` under rev-22 `NVIDIA L4` budgets."
+    },
+    "law4": {
+      "status": "addressed",
+      "mechanism": "Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend",
+      "how_it_works": "Eliminates `_bn_net_ids` and architecture hacks with global `ME-Adam` (`lr=0.0002`, `d_lr_mult=1.0`, `prior_lr_mult=200.0`, `betas=(0.5, 0.999)`), FP32 `m_unit`/`v_unit` under a clamped-upward FP64 `log2_ref` (36-decade scale invariance + automatic SNR braking), fused `_foreach_*` kernels, prime-67 coprime odd-stride sketch chatter damping, `fork_rng`-isolated batch-RMS trust, and streaming zero-pinv `direction_blend` (`particlegan/_axiom/optimizer.py`, `particlegan/_axiom/state.py`). Passes `bn_dcgan_rgb32_b256_diagnostic`, `fl_law41_trust_rare1pct_tanh`, `fl_law42_swap_deep_critic_16l`, `fl_law44_two_scale_stationary`, `img_bars4_residual16_v2`, `nash_*`, and 3/3 Tier-3 endurance while achieving `41.32` CIFAR-10 FID @ 100k with zero `log2_damp` collapse.",
+      "known_limits": "Uniform `lr=0.0002` without layer-width scaling advances narrow short-horizon MLPs more slowly than Glorot-scaled steps, failing deep `grid100_{mlp16_10k,res16_tanh,res16_scaled_tanh_v2}`, `fl_law42_deep_resbn_and_conv1x1_v2`, and `nash_unequal_width_hostile_imbalance` within rev-22 step budgets."
+    },
+    "law5": {
+      "status": "partial",
+      "mechanism": "Fused _foreach_* ME-Adam + zero-autograd.grad fwAD critic penalty + BF16 channels-last Conv2d (`41.93 ms/step` / `970.0 MiB` RTX A6000 `r256`, `5.41 J/step` L4 `r256`), offset by uniform-LR `J-to-PASS` slowdown and 7.99 B/param optimizer state in `axiom-v6`",
+      "how_it_works": "Minimizes per-step high-resolution Conv2d cost (Law 5.1) via fused `_foreach_*` ME-Adam kernels, zero-`autograd.grad` 1-probe `fwAD` critic regularization, zero Conv2d Newton-Schulz, and GPU-vectorized Hamilton atomic ledgers — measuring `41.93 ms/step` / `970.0 MiB` (`380.7 img/s`) on RTX A6000 `dcgan_performance_r256` and `79.61 ms/step` / `5.41 J/step` on NVIDIA L4 `r256` (`reports/forge/studies/axiom-v6-l4-energy-benchmark.json`).",
+      "known_limits": "Uniform `lr=0.0002` inflates finite-horizon `J-to-PASS` (Law 5.2) on narrow MLPs (`17,152 J` on NVIDIA L4 `grid100`, ~`11x` above early `axiom-v4` Glorot-scaled rates), rev-22 `ME-Adam` holds `7.99 B/param` (`178.2 MiB` on `r256`, `m_unit` + `v_unit`), `fiber.py` incurs GPU-to-CPU FP64 host syncs on conditional hosts, and `2*d_z` finite-difference pullback scales linearly with latent dimension."
+    }
+  },
+  "mermaid_diagram": "flowchart TD\n    Data[\"Real batch x & Prior z ~ P\"] --> Gen[\"Generator y = G(z)\"]\n    Data --> CritD[\"Critic D(x), D(stop_grad(y)) + Capture Ring\"]\n    Gen --> CritD\n    CritD --> Law2[\"Law 2: Zero-Autograd fwAD / Secant R1+R2 + EMA Hinge + Gauge\"]\n    Law2 --> StepD[\"Law 4: ME-Adam + Prime-67 Chatter Guard D Step\"]\n    StepD --> Resample[\"Resample z ~ P, Recompute y = G(z)\"]\n    Resample --> Law3[\"Law 3A/3B: kappa_struct Voronoi + k=4 Orphan + FP64 Fiber Bank\"]\n    Resample --> Law1[\"Law 1: Anisotropic Laguerre Atlas + Burg Pullback + GPU Hamilton Ledger\"]\n    Law3 --> Blend[\"Law 4.1/4.3: Streaming Zero-Pinv direction_blend + Batch-RMS Trust\"]\n    Law1 --> Blend\n    Blend --> StepG[\"Law 4.2/4.4: Fused Foreach ME-Adam G & P Step\"]\n    StepG --> Data",
+  "quickstart": {
+    "preset": "axiom",
+    "snippet": [
+      "import torch",
+      "from torch import nn",
+      "from particlegan import BatchDistanceDiscriminator, GANTrainer, get_recipe, init",
+      "",
+      "# Opt-in clean-slate 4-Law Axiom v6 family (ME-Adam, zero autograd.grad).",
+      "recipe = get_recipe('axiom', total_steps=1000)",
+      "G = init.deterministic_orthogonal_(nn.Sequential(",
+      "    nn.Linear(recipe.z_dim, 64), nn.LeakyReLU(0.2), nn.Linear(64, 2)), seed=0)",
+      "D = init.deterministic_orthogonal_(BatchDistanceDiscriminator(), seed=1)",
+      "prior = init.deterministic_orthogonal_(recipe.make_prior())",
+      "trainer = GANTrainer(recipe, G, D, prior=prior, seed=0)",
+      "stats = trainer.step(torch.randn(recipe.batch_size, 2))"
+    ]
+  }
+}

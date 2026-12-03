@@ -2,7 +2,7 @@
 
 ![ParticleGAN — conceptual artwork of luminous particles flowing into distinct clusters](docs/media/readme/particlegan-hero.png)
 
-[![Tests](https://github.com/255BITS/ParticleGAN/actions/workflows/tests.yml/badge.svg)](https://github.com/255BITS/ParticleGAN/actions/workflows/tests.yml)
+[![Tests](https://github.com/HyperGAN/ParticleGAN/actions/workflows/tests.yml/badge.svg)](https://github.com/HyperGAN/ParticleGAN/actions/workflows/tests.yml)
 
 **GANs with a learnable particle prior, for PyTorch.**
 
@@ -17,13 +17,13 @@ critic penalty and prior regularizer.
 Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.10.1)
+python -m pip install particlegan           # the library (0.15.0)
 ```
 
 To run the examples, experiments and tests, install from source with the extras you need:
 
 ```bash
-git clone https://github.com/255BITS/ParticleGAN.git
+git clone https://github.com/HyperGAN/ParticleGAN.git
 cd ParticleGAN
 python -m pip install -e '.[dev,experiments]'   # tests plus examples/experiments (the toy100 CI job)
 python -m pip install -e '.[dev,experiments,images,lunar]'   # what the main CI test job installs
@@ -67,17 +67,43 @@ for _ in range(recipe.total_steps):
 samples = trainer.sample(1024)
 ```
 
-`get_recipe()` returns the default recipe, **EMPF** (*Exponential Moving Prototype
-Flow*, `DEFAULT_RECIPE = "empf"` in [particlegan/recipes.py](particlegan/recipes.py)).
-It uses a clock-free online *e-means* sufficient-statistics prototype bank,
-mass-weighted prototype-to-fake Sinkhorn OT, a state-driven settling Born-Infeld
-critic penalty (`EMPFCriticPenalty`, `ebi_beta = 6.0`), a DoF-aware EMPF prior
-regularizer (`prior_reg = 0.01`), and zero-momentum DualNorm
-(`newton_schulz_hybrid_v1`, `batched` SVD, `bf16_channels_last`) at constant rates.
-Explicit `get_recipe("rhbi_optimized")`, `get_recipe("rhbi")` and
-`get_recipe("bispf_optimized")` retain named presets. The acronyms are expanded in the
-[research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names), and the
-[recipe settings and evidence](docs/api.md#recipes-and-defaults) explain the configuration.
+`get_recipe()` returns the default recipe, **Unified-v16** (`DEFAULT_RECIPE = "unified_v16"` in
+[particlegan/recipes.py](particlegan/recipes.py), matching `unified-v16`).
+It is our isolated Five-Laws capability-complete core (`particlegan/_unified_v16/`, schema-validated
+fail-closed checkpoints, zero modifications to `_unified_v11..v15`, exact `179` `Recipe` fields) with
+strictly **zero `torch.autograd.grad`, zero SVD, zero `eigh`, zero `pinv`, and strictly clock-free
+dynamics**, uniting: for Law 1, `UnifiedV16PriorRegularizer` (`O(d)`-equivariant Cholesky-whitened
+Born-Infeld Burg Log-Det pullback for `d <= 64`, Marchenko-Pastur shrinkage + 1D Fisher mode
+isolation, Mahalanobis Born-Infeld OT, continuous thermal freeze + Feydy vertex debiasing
+`feydy_atomic_v16`, and minority-spill control, `prior_reg = 0.02`); for Law 2 & Law 5,
+`UnifiedV16CriticPenalty` (Zero-Jensen causal Anticipatory $C^1$ Hill-Cap spatial critic
+regularization driven by checkpointed `ema_grad_sq`, uniform declared floor/gauge, cyclic 1-pass
+`fwAD` on `dim > 8192` spatial critics cutting `dcgan_r256` peak VRAM `-31.7%` to `784.3 MiB`, and
+`(B,D) <-> (B,D,1,1)` singleton-spatial gauge parity); for Law 3, `UnifiedV16GANLoss` /
+`UnifiedV16CouplingLoss` / `UnifiedV16CondFiberBank` (FP64 co-observed masked transport, zero-`eigh`
+block subspace iteration with Marchenko-Pastur rank guard, spatial distance-contrast confidence
+skip, affine-invariant Satterthwaite-Inverse-Wishart Stein/KL conditional fiber transport with
+bounded quadratic OOS radial drift, and pooled Cholesky-whitened Sinkhorn+SW2 continuous BiGAN
+inversion); and for Law 4 & Law 5, `UnifiedV16Optimizer` (`optimizer_family = "unified_v16_equil"`:
+exact `2x` Huber-clamped fast scale + shock-gated / spike-locked peak relaxation, depth-covariant
+homothety scale gauge transport, depth-gated batched FP32 Polar-Then-Settle on deep `>= 8`-layer
+non-spatial critics, zero-state 4D Conv2d Frob-MP using **`8 bytes`** total optimizer state across
+23.4M DCGAN parameters, zero-`pinv` analytic `direction_blend`, `optimizer_smoothing = 0.0061`, and
+`bf16_channels_last` conv training at constant rates).
+Explicit `get_recipe("axiom")` (0.14.0 clean-slate 9-module core matching `axiom-v6`),
+`get_recipe("wfr_core")` (clean-slate RpGAN + Sharp Sinkhorn + ME-Adam), `get_recipe("unified_v15")`
+(rev-22 pinned screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
+`get_recipe("unified_v11")` (0.11.x preset), `get_recipe("minimal")` (compact zero-Newton-Schulz
+fast core), `get_recipe("empf")` (`empf-v8`), `get_recipe("rhbi_optimized")` (`rhbi-v12`),
+`get_recipe("rhbi")` and `get_recipe("bispf_optimized")` retain named presets. See
+**[Laws of Adversarial Generative Learning](docs/theory-laws.md)** for the
+implementation-independent mathematical theory (subject to revision as research progresses),
+**[Empirical Learnings & Failure Postmortems](docs/theory-learnings.md)** for epistemic caveats,
+falsified claims, concrete postmortems, and hardware energy decompositions,
+**[Explore by Laws](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**
+for dedicated per-experiment pages, target schematics, and law-to-family cross-links, the
+[research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names) for acronyms, and the
+[recipe settings and evidence](docs/api.md#recipes-and-defaults) for configuration details.
 
 Without `prior=`, the trainer builds a randomly drawn particle table. Networks
 and device placement belong to the caller. The trainer does not reinitialize
@@ -101,22 +127,50 @@ quality metrics and checkpoint continuation.
 
 ## Results and status
 
-The single current status page is the
-**[technique inventory](reports/forge/technique-inventory.md)**. It shows every recipe
-family against the same declared tests, failures included, with links to gates,
-metrics, receipts and training GIFs. Other report pages are historical records.
+Explore the live research and benchmark evidence across three synchronized views:
+
+- **[Research Portal (GitHub Pages)](https://hypergan.github.io/ParticleGAN/)** — searchable documentation portal with interactive leaderboard, NVML energy Pareto scatter, evolving laws, family narratives, and dedicated per-experiment pages.
+- **[Interactive Leaderboard Space (Hugging Face)](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)** — live receipt explorer, Laws × Family matrix, Experiment Deep-Dive schematics, and side-by-side training GIFs streamed from [`HyperGAN/particlegan-forge-evidence`](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence).
+- **[Technique Inventory (GitHub)](reports/forge/technique-inventory.md)** — the single canonical status page in Git, alongside **[Explore by Laws](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**. Other report pages are historical records.
 
 What the evidence does and does not show today:
 
-- **The default is a research selection, not a qualified winner.** In the
-  [technique inventory](reports/forge/technique-inventory.md), the selected EMPF recipe
-  (`empf-v8`, `DEFAULT_RECIPE = "empf"`) ties `rhbi_optimized` (`rhbi-v12`) at **83/115**
-  counted view requirements (`27/27` Tier 1 PASS, `56/78` Tier 2, `0/10` Tier 3) with
-  **23 PASS**, **17 FAIL**, 8 not measured and 16 blocked across the 64-test fixed suite
-  (ahead of `bispf_optimized` at `81/115` and `18/64`; explicit `rhbi_optimized` reaches
-  `33/64` PASS and `35/63` stretch view assignments on the Forge suite). Forge's screening
-  calibration (`BLOCKED`), Tier 2/3 full-tier gates and untouched holdout confirmation
-  remain open.
+- **The default is a research selection, not a qualified winner.** Across matched single-`source_digest`
+  Forge evaluations (`35090c655`, `seed = 0`, `deterministic_orthogonal_`), the promoted
+  **`unified_v16`** default (`DEFAULT_RECIPE = "unified_v16"`, matching `unified-v16`, PR #704)
+  reaches **`15/17` probes PASS** on NVIDIA RTX A6000 `aligned-laws-v4`
+  ([`readout-48782dd8`](reports/forge/records/readout-48782dd838eebf6031607db8.json) &
+  [LAWS_HUB.md](reports/forge/LAWS_HUB.md): `3/3` Law 1, `2/3` Law 2, `5/5` Law 3 up from `0/5`,
+  `4/5` Law 4, `1/1` Law 5 — **+6 probes** over both `unified-v15` `9/17` and `axiom-v6` `9/17`,
+  cutting amortized energy to **`7.74 kJ/PASS`** and wasted energy to **`9.37 kJ`**), **`3/3`**
+  `cap_*` probes PASS on RTX A6000, **`10/10` (`100%`)** on NVIDIA L4 `four-laws-adherence-v2`,
+  and **`60/67` PASS** on NVIDIA L4 `discriminator_stability` rev-23 (**`59/66` active full suite =
+  `89.4%`** vs `unified-v15`'s `43/66` = `65.2%`; `39/42` Required, `20/24` Stretch, `1/1`
+  Diagnostic). On the uncontended RTX A6000 NVML energy benchmark
+  ([`rtx-a6000-unified-v16-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json)),
+  `unified-v16` runs `dcgan_performance_r256` at **`44.90 ms/step` / `356.9 img/s` / `12.36 J/step` /
+  `784.3 MiB`** peak VRAM (vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state
+  across 23.4M parameters, and reaches sustained PASS on `fl_law5_energy_action_frontier` in
+  **`1.26 kJ`**. On the canonical [technique inventory](reports/forge/technique-inventory.md)
+  (`configs/forge/selections/family-current-v1.json`, 13 families pinned on `discriminator_stability`
+  rev-22 NVIDIA L4), the `unified` family row retains its pinned rev-22 `unified-v15` cohort
+  (`43 PASS / 17 FAIL` rev-22, `44/61` incl. diagnostic, `90/107` counted view requirements) while
+  `axiom` pins `axiom-v6` (`29/60` rev-22, `3/3` Tier-3 endurance, passes `bn_dcgan_rgb32_b256_diagnostic`)
+  and `wfr_core` pins `wfr-core` as the 13th family; `unified-v16` receipts are already published across
+  [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all 85 experiment pages, and Hugging Face Parquet exports.
+  Source-bound scope corrections in
+  [`reports/forge/evidence-corrections-2026-11-08.json`](reports/forge/evidence-corrections-2026-11-08.json)
+  and [`reports/forge/evidence-corrections-2026-11-26.json`](reports/forge/evidence-corrections-2026-11-26.json)
+  remain preserved without rewriting historical receipts.
+  See the [Unified family report](reports/forge/families/unified.md),
+  [Axiom family report](reports/forge/families/axiom.md), and
+  [Axiom v6 study](reports/axiom/axiom-v6-study.md). Forge's screening calibration remains
+  provisional (`BLOCKED` under `criteria-v1.json`; see
+  [r3-calibration-holdout](reports/forge/studies/r3-calibration-holdout.md)), Tier 2/3 full-tier
+  qualification is incomplete, and remaining `unified-v16` non-passes (`7/67` rev-23 L4:
+  `fl_law4_cond_swap_deep_critic_v2`, `model_misgan_four_mode`, `five_word_joint_hold_v2`,
+  `bn_dcgan_rgb32_b256_diagnostic`, `model_ae_gan_multimodal`, `fl_law2_deriv_smooth_vit`,
+  `grid100_mlp16_10k`; `2/17` `aligned-laws-v4`) stay explicitly visible.
 - **Controlled prior comparison** ([matched prior ablation, 2026-10-25](reports/prior-ablation-2026-10-25/README.md)).
   Each arm changes only the prior policy. Architecture, data, budget, seed 0 and
   the initial table are the same. These are one-seed diagnostics with no
@@ -154,19 +208,19 @@ What the evidence does and does not show today:
 
 ### The 100-Gaussian animations
 
-These three animations use different historical or opt-in recipes rather than the current `empf` default.
+The lead [`100gaussians.gif`](100gaussians.gif) retains its recorded **0.11.0** Unified (`get_recipe("unified_v11")`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the other two animations retain their archived 0.9.1 and opt-in E22 identities.
 
 | Animation | Recipe | What it shows | Pass/fail metric | Result |
 | --- | --- | --- | --- | --- |
-| [`100gaussians.gif`](100gaussians.gif) | **Archived 0.9.0 default** (`get_recipe("bispf_optimized", optimizer_svd_backend="native", training_precision="float32")`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 20,000 updates. | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **FAIL**: 100/100 modes, but `hq` 42.1% ([receipt](reports/readme-100gaussians/README.md#current-default)) |
+| [`100gaussians.gif`](100gaussians.gif) | **Archived 0.11.0 default** (`get_recipe("unified_v11")`) with the Forge `grid100` task prior (`MoGParticlePrior(20000, σ=0.025, standardize=False)`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 7,000 updates (live weights, clean sampling, 260.5 s on RTX A6000). | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **PASS**: 100/100 modes, `hq` 98.52% (5/5 terminal checks 98.52%–99.39%), Mode TV `0.04555`, Sliced W1 `0.08353`, core width ratio `0.957` ([receipt](reports/readme-100gaussians/README.md#current-default); archived 0.9.0 `ParticlePrior` FAIL retained [here](reports/readme-100gaussians/README.md#archived-090-default-particleprior-cohort)) |
 | [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) | **Archived 0.9.1 default** (`get_recipe("bispf_optimized")`, batched SVD, BF16/channels-last) | Fixed 600-update `img_stripes2` image task | The task's declared Forge gate, including all required modes | **PASS** ([readout](reports/forge/bispf-throughput/README.md)) |
-| [E22 GIF](reports/e22-animation/e22-100gaussians.gif) | **Not the default.** Opt-in preset `get_recipe("e22", ...)` with an identity `nn.Linear(2, 2)` generator, a 20,000-row table, batch 2,048 and seed 1234 | Grid, rotated and staggered 100-Gaussian layouts, 7,000 updates each | Native gates: worst live precision over the last 5 checks ≥ 0.97 and worst centre error ≤ 0.20σ | **PASS** on all three layouts (precision .9822–.9851); the animation draws reach `hq` 98.3–98.6% ([E22 results](docs/e22.md#results), [animation](reports/e22-animation/README.md)). In the Forge suite, E22 is 0/115: its policy cohort is blocked or incompatible with the current task definitions. |
+| [E22 GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/496272b90f1c06483db8ff1846ca5f07186d859d/media/e22-animation/e22-100gaussians.gif) | **Not the default.** Opt-in preset `get_recipe("e22", ...)` with an identity `nn.Linear(2, 2)` generator, a 20,000-row table, batch 2,048 and seed 1234 | Grid, rotated and staggered 100-Gaussian layouts, 7,000 updates each | Native gates: worst live precision over the last 5 checks ≥ 0.97 and worst centre error ≤ 0.20σ | **PASS** on all three layouts (precision .9822–.9851); the animation draws reach `hq` 98.3–98.6% ([E22 results](docs/e22.md#results), [animation](reports/e22-animation/README.md)). In the Forge suite, E22 is 0/115: its policy cohort is blocked or incompatible with the current task definitions. |
 
-![Archived 0.9.0 default on the 100-Gaussian grid: particle outputs, target modes and numerical learning curves (FAIL: hq 42.1% < 95%)](100gaussians.gif)
+![0.11.0 default (unified_v11, MoGParticlePrior) on the 100-Gaussian grid: particle outputs, target modes and numerical learning curves (PASS: 100/100 modes, hq 98.5%)](100gaussians.gif)
 
 ![Actual training of the 0.9.1 BISPF default on the stripes task, with numerical quality observations (PASS)](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif)
 
-![E22 (not the default) on the grid, rotated and staggered 100-Gaussian problems](reports/e22-animation/e22-100gaussians.gif)
+![E22 (not the default) on the grid, rotated and staggered 100-Gaussian problems](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/496272b90f1c06483db8ff1846ca5f07186d859d/media/e22-animation/e22-100gaussians.gif)
 
 The E22 run uses a different generator, table size, batch and seed, so it is not
 a matched comparison with the default's animation.
@@ -186,12 +240,13 @@ qualification and review of the winner. The
 acquisition, settling, endurance and recovery required again.
 
 **Changing the default.** A promotion changes one line in
-[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "empf"`.
+[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v16"`.
 All model-family factories inherit that trainer preset. Explicit presets such as
-`get_recipe("rhbi_optimized")`, `get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
+`get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
+`get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
 `get_recipe("ka2")` remain available. This is the owner-selected research default;
 Forge calibration remains provisional (`BLOCKED`), Tier 2/3 qualification is incomplete,
-and untouched holdout confirmation remains open.
+and untouched multi-seed/natural-image confirmation remains open.
 
 **0.9.1 throughput.** Version 0.9.1 made the faster BISPF execution policy the
 default, and kept explicit historical settings and saved-recipe restoration (see the
@@ -267,6 +322,8 @@ transport their parent's Adam history at half mass.
 
 ## Learn more
 
+- [Explore by Laws & `aligned-laws-v4` Leaderboard](reports/forge/LAWS_HUB.md): official RTX A6000 `aligned-laws-v4` evaluation of the current `0.15.0` default `unified_v16` (`15/17` probes PASS, `7.74 kJ/PASS`, `9.37 kJ` wasted) alongside [RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v16-energy-benchmark.json) (`44.90 ms/step`, `784.3 MiB`, `8 B` optimizer state).
+- [Axiom v6 clean-slate 4-Law study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks
 - [Historical KA2 formulation](docs/ka2.md), including several critics and conditional critics
@@ -295,7 +352,7 @@ transport their parent's Adam history at half mass.
   author = {Martyn Garcia},
   title = {ParticleGAN: Learnable Priors for Stable GANs},
   year = {2025},
-  url = {https://github.com/255BITS/ParticleGAN}
+  url = {https://github.com/HyperGAN/ParticleGAN}
 }
 ```
 

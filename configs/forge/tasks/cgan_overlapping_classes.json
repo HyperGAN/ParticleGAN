@@ -1,35 +1,59 @@
 {
   "schema_version": 1,
   "id": "cgan_overlapping_classes",
-  "description": "Conditional GAN with Projection Discriminator / UCD on 4 overlapping 2D Gaussian classes (sigma=0.35), testing preservation of within-class variance and central overlap density against AC-GAN boundary repulsion.",
-  "adapter": "transfer_vector",
+  "description": "Conditional GAN with Projection Discriminator dispatched through particlegan.conditioning.UCD on 4 overlapping 2D Gaussian classes (sigma=0.35), testing preservation of within-class variance and central overlap density against AC-GAN boundary repulsion.",
+  "adapter": "cgan_overlap",
   "execution": {
     "initializer": "deterministic_orthogonal",
     "host": "cgan_overlapping_classes",
+    "execution_path": "public_components",
     "steps": 3000,
     "prior": {
       "kind": "mog",
       "sigma": 0.025,
       "standardize": false
     },
+    "prior_contract": "recipe_owned_v1",
     "protocol": "screening",
     "produces_state": true,
+    "host_source": "benchmarks/toy_audit/api_cgan_overlap.py",
     "host_definition": {
+      "case_id": "api-cgan-overlapping-classes",
       "target": "4 overlapping 2D Gaussian classes",
       "centers": [
-        [-0.50, -0.50],
-        [-0.50, 0.50],
-        [0.50, -0.50],
-        [0.50, 0.50]
+        [
+          -0.5,
+          -0.5
+        ],
+        [
+          -0.5,
+          0.5
+        ],
+        [
+          0.5,
+          -0.5
+        ],
+        [
+          0.5,
+          0.5
+        ]
       ],
       "sigma": 0.35,
+      "overlap_half_width": 0.35,
       "num_classes": 4,
+      "resources": {
+        "num_particles": 256,
+        "z_dim": 2,
+        "batch_size": 256
+      },
+      "model": {
+        "family": "projection_ucd_cgan",
+        "generator": "conditional_mlp_6_128_128_2",
+        "discriminator": "projection_ucd_2_128_128_4"
+      },
       "steps": 3000,
-      "batch": 256,
-      "z_dim": 2,
-      "particles": 256
-    },
-    "prior_contract": "recipe_owned_v1"
+      "eval_samples": 4096
+    }
   },
   "evaluation": {
     "sampling_contract_version": 1,
@@ -37,14 +61,57 @@
     "eval_output_noise": "clean",
     "kind": "cgan_overlapping_classes",
     "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "scoring_weights": "live",
     "thresholds": [
-      ["classes_covered", "==", 4],
-      ["class_mass_tv", "<=", 0.08],
-      ["mean_center_err", "<=", 0.12],
-      ["min_cov_eig_ratio", ">=", 0.60],
-      ["max_cov_eig_ratio", "<=", 1.50],
-      ["overlap_density_ratio", ">=", 0.55]
-    ]
+      [
+        "classes_covered",
+        "==",
+        4
+      ],
+      [
+        "class_mass_tv",
+        "<=",
+        0.08
+      ],
+      [
+        "mean_center_err",
+        "<=",
+        0.12
+      ],
+      [
+        "min_cov_eig_ratio",
+        ">=",
+        0.6
+      ],
+      [
+        "max_cov_eig_ratio",
+        "<=",
+        1.5
+      ],
+      [
+        "overlap_density_ratio",
+        ">=",
+        0.55
+      ]
+    ],
+    "guards": {
+      "finite_state": true,
+      "rng_isolation": true,
+      "optimizer_roles": [
+        "generator",
+        "prior",
+        "discriminator"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true
+    },
+    "sources": {
+      "benchmarks/toy_audit/api_cgan_overlap.py": "ec2a8bc251778f425ea08e89e80c01981b44c5f31079227957d44072d3759a33",
+      "experiments/forge/cgan_overlap.py": "9a0dba012cf13e703935bdd87d6e44ff4bbffbfa07160dd5f16a5afddb792ea2",
+      "particlegan/conditioning.py": "8734fe338868ace4b5851a8fdb1f071e46d47396f66a3765e6b1ef37f0481486"
+    }
   },
   "resources": {
     "gpus": 1,
@@ -56,7 +123,8 @@
     "checkpoint",
     "named_rng",
     "live_sampling",
-    "mog_prior"
+    "mog_prior",
+    "public_components"
   ],
   "dependencies": []
 }

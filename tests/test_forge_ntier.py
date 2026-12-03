@@ -5,11 +5,11 @@ from pathlib import Path
 import pytest
 
 from experiments.forge.views import (
-    qualify, validate_view, load_tasks, load_view, IMPORTANCES
+    qualify, validate_view
 )
-from experiments.forge.contracts import atomic_json, read_json
+from experiments.forge.contracts import atomic_json
 from experiments.forge.tier_report import (
-    build_report, render_markdown, tier_name, TIER_NAMES
+    build_report, render_markdown, tier_name
 )
 from experiments.forge.family_reports import _table_header
 from experiments.forge.__main__ import parser
@@ -551,11 +551,10 @@ def test_task_recipe_resources_defensive_particle_fallback():
 
 
 def test_misgan_tasks_host_definition_particles_declared():
-    """Verify misgan tasks explicitly declare particles: 256 in host_definition."""
-    from pathlib import Path
-    from experiments.forge.planning import load_tasks
+    """Verify historical misgan tasks explicitly declare particles: 256 in host_definition."""
+    from tests.retired_forge_fixtures import load_tasks_with_retired
 
-    tasks = load_tasks(Path("."))
+    tasks = load_tasks_with_retired(ROOT)
     for task_id in (
         "misgan_block_recovery",
         "misgan_block_neural_imputer",
@@ -570,18 +569,47 @@ def test_misgan_tasks_host_definition_particles_declared():
 
 def test_stretch_formulation_tasks_graders_and_preflight():
     """Unsupported hosts refuse admission; numerical graders retain their exact gates."""
+    from benchmarks.toy_audit.api_imbalance_nash import build_models_for_spec
     from experiments.forge.adapters import adapter_preflight
+    from experiments.forge.bytegan import BYTEGAN_KINDS, _contract_payload as _bytegan_contract_payload
+    from experiments.forge.imbalance_nash import IMBALANCE_NASH_KINDS, _contract_payload as _nash_contract_payload
     from experiments.forge.interpolation import INTERPOLATION_KINDS, _contract_payload
     from experiments.forge.mechanisms import NAMES as MECHANISM_NAMES
     from experiments.forge.priors import RECIPE_PRIOR_CONTRACT
-    from experiments.forge.sampling import ENUMERATED_PRIOR_CLEAN, PUBLIC_PRIOR_CLEAN, executed_receipt
+    from experiments.forge.sampling import (
+        ENUMERATED_PRIOR_CLEAN,
+        JOINT_WORDS_CLEAN,
+        PARTICLES_AND_GRADIENT,
+        PUBLIC_PRIOR_CLEAN,
+        executed_receipt,
+    )
+    from experiments.forge.bigan_continuous import (
+        BIGAN_CONTINUOUS_KINDS,
+        _contract_payload as _bigan_cont_contract_payload,
+    )
+    from experiments.forge.cgan_overlap import (
+        CGAN_OVERLAP_KINDS,
+        _contract_payload as _cgan_overlap_contract_payload,
+    )
+    from experiments.forge.t3_isolation import T3_ISOLATION_KINDS
     from experiments.forge.vectorprofiles import STRETCH_VECTOR_HOSTS
     from experiments.forge.views import STRETCH_EVALUATOR_KINDS, grade_result
     from ops.formulaic_coverage import STRETCH_FIXTURE_TASKS, adapt_candidate_for_task, load_candidate_card
+    from tests.retired_forge_fixtures import load_tasks_with_retired
 
-    tasks = load_tasks(ROOT)
+    tasks = load_tasks_with_retired(ROOT)
     assert STRETCH_VECTOR_HOSTS == STRETCH_FIXTURE_TASKS
-    assert STRETCH_EVALUATOR_KINDS == STRETCH_FIXTURE_TASKS | {"zero_tanh_rail_escape"} | INTERPOLATION_KINDS
+    assert (
+        STRETCH_EVALUATOR_KINDS
+        == STRETCH_FIXTURE_TASKS
+        | {"zero_tanh_rail_escape"}
+        | INTERPOLATION_KINDS
+        | T3_ISOLATION_KINDS
+        | IMBALANCE_NASH_KINDS
+        | BYTEGAN_KINDS
+        | CGAN_OVERLAP_KINDS
+        | BIGAN_CONTINUOUS_KINDS
+    )
     for tid in sorted(STRETCH_FIXTURE_TASKS):
         t = deepcopy(tasks[tid])
         for cid in ("bispf-optimized-quintic-v1", "atlas-particle-normal-v4"):
@@ -609,13 +637,31 @@ def test_stretch_formulation_tasks_graders_and_preflight():
                     steps,
                 }
             )
-        sampling_law = ENUMERATED_PRIOR_CLEAN if tid in INTERPOLATION_KINDS else PUBLIC_PRIOR_CLEAN
+        if tid in INTERPOLATION_KINDS or tid == "bytegan_hypercube8":
+            sampling_law = ENUMERATED_PRIOR_CLEAN
+            noise_mode = "clean"
+        elif tid in {"bytegan_bigan_dictionary", "ring16_bigan_continuous"}:
+            sampling_law = JOINT_WORDS_CLEAN
+            noise_mode = "clean"
+        elif tid in T3_ISOLATION_KINDS:
+            sampling_law = PARTICLES_AND_GRADIENT
+            noise_mode = "not_applied_to_measurement"
+        else:
+            sampling_law = PUBLIC_PRIOR_CLEAN
+            noise_mode = "clean"
+        optimizer_updates = {
+            "generator": 0 if tid in T3_ISOLATION_KINDS else steps,
+            "discriminator": steps,
+            "prior": steps,
+        }
+        if tid in {"bytegan_bigan_dictionary", "ring16_bigan_continuous"}:
+            optimizer_updates["encoder"] = steps
         base_ev = {
-            **executed_receipt(sampling_law, eval_output_noise="clean"),
+            **executed_receipt(sampling_law, eval_output_noise=noise_mode),
             "scoring_weights": "live",
             "prior_policy": {
                 "contract": RECIPE_PRIOR_CONTRACT,
-                "applicability": "latent_prior",
+                "applicability": "not_sampled" if tid in T3_ISOLATION_KINDS else "latent_prior",
                 "update": "learned",
                 "trainable_locations": True,
                 "regularizer": "vicreg",
@@ -626,7 +672,7 @@ def test_stretch_formulation_tasks_graders_and_preflight():
             },
             "guards": {
                 "all_finite": True,
-                "optimizer_updates": {"generator": steps, "discriminator": steps, "prior": steps},
+                "optimizer_updates": optimizer_updates,
                 "hooks_exercised": True,
                 "mechanism_audit": {
                     "mechanisms": {
@@ -640,9 +686,49 @@ def test_stretch_formulation_tasks_graders_and_preflight():
         if tid in INTERPOLATION_KINDS:
             base_ev["interpolation_contract"] = _contract_payload(tid, t["execution"]["host_definition"])
             base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in BYTEGAN_KINDS:
+            base_ev["bytegan_contract"] = _bytegan_contract_payload(tid, t["execution"]["host_definition"])
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in T3_ISOLATION_KINDS:
+            res_spec = t["execution"]["host_definition"]["resources"]
+            base_ev["t3_isolation_contract"] = {
+                "schema_version": 1,
+                "kind": tid,
+                "generator_class": "Identity",
+                "generator_trainable_params": 0,
+                "prior_code_path": "ParticlePrior",
+                "sigma": 0.0,
+                "num_particles": res_spec["num_particles"],
+                "z_dim": res_spec["z_dim"],
+            }
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in IMBALANCE_NASH_KINDS:
+            spec = t["execution"]["host_definition"]
+            g_ref, d_ref = build_models_for_spec(spec, z_dim=int(spec["resources"]["z_dim"]))
+            base_ev["imbalance_nash_contract"] = _nash_contract_payload(
+                tid,
+                spec,
+                g_params=sum(p.numel() for p in g_ref.parameters()),
+                d_params=sum(p.numel() for p in d_ref.parameters()),
+            )
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in CGAN_OVERLAP_KINDS:
+            base_ev["cgan_overlap_contract"] = _cgan_overlap_contract_payload(t["execution"]["host_definition"])
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
+        elif tid in BIGAN_CONTINUOUS_KINDS:
+            base_ev["bigan_continuous_contract"] = _bigan_cont_contract_payload(t["execution"]["host_definition"])
+            base_ev["actual_training_gif"] = {"sha256": "0" * 64, "frames": obs_count}
         obs_pass = [{"step": s, **passing_metrics} for s in ckpts]
         obs_fail = [{"step": s, **failing_metrics} for s in ckpts]
-        live_pass = {"step": steps, **passing_metrics} if tid in INTERPOLATION_KINDS else passing_metrics
-        live_fail = {"step": steps, **failing_metrics} if tid in INTERPOLATION_KINDS else failing_metrics
+        has_step_live = tid in (
+            INTERPOLATION_KINDS
+            | T3_ISOLATION_KINDS
+            | IMBALANCE_NASH_KINDS
+            | BYTEGAN_KINDS
+            | CGAN_OVERLAP_KINDS
+            | BIGAN_CONTINUOUS_KINDS
+        )
+        live_pass = {"step": steps, **passing_metrics} if has_step_live else passing_metrics
+        live_fail = {"step": steps, **failing_metrics} if has_step_live else failing_metrics
         assert grade_result(t, {"evidence": {**base_ev, "observations": obs_pass, "live": live_pass}})["status"] == "PASS"
         assert grade_result(t, {"evidence": {**base_ev, "observations": obs_fail, "live": live_fail}})["status"] == "FAIL"

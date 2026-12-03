@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "task_id": "img_bars4",
+  "title": "8x8 Procedural Images: Four Bar Positions",
+  "laws": [
+    "law1_chart",
+    "law2_slope"
+  ],
+  "capabilities": {
+    "isolates": [],
+    "exercises": [
+      "resolve_noisy_discrete_atomic_support",
+      "represent_disconnected_multimodal_support",
+      "maintain_scale_equivariant_critic_slope",
+      "preserve_operator_and_norm_realization_parity"
+    ]
+  },
+  "edge_cases": [
+    "discrete-images-8x8",
+    "conv2d-critic",
+    "cross-valley-averaging"
+  ],
+  "intuition": "Four discrete spatial bar locations (two vertical, two horizontal) on 8x8 grayscale images. Exposes cross-valley barycentric mode collapse on convolutional generators when batch/particle coupling is soft.",
+  "failure_mode": "Historically a major discriminator: BCAP, BISPF, EMPF-v8, and RHBI-v12 collapsed to 2/4 bars or blurry superpositions.",
+  "protocol_notes": "Tier-2 held image task and Four Laws Adherence Law 2 anchor (600 updates).",
+  "diagram_kind": "image_grid_8x8",
+  "custom_mermaid": null
+}

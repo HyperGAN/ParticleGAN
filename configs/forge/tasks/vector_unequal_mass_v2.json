@@ -1,0 +1,187 @@
+{
+  "schema_version": 1,
+  "id": "vector_unequal_mass_v2",
+  "description": "Four-corner 2D Gaussian mixture with skewed masses [55%, 30%, 13%, 2%], raised P=512 prior capacity (10.24 expected particles on the rare 2% mode), and Protocol v4 4-sigma core covariance + 3-sigma component spill gates (component_core_covariance_error <= 0.5, component_core_min_eigen_ratio >= 0.15, max_component_spill <= 0.05) plus min_mass_ratio >= 0.25.",
+  "adapter": "transfer_vector",
+  "retained_question_ids": [
+    "vector_unequal_mass"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "vector_unequal_mass",
+    "steps": 1200,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.025,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "host_source": "benchmarks/transfer_suite/vector_tasks.py",
+    "host_definition": {
+      "hidden": 64,
+      "layers": 2,
+      "fourier": 2,
+      "z_dim": 4,
+      "particles": 512,
+      "batch": 128,
+      "steps": 1200,
+      "lr": 0.001,
+      "d_lr_mult": 1.5,
+      "prior_lr_mult": 10.0,
+      "prior_reg": 0.05,
+      "betas": [
+        0.0,
+        0.99
+      ],
+      "ema_decay": 0.995,
+      "reg_arm": "b_cap",
+      "reg_coeff": 3.0,
+      "reg_kappa": 1.25,
+      "d_every": 1,
+      "g_every": 1,
+      "family": "unequal_mass",
+      "split": "development",
+      "kind": "gaussian_mixture",
+      "means": [
+        [
+          -1.5,
+          -1.5
+        ],
+        [
+          -1.5,
+          1.5
+        ],
+        [
+          1.5,
+          -1.5
+        ],
+        [
+          1.5,
+          1.5
+        ]
+      ],
+      "covariances": [
+        [
+          [
+            0.0324,
+            0.0
+          ],
+          [
+            0.0,
+            0.0324
+          ]
+        ],
+        [
+          [
+            0.0324,
+            0.0
+          ],
+          [
+            0.0,
+            0.0324
+          ]
+        ],
+        [
+          [
+            0.0324,
+            0.0
+          ],
+          [
+            0.0,
+            0.0324
+          ]
+        ],
+        [
+          [
+            0.0324,
+            0.0
+          ],
+          [
+            0.0,
+            0.0324
+          ]
+        ]
+      ],
+      "masses": [
+        0.55,
+        0.3,
+        0.13,
+        0.02
+      ],
+      "identifiable": true
+    },
+    "prior_contract": "recipe_owned_v1"
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "eval_output_noise": "clean",
+    "kind": "transfer_sustained",
+    "evaluator": "benchmarks.transfer_suite.protocol:test_verdict",
+    "gate_policy": {
+      "id": "forge-vector-core-spill-v4",
+      "retained_from": "transfer-vectors-v4",
+      "finite_atom_exemptions": false,
+      "rationale": "Upgrades vector_unequal_mass to Protocol v4 4-sigma core covariance + 3-sigma component spill scoring (component_core_covariance_error <= 0.5, component_core_min_eigen_ratio >= 0.15, max_component_spill <= 0.05) with P=512 prior capacity so rare-mode covariance is evaluated on the 4-sigma core without single-outlier Frobenius explosion while still gating all 4 components (no finite-atom exemptions)."
+    },
+    "sampling_law": "public_prior_without_output_noise",
+    "thresholds": [
+      [
+        "sw1_normalized",
+        "<=",
+        0.18
+      ],
+      [
+        "mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "hq",
+        ">=",
+        0.85
+      ],
+      [
+        "component_core_covariance_error",
+        "<=",
+        0.5
+      ],
+      [
+        "component_core_min_eigen_ratio",
+        ">=",
+        0.15
+      ],
+      [
+        "max_component_spill",
+        "<=",
+        0.05
+      ],
+      [
+        "min_mass_ratio",
+        ">=",
+        0.25
+      ]
+    ],
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/transfer_suite/protocol.py": "99469b022b790a18a74021a6fe49424d95f535afaa220643688a1ddd7a70ab89",
+      "benchmarks/locked_shared/observation.py": "bd6f9845b44f1ec2a58d445727990ba5068c7aca3b6f981cf38d738a37c4513b",
+      "benchmarks/transfer_suite/vector_tasks.py": "3ee4eb27759f61a430029c80b7772cac3dca2fb2ac84919ace0db94efca1e0b0"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 1800
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

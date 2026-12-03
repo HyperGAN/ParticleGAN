@@ -1,19 +1,20 @@
 """Native adapter dispatch and parent checks, with zero optimizer updates."""
 from pathlib import Path
+import shutil
 
 import pytest
 import torch
 from torch import nn
 
 from experiments.forge import adapters
-from experiments.forge.contracts import read_json
 from experiments.forge.planning import resolve_idea
+from tests.retired_forge_fixtures import load_task_or_retired, restore_retired_configs
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 def task(name):
-    return read_json(ROOT / "configs/forge/tasks" / f"{name}.json")
+    return load_task_or_retired(name, ROOT)
 
 
 def test_native_dispatch_applies_task_owned_public_initializers(tmp_path, monkeypatch):
@@ -57,8 +58,42 @@ def test_continuation_rejects_raw_parent_before_constructing_models(tmp_path, mo
         adapters.run_task(request, {"task_id": selected["id"]}, tmp_path, "cpu")
 
 
-def test_all_declared_profile_hosts_plan_without_changing_default_view():
-    request = resolve_idea(ROOT, "k3p", view_id="host_profile_transfer", through_tier=3,
+def test_all_declared_profile_hosts_plan_without_changing_default_view(tmp_path):
+    # Live host_profile_transfer retains only img_bars4_residual16_v2 as a profiled
+    # diagnostic sentinel while keeping candidate_revision identical to default.
+    live_req = resolve_idea(ROOT, "k3p", view_id="host_profile_transfer", through_tier=3,
+                            execution_backend="cpu")
+    assert not live_req["preflight_blockers"]
+    assert all(not t["preflight_blockers"] for t in live_req["tasks"].values())
+    live_profiled = {name for name, t in live_req["tasks"].items()
+                     if any(k.endswith("_profile") for k in t["execution"])}
+    assert live_profiled == {"img_bars4_residual16_v2"}
+    assert not any(name.endswith("_affine_square_named_v1_14k") for name in live_req["tasks"])
+    assert all(a["importance"] == "diagnostic" for a in live_req["view"]["assignments"] if a["task"] in live_profiled)
+    live_default = resolve_idea(ROOT, "k3p", through_tier=3, execution_backend="cpu")
+    assert not live_profiled & {a["task"] for a in live_default["view"]["assignments"] if a["qualification_tier"] <= 3}
+    assert live_req["candidate_revision"] == live_default["candidate_revision"]
+
+    # Replay the archived full 13-profiled-host view (v6 vs discriminator_stability v20)
+    # in a private checkout so all 4 image, 6 vector and 3 native profile hosts stay checked.
+    checkout = tmp_path / "checkout"
+    for relative in live_default["source"]["files"]:
+        target = checkout / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, target)
+    shutil.copytree(ROOT / "configs/forge", checkout / "configs/forge", dirs_exist_ok=True)
+    for relative in ("benchmarks/transfer_suite/plans/default_comparison.json",
+                     "reports/transfer_suite/unadjusted/leading_profile.json",
+                     "configs/toy100/constraints_simple_regularization.json"):
+        target = checkout / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / relative, target)
+    restore_retired_configs(checkout, tasks=True, variants=False, views=False, overwrite=False)
+    shutil.copyfile(ROOT / "configs/forge/view-history/host_profile_transfer-v6.json",
+                    checkout / "configs/forge/views/host_profile_transfer.json")
+    shutil.copyfile(ROOT / "configs/forge/view-history/discriminator_stability-v20.json",
+                    checkout / "configs/forge/views/discriminator_stability.json")
+    request = resolve_idea(checkout, "k3p", view_id="host_profile_transfer", through_tier=3,
                            execution_backend="cpu")
     assert not request["preflight_blockers"]
     assert all(not t["preflight_blockers"] for t in request["tasks"].values())
@@ -69,6 +104,6 @@ def test_all_declared_profile_hosts_plan_without_changing_default_view():
     # do not enter this scheduled architecture-transfer view automatically.
     assert not any(name.endswith("_affine_square_named_v1_14k") for name in request["tasks"])
     assert all(a["importance"] == "diagnostic" for a in request["view"]["assignments"] if a["task"] in profiled)
-    default = resolve_idea(ROOT, "k3p", through_tier=3, execution_backend="cpu")
+    default = resolve_idea(checkout, "k3p", through_tier=3, execution_backend="cpu")
     assert not profiled & default["tasks"].keys()
     assert request["candidate_revision"] == default["candidate_revision"]

@@ -1,0 +1,250 @@
+{
+  "schema_version": 1,
+  "id": "aligned-laws-v3",
+  "revision": 1,
+  "goal": "discriminator_stability",
+  "evidence_scope": "research_diagnostic",
+  "calibration": {
+    "status": "provisional",
+    "adoption_blocker": "Aligned Laws v3 diagnostic suite pairs 14 aligned public-API falsification probes (2 retained Law 1.1 probes + 7 P1 probe repairs + 5 P2 new probes covering 100% of Schema v2 Laws 1-5 and all 13 non-overlapping sub-laws) with 8 key Forge anchors and 2 smoke prerequisites. Supplies cohort-isolated research diagnostic and NVML energy-action telemetry only; preserves four-laws-adherence-v1, four-laws-adherence-v2, discriminator_stability, and all historical receipts byte-for-byte."
+  },
+  "eligibility": {},
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "energy_summary_metrics": [
+    "total_nvml_kj",
+    "wasted_kj",
+    "amortized_kj_per_pass",
+    "sum_j_to_sustained_pass"
+  ],
+  "assignments": [
+    {
+      "importance": "diagnostic",
+      "law": "prerequisite",
+      "order": 0,
+      "qualification_tier": 1,
+      "role": "prerequisite",
+      "task": "zero_tanh_smoke"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "prerequisite",
+      "order": 1,
+      "qualification_tier": 1,
+      "role": "prerequisite",
+      "task": "gaussian1d_smoke_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law1",
+      "order": 2,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "grid100"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law1",
+      "order": 3,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "bytegan_hypercube8"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law1",
+      "order": 4,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law1_aniso_unequal_modes"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law1",
+      "order": 5,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law1_highd_rank_d32_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law1",
+      "order": 6,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law1_chart_smooth_and_atomic"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law2",
+      "order": 7,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "bn_dcgan_rgb32_b256_diagnostic"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law2",
+      "order": 8,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law2_dissip_codim1_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law2",
+      "order": 9,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law2_deriv_gn_vit_sprites_v3"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law3",
+      "order": 10,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "ddgan_gaussian_chain_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law3",
+      "order": 11,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "model_misgan_four_mode"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law3",
+      "order": 12,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law3_obs_indep_mask_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law3",
+      "order": 13,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law3_metric_intrinsic_d64_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law3",
+      "order": 14,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law3_metric_orphan_d32_v3"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law3",
+      "order": 15,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law3_fiber_cond_and_bigan"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law4",
+      "order": 16,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "grid100_mlp16_10k"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law4",
+      "order": 17,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "precision_gaussian_nvfp4"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law4",
+      "order": 18,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law4_realize_width_trust_kreiss"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law4",
+      "order": 19,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law4_cond_swap_deep_critic_v2"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law4",
+      "order": 20,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law4_cond_resbn_conv1x1_v3"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law4",
+      "order": 21,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law4_cond_scale_shock_and_nvfp4"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law5",
+      "order": 22,
+      "qualification_tier": 1,
+      "role": "anchor",
+      "task": "dcgan_performance_r256"
+    },
+    {
+      "importance": "diagnostic",
+      "law": "law5",
+      "order": 23,
+      "qualification_tier": 1,
+      "role": "aligned_laws_probe",
+      "task": "fl_law5_energy_action_frontier"
+    }
+  ],
+  "law_groups": {
+    "law1": [
+      "grid100",
+      "bytegan_hypercube8",
+      "fl_law1_aniso_unequal_modes",
+      "fl_law1_highd_rank_d32_v2",
+      "fl_law1_chart_smooth_and_atomic"
+    ],
+    "law2": [
+      "bn_dcgan_rgb32_b256_diagnostic",
+      "fl_law2_dissip_codim1_v2",
+      "fl_law2_deriv_gn_vit_sprites_v3"
+    ],
+    "law3": [
+      "ddgan_gaussian_chain_v2",
+      "model_misgan_four_mode",
+      "fl_law3_obs_indep_mask_v2",
+      "fl_law3_metric_intrinsic_d64_v2",
+      "fl_law3_metric_orphan_d32_v3",
+      "fl_law3_fiber_cond_and_bigan"
+    ],
+    "law4": [
+      "grid100_mlp16_10k",
+      "precision_gaussian_nvfp4",
+      "fl_law4_realize_width_trust_kreiss",
+      "fl_law4_cond_swap_deep_critic_v2",
+      "fl_law4_cond_resbn_conv1x1_v3",
+      "fl_law4_cond_scale_shock_and_nvfp4"
+    ],
+    "law5": [
+      "dcgan_performance_r256",
+      "fl_law5_energy_action_frontier"
+    ]
+  }
+}

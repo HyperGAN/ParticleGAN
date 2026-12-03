@@ -1,0 +1,36 @@
+{
+  "assignments": [
+    {
+      "importance": "diagnostic",
+      "order": 0,
+      "qualification_tier": 1,
+      "task": "t3_iso_scale_mass_8x"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 1,
+      "qualification_tier": 1,
+      "task": "t3_iso_beyond_horizon_init"
+    }
+  ],
+  "calibration": {
+    "adoption_blocker": "Two Theory-1-free, Theory-2-verified causal isolation stretch probes do not establish whole-suite screen calibration or default adoption.",
+    "status": "provisional"
+  },
+  "eligibility": {},
+  "evidence_scope": "research_diagnostic",
+  "goal": "discriminator_stability",
+  "id": "t3_causal_isolation_stretch",
+  "policy_change_reason": "2026-11-28 Forge Experiment Suite Review: archive rev 1 byte-for-byte; replace mid-run shift t3_iso_horizon_saddle_shift with stationary companion t3_iso_beyond_horizon_init.",
+  "previous_revision": {
+    "archive": "configs/forge/view-history/t3_causal_isolation_stretch-v1.json",
+    "policy_fingerprint": "812af2163d70bd8af1ac8c17c43488639022701405caaa6b05c954fdc0b484c5",
+    "revision": 1
+  },
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "revision": 2,
+  "schema_version": 1
+}

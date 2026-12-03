@@ -24,19 +24,45 @@ COMMITS = {
 }
 
 
+_FIXTURE_CACHE: dict[tuple[int, int, int], dict] = {}
+_VERIFIED_BYTES_CACHE: dict[tuple, bytes] = {}
+
+
+def _load_fixture_packet():
+    st = FIXTURE.stat()
+    key = (st.st_ino, st.st_mtime_ns, st.st_size)
+    packet = _FIXTURE_CACHE.get(key)
+    if packet is None:
+        packet = json.loads(FIXTURE.read_text())
+        assert packet["schema"] == "forge_archived_software_contract_fixtures_v1"
+        assert packet["qualification_input"] is False
+        _FIXTURE_CACHE.clear()
+        _FIXTURE_CACHE[key] = packet
+    return key, packet
+
+
 def archived_contract_bytes(scope, relative):
-    packet = json.loads(FIXTURE.read_text())
-    assert packet["schema"] == "forge_archived_software_contract_fixtures_v1"
-    assert packet["qualification_input"] is False
+    fkey, packet = _load_fixture_packet()
     cohort = packet[scope]
     assert cohort["source_commit"] == COMMITS[scope]
     record = cohort["files"][relative]
-    # Unchanged committed declarations need only their original byte pins. Any
-    # later edit fails here and requires explicitly archiving the old bytes.
-    data = ((ROOT / relative).read_bytes() if record.get("repository_bytes") is True
-            else record["text"].encode("utf-8"))
+    if record.get("repository_bytes") is True:
+        src = ROOT / relative
+        st = src.stat()
+        bkey = (fkey, scope, relative, st.st_ino, st.st_mtime_ns, st.st_size)
+        cached = _VERIFIED_BYTES_CACHE.get(bkey)
+        if cached is not None:
+            return cached
+        data = src.read_bytes()
+    else:
+        bkey = (fkey, scope, relative)
+        cached = _VERIFIED_BYTES_CACHE.get(bkey)
+        if cached is not None:
+            return cached
+        data = record["text"].encode("utf-8")
     assert hashlib.sha256(data).hexdigest() == record["sha256"]
     assert hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest() == record["git_blob"]
+    _VERIFIED_BYTES_CACHE[bkey] = data
     return data
 
 
@@ -44,7 +70,7 @@ def restore_archived_contracts(root, scope):
     """Restore only private fixture bytes, with an explicit immutable origin."""
     root = Path(root).resolve()
     assert root != ROOT.resolve()
-    packet = json.loads(FIXTURE.read_text())
+    _, packet = _load_fixture_packet()
     for relative in packet[scope]["files"]:
         path = root / relative
         assert path.resolve().is_relative_to(root)
@@ -124,6 +150,11 @@ def published_develop_checkout(tmp_path):
             else:
                 destination.symlink_to(path, target_is_directory=path.is_dir())
     shutil.copytree(ROOT / "configs", root / "configs")
+    # Historical publications reference tasks/variants that existed at `commit`
+    # and were later retired from the live catalog. Restore those retired
+    # software fixtures into this private mirror before pinning archived cards.
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(root, tasks=True, variants=True, views=False, overwrite=False)
     # The publication's recorded input manifest is sufficient for these
     # read-only controls. Do not copy unrelated research logs or checkpoints.
     commit = COMMITS["published_develop"]
@@ -192,6 +223,9 @@ def bcap_legacy_software_checkout(directory, *, code_source=ROOT):
     for name in ("particlegan", "experiments", "benchmarks", "lib", "configs"):
         shutil.copytree(code_source / name, root / name,
                         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if code_source == ROOT.resolve():
+        from tests.retired_forge_fixtures import restore_retired_configs
+        restore_retired_configs(root, tasks=True, variants=True, views=True, overwrite=False)
     # Frozen evaluators may import report-owned Python. No bulk logs, tensor
     # dumps, old metrics or qualification receipts enter this software replay.
     report_sources = list((code_source / "reports").rglob("*.py"))
@@ -285,6 +319,8 @@ def current_policy_software_checkout(tmp_path):
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / relative, destination)
     shutil.copytree(ROOT / "configs/forge", root / "configs/forge", dirs_exist_ok=True)
+    from tests.retired_forge_fixtures import restore_retired_configs
+    restore_retired_configs(root, tasks=True, variants=True, views=True, overwrite=False)
     restore_archived_contracts(root, "published_develop")
     write_declarations(root)
     return root

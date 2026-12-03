@@ -9,6 +9,7 @@ import torch
 from particlegan import Recipe
 from particlegan.joint_reconstruction import joint_reconstruction_loss
 from experiments.forge.state import state_digest
+from tests.retired_forge_fixtures import load_task_or_retired
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,7 +58,7 @@ def build(weight):
     from benchmarks.toy_audit.api_images import WordFixture
     candidate = json.loads((ROOT / "configs/forge/ideas/recipe-prior-refactor-r1r2-v1.json").read_text())
     candidate["recipe_overrides"]["joint_reconstruction_weight"] = weight
-    task = json.loads((ROOT / "configs/forge/tasks/five_word_joint_smoke.json").read_text())
+    task = load_task_or_retired("five_word_joint_smoke", ROOT)
     context = task_formulation_context(candidate, task, {"seed": 0})
     return context, WordFixture(device="cpu", seed=0, recipe_name=None, max_steps=4, components=context)
 

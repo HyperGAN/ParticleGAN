@@ -44,8 +44,9 @@ REPORT_FAMILIES = {
     "readme-100gaussians", "sparse-ucd", "trajectory", "transition", "releases",
     "atlas-explanation", "e22-animation", "r1-integrations", "develop-gates-20261001",
     "paired-residual-toy", "toy_audit", "gram-profile", "prior-ablation-2026-10-25",
+    "axiom", "four-laws-audit",
 }
-BENCHMARK_FAMILIES = {"init_research", "learned_lr", "legacy", "locked_shared",
+BENCHMARK_FAMILIES = {"cifar_toy", "init_research", "learned_lr", "legacy", "locked_shared",
                       "paired_error_2d", "smart_descent", "toy100", "transfer_suite",
                       "routed_conditioning", "toy_audit"}
 CONFIG_FAMILIES = {"100gaussians", "cifar_ddgan", "cifar_particle_ae",
@@ -119,6 +120,8 @@ def classify(path: str) -> dict[str, Any]:
     elif root == "configs":
         if len(parts) > 1 and (parts[1] in CONFIG_FAMILIES or parts[1].startswith("speed_")):
             family = "config/" + parts[1]
+        elif len(parts) == 2 and parts[1] == "repo_bloat_allowlist.json":
+            family = "config/repo_guard"
     elif root == "experiments":
         name = p.stem
         domain = next((x for x in ("cifar", "denoising", "mog", "gym", "sparse",

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_temporal_shock_and_cold_wakeup",
+  "title": "Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup",
+  "laws": [
+    "law4_cond"
+  ],
+  "capabilities": {
+    "isolates": [
+      "filter_nonstationary_shocks_and_cold_wakeups"
+    ],
+    "exercises": [
+      "preserve_multi_decade_scale_homogeneity"
+    ]
+  },
+  "edge_cases": [
+    "non-stationary-scale-shock",
+    "late-cold-coordinate-wakeup",
+    "peak-norm-freeze",
+    "output-only-metrics"
+  ],
+  "intuition": "Explicitly scoped non-stationary two-arm public-API toy probe (strictly outside stationary views, 100% output-space metrics): Arm A trains on a 2D 4-corner Gaussian at scale 10.0 for 400 steps then jumps abruptly 1000x down to scale 0.01 at step 401; Arm B holds coordinate x_2 identically zero for 400 steps before activating symmetrically at step 401, gating both post-transition 4-mode recovery and bounded immediate wakeup excursion.",
+  "failure_mode": "Monotonic peak-norm filters or sluggish second-moment trackers freeze after the 1000x downward shock (failing shock_modes/shock_hq); unguarded late cold-coordinate wakeups suffer the (1 - beta_1)/sqrt(1 - beta_2) step explosion on x_2 (failing wakeup_excursion_ratio <= 3.5) or fail to activate x_2.",
+  "protocol_notes": "Explicit non-stationary temporal-filtering capability probe (1,000 updates, transition at step 401, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs across the step 400->401 boundary, actual-training goal.gif).",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}
