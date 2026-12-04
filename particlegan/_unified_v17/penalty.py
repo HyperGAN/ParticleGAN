@@ -12,6 +12,7 @@ from torch import nn
 import torch.autograd.forward_ad as fwAD
 import torch.nn.functional as F
 from torch.overrides import TorchFunctionMode
+from torch.utils.checkpoint import checkpoint as _grad_checkpoint
 
 from .charts import project_transport_features
 from .loss import UnifiedV17CouplingLoss as T1CouplingLoss
@@ -60,6 +61,52 @@ _SOFTMAX_FUNCS = (F.softmax, torch.softmax, torch.Tensor.softmax)
 _LOG_SOFTMAX_FUNCS = (F.log_softmax, torch.log_softmax, torch.Tensor.log_softmax)
 _LAYERNORM_FUNCS = (F.layer_norm, torch.layer_norm)
 
+# Deterministic attention fwAD chunking & SDPA Q-tiling budgets (zero mutable state for checkpoint/resume).
+_ATTN_FWAD_ELEM_BUDGET: int = 393_216     # 128 * 3072 (CIFAR-10 chunk_b=128)
+_ATTN_FWAD_MAX_CHUNK_B: int = 128         # hard per-chunk batch cap for attention critics
+_ATTN_SDPA_MAX_BLOCK_ELEMS: int = 16_777_216  # 64 MiB per FP32 score block
+
+_OOM_EXCEPTIONS: Tuple[type[BaseException], ...] = tuple(
+    dict.fromkeys(
+        exc
+        for exc in (
+            getattr(torch, "OutOfMemoryError", None),
+            getattr(torch.cuda, "OutOfMemoryError", None),
+        )
+        if isinstance(exc, type) and issubclass(exc, BaseException)
+    )
+)
+
+
+def _is_oom_error(exc: BaseException) -> bool:
+    """Return True if ``exc`` represents a CUDA/device/host out-of-memory error."""
+    if _OOM_EXCEPTIONS and isinstance(exc, _OOM_EXCEPTIONS):
+        return True
+    if isinstance(exc, MemoryError):
+        return True
+    return "out of memory" in str(exc).lower()
+
+
+def _attn_chunk_batch_size(b_p: int, dim: int) -> int:
+    """Deterministic per-chunk batch size for attention fwAD / secant checkpointing."""
+    if b_p <= 1:
+        return max(1, b_p)
+    elem_b = max(16, _ATTN_FWAD_ELEM_BUDGET // max(1, dim))
+    return max(1, min(b_p, _ATTN_FWAD_MAX_CHUNK_B, elem_b))
+
+
+def _reduce_grad_to_shape(grad: torch.Tensor, target_shape: Tuple[int, ...]) -> torch.Tensor:
+    """Sum-reduce broadcast dimensions of ``grad`` to match ``target_shape``."""
+    if tuple(grad.shape) == target_shape:
+        return grad
+    out = grad
+    while out.ndim > len(target_shape):
+        out = out.sum(dim=0)
+    reduce_dims = [i for i, (g_s, t_s) in enumerate(zip(out.shape, target_shape)) if t_s == 1 and g_s != 1]
+    if reduce_dims:
+        out = out.sum(dim=reduce_dims, keepdim=True)
+    return out
+
 
 def _make_torch_function_bypass(fn: Callable[..., Any]) -> Optional[Callable[..., Any]]:
     """Build a thread-safe clone of a composite ``F.*`` Python wrapper that keeps ``TorchFunctionMode`` active inside."""
@@ -101,6 +148,108 @@ def _cast_dual_dtype(t: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
     return fwAD.make_dual(primal.to(dtype=dtype), tangent.to(dtype=dtype))
 
 
+class _ExactFwADSoftmax(torch.autograd.Function):
+    """Memory-minimal analytical ``fwAD + .backward()`` softmax / log_softmax (saves only ``(p, u)``)."""
+
+    @staticmethod
+    def forward(
+        ctx: Any,
+        x_p: torch.Tensor,
+        x_t: torch.Tensor,
+        dim: int,
+        is_log: bool,
+        calc_dtype: torch.dtype,
+        out_dtype: torch.dtype,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        ctx.dim = dim
+        ctx.is_log = is_log
+        ctx.calc_dtype = calc_dtype
+        ctx.xp_dtype = x_p.dtype
+        ctx.xt_dtype = x_t.dtype
+        xp_c = x_p.to(dtype=calc_dtype)
+        xt_c = x_t.to(dtype=calc_dtype)
+        max_val = xp_c.amax(dim=dim, keepdim=True)
+        has_valid = torch.isfinite(max_val)
+        safe_max = torch.where(has_valid, max_val, torch.zeros_like(max_val))
+        shifted = xp_c - safe_max
+        ex = torch.exp(shifted)
+        sum_ex = ex.sum(dim=dim, keepdim=True)
+        valid = has_valid & (sum_ex > 0.0)
+        safe_sum = torch.where(valid, sum_ex, torch.ones_like(sum_ex))
+        p = torch.where(valid, ex / safe_sum, torch.zeros_like(ex))
+        p_xt = torch.where(p > 0.0, p * xt_c, torch.zeros_like(p))
+        dot = p_xt.sum(dim=dim, keepdim=True)
+        u = xt_c - dot
+        if is_log:
+            log_sum = torch.where(valid, torch.log(safe_sum), torch.zeros_like(safe_sum))
+            y_p = shifted - log_sum
+            y_t = u
+        else:
+            y_p = p
+            y_t = torch.where(p > 0.0, p * u, torch.zeros_like(p))
+        ctx.save_for_backward(p, u)
+        return y_p.to(dtype=out_dtype), y_t.to(dtype=out_dtype)
+
+    @staticmethod
+    def backward(
+        ctx: Any,
+        grad_yp: Optional[torch.Tensor],
+        grad_yt: Optional[torch.Tensor],
+    ) -> Tuple[Optional[torch.Tensor], Optional[torch.Tensor], None, None, None, None]:
+        if grad_yp is None and grad_yt is None:
+            return None, None, None, None, None, None
+        p, u = ctx.saved_tensors
+        dim = ctx.dim
+        calc_dtype = ctx.calc_dtype
+        gp = grad_yp.to(dtype=calc_dtype) if grad_yp is not None else None
+        gt = grad_yt.to(dtype=calc_dtype) if grad_yt is not None else None
+        pos = p > 0.0
+        zeros = torch.zeros_like(p)
+
+        if ctx.is_log:
+            s_g = gp.sum(dim=dim, keepdim=True) if gp is not None else None
+            if gt is not None:
+                s_h = gt.sum(dim=dim, keepdim=True)
+                dx_t: Optional[torch.Tensor] = gt - s_h * p
+                pu = torch.where(pos, p * u, zeros)
+                term_h = s_h * pu
+            else:
+                dx_t = None
+                term_h = None
+            dx_p: Optional[torch.Tensor]
+            if gp is not None and s_g is not None:
+                dx_p = gp - s_g * p
+                if term_h is not None:
+                    dx_p = dx_p - term_h
+            elif term_h is not None:
+                dx_p = -term_h
+            else:
+                dx_p = None
+        else:
+            if gt is not None:
+                p_gt = torch.where(pos, p * gt, zeros).sum(dim=dim, keepdim=True)
+                gt_c = gt - p_gt
+                dx_t = torch.where(pos, p * gt_c, zeros)
+                g_p_bar = gt_c * u if gp is None else (gp + gt_c * u)
+            else:
+                dx_t = None
+                g_p_bar = gp
+            if g_p_bar is not None:
+                p_gpb = torch.where(pos, p * g_p_bar, zeros).sum(dim=dim, keepdim=True)
+                dx_p = torch.where(pos, p * (g_p_bar - p_gpb), zeros)
+            else:
+                dx_p = None
+
+        return (
+            dx_p.to(dtype=ctx.xp_dtype) if dx_p is not None else None,
+            dx_t.to(dtype=ctx.xt_dtype) if dx_t is not None else None,
+            None,
+            None,
+            None,
+            None,
+        )
+
+
 def _fwad_safe_softmax(
     x: torch.Tensor,
     dim: Optional[int] = None,
@@ -122,18 +271,24 @@ def _fwad_safe_softmax(
     )
     out_dtype = dtype if dtype is not None else (torch.float32 if autocast_fp32 else orig_dtype)
     calc_dtype = torch.float32 if out_dtype in (torch.bfloat16, torch.float16) else out_dtype
-    x_c = _cast_dual_dtype(x, calc_dtype)
-    if x_c.numel() == 0 or x_c.size(dim) == 0:
-        return _cast_dual_dtype(x_c, out_dtype)
-    # Softmax is shift-invariant to all derivative orders, so subtracting detached primal max is exact.
-    primal_c = fwAD.unpack_dual(x_c)[0].detach()
-    max_val = primal_c.amax(dim=dim, keepdim=True)
-    max_val = torch.where(torch.isfinite(max_val), max_val, torch.zeros_like(max_val))
-    shifted = x_c - max_val
-    ex = torch.exp(shifted)
-    sum_ex = ex.sum(dim=dim, keepdim=True)
-    res = (shifted - torch.log(sum_ex)) if is_log else (ex / sum_ex)
-    return _cast_dual_dtype(res, out_dtype)
+    if x.ndim == 0 or x.numel() == 0 or x.size(dim) == 0:
+        x_c = _cast_dual_dtype(x, calc_dtype)
+        if x_c.numel() == 0 or (x_c.ndim > 0 and x_c.size(dim) == 0):
+            return _cast_dual_dtype(x_c, out_dtype)
+        primal_0, tang_0 = fwAD.unpack_dual(x_c)
+        val_0 = torch.zeros_like(primal_0, dtype=out_dtype) if is_log else torch.ones_like(primal_0, dtype=out_dtype)
+        if tang_0 is None:
+            return val_0
+        return fwAD.make_dual(val_0, torch.zeros_like(val_0))
+
+    norm_dim = dim % x.ndim
+    primal, tangent = fwAD.unpack_dual(x)
+    if tangent is None:
+        x_p = primal.to(dtype=calc_dtype)
+        res = F.log_softmax(x_p, dim=norm_dim) if is_log else F.softmax(x_p, dim=norm_dim)
+        return res.to(dtype=out_dtype)
+    y_p, y_t = _ExactFwADSoftmax.apply(primal, tangent, norm_dim, is_log, calc_dtype, out_dtype)
+    return fwAD.make_dual(y_p, y_t)
 
 
 def _fwad_safe_layer_norm(
@@ -171,6 +326,385 @@ def _fwad_safe_layer_norm(
     return _cast_dual_dtype(y, out_dtype)
 
 
+def _sdpa_block_scores_and_probs(
+    qpc: torch.Tensor,
+    qtc: Optional[torch.Tensor],
+    kp_T: torch.Tensor,
+    kt_T: Optional[torch.Tensor],
+    *,
+    scale_factor: float,
+    calc_dtype: torch.dtype,
+    is_causal: bool,
+    q_start: int,
+    q_end: int,
+    s_len: int,
+    attn_mask: Optional[torch.Tensor],
+    l_len: int,
+) -> Tuple[torch.Tensor, Optional[torch.Tensor], Optional[torch.Tensor]]:
+    """Compute FP32/FP64 ``(p, u, pt)`` for a single SDPA query block without saving ``[B, H, L, S]``."""
+    sp = torch.matmul(qpc, kp_T).to(dtype=calc_dtype) * scale_factor
+    st: Optional[torch.Tensor] = None
+    if qtc is not None:
+        st = torch.matmul(qtc, kp_T)
+    if kt_T is not None:
+        term_k = torch.matmul(qpc, kt_T)
+        st = term_k if st is None else (st + term_k)
+    if st is not None:
+        st = st.to(dtype=calc_dtype) * scale_factor
+
+    invalid_mask: Optional[torch.Tensor] = None
+    if is_causal:
+        q_pos = torch.arange(q_start, q_end, device=qpc.device).unsqueeze(1)
+        k_pos = torch.arange(0, s_len, device=qpc.device).unsqueeze(0)
+        invalid_mask = k_pos > q_pos
+        sp = sp.masked_fill(invalid_mask, float("-inf"))
+    elif attn_mask is not None:
+        mask_c = (
+            attn_mask[..., q_start:q_end, :]
+            if (attn_mask.ndim >= 2 and attn_mask.size(-2) == l_len)
+            else attn_mask
+        )
+        if mask_c.dtype == torch.bool:
+            invalid_mask = ~mask_c
+            sp = sp.masked_fill(invalid_mask, float("-inf"))
+        else:
+            sp = sp + mask_c.to(dtype=calc_dtype)
+
+    if invalid_mask is not None and st is not None:
+        st = st.masked_fill(invalid_mask, 0.0)
+
+    max_val = sp.amax(dim=-1, keepdim=True)
+    has_valid = torch.isfinite(max_val)
+    safe_max = torch.where(has_valid, max_val, torch.zeros_like(max_val))
+    ex = torch.exp(sp - safe_max)
+    sum_ex = ex.sum(dim=-1, keepdim=True)
+    valid = has_valid & (sum_ex > 0.0)
+    safe_sum = torch.where(valid, sum_ex, torch.ones_like(sum_ex))
+    p = torch.where(valid, ex / safe_sum, torch.zeros_like(ex))
+
+    if st is None:
+        return p, None, None
+    pos = p > 0.0
+    zeros = torch.zeros_like(p)
+    p_st = torch.where(pos, p * st, zeros)
+    dot = p_st.sum(dim=-1, keepdim=True)
+    u = st - dot
+    pt = torch.where(pos, p * u, zeros)
+    return p, u, pt
+
+
+class _ExactFwADSDPA(torch.autograd.Function):
+    """Exact ``fwAD + .backward()`` SDPA saving only ``(q_p, q_t, k_p, k_t, v_p, v_t)`` (0 saved ``[B, H, L, S]``)."""
+
+    @staticmethod
+    def forward(
+        ctx: Any,
+        qp: torch.Tensor,
+        qt: Optional[torch.Tensor],
+        kp: torch.Tensor,
+        kt: Optional[torch.Tensor],
+        vp: torch.Tensor,
+        vt: Optional[torch.Tensor],
+        attn_mask: Optional[torch.Tensor],
+        is_causal: bool,
+        scale_factor: float,
+        calc_dtype: torch.dtype,
+        q_blk: int,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        ctx.is_causal = is_causal
+        ctx.scale_factor = scale_factor
+        ctx.calc_dtype = calc_dtype
+        ctx.q_blk = q_blk
+        ctx.save_for_backward(qp, qt, kp, kt, vp, vt, attn_mask)
+
+        dt = qp.dtype
+        l_len, s_len = int(qp.size(-2)), int(kp.size(-2))
+        d_v = int(vp.size(-1))
+        batch_shapes: List[Tuple[int, ...]] = [tuple(qp.shape[:-2]), tuple(kp.shape[:-2]), tuple(vp.shape[:-2])]
+        if attn_mask is not None and attn_mask.ndim >= 3:
+            batch_shapes.append(tuple(attn_mask.shape[:-2]))
+        out_batch_shape = tuple(torch.broadcast_shapes(*batch_shapes)) if batch_shapes else ()
+
+        kp_T = kp.transpose(-2, -1)
+        kt_T = kt.transpose(-2, -1) if kt is not None else None
+
+        if q_blk >= l_len:
+            p, _, pt = _sdpa_block_scores_and_probs(
+                qp,
+                qt,
+                kp_T,
+                kt_T,
+                scale_factor=scale_factor,
+                calc_dtype=calc_dtype,
+                is_causal=is_causal,
+                q_start=0,
+                q_end=l_len,
+                s_len=s_len,
+                attn_mask=attn_mask,
+                l_len=l_len,
+            )
+            p_m = p.to(dtype=dt)
+            out_p = torch.matmul(p_m, vp)
+            out_t: Optional[torch.Tensor] = None
+            if pt is not None:
+                out_t = torch.matmul(pt.to(dtype=dt), vp)
+            if vt is not None:
+                term_v = torch.matmul(p_m, vt)
+                out_t = term_v if out_t is None else (out_t + term_v)
+            if out_t is None:
+                out_t = torch.zeros_like(out_p)
+            return out_p, out_t
+
+        out_p = qp.new_empty(out_batch_shape + (l_len, d_v))
+        out_t = qp.new_empty(out_batch_shape + (l_len, d_v))
+        for s in range(0, l_len, q_blk):
+            e = min(l_len, s + q_blk)
+            qpc = qp[..., s:e, :]
+            qtc = qt[..., s:e, :] if qt is not None else None
+            p, _, pt = _sdpa_block_scores_and_probs(
+                qpc,
+                qtc,
+                kp_T,
+                kt_T,
+                scale_factor=scale_factor,
+                calc_dtype=calc_dtype,
+                is_causal=is_causal,
+                q_start=s,
+                q_end=e,
+                s_len=s_len,
+                attn_mask=attn_mask,
+                l_len=l_len,
+            )
+            p_m = p.to(dtype=dt)
+            out_p[..., s:e, :] = torch.matmul(p_m, vp)
+            ot_c: Optional[torch.Tensor] = None
+            if pt is not None:
+                ot_c = torch.matmul(pt.to(dtype=dt), vp)
+            if vt is not None:
+                term_v = torch.matmul(p_m, vt)
+                ot_c = term_v if ot_c is None else (ot_c + term_v)
+            if ot_c is None:
+                out_t[..., s:e, :].zero_()
+            else:
+                out_t[..., s:e, :] = ot_c
+        return out_p, out_t
+
+    @staticmethod
+    def backward(
+        ctx: Any,
+        grad_op: Optional[torch.Tensor],
+        grad_ot: Optional[torch.Tensor],
+    ) -> Tuple[
+        Optional[torch.Tensor],
+        Optional[torch.Tensor],
+        Optional[torch.Tensor],
+        Optional[torch.Tensor],
+        Optional[torch.Tensor],
+        Optional[torch.Tensor],
+        None,
+        None,
+        None,
+        None,
+        None,
+    ]:
+        if grad_op is None and grad_ot is None:
+            return (None,) * 11
+        qp, qt, kp, kt, vp, vt, attn_mask = ctx.saved_tensors
+        is_causal: bool = ctx.is_causal
+        scale_factor: float = ctx.scale_factor
+        calc_dtype: torch.dtype = ctx.calc_dtype
+        q_blk: int = ctx.q_blk
+        dt = qp.dtype
+
+        gop = grad_op.to(dtype=dt) if grad_op is not None else None
+        got = grad_ot.to(dtype=dt) if grad_ot is not None else None
+
+        l_len, s_len = int(qp.size(-2)), int(kp.size(-2))
+        d_k = int(qp.size(-1))
+        need_qp, need_qt, need_kp, need_kt, need_vp, need_vt = ctx.needs_input_grad[:6]
+        need_qt = bool(need_qt and qt is not None)
+        need_kt = bool(need_kt and kt is not None)
+        need_vt = bool(need_vt and vt is not None)
+
+        kp_T = kp.transpose(-2, -1)
+        kt_T = kt.transpose(-2, -1) if kt is not None else None
+        vp_T = vp.transpose(-2, -1)
+        vt_T = vt.transpose(-2, -1) if vt is not None else None
+
+        def _block_bwd(
+            s: int,
+            e: int,
+        ) -> Tuple[
+            Optional[torch.Tensor],
+            Optional[torch.Tensor],
+            Optional[torch.Tensor],
+            Optional[torch.Tensor],
+            Optional[torch.Tensor],
+            Optional[torch.Tensor],
+        ]:
+            qpc = qp[..., s:e, :]
+            qtc = qt[..., s:e, :] if qt is not None else None
+            gopc = gop[..., s:e, :] if gop is not None else None
+            gotc = got[..., s:e, :] if got is not None else None
+
+            p, u, pt = _sdpa_block_scores_and_probs(
+                qpc,
+                qtc,
+                kp_T,
+                kt_T,
+                scale_factor=scale_factor,
+                calc_dtype=calc_dtype,
+                is_causal=is_causal,
+                q_start=s,
+                q_end=e,
+                s_len=s_len,
+                attn_mask=attn_mask,
+                l_len=l_len,
+            )
+            p_m = p.to(dtype=dt)
+            pt_m = pt.to(dtype=dt) if pt is not None else None
+
+            b_dvp: Optional[torch.Tensor] = None
+            if need_vp:
+                if gopc is not None:
+                    b_dvp = torch.matmul(p_m.transpose(-2, -1), gopc)
+                if gotc is not None and pt_m is not None:
+                    term = torch.matmul(pt_m.transpose(-2, -1), gotc)
+                    b_dvp = term if b_dvp is None else (b_dvp + term)
+
+            b_dvt: Optional[torch.Tensor] = None
+            if need_vt and gotc is not None:
+                b_dvt = torch.matmul(p_m.transpose(-2, -1), gotc)
+
+            if not (need_qp or need_qt or need_kp or need_kt):
+                return None, None, None, None, b_dvp, b_dvt
+
+            gp: Optional[torch.Tensor] = None
+            if gopc is not None:
+                gp = torch.matmul(gopc, vp_T).to(dtype=calc_dtype)
+            if gotc is not None and vt_T is not None:
+                term_gp = torch.matmul(gotc, vt_T).to(dtype=calc_dtype)
+                gp = term_gp if gp is None else (gp + term_gp)
+
+            gt: Optional[torch.Tensor] = None
+            if gotc is not None and u is not None:
+                gt = torch.matmul(gotc, vp_T).to(dtype=calc_dtype)
+
+            pos = p > 0.0
+            zeros = torch.zeros_like(p)
+            dst_m: Optional[torch.Tensor] = None
+            g_p_bar: Optional[torch.Tensor] = gp
+            if gt is not None and u is not None:
+                p_gt = torch.where(pos, p * gt, zeros).sum(dim=-1, keepdim=True)
+                gt_c = gt - p_gt
+                dst_m = (torch.where(pos, p * gt_c, zeros) * scale_factor).to(dtype=dt)
+                g_p_bar = gt_c * u if g_p_bar is None else (g_p_bar + gt_c * u)
+
+            dsp_m: Optional[torch.Tensor] = None
+            if g_p_bar is not None:
+                p_gpb = torch.where(pos, p * g_p_bar, zeros).sum(dim=-1, keepdim=True)
+                dsp_m = (torch.where(pos, p * (g_p_bar - p_gpb), zeros) * scale_factor).to(dtype=dt)
+
+            b_dqp: Optional[torch.Tensor] = None
+            if need_qp:
+                if dsp_m is not None:
+                    b_dqp = torch.matmul(dsp_m, kp)
+                if dst_m is not None and kt is not None:
+                    term = torch.matmul(dst_m, kt)
+                    b_dqp = term if b_dqp is None else (b_dqp + term)
+
+            b_dqt: Optional[torch.Tensor] = None
+            if need_qt and dst_m is not None:
+                b_dqt = torch.matmul(dst_m, kp)
+
+            b_dkp: Optional[torch.Tensor] = None
+            if need_kp:
+                if dsp_m is not None:
+                    b_dkp = torch.matmul(dsp_m.transpose(-2, -1), qpc)
+                if dst_m is not None and qtc is not None:
+                    term = torch.matmul(dst_m.transpose(-2, -1), qtc)
+                    b_dkp = term if b_dkp is None else (b_dkp + term)
+
+            b_dkt: Optional[torch.Tensor] = None
+            if need_kt and dst_m is not None:
+                b_dkt = torch.matmul(dst_m.transpose(-2, -1), qpc)
+
+            return b_dqp, b_dqt, b_dkp, b_dkt, b_dvp, b_dvt
+
+        if q_blk >= l_len:
+            dqp, dqt, dkp, dkt, dvp, dvt = _block_bwd(0, l_len)
+            return (
+                _reduce_grad_to_shape(dqp, tuple(qp.shape)) if dqp is not None else None,
+                _reduce_grad_to_shape(dqt, tuple(qt.shape)) if (dqt is not None and qt is not None) else None,
+                _reduce_grad_to_shape(dkp, tuple(kp.shape)) if dkp is not None else None,
+                _reduce_grad_to_shape(dkt, tuple(kt.shape)) if (dkt is not None and kt is not None) else None,
+                _reduce_grad_to_shape(dvp, tuple(vp.shape)) if dvp is not None else None,
+                _reduce_grad_to_shape(dvt, tuple(vt.shape)) if (dvt is not None and vt is not None) else None,
+                None,
+                None,
+                None,
+                None,
+                None,
+            )
+
+        dqp_acc = torch.zeros_like(qp) if need_qp else None
+        dqt_acc = torch.zeros_like(qt) if (need_qt and qt is not None) else None
+        dkp_acc = torch.zeros_like(kp) if need_kp else None
+        dkt_acc = torch.zeros_like(kt) if (need_kt and kt is not None) else None
+        dvp_acc = torch.zeros_like(vp) if need_vp else None
+        dvt_acc = torch.zeros_like(vt) if (need_vt and vt is not None) else None
+        qp_blk_shape = tuple(qp.shape[:-2]) + (0, d_k)
+        for s in range(0, l_len, q_blk):
+            e = min(l_len, s + q_blk)
+            blk_q_shape = qp_blk_shape[:-2] + (e - s, d_k)
+            b_dqp, b_dqt, b_dkp, b_dkt, b_dvp, b_dvt = _block_bwd(s, e)
+            if dqp_acc is not None and b_dqp is not None:
+                dqp_acc[..., s:e, :] = _reduce_grad_to_shape(b_dqp, blk_q_shape)
+            if dqt_acc is not None and b_dqt is not None:
+                dqt_acc[..., s:e, :] = _reduce_grad_to_shape(b_dqt, blk_q_shape)
+            if dkp_acc is not None and b_dkp is not None:
+                dkp_acc.add_(_reduce_grad_to_shape(b_dkp, tuple(kp.shape)))
+            if dkt_acc is not None and b_dkt is not None and kt is not None:
+                dkt_acc.add_(_reduce_grad_to_shape(b_dkt, tuple(kt.shape)))
+            if dvp_acc is not None and b_dvp is not None:
+                dvp_acc.add_(_reduce_grad_to_shape(b_dvp, tuple(vp.shape)))
+            if dvt_acc is not None and b_dvt is not None and vt is not None:
+                dvt_acc.add_(_reduce_grad_to_shape(b_dvt, tuple(vt.shape)))
+        return dqp_acc, dqt_acc, dkp_acc, dkt_acc, dvp_acc, dvt_acc, None, None, None, None, None
+
+
+def _fwad_safe_sdpa_decomposed(
+    q_m: torch.Tensor,
+    k_m: torch.Tensor,
+    v_m: torch.Tensor,
+    *,
+    attn_mask: Optional[torch.Tensor],
+    dropout_p: float,
+    is_causal: bool,
+    scale_factor: float,
+    target_dtype: torch.dtype,
+    calc_dtype: torch.dtype,
+) -> torch.Tensor:
+    """Decomposed exact ``fwAD + .backward()`` math SDPA fallback (used for ``dropout_p > 0`` or dual masks)."""
+    l_len, s_len = int(q_m.size(-2)), int(k_m.size(-2))
+    attn_weight = torch.matmul(q_m, k_m.transpose(-2, -1))
+    attn_weight = _cast_dual_dtype(attn_weight, calc_dtype) * scale_factor
+    if is_causal:
+        causal_mask = torch.ones((l_len, s_len), dtype=torch.bool, device=q_m.device).tril(diagonal=0)
+        attn_weight = attn_weight.masked_fill(~causal_mask, float("-inf"))
+    elif attn_mask is not None:
+        if attn_mask.dtype == torch.bool:
+            attn_weight = attn_weight.masked_fill(~attn_mask, float("-inf"))
+        else:
+            attn_weight = attn_weight + _cast_dual_dtype(attn_mask, calc_dtype)
+
+    attn_weight = _fwad_safe_softmax(attn_weight, dim=-1, dtype=calc_dtype, is_log=False)
+    if dropout_p > 0.0:
+        attn_weight = F.dropout(attn_weight, p=float(dropout_p), training=True)
+    attn_weight = _cast_dual_dtype(attn_weight, target_dtype)
+    return torch.matmul(attn_weight, v_m)
+
+
 def _fwad_safe_sdpa(
     query: torch.Tensor,
     key: torch.Tensor,
@@ -181,7 +715,7 @@ def _fwad_safe_sdpa(
     scale: Optional[float] = None,
     enable_gqa: bool = False,
 ) -> torch.Tensor:
-    """Exact ``fwAD + .backward()``-safe math scaled_dot_product_attention with FP32 softmax under BF16/FP16."""
+    """Exact ``fwAD + .backward()``-safe SDPA with analytical zero-``[B,H,L,S]``-saved backward and Q-tiling."""
     if is_causal and attn_mask is not None:
         raise RuntimeError("Explicit attn_mask should not be set when is_causal=True")
     l_len, s_len = int(query.size(-2)), int(key.size(-2))
@@ -207,24 +741,61 @@ def _fwad_safe_sdpa(
     q_m = _cast_dual_dtype(query, target_dtype)
     k_m = _cast_dual_dtype(key, target_dtype)
     v_m = _cast_dual_dtype(value, target_dtype)
-    attn_weight = torch.matmul(q_m, k_m.transpose(-2, -1))
-
     calc_dtype = torch.float32 if target_dtype in (torch.bfloat16, torch.float16) else target_dtype
-    attn_weight = _cast_dual_dtype(attn_weight, calc_dtype) * scale_factor
-    if is_causal:
-        causal_mask = torch.ones((l_len, s_len), dtype=torch.bool, device=query.device).tril(diagonal=0)
-        attn_weight = attn_weight.masked_fill(~causal_mask, float("-inf"))
-    elif attn_mask is not None:
-        if attn_mask.dtype == torch.bool:
-            attn_weight = attn_weight.masked_fill(~attn_mask, float("-inf"))
-        else:
-            attn_weight = attn_weight + _cast_dual_dtype(attn_mask, calc_dtype)
 
-    attn_weight = _fwad_safe_softmax(attn_weight, dim=-1, dtype=calc_dtype, is_log=False)
-    if dropout_p > 0.0:
-        attn_weight = F.dropout(attn_weight, p=float(dropout_p), training=True)
-    attn_weight = _cast_dual_dtype(attn_weight, target_dtype)
-    return torch.matmul(attn_weight, v_m)
+    mask_has_dual_or_grad = False
+    if attn_mask is not None:
+        mask_p, mask_t = fwAD.unpack_dual(attn_mask)
+        mask_has_dual_or_grad = bool(mask_t is not None or mask_p.requires_grad)
+
+    qp, qt = fwAD.unpack_dual(q_m)
+    kp, kt = fwAD.unpack_dual(k_m)
+    vp, vt = fwAD.unpack_dual(v_m)
+    has_dual = (qt is not None) or (kt is not None) or (vt is not None)
+
+    if (
+        not has_dual
+        or dropout_p > 0.0
+        or mask_has_dual_or_grad
+        or l_len == 0
+        or s_len == 0
+    ):
+        return _fwad_safe_sdpa_decomposed(
+            q_m,
+            k_m,
+            v_m,
+            attn_mask=attn_mask,
+            dropout_p=dropout_p,
+            is_causal=is_causal,
+            scale_factor=scale_factor,
+            target_dtype=target_dtype,
+            calc_dtype=calc_dtype,
+        )
+
+    batch_shapes: List[Tuple[int, ...]] = [tuple(qp.shape[:-2]), tuple(kp.shape[:-2]), tuple(vp.shape[:-2])]
+    if attn_mask is not None and attn_mask.ndim >= 3:
+        batch_shapes.append(tuple(attn_mask.shape[:-2]))
+    out_batch_shape = tuple(torch.broadcast_shapes(*batch_shapes)) if batch_shapes else ()
+    batch_heads = math.prod(out_batch_shape) if out_batch_shape else 1
+    if batch_heads * l_len * s_len <= _ATTN_SDPA_MAX_BLOCK_ELEMS and l_len <= 256:
+        q_blk = l_len
+    else:
+        q_blk = max(32, min(256, l_len, _ATTN_SDPA_MAX_BLOCK_ELEMS // max(1, batch_heads * s_len)))
+
+    op, ot = _ExactFwADSDPA.apply(
+        qp,
+        qt,
+        kp,
+        kt,
+        vp,
+        vt,
+        attn_mask,
+        is_causal,
+        scale_factor,
+        calc_dtype,
+        q_blk,
+    )
+    return fwAD.make_dual(op, ot)
 
 
 class _FwADSafeAttentionMode(TorchFunctionMode):
@@ -567,7 +1138,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             with _fwad_dual_context(use_attn_mode):
                 yd = fn(fwAD.make_dual(x_in, u_in))
                 y_out, jvp = fwAD.unpack_dual(yd)
-        except (RuntimeError, NotImplementedError, TypeError):
+        except (RuntimeError, NotImplementedError, TypeError) as exc:
+            if _is_oom_error(exc):
+                raise
             if use_attn_mode:
                 raise
             if isinstance(critic_module, nn.Module):
@@ -741,6 +1314,90 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             and cuda_bf16_autocast
             and isinstance(critic_module, nn.Module)
         )
+        in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
+        x_in = x_det.to(dtype=in_dtype)
+        eye_d = torch.eye(dim, device=x_det.device, dtype=in_dtype)
+        use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
+        use_ckpt_axes = bool(
+            use_attn_mode
+            and dim > 1
+            and torch.is_grad_enabled()
+            and (dim * b_p > _ATTN_FWAD_MAX_CHUNK_B)
+        )
+
+        if use_ckpt_axes:
+            def _run_axis_first(x_c: torch.Tensor, u_c: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+                prev_in_pen = bool(getattr(self.record, "_in_penalty", False))
+                prev_last_inp = getattr(self.record, "_last_probe_actual_input", None)
+                self.record._in_penalty = True
+                c_bn_modes, c_bn_hooks = self._enter_bn_eval_and_hooks(
+                    critic_module,
+                    has_batchnorm=has_batchnorm,
+                    has_instancenorm=has_instancenorm,
+                    attach_bf16_dual_hook=use_bf16_dual_hook,
+                )
+                try:
+                    y_a, jvp_a = self._run_fwad_call(
+                        live,
+                        x_c,
+                        u_c,
+                        critic_module=critic_module,
+                        use_attn_mode=True,
+                    )
+                    return _format_logits_2d(y_a, b_p), _format_logits_2d(jvp_a.float(), b_p).square().mean(dim=-1)
+                finally:
+                    self._exit_bn_eval_and_hooks(c_bn_modes, c_bn_hooks)
+                    self.record._last_probe_actual_input = prev_last_inp
+                    self.record._in_penalty = prev_in_pen
+
+            def _run_axis_sq(x_c: torch.Tensor, u_c: torch.Tensor) -> torch.Tensor:
+                prev_in_pen = bool(getattr(self.record, "_in_penalty", False))
+                prev_last_inp = getattr(self.record, "_last_probe_actual_input", None)
+                self.record._in_penalty = True
+                c_bn_modes, c_bn_hooks = self._enter_bn_eval_and_hooks(
+                    critic_module,
+                    has_batchnorm=has_batchnorm,
+                    has_instancenorm=has_instancenorm,
+                    attach_bf16_dual_hook=use_bf16_dual_hook,
+                )
+                try:
+                    _, jvp_a = self._run_fwad_call(
+                        live,
+                        x_c,
+                        u_c,
+                        critic_module=critic_module,
+                        use_attn_mode=True,
+                    )
+                    return _format_logits_2d(jvp_a.float(), b_p).square().mean(dim=-1)
+                finally:
+                    self._exit_bn_eval_and_hooks(c_bn_modes, c_bn_hooks)
+                    self.record._last_probe_actual_input = prev_last_inp
+                    self.record._in_penalty = prev_in_pen
+
+            y_first_c: Optional[torch.Tensor] = None
+            sq_acc_c = x_det.new_zeros((b_p,), dtype=torch.float32)
+            for axis in range(dim):
+                u_axis = eye_d[axis].unsqueeze(0).expand(b_p, dim).reshape_as(x_in).contiguous()
+                if y_first_c is None:
+                    y_first_c, sq_a = _grad_checkpoint(
+                        _run_axis_first,
+                        x_in,
+                        u_axis,
+                        use_reentrant=False,
+                        preserve_rng_state=True,
+                    )
+                else:
+                    sq_a = _grad_checkpoint(
+                        _run_axis_sq,
+                        x_in,
+                        u_axis,
+                        use_reentrant=False,
+                        preserve_rng_state=True,
+                    )
+                sq_acc_c = sq_acc_c + sq_a
+            assert y_first_c is not None
+            return y_first_c, sq_acc_c
+
         bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
             critic_module,
             has_batchnorm=has_batchnorm,
@@ -748,10 +1405,6 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             attach_bf16_dual_hook=use_bf16_dual_hook,
         )
         try:
-            in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
-            x_in = x_det.to(dtype=in_dtype)
-            eye_d = torch.eye(dim, device=x_det.device, dtype=in_dtype)
-            use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
             if dim == 1:
                 u1 = torch.ones_like(x_in)
                 y_1, jvp_1 = self._run_fwad_call(
@@ -763,7 +1416,12 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                 )
                 return _format_logits_2d(y_1, b_p), _format_logits_2d(jvp_1.float(), b_p).square().mean(dim=-1)
 
-            if can_stack_basis and not has_batchnorm:
+            allow_stack_basis = bool(
+                can_stack_basis
+                and not has_batchnorm
+                and (not use_attn_mode or (dim * b_p <= _ATTN_FWAD_MAX_CHUNK_B))
+            )
+            if allow_stack_basis:
                 x_rep = x_in.repeat((dim,) + tail_ones)
                 u_rep = eye_d.repeat_interleave(b_p, dim=0).reshape_as(x_rep)
                 y_rep, jvp_rep = self._run_fwad_call(
@@ -811,6 +1469,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         has_batchnorm: bool,
         has_instancenorm: bool,
         critic_module: Optional[nn.Module],
+        can_slice_batch: bool = False,
+        live_slice: Optional[Callable[[torch.Tensor, int, int], torch.Tensor]] = None,
+        prefer_checkpoint: bool = False,
     ) -> torch.Tensor:
         """Multi-probe orthogonal ``fwAD`` estimator ``(dim / K) * sum_k ||J_D(x) u_k||_2^2`` (0 ``autograd.grad``)."""
         x_det = x_probe.detach()
@@ -823,6 +1484,98 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             and cuda_bf16_autocast
             and isinstance(critic_module, nn.Module)
         )
+        in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
+        x_in = x_det.to(dtype=in_dtype)
+        is_cl = x_in.ndim == 4 and x_in.is_contiguous(memory_format=torch.channels_last)
+        use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
+        chunk_b = _attn_chunk_batch_size(b_p, dim) if can_slice_batch else b_p
+
+        if use_attn_mode:
+            use_ckpt = bool(torch.is_grad_enabled() and (k_eff > 1 or chunk_b < b_p or prefer_checkpoint))
+            slice_fn = live_slice if live_slice is not None else (lambda z_d, _s, _e: live(z_d))
+
+            def _run_attn_chunk(
+                x_c: torch.Tensor,
+                u_c: torch.Tensor,
+                start_idx: int,
+                end_idx: int,
+            ) -> torch.Tensor:
+                prev_in_pen = bool(getattr(self.record, "_in_penalty", False))
+                prev_last_inp = getattr(self.record, "_last_probe_actual_input", None)
+                self.record._in_penalty = True
+                c_bn_modes, c_bn_hooks = self._enter_bn_eval_and_hooks(
+                    critic_module,
+                    has_batchnorm=has_batchnorm,
+                    has_instancenorm=has_instancenorm,
+                    attach_bf16_dual_hook=use_bf16_dual_hook,
+                )
+                try:
+                    fn_c = (
+                        (lambda z_d: slice_fn(z_d, start_idx, end_idx))
+                        if (start_idx != 0 or end_idx != b_p)
+                        else live
+                    )
+                    _, jvp_c = self._run_fwad_call(
+                        fn_c,
+                        x_c,
+                        u_c,
+                        critic_module=critic_module,
+                        use_attn_mode=True,
+                    )
+                    j2d_c = _format_logits_2d(jvp_c.float(), end_idx - start_idx)
+                    return j2d_c.square().mean(dim=-1)
+                finally:
+                    self._exit_bn_eval_and_hooks(c_bn_modes, c_bn_hooks)
+                    self.record._last_probe_actual_input = prev_last_inp
+                    self.record._in_penalty = prev_in_pen
+
+            sq_acc = x_det.new_zeros((b_p,), dtype=torch.float32)
+            for u_k in probes:
+                if can_slice_batch and chunk_b < b_p:
+                    parts: List[torch.Tensor] = []
+                    for s in range(0, b_p, chunk_b):
+                        e = min(b_p, s + chunk_b)
+                        x_c = x_in[s:e]
+                        u_c = (
+                            u_k[s:e].to(dtype=in_dtype, memory_format=torch.channels_last)
+                            if is_cl
+                            else u_k[s:e].to(dtype=in_dtype)
+                        )
+                        if use_ckpt:
+                            sq_c = _grad_checkpoint(
+                                _run_attn_chunk,
+                                x_c,
+                                u_c,
+                                s,
+                                e,
+                                use_reentrant=False,
+                                preserve_rng_state=True,
+                            )
+                        else:
+                            sq_c = _run_attn_chunk(x_c, u_c, s, e)
+                        parts.append(sq_c)
+                    sq_k = torch.cat(parts, dim=0)
+                else:
+                    u_in = (
+                        u_k.to(dtype=in_dtype, memory_format=torch.channels_last)
+                        if is_cl
+                        else u_k.to(dtype=in_dtype)
+                    )
+                    if use_ckpt:
+                        sq_k = _grad_checkpoint(
+                            _run_attn_chunk,
+                            x_in,
+                            u_in,
+                            0,
+                            b_p,
+                            use_reentrant=False,
+                            preserve_rng_state=True,
+                        )
+                    else:
+                        sq_k = _run_attn_chunk(x_in, u_in, 0, b_p)
+                sq_acc = sq_acc + sq_k
+            return (float(dim) / float(k_eff)) * sq_acc
+
         bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
             critic_module,
             has_batchnorm=has_batchnorm,
@@ -830,10 +1583,6 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             attach_bf16_dual_hook=use_bf16_dual_hook,
         )
         try:
-            in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
-            x_in = x_det.to(dtype=in_dtype)
-            is_cl = x_in.ndim == 4 and x_in.is_contiguous(memory_format=torch.channels_last)
-            use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
             if can_stack_probes and not has_batchnorm and k_eff > 1 and live_rep is not None:
                 tail_ones = (1,) * (x_in.ndim - 1)
                 x_rep = x_in.repeat((k_eff,) + tail_ones)
@@ -843,7 +1592,7 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     x_rep,
                     u_rep,
                     critic_module=critic_module,
-                    use_attn_mode=use_attn_mode,
+                    use_attn_mode=False,
                 )
                 j2d = _format_logits_2d(jvp_rep.float(), k_eff * b_p)
                 return (float(dim) / float(k_eff)) * j2d.square().mean(dim=-1).reshape(k_eff, b_p).sum(dim=0)
@@ -885,6 +1634,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         has_batchnorm: bool,
         critic_module: Optional[nn.Module],
         quantized_fprop: bool,
+        can_slice_batch: bool = False,
+        live_slice: Optional[Callable[[torch.Tensor, int, int], torch.Tensor]] = None,
+        prefer_checkpoint: bool = False,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
         """1st-order central-secant Hutchinson probes ``t_k = (D(x + h v_k) - D(x - h v_k)) / (2 h)`` (0 autograd.grad)."""
         x_det = x_probe.detach()
@@ -901,6 +1653,132 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             probes = _orthogonal_unit_probes(x_det, phi, salt=salt, k_probes=k_probes)
             scale_mult = float(dim) / float(len(probes))
 
+        k_eff = len(probes)
+        use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
+        chunk_b = _attn_chunk_batch_size(b_p, dim) if can_slice_batch else b_p
+        large_secant = bool(
+            use_attn_mode
+            or (dim > 16 and (2 * k_eff * b_p > _ATTN_FWAD_MAX_CHUNK_B or chunk_b < b_p or prefer_checkpoint))
+        )
+        if large_secant and (k_eff > 1 or chunk_b < b_p or prefer_checkpoint):
+            use_ckpt = torch.is_grad_enabled()
+            slice_fn = live_slice if live_slice is not None else (lambda z_d, _s, _e: live(z_d))
+
+            def _run_sec_chunk_with_y(
+                x_c: torch.Tensor,
+                v_c: torch.Tensor,
+                start_idx: int,
+                end_idx: int,
+            ) -> Tuple[torch.Tensor, torch.Tensor]:
+                prev_in_pen = bool(getattr(self.record, "_in_penalty", False))
+                prev_last_inp = getattr(self.record, "_last_probe_actual_input", None)
+                self.record._in_penalty = True
+                c_bn_modes, c_bn_hooks = self._enter_bn_eval_and_hooks(
+                    critic_module,
+                    has_batchnorm=has_batchnorm,
+                    has_instancenorm=False,
+                    attach_bf16_dual_hook=False,
+                )
+                try:
+                    fn_c = (
+                        (lambda z_d: slice_fn(z_d, start_idx, end_idx))
+                        if (start_idx != 0 or end_idx != b_p)
+                        else live
+                    )
+                    n_c = end_idx - start_idx
+                    xp_c = (x_c.float() + h * v_c.float()).to(dtype=x_det.dtype).detach()
+                    xm_c = (x_c.float() - h * v_c.float()).to(dtype=x_det.dtype).detach()
+                    yp_c = _format_logits_2d(fn_c(xp_c).float(), n_c)
+                    ym_c = _format_logits_2d(fn_c(xm_c).float(), n_c)
+                    step_len = _scale_safe_row_norm((xp_c.float() - xm_c.float()).flatten(1)).clamp_min(1e-30)
+                    t_sq = ((yp_c - ym_c) / step_len.unsqueeze(-1)).square().mean(dim=-1)
+                    y_mid = (0.5 * (yp_c + ym_c)).to(dtype=x_det.dtype)
+                    return y_mid, t_sq
+                finally:
+                    self._exit_bn_eval_and_hooks(c_bn_modes, c_bn_hooks)
+                    self.record._last_probe_actual_input = prev_last_inp
+                    self.record._in_penalty = prev_in_pen
+
+            def _run_sec_chunk_sq(
+                x_c: torch.Tensor,
+                v_c: torch.Tensor,
+                start_idx: int,
+                end_idx: int,
+            ) -> torch.Tensor:
+                _, t_sq = _run_sec_chunk_with_y(x_c, v_c, start_idx, end_idx)
+                return t_sq
+
+            y_first_sec: Optional[torch.Tensor] = None
+            sq_acc_sec = x_det.new_zeros((b_p,), dtype=torch.float32)
+            for idx_k, v_k in enumerate(probes):
+                if can_slice_batch and chunk_b < b_p:
+                    y_parts: List[torch.Tensor] = []
+                    sq_parts: List[torch.Tensor] = []
+                    for s in range(0, b_p, chunk_b):
+                        e = min(b_p, s + chunk_b)
+                        if idx_k == 0:
+                            if use_ckpt:
+                                yc, sqc = _grad_checkpoint(
+                                    _run_sec_chunk_with_y,
+                                    x_det[s:e],
+                                    v_k[s:e],
+                                    s,
+                                    e,
+                                    use_reentrant=False,
+                                    preserve_rng_state=True,
+                                )
+                            else:
+                                yc, sqc = _run_sec_chunk_with_y(x_det[s:e], v_k[s:e], s, e)
+                            y_parts.append(yc)
+                            sq_parts.append(sqc)
+                        else:
+                            if use_ckpt:
+                                sqc = _grad_checkpoint(
+                                    _run_sec_chunk_sq,
+                                    x_det[s:e],
+                                    v_k[s:e],
+                                    s,
+                                    e,
+                                    use_reentrant=False,
+                                    preserve_rng_state=True,
+                                )
+                            else:
+                                sqc = _run_sec_chunk_sq(x_det[s:e], v_k[s:e], s, e)
+                            sq_parts.append(sqc)
+                    if idx_k == 0:
+                        y_first_sec = torch.cat(y_parts, dim=0)
+                    sq_acc_sec = sq_acc_sec + torch.cat(sq_parts, dim=0)
+                else:
+                    if idx_k == 0:
+                        if use_ckpt:
+                            y_first_sec, sq_k = _grad_checkpoint(
+                                _run_sec_chunk_with_y,
+                                x_det,
+                                v_k,
+                                0,
+                                b_p,
+                                use_reentrant=False,
+                                preserve_rng_state=True,
+                            )
+                        else:
+                            y_first_sec, sq_k = _run_sec_chunk_with_y(x_det, v_k, 0, b_p)
+                    else:
+                        if use_ckpt:
+                            sq_k = _grad_checkpoint(
+                                _run_sec_chunk_sq,
+                                x_det,
+                                v_k,
+                                0,
+                                b_p,
+                                use_reentrant=False,
+                                preserve_rng_state=True,
+                            )
+                        else:
+                            sq_k = _run_sec_chunk_sq(x_det, v_k, 0, b_p)
+                    sq_acc_sec = sq_acc_sec + sq_k
+            assert y_first_sec is not None
+            return y_first_sec, scale_mult * sq_acc_sec
+
         bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
             critic_module,
             has_batchnorm=has_batchnorm,
@@ -908,8 +1786,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             attach_bf16_dual_hook=False,
         )
         try:
-            k_eff = len(probes)
-            if can_stack_probes and not has_batchnorm and k_eff > 1:
+            allow_stack_sec = bool(
+                can_stack_probes
+                and not has_batchnorm
+                and k_eff > 1
+                and not large_secant
+            )
+            if allow_stack_sec:
                 tail_ones = (1,) * (x_det.ndim - 1)
                 x_rep = x_det.repeat((k_eff,) + tail_ones)
                 v_rep = torch.cat([u.float() for u in probes], dim=0)
@@ -1258,7 +2141,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                                     has_instancenorm=has_instancenorm,
                                     critic_module=critic_module,
                                 )
-                    except (RuntimeError, NotImplementedError, TypeError):
+                    except (RuntimeError, NotImplementedError, TypeError) as exc:
+                        if _is_oom_error(exc):
+                            raise
                         self._fwad_unsupported.add(cid)
                         needs_secant = True
                         d_r_2d = d_f_2d = sq_r = sq_f = sq_c = None
@@ -1359,6 +2244,7 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         collect_stats: bool = False,
         *,
         can_concat_batches: bool = False,
+        can_slice_batch: bool = False,
         quantized_fprop: bool = False,
         has_batchnorm: bool = False,
         has_instancenorm: bool = False,
@@ -1397,6 +2283,7 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             and cuda_bf16_autocast
             and isinstance(critic_module, nn.Module)
         )
+        use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
 
         try:
             use_chord = self.chord_weight > 0.0
@@ -1411,17 +2298,24 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                 x_stack = torch.stack((xr_2d, xf_2d), dim=0)
                 m_cnt = 2
 
+            chunk_b = _attn_chunk_batch_size(b_n, dim) if can_slice_batch else b_n
+            use_attn_chunked = bool(use_attn_mode and (m_cnt * b_n > chunk_b))
+            use_concat_highd = bool(safe_concat and not use_attn_chunked)
+
             self.record._in_penalty = True
-            bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
-                critic_module,
-                has_batchnorm=has_batchnorm,
-                has_instancenorm=has_instancenorm,
-                attach_bf16_dual_hook=use_bf16_dual_hook and not needs_secant,
-            )
+            bn_modes: List[Tuple[nn.Module, bool]] = []
+            bn_hooks: List[Any] = []
+            if not use_attn_chunked:
+                bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
+                    critic_module,
+                    has_batchnorm=has_batchnorm,
+                    has_instancenorm=has_instancenorm,
+                    attach_bf16_dual_hook=use_bf16_dual_hook and not needs_secant,
+                )
             try:
                 u_all, knn_idx, weights = _prepare_batched_highd_tangent_plans(x_stack, phi)
                 grad_mode = "fwad_debiased"
-                if safe_concat:
+                if use_concat_highd:
                     x_cat = x_stack.reshape(m_cnt * b_n, *tail_shape)
                     u_cat = u_all.reshape(m_cnt * b_n, *tail_shape)
                     y_2d: Optional[torch.Tensor] = None
@@ -1438,7 +2332,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                             )
                             y_2d = _format_logits_2d(y_cat, m_cnt * b_n)
                             tau_sq_cat = _format_logits_2d(jvp_cat.float(), m_cnt * b_n).square().mean(dim=-1)
-                        except (RuntimeError, NotImplementedError, TypeError):
+                        except (RuntimeError, NotImplementedError, TypeError) as exc:
+                            if _is_oom_error(exc):
+                                raise
                             self._fwad_unsupported.add(cid)
                             y_2d = None
                     if y_2d is None or tau_sq_cat is None:
@@ -1454,6 +2350,148 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     d_r_2d = y_2d[:b_n]
                     d_f_2d = y_2d[b_n : 2 * b_n]
                     tau_m = tau_sq_cat.view(m_cnt, b_n)
+                elif use_attn_chunked:
+                    use_ckpt_hd = torch.is_grad_enabled()
+
+                    def _run_hd_fwad_chunk(x_c: torch.Tensor, u_c: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+                        prev_in_pen = bool(getattr(self.record, "_in_penalty", False))
+                        prev_last_inp = getattr(self.record, "_last_probe_actual_input", None)
+                        self.record._in_penalty = True
+                        c_bn_modes, c_bn_hooks = self._enter_bn_eval_and_hooks(
+                            critic_module,
+                            has_batchnorm=has_batchnorm,
+                            has_instancenorm=has_instancenorm,
+                            attach_bf16_dual_hook=use_bf16_dual_hook,
+                        )
+                        try:
+                            n_c = int(x_c.shape[0])
+                            in_dt = torch.bfloat16 if use_bf16_dual_hook else x_c.dtype
+                            y_c, jvp_c = self._run_fwad_call(
+                                live,
+                                x_c.to(dtype=in_dt),
+                                u_c.to(dtype=in_dt),
+                                critic_module=critic_module,
+                                use_attn_mode=True,
+                            )
+                            return _format_logits_2d(y_c, n_c), _format_logits_2d(jvp_c.float(), n_c).square().mean(dim=-1)
+                        finally:
+                            self._exit_bn_eval_and_hooks(c_bn_modes, c_bn_hooks)
+                            self.record._last_probe_actual_input = prev_last_inp
+                            self.record._in_penalty = prev_in_pen
+
+                    def _run_hd_sec_chunk(
+                        x_c: torch.Tensor,
+                        u_c: torch.Tensor,
+                        h_val: float,
+                    ) -> Tuple[torch.Tensor, torch.Tensor]:
+                        prev_in_pen = bool(getattr(self.record, "_in_penalty", False))
+                        prev_last_inp = getattr(self.record, "_last_probe_actual_input", None)
+                        self.record._in_penalty = True
+                        c_bn_modes, c_bn_hooks = self._enter_bn_eval_and_hooks(
+                            critic_module,
+                            has_batchnorm=has_batchnorm,
+                            has_instancenorm=False,
+                            attach_bf16_dual_hook=False,
+                        )
+                        try:
+                            n_c = int(x_c.shape[0])
+                            xp_c = (x_c.float() + h_val * u_c.float()).to(dtype=x_c.dtype).detach()
+                            xm_c = (x_c.float() - h_val * u_c.float()).to(dtype=x_c.dtype).detach()
+                            y_p = _format_logits_2d(live(xp_c).float(), n_c)
+                            y_m = _format_logits_2d(live(xm_c).float(), n_c)
+                            y_mid = (0.5 * (y_p + y_m)).to(dtype=x_c.dtype)
+                            step_len = _scale_safe_row_norm((xp_c.float() - xm_c.float()).flatten(1)).clamp_min(1e-30)
+                            t_sq = ((y_p - y_m) / step_len.unsqueeze(-1)).square().mean(dim=-1)
+                            return y_mid, t_sq
+                        finally:
+                            self._exit_bn_eval_and_hooks(c_bn_modes, c_bn_hooks)
+                            self.record._last_probe_actual_input = prev_last_inp
+                            self.record._in_penalty = prev_in_pen
+
+                    logits_parts_c: List[torch.Tensor] = []
+                    tau_parts_c: List[torch.Tensor] = []
+                    for i in range(m_cnt):
+                        x_i = x_stack[i].reshape(b_n, *tail_shape)
+                        u_i = u_all[i].reshape(b_n, *tail_shape)
+                        y_i_2d_c: Optional[torch.Tensor] = None
+                        t_i_sq_c: Optional[torch.Tensor] = None
+                        if not needs_secant:
+                            try:
+                                if can_slice_batch and chunk_b < b_n:
+                                    y_ch: List[torch.Tensor] = []
+                                    t_ch: List[torch.Tensor] = []
+                                    for s in range(0, b_n, chunk_b):
+                                        e = min(b_n, s + chunk_b)
+                                        if use_ckpt_hd:
+                                            yc, tc = _grad_checkpoint(
+                                                _run_hd_fwad_chunk,
+                                                x_i[s:e],
+                                                u_i[s:e],
+                                                use_reentrant=False,
+                                                preserve_rng_state=True,
+                                            )
+                                        else:
+                                            yc, tc = _run_hd_fwad_chunk(x_i[s:e], u_i[s:e])
+                                        y_ch.append(yc)
+                                        t_ch.append(tc)
+                                    y_i_2d_c = torch.cat(y_ch, dim=0)
+                                    t_i_sq_c = torch.cat(t_ch, dim=0)
+                                else:
+                                    if use_ckpt_hd:
+                                        y_i_2d_c, t_i_sq_c = _grad_checkpoint(
+                                            _run_hd_fwad_chunk,
+                                            x_i,
+                                            u_i,
+                                            use_reentrant=False,
+                                            preserve_rng_state=True,
+                                        )
+                                    else:
+                                        y_i_2d_c, t_i_sq_c = _run_hd_fwad_chunk(x_i, u_i)
+                            except (RuntimeError, NotImplementedError, TypeError) as exc:
+                                if _is_oom_error(exc):
+                                    raise
+                                self._fwad_unsupported.add(cid)
+                                needs_secant = True
+                                y_i_2d_c = None
+                        if y_i_2d_c is None or t_i_sq_c is None:
+                            grad_mode = "secant_debiased"
+                            h_i = _secant_step_size(x_i, is_bf16=is_bf16, quantized_fprop=quantized_fprop)
+                            if can_slice_batch and chunk_b < b_n:
+                                y_ch = []
+                                t_ch = []
+                                for s in range(0, b_n, chunk_b):
+                                    e = min(b_n, s + chunk_b)
+                                    if use_ckpt_hd:
+                                        yc, tc = _grad_checkpoint(
+                                            _run_hd_sec_chunk,
+                                            x_i[s:e],
+                                            u_i[s:e],
+                                            h_i,
+                                            use_reentrant=False,
+                                            preserve_rng_state=True,
+                                        )
+                                    else:
+                                        yc, tc = _run_hd_sec_chunk(x_i[s:e], u_i[s:e], h_i)
+                                    y_ch.append(yc)
+                                    t_ch.append(tc)
+                                y_i_2d_c = torch.cat(y_ch, dim=0)
+                                t_i_sq_c = torch.cat(t_ch, dim=0)
+                            else:
+                                if use_ckpt_hd:
+                                    y_i_2d_c, t_i_sq_c = _grad_checkpoint(
+                                        _run_hd_sec_chunk,
+                                        x_i,
+                                        u_i,
+                                        h_i,
+                                        use_reentrant=False,
+                                        preserve_rng_state=True,
+                                    )
+                                else:
+                                    y_i_2d_c, t_i_sq_c = _run_hd_sec_chunk(x_i, u_i, h_i)
+                        logits_parts_c.append(y_i_2d_c)
+                        tau_parts_c.append(t_i_sq_c)
+                    d_r_2d, d_f_2d = logits_parts_c[0], logits_parts_c[1]
+                    tau_m = torch.stack(tau_parts_c, dim=0)
                 else:
                     logits_parts: List[torch.Tensor] = []
                     tau_parts: List[torch.Tensor] = []
@@ -1474,7 +2512,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                                 )
                                 y_i_2d = _format_logits_2d(y_i, b_n)
                                 t_i_sq = _format_logits_2d(jvp_i.float(), b_n).square().mean(dim=-1)
-                            except (RuntimeError, NotImplementedError, TypeError):
+                            except (RuntimeError, NotImplementedError, TypeError) as exc:
+                                if _is_oom_error(exc):
+                                    raise
                                 self._fwad_unsupported.add(cid)
                                 needs_secant = True
                                 y_i_2d = None
@@ -1527,7 +2567,10 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         step: int,
         collect_stats: bool = False,
         *,
+        is_conditioned: bool = False,
         can_concat_batches: bool = False,
+        can_slice_batch: bool = False,
+        live_slice: Optional[Callable[[torch.Tensor, int, int], torch.Tensor]] = None,
         quantized_fprop: bool = False,
         has_batchnorm: bool = False,
         has_instancenorm: bool = False,
@@ -1555,6 +2598,8 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         dim = max(1, int(x_real[0].numel()))
         eff_beta = self._compute_eff_beta()
         safe_concat = bool(can_concat_batches and not has_batchnorm)
+        can_slice_r = bool(can_slice_batch)
+        can_slice_f = bool(can_slice_batch and (not is_conditioned or b_f == b_r))
         cid = id(critic_module) if critic_module is not None else id(live)
         needs_secant = _critic_needs_secant(critic_module) or (cid in self._fwad_unsupported)
         k_probes = 4 if dim <= 1024 else 2
@@ -1596,6 +2641,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                             has_batchnorm=has_batchnorm,
                             has_instancenorm=has_instancenorm,
                             critic_module=critic_module,
+                            can_slice_batch=can_slice_r,
+                            live_slice=live_slice,
+                            prefer_checkpoint=True,
                         )
                         sq_f_raw = self._eval_fwad_debiased_sq(
                             live,
@@ -1609,8 +2657,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                             has_batchnorm=has_batchnorm,
                             has_instancenorm=has_instancenorm,
                             critic_module=critic_module,
+                            can_slice_batch=can_slice_f,
+                            live_slice=live_slice,
+                            prefer_checkpoint=True,
                         )
-                    except (RuntimeError, NotImplementedError, TypeError):
+                    except (RuntimeError, NotImplementedError, TypeError) as exc:
+                        if _is_oom_error(exc):
+                            raise
                         self._fwad_unsupported.add(cid)
                         needs_secant = True
                         sq_r_raw = sq_f_raw = None
@@ -1630,6 +2683,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                         has_batchnorm=has_batchnorm,
                         critic_module=critic_module,
                         quantized_fprop=quantized_fprop,
+                        can_slice_batch=can_slice_r,
+                        live_slice=live_slice,
+                        prefer_checkpoint=True,
                     )
                     d_f_2d, sq_f_raw = self._eval_secant_debiased_sq(
                         live,
@@ -1644,6 +2700,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                         has_batchnorm=has_batchnorm,
                         critic_module=critic_module,
                         quantized_fprop=quantized_fprop,
+                        can_slice_batch=can_slice_f,
+                        live_slice=live_slice,
+                        prefer_checkpoint=True,
                     )
                 sq_r_cap = _debiased_fwad_sq(sq_r_raw)
                 sq_f_cap = _debiased_fwad_sq(sq_f_raw)
@@ -1680,7 +2739,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         allow_live_reuse: bool = True,
         can_concat_batches: bool = False,
         can_interleave_eval: bool = False,
+        can_slice_batch: Optional[bool] = None,
         live_rep: Optional[Callable[[torch.Tensor, int], torch.Tensor]] = None,
+        live_slice: Optional[Callable[[torch.Tensor, int, int], torch.Tensor]] = None,
         quantized_fprop: bool = False,
         has_batchnorm: bool = False,
         has_instancenorm: bool = False,
@@ -1688,6 +2749,11 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
     ) -> Tuple[torch.Tensor, Dict[str, Any]]:
         del cond_tensors
         safe_concat = bool(can_concat_batches and not has_batchnorm)
+        resolved_can_slice = (
+            bool(can_slice_batch)
+            if can_slice_batch is not None
+            else bool(can_interleave_eval or (not is_conditioned and can_concat_batches))
+        )
         has_spatial = _has_spatial_dims(x_real)
         is_image_tensor = has_spatial and self.input_domain != "continuous"
         if not is_image_tensor:
@@ -1726,6 +2792,7 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     step,
                     collect_stats,
                     can_concat_batches=safe_concat,
+                    can_slice_batch=resolved_can_slice,
                     quantized_fprop=quantized_fprop,
                     has_batchnorm=has_batchnorm,
                     has_instancenorm=has_instancenorm,
@@ -1739,7 +2806,10 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     x_fake,
                     step,
                     collect_stats,
+                    is_conditioned=is_conditioned,
                     can_concat_batches=safe_concat,
+                    can_slice_batch=resolved_can_slice,
+                    live_slice=live_slice,
                     quantized_fprop=quantized_fprop,
                     has_batchnorm=has_batchnorm,
                     has_instancenorm=has_instancenorm,
@@ -1934,6 +3004,8 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                                     has_batchnorm=has_batchnorm,
                                     has_instancenorm=has_instancenorm,
                                     critic_module=critic_module,
+                                    can_slice_batch=resolved_can_slice,
+                                    live_slice=live_slice,
                                 )
                                 sq_r_raw, sq_f_raw = sq_mix[:half], sq_mix[half:]
                             elif can_cat_rf:
@@ -1950,9 +3022,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                                     has_batchnorm=has_batchnorm,
                                     has_instancenorm=has_instancenorm,
                                     critic_module=critic_module,
+                                    can_slice_batch=resolved_can_slice,
+                                    live_slice=live_slice,
                                 )
                                 sq_r_raw, sq_f_raw = sq_cat[:b_r], sq_cat[b_r:]
                             else:
+                                can_slice_r = resolved_can_slice
+                                can_slice_f = bool(resolved_can_slice and (not is_conditioned or b_f == b_r))
                                 sq_r_raw = self._eval_fwad_debiased_sq(
                                     live,
                                     live_rep,
@@ -1965,6 +3041,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                                     has_batchnorm=has_batchnorm,
                                     has_instancenorm=has_instancenorm,
                                     critic_module=critic_module,
+                                    can_slice_batch=can_slice_r,
+                                    live_slice=live_slice,
+                                    prefer_checkpoint=True,
                                 )
                                 sq_f_raw = self._eval_fwad_debiased_sq(
                                     live,
@@ -1978,8 +3057,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                                     has_batchnorm=has_batchnorm,
                                     has_instancenorm=has_instancenorm,
                                     critic_module=critic_module,
+                                    can_slice_batch=can_slice_f,
+                                    live_slice=live_slice,
+                                    prefer_checkpoint=True,
                                 )
-                    except (RuntimeError, NotImplementedError, TypeError):
+                    except (RuntimeError, NotImplementedError, TypeError) as exc:
+                        if _is_oom_error(exc):
+                            raise
                         self._fwad_unsupported.add(cid)
                         needs_secant = True
                         sq_r_raw = sq_f_raw = None
@@ -2003,9 +3087,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                             has_batchnorm=has_batchnorm,
                             critic_module=critic_module,
                             quantized_fprop=quantized_fprop,
+                            can_slice_batch=resolved_can_slice,
+                            live_slice=live_slice,
                         )
                         sq_r_raw, sq_f_raw = sq_cat[:b_r], sq_cat[b_r:]
                     else:
+                        can_slice_r = resolved_can_slice
+                        can_slice_f = bool(resolved_can_slice and (not is_conditioned or b_f == b_r))
                         _, sq_r_raw = self._eval_secant_debiased_sq(
                             live,
                             live_rep,
@@ -2019,6 +3107,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                             has_batchnorm=has_batchnorm,
                             critic_module=critic_module,
                             quantized_fprop=quantized_fprop,
+                            can_slice_batch=can_slice_r,
+                            live_slice=live_slice,
+                            prefer_checkpoint=True,
                         )
                         _, sq_f_raw = self._eval_secant_debiased_sq(
                             live,
@@ -2033,6 +3124,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                             has_batchnorm=has_batchnorm,
                             critic_module=critic_module,
                             quantized_fprop=quantized_fprop,
+                            can_slice_batch=can_slice_f,
+                            live_slice=live_slice,
+                            prefer_checkpoint=True,
                         )
 
                 self._last_image_grad_mode = grad_mode
@@ -2205,6 +3299,25 @@ class UnifiedV17CriticPenalty(_K3PCriticPenalty):
             }
             return output(critic(x, *rep_args, **rep_kwargs))
 
+        def live_slice(x: torch.Tensor, start: int, end: int) -> torch.Tensor:
+            if (not condition and not condition_kwargs) or (start == 0 and end == base_b):
+                return output(critic(x, *condition, **condition_kwargs))
+            sl_args = tuple(
+                t[start:end]
+                if isinstance(t, torch.Tensor) and t.ndim >= 1 and t.shape[0] == base_b
+                else t
+                for t in condition
+            )
+            sl_kwargs = {
+                k: (
+                    v[start:end]
+                    if isinstance(v, torch.Tensor) and v.ndim >= 1 and v.shape[0] == base_b
+                    else v
+                )
+                for k, v in condition_kwargs.items()
+            }
+            return output(critic(x, *sl_args, **sl_kwargs))
+
         has_batch_state = isinstance(critic, torch.nn.Module) and any(
             isinstance(v, torch.Tensor) and v.ndim >= 1 and v.shape[0] == base_b
             for v in vars(critic).values()
@@ -2252,6 +3365,20 @@ class UnifiedV17CriticPenalty(_K3PCriticPenalty):
             and not uses_input_noise
             and (output is _first_output)
         )
+        can_slice_cond = all(
+            isinstance(t, torch.Tensor) or not isinstance(t, (list, tuple, dict))
+            for t in condition
+        ) and all(
+            isinstance(v, torch.Tensor) or not isinstance(v, (list, tuple, dict))
+            for v in condition_kwargs.values()
+        )
+        can_slice_batch = bool(
+            not has_batch_distance
+            and not has_batch_state
+            and not uses_input_noise
+            and (output is _first_output)
+            and can_slice_cond
+        )
         can_concat_batches = (
             not has_batchnorm
             and not has_batch_distance
@@ -2273,7 +3400,9 @@ class UnifiedV17CriticPenalty(_K3PCriticPenalty):
             allow_live_reuse=allow_live_reuse,
             can_concat_batches=can_concat_batches,
             can_interleave_eval=can_interleave_eval,
+            can_slice_batch=can_slice_batch,
             live_rep=live_rep,
+            live_slice=live_slice,
             quantized_fprop=quantized_fprop,
             has_batchnorm=has_batchnorm,
             has_instancenorm=has_instancenorm,
