@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.16.1 — 2026-12-04
+
+- **Fix unused quadratic buffer OOMs on wide paired conditional inputs (#716):**
+  - Lazily allocate `op_w_mat`, `op_ecov_w`, `op_*`, `m_pool_*`, and `eb_*` workspaces in `unified_v17_conditional_loss` (and legacy sibling conditional losses `_cond_fiber`, `_unified_v11`, `_unified_v15`, `_unified_v16`) only when a bank or EB lookup actually hits, and lazily allocate `eye_c` in `_zero_shrinkage_pooled_mean` (`particlegan/_unified/loss.py`) only when a stratum reaches the regression branch (`n_g >= max(4, d_c + 2)`).
+  - Add `_MAX_BANK_DX = 256` alongside `_MAX_BANK_DC = 32` in `UnifiedV17CondFiberBank`, skip unused GPU→CPU FP64 transfers when the bank is ineligible, and guard `split_embedded_discrete_strata`'s multi-block fallback against `O(n_bin^2)` scans on wide binary-column contexts (`n_bin > 64`).
+  - Preserves 100% bit-for-bit identical losses, gradients, and bank state across all runnable tasks (`d_x <= 256`), and adds a CPU `TorchDispatchMode` linear-allocation CI regression suite bound to `get_recipe()`.
+- **Support explicit conditional transport inputs in `UnifiedV17GANLoss.g_loss` (#717):**
+  - Add optional keyword-only `transport_inputs=None` to `UnifiedV17GANLoss.g_loss` (accepting `(fake, real, context)`, `(fake, real, context, cond_disc)`, or the exported `ConditionalTransportInputs` dataclass) with fail-loud rejection on base `GANLoss.g_loss` and strict shape/dtype/device/mode validation.
+  - Decouples conditional transport representations and prompt/input context from critic-only arguments (such as paired teacher references), preserving gradients through `fake`, existing `cond_ot_weight` / `t1c.weight` / thermal / optimizer-record behavior, and the bit-exact critic-capture default when `transport_inputs=None`.
+- **Modern-critic `unified_v17` fixes (`e604cd4db`) & Forge rev-23 L4 leaderboard/HF sync (PR #713–#715):**
+  - Exact `fwAD + backward()` through `F.softmax`, `F.log_softmax`, `F.layer_norm` / `nn.LayerNorm`, `F.scaled_dot_product_attention`, `nn.MultiheadAttention`, `nn.TransformerEncoderLayer`, and manual SAGAN attention via context-scoped `_FwADSafeAttentionMode` (bypassed on non-attention critics), FP32 critic readout guard (`_FP32ReadoutForward`) under BF16 autocast preventing large-offset cancellation, and pullback Euclidean step geometry (`1 / sqrt(C_local)`) / un-floored coherence / scalar-gain Schatten-6 deadband (`tests/test_unified_v17_modern_critics.py`, plus `F841` lint fix).
+  - Published the rev-23 NVIDIA L4 leaderboard refresh promoting `unified-v17` (`62/66` active = `93.9%`), Colab L4 `aligned-laws-v5` `17/17` replication and `v15`–`v17` energy benchmark, and Hugging Face / Pages publication receipts (`a5aecc62a538`, `f25851679220`, `2559a1c5`).
+
 ## 0.16.0 — 2026-12-03
 
 - **Promote `unified_v17` (`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`) as the public Five-Laws capability-complete research default (`particlegan/_unified_v17/`, PR #709):**
