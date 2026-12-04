@@ -96,7 +96,7 @@ DCGAN parameters, zero-`pinv` analytic `direction_blend`, `optimizer_smoothing =
 Explicit `get_recipe("unified_v16")` (0.15.0 Five-Laws default matching `unified-v16`),
 `get_recipe("axiom")` (0.14.0 clean-slate 9-module core matching `axiom-v6`),
 `get_recipe("wfr_core")` (clean-slate RpGAN + Sharp Sinkhorn + ME-Adam), `get_recipe("unified_v15")`
-(rev-22 pinned screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
+(archived rev-22 screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
 `get_recipe("unified_v11")` (0.11.x preset), `get_recipe("minimal")` (compact zero-Newton-Schulz
 fast core), `get_recipe("empf")` (`empf-v8`), `get_recipe("rhbi_optimized")` (`rhbi-v12`),
 `get_recipe("rhbi")` and `get_recipe("bispf_optimized")` retain named presets. See
@@ -168,15 +168,18 @@ What the evidence does and does not show today:
   vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state across 23.4M parameters
   (`0.0 B/param` Conv2d discriminator state). On the canonical
   [technique inventory](reports/forge/technique-inventory.md)
-  (`configs/forge/selections/family-current-v1.json`, 13 families currently pinned on
-  `discriminator_stability` rev-22 pending full 13-family rev-23 advancement), `unified` retains
-  its pinned rev-22 `unified-v15` cohort (`43/60` active / `44/61` total, `90/107` counted view
-  requirements), while `axiom` pins `axiom-v6` (`29/60` rev-22, `3/3` Tier-3 endurance, passes
-  `bn_dcgan_rgb32_b256_diagnostic`) and `wfr_core` pins `wfr-core` as the 13th family; full
-  `unified-v17` rev-23 L4 (`62/66` active = `93.9%`) and cross-GPU `aligned-laws-v5` (`17/17`
-  RTX A6000 & L4) receipts plus both RTX A6000 and NVIDIA L4 NVML energy benchmarks are published
-  across [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, GitHub Pages, and
-  Hugging Face.
+  (`configs/forge/selections/family-current-v1.json`, advanced cleanly across all 13 families onto
+  `discriminator_stability` rev-23 on `NVIDIA L4` with `default_adoption: false` and rev-22
+  preserved byte-for-byte in `configs/forge/selections/history/` and `manifest.archived_policies`),
+  `unified` now pins **`unified-v17`** (`62/66` active = `93.9%`, `63/67` total, `106/107` counted
+  view requirements, `21/24` Stretch, `6.465 J/step` L4 `dcgan_r256`, `2,424.3 J` `grid100`
+  J-to-PASS, `885.6 J` `ring16` J-to-PASS), while `axiom` pins `axiom-v6` (`32/66` active / `33/67`
+  total, `57/107` counted view requirements, `3/3` Tier-3 endurance, `16,363.3 J` `grid100`
+  J-to-PASS, passes `bn_dcgan_rgb32_b256_diagnostic`) and `wfr_core` pins `wfr-core` (`20/66` active
+  / `21/67` total, `48/107` counted view requirements) as the 13th family; full `unified-v17` rev-23
+  L4 and cross-GPU `aligned-laws-v5` (`17/17` RTX A6000 & L4) receipts, freshly rendered actual-training
+  GIFs, and both RTX A6000 and NVIDIA L4 NVML energy benchmarks are published across
+  [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, GitHub Pages, and Hugging Face.
   Source-bound scope corrections in
   [`reports/forge/evidence-corrections-2026-11-08.json`](reports/forge/evidence-corrections-2026-11-08.json)
   and [`reports/forge/evidence-corrections-2026-11-26.json`](reports/forge/evidence-corrections-2026-11-26.json)

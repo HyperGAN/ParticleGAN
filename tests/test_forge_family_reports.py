@@ -1108,9 +1108,9 @@ def test_real_selected_bispf_headline_keeps_all_eleven_failures_after_restoring_
     progress = publication["family_progress"]
     cohort = next(cohort for family, cohort in _selected_cohorts(progress) if family["id"] == "bispf")
     counts = full_suite_outcomes(cohort, full_suite_tasks(progress))
-    # New model-mode and rev-23 capability tasks keep their own source; they cannot fill
-    # unmeasured cells in the selected whole recipe's ordinary rev-22 L4 evidence.
-    assert counts == {"passed": 8, "failed": 6, "other": {"UNKNOWN": 52}, "total": 66}
+    # Unmeasured higher-tier tasks remain UNKNOWN in bispf's ordinary rev-23 L4 cohort
+    # (diagnostic or incompatible-source receipts never fill unmeasured cells).
+    assert counts == {"passed": 6, "failed": 9, "other": {"UNKNOWN": 51}, "total": 66}
     definitions = json.loads((root / "reports/forge/problem-definitions.json").read_text())
     described = {item["task"] for item in definitions["problems"]}
     held = {a["task"] for view in progress["views"] for a in view["assignments"]

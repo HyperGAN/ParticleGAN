@@ -1519,9 +1519,14 @@ def test_publication_registration_sync_allows_committed_snapshot_republish_and_r
     )
     summary = rfr._republish_registered_inventory(ROOT, json_mode=True)
     assert summary == {"rows": 8}
-    assert [name for name, _ in calls] == ["publish_current", "refresh_publication"]
     manifest = read_json(ROOT / "reports/forge/technique-evidence/manifest.json")
-    assert Path(calls[0][1]).name == f"{manifest['view']}-v{manifest['view_revision']}.json"
+    live_view = read_json(ROOT / "configs/forge/views" / f"{manifest['view']}.json")
+    if rfr.stable_hash(live_view) != manifest.get("policy_fingerprint"):
+        assert [name for name, _ in calls] == ["publish_current", "refresh_publication"]
+        assert Path(calls[0][1]).name == f"{manifest['view']}-v{manifest['view_revision']}.json"
+    else:
+        assert [name for name, _ in calls] == ["publish_current"]
+        assert calls[0][1] is None
 
     # When registered evidence does NOT satisfy selection (unregistered snapshot), raises CodeChangeRequiredError.
     monkeypatch.undo()
@@ -1570,7 +1575,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
         ("bcap-pure", "BCAP", "recipe-prior-refactor-bcap-pure-v1"),
         ("empf", "EMPF", "empf-v8"),
         ("rhbi", "RHBI", "rhbi-v12"),
-        ("unified", "Unified", "unified-v15"),
+        ("unified", "Unified", "unified-v17"),
         ("axiom", "Axiom", "axiom-v6"),
         ("wfr_core", "WFR-Core", "wfr-core"),
         ("e22", "E22", "e22"),
@@ -1599,7 +1604,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
         "| [BCAP](families/bcap-pure.md) | [`recipe-prior-refactor-bcap-pure-v1`]",
         "| [EMPF](families/empf.md) | [`empf-v8`]",
         "| [RHBI](families/rhbi.md) | [`rhbi-v12`]",
-        "| [Unified](families/unified.md) | [`unified-v15`]",
+        "| [Unified](families/unified.md) | [`unified-v17`]",
         "| [Axiom](families/axiom.md) | [`axiom-v6`]",
         "| [WFR-Core](families/wfr_core.md) | [`wfr-core`]",
         "| [E22](families/e22.md) | [`e22`]",

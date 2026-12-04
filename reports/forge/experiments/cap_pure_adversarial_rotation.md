@@ -52,6 +52,10 @@ Simple two-arm public-API toy probe isolating pure adversarial symplectic rotati
 
 Recipes lacking either equilibrium dissipation or explicit game-contractive updates (extragradient, OGDA, negative momentum), or using excessive positive momentum that shrinks the Schur-Cohn rotational stability ceiling, orbit indefinitely or diverge on the zero-OT rotational arm (failing rot_radius_ratio, rot_tail_ptp, or rot_final_theta_err) even when direct data-space OT solves the live arm.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Simultaneous gradient descent-ascent without symplectic damping, lookahead, or critic curvature control orbits or spirals outward on the pure bilinear minimax arm even when OT/prior mechanisms succeed on the generative arm.
+
+- *Recommended research focus:* Close the remaining pure-adversarial rotational contraction failures with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_pure_adversarial_rotation](assets/cap_pure_adversarial_rotation.svg)
@@ -104,19 +108,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/cap_pure_adversarial_rotation.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/cap_pure_adversarial_rotation.gif) |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/cap_pure_adversarial_rotation.gif) |
+| **Unified** | `unified-v17` | **PASS** | recomputed cap_pure_adversarial_rotation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/cap_pure_adversarial_rotation.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | capability_probe task cap_pure_adversarial_rotation requires effective mog(sigma=0.05, sta | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: rot_radius_ratio <= 0.45, rot_final_theta | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_pure_adversarial_rotation.gif) |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15, live_std_ratio_err | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/cap_pure_adversarial_rotation.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15, live_std_ratio_err | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/cap_pure_adversarial_rotation.gif) |
+| **E22** | `e22` | `BLOCKED` | cap_pure_adversarial_rotation: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15 | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/cap_pure_adversarial_rotation.gif) |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: rot_final_theta_err <= 0.35 | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/cap_pure_adversarial_rotation.gif) |
+| **RHBI** | `rhbi-v12` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15, rot_tail_ptp <= 0. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/cap_pure_adversarial_rotation.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed cap_pure_adversarial_rotation thresholds: rot_radius_ratio <= 0.45, rot_tail_ptp <= | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cap_pure_adversarial_rotation.gif) |
 
 ## Reproduce This Experiment
 

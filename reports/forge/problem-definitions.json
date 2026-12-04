@@ -1122,6 +1122,111 @@
           "path": "configs/forge/tasks/vector_unequal_mass_v2.json"
         }
       ]
+    },
+    {
+      "task": "cap_curved_normal_dissipation",
+      "title": "Capability Probe: Curved-Manifold Equilibrium Normal-Bundle Dissipation (S^1_R)",
+      "intent": "Isolates dimension-independent equilibrium normal-bundle critic dissipation on the zero-thickness curved circle S^1_R (R=1.5, ker(Sigma_Y)={0}) paired with a sub-threshold radial normal-bundle critic perturbation D_a(x) = a(||x||^2 - R^2), gating eq_normal_grad_decay <= 0.65, critic_whitened_slope_med >= 0.005, normal_rms_tail <= 0.08, normal_harmonic_ptp <= 0.14, and manifold_coverage >= 0.9375.",
+      "problem": "One-sided upper-bound Lipschitz caps or weak normal curvature let sub-threshold radial critic perturbations persist without decaying at equilibrium (or let generator orbits ring off the curved manifold), while dead-critic shortcuts collapse critic_whitened_slope_med below 0.005.",
+      "pass_summary": "Selected recorded PASS on Axiom, EMPF, R1/R2, Unified; FAIL on BCAP, BISPF, GAN v3 release 0.7, K3P, KA2, RHBI; INCOMPLETE (timeout) on WFR-Core; BLOCKED on Atlas, E22.",
+      "passers": [
+        "Axiom, EMPF, R1/R2, Unified pass in their current rev-23 selected cohorts."
+      ],
+      "next_step": "Close the remaining normal-bundle dissipation failures and timeouts with one global recipe while preserving full-suite coverage.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_curved_normal_dissipation.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_curved_normal_dissipation.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_pure_adversarial_rotation",
+      "title": "Capability Probe: Pure Adversarial Symplectic Rotational Contraction (Zero-OT)",
+      "intent": "Isolates pure adversarial symplectic rotational contraction without data-space OT crutches: pairs live 2D Gaussian equilibrium convergence with the zero-OT 2D bilinear Dirac-Gaussian rotational minimax game initialized at theta_0=(1.0,-0.5), psi_0=(0.5,1.0), requiring rot_radius_ratio <= 0.45, rot_tail_ptp <= 0.15, and rot_final_theta_err <= 0.35.",
+      "problem": "Simultaneous gradient descent-ascent without symplectic damping, lookahead, or critic curvature control orbits or spirals outward on the pure bilinear minimax arm even when OT/prior mechanisms succeed on the generative arm.",
+      "pass_summary": "Selected recorded PASS on K3P, KA2, R1/R2, Unified; FAIL on Axiom, BCAP, BISPF, EMPF, GAN v3 release 0.7, RHBI, WFR-Core; BLOCKED on Atlas, E22.",
+      "passers": [
+        "K3P, KA2, R1/R2, Unified pass in their current rev-23 selected cohorts."
+      ],
+      "next_step": "Close the remaining pure-adversarial rotational contraction failures with one global recipe while preserving full-suite coverage.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_pure_adversarial_rotation.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_pure_adversarial_rotation.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_temporal_shock_and_cold_wakeup",
+      "title": "Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup",
+      "intent": "Isolates online temporal filtering under abrupt non-stationarity: Arm A drops a 4-corner 2D Gaussian scale 1000x (10.0 -> 0.01) at step 401 (requiring 4/4 modes, shock_hq >= 0.85, shock_var_ratio_err <= 0.30); Arm B holds x_2 silent for 400 steps before activating symmetrically at step 401 (requiring 4/4 modes, wakeup_hq >= 0.85, wakeup_excursion_ratio <= 3.5).",
+      "problem": "Slow exponential moving averages or unadapted second-moment buffers retain stale 10^6x variance memory after a 1000x downward scale shock (freezing step sizes) or explode when a previously cold zero-variance coordinate wakes up with tiny denominator state.",
+      "pass_summary": "No selected rev-23 family passes; recorded FAIL on all 11 unblocked families (Axiom, BCAP, BISPF, EMPF, GAN v3 release 0.7, K3P, KA2, R1/R2, RHBI, Unified, WFR-Core); BLOCKED on Atlas, E22.",
+      "passers": [
+        "No current rev-23 pinned family passes; open frontier capability gap across all selected families."
+      ],
+      "next_step": "Design a scale-homogeneous, clock-free temporal filter that tracks abrupt 1000x downward scale shocks and bounds cold-coordinate wakeups without breaking stationary stability or restart invariance.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_temporal_shock_and_cold_wakeup.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json"
+        }
+      ]
+    },
+    {
+      "task": "fl_law4_cond_swap_deep_critic_v2",
+      "title": "Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Trajectory-Peak Core-vs-Valley AUC",
+      "intent": "Isolates deep-critic spectral conditioning on an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a 3L generator and 16L skip-free LeakyReLU critic while requiring the critic itself to reach core-vs-valley separation during training (peak_critic_valley_auc >= 0.85), closing dead-critic bypasses without penalizing Bayes-Nash D* -> const decay at convergence.",
+      "problem": "Deep 16-layer skip-free critics suffer severe gradient vanishing/explosion or under-conditioned first layers so either the generator fails to separate modes or the critic stays flat below peak_critic_valley_auc >= 0.85 (even when v3's relaxed AUC schedule or wider budgets pass).",
+      "pass_summary": "Selected recorded PASS on WFR-Core; FAIL on Axiom, Unified; BLOCKED on Atlas, E22; UNKNOWN on Tier-1-only families.",
+      "passers": [
+        "WFR-Core passes in its current rev-23 selected cohort."
+      ],
+      "next_step": "Improve early-trajectory deep skip-free critic conditioning so Unified and Axiom achieve peak_critic_valley_auc >= 0.85 without destabilizing narrow/deep networks.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/fl_law4_cond_swap_deep_critic_v2.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/fl_law4_cond_swap_deep_critic_v2.json"
+        }
+      ]
+    },
+    {
+      "task": "fl_law5_energy_action_frontier",
+      "title": "Law 5.1 / 5.2: Finite-Action Energy & State-Bandwidth Frontier (25-Grid + 64x64 Conv2d)",
+      "intent": "Isolates finite-action physical work efficiency and optimizer state bandwidth: Arm A requires fast convergence on a 25-mode 5x5 Gaussian grid (25/25 modes, hq >= 0.90, mass_tv <= 0.12, first_pass_step_fraction <= 0.60) under cohort-isolated NVML J-to-PASS budgets; Arm B checks 64x64x3 Conv2d optimizer state bandwidth <= 8.0 B/param and per-step energy.",
+      "problem": "Recipes that converge slowly on multi-mode grids, carry heavy per-parameter optimizer state (>8 B/param), or incur high per-step wall/energy overhead violate the finite-horizon J-to-PASS or state-bandwidth gates.",
+      "pass_summary": "Selected recorded PASS on Axiom, Unified; FAIL on WFR-Core; BLOCKED on Atlas, E22; UNKNOWN on Tier-1-only families.",
+      "passers": [
+        "Axiom, Unified pass in their current rev-23 selected cohorts."
+      ],
+      "next_step": "Reduce convergence steps and per-step energy on WFR-Core and other lagging families while keeping state bandwidth <= 8 B/param.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/fl_law5_energy_action_frontier.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/fl_law5_energy_action_frontier.json"
+        }
+      ]
     }
   ]
 }
