@@ -19,6 +19,7 @@ _MAX_STRATA = 64
 _MAX_RING_CAPACITY = 384
 _MAX_FULL_BASIS_DC = 6
 _MAX_BANK_DC = 32
+_MAX_BANK_DX = 256
 _STRATUM_KEYS = frozenset({
     "key",
     "n_eff",
@@ -335,7 +336,7 @@ def validate_v16_bank_packet(packet: Any) -> Dict[str, Any]:
         if strata:
             raise ValueError("uninitialized unified_v16 bank cannot hold strata")
         return packet
-    if type(d_c) is not int or type(d_x) is not int or d_c < 1 or d_c > _MAX_BANK_DC or d_x < 1:
+    if type(d_c) is not int or type(d_x) is not int or d_c < 1 or d_c > _MAX_BANK_DC or d_x < 1 or d_x > _MAX_BANK_DX:
         raise ValueError("invalid unified_v16 bank dimensions")
     p = _basis_dim(d_c)
     seen_keys = set()
@@ -544,7 +545,7 @@ class UnifiedV16CondFiberBank:
         """Query pre-update cross-batch operators for stratum ``key`` (CPU float64, ``0`` `eigh`)."""
         d_c = int(c_g.shape[1])
         d_x = int(x_g.shape[1])
-        if d_c > _MAX_BANK_DC or self.d_c != d_c or self.d_x != d_x:
+        if d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX or self.d_c != d_c or self.d_x != d_x:
             return None
         st = self.strata.get(key)
         if st is None:
@@ -669,7 +670,7 @@ class UnifiedV16CondFiberBank:
         """Update stratum ``key`` sufficient statistics and FIFO paired ring (swap-invariant & clock-free)."""
         n_g, d_c = int(c_g.shape[0]), int(c_g.shape[1])
         d_x = int(x_g.shape[1])
-        if n_g == 0 or d_c > _MAX_BANK_DC:
+        if n_g == 0 or d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX:
             return
         if self.d_c is None:
             self.d_c = d_c
@@ -808,6 +809,8 @@ class UnifiedV16CondFiberBank:
 
 
 __all__ = [
+    "_MAX_BANK_DC",
+    "_MAX_BANK_DX",
     "UnifiedV16CondFiberBank",
     "sym_eigensplit_zero_eigh",
     "validate_v16_bank_packet",

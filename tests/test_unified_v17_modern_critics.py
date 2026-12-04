@@ -460,6 +460,7 @@ def test_bf16_critic_readout_preserves_margin_under_large_canceling_offset(head_
         mean_ref = float((0.5 * (sr_ref + sf_ref)).mean().item())
         assert abs(offset_val) >= 32.0
         assert abs(margin_ref - 0.01) < 1e-4
+        assert abs(mean_ref) < 1e-4
 
         # Negative control: raw BF16 autocast suffers severe offset/mean quantization (ULP = 0.25 at 32)
         with torch.autocast("cuda", dtype=torch.bfloat16):

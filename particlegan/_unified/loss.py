@@ -50,7 +50,7 @@ def _zero_shrinkage_pooled_mean(
             unique_t = torch.unique(cd, dim=0)
             groups = [(cd == unique_t[g].unsqueeze(0)).all(dim=-1) for g in range(unique_t.shape[0])]
 
-    eye_c = torch.eye(d_c, dtype=torch.float32, device=c_f32.device)
+    eye_c: Optional[torch.Tensor] = None
 
     for mask_g in groups:
         idx_g = torch.nonzero(mask_g, as_tuple=False).squeeze(-1)
@@ -62,6 +62,8 @@ def _zero_shrinkage_pooled_mean(
         if n_g < max(4, d_c + 2):
             m_hat[idx_g] = z_mean
             continue
+        if eye_c is None:
+            eye_c = torch.eye(d_c, dtype=torch.float32, device=c_f32.device)
         c_g = c_f32[idx_g]
         dc = c_g - c_g.mean(dim=0, keepdim=True)
         dz = z_g - z_mean
