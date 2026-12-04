@@ -9,6 +9,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 import torch
 from torch import nn
+import torch.autograd.forward_ad as fwAD
 
 from .._bispf.thermal import _LEGACY_THERMAL_CHANNEL
 from .._t1_coupling.critic import (
@@ -883,6 +884,103 @@ def _unified_v17_generator_forward_hook(
     record_unified_v17_generator_probe(module, args, kwargs, output, rec, require_module_training=True)
 
 
+def _to_fp32_preserving_dual(value: Any) -> Any:
+    """Cast floating tensors inside ``value`` to FP32 while preserving ``fwAD`` dual tangents."""
+    if isinstance(value, torch.Tensor):
+        if not value.is_floating_point() or value.dtype == torch.float32:
+            return value
+        primal, tangent = fwAD.unpack_dual(value)
+        if tangent is None:
+            return value.float()
+        if primal.dtype == tangent.dtype:
+            return value.float()
+        return fwAD.make_dual(primal.float(), tangent.float())
+    if isinstance(value, tuple):
+        converted = tuple(_to_fp32_preserving_dual(v) for v in value)
+        return value if all(new is old for new, old in zip(converted, value)) else converted
+    if isinstance(value, list):
+        converted = [_to_fp32_preserving_dual(v) for v in value]
+        return value if all(new is old for new, old in zip(converted, value)) else converted
+    if isinstance(value, dict):
+        if not value:
+            return value
+        converted = {k: _to_fp32_preserving_dual(v) for k, v in value.items()}
+        return value if all(converted[k] is value[k] for k in value) else converted
+    return value
+
+
+class _FP32ReadoutForward:
+    """Picklable instance forward wrapper keeping a critic readout layer in FP32 under BF16/FP16 autocast.
+
+    Prevents catastrophic BF16 score cancellation when ``w @ h`` and readout bias ``b`` drift into large
+    canceling offsets (e.g., ``+35.11`` and ``-35.11`` with true margin ``~0.01`` where BF16 ULP is ``0.25``),
+    while leaving FP32 runs, pure-BF16 parameter models, and quantized/emulated layers completely untouched.
+    """
+
+    def __init__(self, module: nn.Module, orig_forward: Any) -> None:
+        self._module = module
+        self._orig_forward = orig_forward
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        w = getattr(self._module, "weight", None)
+        if isinstance(w, torch.Tensor) and w.dtype == torch.float32:
+            if (
+                w.is_cuda
+                and torch.is_autocast_enabled("cuda")
+                and torch.get_autocast_dtype("cuda") in (torch.bfloat16, torch.float16)
+            ):
+                fp32_args = _to_fp32_preserving_dual(args)
+                fp32_kwargs = _to_fp32_preserving_dual(kwargs) if kwargs else kwargs
+                with torch.autocast("cuda", enabled=False):
+                    return self._orig_forward(*fp32_args, **fp32_kwargs)
+            if (
+                w.device.type == "cpu"
+                and torch.is_autocast_enabled("cpu")
+                and torch.get_autocast_dtype("cpu") in (torch.bfloat16, torch.float16)
+            ):
+                fp32_args = _to_fp32_preserving_dual(args)
+                fp32_kwargs = _to_fp32_preserving_dual(kwargs) if kwargs else kwargs
+                with torch.autocast("cpu", enabled=False):
+                    return self._orig_forward(*fp32_args, **fp32_kwargs)
+        return self._orig_forward(*args, **kwargs)
+
+
+def _is_standard_readout_candidate(mod: nn.Module) -> bool:
+    if not isinstance(mod, (nn.Linear, nn.Conv1d, nn.Conv2d, nn.Conv3d)):
+        return False
+    cls_name = type(mod).__name__
+    if "Emulated" in cls_name or "Quantized" in cls_name:
+        return False
+    if getattr(mod, "format", None) in ("nvfp4", "mxfp8"):
+        return False
+    return True
+
+
+def _find_fp32_readout_modules(critic: nn.Module) -> List[nn.Module]:
+    """Identify scalar (and fallback terminal) readout layers in ``critic`` for FP32 autocast protection."""
+    scalar_heads: List[nn.Module] = []
+    last_candidate: Optional[nn.Module] = None
+    for mod in critic.modules():
+        if not _is_standard_readout_candidate(mod):
+            continue
+        last_candidate = mod
+        if isinstance(mod, nn.Linear) and int(mod.out_features) == 1:
+            scalar_heads.append(mod)
+        elif isinstance(mod, (nn.Conv1d, nn.Conv2d, nn.Conv3d)) and int(mod.out_channels) == 1 and int(mod.groups) == 1:
+            scalar_heads.append(mod)
+    if scalar_heads:
+        return scalar_heads
+    return [last_candidate] if last_candidate is not None else []
+
+
+def _attach_fp32_readout_guards(critic: nn.Module) -> None:
+    """Keep critic scalar readout layers in FP32 under BF16/FP16 autocast (idempotent, picklable, 0-sync)."""
+    for mod in _find_fp32_readout_modules(critic):
+        if isinstance(mod.forward, _FP32ReadoutForward):
+            continue
+        mod.forward = _FP32ReadoutForward(mod, mod.forward)  # type: ignore[method-assign]
+
+
 def _attach_unified_v17_critic_hook(critic: nn.Module | None, record: CriticStepRecord) -> None:
     """Attach instance-local unified_v17 forward hook to ``critic`` (zero global state)."""
     if not hasattr(record, "_in_penalty"):
@@ -909,6 +1007,7 @@ def _attach_unified_v17_critic_hook(critic: nn.Module | None, record: CriticStep
         isinstance(m, (torch.nn.modules.batchnorm._BatchNorm, torch.nn.modules.dropout._DropoutNd))
         for m in critic.modules()
     )
+    _attach_fp32_readout_guards(critic)
     if getattr(critic, "_unified_v17_hook_registered", False):
         return
     critic.register_forward_hook(_unified_v17_critic_forward_hook, with_kwargs=True)

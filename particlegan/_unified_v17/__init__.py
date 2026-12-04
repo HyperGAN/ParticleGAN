@@ -57,6 +57,7 @@ from .obs_metric import (
 from .optimizer import (
     UnifiedV17Optimizer,
     collect_conv_layouts,
+    collect_scalar_geometries,
 )
 from .penalty import (
     UnifiedV17CriticPenalty,
@@ -85,6 +86,7 @@ __all__ = [
     "bind_unified_v17_record",
     "bounded_radial_slope_ortho",
     "collect_conv_layouts",
+    "collect_scalar_geometries",
     "compute_chart_valley_gate",
     "compute_discrete_atomic_gate",
     "compute_eb_cond_fiber_loss",

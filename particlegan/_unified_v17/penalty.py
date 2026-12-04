@@ -2,12 +2,16 @@
 from __future__ import annotations
 
 import math
-from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+import types
+import weakref
+from contextlib import contextmanager
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 import torch
 from torch import nn
 import torch.autograd.forward_ad as fwAD
 import torch.nn.functional as F
+from torch.overrides import TorchFunctionMode
 
 from .charts import project_transport_features
 from .loss import UnifiedV17CouplingLoss as T1CouplingLoss
@@ -34,15 +38,248 @@ from .optimizer import UnifiedV17Optimizer
 
 _BAT_TANGENT_CACHE: Dict[Tuple[int, int, int, torch.device], Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
 
-_SECANT_MODULE_TYPES = (
+_ATTN_FWAD_MODULE_TYPES = (
     nn.MultiheadAttention,
     nn.TransformerEncoderLayer,
     nn.TransformerDecoderLayer,
     nn.Softmax,
     nn.LogSoftmax,
     nn.Softmax2d,
+    nn.LayerNorm,
 )
-_SECANT_CODE_NAMES = frozenset({"scaled_dot_product_attention", "softmax", "log_softmax"})
+_ATTN_FWAD_CODE_NAMES = frozenset({
+    "scaled_dot_product_attention",
+    "softmax",
+    "log_softmax",
+    "softmin",
+    "gumbel_softmax",
+    "multi_head_attention_forward",
+    "layer_norm",
+})
+_SOFTMAX_FUNCS = (F.softmax, torch.softmax, torch.Tensor.softmax)
+_LOG_SOFTMAX_FUNCS = (F.log_softmax, torch.log_softmax, torch.Tensor.log_softmax)
+_LAYERNORM_FUNCS = (F.layer_norm, torch.layer_norm)
+
+
+def _make_torch_function_bypass(fn: Callable[..., Any]) -> Optional[Callable[..., Any]]:
+    """Build a thread-safe clone of a composite ``F.*`` Python wrapper that keeps ``TorchFunctionMode`` active inside."""
+    code = getattr(fn, "__code__", None)
+    fn_globals = getattr(fn, "__globals__", None)
+    if code is None or not isinstance(fn_globals, dict):
+        return None
+    patched_globals = dict(fn_globals)
+    patched_globals["has_torch_function"] = lambda *_a, **_kw: False
+    patched_globals["has_torch_function_unary"] = lambda *_a, **_kw: False
+    patched_globals["has_torch_function_variadic"] = lambda *_a, **_kw: False
+    cloned = types.FunctionType(
+        code,
+        patched_globals,
+        fn.__name__,
+        getattr(fn, "__defaults__", None),
+        getattr(fn, "__closure__", None),
+    )
+    cloned.__kwdefaults__ = getattr(fn, "__kwdefaults__", None)
+    return cloned
+
+
+_FWAD_COMPOSITE_BYPASS: Dict[Any, Callable[..., Any]] = {
+    fn: wrapped
+    for fn in (F.multi_head_attention_forward, F.softmin, F.gumbel_softmax)
+    if (wrapped := _make_torch_function_bypass(fn)) is not None
+}
+
+
+def _cast_dual_dtype(t: torch.Tensor, dtype: torch.dtype) -> torch.Tensor:
+    """Cast a tensor (or ``fwAD`` dual tensor) to ``dtype``, aligning primal and tangent dtypes cleanly."""
+    primal, tangent = fwAD.unpack_dual(t)
+    if primal.dtype == dtype and (tangent is None or tangent.dtype == dtype):
+        return t
+    if tangent is None:
+        return primal.to(dtype=dtype)
+    if primal.dtype == tangent.dtype:
+        return t.to(dtype=dtype)
+    return fwAD.make_dual(primal.to(dtype=dtype), tangent.to(dtype=dtype))
+
+
+def _fwad_safe_softmax(
+    x: torch.Tensor,
+    dim: Optional[int] = None,
+    dtype: Optional[torch.dtype] = None,
+    *,
+    is_log: bool = False,
+) -> torch.Tensor:
+    """Exact out-of-place ``fwAD + .backward()``-safe softmax / log_softmax with FP32 accumulation under BF16/FP16."""
+    if dim is None:
+        dim = 0 if x.ndim in (0, 1, 3) else 1
+    orig_dtype = x.dtype
+    autocast_fp32 = (
+        dtype is None
+        and orig_dtype in (torch.bfloat16, torch.float16)
+        and (
+            (x.is_cuda and torch.is_autocast_enabled("cuda"))
+            or (x.device.type == "cpu" and torch.is_autocast_enabled("cpu"))
+        )
+    )
+    out_dtype = dtype if dtype is not None else (torch.float32 if autocast_fp32 else orig_dtype)
+    calc_dtype = torch.float32 if out_dtype in (torch.bfloat16, torch.float16) else out_dtype
+    x_c = _cast_dual_dtype(x, calc_dtype)
+    if x_c.numel() == 0 or x_c.size(dim) == 0:
+        return _cast_dual_dtype(x_c, out_dtype)
+    # Softmax is shift-invariant to all derivative orders, so subtracting detached primal max is exact.
+    primal_c = fwAD.unpack_dual(x_c)[0].detach()
+    max_val = primal_c.amax(dim=dim, keepdim=True)
+    max_val = torch.where(torch.isfinite(max_val), max_val, torch.zeros_like(max_val))
+    shifted = x_c - max_val
+    ex = torch.exp(shifted)
+    sum_ex = ex.sum(dim=dim, keepdim=True)
+    res = (shifted - torch.log(sum_ex)) if is_log else (ex / sum_ex)
+    return _cast_dual_dtype(res, out_dtype)
+
+
+def _fwad_safe_layer_norm(
+    x: torch.Tensor,
+    normalized_shape: Any,
+    weight: Optional[torch.Tensor] = None,
+    bias: Optional[torch.Tensor] = None,
+    eps: float = 1e-5,
+) -> torch.Tensor:
+    """Exact out-of-place ``fwAD + .backward()``-safe LayerNorm avoiding PyTorch native_layer_norm 2nd-order bug."""
+    if isinstance(normalized_shape, int):
+        n_dims = 1
+    else:
+        n_dims = len(normalized_shape)
+    dims = tuple(range(x.ndim - n_dims, x.ndim))
+    orig_dtype = x.dtype
+    autocast_fp32 = (
+        orig_dtype in (torch.bfloat16, torch.float16)
+        and (
+            (x.is_cuda and torch.is_autocast_enabled("cuda"))
+            or (x.device.type == "cpu" and torch.is_autocast_enabled("cpu"))
+        )
+    )
+    out_dtype = torch.float32 if autocast_fp32 else orig_dtype
+    calc_dtype = torch.float32 if out_dtype in (torch.bfloat16, torch.float16) else out_dtype
+    x_c = _cast_dual_dtype(x, calc_dtype)
+    mean = x_c.mean(dim=dims, keepdim=True)
+    centered = x_c - mean
+    var = centered.square().mean(dim=dims, keepdim=True)
+    y = centered * torch.rsqrt(var + eps)
+    if weight is not None:
+        y = y * _cast_dual_dtype(weight, calc_dtype)
+    if bias is not None:
+        y = y + _cast_dual_dtype(bias, calc_dtype)
+    return _cast_dual_dtype(y, out_dtype)
+
+
+def _fwad_safe_sdpa(
+    query: torch.Tensor,
+    key: torch.Tensor,
+    value: torch.Tensor,
+    attn_mask: Optional[torch.Tensor] = None,
+    dropout_p: float = 0.0,
+    is_causal: bool = False,
+    scale: Optional[float] = None,
+    enable_gqa: bool = False,
+) -> torch.Tensor:
+    """Exact ``fwAD + .backward()``-safe math scaled_dot_product_attention with FP32 softmax under BF16/FP16."""
+    if is_causal and attn_mask is not None:
+        raise RuntimeError("Explicit attn_mask should not be set when is_causal=True")
+    l_len, s_len = int(query.size(-2)), int(key.size(-2))
+    scale_factor = (1.0 / math.sqrt(float(query.size(-1)))) if scale is None else float(scale)
+
+    if enable_gqa and query.ndim >= 3 and key.ndim >= 3 and query.size(-3) != key.size(-3):
+        hq, hk = int(query.size(-3)), int(key.size(-3))
+        if hk <= 0 or hq % hk != 0:
+            raise RuntimeError(
+                f"Expected query heads ({hq}) to be divisible by key/value heads ({hk}) for enable_gqa=True"
+            )
+        rep = hq // hk
+        key = key.repeat_interleave(rep, dim=-3)
+        value = value.repeat_interleave(rep, dim=-3)
+
+    if query.is_cuda and torch.is_autocast_enabled("cuda"):
+        target_dtype = torch.get_autocast_dtype("cuda")
+    elif query.device.type == "cpu" and torch.is_autocast_enabled("cpu"):
+        target_dtype = torch.get_autocast_dtype("cpu")
+    else:
+        target_dtype = query.dtype
+
+    q_m = _cast_dual_dtype(query, target_dtype)
+    k_m = _cast_dual_dtype(key, target_dtype)
+    v_m = _cast_dual_dtype(value, target_dtype)
+    attn_weight = torch.matmul(q_m, k_m.transpose(-2, -1))
+
+    calc_dtype = torch.float32 if target_dtype in (torch.bfloat16, torch.float16) else target_dtype
+    attn_weight = _cast_dual_dtype(attn_weight, calc_dtype) * scale_factor
+    if is_causal:
+        causal_mask = torch.ones((l_len, s_len), dtype=torch.bool, device=query.device).tril(diagonal=0)
+        attn_weight = attn_weight.masked_fill(~causal_mask, float("-inf"))
+    elif attn_mask is not None:
+        if attn_mask.dtype == torch.bool:
+            attn_weight = attn_weight.masked_fill(~attn_mask, float("-inf"))
+        else:
+            attn_weight = attn_weight + _cast_dual_dtype(attn_mask, calc_dtype)
+
+    attn_weight = _fwad_safe_softmax(attn_weight, dim=-1, dtype=calc_dtype, is_log=False)
+    if dropout_p > 0.0:
+        attn_weight = F.dropout(attn_weight, p=float(dropout_p), training=True)
+    attn_weight = _cast_dual_dtype(attn_weight, target_dtype)
+    return torch.matmul(attn_weight, v_m)
+
+
+class _FwADSafeAttentionMode(TorchFunctionMode):
+    """Context-scoped ``TorchFunctionMode`` enabling exact ``fwAD + .backward()`` through softmax/SDPA/MHA/LN."""
+
+    def __torch_function__(
+        self,
+        func: Any,
+        types_: Tuple[type, ...],
+        args: Tuple[Any, ...] = (),
+        kwargs: Optional[Dict[str, Any]] = None,
+    ) -> Any:
+        if func is F.scaled_dot_product_attention:
+            return _fwad_safe_sdpa(*args, **(kwargs or {}))
+        if func in _SOFTMAX_FUNCS:
+            kw = kwargs or {}
+            x = args[0]
+            dim = args[1] if len(args) > 1 else kw.get("dim", None)
+            if func is F.softmax:
+                dtype = args[3] if len(args) > 3 else kw.get("dtype", None)
+            else:
+                dtype = args[2] if len(args) > 2 else kw.get("dtype", None)
+            return _fwad_safe_softmax(x, dim=dim, dtype=dtype, is_log=False)
+        if func in _LOG_SOFTMAX_FUNCS:
+            kw = kwargs or {}
+            x = args[0]
+            dim = args[1] if len(args) > 1 else kw.get("dim", None)
+            if func is F.log_softmax:
+                dtype = args[3] if len(args) > 3 else kw.get("dtype", None)
+            else:
+                dtype = args[2] if len(args) > 2 else kw.get("dtype", None)
+            return _fwad_safe_softmax(x, dim=dim, dtype=dtype, is_log=True)
+        if func in _LAYERNORM_FUNCS:
+            return _fwad_safe_layer_norm(*args, **(kwargs or {}))
+        bypass = _FWAD_COMPOSITE_BYPASS.get(func)
+        if bypass is not None:
+            with self:
+                return bypass(*args, **(kwargs or {}))
+        if kwargs is None:
+            return func(*args)
+        return func(*args, **kwargs)
+
+
+_FWAD_SAFE_ATTN_MODE = _FwADSafeAttentionMode()
+
+
+@contextmanager
+def _fwad_dual_context(use_attn_mode: bool) -> Iterator[None]:
+    """Enter ``fwAD.dual_level()``, scoping ``_FwADSafeAttentionMode`` strictly to attention/softmax/LN critics."""
+    if use_attn_mode:
+        with _FWAD_SAFE_ATTN_MODE, fwAD.dual_level():
+            yield
+    else:
+        with fwAD.dual_level():
+            yield
 
 
 def _has_spatial_dims(x: torch.Tensor) -> bool:
@@ -160,17 +397,72 @@ def _bn_dual_bf16_hook(
     return output
 
 
-def _critic_needs_secant(critic: Optional[nn.Module]) -> bool:
-    """Detect Attention/SDPA/Softmax blocks that fail fwAD or fwAD+backward and require central secant."""
-    if not isinstance(critic, nn.Module):
+def _code_references_attn_ops(
+    fn: Any,
+    *,
+    owner: Optional[Any] = None,
+    max_depth: int = 4,
+    visited: Optional[set[int]] = None,
+) -> bool:
+    """Recursively inspect ``fn`` code objects (and local helper calls up to ``max_depth``) for softmax/SDPA/LN."""
+    code = getattr(fn, "__code__", None)
+    if code is None:
         return False
+    if visited is None:
+        visited = set()
+    cid = id(code)
+    if cid in visited:
+        return False
+    visited.add(cid)
+
+    names = set(code.co_names)
+    if _ATTN_FWAD_CODE_NAMES & names:
+        return True
+    for const in code.co_consts:
+        if isinstance(const, types.CodeType):
+            if _ATTN_FWAD_CODE_NAMES & set(const.co_names):
+                return True
+    if max_depth <= 0:
+        return False
+
+    fn_globals = getattr(fn, "__globals__", None)
+    if isinstance(fn_globals, dict):
+        for name in names:
+            target = fn_globals.get(name)
+            if target is not None and callable(target) and getattr(target, "__code__", None) is not None:
+                mod_name = getattr(target, "__module__", "") or ""
+                if not mod_name.startswith("torch."):
+                    if _code_references_attn_ops(target, owner=None, max_depth=max_depth - 1, visited=visited):
+                        return True
+    if owner is not None:
+        owner_cls = type(owner)
+        for name in names:
+            attr = getattr(owner_cls, name, None)
+            if attr is not None and callable(attr) and getattr(attr, "__code__", None) is not None:
+                if _code_references_attn_ops(attr, owner=owner, max_depth=max_depth - 1, visited=visited):
+                    return True
+    return False
+
+
+def _critic_needs_fwad_attn_mode(critic: Optional[nn.Module]) -> bool:
+    """Detect Attention/SDPA/Softmax/LayerNorm critics that benefit from ``_FwADSafeAttentionMode`` (0 DCGAN overhead)."""
+    if not isinstance(critic, nn.Module):
+        return True
+    visited: set[int] = set()
     for mod in critic.modules():
-        if isinstance(mod, _SECANT_MODULE_TYPES):
+        if isinstance(mod, _ATTN_FWAD_MODULE_TYPES):
             return True
-        fwd = getattr(type(mod), "forward", None)
-        code = getattr(fwd, "__code__", None)
-        if code is not None and (_SECANT_CODE_NAMES & set(code.co_names)):
+        if _code_references_attn_ops(getattr(type(mod), "forward", None), owner=mod, visited=visited):
             return True
+        inst_fwd = mod.__dict__.get("forward")
+        if inst_fwd is not None and _code_references_attn_ops(inst_fwd, owner=mod, visited=visited):
+            return True
+    return False
+
+
+def _critic_needs_secant(critic: Optional[nn.Module]) -> bool:
+    """Attention/SDPA/Softmax critics now execute on exact ``fwAD`` via ``_FwADSafeAttentionMode``."""
+    del critic
     return False
 
 
@@ -238,8 +530,9 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
 
     Regimes:
     - ``fwad_exact``: batched identity-basis ``fwAD`` (``[B * d, ...]`` with ``eye(d)`` tangents) for ``d <= 16``.
-    - ``fwad_debiased``: native multi-probe ``fwAD`` for Conv2d / BN / GN / LN / EmulatedLinear critics (FP32 & BF16).
-    - ``secant_debiased``: 1st-order central-secant Hutchinson probes for Attention/SDPA/Softmax or any op raising
+    - ``fwad_debiased``: native multi-probe ``fwAD`` for Conv2d / BN / GN / LN / EmulatedLinear / Attention /
+      SDPA / Softmax critics (FP32 & BF16, using context-scoped ``_FwADSafeAttentionMode`` when needed).
+    - ``secant_debiased``: 1st-order central-secant Hutchinson fallback strictly for ops that genuinely raise
       under ``fwAD`` (dtype-aware ``h``: ``1e-3 * scale`` FP32, ``1e-2 * scale`` BF16).
     """
 
@@ -249,6 +542,42 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
         self.arm = "unified_v17"
         self._last_image_grad_mode: str = ""
         self._fwad_unsupported: set[int] = set()
+        self._critic_attn_cache: "weakref.WeakKeyDictionary[nn.Module, bool]" = weakref.WeakKeyDictionary()
+
+    def _should_use_fwad_attn_mode(self, critic_module: Optional[nn.Module]) -> bool:
+        if not isinstance(critic_module, nn.Module):
+            return True
+        cached = self._critic_attn_cache.get(critic_module)
+        if cached is not None:
+            return cached
+        flag = _critic_needs_fwad_attn_mode(critic_module)
+        self._critic_attn_cache[critic_module] = flag
+        return flag
+
+    def _run_fwad_call(
+        self,
+        fn: Callable[[torch.Tensor], torch.Tensor],
+        x_in: torch.Tensor,
+        u_in: torch.Tensor,
+        *,
+        critic_module: Optional[nn.Module],
+        use_attn_mode: bool,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        try:
+            with _fwad_dual_context(use_attn_mode):
+                yd = fn(fwAD.make_dual(x_in, u_in))
+                y_out, jvp = fwAD.unpack_dual(yd)
+        except (RuntimeError, NotImplementedError, TypeError):
+            if use_attn_mode:
+                raise
+            if isinstance(critic_module, nn.Module):
+                self._critic_attn_cache[critic_module] = True
+            with _fwad_dual_context(True):
+                yd = fn(fwAD.make_dual(x_in, u_in))
+                y_out, jvp = fwAD.unpack_dual(yd)
+        if jvp is None:
+            raise NotImplementedError("dual tangent dropped")
+        return y_out, jvp
 
     @property
     def beta(self) -> float:
@@ -422,23 +751,28 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
             x_in = x_det.to(dtype=in_dtype)
             eye_d = torch.eye(dim, device=x_det.device, dtype=in_dtype)
+            use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
             if dim == 1:
                 u1 = torch.ones_like(x_in)
-                with fwAD.dual_level():
-                    yd = rep_fn(fwAD.make_dual(x_in, u1), batch_mult)
-                    y_1, jvp_1 = fwAD.unpack_dual(yd)
-                if jvp_1 is None:
-                    raise NotImplementedError("dual tangent dropped")
+                y_1, jvp_1 = self._run_fwad_call(
+                    lambda z_d: rep_fn(z_d, batch_mult),
+                    x_in,
+                    u1,
+                    critic_module=critic_module,
+                    use_attn_mode=use_attn_mode,
+                )
                 return _format_logits_2d(y_1, b_p), _format_logits_2d(jvp_1.float(), b_p).square().mean(dim=-1)
 
             if can_stack_basis and not has_batchnorm:
                 x_rep = x_in.repeat((dim,) + tail_ones)
                 u_rep = eye_d.repeat_interleave(b_p, dim=0).reshape_as(x_rep)
-                with fwAD.dual_level():
-                    yd = rep_fn(fwAD.make_dual(x_rep, u_rep), dim * batch_mult)
-                    y_rep, jvp_rep = fwAD.unpack_dual(yd)
-                if jvp_rep is None:
-                    raise NotImplementedError("dual tangent dropped")
+                y_rep, jvp_rep = self._run_fwad_call(
+                    lambda z_d: rep_fn(z_d, dim * batch_mult),
+                    x_rep,
+                    u_rep,
+                    critic_module=critic_module,
+                    use_attn_mode=use_attn_mode,
+                )
                 y_2d = _format_logits_2d(y_rep[:b_p], b_p)
                 sq = _format_logits_2d(jvp_rep.float(), dim * b_p).square().mean(dim=-1).reshape(dim, b_p).sum(dim=0)
                 return y_2d, sq
@@ -447,11 +781,14 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             sq_acc = x_det.new_zeros((b_p,), dtype=torch.float32)
             for axis in range(dim):
                 u_axis = eye_d[axis].unsqueeze(0).expand(b_p, dim).reshape_as(x_in).contiguous()
-                with fwAD.dual_level():
-                    yd = live(fwAD.make_dual(x_in, u_axis))
-                    y_a, jvp_a = fwAD.unpack_dual(yd)
-                if jvp_a is None:
-                    raise NotImplementedError("dual tangent dropped")
+                use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
+                y_a, jvp_a = self._run_fwad_call(
+                    live,
+                    x_in,
+                    u_axis,
+                    critic_module=critic_module,
+                    use_attn_mode=use_attn_mode,
+                )
                 if y_first is None:
                     y_first = _format_logits_2d(y_a, b_p)
                 sq_acc = sq_acc + _format_logits_2d(jvp_a.float(), b_p).square().mean(dim=-1)
@@ -496,15 +833,18 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
             in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_det.dtype
             x_in = x_det.to(dtype=in_dtype)
             is_cl = x_in.ndim == 4 and x_in.is_contiguous(memory_format=torch.channels_last)
+            use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
             if can_stack_probes and not has_batchnorm and k_eff > 1 and live_rep is not None:
                 tail_ones = (1,) * (x_in.ndim - 1)
                 x_rep = x_in.repeat((k_eff,) + tail_ones)
                 u_rep = torch.cat([u.to(dtype=in_dtype) for u in probes], dim=0)
-                with fwAD.dual_level():
-                    yd = live_rep(fwAD.make_dual(x_rep, u_rep), k_eff)
-                    _, jvp_rep = fwAD.unpack_dual(yd)
-                if jvp_rep is None:
-                    raise NotImplementedError("dual tangent dropped")
+                _, jvp_rep = self._run_fwad_call(
+                    lambda z_d: live_rep(z_d, k_eff),
+                    x_rep,
+                    u_rep,
+                    critic_module=critic_module,
+                    use_attn_mode=use_attn_mode,
+                )
                 j2d = _format_logits_2d(jvp_rep.float(), k_eff * b_p)
                 return (float(dim) / float(k_eff)) * j2d.square().mean(dim=-1).reshape(k_eff, b_p).sum(dim=0)
 
@@ -515,11 +855,14 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     if is_cl
                     else u_k.to(dtype=in_dtype)
                 )
-                with fwAD.dual_level():
-                    yd = live(fwAD.make_dual(x_in, u_in))
-                    _, jvp = fwAD.unpack_dual(yd)
-                if jvp is None:
-                    raise NotImplementedError("dual tangent dropped")
+                use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
+                _, jvp = self._run_fwad_call(
+                    live,
+                    x_in,
+                    u_in,
+                    critic_module=critic_module,
+                    use_attn_mode=use_attn_mode,
+                )
                 j2d = _format_logits_2d(jvp.float(), b_p)
                 sq_acc = sq_acc + j2d.square().mean(dim=-1)
             return (float(dim) / float(k_eff)) * sq_acc
@@ -1086,11 +1429,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                     if not needs_secant:
                         try:
                             in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_cat.dtype
-                            with fwAD.dual_level():
-                                yd = live(fwAD.make_dual(x_cat.to(dtype=in_dtype), u_cat.to(dtype=in_dtype)))
-                                y_cat, jvp_cat = fwAD.unpack_dual(yd)
-                            if jvp_cat is None:
-                                raise NotImplementedError("dual tangent dropped")
+                            y_cat, jvp_cat = self._run_fwad_call(
+                                live,
+                                x_cat.to(dtype=in_dtype),
+                                u_cat.to(dtype=in_dtype),
+                                critic_module=critic_module,
+                                use_attn_mode=self._should_use_fwad_attn_mode(critic_module),
+                            )
                             y_2d = _format_logits_2d(y_cat, m_cnt * b_n)
                             tau_sq_cat = _format_logits_2d(jvp_cat.float(), m_cnt * b_n).square().mean(dim=-1)
                         except (RuntimeError, NotImplementedError, TypeError):
@@ -1120,11 +1465,13 @@ class _UnifiedV17PenaltyKernel(_UnifiedPenaltyKernel):
                         if not needs_secant:
                             try:
                                 in_dtype = torch.bfloat16 if use_bf16_dual_hook else x_i.dtype
-                                with fwAD.dual_level():
-                                    yd = live(fwAD.make_dual(x_i.to(dtype=in_dtype), u_i.to(dtype=in_dtype)))
-                                    y_i, jvp_i = fwAD.unpack_dual(yd)
-                                if jvp_i is None:
-                                    raise NotImplementedError("dual tangent dropped")
+                                y_i, jvp_i = self._run_fwad_call(
+                                    live,
+                                    x_i.to(dtype=in_dtype),
+                                    u_i.to(dtype=in_dtype),
+                                    critic_module=critic_module,
+                                    use_attn_mode=self._should_use_fwad_attn_mode(critic_module),
+                                )
                                 y_i_2d = _format_logits_2d(y_i, b_n)
                                 t_i_sq = _format_logits_2d(jvp_i.float(), b_n).square().mean(dim=-1)
                             except (RuntimeError, NotImplementedError, TypeError):

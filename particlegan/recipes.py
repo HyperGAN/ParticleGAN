@@ -2215,6 +2215,9 @@ class Recipe:
                 else:
                     from .unified_v4 import collect_conv_layouts
                     opt_gen._conv_layouts.update(collect_conv_layouts(module_owners))
+            if module_owners and hasattr(opt_gen, "_scalar_geometries"):
+                from ._unified_v17 import collect_scalar_geometries
+                opt_gen._scalar_geometries.update(collect_scalar_geometries(module_owners))
             return opt_gen
         if self.effective_critic_formulation == "t4_nash":
             from .t4_nash import T4NashConstraintGeneratorAdam, T4NashGeneratorAdam
@@ -2871,7 +2874,11 @@ class Recipe:
                 base_prior._unified_record = opt_d.record
                 base_prior._t1c_record = opt_d.record
         if self.effective_critic_formulation == "unified_v17" and hasattr(opt_d, "record"):
-            from ._unified_v17 import _attach_unified_v17_generator_hook, collect_conv_layouts
+            from ._unified_v17 import (
+                _attach_unified_v17_generator_hook,
+                collect_conv_layouts,
+                collect_scalar_geometries,
+            )
             opt_g._unified_v17_record = opt_d.record
             opt_d._unified_v17_record = opt_d.record
             opt_g._unified_v11_record = opt_d.record
@@ -2884,6 +2891,8 @@ class Recipe:
             opt_d._t2_record = opt_d.record
             if hasattr(opt_g, "_conv_layouts"):
                 opt_g._conv_layouts.update(collect_conv_layouts((generator, encoder)))
+            if hasattr(opt_g, "_scalar_geometries"):
+                opt_g._scalar_geometries.update(collect_scalar_geometries((generator, encoder)))
             if hasattr(opt_g, "_gen_param_ids") and generator is not None:
                 opt_g._gen_param_ids = {id(p) for p in generator.parameters()}
             if hasattr(opt_d, "_generator_free"):

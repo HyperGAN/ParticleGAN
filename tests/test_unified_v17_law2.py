@@ -537,6 +537,27 @@ def test_zero_forbidden_ops_and_highres_interleaved_bn_safety_fp32_bf16_v17(
         def forward(self, x: torch.Tensor) -> torch.Tensor:
             return self.head(self.sm(self.proj(x))).squeeze(-1)
 
+    class _NoFwADOp(torch.autograd.Function):
+        @staticmethod
+        def forward(ctx, x: torch.Tensor) -> torch.Tensor:
+            ctx.save_for_backward(x)
+            return torch.tanh(x)
+
+        @staticmethod
+        def backward(ctx, grad_out: torch.Tensor) -> torch.Tensor:
+            (x,) = ctx.saved_tensors
+            t = torch.tanh(x)
+            return grad_out * (1.0 - t * t)
+
+    class _NoFwADCritic(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc1 = nn.Linear(32, 16)
+            self.head = nn.Linear(16, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.head(_NoFwADOp.apply(self.fc1(x))).squeeze(-1)
+
     rng = torch.Generator().manual_seed(2027)
 
     for dtype in (torch.float32, torch.bfloat16):
@@ -628,7 +649,7 @@ def test_zero_forbidden_ops_and_highres_interleaved_bn_safety_fp32_bf16_v17(
         assert pen.last_stats["grad_mode"] in ("fwad_debiased", "secant_debiased")
         assert torch.isfinite(val_emu) and all(torch.isfinite(p.grad).all() for p in emu_c.parameters() if p.grad is not None)
 
-        # 7. Attention / SDPA / Softmax critics -> secant_debiased
+        # 7. Attention / SDPA / Softmax critics -> exact fwad_debiased via _FwADSafeAttentionMode
         for att_c, x_a in (
             (_GroupNormSDPACritic().to(dtype), xr_i),
             (_MHACritic().to(dtype), xr32),
@@ -641,8 +662,19 @@ def test_zero_forbidden_ops_and_highres_interleaved_bn_safety_fp32_bf16_v17(
             pen = rec.make_critic_penalty(opt_d, collect_stats=True)
             val_a = pen(att_c, x_a, x_a * 0.9)
             val_a.backward()
-            assert pen.last_stats["grad_mode"] == "secant_debiased"
+            assert pen.last_stats["grad_mode"] == "fwad_debiased"
             assert torch.isfinite(val_a) and all(torch.isfinite(p.grad).all() for p in att_c.parameters() if p.grad is not None)
+
+        # 8. Genuinely fwAD-unsupported custom op -> clean secant_debiased fallback
+        nofwad_c = _NoFwADCritic().to(dtype)
+        rec, _, _, opt_d = _make_opt_pair(nn.Linear(4, 4), nofwad_c, batch_size=xr32.shape[0])
+        opt_d.record.ema_margin = 5.0
+        opt_d.record.margin_initialized = True
+        pen = rec.make_critic_penalty(opt_d, collect_stats=True)
+        val_nf = pen(nofwad_c, xr32, xr32 * 0.9)
+        val_nf.backward()
+        assert pen.last_stats["grad_mode"] == "secant_debiased"
+        assert torch.isfinite(val_nf) and all(torch.isfinite(p.grad).all() for p in nofwad_c.parameters() if p.grad is not None)
 
 
 # ---------------------------------------------------------------------------

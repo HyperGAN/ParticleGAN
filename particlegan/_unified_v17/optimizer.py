@@ -65,6 +65,7 @@ import math
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 import torch
+from torch import nn
 from torch.optim import Optimizer
 
 from .._unified_v4.optimizer import _QUINTIC_COEFFS, _smoothstep01
@@ -397,6 +398,128 @@ def _schatten6_spectral_decay_batched(
     return torch.where(finite_ok, out, torch.zeros_like(out))
 
 
+@torch.no_grad()
+def _schatten6_spectral_decay_scalar(
+    w_scalar: torch.Tensor,
+    rate_scale: torch.Tensor,
+    *,
+    lam: float = _CRITIC_SCHATTEN6_LAM,
+    tau: float = _CRITIC_SCHATTEN6_TAU,
+) -> torch.Tensor:
+    """Exact-deadband ``1x1`` Schatten-6 spectral ceiling for scalar multiplicative critic gains.
+
+    For a tied scalar gain ``gamma`` acting across ``C`` channels (``gamma * I_C``), the operator
+    spectral norm is ``|gamma|``. This applies the exact ``1x1`` specialization of
+    ``_schatten6_spectral_decay_batched``: identically ``0`` inside ``|gamma| <= tau``, smooth
+    ``C^1`` activation over ``(tau, tau * (1 + band))``, overflow-safe ``0.25 * |gamma|`` per-step
+    contraction cap, zero extra state, zero syncs, and exact degree-0 gradient scale invariance.
+    """
+    wf = w_scalar.float()
+    abs_w = wf.abs()
+    rho = abs_w / tau
+    t_gate = ((rho - 1.0) / _CRITIC_SCHATTEN6_BAND).clamp(0.0, 1.0)
+    gate = t_gate * t_gate * (3.0 - 2.0 * t_gate)
+    rho_cap = rho.clamp_max(1e6)
+    raw_frac = (lam / tau) * rate_scale.to(device=wf.device, dtype=wf.dtype) * gate * rho_cap.pow(4.0)
+    eff_frac = torch.minimum(raw_frac, wf.new_full((), 0.25))
+    out = -wf * eff_frac
+    finite_ok = torch.isfinite(out) & torch.isfinite(eff_frac) & (gate > 0.0)
+    return torch.where(finite_ok, out, torch.zeros_like(out))
+
+
+_STANDARD_SCALAR_OWNERS = (
+    nn.Linear,
+    nn.modules.conv._ConvNd,
+    nn.LayerNorm,
+    nn.GroupNorm,
+    nn.modules.batchnorm._BatchNorm,
+    nn.modules.instancenorm._InstanceNorm,
+) + ((nn.RMSNorm,) if hasattr(nn, "RMSNorm") else ())
+
+
+def _module_ambient_width(mod: nn.Module) -> int:
+    """Return the local channel/feature width ``>= 2`` that a residual/gate scalar in ``mod`` acts on."""
+    proj_width = 0
+    norm_width = 0
+    param_width = 0
+    for child in mod.modules():
+        if isinstance(child, nn.Linear):
+            if int(child.out_features) >= 2:
+                proj_width = int(child.out_features)
+            elif proj_width == 0 and int(child.in_features) >= 2:
+                proj_width = int(child.in_features)
+        elif isinstance(child, nn.modules.conv._ConvNd):
+            if int(child.out_channels) >= 2:
+                proj_width = int(child.out_channels)
+            elif proj_width == 0 and int(child.in_channels) >= 2:
+                proj_width = int(child.in_channels)
+        elif isinstance(child, nn.MultiheadAttention):
+            if int(child.embed_dim) >= 2:
+                proj_width = int(child.embed_dim)
+        elif isinstance(child, nn.GroupNorm):
+            if int(child.num_channels) >= 2:
+                norm_width = int(child.num_channels)
+        elif isinstance(child, (nn.modules.batchnorm._BatchNorm, nn.modules.instancenorm._InstanceNorm)):
+            nf = getattr(child, "num_features", None)
+            if nf is not None and int(nf) >= 2:
+                norm_width = int(nf)
+        elif isinstance(child, nn.LayerNorm) or (hasattr(nn, "RMSNorm") and isinstance(child, nn.RMSNorm)):
+            ns = getattr(child, "normalized_shape", ())
+            if ns and int(ns[-1]) >= 2:
+                norm_width = int(ns[-1])
+        else:
+            for p_c in child.parameters(recurse=False):
+                if p_c.numel() > 1:
+                    w_c = int(p_c.shape[0]) if int(p_c.shape[0]) >= 2 else max(int(s) for s in p_c.shape)
+                    if w_c >= 2:
+                        param_width = w_c
+    if proj_width >= 2:
+        return proj_width
+    if norm_width >= 2:
+        return norm_width
+    return param_width
+
+
+def collect_scalar_geometries(modules: Iterable[Optional[nn.Module]]) -> Dict[int, Tuple[bool, int]]:
+    """Map ``id(param) -> (is_bias, ambient_width)`` for every ``numel == 1`` parameter.
+
+    - Standard additive scalar biases (e.g. ``Linear(C, 1).bias``, ``Conv2d(C, 1, k).bias``)
+      receive ``(True, 1)``, preserving exact bias-tracking step geometry.
+    - Non-bias scalar multiplicative gains (e.g. ``[1]`` LayerScale ``gamma``, SAGAN attention
+      ``gamma``, ``()`` or ``(1, 1, 1, 1)`` residual gates) receive ``(False, C_local)``, where
+      ``C_local`` is the local block channel width that the tied scalar broadcasts across, yielding
+      the exact pullback Euclidean metric ``factor = 1 / sqrt(C_local)`` matching a ``[C_local]``
+      vector gain.
+    """
+    geometries: Dict[int, Tuple[bool, int]] = {}
+    for root in modules:
+        if not isinstance(root, nn.Module):
+            continue
+        parent_map: Dict[int, nn.Module] = {}
+        for mod in root.modules():
+            for child in mod.children():
+                parent_map[id(child)] = mod
+        for mod in root.modules():
+            for pname, p in mod.named_parameters(recurse=False):
+                if p.numel() != 1:
+                    continue
+                if isinstance(mod, _STANDARD_SCALAR_OWNERS):
+                    geometries[id(p)] = (pname == "bias", 1)
+                    continue
+                if pname == "bias" and hasattr(mod, "weight"):
+                    geometries[id(p)] = (True, 1)
+                    continue
+                width = 0
+                cur: Optional[nn.Module] = mod
+                while cur is not None:
+                    width = _module_ambient_width(cur)
+                    if width >= 2:
+                        break
+                    cur = parent_map.get(id(cur))
+                geometries[id(p)] = (False, max(1, width))
+    return geometries
+
+
 def _update_scale_safe_moments(
     st: Dict[str, Any],
     p: torch.Tensor,
@@ -529,6 +652,8 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
         self._ds_drop: float = 1.0
         self._dense_metrics_cache: Dict[int, Tuple[int, int, int, float, float]] = {}
         self._conv_metrics_cache: Dict[Tuple[int, Tuple[bool, int]], Tuple[float, float]] = {}
+        self._scalar_geometries: Dict[int, Tuple[bool, int]] = {}
+        self._fallback_ambient_width: Optional[int] = None
         for grp in self.param_groups:
             if grp["algorithm"] == "unified_v11_equil":
                 grp["algorithm"] = self.family
@@ -627,6 +752,56 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
         if (not is_trans) and groups_c == 1 and int(p.shape[2]) == 1 and int(p.shape[3]) == 1:
             return False
         return True
+
+    def _is_broadcast_vector(self, p: torch.Tensor) -> bool:
+        """True for 3D+ broadcast channel vectors such as ``(1, C, 1, 1)``, ``(1, 1, 1, C)``, ``(C, 1, 1)``.
+
+        Excludes 2D matrices (e.g. ``Linear(1, C)`` of shape ``(C, 1)``) and registered Conv weights
+        (e.g. ``Conv2d(1, C, 1)`` of shape ``(C, 1, 1, 1)``) so ungrouped ``1x1 Conv2d == 2D Linear``
+        parity stays exact while GRN and LayerScale broadcast vectors match 1D ``(C,)`` geometry.
+        """
+        return (
+            p.ndim >= 3
+            and p.numel() > 1
+            and max(int(s) for s in p.shape) == int(p.numel())
+            and id(p) not in self._conv_layouts
+        )
+
+    def _resolve_scalar_geometry(self, p: torch.Tensor) -> Tuple[bool, int]:
+        """Return ``(is_bias, ambient_width)`` for a ``numel == 1`` parameter."""
+        geom = self._scalar_geometries.get(id(p))
+        if geom is not None:
+            return geom
+        # Unbound fallback when constructed from raw parameter iterables without module binding:
+        # detect standard ``(weight[1, C], bias[1])`` readout pairs and otherwise infer ambient width.
+        prev_p: Optional[torch.Tensor] = None
+        for grp in self.param_groups:
+            for q in grp["params"]:
+                if q is p:
+                    if (
+                        p.ndim == 1
+                        and prev_p is not None
+                        and prev_p.ndim >= 2
+                        and int(prev_p.shape[0]) == 1
+                        and prev_p.numel() > 1
+                    ):
+                        return (True, 1)
+                    break
+                prev_p = q
+        if self._fallback_ambient_width is None:
+            widths: List[int] = []
+            for grp in self.param_groups:
+                for q in grp["params"]:
+                    if q.numel() <= 1:
+                        continue
+                    if q.ndim >= 2:
+                        w_q = int(q.shape[0]) if int(q.shape[0]) >= 2 else max(int(s) for s in q.shape)
+                    else:
+                        w_q = int(q.shape[0])
+                    if w_q >= 2:
+                        widths.append(w_q)
+            self._fallback_ambient_width = min(widths) if widths else 1
+        return (False, self._fallback_ambient_width)
 
     def current_stiff_gate(self) -> float:
         """Floor-overshoot or sustained period-2 flip stiffness gate (scale-equivariant under downward shocks)."""
@@ -955,12 +1130,22 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
         g_max = gf_safe.abs().amax()
         g_active = finite & (g_max > 1e-38)
 
+        is_scalar = p.numel() == 1
+        is_scalar_bias = False
+        scalar_width = 1
         is_conv = self._is_spatial_conv(p)
+        is_bcast_vec = (not is_conv) and self._is_broadcast_vector(p)
         aspect_factor = 1.0
         r_d = c_d = m_dim = 1
         use_polar_2d = False
-        if is_conv:
+        if is_scalar:
+            is_scalar_bias, scalar_width = self._resolve_scalar_geometry(p)
+            factor = 1.0 / math.sqrt(float(scalar_width))
+            sv_denom_sqrt = 1.0
+        elif is_conv:
             factor, sv_denom_sqrt = self._cached_conv_metrics(p)
+        elif is_bcast_vec:
+            factor, sv_denom_sqrt = 1.0, 1.0
         elif p.ndim >= 2:
             r_d, c_d, m_dim, aspect_factor, sv_denom_sqrt = self._cached_dense_metrics(p)
             use_polar_2d = (m_dim >= 2) and ((not is_critic_role) or deep_critic_polar)
@@ -1010,16 +1195,15 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             s_eff_t = gf_safe.new_zeros(())
         sv_smooth = max(sv_denom_sqrt, critic_sv_floor) if is_critic_role else sv_denom_sqrt
 
-        is_scalar_1d = p.ndim == 1 and p.numel() == 1
-        use_moments = (b1_eff > 0.0) or (stiff_gate > 0.0) or is_scalar_1d
+        use_moments = (b1_eff > 0.0) or (stiff_gate > 0.0) or is_scalar
 
         if use_moments:
-            b1_use = max(b1_eff, 0.80) if is_scalar_1d else b1_eff
+            b1_use = max(b1_eff, 0.80) if is_scalar else b1_eff
             m_hat, m_norm, raw_coh, sc = _update_scale_safe_moments(
                 st, p, gf_safe, g_max, finite, g_active, step_t, b1_use, b2_eff
             )
-            if is_scalar_1d:
-                coh = raw_coh.clamp(0.35, 1.0)
+            if is_scalar:
+                coh = raw_coh.clamp(0.35, 1.0) if is_scalar_bias else raw_coh
             elif stiff_gate > 0.0:
                 coh = (1.0 - stiff_gate) + stiff_gate * raw_coh
             else:
@@ -1060,7 +1244,27 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
             p.add_(delta_m)
             if track_secant:
                 applied_deltas.append((p, delta_m))
-            if pending_s6 is not None and is_critic_role and (not is_conv) and p.ndim >= 2 and m_dim >= 2 and s_therm > 0.0:
+            if is_critic_role and is_scalar and (not is_scalar_bias) and s_therm > 0.0:
+                s6_rate_val = rate_p * s_therm
+                s6_rate_t = (
+                    s6_rate_val.to(device=gf_safe.device, dtype=gf_safe.dtype)
+                    if isinstance(s6_rate_val, torch.Tensor)
+                    else gf_safe.new_full((), float(s6_rate_val))
+                )
+                disp_s6_sc = _schatten6_spectral_decay_scalar(
+                    p, torch.where(g_active, s6_rate_t, gf_safe.new_zeros(()))
+                )
+                p.add_(disp_s6_sc.to(p.dtype))
+            elif (
+                pending_s6 is not None
+                and is_critic_role
+                and (not is_conv)
+                and (not is_bcast_vec)
+                and (not is_scalar)
+                and p.ndim >= 2
+                and m_dim >= 2
+                and s_therm > 0.0
+            ):
                 s6_rate_val = rate_p * s_therm
                 s6_rate_t = (
                     s6_rate_val.to(device=gf_safe.device, dtype=gf_safe.dtype)
@@ -1110,7 +1314,16 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
         p.add_(delta_g)
         if track_secant:
             applied_deltas.append((p, delta_g))
-        if pending_s6 is not None and is_critic_role and (not is_conv) and p.ndim >= 2 and m_dim >= 2 and s_therm > 0.0:
+        if (
+            pending_s6 is not None
+            and is_critic_role
+            and (not is_conv)
+            and (not is_bcast_vec)
+            and (not is_scalar)
+            and p.ndim >= 2
+            and m_dim >= 2
+            and s_therm > 0.0
+        ):
             s6_rate_val = rate_p * s_therm
             s6_rate_t = (
                 s6_rate_val.to(device=gf_safe.device, dtype=gf_safe.dtype)
@@ -1192,10 +1405,20 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     g_max = gf_safe.abs().amax()
                     g_active = finite & (g_max > 1e-38)
 
+                    is_scalar = p.numel() == 1
+                    is_scalar_bias = False
+                    scalar_width = 1
                     is_conv = self._is_spatial_conv(p)
+                    is_bcast_vec = (not is_conv) and self._is_broadcast_vector(p)
                     r_d = c_d = m_dim = 1
-                    if is_conv:
+                    if is_scalar:
+                        is_scalar_bias, scalar_width = self._resolve_scalar_geometry(p)
+                        factor = 1.0 / math.sqrt(float(scalar_width))
+                        sv_denom_sqrt = 1.0
+                    elif is_conv:
                         factor, sv_denom_sqrt = self._cached_conv_metrics(p)
+                    elif is_bcast_vec:
+                        factor, sv_denom_sqrt = 1.0, 1.0
                     elif p.ndim >= 2:
                         r_d, c_d, m_dim, factor, sv_denom_sqrt = self._cached_dense_metrics(p)
                     else:
@@ -1222,13 +1445,16 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     else:
                         s_eff_t = gf_safe.new_zeros(())
 
-                    is_scalar_1d = p.ndim == 1 and p.numel() == 1
-                    if (b1_eff > 0.0) or is_scalar_1d:
-                        b1_use = max(b1_eff, 0.80) if is_scalar_1d else b1_eff
+                    if (b1_eff > 0.0) or is_scalar:
+                        b1_use = max(b1_eff, 0.80) if is_scalar else b1_eff
                         m_hat, m_norm, raw_coh, sc = _update_scale_safe_moments(
                             st, p, gf_safe, g_max, finite, g_active, step_t, b1_use, b2_eff
                         )
-                        coh = raw_coh.clamp(0.35, 1.0) if is_scalar_1d else torch.ones_like(m_norm)
+                        coh = (
+                            (raw_coh.clamp(0.35, 1.0) if is_scalar_bias else raw_coh)
+                            if is_scalar
+                            else torch.ones_like(m_norm)
+                        )
                         direc_u = torch.where(g_active, m_hat, torch.zeros_like(m_hat))
                         d_norm_u = m_norm
                         d_scale = sc
@@ -1243,11 +1469,16 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     if rate_p <= 0.0:
                         continue
 
-                    if is_conv or p.ndim < 2:
+                    if is_conv or is_bcast_vec or is_scalar or p.ndim < 2:
                         s_scaled = (s_eff_t * sv_denom_sqrt) / d_scale.clamp_min(1e-38)
                         denom_u = torch.hypot(d_norm_u, s_scaled).clamp_min(1e-30) if has_smooth else d_norm_u.clamp_min(1e-30)
                         unit_u = torch.where(g_active & (d_norm_u > 1e-30), direc_u / denom_u, torch.zeros_like(direc_u))
                         p.add_((unit_u * ((-rate_p * factor) * coh)).to(p.dtype))
+                        if is_scalar and (not is_scalar_bias) and s_therm > 0.0:
+                            disp_s6_sc = _schatten6_spectral_decay_scalar(
+                                p, torch.where(g_active, gf_safe.new_full((), rate_p * s_therm), gf_safe.new_zeros(()))
+                            )
+                            p.add_(disp_s6_sc.to(p.dtype))
                         self.fast_path_updates += 1
                     else:
                         mat = direc_2d.reshape(r_d, c_d)
@@ -1433,7 +1664,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     for p_c in grp_c["params"]:
                         if self._is_spatial_conv(p_c):
                             has_spatial_critic_conv = True
-                        elif p_c.ndim >= 2:
+                        elif (not self._is_broadcast_vector(p_c)) and p_c.numel() > 1 and p_c.ndim >= 2:
                             _, _, m_c_dim, _, _ = self._cached_dense_metrics(p_c)
                             if m_c_dim >= 2:
                                 n_deep_critic += 1
@@ -1449,7 +1680,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     for p_g in grp_g["params"]:
                         if self._is_spatial_conv(p_g):
                             has_spatial_gen_conv = True
-                        elif p_g.ndim >= 2:
+                        elif (not self._is_broadcast_vector(p_g)) and p_g.numel() > 1 and p_g.ndim >= 2:
                             _, _, m_g_dim, _, _ = self._cached_dense_metrics(p_g)
                             if m_g_dim >= 2:
                                 n_deep_gen += 1
@@ -1508,13 +1739,14 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     pyth_m = pyth_param_mults.get(id(p), 1.0)
                     lr_p_no_v4 = lr_no_v4 * pyth_m
                     track_secant = gen_probe_active and (not self._gen_param_ids or id(p) in self._gen_param_ids)
-                    is_scalar_1d = p.ndim == 1 and p.numel() == 1
+                    is_scalar = p.numel() == 1
                     is_conv = self._is_spatial_conv(p)
+                    is_bcast_vec = (not is_conv) and self._is_broadcast_vector(p)
 
                     if (
                         b1_eff == 0.0
                         and stiff_gate == 0.0
-                        and not is_scalar_1d
+                        and not is_scalar
                         and p.dtype == torch.float32
                         and grad.dtype == torch.float32
                     ):
@@ -1526,6 +1758,15 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                                     p, grad, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
                                     c_rel, factor, sv_denom_sqrt, stiff_gate, track_secant,
                                     is_critic_role, factor, 1, 1, 1, -1,
+                                )
+                            )
+                        elif is_bcast_vec:
+                            fast_grads.append(grad)
+                            fast_meta.append(
+                                (
+                                    p, grad, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
+                                    c_rel, 1.0, 1.0, stiff_gate, track_secant,
+                                    is_critic_role, 1.0, 1, 1, 1, -1,
                                 )
                             )
                         elif p.ndim >= 2:
@@ -1855,7 +2096,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                         p_sc = it_s[0]
                         if self._is_spatial_conv(p_sc):
                             _, sv_sc = self._cached_conv_metrics(p_sc)
-                        elif p_sc.ndim >= 2:
+                        elif (not self._is_broadcast_vector(p_sc)) and p_sc.numel() > 1 and p_sc.ndim >= 2:
                             _, _, _, _, sv_sc = self._cached_dense_metrics(p_sc)
                         else:
                             sv_sc = 1.0
@@ -1972,7 +2213,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     gu_s = torch.where(ga_s, gfs_safe / sc_s, torch.zeros_like(gfs_safe))
                     if self._is_spatial_conv(p_s):
                         _, sv_s = self._cached_conv_metrics(p_s)
-                    elif p_s.ndim >= 2:
+                    elif (not self._is_broadcast_vector(p_s)) and p_s.numel() > 1 and p_s.ndim >= 2:
                         _, _, _, _, sv_s = self._cached_dense_metrics(p_s)
                     else:
                         sv_s = 1.0
@@ -1992,7 +2233,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
                     slow_peaks_pre[idx_s] = pk_s
                     pf_val_s = pk_s * sv_s
                     pf_slow.append(pf_val_s)
-                    if not (p_s.ndim == 1 and p_s.numel() == 1):
+                    if p_s.numel() > 1:
                         pf_slow_nonscalar.append(pf_val_s)
                 pf_slow_ref = pf_slow_nonscalar if pf_slow_nonscalar else pf_slow
                 if pf_slow_ref:
@@ -2587,6 +2828,7 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
         self.s6_skipped_deadband = 0
         self._dense_metrics_cache.clear()
         self._conv_metrics_cache.clear()
+        self._fallback_ambient_width = None
         for grp, rows in zip(self.param_groups, meta["sampled_rows"]):
             if rows is not None and grp["algorithm"] == "unified_prior":
                 self.set_sampled_rows(grp["params"][0], rows.to(grp["params"][0].device))
@@ -2624,9 +2866,11 @@ class UnifiedV17Optimizer(UnifiedV11EquilibratedOptimizer):
 __all__ = [
     "UnifiedV17Optimizer",
     "collect_conv_layouts",
+    "collect_scalar_geometries",
     "_band_scale",
     "quintic_orthogonalize_2d",
     "quintic_orthogonalize_batched",
     "_schatten6_spectral_decay_2d",
     "_schatten6_spectral_decay_batched",
+    "_schatten6_spectral_decay_scalar",
 ]
