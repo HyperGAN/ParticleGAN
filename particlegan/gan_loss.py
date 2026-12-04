@@ -162,12 +162,12 @@ class GANLoss:
         if real_logits is None:
             raise ValueError("joint_g_loss requires real_logits for the encoder stream")
         if self.loss == "relativistic":
-            return self.g_loss(fake_logits, real_logits)
+            return GANLoss.g_loss(self, fake_logits, real_logits)
         if self.loss == "non_saturating":
-            return self.g_loss(fake_logits) + F.softplus(real_logits).mean()
+            return GANLoss.g_loss(self, fake_logits) + F.softplus(real_logits).mean()
         if self.loss in ("hinge", "wasserstein"):
-            return self.g_loss(fake_logits) + real_logits.mean()
-        return self.g_loss(fake_logits) + .5 * (real_logits - self.labels[0]).square().mean()
+            return GANLoss.g_loss(self, fake_logits) + real_logits.mean()
+        return GANLoss.g_loss(self, fake_logits) + .5 * (real_logits - self.labels[0]).square().mean()
 
 
 __all__ = [
