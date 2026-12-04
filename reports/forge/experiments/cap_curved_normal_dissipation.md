@@ -52,6 +52,10 @@ Simple two-arm public-API toy probe isolating curved-manifold equilibrium normal
 
 Pure upper-cap penalties with mu_D = 0 below threshold kappa, global covariance-nullspace projectors (since ker(Sigma_Y) = {0} on curved S^1_R), or direct-OT crutches with an undamped critic fail eq_normal_grad_decay <= 0.65; dead collapsed critics fail critic_whitened_slope_med >= 0.005; undamped radial orbits fail normal_rms_tail or normal_harmonic_ptp.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): One-sided upper-bound Lipschitz caps or weak normal curvature let sub-threshold radial critic perturbations persist without decaying at equilibrium (or let generator orbits ring off the curved manifold), while dead-critic shortcuts collapse critic_whitened_slope_med below 0.005.
+
+- *Recommended research focus:* Close the remaining normal-bundle dissipation failures and timeouts with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_curved_normal_dissipation](assets/cap_curved_normal_dissipation.svg)

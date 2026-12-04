@@ -52,6 +52,10 @@ Simple two-arm public-API toy probe isolating pure adversarial symplectic rotati
 
 Recipes lacking either equilibrium dissipation or explicit game-contractive updates (extragradient, OGDA, negative momentum), or using excessive positive momentum that shrinks the Schur-Cohn rotational stability ceiling, orbit indefinitely or diverge on the zero-OT rotational arm (failing rot_radius_ratio, rot_tail_ptp, or rot_final_theta_err) even when direct data-space OT solves the live arm.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Simultaneous gradient descent-ascent without symplectic damping, lookahead, or critic curvature control orbits or spirals outward on the pure bilinear minimax arm even when OT/prior mechanisms succeed on the generative arm.
+
+- *Recommended research focus:* Close the remaining pure-adversarial rotational contraction failures with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_pure_adversarial_rotation](assets/cap_pure_adversarial_rotation.svg)

@@ -55,6 +55,10 @@ First-class Law 5 physical work-efficiency anchor combining Arm A (25-mode 5x5 G
 
 Bloated multi-buffer optimizers or 6x-slow learning rates inflate total Joules-to-PASS even when they eventually pass, while cheap zero-yield baselines fail the 25-mode quality gate; heterogeneous GPUs are never pooled and emit UNCALIBRATED_COHORT if no matching hardware profile is declared.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Recipes that converge slowly on multi-mode grids, carry heavy per-parameter optimizer state (>8 B/param), or incur high per-step wall/energy overhead violate the finite-horizon J-to-PASS or state-bandwidth gates.
+
+- *Recommended research focus:* Reduce convergence steps and per-step energy on WFR-Core and other lagging families while keeping state bandwidth <= 8 B/param.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law5_energy_action_frontier](assets/fl_law5_energy_action_frontier.svg)

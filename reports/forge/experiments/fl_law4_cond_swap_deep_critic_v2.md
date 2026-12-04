@@ -53,6 +53,10 @@ Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 1
 
 Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the dead critic stays near ~0.50 peak core-vs-valley ROC-AUC across training and fails.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Deep 16-layer skip-free critics suffer severe gradient vanishing/explosion or under-conditioned first layers so either the generator fails to separate modes or the critic stays flat below peak_critic_valley_auc >= 0.85 (even when v3's relaxed AUC schedule or wider budgets pass).
+
+- *Recommended research focus:* Improve early-trajectory deep skip-free critic conditioning so Unified and Axiom achieve peak_critic_valley_auc >= 0.85 without destabilizing narrow/deep networks.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law4_cond_swap_deep_critic_v2](assets/fl_law4_cond_swap_deep_critic_v2.svg)

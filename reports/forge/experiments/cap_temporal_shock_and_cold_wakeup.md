@@ -48,6 +48,10 @@ Explicitly scoped non-stationary two-arm public-API toy probe (strictly outside 
 
 Monotonic peak-norm filters or sluggish second-moment trackers freeze after the 1000x downward shock (failing shock_modes/shock_hq); unguarded late cold-coordinate wakeups suffer the (1 - beta_1)/sqrt(1 - beta_2) step explosion on x_2 (failing wakeup_excursion_ratio <= 3.5) or fail to activate x_2.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Slow exponential moving averages or unadapted second-moment buffers retain stale 10^6x variance memory after a 1000x downward scale shock (freezing step sizes) or explode when a previously cold zero-variance coordinate wakes up with tiny denominator state.
+
+- *Recommended research focus:* Design a scale-homogeneous, clock-free temporal filter that tracks abrupt 1000x downward scale shocks and bounds cold-coordinate wakeups without breaking stationary stability or restart invariance.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_temporal_shock_and_cold_wakeup](assets/cap_temporal_shock_and_cold_wakeup.svg)
