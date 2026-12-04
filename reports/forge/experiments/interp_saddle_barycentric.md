@@ -102,6 +102,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v17` | **PASS** | recomputed interp_saddle_barycentric gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/interp_saddle_barycentric.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_surface_mae <= 0.09, barycenter_hq | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/interp_saddle_barycentric.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -113,8 +114,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_hq >= 0.72 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/interp_saddle_barycentric.gif) |
-| **WFR-Core** | `wfr-core` | **FAIL** | failed interp_saddle_barycentric thresholds: endpoint_surface_mae <= 0.08, barycenter_surf | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/interp_saddle_barycentric.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | failed interp_saddle_barycentric thresholds: endpoint_surface_mae <= 0.08, barycenter_surf | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/interp_saddle_barycentric.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -124,8 +124,9 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.120` | 1.21 kJ (J-to-PASS) | barycenter_hq=0.8065, barycenter_novelty=0.5151, barycenter_surface_mae=0.06583, edge_midpoint_surface_mae=0.05742 | [3ba793f8570c465bab553b2e4aa42ba0.json](../technique-receipts/3ba793f8570c465bab553b2e4aa42ba0.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.120` | 1.05 kJ (J-to-PASS) | barycenter_hq=0.8065, barycenter_novelty=0.5151, barycenter_surface_mae=0.06583, edge_midpoint_surface_mae=0.05742 | [38bf5e09b23d46f7811bff6d3f4decf6.json](../technique-receipts/38bf5e09b23d46f7811bff6d3f4decf6.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.066` | 4.78 kJ | barycenter_hq=0.7667, barycenter_novelty=0.7984, barycenter_surface_mae=0.08857, edge_midpoint_surface_mae=0.06244 | [05d1ad19f702422a8226b3dc3e02e4c6.json](../technique-receipts/05d1ad19f702422a8226b3dc3e02e4c6.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.876` | 1.59 kJ | barycenter_hq=0.4947, barycenter_novelty=0.6485, barycenter_surface_mae=0.1546, edge_midpoint_surface_mae=0.1139 | [f82c13a6775246f5bb2877228f8e7f58.json](../technique-receipts/f82c13a6775246f5bb2877228f8e7f58.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **FAIL** | — | 18.63 kJ | barycenter_hq=0.7639, barycenter_novelty=0.5804, barycenter_surface_mae=0.0694, edge_midpoint_surface_mae=0.06456 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 4.26 kJ | barycenter_hq=0.7667, barycenter_novelty=0.7984, barycenter_surface_mae=0.08857, edge_midpoint_surface_mae=0.06244 | [71dd726ba4154fbda839a04e7a901e07.json](../technique-receipts/71dd726ba4154fbda839a04e7a901e07.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **FAIL** | — | 7.96 kJ | barycenter_hq=0.7553, barycenter_novelty=0.542, barycenter_surface_mae=0.07243, edge_midpoint_surface_mae=0.06318 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **FAIL** | — | 2.23 kJ | barycenter_hq=0.6522, barycenter_novelty=0.6344, barycenter_surface_mae=0.082, edge_midpoint_surface_mae=0.07357 | [dccbfd61d443451ca06efb1811dd1a3d.json](../technique-receipts/dccbfd61d443451ca06efb1811dd1a3d.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **FAIL** | — | 2.09 kJ | barycenter_hq=0.5342, barycenter_novelty=0.4962, barycenter_surface_mae=0.09831, edge_midpoint_surface_mae=0.07997 | [1984d5e0c189497e84715b7ff5c865b9.json](../technique-receipts/1984d5e0c189497e84715b7ff5c865b9.json) |
