@@ -127,8 +127,25 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | — |
+| **Unified** | `unified-v17` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/model_misgan_four_mode_v2.gif) |
+| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
+
+### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v5` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and prior `aligned-laws-v4` / `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 11.73 kJ | ambiguous_hq=0.9153, ambiguous_mass_tv=0.08813, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9348 | [a9d1a17866384b268800769920ccc045.json](../technique-receipts/a9d1a17866384b268800769920ccc045.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **FAIL** | — | 15.83 kJ | ambiguous_hq=0.9592, ambiguous_mass_tv=0.1299, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9311 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
+
+### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
+
+*Diagnostic readouts and Colab matched-GPU receipts for `four-laws-adherence-v1`/`v2` (protocol seed `0`, unchanged recipes; research telemetry only — separate from ordinary selected-cohort qualification above and confers no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 11.73 kJ | ambiguous_hq=0.9153, ambiguous_mass_tv=0.08813, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9348 | [a9d1a17866384b268800769920ccc045.json](../technique-receipts/a9d1a17866384b268800769920ccc045.json) |
 
 ## Reproduce This Experiment
 

@@ -1597,9 +1597,11 @@ def test_committed_atlas_progress_display_matches_its_generator_without_raw_evid
     assert {row["trainer_family"] for row in result["rows"]} == families
     cohort_count = len(result["family_progress"]["families"])
     assert "4/26 PASS" not in markdown and sum(line.startswith("| **[") for line in markdown.splitlines()) == cohort_count
-    # No standalone 7/8 progress score. Totals such as 77/81 (81 counted view
-    # requirements since the 2026-10-15 test dispositions) are not one.
-    assert "Atlas unblocking progress" not in markdown and re.search(r"(?<![\d/])7/8(?![\d/])", markdown) is None
+    # No standalone 7/8 Atlas unblocking progress score. Totals such as 77/81
+    # or another family's Tier-2 stretch cell (e.g. Unified 7/8) are not one.
+    assert "Atlas unblocking progress" not in markdown
+    atlas_lines = [line for line in markdown.splitlines() if "[Atlas]" in line]
+    assert all(re.search(r"(?<![\d/])7/8(?![\d/])", line) is None for line in atlas_lines)
 
 
 @pytest.mark.parametrize("name,prior,expected", [

@@ -15,7 +15,7 @@ from .conditional_score import conditional_energy_score
 from .continuous import DataDriftController
 from .diffusion import DDGAN
 from .discriminators import BatchDistanceDiscriminator, LinearSkipDiscriminator
-from .gan_loss import GANLoss
+from .gan_loss import ConditionalTransportInputs, GANLoss
 from .joint_reconstruction import joint_reconstruction_loss
 from .masked_mixture import (
     NeuralComponentImputer,
@@ -256,7 +256,7 @@ __all__ = [
     "ParticleRows", "ScalarHeadFeatures",
     "RoutedBatch", "RoutedCandidate", "RoutedExecution", "RoutedRows",
     "E22Policy", "UpdatePolicy", "ServedModel", "StepNoise",
-    "ParticlePrior", "MoGParticlePrior", "calibrate_mog_sigma", "GaussianPrior", "GANLoss",
+    "ParticlePrior", "MoGParticlePrior", "calibrate_mog_sigma", "GaussianPrior", "ConditionalTransportInputs", "GANLoss",
     "NormalNoiseManipulator", "AdditiveNormalManipulator", "ManipulatedPrior", "PriorManipulator", "unwrap_prior",
     "CoulombPriorRegularizer", "ParticleRegularizer", "InitialMMDRegularizer", "SIGReg",
     "StratifiedBlueNoisePrior", "SBNPPriorRegularizer", "ContinuousThermalCooler", "BISPFEngine", "BISPFLossAdapter",

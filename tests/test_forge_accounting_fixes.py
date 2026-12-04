@@ -603,7 +603,7 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     # Strict qualification & full-suite pass counts are NEVER inflated by diagnostic passes!
     assert axiom_fam["candidate_id"] == "axiom-v6"
     assert axiom_fam["qualified_tier"] == 0
-    assert axiom_fam["full_suite"]["pass"] == 29
+    assert axiom_fam["full_suite"]["pass"] == 32
 
     axiom_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "axiom"}
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["status"] == "DIAG_PASS"
@@ -641,7 +641,7 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     assert manifest["input_digest"] == stable_hash(check)
 
     measurements = manifest.get("measurements")
-    assert isinstance(measurements, list) and len(measurements) == 26
+    assert isinstance(measurements, list) and len(measurements) == 27
     readout = read_json(ROOT / "reports/forge/records/readout-506977051c754e8f9694b117.json")
     readout_sha = file_hash(ROOT / "reports/forge/records/readout-506977051c754e8f9694b117.json")
 
@@ -690,11 +690,15 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     ax5_r256 = next(m for m in ax5_rows if m["task_id"] == "dcgan_performance_r256")
     ax6_r256 = next(m for m in ax6_rows if m["task_id"] == "dcgan_performance_r256")
     u15_r256 = next(m for m in u15_rows if m["task_id"] == "dcgan_performance_r256")
+    u17_r256 = next(
+        m for m in measurements if m["candidate_id"] == "unified-v17" and m["task_id"] == "dcgan_performance_r256"
+    )
     assert ax5_r256["median_ms"] == pytest.approx(34.391467, rel=1e-5)
     assert ax6_r256["median_ms"] == pytest.approx(41.929109, rel=1e-5)
     assert u15_r256["median_ms"] == pytest.approx(42.812907, rel=1e-5)
+    assert u17_r256["median_ms"] == pytest.approx(47.007744, rel=1e-5)
 
-    # Surfaces across family_reports, hf_publish, and experiment_docs for promoted axiom-v6 & unified-v15!
+    # Surfaces across family_reports, hf_publish, and experiment_docs for promoted axiom-v6 & unified-v17!
     inv = read_json(ROOT / "reports/forge/technique-inventory.json")
     ax_row = next(r for r in inv["rows"] if r.get("trainer_family") == "axiom")
     r256_ms, _ = family_reports._r256_measurement(inv, ax_row, root=ROOT)
@@ -704,7 +708,7 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     axiom_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "axiom")
     unified_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "unified")
     assert axiom_fam["scaling_r256_ms"] == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
-    assert unified_fam["scaling_r256_ms"] == pytest.approx(u15_r256["median_ms"], rel=1e-12)
+    assert unified_fam["scaling_r256_ms"] == pytest.approx(u17_r256["median_ms"], rel=1e-12)
 
     catalog = _live_experiment_catalog
     r256_scaling = catalog["experiments"]["dcgan_performance_r256"]["scaling_results"]

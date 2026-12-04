@@ -53,6 +53,10 @@ Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 1
 
 Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the dead critic stays near ~0.50 peak core-vs-valley ROC-AUC across training and fails.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Deep 16-layer skip-free critics suffer severe gradient vanishing/explosion or under-conditioned first layers so either the generator fails to separate modes or the critic stays flat below peak_critic_valley_auc >= 0.85 (even when v3's relaxed AUC schedule or wider budgets pass).
+
+- *Recommended research focus:* Improve early-trajectory deep skip-free critic conditioning so Unified and Axiom achieve peak_critic_valley_auc >= 0.85 without destabilizing narrow/deep networks.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for fl_law4_cond_swap_deep_critic_v2](assets/fl_law4_cond_swap_deep_critic_v2.svg)
@@ -104,19 +108,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | — |
+| **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law4_cond_swap_deep_critic_v2 gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law4_cond_swap_deep_critic_v2.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | aligned_laws task fl_law4_cond_swap_deep_critic_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **FAIL** | failed fl_law4_cond_swap_deep_critic_v2 thresholds: peak_critic_valley_auc >= 0.85 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law4_cond_swap_deep_critic_v2.gif) |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `BLOCKED` | fl_law4_cond_swap_deep_critic_v2: clean/live scoring has no declared policy-control eviden | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v17` | **FAIL** | failed fl_law4_cond_swap_deep_critic_v2 thresholds: peak_critic_valley_auc >= 0.85 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law4_cond_swap_deep_critic_v2.gif) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -125,10 +129,14 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.085` | 1.38 kJ (J-to-PASS) | critic_valley_auc=1, final_min_margin=0.1409, finite_fraction=1, hq=0.9697 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | `+0.077` | 1.65 kJ (J-to-PASS) | critic_valley_auc=0.9999, final_min_margin=0.1285, finite_fraction=1, hq=0.9592 | [eae0fa4714484e8fb472c27435606047.json](../technique-receipts/eae0fa4714484e8fb472c27435606047.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | `-0.087` | 3.05 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [4d00fd2adb014806bc91635f6c2d6f50.json](../technique-receipts/4d00fd2adb014806bc91635f6c2d6f50.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-0.147` | 4.12 kJ | critic_valley_auc=0.6758, final_min_margin=-0.1467, finite_fraction=1, hq=0.999 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | `-0.208` | 4.62 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **FAIL** | `-0.208` | 4.45 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-0.310` | 5.56 kJ | critic_valley_auc=0.6139, final_min_margin=-0.2778, finite_fraction=1, hq=0.99 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.328` | 4.28 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [c85503aee32948aca9f67332eeb5fae0.json](../technique-receipts/c85503aee32948aca9f67332eeb5fae0.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-5.250` | 5.36 kJ | critic_valley_auc=0.5133, final_min_margin=-5.25, finite_fraction=1, hq=0 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -137,8 +145,10 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | `+0.077` | 1.65 kJ (J-to-PASS) | critic_valley_auc=0.9999, final_min_margin=0.1285, finite_fraction=1, hq=0.9592 | [eae0fa4714484e8fb472c27435606047.json](../technique-receipts/eae0fa4714484e8fb472c27435606047.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
-| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **FAIL** | `-0.087` | 3.14 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [a648c69550a44431b19238f5085786ae.json](../technique-receipts/a648c69550a44431b19238f5085786ae.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | `-0.087` | 3.05 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [4d00fd2adb014806bc91635f6c2d6f50.json](../technique-receipts/4d00fd2adb014806bc91635f6c2d6f50.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.328` | 4.28 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [c85503aee32948aca9f67332eeb5fae0.json](../technique-receipts/c85503aee32948aca9f67332eeb5fae0.json) |
 
 ## Reproduce This Experiment
 

@@ -9,10 +9,10 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `empf-v8` |
-| Distinct full-suite outcomes | **8 PASS** · **6 FAIL** · 52 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
-| Counted view requirements | Tier 1: 16/28 · Tier 2: 1/72 (70 not run) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 17/107 (77 not run) |
+| Distinct full-suite outcomes | **8 PASS** · **7 FAIL** · 51 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
+| Counted view requirements | Tier 1: 16/28 · Tier 2: 0/72 (72 not run) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 16/107 (79 not run) |
 | DCGAN r256 speed | [129.72 ms/step](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/empf-dcgan_performance_r256-d4effd0f8863d6ca.json) |
-| Screening status | Measured (6 fails) |
+| Screening status | Measured (7 fails) |
 | Tags | [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [capped-input-gradients](../technique-inventory.md#tag-capped-input-gradients) · [constant-learning-rate](../technique-inventory.md#tag-constant-learning-rate) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [optimizer-interventions](../technique-inventory.md#tag-optimizer-interventions) · [selectable-loss](../technique-inventory.md#tag-selectable-loss) |
 
 ### Quickstart
@@ -229,14 +229,14 @@ Task prior: particle_cloud, sigma 0.0, 256 initial locations. The common finite-
 
 Runtime: **cuda**. Selected configuration: [empf-v8](../../../configs/forge/ideas/empf-v8.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 22. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 23, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 22 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
 
-Source digest: `657bae3d6b3eda80bcb035ca3d330496e5fe3ac20ff444fbd2f8d2b277e35f91`. Candidate revision: `901ea8f3855c3680e2840833f3779bbaf438c7581cd95536c2b0951111601138`. Runtime cohort: `be09d8a4c30060037160b8fe164550e80f4d81a29d4390d60b9a6d0a0aa3e16f`.
+Source digest: `c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6`. Candidate revision: `28028174e37622b94816ca61fac64f025126c5954049ed3f29b249beec2e30fd`. Runtime cohort: `5833f5c04ea900f2cbf4d493685165880c62a59f9332daf39e62fd3c6aa15a36`.
 
-[Frozen numerical evidence](../technique-evidence/b57fd323db2c0bcf25da0259a2fcd41bb0c5dddea8ef6ca7849e24ec71a65918.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
+[Frozen numerical evidence](../technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
 Selection: current_measurement. Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
 
@@ -247,7 +247,7 @@ Complete current Tier 1 measurement in: discriminator_stability. PASS and FAIL a
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [3/5](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [0/11 (11 not run)](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [0/2 (2 not run)](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [3/18 (13 not run)](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
-| [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [7/11](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [1/28 (26 not run)](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [8/42 (29 not run)](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [0/24 (23 not run)](empf.md#cohort-cuda-09ccd56831f0-held) |
+| [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [7/11](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (28 not run)](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [7/42 (31 not run)](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [1/24 (20 not run)](empf.md#cohort-cuda-09ccd56831f0-held) |
 | [formulation_comparison](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [2/4](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [0/11 (11 not run)](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [0/1 (1 not run)](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [2/16 (12 not run)](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
 | [host_profile_transfer](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [2/4](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [0/11 (11 not run)](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [0/1 (1 not run)](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [2/16 (12 not run)](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
 | [quality_coverage](empf.md#cohort-cuda-09ccd56831f0-quality_coverage) | [2/4](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [0/11 (11 not run)](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [2/15 (11 not run)](empf.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
@@ -278,9 +278,9 @@ Held at this tier (measured and shown, not counted):
 
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [cap_curved_normal_dissipation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
-| [cap_pure_adversarial_rotation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
-| [cap_temporal_shock_and_cold_wakeup](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_curved_normal_dissipation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | matches recorded run |
+| [cap_pure_adversarial_rotation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
+| [cap_temporal_shock_and_cold_wakeup](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 | [t3_iso_beyond_horizon_init](empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 
 <a name="cohort-cuda-09ccd56831f0-tier-2"></a>
@@ -297,13 +297,13 @@ Shared experiments appear once in this list; the family numerator/denominator co
 | [ddgan_bimodal_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [five_word_joint_smoke_1800s](empf.md#cohort-cuda-09ccd56831f0-experiment-five_word_joint_smoke_1800s) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
-| [fl_law1_noisy_atomic_codebook_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law2_pure_adversarial_codim1](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law41_trust_rare1pct_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law42_swap_deep_critic_16l](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law44_two_scale_stationary](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law5a_masked_obs_recovery](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | PASS | changed since run |
-| [fl_law5b_intrinsic_subspace_d64](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | FAIL | changed since run |
+| [fl_law1_noisy_atomic_codebook_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law2_pure_adversarial_codim1](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law41_trust_rare1pct_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law42_swap_deep_critic_16l](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law44_two_scale_stationary](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law5a_masked_obs_recovery](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law5b_intrinsic_subspace_d64](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [grid100](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100) | [clockfree_continuous](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
 | [img_bars4](empf.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | [clockfree_continuous](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
 | [img_blobs4](empf.md#cohort-cuda-09ccd56831f0-experiment-img_blobs4) | [clockfree_continuous](empf.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2), [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2), [formulation_comparison](empf.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2), [host_profile_transfer](empf.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2), [quality_coverage](empf.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | UNKNOWN | matches recorded run |
@@ -325,11 +325,11 @@ Held at this tier (measured and shown, not counted):
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [fl_law42_deep_resbn_and_conv1x1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | changed since run |
-| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [precision_gaussian_mxfp8](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [precision_gaussian_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 
@@ -360,14 +360,14 @@ Held at this tier (measured and shown, not counted):
 | --- | --- | --- | --- |
 | [bytegan_bigan_dictionary](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [cgan_overlapping_classes](empf.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
-| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | changed since run |
-| [fl_law2_groupnorm_and_vit_sprites_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | changed since run |
-| [fl_law3_highd_orphan_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | changed since run |
+| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [fl_law3_highd_orphan_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [grid100_mlp16_10k](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [grid100_res16_scaled_tanh_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [grid100_res16_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [img_bars4_residual16_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
-| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | changed since run |
+| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [nash_unequal_width_hostile_imbalance](empf.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [ring16_bigan_continuous](empf.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 
@@ -379,9 +379,9 @@ These tests keep running and keep this recipe's recorded result, but they do not
 
 | Experiment | Held in | Recorded result | Reason | Summary | Re-entry rule |
 | --- | --- | --- | --- | --- | --- |
-| [cap_curved_normal_dissipation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Curved S^1_R circle manifold (ker(Sigma_Y)={0}) paired with an equilibrium normal-bundle critic arm isolating sustain_manifold_normal_dissipation (Law 2.2 / potential-force). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
-| [cap_pure_adversarial_rotation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Live 2D Gaussian GANTrainer paired with a zero-OT bilinear rotational arm isolating contract_pure_adversarial_rotation (Law 4.3 / symplectic-game). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
-| [cap_temporal_shock_and_cold_wakeup](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_curved_normal_dissipation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | PASS | stretch: frontier stretch benchmark beyond the required suite | Curved S^1_R circle manifold (ker(Sigma_Y)={0}) paired with an equilibrium normal-bundle critic arm isolating sustain_manifold_normal_dissipation (Law 2.2 / potential-force). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_pure_adversarial_rotation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Live 2D Gaussian GANTrainer paired with a zero-OT bilinear rotational arm isolating contract_pure_adversarial_rotation (Law 4.3 / symplectic-game). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_temporal_shock_and_cold_wakeup](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [t3_iso_beyond_horizon_init](empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
 | [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
@@ -427,14 +427,14 @@ Calibration: **provisional**. Aligned Laws v3 diagnostic suite pairs 14 aligned 
 | [gaussian1d_smoke_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
 | [grid100](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
 | [bytegan_hypercube8](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | matches recorded run |
-| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | changed since run |
-| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law1_chart_smooth_and_atomic](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [bn_dcgan_rgb32_b256_diagnostic](empf.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law2_dissip_codim1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law2_deriv_gn_vit_sprites_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
-| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | changed since run |
+| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law3_obs_indep_mask_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_intrinsic_d64_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_orphan_d32_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
@@ -442,11 +442,11 @@ Calibration: **provisional**. Aligned Laws v3 diagnostic suite pairs 14 aligned 
 | [grid100_mlp16_10k](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | matches recorded run |
 | [precision_gaussian_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law4_realize_width_trust_kreiss](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_realize_width_trust_kreiss) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law4_cond_resbn_conv1x1_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law4_cond_scale_shock_and_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [dcgan_performance_r256](empf.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -491,15 +491,15 @@ Calibration: **provisional**. Aligned Laws v4 calibrated diagnostic suite pairs 
 | [gaussian1d_smoke_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
 | [grid100](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
 | [bytegan_hypercube8](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | matches recorded run |
-| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | changed since run |
-| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law1_chart_smooth_and_atomic](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [bn_dcgan_rgb32_b256_diagnostic](empf.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law2_dissip_codim1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law2_deriv_gn_vit_sprites_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | matches recorded run |
 | [ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
-| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | changed since run |
+| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law3_obs_indep_mask_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_intrinsic_d64_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_intrinsic_d64_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_metric_orphan_d32_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_metric_orphan_d32_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
@@ -509,11 +509,11 @@ Calibration: **provisional**. Aligned Laws v4 calibrated diagnostic suite pairs 
 | [precision_gaussian_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law4_narrow_trust_kreiss](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_narrow_trust_kreiss) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law4_bn_conv_stability](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_bn_conv_stability) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law4_cond_resbn_conv1x1_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law4_cond_scale_shock_and_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [dcgan_performance_r256](empf.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -558,13 +558,13 @@ Calibration: **provisional**. Aligned Laws v5 calibrated diagnostic suite update
 | [gaussian1d_smoke_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | diagnostic | FAIL | matches recorded run |
 | [grid100](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100) | diagnostic | UNKNOWN | matches recorded run |
 | [bytegan_hypercube8](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | diagnostic | UNKNOWN | matches recorded run |
-| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | changed since run |
-| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law1_chart_smooth_and_atomic](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_chart_smooth_and_atomic) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [bn_dcgan_rgb32_b256_diagnostic](empf.md#cohort-cuda-09ccd56831f0-experiment-bn_dcgan_rgb32_b256_diagnostic) | diagnostic | UNKNOWN | matches recorded run |
 | [fl_law2_dissip_codim1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_dissip_codim1_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law2_deriv_gn_vit_sprites_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_gn_vit_sprites_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | diagnostic | UNKNOWN | matches recorded run |
 | [ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [model_misgan_four_mode_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law3_obs_indep_mask_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_obs_indep_mask_v2) | diagnostic | UNKNOWN | recorded definition unavailable |
@@ -580,7 +580,7 @@ Calibration: **provisional**. Aligned Laws v5 calibrated diagnostic suite update
 | [fl_law4_cond_resbn_conv1x1_v3](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_resbn_conv1x1_v3) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [fl_law4_cond_scale_shock_and_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_scale_shock_and_nvfp4) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [dcgan_performance_r256](empf.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -881,9 +881,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [gaussian1d_smoke_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | required | FAIL | matches recorded run |
 | [zero_tanh_smoke](empf.md#cohort-cuda-09ccd56831f0-experiment-zero_tanh_smoke) | required | PASS | matches recorded run |
 | [t3_iso_beyond_horizon_init](empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
-| [cap_curved_normal_dissipation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [cap_temporal_shock_and_cold_wakeup](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [cap_pure_adversarial_rotation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_curved_normal_dissipation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
+| [cap_temporal_shock_and_cold_wakeup](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
+| [cap_pure_adversarial_rotation](empf.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 
 </details>
 
@@ -909,7 +909,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [staggered100](empf.md#cohort-cuda-09ccd56831f0-experiment-staggered100) | required | UNKNOWN | matches recorded run |
 | [nash_overpowered_generator_ring16](empf.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_generator_ring16) | required | UNKNOWN | matches recorded run |
 | [nash_overpowered_critic_ring16](empf.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | required | UNKNOWN | matches recorded run |
-| [fl_law2_pure_adversarial_codim1](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | required | UNKNOWN | changed since run |
+| [fl_law2_pure_adversarial_codim1](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | required | UNKNOWN | matches recorded run |
 | [bytegan_hypercube8](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_hypercube8) | required | UNKNOWN | matches recorded run |
 | [interp_img_patch_shift](empf.md#cohort-cuda-09ccd56831f0-experiment-interp_img_patch_shift) | required | UNKNOWN | matches recorded run |
 | [interp_saddle_barycentric](empf.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | required | UNKNOWN | matches recorded run |
@@ -918,20 +918,20 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_gaussian_chain_v2) | required | UNKNOWN | matches recorded run |
 | [ddgan_bimodal_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ddgan_bimodal_chain_v2) | required | UNKNOWN | matches recorded run |
 | [ae_ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | required | UNKNOWN | matches recorded run |
-| [fl_law1_noisy_atomic_codebook_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | required | UNKNOWN | changed since run |
-| [fl_law41_trust_rare1pct_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | required | UNKNOWN | changed since run |
-| [fl_law42_swap_deep_critic_16l](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | required | UNKNOWN | changed since run |
-| [fl_law44_two_scale_stationary](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | required | UNKNOWN | changed since run |
-| [fl_law5a_masked_obs_recovery](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | PASS | changed since run |
-| [fl_law5b_intrinsic_subspace_d64](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | FAIL | changed since run |
+| [fl_law1_noisy_atomic_codebook_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | required | UNKNOWN | matches recorded run |
+| [fl_law41_trust_rare1pct_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | required | UNKNOWN | matches recorded run |
+| [fl_law42_swap_deep_critic_16l](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | required | UNKNOWN | matches recorded run |
+| [fl_law44_two_scale_stationary](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | required | UNKNOWN | matches recorded run |
+| [fl_law5a_masked_obs_recovery](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5a_masked_obs_recovery) | required | UNKNOWN | matches recorded run |
+| [fl_law5b_intrinsic_subspace_d64](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5b_intrinsic_subspace_d64) | required | UNKNOWN | matches recorded run |
 | [ae_ddgan_bimodal_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
-| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | changed since run |
-| [fl_law42_deep_resbn_and_conv1x1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | changed since run |
+| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [precision_gaussian_mxfp8](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | UNKNOWN | matches recorded run |
 | [precision_gaussian_nvfp4](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | UNKNOWN | matches recorded run |
-| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [fl_law2_deriv_smooth_vit](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [fl_law4_cond_swap_deep_critic_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [fl_law5_energy_action_frontier](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [precision_gaussian_fp32](empf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
@@ -960,17 +960,17 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [fl_law3_highd_orphan_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | changed since run |
+| [fl_law3_highd_orphan_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [nash_unequal_width_hostile_imbalance](empf.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | UNKNOWN | matches recorded run |
 | [bytegan_bigan_dictionary](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | UNKNOWN | matches recorded run |
 | [grid100_mlp16_10k](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [grid100_res16_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
-| [fl_law2_groupnorm_and_vit_sprites_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | changed since run |
-| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | changed since run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [grid100_res16_scaled_tanh_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_scaled_tanh_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [img_bars4_residual16_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-img_bars4_residual16_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [cgan_overlapping_classes](empf.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
-| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | changed since run |
+| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [ring16_bigan_continuous](empf.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
 
 </details>
@@ -1071,27 +1071,27 @@ Calibration: **provisional**. Four Laws Adherence v2 diagnostic suite combines 1
 | [bytegan_bigan_dictionary](empf.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | diagnostic | UNKNOWN | matches recorded run |
 | [interp_sparse_arc](empf.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | diagnostic | FAIL | matches recorded run |
 | [interp_saddle_barycentric](empf.md#cohort-cuda-09ccd56831f0-experiment-interp_saddle_barycentric) | diagnostic | UNKNOWN | matches recorded run |
-| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | changed since run |
-| [fl_law1_noisy_atomic_codebook_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | UNKNOWN | changed since run |
-| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law1_aniso_unequal_modes](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_aniso_unequal_modes) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_noisy_atomic_codebook_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_noisy_atomic_codebook_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law1_highd_rank_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [img_bars4](empf.md#cohort-cuda-09ccd56831f0-experiment-img_bars4) | diagnostic | UNKNOWN | matches recorded run |
 | [img_stripes2](empf.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | diagnostic | PASS | matches recorded run |
 | [nash_overpowered_critic_ring16](empf.md#cohort-cuda-09ccd56831f0-experiment-nash_overpowered_critic_ring16) | diagnostic | UNKNOWN | matches recorded run |
 | [dcgan_performance_r256](empf.md#cohort-cuda-09ccd56831f0-experiment-dcgan_performance_r256) | diagnostic | DIAG_PASS | recorded definition unavailable |
-| [fl_law2_pure_adversarial_codim1](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | UNKNOWN | changed since run |
-| [fl_law2_groupnorm_and_vit_sprites_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law2_pure_adversarial_codim1](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_pure_adversarial_codim1) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law2_groupnorm_and_vit_sprites_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [t3_iso_scale_mass_8x](empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | diagnostic | FAIL | matches recorded run |
 | [t3_iso_beyond_horizon_init](empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | diagnostic | FAIL | matches recorded run |
 | [ring_extension_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ring_extension_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [ae_ddgan_gaussian_chain_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_gaussian_chain_v2) | diagnostic | UNKNOWN | matches recorded run |
-| [fl_law3_highd_orphan_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | diagnostic | UNKNOWN | changed since run |
+| [fl_law3_highd_orphan_d32_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law3_highd_orphan_d32_v2) | diagnostic | UNKNOWN | matches recorded run |
 | [grid100_mlp16_10k](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_mlp16_10k) | diagnostic | UNKNOWN | matches recorded run |
 | [grid100_res16_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-grid100_res16_tanh) | diagnostic | UNKNOWN | matches recorded run |
 | [clockfree_audit_measurement_v1](empf.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | diagnostic | PASS | matches recorded run |
-| [fl_law41_trust_rare1pct_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | diagnostic | UNKNOWN | changed since run |
-| [fl_law42_swap_deep_critic_16l](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | diagnostic | UNKNOWN | changed since run |
-| [fl_law42_deep_resbn_and_conv1x1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | diagnostic | UNKNOWN | changed since run |
-| [fl_law44_two_scale_stationary](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | diagnostic | UNKNOWN | changed since run |
+| [fl_law41_trust_rare1pct_tanh](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law41_trust_rare1pct_tanh) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law42_swap_deep_critic_16l](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_swap_deep_critic_16l) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law42_deep_resbn_and_conv1x1_v2](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | diagnostic | UNKNOWN | matches recorded run |
+| [fl_law44_two_scale_stationary](empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law44_two_scale_stationary) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -1201,7 +1201,7 @@ Calibration: **provisional**. Scoped research diagnostic; no ordinary qualificat
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | changed since run |
+| [model_misgan_four_mode](empf.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -1838,16 +1838,38 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 ### cap_curved_normal_dissipation
 
-**cap_curved_normal_dissipation: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_curved_normal_dissipation.json) · [Experiment page](../experiments/cap_curved_normal_dissipation.md).
+**cap_curved_normal_dissipation: PASS**. [Current experiment declaration](../../../configs/forge/tasks/cap_curved_normal_dissipation.json) · [Experiment page](../experiments/cap_curved_normal_dissipation.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed)
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
 Used by: [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1).
+
+Recorded final metrics:
+
+| Metric | Measured |
+| --- | ---: |
+| critic_logit_gauge_abs | 0.0168549 |
+| critic_normal_grad_med | 0.266087 |
+| critic_whitened_slope_med | 0.252409 |
+| critic_whitened_slope_p99 | 0.600681 |
+| eq_normal_grad_decay | 0.0292923 |
+| final_min_margin | 0.0666667 |
+| finite_fraction | 1 |
+| manifold_coverage | 1 |
+| min_margin | 0.0647951 |
+| normal_harmonic_ptp | 0.120405 |
+| normal_rms_tail | 0.0608798 |
+| step | 1000 |
+| suffix_min_margin | 0.0647951 |
+
+[Compact metrics and receipt provenance](../technique-receipts/8740462b62d9454ab9ac51b4570c2148.json)
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1875,16 +1897,36 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### cap_pure_adversarial_rotation
 
-**cap_pure_adversarial_rotation: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_pure_adversarial_rotation.json) · [Experiment page](../experiments/cap_pure_adversarial_rotation.md).
+**cap_pure_adversarial_rotation: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/cap_pure_adversarial_rotation.json) · [Experiment page](../experiments/cap_pure_adversarial_rotation.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed cap_pure_adversarial_rotation thresholds: live_mean_err <= 0.15
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
 Used by: [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1).
+
+Recorded final metrics:
+
+| Metric | Measured |
+| --- | ---: |
+| critic_logit_gauge_abs | 0.0081263 |
+| final_min_margin | 0.517353 |
+| finite_fraction | 1 |
+| live_mean_err | 0.0107951 |
+| live_std_ratio_err | 0.101955 |
+| min_margin | -0.326741 |
+| rot_final_theta_err | 0.137387 |
+| rot_radius_ratio | 0.0491925 |
+| rot_tail_ptp | 0.072397 |
+| step | 800 |
+| suffix_min_margin | -0.326741 |
+
+[Compact metrics and receipt provenance](../technique-receipts/91bdf4a86ad14d4ebe734ae86655c91b.json)
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -1911,16 +1953,36 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### cap_temporal_shock_and_cold_wakeup
 
-**cap_temporal_shock_and_cold_wakeup: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json) · [Experiment page](../experiments/cap_temporal_shock_and_cold_wakeup.md).
+**cap_temporal_shock_and_cold_wakeup: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json) · [Experiment page](../experiments/cap_temporal_shock_and_cold_wakeup.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. failed cap_temporal_shock_and_cold_wakeup thresholds: shock_modes == 4, shock_hq >= 0.85, shock_var_ratio_err <= 0.3
 
-Execution: **not run**.
+Actual task device: `0` (recorded execution receipt).
 
 Used by: [discriminator_stability / Tier 1](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1).
+
+Recorded final metrics:
+
+| Metric | Measured |
+| --- | ---: |
+| final_min_margin | -2.58435 |
+| finite_fraction | 1 |
+| min_margin | -2.58435 |
+| shock_hq | 0.0146484 |
+| shock_modes | 0 |
+| shock_var_ratio_err | 1.0753 |
+| step | 1000 |
+| suffix_min_margin | -2.58435 |
+| wakeup_excursion_ratio | 1.02079 |
+| wakeup_hq | 0.989258 |
+| wakeup_modes | 4 |
+
+[Compact metrics and receipt provenance](../technique-receipts/134e42e15aa0418b82790b2161a588a7.json)
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2001,7 +2063,7 @@ Recorded final metrics:
 | --- | ---: |
 | parity_comparisons | 4 |
 
-[Compact metrics and receipt provenance](../technique-receipts/16281b1549d34d3983f9a75dc88a4aee.json)
+[Compact metrics and receipt provenance](../technique-receipts/0a9f3615750849be9fd311713f7fec2b.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2355,7 +2417,7 @@ Current measurement: particle_cloud prior (sigma 0); generated_and_paired_recons
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2429,7 +2491,7 @@ Current measurement: particle_cloud prior (sigma 0); public_prior_without_output
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2465,7 +2527,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2539,11 +2601,13 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [aligned-laws-v4 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2612,7 +2676,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2649,7 +2713,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2788,7 +2852,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2933,7 +2997,7 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -2969,7 +3033,7 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -3005,7 +3069,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -3041,7 +3105,7 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -3188,11 +3252,13 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [aligned-laws-v3 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3328,11 +3394,13 @@ Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [aligned-laws-v3 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v3-tier-1) · [aligned-laws-v4 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v4-tier-1) · [aligned-laws-v5 / Tier 1](empf.md#cohort-cuda-09ccd56831f0-aligned-laws-v5-tier-1) · [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -3358,30 +3426,16 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### fl_law5a_masked_obs_recovery
 
-**fl_law5a_masked_obs_recovery: PASS**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
+**fl_law5a_masked_obs_recovery: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5a_masked_obs_recovery.json) · [Experiment page](../experiments/fl_law5a_masked_obs_recovery.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (PASS)</summary>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed)
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
-Actual task device: `0` (recorded execution receipt).
+Execution: **not run**.
 
 Used by: [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
-
-Recorded final metrics:
-
-| Metric | Measured |
-| --- | ---: |
-| finite_fraction | 1 |
-| hq | 0.954102 |
-| mass_tv | 0.0419922 |
-| modes | 4 |
-| off_plane_rms | 0.047827 |
-| step | 1200 |
-| var_ratio_err | 0.0797275 |
-
-[Compact metrics and receipt provenance](../technique-receipts/bde8cf8ad87f45309e31f749d41e1f78.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3409,30 +3463,16 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 ### fl_law5b_intrinsic_subspace_d64
 
-**fl_law5b_intrinsic_subspace_d64: FAIL**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
+**fl_law5b_intrinsic_subspace_d64: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json) · [Experiment page](../experiments/fl_law5b_intrinsic_subspace_d64.md).
 
 <details>
-<summary>Metrics, pass criteria &amp; provenance (FAIL)</summary>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. failed fl_law5b_intrinsic_subspace_d64 thresholds: intrinsic_sw1 <= 0.2, intrinsic_hq >= 0.85, modes == 4
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
-Actual task device: `0` (recorded execution receipt).
+Execution: **not run**.
 
 Used by: [discriminator_stability / Tier 2](empf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
-
-Recorded final metrics:
-
-| Metric | Measured |
-| --- | ---: |
-| finite_fraction | 1 |
-| intrinsic_hq | 0.481445 |
-| intrinsic_sw1 | 0.320342 |
-| mass_tv | 0.0708008 |
-| modes | 4 |
-| nuisance_rms_ratio | 0.921812 |
-| step | 1000 |
-
-[Compact metrics and receipt provenance](../technique-receipts/a748bcba862b419199dd744aa4740571.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3484,7 +3524,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/aeb1d389078b441ca9c651c9586c67fa.json)
+[Compact metrics and receipt provenance](../technique-receipts/56f5ef991851459a91c1e344f38ab02b.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -3903,7 +3943,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **12**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/0ace0163b328463bbe684f1a2d7bfa2c.json)
+[Compact metrics and receipt provenance](../technique-receipts/bbe402c1a0544f2fb66f641221dcc961.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -4024,15 +4064,18 @@ Recorded final metrics:
 | edge_count | 28 |
 | endpoint_arc_bins | 13 |
 | endpoint_hq | 0.8125 |
+| final_min_margin | -0.047619 |
 | finite_fraction | 1 |
 | interp_arc_bins | 29 |
 | interp_hq | 0.761905 |
 | interp_mean_dist | 0.0669792 |
 | midpoint_novelty | 0.471261 |
+| min_margin | -0.569444 |
 | output_knn_interp_hq | 0.740741 |
 | step | 900 |
+| suffix_min_margin | -0.569444 |
 
-[Compact metrics and receipt provenance](../technique-receipts/4ec5c7f524a54d5681d5c99853e087ad.json)
+[Compact metrics and receipt provenance](../technique-receipts/93427f17950f4185974cb0326061aa4f.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -4087,7 +4130,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **5**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/95038d7d1b444500942269a144c1664b.json)
+[Compact metrics and receipt provenance](../technique-receipts/b76331f8733947ebbe84000949b66141.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -4140,7 +4183,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **24**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/bd3056b2597f4e6c90135aa9483cb309.json)
+[Compact metrics and receipt provenance](../technique-receipts/cd8c6dd19d3d491dab9861b0229350b4.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -4172,7 +4215,7 @@ Current measurement: mog prior (sigma 0.025); task_model_kernel_and_posterior_wi
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **changed since run**. Test definition changed since this run: evaluation (gates or sampling law). Earlier verdict preserved. no compatible result
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
@@ -4285,7 +4328,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **8**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/4a60d7b38e8f4fba9e1a12911565c090.json)
+[Compact metrics and receipt provenance](../technique-receipts/0642126ac628459e8286e236f668de6b.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -4353,7 +4396,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **12**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/7957281664c7437591422752b2f8b61c.json)
+[Compact metrics and receipt provenance](../technique-receipts/ec1c6a0f11494aa08849eaf666753257.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -4650,7 +4693,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/1f79f932e88f417b92ef576881256668.json)
+[Compact metrics and receipt provenance](../technique-receipts/64edb9b453b04b38977d0c24f1cafd09.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4860,14 +4903,17 @@ Recorded final metrics:
 | core_component_covariance_error | 0.739005 |
 | core_min_eigen_ratio | 0.0127651 |
 | critic_grad_med | 0.101236 |
+| final_min_margin | -0.0574049 |
 | finite_fraction | 1 |
 | hq | 0.867188 |
 | init_control_modes | 2 |
 | mass_tv | 0.109375 |
+| min_margin | -0.0574049 |
 | modes | 4 |
 | step | 800 |
+| suffix_min_margin | -0.0574049 |
 
-[Compact metrics and receipt provenance](../technique-receipts/0b33ed8cdbcf48a38b2e3aa08bcdbb1c.json)
+[Compact metrics and receipt provenance](../technique-receipts/3fda177b11e645bb9843886161443891.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -4913,14 +4959,17 @@ Recorded final metrics:
 | core_component_covariance_error | 0.628887 |
 | core_min_eigen_ratio | 0.0685587 |
 | critic_grad_med | 0.100688 |
+| final_min_margin | -0.847647 |
 | finite_fraction | 1 |
 | full_component_covariance_error | 1.1179 |
 | hq | 0.986328 |
 | mass_tv | 0.0307812 |
+| min_margin | -0.847647 |
 | modes | 4 |
 | step | 800 |
+| suffix_min_margin | -0.847647 |
 
-[Compact metrics and receipt provenance](../technique-receipts/ea2b9dfab580433b979d2bc4894b0fda.json)
+[Compact metrics and receipt provenance](../technique-receipts/92ac53479de54ca88c314640e9b6c67b.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -5149,7 +5198,7 @@ Recorded final metric checks:
 | rms_error | 0.00288448 | <= 0.01 | PASS |
 | saturated_fraction | 0 | == 0 | PASS |
 
-[Compact metrics and receipt provenance](../technique-receipts/e609e3d44ece45a7b730b9d552f790a7.json)
+[Compact metrics and receipt provenance](../technique-receipts/d810fd343f834a16b720dd189ec0a8ad.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights unavailable; output noise clean.
 

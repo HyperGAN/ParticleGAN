@@ -220,7 +220,7 @@ def test_four_laws_readouts_never_mix_by_random_uuid_and_enforce_coherence(tmp_p
 
 
 def test_real_repo_laws_hub_shows_pure_rev22_cohorts_and_zero_fail_plus_zero() -> None:
-    """Verify regenerated LAWS_HUB.md shows pure rev-22 for axiom-v6 and unified-v15 with zero FAIL +0.00."""
+    """Verify regenerated LAWS_HUB.md shows pure coherent L4 cohorts for axiom-v6, unified-v15, and unified-v17 with zero FAIL +0.00."""
     catalog = build_experiment_catalog(ROOT)
     exps = catalog["experiments"]
     probes_v2 = sorted(
@@ -241,13 +241,13 @@ def test_real_repo_laws_hub_shows_pure_rev22_cohorts_and_zero_fail_plus_zero() -
     ax = _l4_row("axiom-v6")
     assert len(ax) == 10
     assert {dr["candidate_revision"] for dr in ax.values()} == {
-        "f936199144b54f17931ecedbcd94b73c2c90476b52925c355e7ce1082127a876"
+        "f359da9fcd231bfea15d7ae7a1d6e904db67f8b1f35f076382e0f569d1cb8ae7"
     }
     assert sum(1 for dr in ax.values() if dr["status"] == "PASS") == 6
     assert ax["fl_law1_highd_rank_d32_v2"]["status"] == "PASS"
     assert ax["fl_law42_deep_resbn_and_conv1x1_v2"]["status"] == "FAIL"
     assert ax["fl_law42_deep_resbn_and_conv1x1_v2"]["min_margin"] < -100.0
-    assert sum(dr["joules_total"] for dr in ax.values()) / 1000.0 == pytest.approx(48.41, abs=0.05)
+    assert sum(dr["joules_total"] for dr in ax.values()) / 1000.0 == pytest.approx(49.27, abs=0.05)
 
     u15 = _l4_row("unified-v15")
     assert len(u15) == 10
@@ -257,12 +257,22 @@ def test_real_repo_laws_hub_shows_pure_rev22_cohorts_and_zero_fail_plus_zero() -
     assert sum(1 for dr in u15.values() if dr["status"] == "PASS") == 8
     assert sum(dr["joules_total"] for dr in u15.values()) / 1000.0 == pytest.approx(46.99, abs=0.05)
 
+    u17 = _l4_row("unified-v17")
+    assert len(u17) == 10
+    assert {dr["candidate_revision"] for dr in u17.values()} == {
+        "db4612e6658bf73dcfa05f02c55dca6fe54236a820766237ca43ce8bcc2b831d"
+    }
+    assert sum(1 for dr in u17.values() if dr["status"] == "PASS") == 10
+    assert sum(dr["joules_total"] for dr in u17.values()) / 1000.0 == pytest.approx(45.85, abs=0.05)
+
     hub = render_laws_hub(ROOT, catalog)
     assert "FAIL `+0.00`" not in hub
-    assert "`f9361991` (`87a3d9c7`)" in hub
+    assert "`f359da9f` (`709da9bd`)" in hub
     assert "`f71b71c6` (`87a3d9c7`)" in hub
-    assert "48.41 kJ" in hub
+    assert "`db4612e6` (`63ffef5d`)" in hub
+    assert "49.27 kJ" in hub
     assert "46.99 kJ" in hub
+    assert "45.85 kJ" in hub
     assert "-199.14" in hub
     committed_hub = (ROOT / LAWS_HUB_REL).read_text(encoding="utf-8")
     assert committed_hub == hub

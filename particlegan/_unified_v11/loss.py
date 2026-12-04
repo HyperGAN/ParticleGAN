@@ -22,7 +22,7 @@ from .._t3_dynamics.metric import born_infeld_aligned, born_infeld_c_hat_detache
 from .._unified.loss import _zero_shrinkage_pooled_mean
 from .._unified_v4.loss import UnifiedV4CouplingLoss, _PHI1
 from ..gan_loss import GANLoss
-from .bank import UnifiedV11CondFiberBank, sym_eigensplit_zero_eigh
+from .bank import _MAX_BANK_DC, UnifiedV11CondFiberBank, sym_eigensplit_zero_eigh
 
 
 _POWER_INIT_CACHE: Dict[Tuple[int, torch.device, torch.dtype], Tuple[torch.Tensor, torch.Tensor]] = {}
@@ -347,27 +347,32 @@ def unified_v11_conditional_loss(
         x_det32 = x_flat.detach().float()
         y_det32 = y_flat.float()
         d_c = int(c_f32.shape[1])
+        bank_eligible = bank is not None and d_c <= _MAX_BANK_DC
 
-        cpu = torch.device("cpu")
-        strata_groups = _group_strata_cpu(b_n, cond_disc)
-        cxy_cpu64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=cpu, dtype=torch.float64)
-        c_cpu64 = cxy_cpu64[:, :d_c]
-        x_cpu64 = cxy_cpu64[:, d_c : d_c + dim]
-        y_cpu64 = cxy_cpu64[:, d_c + dim :]
+        has_op_row: Optional[torch.Tensor] = None
+        op_w_mat: Optional[torch.Tensor] = None
+        op_dm_w: Optional[torch.Tensor] = None
+        op_mx: Optional[torch.Tensor] = None
+        op_ecov_w: Optional[torch.Tensor] = None
+        op_row_w: Optional[torch.Tensor] = None
+        m_pool_cpu: Optional[torch.Tensor] = None
+        m_pool_gate: Optional[torch.Tensor] = None
 
-        has_op_row = torch.zeros(b_n, dtype=torch.bool, device=cpu)
-        op_w_mat = torch.eye(dim, dtype=torch.float32, device=cpu).unsqueeze(0).expand(b_n, dim, dim).clone()
-        op_dm_w = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-        op_mx = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-        op_ecov_w = torch.zeros((b_n, dim, dim), dtype=torch.float32, device=cpu)
-        op_row_w = torch.zeros(b_n, dtype=torch.float32, device=cpu)
-        m_pool_cpu = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-        m_pool_gate = torch.zeros((b_n, 1), dtype=torch.float32, device=cpu)
-
+        c_cpu64: Optional[torch.Tensor] = None
+        x_cpu64: Optional[torch.Tensor] = None
+        y_cpu64: Optional[torch.Tensor] = None
         pending_updates: List[Tuple[Tuple[int, ...], torch.Tensor, float]] = []
         r_op_worst = 0.0
 
-        if bank is not None:
+        if bank_eligible:
+            cpu = torch.device("cpu")
+            strata_groups = _group_strata_cpu(b_n, cond_disc)
+            cxy_cpu64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=cpu, dtype=torch.float64)
+            c_cpu64 = cxy_cpu64[:, :d_c]
+            x_cpu64 = cxy_cpu64[:, d_c : d_c + dim]
+            y_cpu64 = cxy_cpu64[:, d_c + dim :]
+            has_op_row = torch.zeros(b_n, dtype=torch.bool, device=cpu)
+
             for key, idx_cpu in strata_groups:
                 n_g = int(idx_cpu.shape[0])
                 if n_g == 0:
@@ -378,6 +383,20 @@ def unified_v11_conditional_loss(
                 q = bank.query_stratum(key, c_g, x_g, y_g)
                 z_innov = 0.0
                 if q is not None:
+                    if op_w_mat is None:
+                        op_w_mat = (
+                            torch.eye(dim, dtype=torch.float32, device=cpu)
+                            .unsqueeze(0)
+                            .expand(b_n, dim, dim)
+                            .clone()
+                        )
+                        op_dm_w = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
+                        op_mx = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
+                        op_ecov_w = torch.zeros((b_n, dim, dim), dtype=torch.float32, device=cpu)
+                        op_row_w = torch.zeros(b_n, dtype=torch.float32, device=cpu)
+                        m_pool_cpu = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
+                        m_pool_gate = torch.zeros((b_n, 1), dtype=torch.float32, device=cpu)
+
                     ring_len = float(q["ring_len"])
                     w_mat_gate = ring_len / (ring_len + 32.0)
                     m_pool_cpu[idx_cpu] = q["m_pool"].float()
@@ -408,18 +427,19 @@ def unified_v11_conditional_loss(
                         r_op_worst = r_stratum
                 pending_updates.append((key, idx_cpu, z_innov))
 
-        if bool(has_op_row.all()):
+        has_any_op = op_w_mat is not None and has_op_row is not None and bool(has_op_row.any())
+        if has_any_op and bool(has_op_row.all()):
             m_hat32 = m_pool_cpu.to(device=orig_dev)
         else:
             z_pool32 = 0.5 * (x_det32 + y_det32)
             m_hat_fallback32 = _zero_shrinkage_pooled_mean(c_f32, z_pool32, cond_disc)
-            if bool(has_op_row.any()):
+            if has_any_op:
                 gate_dev = m_pool_gate.to(device=orig_dev)
                 m_hat32 = gate_dev * m_pool_cpu.to(device=orig_dev) + (1.0 - gate_dev) * m_hat_fallback32
             else:
                 m_hat32 = m_hat_fallback32
 
-        if bank is not None and allow_state_update:
+        if bank_eligible and allow_state_update and pending_updates:
             for key, idx_cpu, z_innov in pending_updates:
                 bank.update_stratum(
                     key,
@@ -476,7 +496,6 @@ def unified_v11_conditional_loss(
         w_imq_sym = 0.5 * (w_imq + w_imq.T)
         w_imq_dt = w_imq_sym.to(x_flat.dtype)
 
-        has_any_op = bool(has_op_row.any())
         if has_any_op:
             if cov_op_weight > 0.0:
                 op_ecov_dev = op_ecov_w.to(device=orig_dev)

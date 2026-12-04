@@ -1572,8 +1572,14 @@ def _load_four_laws_readouts(
             doc_view = str(doc.get("view") or (scope or {}).get("view") or "")
             campaign_id = str(doc.get("campaign_id") or "")
             study_id = str(doc.get("study_id") or "")
-            # Keep dedicated aligned-laws-v4 cohorts isolated from historical v1/v2 rows.
-            if doc_view == "aligned-laws-v4" or "aligned-laws-v4" in campaign_id or "aligned-laws-v4" in study_id:
+            # Keep dedicated aligned-laws-v4/v5 cohorts isolated from historical v1/v2 rows.
+            if (
+                doc_view in {"aligned-laws-v4", "aligned-laws-v5"}
+                or "aligned-laws-v4" in campaign_id
+                or "aligned-laws-v4" in study_id
+                or "aligned-laws-v5" in campaign_id
+                or "aligned-laws-v5" in study_id
+            ):
                 continue
             is_colab = campaign_id.startswith("colab-catchup-")
             fam = fam_map.get(cand, "")
@@ -1683,11 +1689,15 @@ def _load_four_laws_readouts(
     return by_task
 
 
-def _load_aligned_laws_v4_readouts(
+def _load_aligned_laws_view_readouts(
     root: Path,
-    v4_task_ids: set[str] | None = None,
+    *,
+    view_id: str,
+    allowed_task_ids: set[str] | None = None,
+    exclusive_probes: frozenset[str] = frozenset(),
+    group_prefix: str = "aligned_view",
 ) -> dict[str, list[dict[str, Any]]]:
-    """Scan official Forge ``aligned-laws-v4`` readouts and receipts in their own isolated cohort.
+    """Scan official Forge aligned-laws readouts and receipts for one isolated view cohort.
 
     Never alters historical ``four-laws-adherence-v1`` / ``v2`` rows; enforces strict
     provenance-recency ordering and single-revision coherence per ``(candidate_id, gpu_name)``.
@@ -1697,7 +1707,7 @@ def _load_aligned_laws_v4_readouts(
     selected_revs = _load_selected_revisions(root)
     raw_entries: list[dict[str, Any]] = []
     commits_seen: set[str] = set()
-    allowed = v4_task_ids or set()
+    allowed = allowed_task_ids or set()
 
     def _collect(
         *,
@@ -1747,7 +1757,7 @@ def _load_aligned_laws_v4_readouts(
                 "joules_to_pass": jtp_val,
                 "metrics": _summarize_metrics_dict(metrics),
                 "readout": readout_rel,
-                "source_view": "aligned-laws-v4",
+                "source_view": view_id,
                 "_source_kind_rank": source_kind_rank,
             }
         )
@@ -1759,15 +1769,15 @@ def _load_aligned_laws_v4_readouts(
                 text = path.read_text(encoding="utf-8")
             except OSError:
                 continue
-            if "aligned-laws-v4" not in text:
+            if view_id not in text:
                 continue
             try:
                 doc = json.loads(text)
             except Exception:
                 continue
             scope = (doc.get("study") or {}).get("scope") if isinstance(doc.get("study"), dict) else {}
-            view_id = doc.get("view") or (scope or {}).get("view")
-            if view_id != "aligned-laws-v4":
+            doc_view_id = doc.get("view") or (scope or {}).get("view")
+            if doc_view_id != view_id:
                 continue
             cand = str(doc.get("candidate_id") or (doc.get("candidate") or {}).get("id") or path.stem)
             cand_rev = str(doc.get("candidate_revision") or "").strip()
@@ -1815,6 +1825,8 @@ def _load_aligned_laws_v4_readouts(
 
     receipts_dir = root / "reports/forge/technique-receipts"
     if receipts_dir.is_dir():
+        anchored_cohorts: set[tuple[str, str, str, str]] = set()
+        deferred_colab: list[tuple[tuple[str, str, str, str], dict[str, Any]]] = []
         for path in sorted(receipts_dir.glob("*.json")):
             try:
                 doc = json.loads(path.read_text(encoding="utf-8"))
@@ -1829,14 +1841,16 @@ def _load_aligned_laws_v4_readouts(
             doc_view = str(doc.get("view") or (scope or {}).get("view") or "")
             campaign_id = str(doc.get("campaign_id") or "")
             study_id = str(doc.get("study_id") or "")
-            is_v4_doc = (
-                doc_view == "aligned-laws-v4"
-                or "aligned-laws-v4" in campaign_id
-                or "aligned-laws-v4" in study_id
+            is_view_doc = (
+                doc_view == view_id
+                or view_id in campaign_id
+                or view_id in study_id
             )
+            is_colab_catchup = campaign_id.startswith("colab-catchup-")
             cand_rev = str(doc.get("candidate_revision") or "").strip()
             prov = doc.get("provenance") if isinstance(doc.get("provenance"), dict) else {}
             origin_commit = str(prov.get("source_origin_commit") or doc.get("source_origin_commit") or "").strip()
+            source_digest = str(prov.get("source_digest") or "").strip()
             explicit_ts = _parse_receipt_timestamp(doc)
             view_rev = _extract_view_revision(doc)
             fam = fam_map.get(cand, "")
@@ -1851,7 +1865,8 @@ def _load_aligned_laws_v4_readouts(
                 tid = str(tr.get("task_id") or "")
                 if not tid:
                     continue
-                if not ((is_v4_doc and (not allowed or tid in allowed)) or tid in _ALIGNED_V4_EXCLUSIVE_PROBES):
+                direct_match = (is_view_doc and (not allowed or tid in allowed)) or tid in exclusive_probes
+                if not direct_match and not (is_colab_catchup and allowed and tid in allowed and source_digest):
                     continue
                 status = str(tr.get("gate_status") or tr.get("status") or "UNKNOWN").upper()
                 metrics = tr.get("metrics") if isinstance(tr.get("metrics"), dict) else {}
@@ -1859,22 +1874,32 @@ def _load_aligned_laws_v4_readouts(
                 cost = tr.get("cost") if isinstance(tr.get("cost"), dict) else {}
                 en = cost.get("energy") if isinstance(cost.get("energy"), dict) else {}
                 gpu = str(en.get("gpu_name") or default_gpu or "")
-                _collect(
-                    tid=tid,
-                    fam=fam,
-                    cand=cand,
-                    cand_rev=cand_rev,
-                    origin_commit=origin_commit,
-                    explicit_ts=explicit_ts,
-                    view_revision=view_rev,
-                    gpu=gpu,
-                    status=status,
-                    metrics=metrics,
-                    eval_summary=eval_summary,
-                    en=en,
-                    readout_rel=rel,
-                    source_kind_rank=0,
-                )
+                cohort_key = (cand, gpu, cand_rev, source_digest)
+                payload = {
+                    "tid": tid,
+                    "fam": fam,
+                    "cand": cand,
+                    "cand_rev": cand_rev,
+                    "origin_commit": origin_commit,
+                    "explicit_ts": explicit_ts,
+                    "view_revision": view_rev,
+                    "gpu": gpu,
+                    "status": status,
+                    "metrics": metrics,
+                    "eval_summary": eval_summary,
+                    "en": en,
+                    "readout_rel": rel,
+                    "source_kind_rank": 0,
+                }
+                if direct_match:
+                    if source_digest and gpu:
+                        anchored_cohorts.add(cohort_key)
+                    _collect(**payload)
+                else:
+                    deferred_colab.append((cohort_key, payload))
+        for cohort_key, payload in deferred_colab:
+            if cohort_key in anchored_cohorts:
+                _collect(**payload)
 
     if not raw_entries:
         return by_task
@@ -1915,7 +1940,7 @@ def _load_aligned_laws_v4_readouts(
         )
         for rev, task_entries in rev_map.items():
             for tid, ranked in task_entries.items():
-                group = "aligned_v4_probes" if tid.startswith("fl_law") else "aligned_v4_anchors"
+                group = f"{group_prefix}_probes" if tid.startswith("fl_law") else f"{group_prefix}_anchors"
                 grouped[group][rev][tid] = ranked
         for _group_name, group_rev_map in sorted(grouped.items()):
             chosen, _cohort_kind, _revs = _resolve_coherent_candidate_entries(
@@ -1935,6 +1960,34 @@ def _load_aligned_laws_v4_readouts(
             )
         )
     return by_task
+
+
+def _load_aligned_laws_v4_readouts(
+    root: Path,
+    v4_task_ids: set[str] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Scan official Forge ``aligned-laws-v4`` readouts and receipts in their own isolated cohort."""
+    return _load_aligned_laws_view_readouts(
+        root,
+        view_id="aligned-laws-v4",
+        allowed_task_ids=v4_task_ids,
+        exclusive_probes=_ALIGNED_V4_EXCLUSIVE_PROBES,
+        group_prefix="aligned_v4",
+    )
+
+
+def _load_aligned_laws_v5_readouts(
+    root: Path,
+    v5_task_ids: set[str] | None = None,
+) -> dict[str, list[dict[str, Any]]]:
+    """Scan official Forge ``aligned-laws-v5`` readouts and receipts in their own isolated cohort."""
+    return _load_aligned_laws_view_readouts(
+        root,
+        view_id="aligned-laws-v5",
+        allowed_task_ids=v5_task_ids,
+        exclusive_probes=_ALIGNED_V5_EXCLUSIVE_PROBES,
+        group_prefix="aligned_v5",
+    )
 
 
 def _summarize_metrics_dict(metrics: dict[str, Any]) -> str:
@@ -2334,7 +2387,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
     family_results, scaling_by_task, hf_repo = _load_family_results(root)
     fl_view_tasks = {
         a["task"]
-        for vid in ("aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v1", "four-laws-adherence-v2")
+        for vid in ("aligned-laws-v5", "aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v1", "four-laws-adherence-v2")
         for a in (views.get(vid) or {}).get("assignments", [])
         if isinstance(a, dict) and isinstance(a.get("task"), str)
     }
@@ -2343,8 +2396,14 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         for a in (views.get("aligned-laws-v4") or {}).get("assignments", [])
         if isinstance(a, dict) and isinstance(a.get("task"), str)
     }
+    v5_view_tasks = {
+        a["task"]
+        for a in (views.get("aligned-laws-v5") or {}).get("assignments", [])
+        if isinstance(a, dict) and isinstance(a.get("task"), str)
+    }
     fl_readouts = _load_four_laws_readouts(root, fl_task_ids=fl_view_tasks)
     al4_readouts = _load_aligned_laws_v4_readouts(root, v4_task_ids=v4_view_tasks)
+    al5_readouts = _load_aligned_laws_v5_readouts(root, v5_task_ids=v5_view_tasks)
     api_gifs = _load_api_contract_gifs(root)
     family_law_mechs = _load_family_law_mechanisms(root)
 
@@ -2452,7 +2511,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
                     (
                         m["law"]
                         for m in view_memberships[tid]
-                        if m["view"] in {"aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
+                        if m["view"] in {"aligned-laws-v5", "aligned-laws-v4", "aligned-laws-v3", "four-laws-adherence-v2", "four-laws-adherence-v1"}
                         and m.get("law") in valid_law_ids
                     ),
                     None,
@@ -2506,15 +2565,21 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         fl_v2_assign = next((m for m in view_memberships[tid] if m["view"] == "four-laws-adherence-v2"), None)
         aligned_v3_assign = next((m for m in view_memberships[tid] if m["view"] == "aligned-laws-v3"), None)
         aligned_v4_assign = next((m for m in view_memberships[tid] if m["view"] == "aligned-laws-v4"), None)
+        aligned_v5_assign = next((m for m in view_memberships[tid] if m["view"] == "aligned-laws-v5"), None)
 
         thresholds = _extract_thresholds(task, ast_thresh)
         mermaid_src = generate_mermaid_diagram(task, editorial)
 
         task_fl = list(fl_readouts.get(tid, []))
         task_al4 = list(al4_readouts.get(tid, []))
+        task_al5 = list(al5_readouts.get(tid, []))
         seen_fl_keys = {(dr["candidate_id"], dr.get("gpu_name") or "") for dr in task_fl}
         combined_fl = task_fl + [
             dr for dr in task_al4 if (dr["candidate_id"], dr.get("gpu_name") or "") not in seen_fl_keys
+        ]
+        seen_fl_keys.update((dr["candidate_id"], dr.get("gpu_name") or "") for dr in combined_fl)
+        combined_fl = combined_fl + [
+            dr for dr in task_al5 if (dr["candidate_id"], dr.get("gpu_name") or "") not in seen_fl_keys
         ]
 
         experiments[tid] = {
@@ -2529,6 +2594,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "four_laws_adherence_v2": fl_v2_assign,
             "aligned_laws_v3": aligned_v3_assign,
             "aligned_laws_v4": aligned_v4_assign,
+            "aligned_laws_v5": aligned_v5_assign,
             "views": view_memberships[tid],
             "documentation": editorial,
             "capabilities": task_caps,
@@ -2563,6 +2629,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "scaling_results": scaling_by_task.get(tid, []),
             "four_laws_readouts": combined_fl,
             "aligned_laws_v4_readouts": task_al4,
+            "aligned_laws_v5_readouts": task_al5,
             "problem_definition": problem_defs.get(tid),
             "api_contract_gif": api_gifs.get(tid),
             "ast_sources": ast_records,
@@ -3004,11 +3071,14 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             )
         lines.append("")
     legacy_fl_readouts = [
-        dr for dr in (entry.get("four_laws_readouts") or []) if dr.get("source_view") != "aligned-laws-v4"
+        dr
+        for dr in (entry.get("four_laws_readouts") or [])
+        if dr.get("source_view") not in {"aligned-laws-v4", "aligned-laws-v5"}
     ]
+    al5_page_readouts = list(entry.get("aligned_laws_v5_readouts") or [])
     al4_page_readouts = list(entry.get("aligned_laws_v4_readouts") or [])
 
-    if not entry["family_results"] and not legacy_fl_readouts and not al4_page_readouts:
+    if not entry["family_results"] and not legacy_fl_readouts and not al5_page_readouts and not al4_page_readouts:
         lines.extend([
             "No selected-family cohort cells are recorded for this task in the current `reports/forge/technique-inventory.json`.",
             "",
@@ -3043,6 +3113,13 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
                 f"{mm_s} | {_md_cell(en_s)} | {_md_cell(dr['metrics']) or '—'} | {rec_link} |"
             )
         lines.append("")
+
+    if al5_page_readouts:
+        _emit_diag_receipt_table(
+            "### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)",
+            "*Official Forge `aligned-laws-v5` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and prior `aligned-laws-v4` / `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*",
+            al5_page_readouts,
+        )
 
     if al4_page_readouts:
         _emit_diag_receipt_table(
@@ -3127,6 +3204,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
     readme_path = root / EXPERIMENTS_DIR_REL / "README.md"
 
     fl_count = sum(1 for e in exps.values() if e["four_laws_adherence"])
+    al5_count = sum(1 for e in exps.values() if e.get("aligned_laws_v5"))
     al4_count = sum(1 for e in exps.values() if e.get("aligned_laws_v4"))
     al3_count = sum(1 for e in exps.values() if e.get("aligned_laws_v3"))
     dcgan_count = sum(1 for e in exps.values() if e["adapter"] == "dcgan_performance_v1")
@@ -3140,7 +3218,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         "# ParticleGAN Forge Experiment Catalog",
         "",
         f"Complete index of all **{len(exps)}** base Forge benchmark tasks (`{catalog['full_suite_count']}` in the fixed "
-        f"full-suite denominator, `{al4_count}` in `aligned-laws-v4`, `{al3_count}` in `aligned-laws-v3`, `{fl_count}` in `four-laws-adherence-v1`, "
+        f"full-suite denominator, `{al5_count}` in `aligned-laws-v5`, `{al4_count}` in `aligned-laws-v4`, `{al3_count}` in `aligned-laws-v3`, `{fl_count}` in `four-laws-adherence-v1`, "
         f"`{dcgan_count}` DCGAN scaling workloads). "
         "Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic "
         "target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.",
@@ -3186,11 +3264,14 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
             law_str = ", ".join(law_by_id[l]["short_label"] for l in eff_laws if l in law_by_id) or "—"
             ds = e["discriminator_stability"]
             fl = e["four_laws_adherence"]
+            al5 = e.get("aligned_laws_v5")
             al4 = e.get("aligned_laws_v4")
             al3 = e.get("aligned_laws_v3")
             role_parts = []
             if ds:
                 role_parts.append(f"T{ds['tier']} {ds['importance']}")
+            if al5:
+                role_parts.append(f"AL5:{al5['role']}")
             if al4:
                 role_parts.append(f"AL4:{al4['role']}")
             if al3:
@@ -3211,6 +3292,13 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
     for tier in (1, 2, 3, 4):
         tier_items = [e for e in exps.values() if e["discriminator_stability"] and e["discriminator_stability"]["tier"] == tier]
         _emit_table(f"Tier {tier} (`discriminator_stability`)", tier_items)
+
+    al5_probes = [
+        e for e in exps.values()
+        if e.get("aligned_laws_v5") and e["aligned_laws_v5"].get("role") == "aligned_laws_probe"
+    ]
+    if al5_probes:
+        _emit_table("Aligned Laws v5 Dynamical Probes (`aligned-laws-v5`)", al5_probes)
 
     al4_probes = [
         e for e in exps.values()
@@ -3245,6 +3333,7 @@ def render_experiment_catalog_readme(root: Path, catalog: dict[str, Any]) -> str
         if e["discriminator_stability"] or e["adapter"] == "dcgan_performance_v1"
         or (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe")
         or (e.get("four_laws_adherence_v2") and e["four_laws_adherence_v2"].get("role") == "four_laws_probe")
+        or (e.get("aligned_laws_v5") and e["aligned_laws_v5"].get("role") == "aligned_laws_probe")
         or (e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe")
         or (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe")
     }
@@ -3309,7 +3398,7 @@ def _render_four_laws_l4_leaderboard(
         if not entry:
             continue
         for dr in entry.get("four_laws_readouts") or []:
-            if dr.get("source_view") == "aligned-laws-v4" or dr.get("gpu_name") != "NVIDIA L4":
+            if dr.get("source_view") in {"aligned-laws-v4", "aligned-laws-v5"} or dr.get("gpu_name") != "NVIDIA L4":
                 continue
             cid = dr["candidate_id"]
             by_cand[cid][tid] = dr
@@ -3521,6 +3610,10 @@ _ALIGNED_V4_EXCLUSIVE_PROBES = frozenset({
     "fl_law4_bn_conv_stability",
 })
 
+_ALIGNED_V5_EXCLUSIVE_PROBES = frozenset({
+    "fl_law4_cond_swap_deep_critic_v3",
+})
+
 
 def _aligned_v3_energy_metrics(
     m: dict[str, dict[str, Any]],
@@ -3587,8 +3680,12 @@ def _render_aligned_laws_cohort(
     require_any_probe: frozenset[str] | None = None,
     readouts_key: str = "four_laws_readouts",
     exclude_source_view: str | None = None,
+    exclude_source_views: frozenset[str] | set[str] | None = None,
 ) -> list[str]:
     """Render one hardware-cohort-isolated Aligned Laws leaderboard (never pools GPUs)."""
+    excluded = set(exclude_source_views or ())
+    if exclude_source_view:
+        excluded.add(exclude_source_view)
     by_cand: dict[str, dict[str, dict[str, Any]]] = defaultdict(dict)
     cand_family: dict[str, str] = {}
     for pid in probe_ids:
@@ -3596,7 +3693,7 @@ def _render_aligned_laws_cohort(
         if not entry:
             continue
         for dr in entry.get(readouts_key) or []:
-            if exclude_source_view and dr.get("source_view") == exclude_source_view:
+            if excluded and dr.get("source_view") in excluded:
                 continue
             if dr.get("gpu_name") != gpu_name:
                 continue
@@ -3690,8 +3787,43 @@ def _render_aligned_laws_v3_cohort(
         title_prefix="Aligned Laws v3",
         sub_law_count=13,
         readouts_key="four_laws_readouts",
-        exclude_source_view="aligned-laws-v4",
+        exclude_source_views=frozenset({"aligned-laws-v4", "aligned-laws-v5"}),
     )
+
+
+def _render_aligned_laws_v5_leaderboards(exps: dict[str, dict[str, Any]]) -> list[str]:
+    """Render hardware-cohort-isolated Aligned Laws v5 leaderboards from dedicated v5 readouts."""
+    probes = [
+        e for e in exps.values()
+        if e.get("aligned_laws_v5") and e["aligned_laws_v5"].get("role") == "aligned_laws_probe"
+    ]
+    if not probes:
+        return []
+    probes.sort(key=lambda e: (str(e["aligned_laws_v5"].get("law") or ""), e["task_id"]))
+    probe_ids = [e["task_id"] for e in probes]
+    law_of = {e["task_id"]: str(e["aligned_laws_v5"].get("law") or "") for e in probes}
+    extra_gpus = sorted({
+        str(dr.get("gpu_name") or "")
+        for pid in probe_ids
+        for dr in ((exps.get(pid) or {}).get("aligned_laws_v5_readouts") or [])
+        if str(dr.get("gpu_name") or "") not in {"", "NVIDIA L4", "NVIDIA RTX A6000"}
+    })
+    out: list[str] = []
+    for gpu_name in ("NVIDIA L4", "NVIDIA RTX A6000", *extra_gpus):
+        out.extend(
+            _render_aligned_laws_cohort(
+                exps,
+                probe_ids,
+                law_of,
+                gpu_name=gpu_name,
+                view_id="aligned-laws-v5",
+                title_prefix="Aligned Laws v5",
+                sub_law_count=16,
+                require_any_probe=None,
+                readouts_key="aligned_laws_v5_readouts",
+            )
+        )
+    return out
 
 
 def _render_aligned_laws_v4_leaderboards(exps: dict[str, dict[str, Any]]) -> list[str]:
@@ -3992,6 +4124,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             )
             lines.append("")
 
+    lines.extend(_render_aligned_laws_v5_leaderboards(exps))
     lines.extend(_render_aligned_laws_v4_leaderboards(exps))
     lines.extend(_render_aligned_laws_v3_leaderboards(exps))
     lines.extend(
@@ -4084,6 +4217,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             (e for e in exps.values() if lid in e["top_laws"]),
             key=lambda e: (
                 0 if (has_law_cap_bindings and lid in (e.get("isolated_laws") or [])) else (1 if has_law_cap_bindings else 0),
+                0 if (e.get("aligned_laws_v5") and e["aligned_laws_v5"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e.get("aligned_laws_v4") and e["aligned_laws_v4"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e.get("aligned_laws_v3") and e["aligned_laws_v3"].get("role") == "aligned_laws_probe") else 1,
                 0 if (e["four_laws_adherence"] and e["four_laws_adherence"].get("role") == "four_laws_probe") else 1,
@@ -4108,11 +4242,14 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
         for e in probing:
             tid = e["task_id"]
             doc = e["documentation"]
+            al5 = e.get("aligned_laws_v5")
             al4 = e.get("aligned_laws_v4")
             al3 = e.get("aligned_laws_v3")
             fl = e["four_laws_adherence"]
             ds = e["discriminator_stability"]
-            if al4 and al4.get("role") == "aligned_laws_probe":
+            if al5 and al5.get("role") == "aligned_laws_probe":
+                role = "Aligned Laws v5 Probe"
+            elif al4 and al4.get("role") == "aligned_laws_probe":
                 role = "Aligned Laws v4 Probe"
             elif al3 and al3.get("role") == "aligned_laws_probe":
                 role = "Aligned Laws v3 Probe"

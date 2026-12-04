@@ -137,7 +137,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v15` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v15/ddgan_gaussian_chain_v2.gif) |
+| **Unified** | `unified-v17` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/ddgan_gaussian_chain_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | recomputed complete live curve and terminal suffix | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/ddgan_gaussian_chain_v2.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -149,7 +149,16 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `BLOCKED` | DDGAN caller-owned transition host does not bind adaptive row/serving/noise/transport/stri | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | **FAIL** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/ddgan_gaussian_chain_v2.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/ddgan_gaussian_chain_v2.gif) |
+
+### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
+
+*Official Forge `aligned-laws-v5` diagnostic readouts and receipts (protocol seed `0`, unchanged recipes; hardware-cohort-isolated research telemetry only — separate from ordinary selected-cohort qualification and prior `aligned-laws-v4` / `four-laws-adherence-v1`/`v2` rows, conferring no qualification or default-adoption credit):*
+
+| Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
+| --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 2.32 kJ (J-to-PASS) | final_covariance_eigen_max=1.178, final_covariance_eigen_min=1.017, final_normalized_mean=0.09729, final_projection_cdf=0.05557 | [ebef31abde4c40fc824a4df27dbba290.json](../technique-receipts/ebef31abde4c40fc824a4df27dbba290.json) |
+| `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 3.26 kJ (J-to-PASS) | final_covariance_eigen_max=1.132, final_covariance_eigen_min=1.022, final_normalized_mean=0.08489, final_projection_cdf=0.04871 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -158,10 +167,14 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | — | 2.20 kJ (J-to-PASS) | final_covariance_eigen_max=1.099, final_covariance_eigen_min=0.9131, final_normalized_mean=0.04371, final_projection_cdf=0.02818 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 2.35 kJ (J-to-PASS) | final_covariance_eigen_max=1.178, final_covariance_eigen_min=1.017, final_normalized_mean=0.09729, final_projection_cdf=0.05557 | [75446665afcb4286a64254aed1441706.json](../technique-receipts/75446665afcb4286a64254aed1441706.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | — | 2.92 kJ (J-to-PASS) | final_covariance_eigen_max=1.132, final_covariance_eigen_min=1.022, final_normalized_mean=0.08489, final_projection_cdf=0.04871 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 2.32 kJ (J-to-PASS) | final_covariance_eigen_max=1.178, final_covariance_eigen_min=1.017, final_normalized_mean=0.09729, final_projection_cdf=0.05557 | [ebef31abde4c40fc824a4df27dbba290.json](../technique-receipts/ebef31abde4c40fc824a4df27dbba290.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 3.26 kJ (J-to-PASS) | final_covariance_eigen_max=1.132, final_covariance_eigen_min=1.022, final_normalized_mean=0.08489, final_projection_cdf=0.04871 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 8.05 kJ | final_covariance_eigen_max=0.7191, final_covariance_eigen_min=0.6757, final_normalized_mean=0.05614, final_projection_cdf=0.07872 | [fa612f19874b4edf9f5ff16d8b575136.json](../technique-receipts/fa612f19874b4edf9f5ff16d8b575136.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | — | 10.90 kJ | final_covariance_eigen_max=0.7191, final_covariance_eigen_min=0.6758, final_normalized_mean=0.05606, final_projection_cdf=0.07878 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | — | 3.40 kJ | final_covariance_eigen_max=1.29, final_covariance_eigen_min=0.506, final_normalized_mean=0.4986, final_projection_cdf=0.2142 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 3.26 kJ | final_covariance_eigen_max=1.143, final_covariance_eigen_min=0.8658, final_normalized_mean=0.2645, final_projection_cdf=0.09222 | [cbd39aff7ffb4f54bcea07349e53627e.json](../technique-receipts/cbd39aff7ffb4f54bcea07349e53627e.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | — | 4.82 kJ | final_covariance_eigen_max=1.134, final_covariance_eigen_min=0.922, final_normalized_mean=0.249, final_projection_cdf=0.08351 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -172,8 +185,9 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 1.67 kJ (J-to-PASS) | final_covariance_eigen_max=1.11, final_covariance_eigen_min=0.9327, final_normalized_mean=0.04377, final_projection_cdf=0.02719 | [7afbca5fa537418ebc67ba0f521cc9fd.json](../technique-receipts/7afbca5fa537418ebc67ba0f521cc9fd.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 2.35 kJ (J-to-PASS) | final_covariance_eigen_max=1.178, final_covariance_eigen_min=1.017, final_normalized_mean=0.09729, final_projection_cdf=0.05557 | [75446665afcb4286a64254aed1441706.json](../technique-receipts/75446665afcb4286a64254aed1441706.json) |
-| `unified-v17` | `unified` | NVIDIA L4 | `4e999f2f` | **PASS** | — | 2.15 kJ (J-to-PASS) | final_covariance_eigen_max=1.178, final_covariance_eigen_min=1.017, final_normalized_mean=0.09729, final_projection_cdf=0.05557 | [84a83eae6e224f4b945950e76f09c235.json](../technique-receipts/84a83eae6e224f4b945950e76f09c235.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f9361991` | **FAIL** | — | 7.51 kJ | final_covariance_eigen_max=0.7191, final_covariance_eigen_min=0.6757, final_normalized_mean=0.05614, final_projection_cdf=0.07872 | [b39870be7ab94557a99662c08f711b9f.json](../technique-receipts/b39870be7ab94557a99662c08f711b9f.json) |
+| `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 2.32 kJ (J-to-PASS) | final_covariance_eigen_max=1.178, final_covariance_eigen_min=1.017, final_normalized_mean=0.09729, final_projection_cdf=0.05557 | [ebef31abde4c40fc824a4df27dbba290.json](../technique-receipts/ebef31abde4c40fc824a4df27dbba290.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 8.05 kJ | final_covariance_eigen_max=0.7191, final_covariance_eigen_min=0.6757, final_normalized_mean=0.05614, final_projection_cdf=0.07872 | [fa612f19874b4edf9f5ff16d8b575136.json](../technique-receipts/fa612f19874b4edf9f5ff16d8b575136.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 3.26 kJ | final_covariance_eigen_max=1.143, final_covariance_eigen_min=0.8658, final_normalized_mean=0.2645, final_projection_cdf=0.09222 | [cbd39aff7ffb4f54bcea07349e53627e.json](../technique-receipts/cbd39aff7ffb4f54bcea07349e53627e.json) |
 
 ## Reproduce This Experiment
 

@@ -330,10 +330,10 @@ def test_p8_governance_calibration_and_unseen_failures(tmp_path: pathlib.Path) -
     v12 = audit_unified_v12_receipts(ROOT)
     p8 = audit_p8_tuning_and_unseen(_p8_historical_views_mirror(tmp_path))
 
-    # Governance gap: DEFAULT_RECIPE promoted to unified_v17 while calibration is BLOCKED & pin points to unified-v15
+    # Governance gap: DEFAULT_RECIPE is unified_v17 and selection pin is unified-v17 while calibration remains BLOCKED & default_adoption is False
     assert particlegan.DEFAULT_RECIPE == "unified_v17"
     assert v12["selection_pin_governance"]["default_adoption"] is False
-    assert v12["selection_pin_governance"]["pinned_unified_candidate"] == "unified-v15"
+    assert v12["selection_pin_governance"]["pinned_unified_candidate"] == "unified-v17"
     assert p8["calibration_adoption"] == "BLOCKED"
 
     # Substantial iterative tuning budget across unified-v1..v12 and law4-*

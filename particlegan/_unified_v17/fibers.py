@@ -357,6 +357,8 @@ def split_embedded_discrete_strata(
         blocks.append(bin_idx)
         used_mask[bin_idx] = True
     else:
+        if n_bin > 64:
+            return c_2d, cond_disc
         rem = bin_idx.tolist()
         while len(rem) >= 2:
             seed_c = rem[0]

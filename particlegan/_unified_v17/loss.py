@@ -17,8 +17,8 @@ from .._rhbi.loss import _split_shared_conditional_parts
 from .._t1_coupling.critic import _lookup_t1c_capture_parts
 from .._t3_dynamics.metric import born_infeld_aligned, born_infeld_c_hat_detached, discrete_pair_mask, sinkhorn_slack
 from .._unified.loss import _zero_shrinkage_pooled_mean
-from .bank import UnifiedV17CondFiberBank, sym_eigensplit_zero_eigh
-from ..gan_loss import GANLoss
+from .bank import _MAX_BANK_DC, _MAX_BANK_DX, UnifiedV17CondFiberBank, sym_eigensplit_zero_eigh
+from ..gan_loss import ConditionalTransportInputs, GANLoss, unpack_conditional_transport_inputs
 from .atomic import (
     compute_discrete_atomic_gate,
     match_inverse_atomic_targets,
@@ -2887,32 +2887,37 @@ def unified_v17_conditional_loss(
         x_det32 = x_flat.detach().float()
         y_det32 = y_flat.float()
         d_c = int(c_f32.shape[1])
+        bank_eligible = bank is not None and d_c <= _MAX_BANK_DC and dim <= _MAX_BANK_DX
 
-        cpu = torch.device("cpu")
-        strata_groups = _group_strata_cpu(b_n, disc_eff)
-        cxy_cpu64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=cpu, dtype=torch.float64)
-        c_cpu64 = cxy_cpu64[:, :d_c]
-        x_cpu64 = cxy_cpu64[:, d_c : d_c + dim]
-        y_cpu64 = cxy_cpu64[:, d_c + dim :]
+        has_op_row: Optional[torch.Tensor] = None
+        op_w_mat: Optional[torch.Tensor] = None
+        op_dm_w: Optional[torch.Tensor] = None
+        op_mx: Optional[torch.Tensor] = None
+        op_ecov_w: Optional[torch.Tensor] = None
+        op_row_w: Optional[torch.Tensor] = None
+        m_pool_cpu: Optional[torch.Tensor] = None
+        m_pool_gate: Optional[torch.Tensor] = None
 
-        has_op_row = torch.zeros(b_n, dtype=torch.bool, device=cpu)
-        op_w_mat = torch.eye(dim, dtype=torch.float32, device=cpu).unsqueeze(0).expand(b_n, dim, dim).clone()
-        op_dm_w = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-        op_mx = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-        op_ecov_w = torch.zeros((b_n, dim, dim), dtype=torch.float32, device=cpu)
-        op_row_w = torch.zeros(b_n, dtype=torch.float32, device=cpu)
-        m_pool_cpu = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
-        m_pool_gate = torch.zeros((b_n, 1), dtype=torch.float32, device=cpu)
-
+        c_cpu64: Optional[torch.Tensor] = None
+        x_cpu64: Optional[torch.Tensor] = None
+        y_cpu64: Optional[torch.Tensor] = None
         pending_updates: List[Tuple[Tuple[int, ...], torch.Tensor, float]] = []
         r_op_worst = 0.0
         r_ring_worst = 0.0
         eb_frames: List[Dict[str, Any]] = []
-        eb_mhat_dev = torch.zeros((b_n, dim), dtype=torch.float32, device=orig_dev)
-        eb_g_row = torch.zeros((b_n, 1), dtype=torch.float32, device=orig_dev)
+        eb_mhat_dev: Optional[torch.Tensor] = None
+        eb_g_row: Optional[torch.Tensor] = None
         eb_g_mass = 0.0
 
-        if bank is not None:
+        if bank_eligible:
+            cpu = torch.device("cpu")
+            strata_groups = _group_strata_cpu(b_n, disc_eff)
+            cxy_cpu64 = torch.cat((c_f32, x_det32, y_det32), dim=1).to(device=cpu, dtype=torch.float64)
+            c_cpu64 = cxy_cpu64[:, :d_c]
+            x_cpu64 = cxy_cpu64[:, d_c : d_c + dim]
+            y_cpu64 = cxy_cpu64[:, d_c + dim :]
+            has_op_row = torch.zeros(b_n, dtype=torch.bool, device=cpu)
+
             for key, idx_cpu in strata_groups:
                 n_g = int(idx_cpu.shape[0])
                 if n_g == 0:
@@ -2923,6 +2928,20 @@ def unified_v17_conditional_loss(
                 q = bank.query_stratum(key, c_g, x_g, y_g)
                 z_innov = 0.0
                 if q is not None:
+                    if op_w_mat is None:
+                        op_w_mat = (
+                            torch.eye(dim, dtype=torch.float32, device=cpu)
+                            .unsqueeze(0)
+                            .expand(b_n, dim, dim)
+                            .clone()
+                        )
+                        op_dm_w = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
+                        op_mx = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
+                        op_ecov_w = torch.zeros((b_n, dim, dim), dtype=torch.float32, device=cpu)
+                        op_row_w = torch.zeros(b_n, dtype=torch.float32, device=cpu)
+                        m_pool_cpu = torch.zeros((b_n, dim), dtype=torch.float32, device=cpu)
+                        m_pool_gate = torch.zeros((b_n, 1), dtype=torch.float32, device=cpu)
+
                     ring_len = float(q["ring_len"])
                     w_mat_gate = ring_len / (ring_len + 32.0)
                     m_pool_cpu[idx_cpu] = q["m_pool"].float()
@@ -2959,6 +2978,9 @@ def unified_v17_conditional_loss(
                             st_b, idx_d, c_f32[idx_d], y_det32[idx_d], b_n=b_n
                         )
                         if eb_info is not None:
+                            if eb_mhat_dev is None:
+                                eb_mhat_dev = torch.zeros((b_n, dim), dtype=torch.float32, device=orig_dev)
+                                eb_g_row = torch.zeros((b_n, 1), dtype=torch.float32, device=orig_dev)
                             g_d = float(eb_info["g_drift"])
                             eb_mhat_dev[idx_d] = eb_info["mu_eb"]
                             eb_g_row[idx_d] = g_d
@@ -2968,12 +2990,13 @@ def unified_v17_conditional_loss(
                             eb_frames.append(eb_info)
                 pending_updates.append((key, idx_cpu, z_innov))
 
-        if bool(has_op_row.all()):
+        has_any_op = op_w_mat is not None and has_op_row is not None and bool(has_op_row.any())
+        if has_any_op and bool(has_op_row.all()):
             m_hat32 = m_pool_cpu.to(device=orig_dev)
         else:
             z_pool32 = 0.5 * (x_det32 + y_det32)
             m_hat_fallback32 = _zero_shrinkage_pooled_mean(c_f32, z_pool32, disc_eff)
-            if bool(has_op_row.any()):
+            if has_any_op:
                 gate_dev = m_pool_gate.to(device=orig_dev)
                 m_hat32 = gate_dev * m_pool_cpu.to(device=orig_dev) + (1.0 - gate_dev) * m_hat_fallback32
             else:
@@ -2981,7 +3004,7 @@ def unified_v17_conditional_loss(
         if eb_frames:
             m_hat32 = eb_g_row * eb_mhat_dev + (1.0 - eb_g_row) * m_hat32
 
-        if bank is not None and allow_state_update:
+        if bank_eligible and allow_state_update and pending_updates:
             for key, idx_cpu, z_innov in pending_updates:
                 bank.update_stratum(
                     key,
@@ -3038,7 +3061,6 @@ def unified_v17_conditional_loss(
         w_imq_sym = 0.5 * (w_imq + w_imq.T)
         w_imq_dt = w_imq_sym.to(x_flat.dtype)
 
-        has_any_op = bool(has_op_row.any())
         use_bank_op = has_any_op and (not eb_frames or eb_g_mass < 0.9999)
         use_bank_cov_op = use_bank_op and cov_op_weight > 0.0
         if has_any_op:
@@ -3395,7 +3417,91 @@ class UnifiedV17GANLoss(GANLoss):
         )
         return base + slack_reg
 
-    def g_loss(self, fake_logits: torch.Tensor, real_logits: torch.Tensor | None = None) -> torch.Tensor:
+    def g_loss(
+        self,
+        fake_logits: torch.Tensor,
+        real_logits: torch.Tensor | None = None,
+        *,
+        transport_inputs: ConditionalTransportInputs | Tuple[torch.Tensor, ...] | None = None,
+    ) -> torch.Tensor:
+        if transport_inputs is not None:
+            if real_logits is None:
+                raise ValueError("UnifiedV17GANLoss requires real_logits in g_loss when transport_inputs is provided")
+            if self.t1c.weight <= 0.0:
+                raise ValueError("UnifiedV17GANLoss requires t1c_weight > 0 when transport_inputs is provided")
+            if self.conditional_fibre != "slack":
+                raise ValueError(
+                    "UnifiedV17GANLoss explicit transport_inputs requires conditional_fibre='slack', "
+                    f"got {self.conditional_fibre!r}"
+                )
+            x_sf, x_sr, c_cont, cond_d = unpack_conditional_transport_inputs(transport_inputs)
+            if (
+                fake_logits.ndim < 1
+                or real_logits.ndim < 1
+                or fake_logits.numel() <= 0
+                or real_logits.numel() <= 0
+            ):
+                raise ValueError(
+                    "fake_logits and real_logits must be non-empty with ndim >= 1 when transport_inputs is provided, "
+                    f"got {tuple(fake_logits.shape)} and {tuple(real_logits.shape)}"
+                )
+            b_f = int(fake_logits.shape[0])
+            b_r = int(real_logits.shape[0])
+            if b_f != b_r:
+                raise ValueError(
+                    f"fake_logits batch size ({b_f}) must match real_logits batch size ({b_r}) with transport_inputs"
+                )
+            if int(x_sf.shape[0]) != b_f:
+                raise ValueError(
+                    f"transport_inputs batch size ({int(x_sf.shape[0])}) must match logits batch size ({b_f})"
+                )
+            if real_logits.device != fake_logits.device:
+                raise ValueError(
+                    f"real_logits device ({real_logits.device}) must match fake_logits device ({fake_logits.device})"
+                )
+            if x_sf.device != fake_logits.device:
+                raise ValueError(
+                    f"transport_inputs device ({x_sf.device}) must match fake_logits device ({fake_logits.device})"
+                )
+
+            _, _, rec_f, _, _ = _lookup_t1c_capture_parts(fake_logits, self.record)
+            _, _, rec_r, _, _ = _lookup_t1c_capture_parts(
+                real_logits, rec_f if rec_f is not None else self.record
+            )
+            rec = rec_f if rec_f is not None else (rec_r if rec_r is not None else self.record)
+
+            f_flat = fake_logits.reshape(b_f, -1).mean(dim=1) if fake_logits.ndim > 1 else fake_logits.reshape(b_f)
+            r_flat = (
+                real_logits.detach().reshape(b_r, -1).mean(dim=1)
+                if real_logits.ndim > 1
+                else real_logits.detach().reshape(b_r)
+            )
+            rel_term = F.softplus(r_flat - f_flat).mean()
+            if self.cond_ot_weight == 0.0:
+                return self.t1c.weight * rel_term
+            cond_ot = unified_v17_conditional_loss(
+                x_sf,
+                x_sr,
+                c_cont,
+                cond_disc=cond_d,
+                record=rec,
+                mean_op_weight=self.mean_op_weight,
+                cov_op_weight=self.cov_op_weight,
+                imq_active_scale=self.imq_active_scale,
+                bank_mean_blend=self.bank_mean_blend,
+            )
+            if rec is not None and hasattr(rec, "_simplicial_step"):
+                rec._simplicial_step = False
+            s_th = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
+            total_cond = rel_term + self.cond_ot_weight * cond_ot
+            if s_th < 1.0 and total_cond.requires_grad:
+                if getattr(fake_logits, "_t1c_thermally_scaled", False):
+                    cond_scaled = cond_ot * s_th + cond_ot.detach() * (1.0 - s_th)
+                    total_cond = rel_term + self.cond_ot_weight * cond_scaled
+                else:
+                    total_cond = total_cond * s_th + total_cond.detach() * (1.0 - s_th)
+            return self.t1c.weight * total_cond
+
         if real_logits is None:
             if self.t1c.weight == 0.0:
                 return super().g_loss(fake_logits, None)

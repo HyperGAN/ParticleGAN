@@ -52,6 +52,10 @@ Simple two-arm public-API toy probe isolating curved-manifold equilibrium normal
 
 Pure upper-cap penalties with mu_D = 0 below threshold kappa, global covariance-nullspace projectors (since ker(Sigma_Y) = {0} on curved S^1_R), or direct-OT crutches with an undamped critic fail eq_normal_grad_decay <= 0.65; dead collapsed critics fail critic_whitened_slope_med >= 0.005; undamped radial orbits fail normal_rms_tail or normal_harmonic_ptp.
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): One-sided upper-bound Lipschitz caps or weak normal curvature let sub-threshold radial critic perturbations persist without decaying at equilibrium (or let generator orbits ring off the curved manifold), while dead-critic shortcuts collapse critic_whitened_slope_med below 0.005.
+
+- *Recommended research focus:* Close the remaining normal-bundle dissipation failures and timeouts with one global recipe while preserving full-suite coverage.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_curved_normal_dissipation](assets/cap_curved_normal_dissipation.svg)
@@ -105,19 +109,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
-| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v15` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-42a130a78fc3) | — |
+| **Axiom** | `axiom-v6` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_curved_normal_dissipation.gif) |
+| **EMPF** | `empf-v8` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/cap_curved_normal_dissipation.gif) |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/cap_curved_normal_dissipation.gif) |
+| **Unified** | `unified-v17` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/cap_curved_normal_dissipation.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | capability_probe task cap_curved_normal_dissipation requires effective mog(sigma=0.05, sta | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14, eq_normal_gr | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/cap_curved_normal_dissipation.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_rms_tail <= 0.08, normal_harmonic_ | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/cap_curved_normal_dissipation.gif) |
+| **E22** | `e22` | `BLOCKED` | cap_curved_normal_dissipation: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: eq_normal_grad_decay <= 0.65 | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/cap_curved_normal_dissipation.gif) |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14 | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/cap_curved_normal_dissipation.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/cap_curved_normal_dissipation.gif) |
+| **RHBI** | `rhbi-v12` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/cap_curved_normal_dissipation.gif) |
+| **WFR-Core** | `wfr-core` | `INCOMPLETE` | aux_trainer 'eq_normal' discriminator optimizer updates do not complete the declared task | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment
 

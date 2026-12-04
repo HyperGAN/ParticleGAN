@@ -17,7 +17,7 @@ critic penalty and prior regularizer.
 Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.16.0)
+python -m pip install particlegan           # the library (0.16.1)
 ```
 
 To run the examples, experiments and tests, install from source with the extras you need:
@@ -96,7 +96,7 @@ DCGAN parameters, zero-`pinv` analytic `direction_blend`, `optimizer_smoothing =
 Explicit `get_recipe("unified_v16")` (0.15.0 Five-Laws default matching `unified-v16`),
 `get_recipe("axiom")` (0.14.0 clean-slate 9-module core matching `axiom-v6`),
 `get_recipe("wfr_core")` (clean-slate RpGAN + Sharp Sinkhorn + ME-Adam), `get_recipe("unified_v15")`
-(rev-22 pinned screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
+(archived rev-22 screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
 `get_recipe("unified_v11")` (0.11.x preset), `get_recipe("minimal")` (compact zero-Newton-Schulz
 fast core), `get_recipe("empf")` (`empf-v8`), `get_recipe("rhbi_optimized")` (`rhbi-v12`),
 `get_recipe("rhbi")` and `get_recipe("bispf_optimized")` retain named presets. See
@@ -140,33 +140,46 @@ Explore the live research and benchmark evidence across three synchronized views
 What the evidence does and does not show today:
 
 - **The default is a research selection, not a qualified winner.** Across matched single-`source_digest`
-  Forge evaluations (`94177a413` / `8c7ef2d2a`, `seed = 0`, `deterministic_orthogonal_`), the promoted
-  **`unified_v17`** default (`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`, PR #709) is
-  the first recipe in repository history to sweep **`17/17` (`100%`) probes PASS** on uncontended
-  NVIDIA RTX A6000 `aligned-laws-v5`
+  Forge evaluations (`63ffef5de68b` replicating `94177a413` / `8c7ef2d2a`, `seed = 0`,
+  `deterministic_orthogonal_`), the promoted **`unified_v17`** default
+  (`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`, PR #709) is the first recipe in
+  repository history to sweep **`17/17` (`100%`) probes PASS** on `aligned-laws-v5` across BOTH
+  uncontended NVIDIA RTX A6000
   ([`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json) &
   [LAWS_HUB.md](reports/forge/LAWS_HUB.md): `3/3` Law 1, `3/3` Law 2, `5/5` Law 3, `5/5` Law 4,
-  `1/1` Law 5; **`26/27` total PASS**, **`0.00 kJ` wasted**, **`7.57 kJ/PASS`**), **`16/17` probes
-  PASS** on RTX A6000 `aligned-laws-v4`
+  `1/1` Law 5; **`26/27` total PASS**, **`0.00 kJ` wasted**, **`7.57 kJ/PASS`**) and Colab NVIDIA L4
+  (**`25/26`** runnable non-blocked PASS, `17/17` probes PASS), **`16/17` probes PASS** on RTX A6000
+  `aligned-laws-v4`
   ([`readout-764d61e4`](reports/forge/records/readout-764d61e41d9a536ae8f20b45.json): `25/27` total,
   `4.45 kJ` wasted, `-52.5%` vs `unified-v16`), **`3/3`** standalone `cap_*` probes PASS on RTX
-  A6000, **`10/10` (`100%`)** on NVIDIA L4 `four-laws-adherence-v2` (`46.70 kJ`), and **`63/67` PASS**
-  on NVIDIA L4 `discriminator_stability` rev-23 (**`62/66` active full suite = `93.9%`** vs
-  `unified-v16`'s `59/66` = `89.4%` and `unified-v15`'s `43/66` = `65.2%`; **`41/42` Required**
-  including `28/28` T2 and `3/3` T3, **`21/24` Stretch**, **`1/1` Diagnostic**, `592.66 kJ` total).
-  On the uncontended RTX A6000 NVML energy benchmark
-  ([`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json)),
-  `unified-v17` runs `dcgan_performance_r256` at **`45.68 ms/step` / `348.7 img/s` / `784.27 MiB`**
-  peak VRAM (vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state across 23.4M
-  parameters (`0.0 B/param` Conv2d discriminator state). On the canonical
+  A6000, **`10/10` (`100%`)** on NVIDIA L4 `four-laws-adherence-v2` (`46.70 kJ`), **`14/14` (`100%`)**
+  on NVIDIA L4 `r4-occam-ablation-v1`, and **`63/67` PASS** on NVIDIA L4 `discriminator_stability`
+  rev-23 (**`62/66` active full suite = `93.9%`** vs `unified-v16`'s `59/66` = `89.4%` and
+  `unified-v15`'s `43/66` = `65.2%`; **`41/42` Required** including `28/28` T2 and `3/3` T3,
+  **`21/24` Stretch**, **`1/1` Diagnostic**).
+  On uncontended NVML `dcgan_performance_r256` energy benchmarks, `unified-v17` runs at
+  **`92.19 ms/step` / `174.0 img/s` / `6.465 J/step` (`3.34 J/step` dynamic) / `820.7 MiB`** peak
+  VRAM on Colab NVIDIA L4
+  ([`l4-unified-v15-v16-v17-energy-benchmark.json`](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json):
+  **`1.96×` faster**, **`-50.3%` step energy**, **`-59.3%` peak VRAM**, and **`-36.7%` `ring16`
+  J-to-sustained-pass** vs `unified-v15`'s `180.54 ms/step` / `13.000 J/step` / `2,015.4 MiB`) and
+  **`45.68 ms/step` / `348.7 img/s` / `784.27 MiB`** on RTX A6000
+  ([`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json),
+  vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state across 23.4M parameters
+  (`0.0 B/param` Conv2d discriminator state). On the canonical
   [technique inventory](reports/forge/technique-inventory.md)
-  (`configs/forge/selections/family-current-v1.json`, 13 families pinned on `discriminator_stability`
-  rev-22 NVIDIA L4), the `unified` family row retains its pinned rev-22 `unified-v15` cohort
-  (`43 PASS / 17 FAIL` rev-22, `44/61` incl. diagnostic, `90/107` counted view requirements) while
-  `axiom` pins `axiom-v6` (`29/60` rev-22, `3/3` Tier-3 endurance, passes `bn_dcgan_rgb32_b256_diagnostic`)
-  and `wfr_core` pins `wfr-core` as the 13th family; `unified-v17` and `unified-v16` receipts are
-  published across [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, and Hugging Face
-  Parquet exports.
+  (`configs/forge/selections/family-current-v1.json`, advanced cleanly across all 13 families onto
+  `discriminator_stability` rev-23 on `NVIDIA L4` with `default_adoption: false` and rev-22
+  preserved byte-for-byte in `configs/forge/selections/history/` and `manifest.archived_policies`),
+  `unified` now pins **`unified-v17`** (`62/66` active = `93.9%`, `63/67` total, `106/107` counted
+  view requirements, `21/24` Stretch, `6.465 J/step` L4 `dcgan_r256`, `2,424.3 J` `grid100`
+  J-to-PASS, `885.6 J` `ring16` J-to-PASS), while `axiom` pins `axiom-v6` (`32/66` active / `33/67`
+  total, `57/107` counted view requirements, `3/3` Tier-3 endurance, `16,363.3 J` `grid100`
+  J-to-PASS, passes `bn_dcgan_rgb32_b256_diagnostic`) and `wfr_core` pins `wfr-core` (`20/66` active
+  / `21/67` total, `48/107` counted view requirements) as the 13th family; full `unified-v17` rev-23
+  L4 and cross-GPU `aligned-laws-v5` (`17/17` RTX A6000 & L4) receipts, freshly rendered actual-training
+  GIFs, and both RTX A6000 and NVIDIA L4 NVML energy benchmarks are published across
+  [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, GitHub Pages, and Hugging Face.
   Source-bound scope corrections in
   [`reports/forge/evidence-corrections-2026-11-08.json`](reports/forge/evidence-corrections-2026-11-08.json)
   and [`reports/forge/evidence-corrections-2026-11-26.json`](reports/forge/evidence-corrections-2026-11-26.json)
@@ -178,8 +191,8 @@ What the evidence does and does not show today:
   [r3-calibration-holdout](reports/forge/studies/r3-calibration-holdout.md)), Tier 2/3 full-tier
   qualification is incomplete, and remaining `unified-v17` non-passes (`4/67` rev-23 L4:
   `model_ae_gan_multimodal`, `cap_temporal_shock_and_cold_wakeup`, legacy
-  `fl_law4_cond_swap_deep_critic_v2`, legacy `model_misgan_four_mode`; RTX A6000 `aligned-laws-v5`:
-  `model_misgan_four_mode_v2`) stay explicitly visible.
+  `fl_law4_cond_swap_deep_critic_v2`, legacy `model_misgan_four_mode`; RTX A6000 & L4
+  `aligned-laws-v5`: `model_misgan_four_mode_v2`) stay explicitly visible.
 - **Controlled prior comparison** ([matched prior ablation, 2026-10-25](reports/prior-ablation-2026-10-25/README.md)).
   Each arm changes only the prior policy. Architecture, data, budget, seed 0 and
   the initial table are the same. These are one-seed diagnostics with no

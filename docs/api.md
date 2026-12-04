@@ -931,6 +931,57 @@ the scalar G loss: `mean(softplus(real))` for `non_saturating`, `mean(real)` for
 required. Ordinary scalar GANs continue to use `g_loss`, whose unpaired losses
 depend only on fake scores. The five-word joint fixture uses `joint_g_loss`.
 
+#### Explicit conditional transport inputs (`UnifiedV17GANLoss`)
+
+`UnifiedV17GANLoss.g_loss(fake_logits, real_logits, *, transport_inputs=None)`
+accepts an optional keyword-only `transport_inputs` argument for paired
+distillation and wide-critic loops where the discriminator's raw arguments
+should not be reused directly as conditional-transport features or context:
+
+```python
+from particlegan import ConditionalTransportInputs, get_recipe
+
+gan = get_recipe().make_loss()  # UnifiedV17GANLoss
+# Critic D sees full responses and critic-only arguments (e.g. neutral + teacher reference):
+fake_logits = D(fake_full, torch.cat([neutral, teacher_ref], dim=-1))
+real_logits = D(real_full.detach(), torch.cat([neutral, teacher_ref], dim=-1)).detach()
+
+# Conditional transport sees compact projections and the prompt/input context only:
+g_loss = gan.g_loss(
+    fake_logits,
+    real_logits,
+    transport_inputs=(project(fake_full), project(real_full.detach()), prompt_context),
+)
+# Equivalent dataclass form (optionally adding a discrete stratum tensor cond_disc):
+# transport_inputs=ConditionalTransportInputs(fake_proj, real_proj, prompt_context, cond_disc=None)
+```
+
+`transport_inputs` accepts a 3-tuple `(fake, real, context)`, a 4-tuple
+`(fake, real, context, cond_disc)`, or the exported
+`ConditionalTransportInputs(fake, real, context, cond_disc=None)` dataclass.
+When the discriminator consumes full high-dimensional tensors or critic-only
+teacher references such as `D(response, concat(neutral, teacher))`, supplying
+`transport_inputs=(project(fake_full), project(real_full.detach()), prompt_context)`
+feeds compact representations and the separate prompt/input context to
+conditional transport without leaking critic-only arguments into the transport
+context. All existing `UnifiedV17GANLoss` behavior is preserved: `cond_ot_weight`,
+`t1c.weight`, thermal scaling, optimizer-record updates, and autograd gradients
+flowing through `fake`.
+
+Omitting `transport_inputs` (or passing `transport_inputs=None`) uses the
+existing critic-argument capture path unchanged. Non-`None` `transport_inputs`
+follow a fail-loud contract: passing `transport_inputs` to base `GANLoss` or any
+subclass without explicit conditional-transport support raises `ValueError` or
+`TypeError`, and invalid container types, arities, shapes, dtypes, devices, or
+incompatible conditional-transport modes raise `ValueError` or `TypeError`
+instead of silently falling back.
+
+When sizing projection dimensions for `transport_inputs`, note the
+`UnifiedV17CondFiberBank` activation bounds: the cross-batch conditional fiber
+bank activates when `d_c <= 32` and `d_x <= 256` (with the EB-PT high-drift
+frame active for `d_x <= 64`). Inputs wider than those bounds skip quadratic
+bank storage and run the linear-memory `O(B * (D + C) + B^2)` IMQ-CMMD fallback.
+
 ### Critic penalty
 
 ```python
@@ -1282,7 +1333,7 @@ examples, gradient caveats, DDGAN integration and measured evidence.
 ```python
 get_recipe(**overrides)        # Current default: Unified-v17 Five-Laws capability-complete core (DEFAULT_RECIPE = "unified_v17", unified-v17).
 get_recipe("gan", **overrides) # Named components, current shared hyperparameters.
-get_recipe("unified_v17", **overrides) # Five-Laws capability-complete Unified preset (unified-v17, 0.16.0 default).
+get_recipe("unified_v17", **overrides) # Five-Laws capability-complete Unified preset (unified-v17, 0.16.x default).
 get_recipe("unified_v16", **overrides) # Explicit 0.15.0 Five-Laws Unified preset (unified-v16).
 get_recipe("axiom", **overrides) # Clean-slate 9-module Four-Laws core (axiom-v6, schema-2 checkpoints, 0.14.0 default).
 get_recipe("wfr_core", **overrides) # Clean-slate WFR-Core preset (RpGAN + Sharp Sinkhorn + ME-Adam).

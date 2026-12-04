@@ -1647,6 +1647,7 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
                 _UnifiedV17ObserverStepRecord,
                 _attach_unified_v17_critic_hook,
                 collect_conv_layouts,
+                collect_scalar_geometries,
             )
             optimizer.record = _UnifiedV17ObserverStepRecord()
             optimizer._unified_v17_record = optimizer.record
@@ -1656,6 +1657,8 @@ def make_normalized_optimizer(recipe, params, *, critic=None, **options):
             optimizer._t2_record = optimizer.record
             if hasattr(optimizer, "_conv_layouts"):
                 optimizer._conv_layouts.update(collect_conv_layouts((critic,)))
+            if hasattr(optimizer, "_scalar_geometries"):
+                optimizer._scalar_geometries.update(collect_scalar_geometries((critic,)))
             _attach_unified_v17_critic_hook(critic, optimizer.record)
         elif formulation == "axiom":
             from .._axiom.state import AxiomStepRecord, _attach_axiom_critic_hook

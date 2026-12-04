@@ -552,6 +552,7 @@ def _collect_study_energy_rows(
                         "occam_executed": occam_executed,
                         "occam_timeouts": occam_timeouts,
                         "evidence_scope": scope,
+                        "_source_digest": _opt_str(entry.get("source_digest")),
                     }
                 )
         elif isinstance(doc.get("benchmarks"), list):
@@ -1282,6 +1283,7 @@ def _build_four_laws_adherence_l4_payload(
     field_key: str = "four_laws_adherence",
     gpu_name: str = "NVIDIA L4",
     probe_role: str = "four_laws_probe",
+    readouts_key: str = "four_laws_readouts",
     catalog: dict | None = None,
     pages_base_url: str = DEFAULT_PAGES_BASE_URL,
 ) -> dict | None:
@@ -1354,7 +1356,7 @@ def _build_four_laws_adherence_l4_payload(
         entry = exps.get(tid)
         if not isinstance(entry, dict):
             continue
-        for dr in entry.get("four_laws_readouts") or []:
+        for dr in entry.get(readouts_key) or []:
             if not isinstance(dr, dict) or dr.get("gpu_name") != gpu_name:
                 continue
             cid = str(dr.get("candidate_id") or "")
@@ -2612,12 +2614,33 @@ def build_inventory_exports(
         catalog=_shared_catalog,
         pages_base_url=pages_base_url,
     )
+    aligned_laws_v5_l4 = _build_four_laws_adherence_l4_payload(
+        root,
+        view_id="aligned-laws-v5",
+        field_key="aligned_laws_v5",
+        gpu_name="NVIDIA L4",
+        probe_role="aligned_laws_probe",
+        readouts_key="aligned_laws_v5_readouts",
+        catalog=_shared_catalog,
+        pages_base_url=pages_base_url,
+    )
+    aligned_laws_v5_rtx = _build_four_laws_adherence_l4_payload(
+        root,
+        view_id="aligned-laws-v5",
+        field_key="aligned_laws_v5",
+        gpu_name="NVIDIA RTX A6000",
+        probe_role="aligned_laws_probe",
+        readouts_key="aligned_laws_v5_readouts",
+        catalog=_shared_catalog,
+        pages_base_url=pages_base_url,
+    )
     aligned_laws_v4_l4 = _build_four_laws_adherence_l4_payload(
         root,
         view_id="aligned-laws-v4",
         field_key="aligned_laws_v4",
         gpu_name="NVIDIA L4",
         probe_role="aligned_laws_probe",
+        readouts_key="aligned_laws_v4_readouts",
         catalog=_shared_catalog,
         pages_base_url=pages_base_url,
     )
@@ -2627,6 +2650,7 @@ def build_inventory_exports(
         field_key="aligned_laws_v4",
         gpu_name="NVIDIA RTX A6000",
         probe_role="aligned_laws_probe",
+        readouts_key="aligned_laws_v4_readouts",
         catalog=_shared_catalog,
         pages_base_url=pages_base_url,
     )
@@ -2667,6 +2691,8 @@ def build_inventory_exports(
         "capabilities": capabilities_list,
         "four_laws_adherence_l4": four_laws_l4,
         "four_laws_adherence_v2_l4": four_laws_v2_l4,
+        "aligned_laws_v5_l4": aligned_laws_v5_l4,
+        "aligned_laws_v5_rtx": aligned_laws_v5_rtx,
         "aligned_laws_v4_l4": aligned_laws_v4_l4,
         "aligned_laws_v4_rtx": aligned_laws_v4_rtx,
         "aligned_laws_v3_l4": aligned_laws_v3_l4,

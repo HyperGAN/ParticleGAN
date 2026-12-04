@@ -146,15 +146,29 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert u15_rtx["occam_pass"] == 16 and u15_rtx["occam_executed"] == 16 and u15_rtx["occam_timeouts"] == 0
     assert u15_rtx["grid100_j_to_pass"] < 4500.0
 
+    # Verify new uncontended Colab NVIDIA L4 energy benchmark for unified-v15/v16/v17.
+    u17_l4 = next(
+        row
+        for row in exports["energy_rows"]
+        if row["candidate_id"] == "unified-v17"
+        and row["hardware_gpu"] == "NVIDIA L4"
+        and row["evidence_scope"] == "study_energy_benchmark"
+    )
+    assert u17_l4["family_id"] == "unified"
+    assert u17_l4["contended"] is False
+    assert u17_l4["occam_pass"] == 14 and u17_l4["occam_executed"] == 14 and u17_l4["occam_timeouts"] == 0
+    assert u17_l4["r256_joules_per_step"] == pytest.approx(6.46452, rel=1e-3)
+    assert u17_l4["r256_ms_per_step"] == pytest.approx(92.189, rel=1e-2)
+
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
-    assert unified["candidate_id"] == "unified-v15"
-    assert unified["tier1_pass"] == 26 and unified["tier1_total"] == 28
-    assert unified["total_pass"] == 90 and unified["total_required"] == 107
-    assert unified["full_suite_pass"] == 43 and unified["full_suite_total"] == 66
-    assert unified["stretch_total_pass"] == 10 and unified["stretch_total"] == 24
+    assert unified["candidate_id"] == "unified-v17"
+    assert unified["tier1_pass"] == 27 and unified["tier1_total"] == 28
+    assert unified["total_pass"] == 106 and unified["total_required"] == 107
+    assert unified["full_suite_pass"] == 62 and unified["full_suite_total"] == 66
+    assert unified["stretch_total_pass"] == 21 and unified["stretch_total"] == 24
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] is None
+    assert unified["r256_joules_per_step"] == pytest.approx(6.46452, rel=1e-3)
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 
@@ -162,10 +176,11 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert axiom["candidate_id"] == "axiom-v6"
     assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
     assert axiom["total_pass"] == 57 and axiom["total_required"] == 107
-    assert axiom["full_suite_pass"] == 29 and axiom["full_suite_total"] == 66
-    assert axiom["stretch_total_pass"] == 5 and axiom["stretch_total"] == 24
+    assert axiom["full_suite_pass"] == 32 and axiom["full_suite_total"] == 66
+    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 24
     assert axiom["stale"] is False
-    assert axiom["r256_joules_per_step"] == pytest.approx(5.41478, rel=1e-3)
+    # Axiom moved to the rev-23 NVIDIA L4 cohort; RTX A6000 study energy must not cross hardware cohorts.
+    assert axiom["r256_joules_per_step"] is None
     assert axiom["grid100_j_to_pass"] is not None
 
     # Incompatible study commits must never populate unrelated pinned families (e.g., RHBI).
