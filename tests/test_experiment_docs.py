@@ -135,6 +135,10 @@ REVIEW_20261205_GLOBAL_MINIMA_STRETCH = frozenset({
 })
 
 
+# Matched two-arm research diagnostics registered after the 90-task isolation audit.
+PAIRED_DIAGNOSTICS = {"cap_paired_scale_critic", "matched_hex_codebook_noise"}
+
+
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
     base_ref = None
@@ -151,7 +155,9 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 90
+    task_ids = {path.stem for path in task_paths}
+    assert PAIRED_DIAGNOSTICS <= task_ids
+    assert len(task_ids - PAIRED_DIAGNOSTICS) == 90
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -167,6 +173,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
             or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
             or path.stem in REVIEW_20261205_GLOBAL_MINIMA_STRETCH
+            or path.stem in PAIRED_DIAGNOSTICS
         ):
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
