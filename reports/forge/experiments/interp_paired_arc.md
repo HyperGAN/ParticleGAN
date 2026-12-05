@@ -96,7 +96,21 @@ flowchart LR
 > [!IMPORTANT]
 > Screening outcomes below come from recorded single-seed (`seed = 0`) Forge evidence. `NOT MEASURED`, `BLOCKED`, and `INCOMPATIBLE` are non-numerical states — not scientific failures — and confer no pass or qualification credit.
 
-No selected-family cohort cells are recorded for this task in the current `reports/forge/technique-inventory.json`.
+| Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
+| --- | --- | :---: | --- | --- | --- |
+| **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
+| **E22** | `e22` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v17` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment
 
@@ -105,11 +119,16 @@ No selected-family cohort cells are recorded for this task in the current `repor
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["interp_paired_arc"]'
+# Inspect the candidate, task, compute cohort and budget
+python -m experiments.forge plan bispf-optimized-v1 --study bispf-paired-arc-v1
+# Execute the declared study
+python -m experiments.forge run bispf-optimized-v1 --study bispf-paired-arc-v1 --gpus cpu
 ```
 
 **Declaration & Source Files:**
 
 - Task contract: [configs/forge/tasks/interp_paired_arc.json](../../../configs/forge/tasks/interp_paired_arc.json)
+- Reproduction study: [bispf-paired-arc-v1](../../../configs/forge/studies/bispf-paired-arc-v1.json)
 - Source code: [benchmarks/toy_audit/api_paired_arc.py](../../../benchmarks/toy_audit/api_paired_arc.py)
 - Source code: [benchmarks/toy_audit/api_interpolation.py](../../../benchmarks/toy_audit/api_interpolation.py)
 - Source code: [experiments/forge/paired_arc.py](../../../experiments/forge/paired_arc.py)
