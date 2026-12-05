@@ -100,6 +100,18 @@ def test_grade_rejects_impossible_same_row_error_and_detached_artifacts(tmp_path
     assert adapter.grade(TASK, data)["status"] == "INVALID"
 
 
+def test_byte_identical_media_can_be_graded_from_a_relocated_artifact_root(tmp_path):
+    data = evidence(tmp_path)
+    relocated = tmp_path / "relocated"
+    relocated.mkdir()
+    (tmp_path / "goal.gif").rename(relocated / "goal.gif")
+    assert adapter.grade(TASK, data)["status"] == "INCOMPLETE"
+    data["artifact_root"] = str(relocated)
+    assert adapter.grade(TASK, data)["status"] == "PASS"
+    data["actual_training_gif"]["relative_path"] = "../goal.gif"
+    assert adapter.grade(TASK, data)["status"] == "INVALID"
+
+
 def test_frozen_catalog_loading_is_independent_of_checkout_bytes(tmp_path):
     from experiments.forge.views import read_task_catalog
 
