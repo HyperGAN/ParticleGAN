@@ -58,7 +58,7 @@ Construct a deterministic public-API benchmark with known continuous ground trut
 ### 2.1 Mechanistic Probes (Not Loss Curves or Visual Guessing)
 
 Compare Arm C against Arms A and B across the trajectory, recording concrete mechanism-discriminating observables such as:
-- Distribution-level vs. held-out generalization gaps (e.g., $`D(\text{train})`$, $`D(\text{test})`$, $`D(\text{fake})`$, overfitting ratio $`r_v = (\mathbb{E}[D_{\text{train}}] - \mathbb{E}[D_{\text{test}}]) / (\mathbb{E}[D_{\text{train}}] - \mathbb{E}[D_{\text{fake}}])`$, held-out $`\mathcal{D}_{\text{test}}`$ generation quality).
+- Distribution-level vs. held-out generalization gaps (e.g., $`D(\text{train})`$, $`D(\text{test})`$, $`D(\text{fake})`$, affine-invariant overfitting ratio $`r_v = (\mathbb{E}[D_{\text{train}}] - \mathbb{E}[D_{\text{test}}]) / (\mathbb{E}[D_{\text{train}}] - \mathbb{E}[D_{\text{fake}}])`$, held-out $`\mathcal{D}_{\text{test}}`$ generation quality, and **nearest-neighbor train-vs-held-out novelty ratio** `nn_gen_ratio` — critical because coarse low-dimensional Feature-FID can stay deceptively low while a memorizing critic pulls $`G`$ to copy $`\mathcal{D}_{\text{train}}`$ atoms and drives $`r_v > 1`$).
 - Spatial force geometry across endpoints, chords, and local perturbations (raw vs. whitened $`\lVert \nabla_x D \rVert_2`$, local peak concavity / symmetric perturbation drop $`D(x_r) - \frac{1}{2}[D(x_r + \sigma u) + D(x_r - \sigma u)]`$, off-atom flank slopes).
 - Operator norms, weight trajectories, effective functional step size $`\lVert \Delta D(x) \rVert`$, cross-batch gradient coherence, and prior interaction (e.g., fixed Gaussian vs. adaptive particle prior).
 

@@ -168,6 +168,7 @@
       "primary_observables": [
         "critic_overfitting_ratio_r_v",
         "held_out_population_generation_quality",
+        "nearest_neighbor_generalization_novelty_ratio",
         "train_vs_test_critic_logit_gap",
         "local_concavity_and_off_atom_flank_slope",
         "three_curve_capacity_sample_contrast"
@@ -176,6 +177,7 @@
         "Streaming or effectively infinite synthetic targets (N = inf) never repeat training atoms and therefore keep r_v = 0 identically even for massively overparameterized critics.",
         "Low-capacity critics (P_D << N) or low-dimensional targets with dense sample coverage (Delta_NN << s_data) cannot erect sharp isolated peaks around individual training atoms.",
         "Evaluating generator fidelity only against D_train or evaluating critic gradient norms only at endpoints {x_r, x_f} hides empirical-atom memorization and smooth zero-gradient peaks centered on D_train.",
+        "Coarse moment or low-dimensional feature-distribution metrics can remain deceptively low when a memorizing critic pulls the generator to copy finite D_train atoms (driving r_v > 1), masking generalization collapse unless nearest-neighbor train-vs-held-out novelty ratio is gated.",
         "Logit-scale compression (D -> eps * D) shrinks raw train-vs-test logit gap, margin, and accuracy without reducing the affine-invariant overfitting ratio r_v.",
         "Heavy indiscriminate input corruption or target smoothing can suppress r_v on continuous benchmarks while silently destroying genuinely discrete atomic population supports (where P_Y = P_hat_N) or throttling healthy overcapacity critics under streaming data (N = inf).",
         "A strong parallel direct data-space transport channel on low-dimensional flat vectors bypasses the adversarial critic force field and masks critic memorization."
