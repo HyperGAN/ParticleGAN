@@ -87,7 +87,8 @@ def run(request, task, output, device):
                     posterior_checkpoint_hashes=receipt["checkpoint_hashes"],
                     original_api_verdict=receipt["original_api_verdict"],
                     original_api_receipt_sha256=receipt["api_sha256"],
-                    actual_training_gif={"path": str((output / "goal.gif").resolve()),
+                    artifact_root=str(output.resolve()),
+                    actual_training_gif={"path": str((output / "goal.gif").resolve()), "relative_path": "goal.gif",
                                          "sha256": receipt["gif_sha256"]})
     # Keep the source grade only against its own case, outside the new gate.
     evidence.pop("api_run_verdict")
@@ -122,7 +123,9 @@ def grade(task, evidence):
     media = evidence.get("actual_training_gif", {})
     if (not isinstance(api_sha, str) or not re.fullmatch("[0-9a-f]{64}", api_sha)
             or api_sha != evidence.get("original_api_receipt_sha256") or api_sha != report.get("api_sha256")
+            or not re.fullmatch("[0-9a-f]{64}", str(report.get("training_batch_sha256")))
             or report.get("training_batch_sha256") != evidence.get("batch_sequence_sha256")
+            or not re.fullmatch("[0-9a-f]{40}", str(report.get("source_commit")))
             or report.get("source_commit") != evidence.get("source", {}).get("commit")
             or report.get("scorer_sha256") != evidence["scorer_sha256"]
             or report.get("sampling_law") != POSTERIOR_PAIRS or report.get("pairs_per_arm") != measure.PAIRS
@@ -130,7 +133,12 @@ def grade(task, evidence):
             or not isinstance(media, dict) or not isinstance(media.get("sha256"), str)
             or not re.fullmatch("[0-9a-f]{64}", media["sha256"]) or media["sha256"] != report.get("gif_sha256")):
         return _verdict("INVALID", "source, model, sampling or media identity differs from the posterior readout")
-    gif = Path(media.get("path") or "")
+    # The portable relative name is fixed by the renderer. Replay may point
+    # artifact_root at a verified copy after relocating the original run.
+    if media.get("relative_path", "goal.gif") != "goal.gif":
+        return _verdict("INVALID", "unexpected posterior GIF relative path")
+    media_root = evidence.get("artifact_root")
+    gif = Path(media_root) / "goal.gif" if media_root else Path(media.get("path") or "")
     if not gif.is_file():
         return _verdict("INCOMPLETE", "posterior training GIF unavailable")
     if file_hash(gif) != media["sha256"]:
