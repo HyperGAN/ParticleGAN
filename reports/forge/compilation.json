@@ -2,7 +2,7 @@
   "automation_digest": "975631e907a1ca668dde96bd2837db3d6c54dadeacaf628069d8333c4539ee33",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "e284c2af10289efabe98c37a1ad9a7b975ff81b988984ebdba344b11fe6f1c1b",
+  "input_digest": "74f93d99501a6e10d1b2d04ebf06b12067a35bf3764c13d17e2f6e8b22c406e5",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -2115,7 +2115,7 @@
     "reports/forge/family-winner-round1/r1r2-grid-preparation.json": "a7cdb6a87abbae05f3659cf0fbb34f6d20cc3639d846c7accd35e8a3c82e8c78",
     "reports/forge/family-winner-round1/r1r2-trajectory-representation.json": "8f1506391a0b5bb1da5d348c526faf04da78c362e73b4ea8402f57930638a91f",
     "reports/forge/history-sources.json": "c71655de9bcd7333b83ce1b5ed5b0d6bf21a0805fd9488cf5da5fba404e31d3b",
-    "reports/forge/import-gaps.json": "595b87c19cda40e6403a92af6825393225630cede04f7091506ab715ca616ab6",
+    "reports/forge/import-gaps.json": "77df46eab2abb6db32d895326fbc86b8ab473260a5ae46950b8879e28264a70f",
     "reports/forge/passive-publications.json": "cf4fb8e53db1896705ad70bb998e0d53d6a485783091ba02f13b9f471e9909c8",
     "reports/forge/policy-family-inventory.json": "b36cf5d76adc736adc09184afef38d81b708313864e0e94c38a47a75ace004dc",
     "reports/forge/policy-family-inventory.md": "08c9682c7233d883ef1ca8bc785c8c723245df365bb9fbd844fc05792030546c",
@@ -2988,8 +2988,8 @@
     "reports/forge/technique-evidence/e09c650155820e13454549d67238e1ea27df10061265a297c3311087afbcf921.json": "539fdf0b580d66d867d810b7f9a0b70f3cd813d348b3b50a7c576b0c9d6eab8a",
     "reports/forge/technique-evidence/e7168ac1d2dd06709caed2f522ca3171c2ec7848bed6cc81142a6acb95ed5bea.json": "7723027f188e1be6f889f3e27e7a4801f03bfa471c03a571b818f6d42e2196eb",
     "reports/forge/technique-evidence/manifest.json": "4cf33a6bed89ba45dd892ef0d0abd078a5eaf2033eafa7021470f2e45d339032",
-    "reports/forge/technique-inventory.json": "18bdc82f996a11c5045411c3e0d3257aa4e9623fb56ba881fe2f4de88adb7ae8",
-    "reports/forge/technique-inventory.md": "bd6005b3473cd8a9a05fa05b7e0dd09a66fe8dac42714d92e55326711fddfc93",
+    "reports/forge/technique-inventory.json": "2ceda84e55ee2d7d62965cff66d7b93893b4f14e1e90d23436608983b289eef0",
+    "reports/forge/technique-inventory.md": "0cf3e85ba72d8480e54a9da57cbc85d89cc5c64663416fc9a34bbd925a0fb541",
     "reports/forge/technique-receipts/0000da2707494cd0b52441446fd56224.json": "f5303055750ce84c89750323d9568c3d18c9b75edcb1864fb5da70d0f0f7eada",
     "reports/forge/technique-receipts/00036eec052c4171a5fb2605ac861505.json": "05afcb362b92a23b41a4d7e6feeb788dabd18106bce4373020f2d5634864a766",
     "reports/forge/technique-receipts/0005f3b366c641ae99094f253e5bf962.json": "bb7054c2be19725601eb20f8397b7fe8e4d9d011c67b565039ad2b3795f23b6f",
@@ -8510,16 +8510,16 @@
     "reports/toy_audit/api_contract/model_modes/publication.json": "3fe2d2f3b09d9e1c34b5dea5435e3d67a6aee30023e265acef25ffc6808fc6cd"
   },
   "inventory_coverage": {
-    "declared_count": 8983,
+    "declared_count": 8984,
     "missing": [],
     "stale": [],
-    "tracked_count": 8983,
+    "tracked_count": 8984,
     "unclassified": [],
     "valid": true
   },
   "operational_lifecycle_digest": "a9af4314073c4377eb6fc81c5cb20417930f4e0c3e36165961fca921a04ab15b",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "e81b33ace4096145f07a37cf22b1bd1b0f4b5230a395c46bd2afb640efb5418b",
+    "reports/forge/EXPERIMENT_MEMORY.md": "01bad0c36f9f21dcd476d70e94e3382c29ce13030e7e8f51b4a3228cc93829d8",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],

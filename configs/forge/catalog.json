@@ -42,7 +42,7 @@
       "experiment/toy": 3,
       "experiment/trajectory": 2,
       "experiment/transition": 7,
-      "forge_engine": 149,
+      "forge_engine": 150,
       "lrfree/feature-cells-cb64-ra": 4042,
       "report/atlas-explanation": 5,
       "report/axiom": 6,
@@ -109,7 +109,7 @@
       "candidate_patch": 26,
       "configuration": 811,
       "driver": 408,
-      "engine_support": 149,
+      "engine_support": 150,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
       "frozen_driver": 28,
@@ -122,13 +122,13 @@
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 8983
+    "files": 8984
   },
   "coverage": {
-    "declared_count": 8983,
+    "declared_count": 8984,
     "missing": [],
     "stale": [],
-    "tracked_count": 8983,
+    "tracked_count": 8984,
     "unclassified": [],
     "valid": true
   },
@@ -1073,7 +1073,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "236dca227c703c2b1b32da0c7060b5b5757e8d4c",
+      "git_blob": "65da849fe6112ddb80817721cf9bdc741d7d647f",
       "path": "benchmarks/toy_audit/api_global_minima.py",
       "role": "support",
       "suggested_tiers": []
@@ -7802,6 +7802,13 @@
     },
     {
       "family": "forge_engine",
+      "git_blob": "c7668752537d32e624184b42c91798e628ffa071",
+      "path": "experiments/forge/capability_matrix.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
       "git_blob": "f163669de5b791494ec7628b29c74a4a6cb0c597",
       "path": "experiments/forge/capability_probe_adapter.py",
       "role": "engine_support",
@@ -7907,7 +7914,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "9ce53f27555aff161e3c8e491609fcb9c46cb9ae",
+      "git_blob": "e2ad03e4642cc00b40aebbc818d652b9583e8f07",
       "path": "experiments/forge/experiment_docs.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7928,7 +7935,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "0ae10f6684f0653dba08c5da86dfc5534cf2f830",
+      "git_blob": "83d38b889cb90f0208199988266be027d9ff0802",
       "path": "experiments/forge/family_reports.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7956,7 +7963,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "cfd3e7c771094680ac098bd3d6af4e7237db536a",
+      "git_blob": "0688e314ab5f4abd3a83703a3794b13124742060",
       "path": "experiments/forge/global_minima_adapter.py",
       "role": "engine_support",
       "suggested_tiers": []
