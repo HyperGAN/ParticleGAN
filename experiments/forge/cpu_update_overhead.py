@@ -4,6 +4,7 @@ from __future__ import annotations
 import pickle
 from pathlib import Path
 import time
+from tempfile import TemporaryDirectory
 
 import torch
 
@@ -81,7 +82,9 @@ def grade(task, evidence, applied, candidate, directory, witnessed):
                 or evidence["optimizer_class"] != "torch.optim.Adam" or evidence["executed_scoring_weights"] != "live"
                 or evidence["runtime"]["threads"] != 1 or evidence["runtime"]["device"] != "cpu"
                 or (witnessed and (witnessed["resolved_recipe"] != applied["recipe"] or
-                        witnessed["compute"]["backend"] != "cpu" or witnessed["compute"]["threads"] != 1))):
+                        witnessed["compute"]["backend"] != "cpu" or witnessed["compute"]["threads"] != 1 or
+                        witnessed["execution"]["execution_path"] != "public_components" or
+                        witnessed["protocol"]["seed"] != 0 or witnessed["sampling"]["scoring_weights"] != "live"))):
             return "INVALID", "candidate, optimizer, CPU or executed live-weight contract differs"
         path = Path(directory)
         labels = [f"{s}-actual" for s in probe.CHECKS] + ["28-" + c for c in probe.CONTROLS]
@@ -101,6 +104,13 @@ def grade(task, evidence, applied, candidate, directory, witnessed):
             actual = probe.parse_trace(path / (label + ".json"))
             if any(actual[k] != saved["profiles"][label][k] for k in actual):
                 return "INVALID", "reported dense work or allocator peak differs from the actual trace"
+        # Replicate the nested-storage observation in a fresh optimizer. Allocation of
+        # this persistent buffer precedes the timed region and its trace alone cannot show it.
+        with TemporaryDirectory() as temporary:
+            repeated = probe.profile_step(recipe, replay["checkpoints"][probe.CHECKS[-1]],
+                                          Path(temporary) / "nested.json", "nested")
+        if repeated != saved["profiles"]["28-nested"]:
+            return "INVALID", "nested-state control differs from an independently profiled public optimizer"
         probe.verify_profiles(saved, saved["profiles"])
         obs = probe.metrics(saved, saved["profiles"])
         if obs != evidence["observations"] or obs[-1] != evidence["live"]:
