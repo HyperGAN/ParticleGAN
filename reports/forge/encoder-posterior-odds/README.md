@@ -30,6 +30,12 @@ Each cell below is from update 1,200. The decision uses all five final observati
 
 Zeroing the trained encoder's weights after the final measurement increased the different-row error to 0.474, 0.484, 0.494 and 0.496 respectively. The same latent candidates, decoder calls and likelihood noise were replayed. Within-row encoder predictions remained exactly one half. The four selected historical runs have different training sources and recipe configurations. These results establish no trainer ranking. The sharper BiGAN question of injective continuous round trips and the VAE's KL identity remain separate claims.
 
+## Current-source worker result
+
+The bounded CPU Forge job trained the categorical host with its existing `bispf-optimized-quintic-v1` candidate and then evaluated all 25 checkpoints. The native VAE case passed. The posterior diagnostic failed at all five terminal observations on different-row odds, ending at **0.2215** against 0.10. Within-row error was **0.0559**, with 1,107 ambiguous different-row trials. The job recorded 1,200 updates each for the encoder, generator, discriminator and prior, and 28.13 seconds total worker wall time. A subsequent audit verified all 25 original checkpoint hashes, measured the saved states again and recomputed the same failed bound under the stricter receipt checks. [Current-source receipt](bispf-quintic/receipt.json) · [Training GIF](bispf-quintic/goal.gif) · [Worker binding](bispf-quintic/worker.json)
+
+A preliminary local integration attempt completed 1,200 CPU updates before receipt assembly errored on a missing CUDA model field. Its posterior result was ungraded. The published worker run used CPU-aware provenance.
+
 ## Reproduction and Forge registration
 
 The archive replay restored live model weights from all 100 original checkpoints and performed zero updates. It checks the original API receipt and individual checkpoint SHA-256 values against their adapter receipt, then checks source bytes against the recorded execution. The RHBI run included local changes at training time. Its replay reconstructs seven source files from retained Git blobs matching the recorded hashes. Raw checkpoints remain in the original local run directories. The committed receipts and the nine-frame GIFs retain measured summaries and provenance. [Replay driver and source blobs](replay_archive.py)

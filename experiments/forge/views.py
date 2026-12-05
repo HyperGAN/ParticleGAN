@@ -234,8 +234,8 @@ def _validate_measurement_contract(task):
             validate_task(task)
         fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
     elif kind == "encoder_posterior_odds":
-        from .encoder_posterior_odds import training_task
-        training_task(task)
+        from .encoder_posterior_odds import validate_declaration as validate_posterior
+        validate_posterior(task)
     elif kind == "matched_hex_codebook_noise":
         from .matched_codebook import validate_task
         validate_task(task)

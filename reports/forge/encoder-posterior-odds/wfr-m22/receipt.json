@@ -1,8 +1,7 @@
 {
-  "schema_version": 1,
-  "source_commit": "b3c5d826d7fd8713c9213d7ee14f4f8d148583b4",
   "adapter_sha256": "f57d74a9c22c73316f40724e0af1578538a272a301a29775a5db10f44abeb529",
   "api_sha256": "6dd379aaad7aa7f1afa6e41761376a9cc39463ba108338a55ca4811b4434f33b",
+  "archived_training_device": "NVIDIA RTX A6000",
   "checkpoint_hashes": [
     "8d67f05076278359ba38221ebccf40cab953af70476bfa7e7e4dcbbb91865ce7",
     "9c7a08befba2cacc4942f31d771856a996adb3b96f4a9cec6597c60b7973432f",
@@ -30,98 +29,100 @@
     "d89acbcb8919b867c4d3d4b0e8ab9dc66cc2c8fb0c779ddbb7a900cb4836b79d",
     "064e31c9cdc2b586a04ed35c0b2649292e979ffb220d7463b0d2b260fdd99f7d"
   ],
-  "recipe_preset": null,
-  "training_batch_sha256": "824f9ac27f2dc5ea76710ac3123a0d7b3bcf905f128352186e62f6782a4b541f",
-  "recipe_sha256": "b7e741ccdcf0769787dd1283f92f58546580c9889a5323968a2695e33ac94452",
-  "evaluated_source_hashes_sha256": "63c9718e38cbb16fc3f2e6f58446c21e4aadfc1585381ed9b78817e299f1ff22",
-  "evaluated_source_count": 179,
-  "scorer_sha256": "15fa20e9eee488da4fa7652c77680b401edd51e239967610372f1287eaad13ed",
-  "sampling_law": "task_model_kernel_and_posterior_without_serving_noise",
-  "pairs_per_arm": 4096,
+  "diagnostic_verdict": "FAIL",
   "eval_device": "cpu",
-  "archived_training_device": "NVIDIA RTX A6000",
+  "evaluated_source_count": 179,
+  "evaluated_source_hashes_sha256": "63c9718e38cbb16fc3f2e6f58446c21e4aadfc1585381ed9b78817e299f1ff22",
+  "final_encoder_damage": {
+    "different_rows": {
+      "ambiguous_count": 189,
+      "mean_tv": 0.4937323218125759,
+      "oracle_departure": 0.4842551577806855
+    },
+    "same_row": {
+      "ambiguous_count": 3217,
+      "mean_tv": 0.18680096247168015,
+      "oracle_departure": 0.18680096247168015
+    }
+  },
+  "gif_sha256": "7879ae7c795a5e4f00d22b43b6e03c25d53cac8685d1c6392811ffdaa4ee2cc2",
   "new_training_updates": 0,
   "original_api_verdict": "FAIL",
   "original_generation_suffix_pass": false,
-  "diagnostic_verdict": "FAIL",
-  "final_encoder_damage": {
-    "different_rows": {
-      "mean_tv": 0.4937323218125759,
-      "oracle_departure": 0.4842551577806855,
-      "ambiguous_count": 189
-    },
-    "same_row": {
-      "mean_tv": 0.18680096247168015,
-      "oracle_departure": 0.18680096247168015,
-      "ambiguous_count": 3217
-    }
-  },
+  "pairs_per_arm": 4096,
+  "recipe_preset": null,
+  "recipe_sha256": "b7e741ccdcf0769787dd1283f92f58546580c9889a5323968a2695e33ac94452",
+  "sampling_law": "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing",
+  "schema_version": 1,
+  "scorer_sha256": "4d0ec108607a8a69b1fd4de4dac3875da67dbff5b35c68957d7d0d688d5c8d5f",
+  "source_commit": "b3c5d826d7fd8713c9213d7ee14f4f8d148583b4",
   "terminal_observations": [
     {
-      "step": 1000,
       "different_rows": {
+        "ambiguous_count": 154,
         "mean_tv": 0.27319141449457407,
-        "oracle_departure": 0.48757216832207434,
-        "ambiguous_count": 154
+        "oracle_departure": 0.48757216832207434
       },
       "same_row": {
+        "ambiguous_count": 3188,
         "mean_tv": 0.1967386015772235,
-        "oracle_departure": 0.1967386015772235,
-        "ambiguous_count": 3188
-      }
+        "oracle_departure": 0.1967386015772235
+      },
+      "step": 1000
     },
     {
-      "step": 1050,
       "different_rows": {
+        "ambiguous_count": 161,
         "mean_tv": 0.2781751491715579,
-        "oracle_departure": 0.4871084244273706,
-        "ambiguous_count": 161
+        "oracle_departure": 0.4871084244273706
       },
       "same_row": {
+        "ambiguous_count": 3211,
         "mean_tv": 0.19116790288182436,
-        "oracle_departure": 0.19116790288182436,
-        "ambiguous_count": 3211
-      }
+        "oracle_departure": 0.19116790288182436
+      },
+      "step": 1050
     },
     {
-      "step": 1100,
       "different_rows": {
+        "ambiguous_count": 152,
         "mean_tv": 0.27847573917393276,
-        "oracle_departure": 0.4872137768947294,
-        "ambiguous_count": 152
+        "oracle_departure": 0.4872137768947294
       },
       "same_row": {
+        "ambiguous_count": 3222,
         "mean_tv": 0.188898811644279,
-        "oracle_departure": 0.188898811644279,
-        "ambiguous_count": 3222
-      }
+        "oracle_departure": 0.188898811644279
+      },
+      "step": 1100
     },
     {
-      "step": 1150,
       "different_rows": {
+        "ambiguous_count": 161,
         "mean_tv": 0.2754779945254142,
-        "oracle_departure": 0.4864849974817894,
-        "ambiguous_count": 161
+        "oracle_departure": 0.4864849974817894
       },
       "same_row": {
+        "ambiguous_count": 3208,
         "mean_tv": 0.1889723332427043,
-        "oracle_departure": 0.1889723332427043,
-        "ambiguous_count": 3208
-      }
+        "oracle_departure": 0.1889723332427043
+      },
+      "step": 1150
     },
     {
-      "step": 1200,
       "different_rows": {
+        "ambiguous_count": 189,
         "mean_tv": 0.2777531194136252,
-        "oracle_departure": 0.4842551577806855,
-        "ambiguous_count": 189
+        "oracle_departure": 0.4842551577806855
       },
       "same_row": {
+        "ambiguous_count": 3217,
         "mean_tv": 0.18680096247168015,
-        "oracle_departure": 0.18680096247168015,
-        "ambiguous_count": 3217
-      }
+        "oracle_departure": 0.18680096247168015
+      },
+      "step": 1200
     }
   ],
-  "gif_sha256": "7879ae7c795a5e4f00d22b43b6e03c25d53cac8685d1c6392811ffdaa4ee2cc2"
+  "training_batch_sha256": "824f9ac27f2dc5ea76710ac3123a0d7b3bcf905f128352186e62f6782a4b541f",
+  "training_case_sampling_law": "task_model_kernel_and_posterior_without_serving_noise"
 }
