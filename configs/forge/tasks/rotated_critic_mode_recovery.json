@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "rotated_critic_mode_recovery",
+  "description": "Recover both fixed rotated weak modes of the eighth hidden layer in the paired deep critic while preserving conditioning.",
+  "adapter": "rotated_critic",
+  "retained_question_ids": [
+    "rotated-weak-subspace-in-deep-critic"
+  ],
+  "execution": {
+    "host": "rotated_critic_mode_recovery",
+    "host_definition": {
+      "model": {
+        "generator_family": "simple_mlp",
+        "g_hidden": 64,
+        "g_layers": 3,
+        "out_dim": 2,
+        "discriminator_family": "deep_skipfree_mlp",
+        "d_hidden": 64,
+        "d_layers": 16,
+        "fourier": 0
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.08,
+        "standardize": false
+      },
+      "resources": {
+        "num_particles": 256,
+        "z_dim": 4,
+        "batch_size": 256
+      },
+      "steps": 800,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "task_id": "rotated_critic_mode_recovery",
+      "case_id": "rotated_critic_mode_recovery",
+      "kind": "rotated_critic_mode_recovery",
+      "eval_samples": 0,
+      "goal": "Recover both fixed rotated weak modes of the eighth hidden layer in the paired deep critic while preserving conditioning.",
+      "intervention": {
+        "arm": "weak",
+        "timing": "before_trainer_construction",
+        "layer": "net.14.weight",
+        "basis": "normalized_constant_and_alternating_walsh64_v1",
+        "attenuations": [
+          0.0625,
+          0.125
+        ]
+      },
+      "sampling_law": "learned_parameter_measurement",
+      "view_kind": "bar",
+      "law": "law4.2"
+    },
+    "initializer": "deterministic_orthogonal",
+    "resources": {
+      "num_particles": 256,
+      "z_dim": 4,
+      "batch_size": 256
+    },
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.08,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "host_source": "benchmarks/toy_audit/api_rotated_critic.py",
+    "steps": 800,
+    "protocol": "screening",
+    "execution_path": "public_trainer",
+    "produces_state": true
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "learned_parameter_measurement",
+    "eval_output_noise": "not_applied_to_measurement",
+    "kind": "rotated_critic_mode_recovery",
+    "scoring_weights": "live",
+    "eval_samples": 0,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "thresholds": [
+      [
+        "min_weak_aligned_gain",
+        ">=",
+        0.5
+      ],
+      [
+        "max_weak_orthogonal_gain",
+        "<=",
+        0.25
+      ],
+      [
+        "min_bulk_singular_gain",
+        ">=",
+        0.25
+      ],
+      [
+        "max_bulk_singular_gain",
+        "<=",
+        2.0
+      ],
+      [
+        "complement_arm_difference",
+        "<=",
+        0.5
+      ]
+    ],
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "sources": {
+      "benchmarks/toy_audit/api_rotated_critic.py": "d207dae21294bb57cffdd7c57ddcb09257b9feb6adc75ceb0aab0ca1cd2339aa",
+      "benchmarks/toy_audit/api_four_laws_4.py": "b1f35dd125163a7eabc29c1ea619790de4f875d38bcecc99e920c293db10a220",
+      "experiments/forge/rotated_critic.py": "2e5144ba579db1277b68d1923156b88e1700685c7affe98c128487612e874996",
+      "experiments/forge/matched_codebook.py": "a1ff400ce599cfca41c2709bdc0b4d5c3a3443b63ebaffa2600efeb1f9b5e37c",
+      "lib/toy_models.py": "70f32797882de0dc88085afcf5e05821b65eb5f248c9690818a2494225d782a3"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "allow_cpu": true,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 600
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

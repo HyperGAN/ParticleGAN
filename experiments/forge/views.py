@@ -233,6 +233,9 @@ def _validate_measurement_contract(task):
         with torch.random.fork_rng(devices=[]):
             validate_task(task)
         fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
+    elif kind == "rotated_critic_mode_recovery":
+        from .rotated_critic import validate_task
+        validate_task(task)
     elif kind == "matched_hex_codebook_noise":
         from .matched_codebook import validate_task
         validate_task(task)
@@ -1341,6 +1344,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         bigan_check = bigan_continuous_grade(task, evidence)
         if bigan_check is not None:
             return _verdict(*bigan_check)
+    if task.get("adapter") == "rotated_critic":
+        from .rotated_critic import grade as grade_rotated_critic
+        check = grade_rotated_critic(task, evidence)
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "four_laws":
         from .four_laws import grade as four_laws_grade
         four_laws_check = four_laws_grade(task, evidence)
@@ -1427,6 +1435,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                "image_training_performance": performance_grade,
                "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
+               "rotated_critic_mode_recovery": _stretch_thresholds,
                "matched_hex_codebook_noise": _stretch_thresholds,
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
