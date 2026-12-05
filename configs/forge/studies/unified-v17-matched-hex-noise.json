@@ -1,0 +1,58 @@
+{
+  "campaign": {
+    "id": "unified-v17-matched-hex-noise",
+    "budget_seconds": 1200,
+    "candidate_budget_seconds": 1200
+  },
+  "candidate": "unified-v17",
+  "competing_explanation": "Positive-jitter recovery can succeed while exact-atom placement or mass fails, or different atoms can be missing at each endpoint.",
+  "control": {
+    "candidate_id": "unified-v17",
+    "task_map": {
+      "matched_hex_codebook_noise": "fl_law1_noisy_atomic_codebook_v2"
+    }
+  },
+  "falsifier": {
+    "metric": "shared_atom_recall",
+    "op": "<",
+    "phase": "final",
+    "task_id": "matched_hex_codebook_noise",
+    "threshold": 0.96
+  },
+  "hypothesis": "Unchanged Unified v17 retains the same recovered atoms (intersection >= 62/64) and meets the paired mass and spatial gates on the final five observations at both zero and 2% jitter.",
+  "id": "unified-v17-matched-hex-noise",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "shared_atom_recall",
+    "op": ">=",
+    "phase": "final",
+    "task_id": "matched_hex_codebook_noise",
+    "threshold": 0.96
+  },
+  "prior_evidence": [
+    {
+      "path": "reports/forge/technique-receipts/5341430d23604357a91f5e9fa0fa17b4.json",
+      "selector": [],
+      "identity": {
+        "attempt_id": "5341430d23604357a91f5e9fa0fa17b4",
+        "candidate_id": "unified-v17",
+        "qualification_input": false
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "view": "matched_codebook_noise_diagnostic",
+    "execution_backend": "cuda",
+    "cuda_model": "NVIDIA RTX A6000",
+    "through_tier": 1
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

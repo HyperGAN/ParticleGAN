@@ -18,7 +18,8 @@ PROFILE_ADAPTERS = {"image_profile": {"transfer_image"},
                     "native_profile": {"native100", "native100_continuation"}}
 SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
-    "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima", "paired_scale_critic",
+    "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
+    "matched_codebook", "paired_scale_critic",
 }
 
 
@@ -157,6 +158,9 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
                 validate_task(task, root)
                 from .api import task_formulation_context
                 task_formulation_context(reference_candidate, task, device="cpu", root=root)
+            elif adapter == "matched_codebook":
+                from .matched_codebook import context_for
+                context_for({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
             elif adapter == "global_minima":
                 from .global_minima_adapter import global_minima_context
                 global_minima_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "task_id": "matched_hex_codebook_noise",
+  "title": "Matched hexagonal codebook recovery at zero and positive jitter",
+  "laws": [
+    "law1_chart"
+  ],
+  "capabilities": {
+    "isolates": [
+      "preserve_codebook_recovery_across_noise_scales"
+    ],
+    "exercises": [
+      "resolve_noisy_discrete_atomic_support",
+      "represent_disconnected_multimodal_support"
+    ]
+  },
+  "edge_cases": [
+    "matched-observation-noise",
+    "skewed-codebook",
+    "shared-atom-coverage"
+  ],
+  "intuition": "Train two copies on identical hexagonal atom identities with zero and 2% within-atom jitter. Measure how many of the same atoms both recover and how closely their mass profiles agree.",
+  "failure_mode": "Disjoint omitted atoms or a changed mass profile can defeat recovery across endpoints even when each arm looks individually plausible.",
+  "protocol_notes": "One seed-0 paired diagnostic with 1,600 updates per arm and 4,096 clean live samples per observation. The final five of 24 observations must all meet the gates.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "preserve_codebook_recovery_across_noise_scales": [
+      "shared_atom_recall",
+      "max_mass_tv",
+      "cross_endpoint_mass_tv",
+      "max_rms_nearest_dist",
+      "max_outlier_rate"
+    ]
+  }
+}
