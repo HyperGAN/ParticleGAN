@@ -586,7 +586,9 @@
         "Permuting optimal vertices across costs preserves the marginal distributions and primal feasibility while destroying paired optimality.",
         "Generating a single easy cost can hide failure across the target cost distribution."
       ],
-      "theory_anchors": []
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability"
+      ]
     }
   ]
 }
