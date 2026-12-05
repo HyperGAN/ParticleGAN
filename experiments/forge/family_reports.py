@@ -14,7 +14,8 @@ import os
 from pathlib import Path
 
 from .contracts import file_hash, identifier, read_json, stable_hash
-from . import family_documentation, laws_registry
+from . import capability_matrix, family_documentation, laws_registry
+from .capabilities import evaluation_rows
 from .views import (COUNTED_OR_HELD, is_stretch, stretch_note,
                     task_evaluation_fingerprint, task_execution_fingerprint)
 
@@ -301,16 +302,6 @@ def uncounted_entries(views):
             entry["views"].append((view["id"], assignment["qualification_tier"]))
     return sorted(entries.values(), key=lambda entry: (not is_stretch(entry["assignment"]),
                                                        min(tier for _, tier in entry["views"]), entry["task"]))
-
-
-def evaluation_rows(evaluation):
-    """Readable bounds from the declaration, without an invented combined score."""
-    rows = [(name, op, bound) for name, op, bound in evaluation.get("thresholds", [])]
-    for name, bound in evaluation.get("coverage_thresholds", {}).items():
-        op = ">=" if name.startswith("min_") else "<=" if name.startswith("max_") else "=="
-        rows.append(("coverage." + name, op, bound))
-    rows += [("accuracy." + name, "<=", bound) for name, bound in evaluation.get("accuracy_limits", {}).items()]
-    return rows
 
 
 def evaluation_notes(evaluation):
@@ -889,6 +880,7 @@ def build_progress(root: Path, publication: dict, *, selection_card: dict | None
             family["cohorts"][-1]["policy_cloud_publication"] = overlay["publication"]
     documented, tag_definitions = family_documentation.load_family_documentation(root, families, load)
     laws = laws_registry.load_laws(root, load=load)
+    cap_catalog = capability_matrix.load_capability_catalog(root, load=load, laws=laws, tasks=tasks)
     for family in families.values():
         family.update(documented.get(family["id"], {"tags": [], "documentation": None}))
         illustration = (family.get("documentation") or {}).get("illustration")
@@ -946,9 +938,12 @@ def build_progress(root: Path, publication: dict, *, selection_card: dict | None
                 "pr399_renderer_sha256": file_hash(Path(__file__).with_name("pr399_scores.py")),
                 "policy_cloud_renderer_sha256": file_hash(Path(__file__).with_name("policy_cloud_publication.py")),
                 "documentation_loader_sha256": file_hash(Path(family_documentation.__file__)),
-                "laws_registry_loader_sha256": file_hash(Path(laws_registry.__file__))}
+                "laws_registry_loader_sha256": file_hash(Path(laws_registry.__file__)),
+                "capability_matrix_sha256": file_hash(Path(capability_matrix.__file__))}
     if laws is not None:
         progress["laws_registry"] = laws
+    if cap_catalog is not None:
+        progress["capability_catalog"] = cap_catalog
     if recorded_scope is not None:
         progress["recorded_display_scope"] = recorded_scope
     if first_full_atlas is not None:
@@ -1398,27 +1393,31 @@ def _cohort_row(publication, cohort):
 
 
 def _doc_link(root, page, label, target, anchor=None):
-    """Link to a repository doc, adding #anchor only when an explicit HTML anchor exists."""
+    """Link to a repository document and its published heading or explicit anchor."""
     path = root / target
     if not path.is_file():
         return cell(label)
-    if anchor and f'<a name="{anchor}"></a>' in path.read_text():
-        return link(root, page, label, target, anchor)
+    if anchor:
+        markdown = path.read_text(encoding="utf-8")
+        if anchor in laws_registry._github_heading_slugs(markdown) or f'<a name="{anchor}"></a>' in markdown:
+            return link(root, page, label, target, anchor)
     return link(root, page, label, target)
 
 
 def _quick_nav_bar(root, page, progress, *, on_leaderboard=False):
-    laws_doc = (progress.get("laws_registry") or {}).get("doc_path", "docs/four-laws.md")
+    laws_doc = (progress.get("laws_registry") or {}).get("doc_path", "docs/theory-laws.md")
     items = []
     if on_leaderboard:
         items.append(f"[Research Portal (GitHub Pages)]({PORTAL_URL})")
         items.append(f"[Interactive HF Leaderboard Space]({HF_SPACE_URL})")
     else:
         items.append(link(root, page, "← Family leaderboard", "reports/forge/technique-inventory.md"))
+    if progress.get("capability_catalog"):
+        items.append(link(root, page, "Capability Matrix", "reports/forge/technique-inventory.md", "capability-matrix"))
     if (root / LAWS_HUB_PAGE).is_file():
-        items.append(link(root, page, "Explore by Laws", LAWS_HUB_PAGE.as_posix()))
+        items.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
     elif laws_doc and (root / laws_doc).is_file():
-        items.append(link(root, page, "Explore by Laws" if on_leaderboard else "Current Laws Framework", laws_doc))
+        items.append(link(root, page, "Working theory of adversarial learning", laws_doc))
     if (root / EXPERIMENTS_INDEX_PAGE).is_file():
         items.append(link(root, page, "Experiment Catalog", EXPERIMENTS_INDEX_PAGE.as_posix()))
     items.append(link(root, page, "Unresolved Problems", PROBLEM_PAGE.as_posix()))
@@ -1568,12 +1567,12 @@ def _laws_matrix_section(root, progress, page, selected):
     laws = registry["laws"]
     if not any((family.get("documentation") or {}).get("law_mechanisms") for family, _ in selected):
         return []
-    doc_path = registry.get("doc_path", "docs/four-laws.md")
+    doc_path = registry.get("doc_path", "docs/theory-laws.md")
     ref_links = []
     if (root / LAWS_HUB_PAGE).is_file():
-        ref_links.append(link(root, page, "Explore by Laws hub", LAWS_HUB_PAGE.as_posix()))
+        ref_links.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
     if doc_path and (root / doc_path).is_file():
-        ref_links.append(_doc_link(root, page, "Current laws framework", doc_path))
+        ref_links.append(_doc_link(root, page, "Working theory of adversarial learning", doc_path))
     ref_suffix = (" See " + " · ".join(ref_links) + "." if ref_links else "")
     header = "| Family | " + " | ".join(
         f"{cell(law['short_label'])}: {cell(law['title'])}"
@@ -1674,12 +1673,12 @@ def _family_laws_section(root, page, family, laws_registry_data):
     if not laws_registry_data or not laws_registry_data.get("laws") or not mechanisms:
         return []
     laws = laws_registry_data["laws"]
-    doc_path = laws_registry_data.get("doc_path", "docs/four-laws.md")
+    doc_path = laws_registry_data.get("doc_path", "docs/theory-laws.md")
     links = []
     if (root / LAWS_HUB_PAGE).is_file():
-        links.append(link(root, page, "Explore by Laws hub", LAWS_HUB_PAGE.as_posix()))
+        links.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
     if doc_path and (root / doc_path).is_file():
-        links.append(_doc_link(root, page, "Current laws framework", doc_path))
+        links.append(_doc_link(root, page, "Working theory of adversarial learning", doc_path))
     ref_text = (" · ".join(links) + "." if links else "")
     lines = [
         '<a name="how-it-addresses-laws"></a>', "",
@@ -1810,6 +1809,7 @@ def render_leaderboard(root: Path, publication: dict, page: Path) -> str:
                   ". This counts attempts, including start refusals, rather than passes or qualification.", ""]
     lines += _full_suite_section(root, publication, page, selected)
     lines += _executive_scorecard_section(root, publication, page, selected, report_tiers)
+    lines += capability_matrix.render_capability_matrix_section(root, progress, page, selected)
     lines += _laws_matrix_section(root, progress, page, selected)
     lines += _stretch_section(root, page, progress, selected, report_tiers)
     lines += _uncounted_section(root, page, summed, selected)

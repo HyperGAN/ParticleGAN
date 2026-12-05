@@ -1,10 +1,15 @@
-# K3P: the previous default formulation
+# K3P in ParticleGAN 0.8.0
 
-K3P was the package default in 0.8.0. The default is now [KA2](ka2.md), which
-keeps K3P's loss, optimizers, schedules and noise and changes only how the
-critic penalty blends and how its EMA critic tracks. K3P passed all 22 declared
-toy gates plus the ring hold and its extension
-([evidence](../reports/toy100/k3p-base/README.md)).
+<a id="k3p-the-previous-default-formulation"></a>
+
+ParticleGAN 0.8.0 selected K3P as its default on September 25, 2026. Its
+successor KA2 kept K3P’s loss, optimizers, schedules and noise and changed how
+the critic penalty blends and how its EMA critic tracks. For the current
+package default, see `DEFAULT_RECIPE` in the selector. [Release history](../CHANGELOG.md) ·
+[KA2 guide](ka2.md) · [Recipe selector](../particlegan/recipes.py)
+
+K3P passed all 22 toy gates declared for that study, plus the ring hold and
+its extension. [K3P results](../reports/toy100/k3p-base/README.md)
 
 ## The penalty
 

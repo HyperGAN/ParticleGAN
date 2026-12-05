@@ -25,5 +25,10 @@
   "failure_mode": "Low-rank projection sketches, Jensen covariance shrinkage, or particle under-allocation collapse intra-cluster covariance eigenvalues in R^32 even when cluster centers are found.",
   "protocol_notes": "Four Laws Adherence v2 diagnostic probe (1,400 updates, Haar-rotated R^32, P=512).",
   "diagram_kind": "highd_manifold",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "preserve_highd_full_rank_covariance": [
+      "core_eig_min"
+    ]
+  }
 }

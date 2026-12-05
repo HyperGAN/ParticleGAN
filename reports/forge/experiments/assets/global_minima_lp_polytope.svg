@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="320" viewBox="0 0 640 320" role="img" aria-label="Global Minima: Computable 6-Vertex Linear Program Polytope Manifold">
+<title>Global Minima: Computable 6-Vertex Linear Program Polytope Manifold — Target &amp; Protocol Schematic · not training output</title>
+<style>text{font-family:system-ui,-apple-system,sans-serif}</style>
+<defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5L10 5 0 8.5z" fill="#334155"/></marker>
+<marker id="arrow-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5L10 5 0 8.5z" fill="#e11d48"/></marker>
+<marker id="arrow-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5L10 5 0 8.5z" fill="#2563eb"/></marker>
+<marker id="arrow-teal" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 1.5L10 5 0 8.5z" fill="#0d9488"/></marker>
+</defs>
+<rect x="1" y="1" width="638" height="318" rx="10" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+<text x="18.0" y="25.0" font-size="14" fill="#0f172a" font-weight="700">Global Minima: Computable 6-Vertex Linear Program Po</text>
+<text x="18.0" y="41.0" font-size="10" fill="#475569">Asymmetric 6-vertex LP polytope · exact extreme-vertex optima X = (c, x*(c))</text>
+<rect x="388" y="10" width="236" height="22" rx="11" fill="#fef3c7" stroke="#f59e0b" stroke-width="1"/>
+<text x="506.0" y="25.0" font-size="9" fill="#92400e" font-weight="600" text-anchor="middle">Target &amp; Protocol Schematic · not training output</text>
+<rect x="18.0" y="54.0" width="386.0" height="248.0" rx="6" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<rect x="36.0" y="76.0" width="184.0" height="184.0" rx="6" fill="#f8fafc" stroke="#e2e8f0"/>
+<polygon points="192.8,171.7 165.8,117.7 101.0,112.3 57.8,160.9 95.6,225.7 155.0,214.9" fill="#dbeafe" fill-opacity="0.55" stroke="#2563eb" stroke-width="2.0"/>
+<line x1="192.8" y1="171.7" x2="208.8" y2="171.7" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+<circle cx="192.8" cy="171.7" r="4.2" fill="#2563eb"/>
+<line x1="165.8" y1="117.7" x2="175.0" y2="104.6" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+<circle cx="165.8" cy="117.7" r="4.2" fill="#e11d48"/>
+<line x1="101.0" y1="112.3" x2="94.4" y2="97.7" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+<circle cx="101.0" cy="112.3" r="4.2" fill="#059669"/>
+<line x1="57.8" y1="160.9" x2="42.0" y2="158.4" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+<circle cx="57.8" cy="160.9" r="4.2" fill="#d97706"/>
+<line x1="95.6" y1="225.7" x2="87.4" y2="239.4" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+<circle cx="95.6" cy="225.7" r="4.2" fill="#7c3aed"/>
+<line x1="155.0" y1="214.9" x2="163.5" y2="228.4" stroke="#d97706" stroke-width="1.2" stroke-dasharray="2,2"/>
+<circle cx="155.0" cy="214.9" r="4.2" fill="#0d9488"/>
+<text x="128.0" y="174.7" font-size="9" fill="#4f46e5" font-weight="700" text-anchor="middle">Ax &lt;= b</text>
+<text x="128.0" y="253.0" font-size="8" fill="#475569" text-anchor="middle">6 extreme optimal vertices x*(c)</text>
+<text x="128.0" y="278.0" font-size="8" fill="#475569" text-anchor="middle">c ~ Unif(S^1) -&gt; discontinuous jumps</text>
+<rect x="230.0" y="78.0" width="158" height="82" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.5"/>
+<text x="309.0" y="98.0" font-size="9" fill="#2563eb" font-weight="700" text-anchor="middle">HiGHS Computable LP</text>
+<text x="309.0" y="114.0" font-size="8" fill="#0f172a" text-anchor="middle">x*(c) = argmin_{Ax&lt;=b} c^T x</text>
+<text x="309.0" y="129.0" font-size="8" fill="#059669" font-weight="600" text-anchor="middle">Exact to &lt; 1e-15 via HiGHS</text>
+<text x="309.0" y="145.0" font-size="8" fill="#475569" text-anchor="middle">6 unequal normal-cone masses</text>
+<rect x="230.0" y="172.0" width="158" height="82" rx="6" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/>
+<text x="309.0" y="192.0" font-size="9" fill="#d97706" font-weight="700" text-anchor="middle">LP Optimality Certificates</text>
+<text x="309.0" y="208.0" font-size="8" fill="#0f172a" text-anchor="middle">feas &lt;= 0.04, p95 &lt;= 0.12</text>
+<text x="309.0" y="224.0" font-size="8" fill="#0f172a" text-anchor="middle">|c^T x - p*(c)| &lt;= 0.06</text>
+<text x="309.0" y="240.0" font-size="8" fill="#475569" text-anchor="middle">6/6 vertices, cone TV &lt;= 0.10</text>
+<rect x="416" y="54" width="208" height="248" rx="8" fill="#ffffff" stroke="#e2e8f0" stroke-width="1"/>
+<text x="428.0" y="74.0" font-size="11" fill="#0f172a" font-weight="700">Protocol Spec</text>
+<line x1="428" y1="81" x2="612" y2="81" stroke="#e2e8f0" stroke-width="1"/>
+<text x="428.0" y="98.0" font-size="9" fill="#64748b" font-weight="600">Task ID</text>
+<text x="428.0" y="110.0" font-size="10" fill="#0f172a">global_minima_lp_polytope</text>
+<text x="428.0" y="121.0" font-size="9" fill="#64748b" font-weight="600">Laws Targeted</text>
+<text x="428.0" y="133.0" font-size="10" fill="#0f172a">law1_aniso, law1_chart, law2_dis</text>
+<text x="428.0" y="144.0" font-size="9" fill="#64748b" font-weight="600">Prior</text>
+<text x="428.0" y="156.0" font-size="10" fill="#0f172a">mog (sigma=0.1)</text>
+<text x="428.0" y="167.0" font-size="9" fill="#64748b" font-weight="600">Budget / Batch</text>
+<text x="428.0" y="179.0" font-size="10" fill="#0f172a">3000 steps · B=128</text>
+<text x="428.0" y="190.0" font-size="9" fill="#64748b" font-weight="600">Latent</text>
+<text x="428.0" y="202.0" font-size="10" fill="#0f172a">P=128 · z_dim=4</text>
+<text x="428.0" y="213.0" font-size="9" fill="#64748b" font-weight="600">Eval Law</text>
+<text x="428.0" y="225.0" font-size="10" fill="#0f172a">clean</text>
+<text x="428.0" y="236.0" font-size="9" fill="#64748b" font-weight="600">Adapter</text>
+<text x="428.0" y="248.0" font-size="10" fill="#0f172a">global_minima</text>
+</svg>

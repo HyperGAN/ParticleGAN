@@ -24,5 +24,13 @@
   "failure_mode": "Mode dropping, inter-mode bridges along chords of the circle (caught by max_component_spill > 0.05), or collapsed per-mode eigenvalues (component_core_min_eigen_ratio < 0.15) caused by poor Law 1 support geometry or unstable critic forces.",
   "protocol_notes": "Tier-1 required benchmark (v2): clean live evaluation over 4,096 samples, 24 observations (down from 96), 5-check terminal sustain, 600s cap, Protocol v4 core+spill thresholds.",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "represent_disconnected_multimodal_support": [
+      "modes",
+      "mass_tv",
+      "hq",
+      "max_component_spill"
+    ]
+  }
 }

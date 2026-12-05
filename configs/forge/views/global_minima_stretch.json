@@ -1,0 +1,31 @@
+{
+  "assignments": [
+    {
+      "importance": "diagnostic",
+      "order": 0,
+      "qualification_tier": 1,
+      "task": "global_minima_algebraic_net"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 1,
+      "qualification_tier": 1,
+      "task": "global_minima_lp_polytope"
+    }
+  ],
+  "calibration": {
+    "adoption_blocker": "Two global-minima stretch toys do not establish whole-suite screen calibration or default adoption.",
+    "status": "provisional"
+  },
+  "eligibility": {},
+  "evidence_scope": "research_diagnostic",
+  "goal": "discriminator_stability",
+  "id": "global_minima_stretch",
+  "policy_change_reason": "Matched CUDA research diagnostic comparison of unchanged family recipes across the two exact global-minima stretch tasks (global_minima_algebraic_net and global_minima_lp_polytope); retains every frozen target, architecture, initialization, update budget, cadence, live sampling law, and numerical gate. No ordinary qualification credit.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "revision": 1,
+  "schema_version": 1
+}

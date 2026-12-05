@@ -115,11 +115,11 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
     ]
     assert len(smoke) == 11
-    # Rev 23 achieves 25/25 capability and complete law isolation in Tier 1+2 (required+stretch); rev 22 is archived byte-for-byte.
-    assert stability["revision"] == 23 and stability["previous_revision"]["revision"] == 22
+    # Rev 25 adds global_minima_algebraic_net and global_minima_lp_polytope to Tier 2 stretch; rev 24 is archived byte-for-byte.
+    assert stability["revision"] == 25 and stability["previous_revision"]["revision"] == 24
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 8, 0, 12])):
+    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 11, 0, 12])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())
@@ -258,6 +258,14 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
                     assert hashlib.sha256(source).hexdigest() == digest
             else:
                 missing_history.add(baseline["source_commit"])
+            continue
+        if task["id"] == "cap_encoder_posterior_odds":
+            # This new checkpoint evaluator binds the current categorical VAE task.
+            # Its parent remains covered by the original model-API archive check below.
+            from experiments.forge.encoder_posterior_odds import training_task
+            assert training_task(task, ROOT) == tasks["model_vae_categorical"]
+            for path, digest in task["evaluation"]["sources"].items():
+                assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest, path
             continue
         historical_policy_sources = task["execution"].get("policy_contract", {}).get("sources", {})
         if historical_policy_sources:
@@ -776,7 +784,14 @@ def test_every_declared_and_archived_view_still_validates_and_legacy_views_count
     ]
     live_paths = sorted((ROOT / "configs/forge/views").glob("*.json"))
     hist_paths = sorted((ROOT / "configs/forge/view-history").glob("*.json"))
-    assert len(live_paths) == 21 and len(hist_paths) >= 40
+    paired_diagnostics = {"matched_codebook_noise_diagnostic", "paired_scale_critic"}
+    live_ids = {path.stem for path in live_paths}
+    assert paired_diagnostics <= live_ids
+    assert len(live_ids - paired_diagnostics) >= 22 and len(hist_paths) >= 40
+    for name in paired_diagnostics:
+        probe_view = load_view(ROOT, name)
+        assert probe_view["evidence_scope"] == "research_diagnostic"
+        assert [row["importance"] for row in probe_view["assignments"]] == ["diagnostic"]
     for path, is_hist in [*((p, False) for p in live_paths), *((p, True) for p in hist_paths)]:
         view = json.loads(path.read_text())
         if not is_hist:

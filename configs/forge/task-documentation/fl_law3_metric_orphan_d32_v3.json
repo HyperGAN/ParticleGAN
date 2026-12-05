@@ -6,12 +6,11 @@
     "law3_metric"
   ],
   "capabilities": {
-    "isolates": [
+    "isolates": [],
+    "exercises": [
+      "represent_disconnected_multimodal_support",
       "transport_across_beyond_horizon_valleys",
       "resolve_multiscale_and_intrinsic_subspace_metric"
-    ],
-    "exercises": [
-      "represent_disconnected_multimodal_support"
     ]
   },
   "edge_cases": [
@@ -20,8 +19,8 @@
     "multiscale-core-hierarchy",
     "horizon-screening"
   ],
-  "intuition": "Repaired Law 3.2 non-local transport probe in Haar-rotated R^32 with 4 multi-scale core modes (sigma in [0.05, 0.22]) and an 8% distant orphan at +7.5, gating Law 3.2 non-local transport and multi-scale core_scale_ratio_err cleanly without conflating Law 1.1 P=512 full-rank capacity.",
-  "failure_mode": "Short-horizon local coupling screens out the distant 8% orphan beyond the screening radius, while scale-blind horizons smear the 4.4x core width hierarchy (failing core_scale_ratio_err <= 0.45).",
+  "intuition": "Scores occupancy of a distant 8% orphan and mean relative width error across four cores (sigma from 0.05 to 0.22) in Haar-rotated R^32.",
+  "failure_mode": "Missing the orphan fails its recall gate. A common intrinsic width of 0.09 for all four cores can pass the mean relative width-error bound.",
   "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,200 updates, B=128, P=256, supersedes `fl_law3_highd_orphan_d32_v2`).",
   "diagram_kind": "highd_manifold",
   "custom_mermaid": null

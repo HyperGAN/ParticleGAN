@@ -23,5 +23,13 @@
   "failure_mode": "Voronoi/Laguerre charts or coordinate-aligned representations struggle with staggered neighbor topology, causing lingering bridge samples or under-covered rows.",
   "protocol_notes": "Tier-2 required benchmark and Law 1 anchor (7,000 updates, clean live weights).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "represent_disconnected_multimodal_support": [
+      "coverage.min_modes",
+      "coverage.min_hq_mode_mass",
+      "coverage.min_precision",
+      "coverage.max_mass_tv"
+    ]
+  }
 }

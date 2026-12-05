@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "id": "rotated_critic_diagnostic",
+  "goal": "discriminator_stability",
+  "assignments": [
+    {
+      "task": "rotated_critic_mode_recovery",
+      "order": 0,
+      "qualification_tier": 1,
+      "importance": "diagnostic"
+    }
+  ],
+  "evidence_scope": "research_diagnostic",
+  "eligibility": {},
+  "policy_change_reason": "Test whether a single global recipe restores two deliberately weakened modes of a 16-layer critic under matched training. Measure the weak and healthy layer matrices directly.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "calibration": {
+    "status": "provisional",
+    "adoption_blocker": "The experiment addresses one intervention, layer and training budget. Independent calibration and transfer are open."
+  }
+}

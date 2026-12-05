@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "discriminator_stability",
-  "revision": 23,
+  "revision": 25,
   "goal": "discriminator_stability",
   "assignments": [
     {
@@ -380,10 +380,46 @@
       "order": 35
     },
     {
+      "task": "cap_finite_sample_critic_memorization",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 36
+    },
+    {
+      "task": "global_minima_algebraic_net",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Provably minimal 42-parameter 4-ReLU generator (planted exact oracle error = 0.0) on continuous 6D addition & set-operations manifold X = (u1, u2, u1+u2, max, min, |u1-u2|) under unmodified GANTrainer.",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 37
+    },
+    {
+      "task": "global_minima_lp_polytope",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "HiGHS-verified computable-optimum 6-vertex LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 grading exact primal feasibility violation, LP optimality gap, and 6/6 normal-cone vertex recovery under unmodified GANTrainer.",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 38
+    },
+    {
       "task": "precision_gaussian_fp32",
       "qualification_tier": 2,
       "importance": "diagnostic",
-      "order": 36
+      "order": 39
     },
     {
       "task": "ring_extension_v2",
@@ -553,10 +589,10 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-12-02 Complete Tier 1/2 Capability & Law Coverage (rev 23): archive rev 22 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add the 3 fast capability-gap isolating toys (cap_curved_normal_dissipation, cap_temporal_shock_and_cold_wakeup, cap_pure_adversarial_rotation) to Tier 1 stretch; move 4 fast Tier 4 stretch capability isolators (fl_law1_highd_rank_d32_v2, fl_law42_deep_resbn_and_conv1x1_v2, precision_gaussian_mxfp8, precision_gaussian_nvfp4, plus paired diagnostic precision_gaussian_fp32) to Tier 2 stretch/diagnostic and add 3 fast aligned_laws capability isolators (fl_law2_deriv_smooth_vit, fl_law4_cond_swap_deep_critic_v2, fl_law5_energy_action_frontier) to Tier 2 stretch so Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 canonical problem-side capabilities and all 5 laws / 16 sub-laws / 2 principles / 7 canonical theory domains.",
+  "policy_change_reason": "2026-12-05 Global-Minima GAN Stretch Tasks (rev 25): archive rev 24 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add global_minima_algebraic_net (provably minimal 4-ReLU addition/set-ops manifold with exact 0.0 planted oracle) and global_minima_lp_polytope (HiGHS-verified 6-vertex LP solution manifold) to Tier 2 stretch alongside companion diagnostic view global_minima_stretch.",
   "previous_revision": {
-    "revision": 22,
-    "archive": "configs/forge/view-history/discriminator_stability-v22.json",
-    "policy_fingerprint": "349e598d025eff027a724d15154a1ea8c4b97cf4a8d1b4860cf1e458c3646105"
+    "revision": 24,
+    "archive": "configs/forge/view-history/discriminator_stability-v24.json",
+    "policy_fingerprint": "8400ef2c27ce44d6f3380d6e100576753f085b842a1b2edf684eb1e1e47737ae"
   }
 }

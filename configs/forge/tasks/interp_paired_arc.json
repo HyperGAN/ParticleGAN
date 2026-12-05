@@ -1,0 +1,142 @@
+{
+  "schema_version": 1,
+  "id": "interp_paired_arc",
+  "description": "Follow the oriented circular arc between each pair of generated endpoints at eight equal intervals.",
+  "adapter": "paired_arc",
+  "retained_question_ids": [
+    "paired-arc-interpolation"
+  ],
+  "execution": {
+    "host": "interp_paired_arc",
+    "host_definition": {
+      "case_id": "interp_paired_arc",
+      "kind": "interp_paired_arc",
+      "target": "270-degree 2D circular arc (R=2.0, theta in [-pi/4, 5pi/4], sigma=0.03)",
+      "resources": {
+        "num_particles": 16,
+        "z_dim": 2,
+        "batch_size": 128
+      },
+      "model": {
+        "family": "simple_mlp",
+        "hidden": 64,
+        "layers": 2,
+        "out_dim": 2,
+        "fourier": 2
+      },
+      "interpolation": {
+        "graph": "all_unordered_table_pairs",
+        "t_grid": [
+          0.0,
+          0.125,
+          0.25,
+          0.375,
+          0.5,
+          0.625,
+          0.75,
+          0.875,
+          1.0
+        ],
+        "geodesic": "constant angular speed on the connected target arc",
+        "pair_count": 120
+      },
+      "steps": 900,
+      "goal": "Follow the oriented circular arc between each pair of generated endpoints at eight equal intervals."
+    },
+    "initializer": "deterministic_orthogonal",
+    "resources": {
+      "num_particles": 16,
+      "z_dim": 2,
+      "batch_size": 128
+    },
+    "prior": {
+      "kind": "particle_cloud",
+      "sigma": 0.0,
+      "standardize": false,
+      "exception_reason": "A zero-width table defines the endpoints of each queried latent chord."
+    },
+    "prior_contract": "recipe_owned_v1",
+    "host_source": "benchmarks/toy_audit/api_paired_arc.py",
+    "steps": 900,
+    "protocol": "screening",
+    "execution_path": "public_trainer",
+    "produces_state": true
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "enumerated_prior_and_paired_latent_paths_without_output_noise",
+    "eval_output_noise": "clean",
+    "kind": "interp_paired_arc",
+    "scoring_weights": "live",
+    "eval_samples": 16,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "endpoint_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "endpoint_bins",
+        ">=",
+        10
+      ],
+      [
+        "wide_pair_count",
+        ">=",
+        24
+      ],
+      [
+        "max_paired_position_error",
+        "<=",
+        0.16
+      ],
+      [
+        "max_paired_step_error",
+        "<=",
+        0.16
+      ]
+    ],
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "sources": {
+      "benchmarks/toy_audit/api_paired_arc.py": "6c486e3e03742c4dc5d44dbc75676e1b36be320682c6adb7bdda0610d643d346",
+      "benchmarks/toy_audit/api_interpolation.py": "57ed738a16bc2c63c945df79c4f63dc940c9611ff0cf4aa5557597b3d3760997",
+      "experiments/forge/paired_arc.py": "8a8ce2d0f2e061685ed2ae20cda48ab6d711479b169fab193114c1219c544816",
+      "lib/toy_models.py": "70f32797882de0dc88085afcf5e05821b65eb5f248c9690818a2494225d782a3"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "allow_cpu": true,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "particle_cloud"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "study": "configs/forge/studies/bispf-paired-arc-v1.json",
+    "readout": "reports/forge/paired-arc/README.md"
+  }
+}

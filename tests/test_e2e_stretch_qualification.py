@@ -6,7 +6,7 @@ Following the Project Pattern dual-track methodology:
 - Tier 3: Cross-Feature Combinations (pairwise interactions across architectural innovations)
 - Tier 4: Real-World Application Scenarios (end-to-end multi-step qualification workloads)
 
-Covered Features (PROJECT.md § Feature Inventory):
+Stretch benchmark features covered by this suite:
 - MisGAN recovery & imputation (Features 1-5: decoupled priors, Fourier D, penalties, mask temp/grad, imputer/hint)
 - Ring16 BiGAN & ALICE cycle consistency (Features 6-9: Fourier coords, capacity, cycle weight, thermal hooks)
 - PacGAN-4 dispersion/repulsion (Features 10-11: 23 features, packing m=4)

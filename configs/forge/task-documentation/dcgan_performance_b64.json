@@ -8,10 +8,10 @@
     "law4_cond"
   ],
   "capabilities": {
-    "isolates": [
+    "isolates": [],
+    "exercises": [
       "minimize_per_step_compute_and_memory_overhead"
-    ],
-    "exercises": []
+    ]
   },
   "edge_cases": [
     "throughput-scaling",

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "task_id": "global_minima_lp_polytope",
+  "title": "Global Minima: Computable 6-Vertex Linear Program Polytope Manifold",
+  "laws": [
+    "law1_aniso",
+    "law1_chart",
+    "law2_dissip",
+    "law3_obs"
+  ],
+  "capabilities": {
+    "isolates": [
+      "recover_cost_conditioned_optima"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support",
+      "resolve_noisy_discrete_atomic_support",
+      "sustain_manifold_normal_dissipation"
+    ]
+  },
+  "edge_cases": [
+    "computable-lp-global-minimum",
+    "discontinuous-normal-cone-jumps",
+    "extreme-polytope-vertices",
+    "unequal-normal-cone-masses"
+  ],
+  "intuition": "Inspired by the classic Stigler Diet LP — where linear optimization over convex constraints always snaps to extreme corner vertices rather than smooth interior blends — this task uses HiGHS (scipy.optimize.linprog) to generate exact optimal pairs X = (c, argmin_{Ax<=b} c^T x) in R^4 over an asymmetric 6-vertex polytope, grading unmodified GANTrainer outputs by exact LP primal feasibility violation, absolute optimality gap |c^T x - p*(c)|, optimal-vertex RMS error, and 6/6 normal-cone mass TV.",
+  "failure_mode": "Unimodal or poorly partitioned priors bridge across normal-cone jump boundaries into the polytope interior (zero feasibility violation but large LP optimality gap and vertex error) or overshoot outside Ax <= b (negative signed cost gap with high feasibility violation), while mode-dropping recipes lose narrow-cone vertices or misallocate normal-cone masses.",
+  "protocol_notes": "Tier-2 stretch task and global_minima_stretch diagnostic (3,000 updates, P=128 MoGParticlePrior sigma=0.10, z_dim=4, B=128, 24 checkpoints, min_stable=5, protocol seed 0, deterministic_orthogonal_ init, HiGHS-verified LP oracle, live clean sampling, actual-training goal.gif).",
+  "diagram_kind": "global_minima_lp_polytope",
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "recover_cost_conditioned_optima": [
+      "cost_angle_ks",
+      "cost_norm_rms_err",
+      "lp_abs_opt_gap_mean",
+      "lp_feas_violation_p95",
+      "lp_vertex_rms_err",
+      "vertex_mass_tv",
+      "vertices_covered"
+    ]
+  }
+}

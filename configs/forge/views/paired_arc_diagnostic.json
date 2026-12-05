@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "id": "paired_arc_diagnostic",
+  "goal": "discriminator_stability",
+  "assignments": [
+    {
+      "task": "interp_paired_arc",
+      "order": 0,
+      "qualification_tier": 1,
+      "importance": "diagnostic"
+    }
+  ],
+  "evidence_scope": "research_diagnostic",
+  "eligibility": {},
+  "policy_change_reason": "Measure endpoint-conditioned path correspondence on a single arc with an unchanged trainer and fixed sparse prior capacity. This view records diagnostic outcomes.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "calibration": {
+    "status": "provisional",
+    "adoption_blocker": "The paired arc study measures one geometry and budget; adoption requires independent references and calibration."
+  }
+}

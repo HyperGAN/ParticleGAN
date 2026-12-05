@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_pareto_conflict",
+  "title": "Pareto progress under opposing protected losses",
+  "laws": [
+    "law4_game"
+  ],
+  "capabilities": {
+    "isolates": [
+      "resolve_multi_objective_pareto_conflict"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "resolve_multi_objective_pareto_conflict": [
+      "min_margin_fraction",
+      "min_finite_progress"
+    ]
+  },
+  "edge_cases": [
+    "antiparallel-gradients",
+    "scale-imbalance",
+    "vanishing-displacement"
+  ],
+  "intuition": "At cosine \u22120.98 the best unit step can make 0.10 of first-order progress on both loss normals. Compare the optimizer\u2019s actual motion with this geometry and with finite loss decreases.",
+  "failure_mode": "Optimizing only the larger loss can raise the other. A tiny step can have a perfect direction and negligible finite progress. At exact opposition strict progress is mathematically unavailable.",
+  "protocol_notes": "Optimizer-component-only CPU diagnostic on two softplus outputs of a shared Linear(2,1). Score every update for both loss scales. Prior, data sampling and GAN training are outside its scope.",
+  "diagram_kind": "nash_imbalance",
+  "custom_mermaid": null
+}

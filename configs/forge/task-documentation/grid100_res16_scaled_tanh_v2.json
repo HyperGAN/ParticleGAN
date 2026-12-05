@@ -7,13 +7,12 @@
     "law4_cond"
   ],
   "capabilities": {
-    "isolates": [
-      "control_functional_trust_and_kreiss_transients"
-    ],
+    "isolates": [],
     "exercises": [
       "represent_disconnected_multimodal_support",
       "recover_deep_spectral_conditioning",
-      "preserve_multi_decade_scale_homogeneity"
+      "preserve_multi_decade_scale_homogeneity",
+      "control_functional_trust_and_kreiss_transients"
     ]
   },
   "edge_cases": [
@@ -22,7 +21,7 @@
     "100-modes"
   ],
   "intuition": "Clean v2 cohort of `grid100_res16_scaled_tanh` with `preserve_latent_norm=false`, removing the legacy `atanh(tanh)` and `LayerNorm` algebraic identity lock so the 16-block residual tanh generator must genuinely learn the 100-mode map.",
-  "failure_mode": "Residual branch drift saturates internal or output tanh layers when step scaling is uncalibrated for depth.",
+  "failure_mode": "The gate rejects sustained grid errors and excessive rail occupancy at observed checkpoints. Within-interval functional displacement and transient amplification remain unmeasured.",
   "protocol_notes": "Clean un-neutered Tier-4 stretch cohort with `max_saturated_fraction` gate; separate cohort from archived `grid100_res16_scaled_tanh`.",
   "diagram_kind": "deep_spectral_flow",
   "custom_mermaid": null

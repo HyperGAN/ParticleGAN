@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_encoder_posterior_odds",
+  "title": "Categorical encoder posterior odds on two latent causes",
+  "laws": [
+    "law3_bigan_inv"
+  ],
+  "capabilities": {
+    "isolates": [
+      "invert_bidirectional_encoder_fibers"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "invert_bidirectional_encoder_fibers": [
+      "different_rows_mean_tv",
+      "same_row_mean_tv"
+    ]
+  },
+  "edge_cases": [
+    "likelihood-overlap",
+    "same-particle-local-noise",
+    "marginal-preserving-routing-damage"
+  ],
+  "intuition": "A fair choice between two latent codes gives exact posterior odds from their decoder likelihoods. The public encoder must match those conditional odds on held-out observations.",
+  "failure_mode": "A decoder can reconstruct its inputs while the encoder allocates incorrect relative mass to different latent causes. Preserving the pooled component distribution also permits this error.",
+  "protocol_notes": "Replay 25 live checkpoint states of the unchanged 1200-update categorical VAE. Score 4096 conditional pairs in each arm and enforce both mean total variation bounds for five terminal checks. Check sufficient informative and ambiguous pairs first.",
+  "diagram_kind": "bigan_dictionary",
+  "custom_mermaid": null
+}

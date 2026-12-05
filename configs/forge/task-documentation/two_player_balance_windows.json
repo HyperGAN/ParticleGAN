@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "task_id": "two_player_balance_windows",
+  "title": "Coupled player balance in early hostile-ring acquisition",
+  "laws": [
+    "law4_game"
+  ],
+  "capabilities": {
+    "isolates": [
+      "maintain_two_player_timescale_balance"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "maintain_two_player_timescale_balance": [
+      "min_signed_work_per_update",
+      "min_signed_work_share",
+      "min_critic_influence_fraction"
+    ]
+  },
+  "edge_cases": [
+    "reversed-player-capacity",
+    "transport-only-generator",
+    "frozen-player",
+    "reversed-margin",
+    "unequal-response"
+  ],
+  "intuition": "Each critic update should increase the gap between real and generated scores. Each generator update should close it. Scoring both effects in logits gives them a common unit.",
+  "failure_mode": "A fixed critic or critic-independent generator can coexist with motion toward data. Unequal player responses or rapid reversals can conceal starvation when several updates are summed.",
+  "protocol_notes": "Measure 32 live updates in both capacity orderings. Require signed work, work share and measurable dependence on the critic signal in every four-update window. This is an early acquisition diagnostic.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

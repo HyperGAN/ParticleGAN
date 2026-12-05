@@ -26,5 +26,12 @@
   "failure_mode": "Severe 4-bit quantization noise destroys fine gradient signals, breaks finite-difference critic penalties via ULP rounding, or stalls convergence on small step updates.",
   "protocol_notes": "Tier-1 stretch benchmark using emulated NVFP4 Linear layers; native kernel parity remains unverified.",
   "diagram_kind": "gaussian_1d_shift",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "tolerate_low_precision_quantization_noise": [
+      "mean_error_sigma",
+      "std_ratio",
+      "cdf_ks"
+    ]
+  }
 }

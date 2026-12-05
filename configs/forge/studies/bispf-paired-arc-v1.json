@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "bispf-paired-arc-v1",
+  "status": "ready",
+  "candidate": "bispf-optimized-v1",
+  "control": {
+    "candidate_id": "bispf-optimized-v1",
+    "task_map": {
+      "interp_paired_arc": "interp_sparse_arc"
+    }
+  },
+  "hypothesis": "After 900 updates, the maximum position error on oriented, equally spaced arc paths between all 16 learned endpoints exceeds 0.16 radii. Qualification of this diagnostic separately requires all six gates on all five terminal observations.",
+  "competing_explanation": "A global smooth angular chart could satisfy each path's paired interpolation accuracy and local progression despite the earlier marginal scorer's reflected-interior bypass.",
+  "scope": {
+    "view": "paired_arc_diagnostic",
+    "execution_backend": "cpu",
+    "through_tier": 1
+  },
+  "campaign": {
+    "id": "bispf-paired-arc-v1",
+    "budget_seconds": 300,
+    "candidate_budget_seconds": 300
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+      "selector": [
+        "decisions",
+        49
+      ],
+      "identity": {
+        "task": "interp_sparse_arc",
+        "capability": "interpolate_smooth_curved_manifold",
+        "role": "exercises"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "interp_paired_arc",
+    "metric": "max_paired_position_error",
+    "op": ">",
+    "threshold": 0.16,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "interp_paired_arc",
+    "metric": "max_paired_position_error",
+    "op": "<=",
+    "threshold": 0.16,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

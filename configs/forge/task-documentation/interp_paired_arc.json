@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "task_id": "interp_paired_arc",
+  "title": "Endpoint-paired interpolation on a 270-degree arc",
+  "laws": [
+    "law1_chart"
+  ],
+  "capabilities": {
+    "isolates": [
+      "interpolate_smooth_curved_manifold"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "interpolate_smooth_curved_manifold": [
+      "endpoint_hq",
+      "endpoint_bins",
+      "wide_pair_count",
+      "max_paired_position_error",
+      "max_paired_step_error"
+    ]
+  },
+  "edge_cases": [
+    "interior-reflection",
+    "permuted-pair-interiors",
+    "corner-cutting",
+    "endpoint-collapse"
+  ],
+  "intuition": "Each pair of learned particle outputs defines its own reference path along the circular arc. Compare every interior point and every displacement with the reference for that same pair.",
+  "failure_mode": "Reflected, permuted, snapped, and straight-line interiors can pass checks on marginal arc occupancy. The paired position and step errors measure how far the generator departs from each oriented path.",
+  "protocol_notes": "Seed 0, 900 updates, 16 zero-sigma particles and all 120 unordered pairs at nine fixed query positions. Endpoint bins and well-separated pairs require a broad learned chart. Five terminal checks are independently regraded from their observed paths.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

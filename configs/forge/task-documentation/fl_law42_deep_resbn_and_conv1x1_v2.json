@@ -8,13 +8,12 @@
     "law4_game"
   ],
   "capabilities": {
-    "isolates": [
-      "preserve_operator_and_norm_realization_parity"
-    ],
+    "isolates": [],
     "exercises": [
       "recover_deep_spectral_conditioning",
       "maintain_two_player_timescale_balance",
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "preserve_operator_and_norm_realization_parity"
     ]
   },
   "edge_cases": [
@@ -22,8 +21,8 @@
     "conv1x1-isomorphism",
     "high-dimensional"
   ],
-  "intuition": "Trains an 8-block ResBN trunk on a 64-mode R^128 Gaussian mixture alongside its mathematically isomorphic 4D `Conv2d(1x1)` twin, replacing v1's pathological inverse-quality ratio with floored absolute output parity `abs(conv1x1_sw1 - sw1) <= 0.015`.",
-  "failure_mode": "Optimizers that spectrally condition 2D Linear weights but omit or mis-transpose 4D Conv2d(1x1) weights diverge in generated quality between mathematically identical architectures.",
+  "intuition": "Train an 8-block ResBN network and its 1x1 Conv2d twin on a 64-mode mixture in 128 dimensions. Each arm has a sliced Wasserstein distance (SW1) gate, and the absolute difference between their SW1 values must be at most 0.015.",
+  "failure_mode": "Degrading the Conv samples while preserving the Linear samples can break the quality gates. Permuting the Conv samples preserves both SW1 values even when the outputs for corresponding latent inputs diverge.",
   "protocol_notes": "Four Laws Adherence v2 diagnostic probe (500 updates, R^128 64-mode mixture, sw1 <= 0.10 & abs diff <= 0.015).",
   "diagram_kind": "deep_spectral_flow",
   "custom_mermaid": null

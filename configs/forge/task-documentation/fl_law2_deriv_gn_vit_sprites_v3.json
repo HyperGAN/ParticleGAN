@@ -7,12 +7,13 @@
   ],
   "capabilities": {
     "isolates": [
-      "maintain_scale_equivariant_critic_slope"
+      "bound_critic_slope_and_logit_gauge"
     ],
     "exercises": [
       "preserve_mixed_derivative_faithfulness",
       "preserve_operator_and_norm_realization_parity",
-      "resolve_multiscale_and_intrinsic_subspace_metric"
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "maintain_scale_equivariant_critic_slope"
     ]
   },
   "edge_cases": [
@@ -25,5 +26,12 @@
   "failure_mode": "Ad-hoc ambient sqrt(dim_x) image rescaling or eval-mode critic hooks collapse whitened slope penalties by orders of magnitude on 32x32x3 inputs, causing critic saturation, template blur, or slope explosion above 4.0.",
   "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 1,600 updates, B=32, P=64; decoupled from Law 2.3 mixed-AD in v4).",
   "diagram_kind": "rgb_sprites_32x32",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "bound_critic_slope_and_logit_gauge": [
+      "critic_whitened_slope_med",
+      "critic_whitened_slope_p99",
+      "critic_logit_gauge_abs"
+    ]
+  }
 }

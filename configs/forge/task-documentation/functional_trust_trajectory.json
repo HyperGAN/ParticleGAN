@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "task_id": "functional_trust_trajectory",
+  "title": "Bounded functional steps and eight-update impulse responses on a rare rail",
+  "laws": [
+    "law4_narrow_trust"
+  ],
+  "capabilities": {
+    "isolates": [
+      "control_functional_trust_and_kreiss_transients"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "control_functional_trust_and_kreiss_transients": [
+      "peak_impulse_gain",
+      "horizon_impulse_gain",
+      "peak_realized_rms",
+      "peak_realized_over_jvp",
+      "min_player_peak_motion"
+    ]
+  },
+  "edge_cases": [
+    "stable-shear",
+    "matched-terminal-functions",
+    "rare-only-excursion",
+    "underestimated-jvp",
+    "oversized-step",
+    "frozen-critic"
+  ],
+  "intuition": "A small signed perturbation to a live network can grow for several updates even when one-step predictions are accurate. Fixed queries give directly comparable distances from the unperturbed trajectory.",
+  "failure_mode": "A matched terminal output hides temporary excursions. Averaging over the target hides a rare-region excursion. Scoring only the local JVP misses an accurately predicted large step.",
+  "protocol_notes": "Two widths, six signed finite impulses and eight subsequent horizons use matched batches and RNGs. Both players move on the declared panels. The measured gains describe the specified bias directions and finite horizon.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

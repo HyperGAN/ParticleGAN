@@ -1,0 +1,23 @@
+{
+  "id": "operator_parity_residual_rmsnorm_v1",
+  "base_commit": "6434cf0863a445597e2b218a5334d5b6ea971d4f",
+  "task_fixture": "fl_law4_cond_resbn_conv1x1_v3",
+  "question": "Do same-input hidden and output changes agree across eight updates of matched Linear and 1x1 Conv2d residual RMSNorm twins?",
+  "scope": "CPU public-trainer diagnostic of local function-space update parity for the specified operator pair.",
+  "recipe": "axiom",
+  "seed": 0,
+  "steps": 8,
+  "checkpoint_step": 4,
+  "threads": 1,
+  "eval_size": 64,
+  "eval_rng": {"prior_indices": 71001, "prior_noise": 71002, "target": 71003},
+  "training": "Use the existing standalone fixture with max_steps=8. Its 64-mode R32 target, width-32 eight-block generator and critic, common batches of 256, public deterministic orthogonal initialization, mapped weights, copied 512-component MoG with sigma 0.1, cloned training-noise streams and recipe-owned prior policy apply to both arms.",
+  "queries": "Freeze 64 initial MoG latents for G and 64 independent target vectors for D. Run live networks in eval mode on the same input rows at initialization and after every update. Capture every residual block output and the network output.",
+  "metric": "For each role and each block or head at every update, calculate RMS(conv change - linear change) / max(RMS(linear change), 1e-6) on the same rows since the previous update. Grade the maximum across layers, updates and both roles.",
+  "initial_max_abs_error": 0.00001,
+  "max_relative_step_error": 0.05,
+  "min_role_peak_linear_rms_step": 0.000001,
+  "controls": "Before training, identify the initial functions within tolerance. A synthetic matched displacement must pass. A cyclic permutation of Conv rows with unchanged per-coordinate marginals must fail. The same shuffle applied to a common matched trajectory built from the observed Linear outputs must also fail. Check nonfinite input rejection.",
+  "continuation": "Restore the step-four fixture and fixed query panels into a new fixture and compare step-eight state and scored activations.",
+  "classification": "Grade PASS only if all gates and controls hold. A numerical parity or movement miss is FAIL. Incompatible initial conditions, broken controls or continuation failure make the measurement INVALID. The eight-update diagnostic has its own identity and supplies no historical training-quality or broad optimizer claim."
+}

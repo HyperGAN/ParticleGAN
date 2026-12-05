@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_finite_sample_critic_memorization",
+  "title": "Capability Probe: Finite-Sample Overcapacity Critic Memorization (3-Curve 32x32 RGB)",
+  "laws": [
+    "law2_gen",
+    "law2_slope",
+    "law4_game"
+  ],
+  "capabilities": {
+    "isolates": [
+      "resist_finite_sample_critic_memorization"
+    ],
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "maintain_two_player_timescale_balance"
+    ]
+  },
+  "edge_cases": [
+    "finite-sample-memorization",
+    "overparameterized-spatial-critic",
+    "three-curve-capacity-contrast",
+    "training-set-copying-bypass"
+  ],
+  "intuition": "Three-arm synchronous 32x32x3 RGB continuous-manifold probe (d=3,072, low spatial contrast) isolating finite-sample overparameterized critic memorization: contrasts Arm A (Large 3.16M critic, streaming N=inf), Arm B (Small 113K critic, finite N=256), and Arm C (Large 3.16M critic, finite N=256, >12,300 params/sample) under identical public-API training, gating held-out feature FID, nearest-neighbor generalization novelty ratio, scale-invariant Karras r_v, train/test accuracy gap, and non-collapsed critic slope.",
+  "failure_mode": "Overparameterized critics on finite N=256 high-dimensional spatial samples carve concave bumps around empirical training atoms when slope regularization ignores ambient coordinate scaling or leaves off-atom flanks/chords unconstrained, causing sharp train/test breakout (r_v surging above 1, held-out test logits collapsing below fake logits, acc_test -> 0) and generator copying of memorized training points (nn_gen_ratio collapsing well below 0.85). Over-damped or dead-critic crutches fail arm_a_feature_fid, arm_b_feature_fid, or arm_c_critic_slope_med; logit-scale compression fails scale-invariant arm_c_r_v and arm_c_acc_gap.",
+  "protocol_notes": "Public-API 3-curve capability probe (1,600 updates across 3 synchronous arms, B=64, P=128, MoG prior sigma=0.25, finite pool N=256 vs held-out 256/2,048 continuous RGB32 reference, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "diagram_kind": "dcgan_scaling",
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "resist_finite_sample_critic_memorization": [
+      "arm_b_r_v",
+      "arm_c_r_v",
+      "arm_c_acc_gap",
+      "arm_c_nn_gen_ratio",
+      "arm_c_critic_slope_med"
+    ]
+  }
+}

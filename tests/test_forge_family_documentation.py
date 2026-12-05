@@ -420,6 +420,7 @@ def test_dynamic_laws_mermaid_and_quickstart_render_without_hardcoded_ids(docume
     assert "```python\nfrom particlegan import get_recipe\n\nrecipe = get_recipe('bcap_dualnorm')\n```" in page
     assert '<a name="how-it-addresses-laws"></a>' in page
     assert "## How BCAP addresses the current laws" in page
+    assert "docs/four-laws.md#law-x--geometry" in page
     assert "### Law X — Geometry (Partial)" in page
     assert "### Law Y — Dynamics (Addressed)" in page
     assert "## Update loop diagram" in page

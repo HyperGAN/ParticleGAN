@@ -564,7 +564,8 @@ def test_committed_pages_and_every_drilldown_link_match_the_generator(tmp_path):
         overview = root / "reports/forge/technique-inventory.md"
         from reports.forge.regenerate_technique_inventory import _current_markdown
         pages[overview] = _current_markdown(publication, root, overview)
-    linked_text_cache = {}
+    from experiments.forge.laws_registry import _github_heading_slugs
+    anchor_cache = {}
     for page, text in pages.items():
         assert page.read_text() == text
         for target in re.findall(r"\]\(([^)]+)\)", text):
@@ -574,14 +575,11 @@ def test_committed_pages_and_every_drilldown_link_match_the_generator(tmp_path):
             linked = (page.parent / filename).resolve()
             assert linked.is_file(), (page, target)
             if fragment:
-                # dict.get evaluates its default eagerly. Read each external
-                # target once while checking every original link and anchor.
-                text = pages.get(linked)
-                if text is None:
-                    if linked not in linked_text_cache:
-                        linked_text_cache[linked] = linked.read_text()
-                    text = linked_text_cache[linked]
-                assert f'<a name="{fragment}"></a>' in text, (page, target)
+                if linked not in anchor_cache:
+                    source = pages[linked] if linked in pages else linked.read_text()
+                    explicit = re.findall(r'<a\s+(?:name|id)="([^"]+)"', source)
+                    anchor_cache[linked] = _github_heading_slugs(source).union(explicit)
+                assert fragment in anchor_cache[linked], (page, target)
 
 
 def test_current_clock_measurement_retains_original_evidence_alongside_policy_advance(tmp_path):
@@ -1109,8 +1107,8 @@ def test_real_selected_bispf_headline_keeps_all_eleven_failures_after_restoring_
     cohort = next(cohort for family, cohort in _selected_cohorts(progress) if family["id"] == "bispf")
     counts = full_suite_outcomes(cohort, full_suite_tasks(progress))
     # Unmeasured higher-tier tasks remain UNKNOWN in bispf's ordinary rev-23 L4 cohort
-    # (diagnostic or incompatible-source receipts never fill unmeasured cells).
-    assert counts == {"passed": 6, "failed": 9, "other": {"UNKNOWN": 51}, "total": 66}
+    # (diagnostic or incompatible-source receipts never fill unmeasured cells; rev 24 adds 1, rev 25 adds 2 stretch tasks).
+    assert counts == {"passed": 6, "failed": 9, "other": {"UNKNOWN": 54}, "total": 69}
     definitions = json.loads((root / "reports/forge/problem-definitions.json").read_text())
     described = {item["task"] for item in definitions["problems"]}
     held = {a["task"] for view in progress["views"] for a in view["assignments"]

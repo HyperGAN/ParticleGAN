@@ -274,7 +274,13 @@ five saved times. Detail views use matched axes and show consistency errors as
 red connectors. Time slices contain independent transitions, not rollouts.
 
 The page includes the architecture diagram and a copy-ready description with
-measured results and limitations. The [ZIP bundle](../reports/transition/demo/transition_demo.zip)
+measured results and limitations. The [archived ZIP bundle](https://github.com/HyperGAN/ParticleGAN/blob/87d72c39b9f79c2d9702897c2d7d693afb2a236d/reports/transition/demo/transition_demo.zip)
 contains that offline HTML plus PNG/PDF toy plots and PNG/SVG/PDF architecture.
 The static toy plot discloses its interpolation scene/class; the interactive view
-also exposes the extrapolation failures. No new training was required.
+also exposes the extrapolation failures. With the original completed encoder
+run artifacts available, rebuild the figures before packaging the offline viewer:
+
+```bash
+python experiments/render_transition_architecture.py
+python experiments/render_transition_demo.py
+```

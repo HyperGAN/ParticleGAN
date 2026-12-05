@@ -1,0 +1,192 @@
+{
+  "attempt_ids": [
+    "bacfbed2caa54fd8bf4afb68ce106c72"
+  ],
+  "candidate_id": "bispf-optimized-v1",
+  "candidate_revision": "b219c1451aa009e9c0856ebdf06672dddf4134294dc56a0e35c125fc15260f84",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "The width-256 critic peaked at 6.9101 on the rare stratum at horizon seven. The width-64 critic had the larger measured transient on this trajectory. The earlier BCap observation tested another recipe, query panel and initialization stream.",
+  "conclusion": "BISPF failed both finite impulse bounds, while the one-step functional displacement, local prediction ratio and motion gates passed. Critical peak gain was 26.1674 for the positive critic bias on the width-64 host at horizon eight.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "bacfbed2caa54fd8bf4afb68ce106c72"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "a4fbbf007dfc2da0c72c0112e0cd4fe1aa77b4ce8a35192225568dd7ea435458",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 26.167402641700463
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 26.167402641700463
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "bacfbed2caa54fd8bf4afb68ce106c72",
+          "producer_request_id": "f9a4cfd7b52d3b8aa5236aa3",
+          "producer_study_id": "bispf-functional-trust-v1",
+          "result_hash": "1361c2da8512d95cb659feea570da58cfb85ce2bff101ad46a386cc16bdff39d",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "95df23d3e2b86c762dd1799601d29846ec535192cc17b66da4d80f2343be1a03",
+        "contract_sha256": "a4fbbf007dfc2da0c72c0112e0cd4fe1aa77b4ce8a35192225568dd7ea435458",
+        "control_binding_sha256": "abebbaa5f11b594ce4d565e7176ff7e18073f0c0d4e334743b79d21eecd717d3",
+        "policy_fingerprint": "6ed3873c5599aa75bf67987fddcf007362d44b66e56fefedd1ec1848170002a6",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "28ab53046e97422b79083b67b95d411c888bd154751b8c5d31eabbd995e4bd7f"
+      },
+      "study_id": "bispf-functional-trust-v1",
+      "study_sha256": "28ab53046e97422b79083b67b95d411c888bd154751b8c5d31eabbd995e4bd7f"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "functional_trust_diagnostic",
+  "hypothesis": "At least one signed bias impulse will exceed the 2x gain bound on the declared common or rare query stratum during the eight matched updates.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Inspect saved trajectories for which player and output components contributed to the width-64 critic impulse response. Generalization to other starting states and perturbation directions remains open.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "bacfbed2caa54fd8bf4afb68ce106c72",
+        "result_hash": "1361c2da8512d95cb659feea570da58cfb85ce2bff101ad46a386cc16bdff39d",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-2c787678a510c110f045eb8a",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/bacfbed2caa54fd8bf4afb68ce106c72/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 300,
+      "candidate_budget_seconds": 300,
+      "id": "bispf-functional-trust-v1"
+    },
+    "candidate": "bispf-optimized-v1",
+    "competing_explanation": "The earlier four-update transient in a different BCap cohort may be specific to its initialization, recipe and output weighting. The current candidate may stay inside the finite gain bound on both widths.",
+    "control": {
+      "candidate_id": "bispf-optimized-v1",
+      "task_map": {
+        "functional_trust_trajectory": "fl_law4_narrow_trust_kreiss"
+      }
+    },
+    "falsifier": {
+      "metric": "peak_impulse_gain",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "functional_trust_trajectory",
+      "threshold": 2.0
+    },
+    "hypothesis": "At least one signed bias impulse will exceed the 2x gain bound on the declared common or rare query stratum during the eight matched updates.",
+    "id": "bispf-functional-trust-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "peak_impulse_gain",
+      "op": ">",
+      "phase": "final",
+      "task_id": "functional_trust_trajectory",
+      "threshold": 2.0
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "protocol_sha256": "f60af5051b352205f4757f645232b7eeeb683831590954d999d6be9848c3daa5",
+          "status": "FAIL"
+        },
+        "path": "reports/forge/law4-observable-controls/functional_trust_result.json",
+        "selector": [],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "functional_trust_diagnostic"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "bispf-functional-trust-v1",
+  "study_sha256": "28ab53046e97422b79083b67b95d411c888bd154751b8c5d31eabbd995e4bd7f",
+  "task_results": [
+    {
+      "compatibility_key": "63be6fc78df8fe06540c1480383b3b22e2268681933a6276ce676b27bbca6713",
+      "cost": {
+        "adapter_loop_seconds": 5.9681558180600405,
+        "adapter_seconds": 6.050898218061775,
+        "charged_task": "functional_trust_trajectory",
+        "completed_steps": 10,
+        "device": "cpu",
+        "execution_seconds": 16.816964433994144,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 7.223067820072174,
+        "total_public_updates": 116,
+        "wall_seconds": 16.816964433994144
+      },
+      "evaluator_summary": {
+        "final_min_margin": -16.444935094466974,
+        "minimum_stable_checks": 1,
+        "passed": false,
+        "suffix_min_margin": -16.444935094466974,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "final_min_margin": -16.444935094466974,
+        "horizon_impulse_gain": 26.167402641700463,
+        "min_margin": -16.444935094466974,
+        "min_player_peak_motion": 0.027540085143911007,
+        "peak_impulse_gain": 26.167402641700463,
+        "peak_realized_over_jvp": 1.4787195153721289,
+        "peak_realized_rms": 0.0992332835749021,
+        "step": 10,
+        "suffix_min_margin": -16.444935094466974
+      },
+      "raw_status": "completed",
+      "reason": "failed functional_trust_trajectory thresholds: peak_impulse_gain <= 2.0, horizon_impulse_gain <= 1.5",
+      "task_id": "functional_trust_trajectory"
+    }
+  ]
+}
