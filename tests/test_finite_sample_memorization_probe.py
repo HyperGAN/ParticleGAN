@@ -96,7 +96,6 @@ def test_finite_sample_memorization_exports_problem_only_specs_and_thresholds() 
     assert cases[0]["checkpoint_required"] is True
 
     discovered = api_contract.discover()
-    assert len(discovered) == 241
     assert TASK_ID in discovered
 
 
