@@ -131,6 +131,9 @@ def execute_arm(name, recipe, output, deadline):
         raise RuntimeError("public optimizer counter differs from update budget")
     state = {"steps": count, "arm": name, "model": model.state_dict(),
              "optimizer": optimizer.state_dict(), "recipe": recipe.to_dict(), "constructor_rng": constructor_rng}
+    from experiments.forge.adapters import _finite_tree
+    if not _finite_tree(state["model"]) or not _finite_tree(state["optimizer"]):
+        raise FloatingPointError("public optimizer or model state became nonfinite")
     checkpoint = output / (name + ".pt")
     torch.save(state, checkpoint)
     return steps, {"initial_weight_state_sha256": initial_digest, "final_state_sha256": state_digest(state),

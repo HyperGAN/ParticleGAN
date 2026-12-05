@@ -72,11 +72,11 @@ def run(request, task, output, device):
     receipt = {"stage": "generator_optimizer_component", "prior_applicability": "not_sampled",
                "actual_training_gif": {"sha256": file_hash(Path(output) / "goal.gif"), "frames": probe.STEPS},
                "arms": arms, "arm_steps": rows, "controls": controls,
-               "observations": points, "live": points[-1], "scoring_weights": "live",
+               "observations": points, "live": points[-1], "scoring_weights": "live", "executed_scoring_weights": "live",
                "guards": {"all_finite": True, "unintended_rng_deviations": 0,
                           "optimizer_updates": {"generator": arms["scale_1_4"]["optimizer_updates"]}},
                **executed_receipt(PARAMETER_MEASUREMENT, eval_output_noise="not_applied_to_measurement")}
-    return {"evidence": receipt, "applied": ctx.receipt(),
+    return {"evidence": receipt, "applied": ctx.receipt(), "execution_path": ctx.execution_path,
             "cost": {"completed_steps": probe.STEPS, "adapter_loop_seconds": elapsed,
                      "optimizer_updates": {"generator": sum(arm["optimizer_updates"] for arm in arms.values())}}}
 
@@ -85,7 +85,7 @@ def grade(task, evidence):
     """Derive both floors from the two eligible arms, excluding exact opposition."""
     validate_task(task)
     rows, arms = evidence.get("arm_steps", {}), evidence.get("arms", {})
-    if (evidence.get("stage") != "generator_optimizer_component" or evidence.get("prior_applicability") != "not_sampled"
+    if (evidence.get("executed_scoring_weights") != "live" or evidence.get("stage") != "generator_optimizer_component" or evidence.get("prior_applicability") != "not_sampled"
             or set(rows) != set(probe.ARMS) or set(arms) != set(probe.ARMS)
             or evidence.get("actual_training_gif", {}).get("frames") != probe.STEPS
             or not evidence["actual_training_gif"].get("sha256")):
