@@ -78,7 +78,7 @@ def _check(task, evidence, applied, candidate, directory, observed):
             and compute["backend"] == "cpu" and compute["threads"] == 1 and compute["deterministic"] is True
             and compute["tf32"] is False, "worker-observed initialization, seed or CPU execution differs")
     require(observed["execution"] == task["execution"] and observed["evaluation"] == task["evaluation"]
-            and observed["sampling"] == {key: evidence[key] for key in ("sampling_contract_version", "sampling_law", "eval_output_noise")},
+            and observed["sampling"] == {key: evidence[key] for key in ("sampling_contract_version", "sampling_law", "eval_output_noise", "scoring_weights")},
             "worker-observed task, evaluator or sampling differs")
     request = {"candidate": candidate, "protocol": observed["protocol"]}
     witness = directory / "functional-responses.npz"
