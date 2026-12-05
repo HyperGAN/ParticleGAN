@@ -1,12 +1,18 @@
-from copy import deepcopy
 import json
+from copy import deepcopy
 from pathlib import Path
 
 import torch
 
 from benchmarks.toy_audit import cpu_update_overhead as probe
 from experiments.forge import cpu_update_overhead as adapter
-from experiments.forge.views import grade_result
+from experiments.forge.contracts import stable_hash
+from experiments.forge.observations import attach_observations, execution_environment
+from experiments.forge.views import (
+    grade_result,
+    task_evaluation_fingerprint,
+    task_execution_fingerprint,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -30,7 +36,19 @@ def test_real_profiles_and_frozen_recipe_grade(tmp_path):
         def grade(result, selected=candidate):
             return grade_result(task, result, candidate=selected, artifact_dir=tmp_path)["status"]
 
+        assert grade(raw) == "INCOMPLETE"  # Raw adapter output has no independent CPU witness.
+        name = task["id"]
+        environment = execution_environment(torch, "cpu")
+        protocol = {"seed": 0}
+        request = {"tasks": {name: task}, "candidate": candidate, "protocol": protocol, "runtime": environment["runtime"]}
+        science = {**environment, "seed": 0, "protocol": protocol, "task_initializers": {name: "deterministic_orthogonal"},
+                   "execution": {name: task_execution_fingerprint(task)}, "evaluation": {name: task_evaluation_fingerprint(task)}}
+        job = {"science": science, "task_id": name, "compatibility_key": stable_hash(science)}
+        raw = attach_observations(request, job, raw, environment)
         assert grade(raw) in {"PASS", "FAIL"}
+        forged_host = deepcopy(raw)
+        forged_host["observed_contract"]["compute"]["model"] = "different CPU"
+        assert grade(forged_host) == "INVALID"
         result = raw["evidence"]
         assert result["observations"][-1]["population_mse"] < .9 * result["initial_error"]
         profiles = result["profiles"]

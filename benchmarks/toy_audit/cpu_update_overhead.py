@@ -1,23 +1,23 @@
 """Observe a warmed CPU optimizer on the exact gradients of a public training trajectory."""
 from __future__ import annotations
 
-from collections.abc import Mapping
-from copy import deepcopy
 import json
 import math
 import platform
+import time
+from collections.abc import Mapping
+from copy import deepcopy
 from pathlib import Path
 from statistics import median
-import time
 
 import torch
 from torch import nn
 from torch.nn import functional as F
-from torch.profiler import profile, ProfilerActivity, record_function
+from torch.profiler import ProfilerActivity, profile, record_function
 
-from particlegan import init
 from experiments.forge.contracts import file_hash
 from experiments.forge.state import state_digest
+from particlegan import init
 
 WIDTH = 128
 PARAMS = WIDTH ** 2
@@ -107,16 +107,19 @@ def profile_step(recipe, saved, path, control=None):
     if control == "nested":
         buf = torch.zeros(4 * PARAMS)
         opt.state[parameter]["measurement_control"] = [{"buffer": buf}, (buf[::2],)]
-    with profile(activities=[ProfilerActivity.CPU], profile_memory=True, record_shapes=True) as meter:
-        with record_function(SCOPE), torch.no_grad():
-            if control == "extra_mm":
-                for _ in range(8):
-                    _product = parameter @ parameter
-                    del _product
-            if control == "temporary":
-                scratch = torch.ones(4 * PARAMS)
-                del scratch
-            opt.step()
+    with (
+        profile(activities=[ProfilerActivity.CPU], profile_memory=True, record_shapes=True) as meter,
+        record_function(SCOPE),
+        torch.no_grad(),
+    ):
+        if control == "extra_mm":
+            for _ in range(8):
+                _product = parameter @ parameter
+                del _product
+        if control == "temporary":
+            scratch = torch.ones(4 * PARAMS)
+            del scratch
+        opt.step()
     meter.export_chrome_trace(str(path))
     metrics = parse_trace(path)
     metrics["resident_bytes"] = resident_bytes(opt.state_dict(), parameter)
