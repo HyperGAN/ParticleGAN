@@ -1484,7 +1484,8 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
             return _verdict(*check)
     if task.get("adapter") == "functional_trust_trajectory":
         from .functional_trust_grading import grade as grade_trust
-        check = grade_trust(task, evidence, applied, candidate=candidate, artifact_dir=artifact_dir)
+        check = grade_trust(task, evidence, applied, candidate=candidate, artifact_dir=artifact_dir,
+                            observed=result.get("observed_contract"))
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "operator_parity":
