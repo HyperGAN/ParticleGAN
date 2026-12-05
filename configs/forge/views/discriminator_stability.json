@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "discriminator_stability",
-  "revision": 23,
+  "revision": 24,
   "goal": "discriminator_stability",
   "assignments": [
     {
@@ -380,10 +380,22 @@
       "order": 35
     },
     {
+      "task": "cap_finite_sample_critic_memorization",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 36
+    },
+    {
       "task": "precision_gaussian_fp32",
       "qualification_tier": 2,
       "importance": "diagnostic",
-      "order": 36
+      "order": 37
     },
     {
       "task": "ring_extension_v2",
@@ -553,10 +565,10 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-12-02 Complete Tier 1/2 Capability & Law Coverage (rev 23): archive rev 22 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add the 3 fast capability-gap isolating toys (cap_curved_normal_dissipation, cap_temporal_shock_and_cold_wakeup, cap_pure_adversarial_rotation) to Tier 1 stretch; move 4 fast Tier 4 stretch capability isolators (fl_law1_highd_rank_d32_v2, fl_law42_deep_resbn_and_conv1x1_v2, precision_gaussian_mxfp8, precision_gaussian_nvfp4, plus paired diagnostic precision_gaussian_fp32) to Tier 2 stretch/diagnostic and add 3 fast aligned_laws capability isolators (fl_law2_deriv_smooth_vit, fl_law4_cond_swap_deep_critic_v2, fl_law5_energy_action_frontier) to Tier 2 stretch so Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 canonical problem-side capabilities and all 5 laws / 16 sub-laws / 2 principles / 7 canonical theory domains.",
+  "policy_change_reason": "2026-12-04 Finite-Sample Critic Memorization Capability Probe (rev 24): archive rev 23 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add the 3-curve 32x32x3 RGB continuous-manifold probe (cap_finite_sample_critic_memorization) to Tier 2 stretch so Tier 1 + Tier 2 (required + stretch/held) isolates all 26/26 canonical problem-side capabilities including resist_finite_sample_critic_memorization (Law 2.4 / Principle C empirical-generalization).",
   "previous_revision": {
-    "revision": 22,
-    "archive": "configs/forge/view-history/discriminator_stability-v22.json",
-    "policy_fingerprint": "349e598d025eff027a724d15154a1ea8c4b97cf4a8d1b4860cf1e458c3646105"
+    "revision": 23,
+    "archive": "configs/forge/view-history/discriminator_stability-v23.json",
+    "policy_fingerprint": "63a8b21dc77bd94519b69069d486a88da3d585bea5ee700bde0c3589bcede34b"
   }
 }

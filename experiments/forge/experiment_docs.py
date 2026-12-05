@@ -199,6 +199,13 @@ DEFAULT_LAWS_REGISTRY: dict[str, Any] = {
                     "doc_anchor": "law-2--potential-force--dissipation-geometry",
                     "supersedes": [],
                 },
+                {
+                    "id": "law2_gen",
+                    "short_label": "Law 2.4",
+                    "title": "Finite-Sample Potential Generalization & Empirical-Peak Smoothness",
+                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "supersedes": [],
+                },
             ],
         },
         {

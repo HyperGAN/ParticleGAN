@@ -168,6 +168,9 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
         "cap_temporal_shock_and_cold_wakeup",
         "cap_pure_adversarial_rotation",
     }
+    finite_sample_memorization_probes = {
+        "cap_finite_sample_critic_memorization",
+    }
     aligned_laws_v3_probes = {
         "fl_law4_cond_swap_deep_critic_v3",
     }
@@ -180,6 +183,7 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
     assert law5_probes <= cases.keys()
     assert aligned_laws_probes <= cases.keys()
     assert capability_probes <= cases.keys()
+    assert finite_sample_memorization_probes <= cases.keys()
     assert aligned_laws_v3_probes <= cases.keys()
     assert misgan_v2_cases <= cases.keys()
     historical = {name: case for name, case in cases.items()
@@ -190,9 +194,10 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
                   and name not in law5_probes
                   and name not in aligned_laws_probes
                   and name not in capability_probes
+                  and name not in finite_sample_memorization_probes
                   and name not in aligned_laws_v3_probes
                   and name not in misgan_v2_cases}
     assert len(historical) == 186
-    assert len(cases) == 240  # Eight model cases, scoped MisGAN v1/v2, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, seventeen Aligned Laws v3/v4 probes, one Aligned Laws v3 deep-critic probe, and three Capability-Gap probes.
+    assert len(cases) == 241  # Eight model cases, scoped MisGAN v1/v2, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, seventeen Aligned Laws v3/v4 probes, one Aligned Laws v3 deep-critic probe, three Capability-Gap probes, and one Finite-Sample Memorization probe.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())

@@ -268,7 +268,7 @@ def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
         "status": "valid",
         "schema_version": 1,
         "epistemic_status": "provisional_evolving",
-        "capabilities": 25,
+        "capabilities": 26,
     }
     law_summary = laws_registry.validate_laws_registry(ROOT)
     assert law_summary == {
@@ -276,17 +276,24 @@ def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
         "schema_version": 2,
         "epistemic_status": "provisional_evolving",
         "laws": 5,
-        "sub_laws": 16,
+        "sub_laws": 17,
     }
 
     cap_by_id = capabilities.capabilities_by_id(ROOT)
-    assert len(cap_by_id) == 25
+    assert len(cap_by_id) == 26
     assert "invert_bidirectional_encoder_fibers" in cap_by_id
+    assert "resist_finite_sample_critic_memorization" in cap_by_id
 
     # Curved-manifold vs affine normal-bundle caveat explicitly recorded
     normal_cap = cap_by_id["sustain_manifold_normal_dissipation"]
     risks_joined = " ".join(normal_cap["bypass_risks"]).lower()
     assert "ker(sigma_y)" in risks_joined and "direct data-space transport" in risks_joined
+
+    # Finite-sample memorization bypass risks cover logit-scale compression, endpoint blindness & discrete atomic duality
+    mem_cap = cap_by_id["resist_finite_sample_critic_memorization"]
+    mem_risks = " ".join(mem_cap["bypass_risks"]).lower()
+    assert "logit-scale compression" in mem_risks and "r_v" in mem_risks
+    assert "discrete atomic" in mem_risks and "endpoints" in mem_risks
 
     # Every capability is bound to at least one law/sub-law
     c2l = capabilities.capability_to_laws(ROOT)
@@ -306,11 +313,15 @@ def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
     ]
     assert set(l2c["law4_cond"]).issubset(set(l2c["law4"]))
 
-    # Both cross-cutting principles are bound across multiple laws
+    assert l2c["law2_gen"] == ["resist_finite_sample_critic_memorization"]
+    assert set(l2c["law2_gen"]).issubset(set(l2c["law2"]))
+
+    # All three cross-cutting principles are bound cleanly
     p2c = capabilities.principle_to_capabilities(ROOT)
-    assert list(p2c) == ["gauge-invariance", "plug-in-bias"]
+    assert list(p2c) == ["gauge-invariance", "plug-in-bias", "empirical-generalization"]
     assert len(p2c["gauge-invariance"]) == 7
     assert len(p2c["plug-in-bias"]) == 5
+    assert p2c["empirical-generalization"] == ["resist_finite_sample_critic_memorization"]
 
     # Verify every relative link and anchor in docs/forge-capabilities.md resolves cleanly
     text = CAP_GUIDE.read_text(encoding="utf-8")
@@ -778,17 +789,17 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     with pytest.raises(ValueError, match="missing required 'capabilities'"):
         capabilities.audit_task_capability_law_alignment(tmp_path, require_all_annotated=True)
 
-    # Also runs cleanly on the live repository with complete 25/25 capability & 7-domain coverage!
+    # Also runs cleanly on the live repository with complete 26/26 capability & 7-domain coverage!
     repo_audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
-    assert repo_audit["total_tasks"] == 87
-    assert repo_audit["annotated_tasks"] == 87
+    assert repo_audit["total_tasks"] == 88
+    assert repo_audit["annotated_tasks"] == 88
     assert repo_audit["unannotated_tasks"] == []
     cov = repo_audit["coverage"]
-    assert len(cov["by_capability"]) == 25
+    assert len(cov["by_capability"]) == 26
     assert cov["unisolated_capabilities"] == []
     assert cov["unexercised_capabilities"] == []
 
-    # Verify all 7 canonical refactored theory domains form a complete disjoint partition of all 25 capabilities
+    # Verify all 7 canonical refactored theory domains form a complete disjoint partition of all 26 capabilities
     domains = laws_registry.theory_domains(ROOT)
     assert [d["id"] for d in domains] == [
         "representational-chart",
@@ -801,7 +812,7 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     ]
     domain_cap_lists = [d["capabilities"] for d in domains]
     flat_domain_caps = [cid for sub in domain_cap_lists for cid in sub]
-    assert len(flat_domain_caps) == len(set(flat_domain_caps)) == 25
+    assert len(flat_domain_caps) == len(set(flat_domain_caps)) == 26
     assert set(flat_domain_caps) == set(capabilities.capability_ids(ROOT))
     for dom in domains:
         assert len(cov["by_theory_domain"][dom["id"]]["isolates"]) >= 1
@@ -819,14 +830,14 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
 
 
 def test_discriminator_stability_tier1_tier2_covers_every_capability_and_law() -> None:
-    """Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 capabilities and every law/domain."""
+    """Tier 1 + Tier 2 (required + stretch/held) isolates all 26/26 capabilities and every law/domain."""
     view = json.loads((ROOT / "configs/forge/views/discriminator_stability.json").read_text(encoding="utf-8"))
     t12_tasks = [
         str(row["task"])
         for row in view["assignments"]
         if int(row["qualification_tier"]) in (1, 2) and row["importance"] in {"required", "stretch", "held"}
     ]
-    assert len(t12_tasks) >= 25
+    assert len(t12_tasks) >= 26
 
     t12_iso_caps: set[str] = set()
     t12_iso_laws: set[str] = set()

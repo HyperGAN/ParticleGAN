@@ -91,7 +91,7 @@ def test_every_law_and_sublaw_covered_in_view_and_tier1_tier2_required() -> None
     law_ids, sub_law_ids, parent_of = _canonical_laws_and_sublaws()
     all_canonical = set(law_ids) | set(sub_law_ids)
     view = _load_json(VIEW_PATH)
-    assert view["revision"] == 23
+    assert view["revision"] == 24
 
     all_view_tasks: list[str] = []
     t1_t2_required: list[str] = []
@@ -125,15 +125,17 @@ def test_every_law_and_sublaw_covered_in_view_and_tier1_tier2_required() -> None
     view_cov = _coverage_map(all_view_tasks, parent_of)
     t12_req_cov = _coverage_map(t1_t2_required, parent_of)
     t12_all_cov = _coverage_map(t1_t2_held_or_required, parent_of)
-    # Two decoupled v4 sub-laws (high-D rank conservation & smooth ViT mixed-AD) reside in Tier 2 stretch
-    # of rev-23 discriminator_stability.json and as standalone probes in aligned-laws-v4.json.
-    tier2_stretch_sublaws = {"law1_highd_rank", "law2_deriv"}
+    # Decoupled stretch sub-laws reside in Tier 2 stretch of discriminator_stability.json.
+    tier2_stretch_sublaws = {"law1_highd_rank", "law2_deriv", "law2_gen"}
+    # Aligned Laws v4 is a frozen historical v4 diagnostic suite predating Law 2.4 (law2_gen).
+    v4_excluded_sublaws = {"law2_gen"}
     v4_view = _load_json(ROOT / "configs/forge/views/aligned-laws-v4.json")
     v4_cov = _coverage_map([str(a["task"]) for a in v4_view["assignments"]], parent_of)
 
     for lid in law_ids + sub_law_ids:
         assert view_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in discriminator_stability.json"
-        assert v4_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in aligned-laws-v4.json"
+        if lid not in v4_excluded_sublaws:
+            assert v4_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in aligned-laws-v4.json"
         assert t12_all_cov.get(lid), (
             f"Canonical law/sub-law {lid!r} has 0 experiments in Tier 1 + Tier 2 (required + stretch/held)"
         )
@@ -204,7 +206,7 @@ def test_law5_exports_specs_problem_only_thresholds_and_discovery() -> None:
         assert case["protocol_seed"] == 0
 
     discovered = api_contract.discover()
-    assert len(discovered) == 240
+    assert len(discovered) == 241
     assert set(api_law5.TASKS) <= set(discovered)
 
 

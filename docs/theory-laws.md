@@ -25,9 +25,10 @@ Every claim in this document obeys strict epistemic boundaries (documented in fu
 
 Rather than forcing distinct phenomena into a rigid sequential count, the theory factors cleanly into three structural layers:
 
-1. **Two Cross-Cutting Mathematical Principles ([§2](#2-cross-cutting-mathematical-principles)):** Recurring symmetry and estimation obstructions that cut across every law — promoted to top-level principles so they are stated once cleanly rather than re-derived across multiple domains:
+1. **Three Cross-Cutting Mathematical Principles ([§2](#2-cross-cutting-mathematical-principles)):** Recurring symmetry, finite-batch estimation, and finite-dataset generalization obstructions that cut across multiple laws — promoted to top-level principles so they are stated once cleanly rather than re-derived across multiple domains:
    - `gauge-invariance` — **Coordinate, Representation & Gauge Invariance**
-   - `plug-in-bias` — **Finite-Sample Nonlinear Estimation (Plug-in) Bias**
+   - `plug-in-bias` — **Finite-Sample Nonlinear Estimation (Plug-in) Bias** *(finite-batch / low-rank / stochastic-probe variance, vanishing as $`B \to \infty, K \to d`$)*
+   - `empirical-generalization` — **Finite-Dataset Empirical-Support Generalization** *(empirical measure $`\hat{P}_N = \frac{1}{N}\sum_{i=1}^N \delta_{x_i}`$ vs. continuous population $`P_Y`$, persisting even at full-batch $`B = N`$ and exact $`K = d`$)*
 2. **Six Modular Learning Laws ([§3](#3-modular-learning-laws)):** Distinct mathematical obstructions indexed by semantic identifiers, explicitly separating general deep-network optimization from generative transport and uniquely adversarial phenomena:
    - `representational-chart` — **Representational & Chart Economy** *(Generative Pushforward)*
    - `potential-force` — **Potential Force & Dissipation Geometry** *(Uniquely Adversarial)*
@@ -41,9 +42,10 @@ Rather than forcing distinct phenomena into a rigid sequential count, the theory
 | Layer & Semantic ID | Domain Title | Primary Scope | Fundamental Question | What Satisfying It Does *Not* Guarantee |
 | :--- | :--- | :--- | :--- | :--- |
 | **Principle A** (`gauge-invariance`) | Coordinate, Representation & Gauge Invariance | Cross-cutting | *Do units, basis rotations, tensor reshapes, redundant parameterizations, and additive offsets leave distribution-space trajectories undistorted?* | Statistical identifiability, nonlinear convergence, or finite-sample unbiasedness |
-| **Principle B** (`plug-in-bias`) | Finite-Sample Nonlinear Estimation Bias | Cross-cutting | *Do finite-batch, low-rank, or stochastically probed nonlinear functionals avoid systematic plug-in shrinkage, false triggering, or rare-mode blindness?* | Exact population injectivity, stability, or hardware efficiency |
+| **Principle B** (`plug-in-bias`) | Finite-Sample Nonlinear Estimation Bias | Cross-cutting | *Do finite-batch, low-rank, or stochastically probed nonlinear functionals avoid systematic plug-in shrinkage, false triggering, or rare-mode blindness?* | Exact population injectivity, finite-dataset generalization at $`B = N`$, stability, or hardware efficiency |
+| **Principle C** (`empirical-generalization`) | Finite-Dataset Empirical-Support Generalization | Cross-cutting | *Does a high-capacity learner trained on a finite sample $`\mathcal{D}_N \sim P_Y`$ generalize to the continuous population $`P_Y`$ rather than memorizing empirical atoms $`\hat{P}_N`$, even at full-batch $`B = N`$?* | Minibatch unbiasedness (`plug-in-bias`), coordinate gauge invariance (`gauge-invariance`), discrete atomic resolution, or game contraction |
 | **Law 3.1** (`representational-chart`) | Representational & Chart Economy | Generative Pushforward | *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?* | Useful critic forces (`potential-force`), observation/transport identifiability (`identifiability`), stable dynamics, or low physical Joules |
-| **Law 3.2** (`potential-force`) | Potential Force & Dissipation Geometry | Uniquely Adversarial | *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?* | Global 1-Lip certification from finite chords, transport identifiability (`identifiability`), spectral/game contraction, or optimal AD dispatch cost |
+| **Law 3.2** (`potential-force`) | Potential Force & Dissipation Geometry | Uniquely Adversarial | *Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?* | Global 1-Lip certification from finite chords, transport identifiability (`identifiability`), spectral/game contraction, or optimal AD dispatch cost |
 | **Law 3.3** (`identifiability`) | Observation, Metric & Fiber Identifiability | Generative Statistical & Transport | *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?* | Smooth pushforward topology (`representational-chart`), bounded critic forces (`potential-force`), realizable/contractive updates, or finite-horizon energy efficiency |
 | **Law 3.4** (`pullback-geometry`) | Pullback Geometry & Operator Conditioning | General Deep Nets + Adversarial | *Do discrete parameter updates across widths and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?* | Representational compatibility, unbiased transport targets, temporal scale memory, or global nonlinear convergence |
 | **Law 3.5** (`temporal-filtering`) | Online Temporal Filtering & Scale Memory | General Online Optimization | *Can causal, strictly homogeneous state track gradients across wide magnitude spans, low-precision grids, spikes, ramps, and cold wakeups without freezing or chattering?* | Spectral rank conditioning (`pullback-geometry`), rotational game contraction (`symplectic-game`), or statistical identifiability |
@@ -52,9 +54,9 @@ Rather than forcing distinct phenomena into a rigid sequential count, the theory
 
 ### 1.3 Traceability Crosswalk to Active Registry (`configs/forge/laws.json`) and Legacy Taxonomies
 
-The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) remains stable on its **five active operational groupings (`law1`–`law5`) comprising 16 non-overlapping sub-laws (`3 + 3 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch):
+The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) remains stable on its **five active operational groupings (`law1`–`law5`) comprising 17 non-overlapping sub-laws (`3 + 4 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch, extended cleanly by `law2_gen` for finite-dataset potential generalization):
 
-| Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (16) | Problem-Side Capabilities (`configs/forge/capabilities.json`) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
+| Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (17) | Problem-Side Capabilities (`configs/forge/capabilities.json`) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`representational-chart`** (§3.1) | Low-D anisotropic local metric & mass/variance conservation | `law1` → `law1_aniso` (1.1a) | `represent_disconnected_multimodal_support`, `recover_anisotropic_local_covariance` | `law1a`, `law1_metric` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
 | **`representational-chart`** (§3.1) | High-D ($`d \ge 32`$) full-rank unbiased covariance sketching | `law1` → `law1_highd_rank` (1.1b) | `preserve_highd_full_rank_covariance` | `law1a`, `law1_metric` | [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
@@ -62,6 +64,7 @@ The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/
 | **`potential-force`** (§3.2) | Scale-equivariant whitened slope & additive logit gauge | `law2` → `law2_slope` (2.1) | `maintain_scale_equivariant_critic_slope` | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
 | **`potential-force`** (§3.2) | Dimension-independent pointwise normal-bundle dissipation | `law2` → `law2_dissip` (2.2) | `sustain_manifold_normal_dissipation` | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
 | **`potential-force`** (§3.2) | Unbiased mixed second-order derivative faithfulness | `law2` → `law2_deriv` (2.3) | `preserve_mixed_derivative_faithfulness` | *(split from `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
+| **`potential-force`** (§3.2) | Finite-sample potential generalization & empirical-peak smoothness | `law2` → `law2_gen` (2.4) | `resist_finite_sample_critic_memorization` | *(extended under `law2`)* | [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
 | **`identifiability`** (§3.3) | Partial & corrupted observation injectivity / co-observed coupling | `law3` → `law3_obs` (3.1) | `recover_partially_observed_distribution` | `law5a` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
 | **`identifiability`** (§3.3) | Intrinsic/feature-space scale & non-local transport identifiability | `law3` → `law3_metric` (3.2) | `resolve_multiscale_and_intrinsic_subspace_metric`, `transport_across_beyond_horizon_valleys` | `law3a`, `law5b` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
 | **`identifiability`** (§3.3) | Conditional fiber & outer-tail midpoint deconfounding | `law3` → `law3_cond_fiber` (3.3a) | `deconfound_conditional_fiber_and_tails` | `law3b`, `law5c`, `law3_fiber` | [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
@@ -74,13 +77,13 @@ The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/
 | **`energy-action`** (§4) | Per-step compute, AD dispatch & memory-sync economy | `law5` → `law5_step` (5.1) | `minimize_per_step_compute_and_memory_overhead` | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 | **`energy-action`** (§4) | Finite-horizon `J-to-Q` & amortized suite yield | `law5` → `law5_action` (5.2) | `minimize_finite_horizon_energy_to_quality` | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 
-**Problem-side capability disintermediation (`Law ↔ Capability ↔ Experiment`):** To let the theoretical laws and cross-cutting principles above evolve independently of individual task definitions, Forge mediates bindings through an intermediate catalog of **25 observable, implementation-independent problem-side capabilities** ([`configs/forge/capabilities.json`](../configs/forge/capabilities.json); overview in [`docs/forge-capabilities.md`](forge-capabilities.md)). Together, the seven canonical theory domains (`representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, and `energy-action`) form a complete disjoint partition of all 25 capabilities (`5 + 3 + 5 + 3 + 4 + 3 + 2 = 25`), while both cross-cutting principles (`gauge-invariance` and `plug-in-bias`) bind directly to the subset of capabilities governed by their symmetry and estimation obstructions. Tasks declare which capabilities they `isolate` (discriminating without cross-law bypass shortcuts) versus `exercise` (contextually), while [`configs/forge/laws.json`](../configs/forge/laws.json) binds every operational sub-law, cross-cutting principle, and canonical theory domain (`theory_domains`) to the capabilities it governs — enabling automatic deduction of task-to-law mappings and explicit detection of unisolated blind spots whenever the law taxonomy is refined or split.
+**Problem-side capability disintermediation (`Law ↔ Capability ↔ Experiment`):** To let the theoretical laws and cross-cutting principles above evolve independently of individual task definitions, Forge mediates bindings through an intermediate catalog of **26 observable, implementation-independent problem-side capabilities** ([`configs/forge/capabilities.json`](../configs/forge/capabilities.json); overview in [`docs/forge-capabilities.md`](forge-capabilities.md)). Together, the seven canonical theory domains (`representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, and `energy-action`) form a complete disjoint partition of all 26 capabilities (`5 + 4 + 5 + 3 + 4 + 3 + 2 = 26`), while all three cross-cutting principles (`gauge-invariance`, `plug-in-bias`, and `empirical-generalization`) bind directly to the subset of capabilities governed by their symmetry, finite-batch estimation, and finite-dataset generalization obstructions. Tasks declare which capabilities they `isolate` (discriminating without cross-law bypass shortcuts) versus `exercise` (contextually), while [`configs/forge/laws.json`](../configs/forge/laws.json) binds every operational sub-law, cross-cutting principle, and canonical theory domain (`theory_domains`) to the capabilities it governs — enabling automatic deduction of task-to-law mappings and explicit detection of unisolated blind spots whenever the law taxonomy is refined or split.
 
 ---
 
 ## 2. Cross-Cutting Mathematical Principles
 
-Two recurring mathematical obstructions appear across representation, critic geometry, statistical identifiability, parameter-to-function pullback, and temporal filtering. Promoting them to cross-cutting principles avoids duplicating the same invariance and estimation motifs across individual laws.
+Three recurring mathematical obstructions appear across representation, critic geometry, statistical identifiability, parameter-to-function pullback, temporal filtering, and multi-player dynamics. Promoting them to cross-cutting principles avoids duplicating the same symmetry, minibatch-estimation, and empirical-generalization motifs across individual laws.
 
 ### Principle A (`gauge-invariance`) — Coordinate, Representation & Gauge Invariance
 
@@ -117,6 +120,39 @@ with exact Jensen sign reversals whenever $`\Psi`$ is strictly concave ($`\nabla
 5. **Small probe-batch rare-mode blindness & nullspace leakage ([§3.4](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)):** Evaluating realized functional displacement on a probe batch of size $`B_p`$ misses minority modes of probability mass $`p`$ with probability $`(1 - p)^{B_p}`$, dilutes single-mode spikes by $`1/\sqrt{B_p}`$ under unweighted RMS, and leaves an unmonitored probe-Jacobian nullspace of dimension at least $`P - B_p d_{\text{out}}`$.
 
 *Problem-side capabilities governed (5):* `preserve_highd_full_rank_covariance`, `preserve_mixed_derivative_faithfulness`, `recover_partially_observed_distribution`, `deconfound_conditional_fiber_and_tails`, `control_functional_trust_and_kreiss_transients`.
+
+### Principle C (`empirical-generalization`) — Finite-Dataset Empirical-Support Generalization
+
+**Principle:** *Training an overcapacity adversary or transport learner against a fixed finite empirical measure $`\hat{P}_N = \frac{1}{N}\sum_{i=1}^N \delta_{x_i}`$ drawn from a continuous population distribution $`P_Y`$ faces a fundamental empirical–population support singularity that persists even at full-batch $`B = N`$ and exact deterministic differentiation $`K = d`$ — strictly distinct from Principle B's finite-batch plug-in variance, which vanishes as $`B \to \infty, K \to d`$.*
+
+#### Theorem C.1 (Empirical–Population Support Singularity & Full-Batch Persistence)
+
+Let $`P_Y`$ be an atomless (continuous) probability measure on $`\mathbb{R}^d`$, and let $`\mathcal{D}_N = \{x_1, \dots, x_N\} \stackrel{\text{i.i.d.}}{\sim} P_Y`$ define the empirical measure $`\hat{P}_N := \frac{1}{N}\sum_{i=1}^N \delta_{x_i}`$.
+
+1. **Mutual singularity & full-batch persistence:** Because $`P_Y(\mathcal{D}_N) = 0`$ while $`\hat{P}_N(\mathcal{D}_N) = 1`$, $`\hat{P}_N \perp P_Y`$ are mutually singular ($`\mathrm{TV}(\hat{P}_N, P_Y) = 1`$). Even under full-batch training ($`B = N`$, zero minibatch sampling variance) and exact deterministic gradients ($`K = d`$, zero stochastic probe bias), every [Principle B (`plug-in-bias`)](#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias) variance term vanishes identically while the empirical–population discrepancy remains nonzero.
+2. **Capacity–sample generalization bound:** For any symmetric bounded critic function class $`\mathcal{F}_D = -\mathcal{F}_D \subset \{D: \mathbb{R}^d \to [-M, M]\}`$ with empirical Rademacher complexity $`\mathfrak{R}_N(\mathcal{F}_D) := \mathbb{E}_{\mathcal{D}_N, \varepsilon}\!\left[\sup_{D \in \mathcal{F}_D} \frac{1}{N}\sum_{i=1}^N \varepsilon_i D(x_i)\right]`$, symmetrization yields with probability at least $`1 - \delta`$:
+
+$$
+\sup_{D \in \mathcal{F}_D} \left\lvert \mathbb{E}_{\hat{P}_N}[D] - \mathbb{E}_{P_Y}[D] \right\rvert \enspace\le\enspace 2\,\mathfrak{R}_N(\mathcal{F}_D) + 2M\sqrt{\frac{\ln(2/\delta)}{2N}}.
+$$
+
+   When critic capacity $`P_D`$ is small relative to $`N`$ ($`\mathfrak{R}_N(\mathcal{F}_D) \ll M`$), empirical and population adversarial objectives agree closely. When $`P_D \gg N`$ permits interpolating $`\mathcal{D}_N`$ ($`\mathfrak{R}_N(\mathcal{F}_D) = \Theta(M)`$), **even at the exact population optimum $`P_G = P_Y`$**, an unconstrained or endpoint-only constrained critic separates $`\hat{P}_N`$ from both $`P_Y`$ and $`P_G`$ by erecting localized peaks on $`\mathcal{D}_N`$.
+3. **Scale-invariant overfitting ratio $`r_v`$:** Define the dimensionless critic overfitting ratio (Karras et al., 2020):
+
+$$
+r_v(D) \enspace:=\enspace \frac{\mathbb{E}_{\hat{P}_N}[D] - \mathbb{E}_{P_Y}[D]}{\mathbb{E}_{\hat{P}_N}[D] - \mathbb{E}_{P_G}[D]} \qquad \left(\mathbb{E}_{\hat{P}_N}[D] > \mathbb{E}_{P_G}[D]\right).
+$$
+
+   Unlike raw logit separation $`\Delta_{\text{gen}}(D) := \mathbb{E}_{\hat{P}_N}[D] - \mathbb{E}_{P_Y}[D]`$ — which can be artificially shrunk by compressing logit scale ($`D \mapsto \epsilon D`$) without reducing memorization — $`r_v`$ is strictly affine-invariant ($`r_v(cD + b) = r_v(D)`$ for all $`c > 0, b \in \mathbb{R}`$), satisfies $`r_v = 0`$ identically under infinite streaming data ($`N = \infty`$) or perfect generalization, surges toward $`r_v \to 1`$ as held-out population logits $`D(x_{\text{test}})`$ collapse toward fake logits $`D(x_{\text{fake}})`$, and **exceeds $`r_v > 1`$** ($`\mathbb{E}_{P_Y}[D] < \mathbb{E}_{P_G}[D] < \mathbb{E}_{\hat{P}_N}[D]`$) whenever a memorizing critic pulls $`P_G`$ to copy finite training atoms $`\mathcal{D}_N`$ more closely than held-out draws from $`P_Y`$ (collapsing the nearest-neighbor train-vs-held-out novelty ratio below $`1`$ even while coarse low-dimensional feature moments appear deceptively accurate).
+4. **Discrete-atomic boundary (non-blurring duality):** If $`P_Y = \sum_{m=1}^M w_m \delta_{a_m}`$ is genuinely discrete atomic with finite cardinality $`M \ll N`$, then $`P_Y(\mathcal{D}_N) \to 1`$ and $`\hat{P}_N`$ shares exact support with $`P_Y`$ ($`r_v \to 0`$ even for sharp critics). Empirical-generalization regularization must therefore separate empirical-atom memorization of continuous $`P_Y`$ from legitimate atomic support resolution ([§3.1](#31-representational-chart-representational-and-chart-economy)), without indiscriminately blurring discrete targets or throttling healthy overcapacity critics when $`N = \infty`$.
+
+Four cross-law manifestations anchor Principle C across the modular laws:
+1. **Endpoint-blind peaks & high-D Lipschitz slack ([§3.2](#32-potential-force-potential-force-and-dissipation-geometry)):** Overcapacity critics memorize $`\mathcal{D}_N`$ via smooth zero-gradient peaks invisible to endpoint-only gradient penalties (`Theorem 2.4A`) and exploit $`O(\sqrt{d})`$ raw-vs-whitened Lipschitz slack (`Theorem 2.4B`).
+2. **Empirical vs. population IPM identifiability ([§3.3](#33-identifiability-observation-metric-and-fiber-identifiability)):** Without complexity control on $`\mathcal{F}_D`$, empirical IPM divergence between $`\hat{P}_N`$ and $`P_G`$ does not vanish at $`P_G = P_Y`$.
+3. **Discrete–continuous support duality & prior-mediated copying ([§3.1](#31-representational-chart-representational-and-chart-economy)):** Indiscriminate smoothing destroys genuinely atomic supports ($`P_Y = \hat{P}_N`$). Conversely, while overcapacity critic memorization occurs even under a fixed unimodal Gaussian prior (stalling held-out $`P_Y`$ quality with $`r_v \in (0, 1)`$), expressive adaptive multimodal priors allow the generator to track memorized empirical peaks directly — converting held-out quality stall into training-atom copying ($`r_v > 1`$, nearest-neighbor novelty collapse).
+4. **Runaway adversarial breakout feedback ([§3.6](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)):** Rising $`r_v`$ degrades generator alignment with $`P_Y`$, stalling $`P_G`$ and handing the critic a nearly stationary empirical separation task over repeated epochs that triggers abrupt late-epoch memorization breakout.
+
+*Problem-side capabilities governed (1):* `resist_finite_sample_critic_memorization`.
 
 ---
 
@@ -219,13 +255,13 @@ $$
 
 ### 3.2 [`potential-force`] Potential Force and Dissipation Geometry
 
-*Scope: Uniquely Adversarial · Registry mapping: `law2` (`law2_slope`, `law2_dissip`, `law2_deriv`)*  
-*Fundamental question: Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?*  
-*Problem-side capabilities governed (3):* `maintain_scale_equivariant_critic_slope`, `sustain_manifold_normal_dissipation`, `preserve_mixed_derivative_faithfulness`.
+*Scope: Uniquely Adversarial · Registry mapping: `law2` (`law2_slope`, `law2_dissip`, `law2_deriv`, `law2_gen`)*  
+*Fundamental question: Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?*  
+*Problem-side capabilities governed (4):* `maintain_scale_equivariant_critic_slope`, `sustain_manifold_normal_dissipation`, `preserve_mixed_derivative_faithfulness`, `resist_finite_sample_critic_memorization`.
 
 #### Statement
 
-Adversarial transport relies on a critic potential $`D_\psi: \mathbb{R}^d \to \mathbb{R}`$ whose spatial force field $`\nabla_x D_\psi(x)`$ remains simultaneously **informative** (non-collapsed direction and magnitude on active supports), **scale-equivariant**, and **geometrically controlled** under an anchored logit gauge removing additive offset freedom ($`D_\psi \mapsto D_\psi + c`$). Three sub-conditions factor potential geometry cleanly from both coupled game dynamics ([`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) and hardware autodiff dispatch cost ([`energy-action`](#4-overarching-variational-action-functional-energy-optimal-learning)):
+Adversarial transport relies on a critic potential $`D_\psi: \mathbb{R}^d \to \mathbb{R}`$ whose spatial force field $`\nabla_x D_\psi(x)`$ remains simultaneously **informative** (non-collapsed direction and magnitude on active supports), **scale-equivariant**, **geometrically controlled** under an anchored logit gauge removing additive offset freedom ($`D_\psi \mapsto D_\psi + c`$), and **generalizing from finite empirical support $`\hat{P}_N`$ to continuous population support $`P_Y`$**. Four sub-conditions factor potential geometry cleanly from both coupled game dynamics ([`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) and hardware autodiff dispatch cost ([`energy-action`](#4-overarching-variational-action-functional-energy-optimal-learning)):
 
 - **Scale-Equivariant Whitened Slope & Logit Gauge (`law2_slope`):** By [Principle A (`gauge-invariance`)](#principle-a-gauge-invariance--coordinate-representation--gauge-invariance), because an unscaled slope bound $`\lVert \nabla_x D_\psi(x) \rVert_2 \le \kappa`$ collapses logit separation to $`\Delta D = O(s_{\text{data}})`$ on tiny-scale targets ($`s_{\text{data}} \ll 1`$) and overflows on huge-scale targets ($`s_{\text{data}} \gg 1`$), geometric slope regularity must constrain **dimensionless whitened coordinates** anchored to intrinsic effective scale rather than ambient-dimension cutoffs:
 
@@ -236,8 +272,9 @@ $$
   anchoring logit separation $`\Delta D = O(1)`$ across arbitrary coordinate rescalings and preserving exact equivalence between 2D vector and 4D spatial tensor reshapes.
 - **Dimension-Independent Equilibrium Normal-Bundle Dissipation (`law2_dissip`):** Near equilibrium $`D_{\psi^*} \equiv 0`$ on an immersed smooth data support manifold $`\mathcal{M} = \mathrm{supp}(P_Y)`$, whenever no explicit non-dissipative game-contraction rule (extragradient, $`\lambda = 1`$ OGDA, negative momentum) independently supplies contraction, the potential regularizer must preserve non-vanishing equilibrium curvature $`\mu_D > 0`$ along **parameter-space perturbations that vanish identically on $`\mathcal{M}`$ while inducing nonzero normal forces along the pointwise normal bundle $`N_x\mathcal{M} := (T_x\mathcal{M})^\perp`$** — without diluting as $`O(1/d_{\text{amb}})`$ at high ambient resolution. Identifying normal directions with the global covariance nullspace $`\ker(\Sigma_Y)`$ holds only when $`\mathcal{M}`$ is an affine subspace with nondegenerate tangential covariance, and fails on curved manifolds such as the circle $`S^1_R`$ where $`\ker(\Sigma_Y) = \{0\}`$.
 - **Unbiased Mixed Second-Order Derivative Faithfulness (`law2_deriv`):** Enforcing any smooth spatial slope regularizer $`\Phi(s_{\text{data}}^2 \lVert \nabla_x D_\psi(x) \rVert_2^2)`$ with respect to $`\psi`$ **mathematically requires mixed second-order derivatives** $`\frac{\partial^2 D_\psi}{\partial \psi\,\partial x}\nabla_x D_\psi`$. Whatever differentiation strategy is chosen for hardware efficiency under [`energy-action`](#4-overarching-variational-action-functional-energy-optimal-learning) — reverse-over-forward (`RoF`), reverse-over-reverse (`RoR`), precision-aware central secant fallback, or structurally Lipschitz layers — its parameter-gradient estimator must remain faithful to the exact mixed derivative in target precision, controlling piecewise-linear kink impulses, low-precision ULP rounding loss, probe variance, and opposite-signed Jensen bias ([Principle B](#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)).
+- **Finite-Sample Potential Generalization & Empirical-Peak Smoothness (`law2_gen`):** By [Principle C (`empirical-generalization`)](#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization), when an overcapacity critic ($`P_D \gg N`$) trains on a fixed finite dataset $`\mathcal{D}_N \sim P_Y`$ from a continuous high-dimensional distribution $`P_Y`$, endpoint-only gradient penalties (`law2_slope` / `law2_dissip` evaluated solely at $`\{x_r, x_f\}`$) are blind to smooth localized memorization peaks centered on $`\mathcal{D}_N`$ (`Theorem 2.4A`) and per-coordinate slope bounds leave $`\Theta(\kappa\sqrt{d}\,N^{-1/d_{\text{int}}})`$ ambient Lipschitz slack (`Theorem 2.4B`). Sustaining informative population transport requires controlling off-atom / local-concavity peak formation and effective critic complexity so $`r_v`$ stays bounded and held-out $`P_Y`$ generation quality improves rather than stalling — without throttling streaming ($`N = \infty`$) critics or blurring genuinely discrete atomic targets ($`P_Y = \hat{P}_N`$).
 
-**Explicit decoupling from [`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics):** `potential-force` governs force-field regularity, normal-bundle curvature supply, and mixed-derivative faithfulness of $`\nabla_x D_\psi`$; coupled multi-player contraction and timescale balance belong to `symplectic-game`. Zero-centered quadratic or concave spatial gradient penalties serve *both* laws simultaneously — a property of multi-law mechanisms, not an identity between the two laws.
+**Explicit decoupling from [`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics):** `potential-force` governs force-field regularity, normal-bundle curvature supply, mixed-derivative faithfulness, and finite-dataset empirical-peak smoothness of $`D_\psi`$ and $`\nabla_x D_\psi`$; coupled multi-player contraction and timescale balance belong to `symplectic-game`. Zero-centered quadratic or concave spatial gradient penalties serve *both* laws simultaneously — a property of multi-law mechanisms, not an identity between the two laws.
 
 #### Motivation
 
@@ -272,11 +309,35 @@ $$
    - *Opposite-signed Jensen bias:* Composing an unbiased $`K`$-probe estimator $`\hat{s}`$ with strictly concave $`\Phi`$ (e.g., Born–Infeld $`\frac{\sqrt{1+\beta s} - 1}{\beta}`$) yields strict negative expected-gradient bias (asymptotic single-probe factors $`\sqrt{2/\pi} \approx 0.798`$ for dense probes and $`2/\pi \approx 0.637`$ for rank-1 separable probes); composing $`\hat{s}`$ with a convex upper-cap penalty yields strict positive false triggering even when the true slope lies strictly below $`\kappa`$.
    - *Probe-distribution & macro-chord pathology:* Two-way separable Rademacher probes inflate variance as $`(2 + 6 / r_{\text{eff},2}(G))\lVert G \rVert_F^4`$ on low-effective-rank spatial gradients; low-rank chained Householder orthogonalizations fix a $`(d - 2)`$-dimensional subspace; macro-chords cancel identically on symmetric flanks, average out oscillatory functions, and attenuate as $`\Theta(d^{-1/2})`$ in high dimension.
 
+4. **Finite-Sample Critic Memorization Obstructions (`law2_gen`, [Principle C](#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization)):**
+   Let $`\mathcal{D}_N = \{x_1, \dots, x_N\} \stackrel{\text{i.i.d.}}{\sim} P_Y`$ have minimum pairwise spacing $`\Delta_{\text{NN}} := \min_{i \neq j} \lVert x_i - x_j \rVert_2 > 0`$. Two geometric blind spots allow overcapacity critics ($`P_D \gg N`$) to memorize $`\mathcal{D}_N`$ even while passing endpoint-only or per-coordinate slope gates:
+   - **Theorem 2.4A (Endpoint-Only Gradient Penalty Peak Blindness):** Consider the smooth radial memorization potential centered on training atoms $`\mathcal{D}_N`$:
+
+$$
+D_{\text{mem}}(x) \enspace=\enspace -b + A \sum_{i=1}^N \exp\!\left(-\frac{\lVert x - x_i \rVert_2^2}{2\sigma_b^2}\right), \qquad A > 0,\enspace 0 < \sigma_b \ll \Delta_{\text{NN}}.
+$$
+
+     At every training endpoint $`x_k \in \mathcal{D}_N`$, the exact spatial gradient vanishes super-exponentially, $`\lVert \nabla_x D_{\text{mem}}(x_k) \rVert_2 = O\!\left(N A \frac{\Delta_{\text{NN}}}{\sigma_b^2} e^{-\Delta_{\text{NN}}^2 / (2\sigma_b^2)}\right) \to 0`$ (identically $`0`$ for a single bump or any compactly supported $`C^2`$ bump of radius $`< \Delta_{\text{NN}}`$), and likewise vanishes at generated endpoints $`x_f \notin \bigcup_i B_{O(\sigma_b)}(x_i)`$. Simultaneously, the empirical-to-population gap equals $`\Delta_{\text{gen}} = A`$, the peak Hessian is strictly negative-definite $`H_{xx}(x_k) \approx -\frac{A}{\sigma_b^2} I_d \prec 0`$ with positive symmetric local bump drop along any unit perturbation $`u \in S^{d-1}`$:
+
+$$
+\delta_{\text{bump}}(x_k; \sigma, u) \enspace:=\enspace D_{\text{mem}}(x_k) - \frac{1}{2}\Big[D_{\text{mem}}(x_k + \sigma u) + D_{\text{mem}}(x_k - \sigma u)\Big] \enspace=\enspace A\!\left(1 - e^{-\sigma^2 / (2\sigma_b^2)}\right) \enspace\approx\enspace \frac{A\sigma^2}{2\sigma_b^2} > 0,
+$$
+
+     and the maximum spatial slope occurs **off-atom** at radius $`r = \sigma_b`$ with exact magnitude $`\max_x \lVert \nabla_x D_{\text{mem}}(x) \rVert_2 = \frac{A}{\sqrt{e}\,\sigma_b}`$. Hence any slope regularizer evaluated exclusively at endpoints $`\{x_r, x_f\}`$ is mathematically blind to localized smooth memorization peaks centered on $`\mathcal{D}_N`$.
+   - **Theorem 2.4B (High-Dimensional Raw vs. Whitened Lipschitz Slack):** Suppose $`P_Y`$ is supported on a $`d_{\text{int}}`$-dimensional continuous manifold $`\mathcal{M} \subset \mathbb{R}^d`$ with per-coordinate RMS scale $`\sigma_{\text{coord}} := \sqrt{\frac{1}{d}\mathbb{E}\lVert X - \mathbb{E}[X] \rVert_2^2}`$ and full Euclidean RMS spread $`R_{\text{data}} := \sqrt{\mathbb{E}\lVert X - \mathbb{E}[X] \rVert_2^2} = \sqrt{d}\,\sigma_{\text{coord}}`$, so typical nearest-neighbor spacing in $`\mathcal{D}_N`$ scales as $`\Delta_{\text{NN}}(N) = \Theta(R_{\text{data}}\,N^{-1/d_{\text{int}}}) = \Theta(\sqrt{d}\,\sigma_{\text{coord}}\,N^{-1/d_{\text{int}}})`$. The globally $`L`$-Lipschitz nearest-atom potential $`D_L(x) := A - L\min_{i \in [N]} \lVert x - x_i \rVert_2`$ (clipped to $`[-A, A]`$) satisfies $`\lVert \nabla_x D_L(x) \rVert_2 \le L`$ almost everywhere on $`\mathbb{R}^d`$, yet achieves typical train-to-held-out memorization margin:
+
+$$
+\Delta D_{\max}^{\text{coord}} \enspace=\enspace \frac{\kappa}{\sigma_{\text{coord}}}\,\Delta_{\text{NN}}(N) \enspace=\enspace \Theta\!\left(\kappa\sqrt{d}\,N^{-1/d_{\text{int}}}\right) \qquad \text{vs.} \qquad \Delta D_{\max}^{\text{full}} \enspace=\enspace \frac{\kappa}{R_{\text{data}}}\,\Delta_{\text{NN}}(N) \enspace=\enspace \Theta\!\left(\kappa\,N^{-1/d_{\text{int}}}\right).
+$$
+
+     Thus per-coordinate slope bounds $`\sigma_{\text{coord}}\lVert \nabla_x D \rVert_2 \le \kappa`$ (which match full-vector scaling in $`d = 1`$ but diverge by $`\sqrt{d}`$ in high-dimensional spatial tensors) leave an $`O(\sqrt{d})`$ ambient memorization slack even under a *global* Lipschitz constraint. Enforcing full-vector whitened slope regularity $`R_{\text{data}}\lVert \nabla_x D \rVert_2 \le \kappa`$ eliminates the ambient $`\sqrt{d}`$ factor while exposing the irreducible intrinsic-dimension slack $`N^{-1/d_{\text{int}}}`$, which requires explicit critic complexity / off-atom smoothness regularization whenever $`P_D \gg N`$ and $`d_{\text{int}}`$ is non-trivial.
+
 #### Prior Literature
 
 - *Lipschitz critics & global certification:* Arjovsky et al. (2017) WGAN; Gulrajani et al. (2017) WGAN-GP; Miyato et al. (2018) Spectral Normalization; Anil et al. (2019) GroupSort 1-Lipschitz architectures; Fazlyab et al. (2019) LipSDP (showing local sampled gradients cannot certify global Lipschitz constants).
 - *Equilibrium normal-bundle curvature:* Mescheder, Geiger & Nowozin (ICML 2018) proved that logistic GAN losses supply intrinsic equilibrium curvature only along parameter perturbations that vary logits on $`\mathcal{M}`$, leaving normal-force perturbations in $`V_\perp`$ undamped unless regularized (e.g., R1/R2).
 - *Mixed-derivative automatic differentiation & stochastic trace estimation:* Pearlmutter (1994) and Griewank & Walther (2008, *Evaluating Derivatives*) established exact `RoF` mixed second-order derivatives and the Cheap Gradient Principle (`RoR` cost is $`O(1)`$ in input dimension $`d`$, whereas full-basis `RoF` scales as $`O(d)`$); Hutchinson (1989) characterized quadratic-form trace variance.
+- *Finite-sample GAN generalization & discriminator overfitting:* Arora, Ge, Liang, Ma & Zhang (ICML 2017, *Generalization and Equilibrium in Generative Adversarial Nets*, Neural Net Distance Rademacher bounds); Zhang et al. (2018) discrimination-generalization trade-offs; Karras et al. (NeurIPS 2020, ADA — scale-invariant overfitting heuristic $`r_v`$) and Zhao et al. (NeurIPS 2020, DiffAugment); Tseng et al. (CVPR 2021, LeCam regularization for limited-data GANs).
 
 #### Operational Criteria
 
@@ -285,13 +346,14 @@ $$
 - **Informativeness lower bound:** Non-vanishing whitened gradient norm on mismatched supports so dead critics are never mistaken for well-regularized critics.
 - **Gauge drift:** $`\lvert \mathbb{E}[D_\psi(x_{\text{real}})] + \mathbb{E}[D_\psi(x_{\text{fake}})] \rvert / 2`$ anchored near zero.
 - **Mixed-derivative faithfulness:** Parameter-gradient cosine alignment against exact `RoR` in target precision, plus bounded Jensen bias and probe variance budget.
+- **Finite-sample critic generalization & 3-curve isolation (`law2_gen`):** Bounded affine-invariant overfitting ratio $`r_v`$, held-out $`\mathcal{D}_{\text{test}}`$ generation quality and **nearest-neighbor train-vs-held-out novelty ratio** (guarding against generator training-atom copying that masks coarse feature-distribution error and drives $`r_v > 1`$), local concavity / symmetric bump-drop $`\delta_{\text{bump}}(x_r; \sigma, u)`$ and off-atom flank slope diagnostics, verified across the 3-curve contrast (`Large D / N = ∞` PASS, `Small D / finite N` PASS, `Large D / finite N` PASS) paired with non-blurring discrete-atomic controls.
 
 #### Falsification Criteria
 
-- **Requirement unnecessary:** Non-adversarial generative models (exact likelihood, Sinkhorn OT, flow matching) that use no learned adversarial critic; or structurally 1-Lipschitz architectures maintaining bounded, informative gradients without an explicit input-gradient penalty (provided [`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) contraction is supplied independently).
-- **Mechanism insufficient:** A provably globally Lipschitz zero-mean critic still failing multi-scale width recovery or beyond-horizon orphan transport ([`identifiability`](#33-identifiability-observation-metric-and-fiber-identifiability)), or a provably 1-Lipschitz critic with $`\mu_D = 0`$ orbiting indefinitely under zero-momentum updates ([`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)).
-- **Formulation too broad:** Claiming forward-mode dual numbers eliminate second-order derivatives, claiming `RoF` universally dominates `RoR` across all architectures and probe counts, or claiming finite-sampled median chords certify a global Lipschitz constant.
-- **Effect belongs to another law:** Attributing coupled rotational stabilization ([`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) purely to an upper slope cap, or attributing deep-critic vanishing gradients ([`pullback-geometry`](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) to `potential-force`.
+- **Requirement unnecessary:** Non-adversarial generative models (exact likelihood, Sinkhorn OT, flow matching) that use no learned adversarial critic; structurally 1-Lipschitz architectures maintaining bounded, informative gradients without an explicit input-gradient penalty (provided [`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) contraction is supplied independently); or for `law2_gen` specifically, streaming infinite-data regimes ($`N = \infty`$), strongly under-capacity critics ($`P_D \ll N`$), and genuinely discrete atomic supports with $`M \ll N`$ where $`P_Y = \hat{P}_N`$.
+- **Mechanism insufficient:** A provably globally Lipschitz zero-mean critic still failing multi-scale width recovery or beyond-horizon orphan transport ([`identifiability`](#33-identifiability-observation-metric-and-fiber-identifiability)), a provably 1-Lipschitz critic with $`\mu_D = 0`$ orbiting indefinitely under zero-momentum updates ([`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)), or an endpoint-only / per-coordinate slope penalty failing finite-$`N`$ generalization when $`P_D \gg N`$.
+- **Formulation too broad:** Claiming forward-mode dual numbers eliminate second-order derivatives, claiming `RoF` universally dominates `RoR` across all architectures and probe counts, claiming finite-sampled median chords certify a global Lipschitz constant, or claiming indiscriminate input/target smoothing solves `law2_gen` when it degrades discrete atomic targets or streaming $`N = \infty`$ convergence.
+- **Effect belongs to another law:** Attributing coupled rotational stabilization or infinite-$`N`$ capacity imbalance ([`symplectic-game`](#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) purely to an upper slope cap or `law2_gen`, or attributing deep-critic vanishing gradients ([`pullback-geometry`](#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) to `potential-force`.
 
 #### Open Questions
 
@@ -299,6 +361,7 @@ $$
 2. How does lazy amortization of critic gradient regularization affect equilibrium normal-bundle dissipation and long-horizon image quality?
 3. When ambient dimension is very large ($`d \sim 10^5`$), what minimal dimension-independent normal-bundle dissipation strength $`\mu_D`$ prevents slow normal-direction limit cycles without over-damping tangent learning?
 4. How does the `RoF` vs. `RoR` compute/memory crossover shift under kernel fusion, low-precision tensor cores, and native forward-mode JVP kernels for attention operators?
+5. What minimal clock-free, augmentation-free, zero-SN critic-generalization mechanism closes endpoint-only peak blindness (`Theorem 2.4A`) and high-D Lipschitz slack (`Theorem 2.4B`) across $`P_D \gg N`$ regimes while maintaining zero regression on genuinely discrete atomic targets ($`P_Y = \hat{P}_N`$) and infinite-stream ($`N = \infty`$) overpowered critics?
 
 *Empirical verification & failure postmortems:* [`docs/theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry).
 
@@ -767,34 +830,36 @@ Decomposing dynamics into three mathematical peers clarifies which obstructions 
 
 | Mathematical Domain | Applies to General Deep Networks? | Applies to Non-Adversarial Generative Models? | Uniquely Adversarial? |
 | :--- | :---: | :---: | :---: |
-| **Principles A & B** (`gauge-invariance`, `plug-in-bias`) | Yes | Yes | No (universal) |
+| **Principles A, B & C** (`gauge-invariance`, `plug-in-bias`, `empirical-generalization`) | Yes | Yes | No (universal; Principle C triggers uniquely runaway feedback in adversarial games) |
 | **`pullback-geometry`** (§3.4) | Yes (width/fan-in, spectral collapse, trust) | Yes | Secondary nuance (spatial force-field jitter $`\nabla_x D`$ & Kreiss player-imbalance) |
 | **`temporal-filtering`** (§3.5) | Yes (rails, scale shifts, quantization, cold wakeups) | Yes (plus adaptive prior settling) | No |
 | **`representational-chart`** (§3.1) | No | Yes (pushforward flows, VAEs, Sinkhorn OT) | No (adversary-independent) |
 | **`identifiability`** (§3.3) | Partial (observation injectivity) | Yes ($`W_1/W_2`$ channels, conditional fibers, BiGAN) | Channel-specific ($`W_1`$ critic rays) |
-| **`potential-force`** (§3.2) | No | No | **Yes** (critic force field $`\nabla_x D_\psi`$ & normal-bundle $`\mu_D`$) |
+| **`potential-force`** (§3.2) | No | No | **Yes** (critic force field $`\nabla_x D_\psi`$, normal-bundle $`\mu_D`$, & finite-$`N`$ peak generalization) |
 | **`symplectic-game`** (§3.6) | Multi-objective Pareto only | Multi-objective only | **Yes** (skew-symmetric minimax $`J_F = S + A`$, Schur–Cohn ceiling, two-player balance) |
 | **`energy-action`** (§4) | Yes (`J-to-Q` variational cost) | Yes | AD crossover & two-player budget coupling |
 
 ### 5.2 Cross-Law Couplings and Multi-Law Mechanisms
 
-The modular laws are **not** hermetically sealed, orthogonal axioms. Mathematical analysis identifies **six explicit cross-law couplings/leaks** (empirical confounders documented in [`docs/theory-learnings.md` §3.7](theory-learnings.md#37-cross-law-compensation-and-experimental-confounders)):
+The modular laws are **not** hermetically sealed, orthogonal axioms. Mathematical analysis identifies **seven explicit cross-law couplings/leaks** (empirical confounders documented in [`docs/theory-learnings.md` §3.7](theory-learnings.md#37-cross-law-compensation-and-experimental-confounders)):
 
 ```mermaid
 flowchart TD
     PA["Principle A: Gauge Invariance"]
-    PB["Principle B: Plug-in Bias"]
+    PB["Principle B: Plug-in Bias (B < inf, K < d)"]
+    PC["Principle C: Empirical Generalization (N < inf, P_D >> N)"]
 
     ID["3.3 identifiability (Obs Injectivity, Intrinsic Metric, Cond & BiGAN Fibers)"]
     RC["3.1 representational-chart (Anisotropic Metric, 2-Sketch U-Stat, Chart Duality)"]
-    PF["3.2 potential-force (Whitened Slope/Gauge, Normal Bundle N_xM, Mixed AD)"]
+    PF["3.2 potential-force (Whitened Slope/Gauge, Normal Bundle N_xM, Mixed AD, Peak Gen)"]
     PG["3.4 pullback-geometry (Width/Fan-In, Kreiss Trust, Pathology-Witnessed Spectral)"]
     TF["3.5 temporal-filtering (Homogeneous Scale Memory, Cold Wakeups, Ramp vs Spike)"]
     SG["3.6 symplectic-game (Symplectic J_F, Schur-Cohn Ceiling, Two-Player Balance, Pareto)"]
     EA["4. energy-action (Overarching J-to-Q Variational Action Functional)"]
 
     PA -.->|"Governs symmetries across all laws"| RC & PF & ID & PG & TF
-    PB -.->|"Governs finite-sample / low-rank estimators"| RC & PF & ID & PG
+    PB -.->|"Governs finite-batch / low-rank estimators"| RC & PF & ID & PG
+    PC -.->|"Governs finite-dataset P_hat_N vs P_Y generalization"| RC & PF & ID & SG
 
     ID -->|"Defines identifiable observation channel & intrinsic metric"| RC
     ID -->|"Feeds observation-consistent representation"| PF
@@ -804,6 +869,7 @@ flowchart TD
     PF -.->|"Leak 4: Mixed-AD estimator bias & logit gauge shift multi-scale coupling"| ID
     ID -->|"Leak 5: Data-space residual supplies non-magnitude settling signal"| TF
     TF -.->|"Leak 6: Innovation-responsive s_data keeps critic slope dimensionless"| PF
+    PF -.->|"Leak 7: Memorizing D (r_v -> 1) stalls G on P_Y & drives runaway epoch breakout"| SG
     PG -->|"Conditions player Jacobians & bounds Kreiss transients"| SG
     TF -->|"Governs effective step rates & shock recovery"| PG & SG
 
@@ -827,6 +893,6 @@ We explicitly **do NOT claim or manufacture a sufficiency theorem**. Even when e
 ## 6. Companion Empirical Record and Registry Links
 
 - **[`docs/theory-learnings.md`](theory-learnings.md)** — Complete empirical companion: epistemic governance caveats, falsified/narrowed claims ledger, controlled audit verification (`P0`–`P10`), concrete recipe failure postmortems, nine-category hardware energy decomposition, and companion report index.
-- **[`configs/forge/laws.json`](../configs/forge/laws.json)** — Active machine-readable Forge laws registry (`schema_version: 2`, 5 operational groupings, 16 sub-laws, `energy_policy`, and `legacy_aliases`).
+- **[`configs/forge/laws.json`](../configs/forge/laws.json)** — Active machine-readable Forge laws registry (`schema_version: 2`, 5 operational groupings, 17 sub-laws, 3 cross-cutting principles, `energy_policy`, and `legacy_aliases`).
 - **[`RESEARCH_GLOSSARY.md`](../RESEARCH_GLOSSARY.md)** — Canonical terminology and ownership boundaries.
 - **[`docs/api.md`](api.md#recipes-and-defaults)** — Public API reference and recipe contracts.

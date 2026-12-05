@@ -37,7 +37,7 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
         "schema_version": 2,
         "epistemic_status": "provisional_evolving",
         "laws": 5,
-        "sub_laws": 16,
+        "sub_laws": 17,
     }
 
     registry = laws_registry.load_laws(ROOT)
@@ -60,9 +60,14 @@ def test_laws_registry_loads_active_four_and_provisional_law5():
     assert law5["doc_anchor"] == "law-5--finite-action-physical-work-efficiency"
     assert [sub["id"] for sub in law5["sub_laws"]] == ["law5_step", "law5_action"]
 
-    # Schema v2 non-overlapping decoupled sub-laws (3+3+4+4+2 = 16) with explicit legacy_aliases
+    # Schema v2 non-overlapping decoupled sub-laws (3+4+4+4+2 = 17) with explicit legacy_aliases
     assert [sub["id"] for sub in by_id["law1"]["sub_laws"]] == ["law1_aniso", "law1_highd_rank", "law1_chart"]
-    assert [sub["id"] for sub in by_id["law2"]["sub_laws"]] == ["law2_slope", "law2_dissip", "law2_deriv"]
+    assert [sub["id"] for sub in by_id["law2"]["sub_laws"]] == [
+        "law2_slope",
+        "law2_dissip",
+        "law2_deriv",
+        "law2_gen",
+    ]
     assert [sub["id"] for sub in by_id["law3"]["sub_laws"]] == [
         "law3_obs",
         "law3_metric",
@@ -137,6 +142,7 @@ def test_four_laws_doc_anchors_links_and_required_amendments():
     for semantic_id in (
         "gauge-invariance",
         "plug-in-bias",
+        "empirical-generalization",
         "representational-chart",
         "potential-force",
         "identifiability",
@@ -161,7 +167,10 @@ def test_four_laws_doc_anchors_links_and_required_amendments():
     assert r"\frac{1 - \beta_1}{\sqrt{1 - \beta_2}}" in theory_text
     assert r"\frac{1 + \beta_1}{(1 - \beta_1)^2}" in theory_text
     assert "closed-loop two-player" in theory_text.lower()
-    assert "16 non-overlapping sub-laws (`3 + 3 + 4 + 4 + 2`)" in theory_text
+    assert "17 non-overlapping sub-laws (`3 + 4 + 4 + 4 + 2`)" in theory_text
+    assert "law2_gen" in theory_text and "Theorem C.1" in theory_text
+    assert "Theorem 2.4A" in theory_text and "Theorem 2.4B" in theory_text
+    assert r"\delta_{\text{bump}}" in theory_text and r"\Delta D_{\max}^{\text{coord}}" in theory_text
     assert r"N_x\mathcal{M}" in theory_text and r"V_\perp" in theory_text
     assert r"D_a(x) = a(\lVert x \rVert_2^2 - R^2)" in theory_text
     assert "parallel direct data-space transport" in theory_text.lower()
@@ -492,3 +501,118 @@ def test_semantic_math_controls_for_law4_schur_cohn_width_scaling_and_cold_wakeu
     delta_bits_per_step = d_eff + 0.5 * np.log2(v_scale)
     assert delta_bits_per_step == pytest.approx(0.0002989, rel=1e-2)
     assert 1.0 / delta_bits_per_step > 3300.0
+
+
+def test_semantic_math_controls_for_law2_gen_peak_blindness_and_lipschitz_slack():
+    """Numerical controls verifying Principle C (Theorem C.1) and Law 2.4 (Theorems 2.4A & 2.4B)."""
+    rng = np.random.default_rng(0)
+
+    # Control 1 (Theorem C.1): Affine invariance of r_v vs logit-scale compression bypass
+    d_train = np.array([0.883, 0.910, 0.855, 0.884])
+    d_test = np.array([-0.717, -0.690, -0.745, -0.716])
+    d_fake = np.array([-1.715, -1.700, -1.730, -1.715])
+
+    def _r_v(tr: np.ndarray, te: np.ndarray, fk: np.ndarray) -> float:
+        return float((np.mean(tr) - np.mean(te)) / (np.mean(tr) - np.mean(fk)))
+
+    rv_base = _r_v(d_train, d_test, d_fake)
+    assert rv_base == pytest.approx((0.883 - (-0.717)) / (0.883 - (-1.715)), rel=1e-4)
+    # Compressing logit scale by 1e-3 and shifting by +5.0 shrinks raw gap 1000x yet leaves r_v identical
+    eps, shift = 1e-3, 5.0
+    gap_base = float(np.mean(d_train) - np.mean(d_test))
+    gap_comp = float(np.mean(eps * d_train + shift) - np.mean(eps * d_test + shift))
+    assert gap_comp == pytest.approx(eps * gap_base, rel=1e-12)
+    assert _r_v(eps * d_train + shift, eps * d_test + shift, eps * d_fake + shift) == pytest.approx(
+        rv_base, rel=1e-12
+    )
+    # At exact population optimum P_G = P_Y with memorizing D (d_test == d_fake), r_v = 1.0;
+    # on genuinely discrete atomic support (P_Y = P_hat_N => d_test == d_train), r_v = 0.0.
+    assert _r_v(d_train, d_fake, d_fake) == pytest.approx(1.0, rel=1e-12)
+    assert _r_v(d_train, d_train, d_fake) == pytest.approx(0.0, abs=1e-12)
+
+    # Control 2 (Theorem 2.4A): Endpoint-only gradient penalty peak blindness vs off-atom flank & bump drop
+    d_dim, n_atoms = 16, 24
+    # Place well-separated atoms on a large sphere so Delta_NN >> sigma_b
+    centers = rng.standard_normal((n_atoms, d_dim))
+    centers /= np.linalg.norm(centers, axis=1, keepdims=True)
+    centers *= 10.0  # pairwise spacing ~ 10 * sqrt(2) ~ 14.1
+    diffs = centers[:, None, :] - centers[None, :, :]
+    dists = np.linalg.norm(diffs, axis=-1)
+    np.fill_diagonal(dists, np.inf)
+    delta_nn = float(np.min(dists))
+    assert delta_nn > 8.0
+
+    amp, bias, sigma_b = 2.5, 1.0, 0.4
+
+    def _d_mem(x: np.ndarray) -> np.ndarray:
+        sq = np.sum((x[:, None, :] - centers[None, :, :]) ** 2, axis=-1)
+        return -bias + amp * np.sum(np.exp(-sq / (2.0 * sigma_b ** 2)), axis=-1)
+
+    def _grad_d_mem(x: np.ndarray) -> np.ndarray:
+        delta = x[:, None, :] - centers[None, :, :]
+        sq = np.sum(delta ** 2, axis=-1, keepdims=True)
+        weights = -amp / (sigma_b ** 2) * np.exp(-sq / (2.0 * sigma_b ** 2))
+        return np.sum(weights * delta, axis=1)
+
+    # At training endpoints x_k: logit is -b + A, gradient norm vanishes (< 1e-12)!
+    val_train = _d_mem(centers)
+    grad_train_norms = np.linalg.norm(_grad_d_mem(centers), axis=-1)
+    assert np.allclose(val_train, -bias + amp, atol=1e-12)
+    assert float(np.max(grad_train_norms)) < 1e-12
+
+    # At distant held-out/fake samples: logit is -b (memorization gap = A), gradient norm also vanishes!
+    x_far = rng.standard_normal((64, d_dim)) * 10.0
+    # Ensure at least 6*sigma_b away from all atoms
+    far_mask = np.min(np.linalg.norm(x_far[:, None, :] - centers[None, :, :], axis=-1), axis=-1) > 4.0
+    x_far = x_far[far_mask]
+    assert len(x_far) >= 16
+    assert np.allclose(_d_mem(x_far), -bias, atol=1e-8)
+    assert float(np.max(np.linalg.norm(_grad_d_mem(x_far), axis=-1))) < 1e-8
+
+    # Symmetric perturbation bump drop at x_k equals exact A * (1 - exp(-sigma^2 / (2 * sigma_b^2)))
+    u = rng.standard_normal((n_atoms, d_dim))
+    u /= np.linalg.norm(u, axis=-1, keepdims=True)
+    sigma_probe = 0.2
+    bump_drop = _d_mem(centers) - 0.5 * (_d_mem(centers + sigma_probe * u) + _d_mem(centers - sigma_probe * u))
+    expected_drop = amp * (1.0 - np.exp(-(sigma_probe ** 2) / (2.0 * sigma_b ** 2)))
+    assert np.allclose(bump_drop, expected_drop, rtol=1e-10, atol=1e-12)
+
+    # Off-atom flank slope peaks at r = sigma_b with exact magnitude A / (sqrt(e) * sigma_b)
+    x_flank = centers + sigma_b * u
+    flank_norms = np.linalg.norm(_grad_d_mem(x_flank), axis=-1)
+    expected_peak_slope = amp / (np.sqrt(np.e) * sigma_b)
+    assert np.allclose(flank_norms, expected_peak_slope, rtol=1e-10, atol=1e-12)
+    assert expected_peak_slope > 3.5
+
+    # Control 3 (Theorem 2.4B): High-D per-coordinate (raw) vs full-vector whitened Lipschitz slack
+    # Embed identical d_int=4 continuous latent distribution isometrically into R^d with sigma_coord=1.0
+    d_int, n_tr, n_te = 4, 128, 512
+    z_tr = rng.standard_normal((n_tr, d_int))
+    z_te = rng.standard_normal((n_te, d_int))
+    kappa = 1.0
+    coord_margins = {}
+    full_margins = {}
+    for d_amb in (16, 256, 3072):
+        # Construct orthonormal d_int columns scaled so E[||X||^2] = d_amb * sigma_coord^2 = d_amb (sigma_coord=1)
+        q_mat, _ = np.linalg.qr(rng.standard_normal((d_amb, d_int)))
+        scale_embed = np.sqrt(float(d_amb) / float(d_int))
+        x_tr = (z_tr @ q_mat.T) * scale_embed
+        x_te = (z_te @ q_mat.T) * scale_embed
+        # Verify E[||X||^2 / d_amb] ~ 1.0 (sigma_coord ~ 1.0) and R_data ~ sqrt(d_amb)
+        sigma_coord_emp = float(np.sqrt(np.mean(np.sum(x_tr ** 2, axis=-1)) / d_amb))
+        r_data_emp = float(np.sqrt(np.mean(np.sum(x_tr ** 2, axis=-1))))
+        assert r_data_emp == pytest.approx(np.sqrt(d_amb) * sigma_coord_emp, rel=1e-12)
+
+        # Globally L-Lipschitz nearest-atom critic D_L(x) = -L * min_i ||x - x_i||_2 (D_L(x_tr) == 0)
+        nn_dists_te = np.min(np.linalg.norm(x_te[:, None, :] - x_tr[None, :, :], axis=-1), axis=-1)
+        l_coord = kappa / sigma_coord_emp
+        l_full = kappa / r_data_emp
+        coord_margins[d_amb] = float(np.mean(l_coord * nn_dists_te))
+        full_margins[d_amb] = float(np.mean(l_full * nn_dists_te))
+
+    # Per-coordinate slope bound grows exactly as sqrt(d_amb) (~13.856x from d=16 to d=3072)
+    assert coord_margins[256] / coord_margins[16] == pytest.approx(np.sqrt(256.0 / 16.0), rel=1e-12)
+    assert coord_margins[3072] / coord_margins[16] == pytest.approx(np.sqrt(3072.0 / 16.0), rel=1e-12)
+    # Full-vector whitened slope bound is strictly invariant to ambient dimension d_amb!
+    assert full_margins[256] == pytest.approx(full_margins[16], rel=1e-12)
+    assert full_margins[3072] == pytest.approx(full_margins[16], rel=1e-12)

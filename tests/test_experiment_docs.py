@@ -123,6 +123,11 @@ REVIEW_20261202_PROBE_HOST_FIXES = frozenset({
     "model_misgan_four_mode_v2",
 })
 
+# Tasks intentionally added in the 2026-12-04 Finite-Sample Critic Memorization Capability Probe update (Law 2.4 / Principle C).
+REVIEW_20261204_FINITE_SAMPLE_PROBE = frozenset({
+    "cap_finite_sample_critic_memorization",
+})
+
 
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
@@ -140,7 +145,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 87
+    assert len(task_paths) == 88
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -154,6 +159,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261130_ALIGNED_LAWS_TASKS
             or path.stem in REVIEW_20261201_CAPABILITY_PROBES
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
+            or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
         ):
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
@@ -167,7 +173,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert len(task_ids) == 87
+    assert len(task_ids) == 88
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
@@ -212,7 +218,7 @@ def test_svg_generation_is_deterministic():
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
-    assert len(md_files) == 89
+    assert len(md_files) == 90
     anchor_cache: dict[Path, set[str]] = {}
     broken_links: list[str] = []
     math_issues: list[str] = []
@@ -364,7 +370,7 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
-    assert catalog["experiment_count"] == 87
+    assert catalog["experiment_count"] == 88
     assert catalog["full_suite_count"] == 66
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
