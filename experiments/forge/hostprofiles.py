@@ -19,6 +19,7 @@ PROFILE_ADAPTERS = {"image_profile": {"transfer_image"},
 SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
     "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
+    "cap_pareto_conflict",
     "matched_codebook", "paired_scale_critic",
 }
 
@@ -153,6 +154,9 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
             elif adapter == "finite_sample_memorization":
                 from .finite_sample_memorization_adapter import finite_sample_memorization_context
                 finite_sample_memorization_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
+            elif adapter == "cap_pareto_conflict":
+                from .pareto_conflict import validate_task
+                validate_task(task)
             elif adapter == "paired_scale_critic":
                 from .paired_scale_critic import validate_task
                 validate_task(task, root)

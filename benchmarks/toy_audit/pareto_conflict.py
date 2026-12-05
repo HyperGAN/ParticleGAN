@@ -15,7 +15,8 @@ from torch.nn import functional as F
 
 from experiments.forge.contracts import atomic_json, file_hash
 from experiments.forge.state import state_digest
-from particlegan import Recipe, init
+from particlegan import init
+from experiments.forge.api import resolve_public_recipe
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -111,7 +112,8 @@ def execute_arm(name, recipe, output, deadline):
         optimizer.zero_grad(set_to_none=True)
         before = model.weight.detach().clone()
         losses, normals = measure(model, inputs, scales)
-        constraint_geometry_backward(losses.sum(), optimizer, tuple(losses))
+        constraint_geometry_backward(losses.sum(), optimizer, tuple(losses),
+                                     protected_evaluator=lambda: tuple(loss_values(model, inputs, scales)))
         optimizer.step()
         with torch.no_grad():
             after = loss_values(model, inputs, scales)
@@ -120,16 +122,20 @@ def execute_arm(name, recipe, output, deadline):
             raise RuntimeError("observed conflict geometry differs from frozen input directions")
         if (row["status"] == "INELIGIBLE") != (cosine == -1.):
             raise RuntimeError("observed common-descent eligibility differs from frozen geometry")
-        row.update(step=step, losses_before=losses.detach().tolist(), losses_after=after.tolist())
+        row.update(step=step, weight_before=before.flatten().tolist(), weight_after=model.weight.detach().flatten().tolist(),
+                   losses_before=losses.detach().tolist(), losses_after=after.tolist())
         print(json.dumps({"arm": name, **row}, allow_nan=False), flush=True)
         steps.append(row)
-    state = {"steps": STEPS, "arm": name, "model": model.state_dict(),
+    count = int(optimizer.state[model.weight]["step"])
+    if count != STEPS:
+        raise RuntimeError("public optimizer counter differs from update budget")
+    state = {"steps": count, "arm": name, "model": model.state_dict(),
              "optimizer": optimizer.state_dict(), "recipe": recipe.to_dict(), "constructor_rng": constructor_rng}
     checkpoint = output / (name + ".pt")
     torch.save(state, checkpoint)
     return steps, {"initial_weight_state_sha256": initial_digest, "final_state_sha256": state_digest(state),
                    "checkpoint_file_sha256": file_hash(checkpoint),
-                   "optimizer_class": type(optimizer).__name__, "optimizer_updates": STEPS}
+                   "optimizer_class": type(optimizer).__name__, "optimizer_updates": count}
 
 
 def render(rows, output, status):
@@ -155,10 +161,8 @@ def render(rows, output, status):
                requested_steps=STEPS, final_verdict=status)
 
 
-def run(output):
+def experiment(recipe, output):
     output.mkdir(exist_ok=True, parents=True)
-    card = json.loads((ROOT / CANDIDATE).read_text())
-    recipe = Recipe.from_dict(card["recipe_overrides"])
     observed_controls = controls()
     start = time.monotonic()
     rows, arms = {}, {}
@@ -185,6 +189,13 @@ def run(output):
     elapsed = time.monotonic() - start
     status = "PASS" if all(arms[key]["status"] == "PASS" for key in ("scale_1_4", "scale_4_1")) else "FAIL"
     render(rows, output, status)
+    return rows, arms, status, elapsed, observed_controls
+
+
+def run(output):
+    card = json.loads((ROOT / CANDIDATE).read_text())
+    recipe = resolve_public_recipe(card)
+    _, arms, status, elapsed, observed_controls = experiment(recipe, output)
     receipt = {"source": subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
                "source_files": {p: file_hash(ROOT / p) for p in
                                 (CANDIDATE, PROTOCOL, str(Path(__file__).resolve().relative_to(ROOT)))},

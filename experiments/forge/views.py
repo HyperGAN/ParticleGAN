@@ -1051,6 +1051,7 @@ def _zero_tanh(task, evidence):
 
 
 STRETCH_EVALUATOR_KINDS = frozenset({
+    "cap_pareto_conflict",
     "cap_paired_scale_critic",
     "zero_tanh_rail_escape",
     "misgan_block_recovery",
@@ -1361,6 +1362,14 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         aligned_v3_check = aligned_laws_v3_grade(task, evidence)
         if aligned_v3_check is not None:
             return _verdict(*aligned_v3_check)
+    if task.get("adapter") == "cap_pareto_conflict":
+        from .pareto_conflict import grade
+        try:
+            check = grade(task, evidence)
+        except (KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
+            return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "paired_scale_critic":
         from .paired_scale_critic import grade as paired_scale_grade
         fingerprints = evidence.get("initial_parameters_by_arm")
