@@ -1328,7 +1328,7 @@ def _rotated_critic_applied_grade(task, result, evidence):
     return None
 
 
-def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_dir=None) -> dict:
+def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_dir=None, candidate=None) -> dict:
     """Independently grade compatible raw evidence, without changing it."""
     try:
         _validate_measurement_contract(task)
@@ -1480,7 +1480,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
             return _verdict(*check)
     if task.get("adapter") == "operator_parity":
         from .operator_parity_grading import grade as parity_grade
-        check = parity_grade(task, evidence)
+        check = parity_grade(task, evidence, applied, candidate=candidate)
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "paired_scale_critic":

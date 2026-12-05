@@ -7,6 +7,7 @@ import pytest
 import torch
 
 from experiments.forge import adapters, views
+from experiments.forge.contracts import stable_hash
 from experiments.forge.operator_parity_contract import ID, context_for
 from experiments.forge.planning import load_idea
 from experiments.forge.sampling import task_blockers
@@ -72,6 +73,61 @@ def test_grade_uses_raw_measurements_at_scientific_boundary(result):
     for point in (evidence["live"], evidence["observations"][-1]):
         point["max_relative_step_error"] = measured
     assert views.grade_result(TASK, modified)["status"] == "FAIL"
+
+
+@pytest.mark.parametrize(("field", "replacement"), [("lr", 0.007), ("critic_formulation", "bispf")])
+def test_applied_recipe_is_bound_to_selected_candidate(result, field, replacement):
+    damaged = deepcopy(result)
+    recipe = damaged["recipe"]
+    assert recipe[field] != replacement
+    recipe[field] = replacement
+    assert views.grade_result(TASK, damaged, candidate=CANDIDATE)["status"] == "INVALID"
+
+
+def test_matching_forged_trainer_hashes_do_not_certify_the_applied_recipe(result):
+    damaged = deepcopy(result)
+    for arm in damaged["evidence"]["operator_parity"]["initial_by_arm"].values():
+        arm["recipe_sha256"] = "0" * 64
+    assert views.grade_result(TASK, damaged)["status"] == "INVALID"
+
+
+@pytest.mark.parametrize(("value", "status"), [("ema", "INVALID"), (None, "INCOMPLETE")])
+def test_executed_live_weights_are_required(result, value, status):
+    damaged = deepcopy(result)
+    if value is None:
+        del damaged["evidence"]["executed_scoring_weights"]
+    else:
+        damaged["evidence"]["executed_scoring_weights"] = value
+    assert views.grade_result(TASK, damaged)["status"] == status
+
+
+def test_selected_candidate_identity_and_declared_fields(result):
+    assert result["candidate_card"] == CANDIDATE
+    assert result["candidate_card_sha256"] == stable_hash(CANDIDATE)
+    assert views.grade_result(TASK, result, candidate=CANDIDATE)["status"] == "PASS"
+    alternate = load_idea(ROOT, "bispf-optimized-v1")
+    assert views.grade_result(TASK, result, candidate=alternate)["status"] == "INVALID"
+
+    missing = deepcopy(result)
+    del missing["candidate_card"]
+    del missing["candidate_card_sha256"]
+    assert views.grade_result(TASK, missing, candidate=CANDIDATE)["status"] == "INCOMPLETE"
+
+    wrong_hash = deepcopy(result)
+    wrong_hash["candidate_card_sha256"] = "0" * 64
+    assert views.grade_result(TASK, wrong_hash)["status"] == "INVALID"
+
+    # Keep the embedded hash internally consistent. The independent request
+    # identifies the selected candidate even if two IDs resolve to the same recipe.
+    renamed = deepcopy(result)
+    renamed["candidate_card"]["id"] = alternate["id"]
+    renamed["candidate_card_sha256"] = stable_hash(renamed["candidate_card"])
+    assert views.grade_result(TASK, renamed, candidate=CANDIDATE)["status"] == "INVALID"
+
+    reconfigured = deepcopy(result)
+    reconfigured["candidate_card"]["recipe_overrides"]["lr"] *= 0.5
+    reconfigured["candidate_card_sha256"] = stable_hash(reconfigured["candidate_card"])
+    assert views.grade_result(TASK, reconfigured)["status"] == "INVALID"
 
 
 def _verify_midpoint(directory):

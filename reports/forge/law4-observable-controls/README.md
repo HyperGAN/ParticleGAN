@@ -15,6 +15,15 @@ The new Forge task `operator_parity_residual_rmsnorm_v1` belongs to the research
 
 The measurement used the normal Forge adapter and independent grader directly on CPU with protocol seed 0. The earlier standalone Axiom preset used its fixture’s initialization streams. Each result has its own source and state identities. The 500-update distribution-quality study retains its original measurement. The new binding covers corresponding Linear and 1×1 Conv2d updates on residual RMSNorm networks. Strided ConvTranspose2d, BatchNorm running statistics and isolated affine parameters remain open. [Standalone operator protocol](operator_parity_protocol.json)
 
+An independent regrade compared the original raw receipt with the externally published candidate hash for both arms and recovered the same PASS with zero new training updates. [Regrade receipt](registered_operator_parity_regrade.json)
+
+The `axiom-operator-parity-reproduction-v1` study binds `axiom-v1` to the paired eight-update task on CPU. Its sole job reserves 120 seconds. The older 500-update task supplies the comparison contract. The earlier receipt supplies source-bound motivation. A queued run gets its own evidence identity. [Study declaration](../../../configs/forge/studies/axiom-operator-parity-reproduction-v1.json)
+
+```sh
+python -m experiments.forge plan axiom-v1 --study axiom-operator-parity-reproduction-v1
+python -m experiments.forge run axiom-v1 --study axiom-operator-parity-reproduction-v1 --gpus cpu
+```
+
 Reproduce the registered run, checkpoint replay and grading controls with `python -m pytest -q --basetemp=/tmp/forge-operator-parity-check tests/test_operator_parity_forge.py`. The temporary directory contains the paired midpoint and terminal checkpoints, actual training GIF and raw grading receipt. A tampering control reports the exact bound for a measured error one floating-point unit above it. The independent grader rejects the inconsistent receipt and grades the truthful value as a numerical FAIL. [Executable checks](../../../tests/test_operator_parity_forge.py)
 
 ## Next experiment

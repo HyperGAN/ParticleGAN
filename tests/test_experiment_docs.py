@@ -724,3 +724,21 @@ def test_capability_law_deduction_rendering_blind_spots_and_disintermediation(tm
     assert "### Experiments Probing or Falsifying Law A (0)" in hub_after
     assert "Law C.1" in iso_after
     assert "Law A.1" not in iso_after
+
+
+def test_explicit_reproduction_study_targets_candidate_and_task_in_scope():
+    from experiments.forge.experiment_docs import _reproduction_study
+
+    name = "axiom-operator-parity-reproduction-v1"
+    task = json.loads((TASKS_DIR / "operator_parity_residual_rmsnorm_v1.json").read_text())
+    assignments = [{"view": "operator_realization_diagnostic", "tier": 1}]
+    assert _reproduction_study(ROOT, task, assignments) == {
+        "candidate": "axiom-v1", "id": name, "device": "cpu", "path": f"configs/forge/studies/{name}.json",
+    }
+    with pytest.raises(ValueError, match="must be ready and include the task"):
+        _reproduction_study(ROOT, task, [{"view": "another-view", "tier": 1}])
+    with pytest.raises(ValueError, match="must be ready and include the task"):
+        _reproduction_study(ROOT, task, [{"view": "operator_realization_diagnostic", "tier": 2}])
+    task["research_artifacts"]["study"] = f"unrelated/{name}.json"
+    with pytest.raises(ValueError, match="invalid research_artifacts.study"):
+        _reproduction_study(ROOT, task, assignments)
