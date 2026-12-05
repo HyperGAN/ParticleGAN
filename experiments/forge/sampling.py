@@ -17,6 +17,7 @@ JOINT_WORDS_CLEAN = "generated_and_paired_reconstructed_prior_without_output_noi
 PARTICLES_AND_GRADIENT = "learned_particles_and_critic_gradient"
 PARAMETER_MEASUREMENT = "learned_parameter_measurement"
 TRAINING_UPDATE_MEASUREMENT = "training_update_measurement"
+FIXED_FEATURE_PANELS = "fixed_initial_prior_and_target_feature_panels"
 MODEL_TOY_CLEAN = "task_model_kernel_and_posterior_without_serving_noise"
 
 # A scheduled policy remains the same policy when its configured amplitude is
@@ -31,6 +32,7 @@ POLICIES = {
     PARAMETER_MEASUREMENT: "not_applied_to_measurement",
     TRAINING_UPDATE_MEASUREMENT: "not_applied_to_measurement",
     MODEL_TOY_CLEAN: "clean",
+    FIXED_FEATURE_PANELS: "clean",
 }
 # Scoped selected-policy laws cannot impersonate the original clean/live laws.
 # Each registered policy cohort has its own prefix (see tier1_policy cohorts).
@@ -68,6 +70,7 @@ ADAPTER_POLICIES = {
     "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
+    "operator_parity": FIXED_FEATURE_PANELS,
     "paired_scale_critic": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,
