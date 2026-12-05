@@ -65,7 +65,7 @@
       "report/paired_error_2d": 1,
       "report/prior-ablation-2026-10-25": 3,
       "report/prior-comparison": 3,
-      "report/project": 19,
+      "report/project": 20,
       "report/r1-integrations": 2,
       "report/readme-100gaussians": 9,
       "report/releases": 1,
@@ -115,20 +115,20 @@
       "frozen_driver": 28,
       "frozen_evaluator_or_audit": 2,
       "frozen_support": 28,
-      "narrative": 1000,
+      "narrative": 1001,
       "structured_evidence": 4413,
       "support": 1580,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 8984
+    "files": 8985
   },
   "coverage": {
-    "declared_count": 8984,
+    "declared_count": 8985,
     "missing": [],
     "stale": [],
-    "tracked_count": 8984,
+    "tracked_count": 8985,
     "unclassified": [],
     "valid": true
   },
@@ -9077,6 +9077,13 @@
       "family": "report/project",
       "git_blob": "87cc24f0ba1be099a0007cbccf7e253f7cc40a6c",
       "path": "reports/api.md",
+      "role": "narrative",
+      "suggested_tiers": []
+    },
+    {
+      "family": "report/project",
+      "git_blob": "e1c14bdf0bbf813b0243e8c31f1a8a763a138315",
+      "path": "reports/astra-summary-2026-12-05.md",
       "role": "narrative",
       "suggested_tiers": []
     },
