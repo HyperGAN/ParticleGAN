@@ -1,6 +1,6 @@
 # Functional steps and finite-horizon impulse gain
 
-**BCap failed the prespecified 2× impulse-gain bound on the public narrow-generator, wide-critic fixture.** A small perturbation applied after update 2 amplified by 3.15× after three more updates. Over those same updates the realized joint function displacement stayed within 0.6% of the first-order prediction along the actual parameter step. A one-update linearization check would have missed the amplification. [Frozen protocol](functional_trust_protocol.json) · [Numerical receipt](functional_trust_result.json) · [Five-frame training GIF](functional_trust.gif)
+**BCap failed the prespecified 2× impulse-gain bound on the public narrow-generator, wide-critic fixture.** A small perturbation applied after update 2 amplified by 3.15× after three more updates. Over those same updates the realized joint function displacement stayed within 0.6% of the first-order prediction along the actual parameter step. A one-update linearization check would have missed the amplification. [Frozen protocol](functional_trust_protocol.json) · [Numerical receipt](functional_trust_result.json) · [Five-frame training GIF](../../../docs/media/law4-observable-controls/functional_trust.gif)
 
 | Update | Realized joint step | Linearized joint step | Realized / linearized | Impulse gain at 0.001 | Impulse gain at 0.0005 |
 | ---: | ---: | ---: | ---: | ---: | ---: |

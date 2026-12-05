@@ -1,6 +1,6 @@
 # First-update response under reversed player capacity
 
-**One of four interventions kept both players within the preregistered functional-response bounds.** On the overpowered-critic host, reducing the critic learning-rate multiplier from 1.25 to 0.1 produced a relative critic-to-generator response of 0.623. On the overpowered-generator host, the same change produced 0.080. All four interventions used the same initial weights, MoG, training draw and random streams as the nominal arm of their respective host. The frozen D-then-G update ran through the public GANTrainer. [Protocol](two_player_protocol.json) · [Results and source hashes](two_player_results.json) · [Actual update GIF](two_player_training.gif)
+**One of four interventions kept both players within the preregistered functional-response bounds.** On the overpowered-critic host, reducing the critic learning-rate multiplier from 1.25 to 0.1 produced a relative critic-to-generator response of 0.623. On the overpowered-generator host, the same change produced 0.080. All four interventions used the same initial weights, MoG, training draw and random streams as the nominal arm of their respective host. The frozen D-then-G update ran through the public GANTrainer. [Protocol](two_player_protocol.json) · [Results and source hashes](two_player_results.json) · [Actual update GIF](../../../docs/media/law4-observable-controls/two_player_training.gif)
 
 | Host | D LR multiplier | G response | D response | Relative D/G | Local gate |
 | --- | ---: | ---: | ---: | ---: | --- |

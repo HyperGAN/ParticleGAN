@@ -1,6 +1,6 @@
 # A lost direction in a trained 16-layer critic
 
-The valley critic kept ROC-AUC **1.000** after removing a rotated singular direction from its eighth hidden layer. Its gain along that direction fell from **0.52687** to **1.64 × 10⁻⁸**. The test uses the terminal live weights from Unified-v17’s 800-update `fl_law4_cond_swap_deep_critic_v3` run, with zero new training updates. [Frozen protocol](deep_spectral_protocol.json) · [Numerical receipt](deep_spectral_result.json) · [Original 24-frame training GIF](deep_spectral.gif)
+The valley critic kept ROC-AUC **1.000** after removing a rotated singular direction from its eighth hidden layer. Its gain along that direction fell from **0.52687** to **1.64 × 10⁻⁸**. The test uses the terminal live weights from Unified-v17’s 800-update `fl_law4_cond_swap_deep_critic_v3` run, with zero new training updates. [Frozen protocol](deep_spectral_protocol.json) · [Numerical receipt](deep_spectral_result.json) · [Original 24-frame training GIF](../../../docs/media/law4-observable-controls/deep_spectral.gif)
 
 | Valley critic on the same held-out panel | Gain along original right singular vector 48, relative to baseline | Valley ROC-AUC | Clean HQ | Mass TV |
 | --- | ---: | ---: | ---: | ---: |

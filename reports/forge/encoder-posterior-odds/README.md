@@ -1,6 +1,6 @@
 # Can a particle encoder recover the conditional odds of two latent causes?
 
-The RHBI custom-COT-145 categorical particle VAE passed its original reconstruction, generation and ELBO gates. Its encoder nevertheless missed the posterior odds of different latent particles by **0.260 mean total variation** at update 1,200. All five terminal checks exceeded 0.10. The measured object was the learned encoder and the target was the live decoder’s own Gaussian likelihood. This exposes an inverse error even when that model generates the two target modes. [Frozen protocol](protocol.md) · [RHBI receipt](rhbi-v7/receipt.json) · [Actual training GIF](rhbi-v7/goal.gif)
+The RHBI custom-COT-145 categorical particle VAE passed its original reconstruction, generation and ELBO gates. Its encoder nevertheless missed the posterior odds of different latent particles by **0.260 mean total variation** at update 1,200. All five terminal checks exceeded 0.10. The measured object was the learned encoder and the target was the live decoder’s own Gaussian likelihood. This exposes an inverse error even when that model generates the two target modes. [Frozen protocol](protocol.md) · [RHBI receipt](rhbi-v7/receipt.json) · [Actual training GIF](../../../docs/media/encoder-posterior-odds/rhbi-v7/goal.gif)
 
 ## Exact target
 
@@ -23,16 +23,16 @@ Each cell below is from update 1,200. The decision uses all five final observati
 
 | Original local run | Original API grade | Original generation suffix | Different-row TV | Same-row TV | Ambiguous different-row trials | Posterior result |
 | --- | --- | --- | ---: | ---: | ---: | --- |
-| RHBI v7 custom-COT-145 | PASS | PASS | 0.260 | 0.044 | 1,002 | FAIL · [receipt](rhbi-v7/receipt.json) · [GIF](rhbi-v7/goal.gif) |
-| Axiom v7 stage 4 | FAIL | FAIL | 0.286 | 0.101 | 734 | FAIL · [receipt](axiom-v7/receipt.json) · [GIF](axiom-v7/goal.gif) |
-| WFR-Core M22 | FAIL | FAIL | 0.278 | 0.187 | 189 | FAIL · [receipt](wfr-m22/receipt.json) · [GIF](wfr-m22/goal.gif) |
-| WFR-Core M3 | FAIL | FAIL | 0.261 | 0.227 | 10 | INCONCLUSIVE · [receipt](wfr-m3/receipt.json) · [GIF](wfr-m3/goal.gif) |
+| RHBI v7 custom-COT-145 | PASS | PASS | 0.260 | 0.044 | 1,002 | FAIL · [receipt](rhbi-v7/receipt.json) · [GIF](../../../docs/media/encoder-posterior-odds/rhbi-v7/goal.gif) |
+| Axiom v7 stage 4 | FAIL | FAIL | 0.286 | 0.101 | 734 | FAIL · [receipt](axiom-v7/receipt.json) · [GIF](../../../docs/media/encoder-posterior-odds/axiom-v7/goal.gif) |
+| WFR-Core M22 | FAIL | FAIL | 0.278 | 0.187 | 189 | FAIL · [receipt](wfr-m22/receipt.json) · [GIF](../../../docs/media/encoder-posterior-odds/wfr-m22/goal.gif) |
+| WFR-Core M3 | FAIL | FAIL | 0.261 | 0.227 | 10 | INCONCLUSIVE · [receipt](wfr-m3/receipt.json) · [GIF](../../../docs/media/encoder-posterior-odds/wfr-m3/goal.gif) |
 
 Zeroing the trained encoder's weights after the final measurement increased the different-row error to 0.474, 0.484, 0.494 and 0.496 respectively. The same latent candidates, decoder calls and likelihood noise were replayed. Within-row encoder predictions remained exactly one half. The four selected historical runs have different training sources and recipe configurations. These results establish no trainer ranking. The sharper BiGAN question of injective continuous round trips and the VAE's KL identity remain separate claims.
 
 ## Current-source worker result
 
-The bounded CPU Forge job trained the categorical host with its existing `bispf-optimized-quintic-v1` candidate and then evaluated all 25 checkpoints. The native VAE case passed. The posterior diagnostic failed at all five terminal observations on different-row odds, ending at **0.2215** against 0.10. Within-row error was **0.0559**, with 1,107 ambiguous different-row trials. The job recorded 1,200 updates each for the encoder, generator, discriminator and prior, and 28.13 seconds total worker wall time. A subsequent audit verified all 25 original checkpoint hashes, measured the saved states again and recomputed the same failed bound under the stricter receipt checks. [Concluded Forge study](../records/readout-95c72b1e3c87e9cec0afa3cc.json) · [Current-source receipt](bispf-quintic/receipt.json) · [Training GIF](bispf-quintic/goal.gif) · [Worker binding](bispf-quintic/worker.json)
+The bounded CPU Forge job trained the categorical host with its existing `bispf-optimized-quintic-v1` candidate and then evaluated all 25 checkpoints. The native VAE case passed. The posterior diagnostic failed at all five terminal observations on different-row odds, ending at **0.2215** against 0.10. Within-row error was **0.0559**, with 1,107 ambiguous different-row trials. The job recorded 1,200 updates each for the encoder, generator, discriminator and prior, and 28.13 seconds total worker wall time. A subsequent audit verified all 25 original checkpoint hashes, measured the saved states again and recomputed the same failed bound under the stricter receipt checks. [Concluded Forge study](../records/readout-95c72b1e3c87e9cec0afa3cc.json) · [Current-source receipt](bispf-quintic/receipt.json) · [Training GIF](../../../docs/media/encoder-posterior-odds/bispf-quintic/goal.gif) · [Worker binding](bispf-quintic/worker.json)
 
 A preliminary local integration attempt completed 1,200 CPU updates before receipt assembly errored on a missing CUDA model field. Its posterior result was ungraded. The published worker run used CPU-aware provenance.
 
