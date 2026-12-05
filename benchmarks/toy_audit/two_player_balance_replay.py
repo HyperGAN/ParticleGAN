@@ -6,11 +6,12 @@ from pathlib import Path
 
 import torch
 
-from . import api_imbalance_nash as nash
-from . import two_player_balance as probe
 from experiments.forge import two_player_balance as adapter
 from experiments.forge.contracts import read_json
 from experiments.forge.state import state_digest
+
+from . import api_imbalance_nash as nash
+from . import two_player_balance as probe
 
 
 def replay(directory):
@@ -34,12 +35,12 @@ def replay(directory):
         regenerated = state_digest(ctx.state_dict())
         if regenerated != state_digest(final["context"]) or seen != final["seen_batches"]:
             raise ValueError(f"replayed terminal context or batch sequence differs for {host}")
-        summary[host] = dict(
-            midpoint=probe.STEPS // 2,
-            final=probe.STEPS,
-            replayed_context_sha256=regenerated,
-            batch_sequence_sha256=state_digest(seen),
-        )
+        summary[host] = {
+            "midpoint": probe.STEPS // 2,
+            "final": probe.STEPS,
+            "replayed_context_sha256": regenerated,
+            "batch_sequence_sha256": state_digest(seen),
+        }
     return summary
 
 

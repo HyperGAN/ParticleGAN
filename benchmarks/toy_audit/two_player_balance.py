@@ -5,8 +5,6 @@ import math
 import torch
 from PIL import Image, ImageDraw
 
-from . import api_imbalance_nash as nash
-
 HOSTS = ("nash_overpowered_critic_ring16", "nash_overpowered_generator_ring16")
 STEPS, WINDOW, PANEL = 32, 4, 256
 THRESHOLDS = [
@@ -26,7 +24,7 @@ def margin(logits):
 
 def extract(update):
     margins = [margin(update[k]) for k in ("before", "critic_only", "after")]
-    return dict(critic_work=margins[1] - margins[0], generator_work=margins[1] - margins[2])
+    return {"critic_work": margins[1] - margins[0], "generator_work": margins[1] - margins[2]}
 
 
 def influence(before, after, muted):
@@ -34,12 +32,12 @@ def influence(before, after, muted):
         raise ValueError("expected three finite matched generator panels")
     move = float((after.double() - before.double()).square().mean().sqrt())
     delta = float((after.double() - muted.double()).square().mean().sqrt())
-    return dict(
-        move_rms=move,
-        muted_difference_rms=delta,
-        movement_resolved=move >= 1e-7,
-        influence_fraction=delta / max(1e-7, move),
-    )
+    return {
+        "move_rms": move,
+        "muted_difference_rms": delta,
+        "movement_resolved": move >= 1e-7,
+        "influence_fraction": delta / max(1e-7, move),
+    }
 
 
 def summarize(rows, fork):
@@ -48,14 +46,14 @@ def summarize(rows, fork):
     dw, gw = ([row[key] for row in rows] for key in ("critic_work", "generator_work"))
     absolute = sum(abs(x) for x in dw + gw)
     signed = min(sum(dw), sum(gw))
-    return dict(
-        critic_signed=sum(dw),
-        generator_signed=sum(gw),
-        total_absolute=absolute,
-        min_signed_work_per_update=signed / WINDOW,
-        min_signed_work_share=signed / absolute if absolute else 0.0,
-        min_critic_influence_fraction=fork["influence_fraction"],
-    )
+    return {
+        "critic_signed": sum(dw),
+        "generator_signed": sum(gw),
+        "total_absolute": absolute,
+        "min_signed_work_per_update": signed / WINDOW,
+        "min_signed_work_share": signed / absolute if absolute else 0.0,
+        "min_critic_influence_fraction": fork["influence_fraction"],
+    }
 
 
 def observations(hosts):
@@ -85,16 +83,16 @@ def controls():
         return all(row[k] >= b for k, _, b in THRESHOLDS)
 
     unit, zero = [1.0] * WINDOW, [0.0] * WINDOW
-    return dict(
-        balanced=scored(unit, unit),
-        frozen_critic=scored(zero, unit),
-        reversed_generator=scored(unit, [-1.0] * WINDOW),
-        dominance=scored([16.0] * WINDOW, unit),
-        oscillation=scored([1.0, -1.0, 1.0, -1.0], unit),
-        both_frozen=scored(zero, zero),
-        critic_independent=scored(unit, unit, mute_diff=0.0),
-        gauge_shift=scored(unit, unit, offset=64.0),
-    )
+    return {
+        "balanced": scored(unit, unit),
+        "frozen_critic": scored(zero, unit),
+        "reversed_generator": scored(unit, [-1.0] * WINDOW),
+        "dominance": scored([16.0] * WINDOW, unit),
+        "oscillation": scored([1.0, -1.0, 1.0, -1.0], unit),
+        "both_frozen": scored(zero, zero),
+        "critic_independent": scored(unit, unit, mute_diff=0.0),
+        "gauge_shift": scored(unit, unit, offset=64.0),
+    }
 
 
 def draw(rows, panels, path):

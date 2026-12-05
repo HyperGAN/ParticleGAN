@@ -6,6 +6,7 @@ from pathlib import Path
 import torch
 
 from benchmarks.toy_audit import two_player_balance as probe
+
 from . import two_player_balance as protocol
 from .contracts import canonical, file_hash, stable_hash
 from .state import state_digest
