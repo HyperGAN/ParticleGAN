@@ -2,16 +2,17 @@
 from __future__ import annotations
 
 import pickle
-from pathlib import Path
 import time
+from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import torch
 
 from benchmarks.toy_audit import cpu_update_overhead as probe
+
 from .api import task_formulation_context
 from .contracts import file_hash, stable_hash
-from .sampling import executed_receipt, PARAMETER_MEASUREMENT
+from .sampling import PARAMETER_MEASUREMENT, executed_receipt
 from .state import state_digest
 
 TASK = "cpu_update_overhead"
