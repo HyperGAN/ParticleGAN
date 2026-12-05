@@ -24,7 +24,7 @@ def evaluate(path: Path):
     grades = {}
     for task_id in job.get("task_ids", [job["task_id"]]):
         member = raw.get("task_results", {}).get(task_id, raw)
-        grades[task_id] = grade_result(request["tasks"][task_id], member)
+        grades[task_id] = grade_result(request["tasks"][task_id], member, artifact_dir=path.parent)
     result = {"schema_version": 1, "grades": grades, "raw_hash": stable_hash(raw),
               "source_digest": request["source"]["digest"],
               "telemetry": {"independent_grading_seconds": time.monotonic() - started,
