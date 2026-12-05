@@ -85,15 +85,19 @@ def attach(fixture, stack, rows, trace):
         if original is not None:
             original(losses, protected_evaluator=protected_evaluator)
 
-    def observe(_optimizer, _args, _kwargs):
+    optimizer_step = fixture.opt_g.step
+
+    def observe(*args, **kwargs):
+        result = optimizer_step(*args, **kwargs)
         before, first, second = pending.pop()
         after = torch.cat([p.detach().flatten() for p in params])
         row = vars(score_direction(first, second, after - before)) | {"step": len(rows) + 1}
         rows.append(row)
         trace.write(json.dumps(row, allow_nan=False) + "\n")
+        return result
 
     stack.enter_context(patch.object(fixture.opt_g, "bind_protected_losses", bind, create=True))
-    stack.callback(fixture.opt_g.register_step_post_hook(observe).remove)
+    stack.enter_context(patch.object(fixture.opt_g, "step", observe))
 
 
 def render(rows, path):
@@ -148,7 +152,7 @@ def run(output: Path):
     render(rows, output / "conflict.gif")
     atomic_json(output / "summary.json", dict(
         case=CASE_ID, candidate=api_model_ae.DEFAULT_RECIPE, seed=0, runtime=result["runtime"],
-        source_commit=result["source"].get("git_commit", result["source"].get("commit")),
+        source_commit=result["source"]["commit"],
         observer_sha256=file_hash(Path(__file__)), qualification_input=False,
         protocol_sha256=file_hash(api_contract.ROOT / "reports/forge/ae-objective-conflict/protocol.md"),
         full_receipts_sha256=receipts, replay_digests=checks, sampling=case["sampling"],
