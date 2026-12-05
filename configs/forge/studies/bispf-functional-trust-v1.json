@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "id": "bispf-functional-trust-v1",
+  "status": "ready",
+  "candidate": "bispf-optimized-v1",
+  "control": {
+    "candidate_id": "bispf-optimized-v1",
+    "task_map": {
+      "functional_trust_trajectory": "fl_law4_narrow_trust_kreiss"
+    }
+  },
+  "hypothesis": "At least one signed bias impulse will exceed the 2x gain bound on the declared common or rare query stratum during the eight matched updates.",
+  "competing_explanation": "The earlier four-update transient in a different BCap cohort may be specific to its initialization, recipe and output weighting. The current candidate may stay inside the finite gain bound on both widths.",
+  "scope": {
+    "view": "functional_trust_diagnostic",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "bispf-functional-trust-v1",
+    "candidate_budget_seconds": 300,
+    "budget_seconds": 300
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/law4-observable-controls/functional_trust_result.json",
+      "selector": [],
+      "identity": {
+        "status": "FAIL",
+        "protocol_sha256": "f60af5051b352205f4757f645232b7eeeb683831590954d999d6be9848c3daa5"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "functional_trust_trajectory",
+    "metric": "peak_impulse_gain",
+    "phase": "final",
+    "op": ">",
+    "threshold": 2.0
+  },
+  "falsifier": {
+    "task_id": "functional_trust_trajectory",
+    "metric": "peak_impulse_gain",
+    "phase": "final",
+    "op": "<=",
+    "threshold": 2.0
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

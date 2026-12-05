@@ -78,6 +78,7 @@ ADAPTER_POLICIES = {
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
     "cap_pareto_conflict": PARAMETER_MEASUREMENT,
+    "functional_trust_trajectory": FIXED_FEATURE_PANELS,
     "operator_parity": FIXED_FEATURE_PANELS,
     "paired_scale_critic": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
