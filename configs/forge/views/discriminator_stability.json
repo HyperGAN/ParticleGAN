@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "id": "discriminator_stability",
-  "revision": 24,
+  "revision": 25,
   "goal": "discriminator_stability",
   "assignments": [
     {
@@ -392,10 +392,34 @@
       "order": 36
     },
     {
+      "task": "global_minima_algebraic_net",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Provably minimal 42-parameter 4-ReLU generator (planted exact oracle error = 0.0) on continuous 6D addition & set-operations manifold X = (u1, u2, u1+u2, max, min, |u1-u2|) under unmodified GANTrainer.",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 37
+    },
+    {
+      "task": "global_minima_lp_polytope",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "HiGHS-verified computable-optimum 6-vertex LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 grading exact primal feasibility violation, LP optimality gap, and 6/6 normal-cone vertex recovery under unmodified GANTrainer.",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 38
+    },
+    {
       "task": "precision_gaussian_fp32",
       "qualification_tier": 2,
       "importance": "diagnostic",
-      "order": 37
+      "order": 39
     },
     {
       "task": "ring_extension_v2",
@@ -565,10 +589,10 @@
     "compare_compatible_cohorts": true,
     "cost_separate": true
   },
-  "policy_change_reason": "2026-12-04 Finite-Sample Critic Memorization Capability Probe (rev 24): archive rev 23 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add the 3-curve 32x32x3 RGB continuous-manifold probe (cap_finite_sample_critic_memorization) to Tier 2 stretch so Tier 1 + Tier 2 (required + stretch/held) isolates all 26/26 canonical problem-side capabilities including resist_finite_sample_critic_memorization (Law 2.4 / Principle C empirical-generalization).",
+  "policy_change_reason": "2026-12-05 Global-Minima GAN Stretch Tasks (rev 25): archive rev 24 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add global_minima_algebraic_net (provably minimal 4-ReLU addition/set-ops manifold with exact 0.0 planted oracle) and global_minima_lp_polytope (HiGHS-verified 6-vertex LP solution manifold) to Tier 2 stretch alongside companion diagnostic view global_minima_stretch.",
   "previous_revision": {
-    "revision": 23,
-    "archive": "configs/forge/view-history/discriminator_stability-v23.json",
-    "policy_fingerprint": "63a8b21dc77bd94519b69069d486a88da3d585bea5ee700bde0c3589bcede34b"
+    "revision": 24,
+    "archive": "configs/forge/view-history/discriminator_stability-v24.json",
+    "policy_fingerprint": "8400ef2c27ce44d6f3380d6e100576753f085b842a1b2edf684eb1e1e47737ae"
   }
 }

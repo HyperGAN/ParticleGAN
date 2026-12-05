@@ -2,7 +2,7 @@
   "automation_digest": "975631e907a1ca668dde96bd2837db3d6c54dadeacaf628069d8333c4539ee33",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "f13f2af01cfadfcbf020c1d2231a0ea9d3da1c71c7f767f0c9ea469bad2fa154",
+  "input_digest": "74f93d99501a6e10d1b2d04ebf06b12067a35bf3764c13d17e2f6e8b22c406e5",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -821,6 +821,7 @@
     "configs/forge/ideas/unified-v15.json": "740183766f191a1ec21e2c549a2d161784c3e9cff2c6c81acf524c3948cba15b",
     "configs/forge/ideas/unified-v16.json": "5c1178410360e4194d262911ca0acf6b39e207e15d0c2aaa88f7908489d11a4c",
     "configs/forge/ideas/unified-v17.json": "39a4a83b50ccb953d082b6e2f580e90ab542c564dcf9a69a743e972b61881d77",
+    "configs/forge/ideas/unified-v18.json": "071119bedd8daf09b5ef415f11d512e2c947b3e61a510acf40214fda17916ba6",
     "configs/forge/ideas/unified-v2.json": "5db88dbfcf39e0d1cd5777378b808a5a323510106aafca5c6b4e9be65856bf09",
     "configs/forge/ideas/unified-v3.json": "4762e77e8372267a8d01b10e8e5a3872534ca9a4df9ad070c28c7453189c40ba",
     "configs/forge/ideas/unified-v4.json": "0711ca0c2f10416d69159e524ec76921daa7b82a7725c8b04acbb534986713a8",
@@ -1697,6 +1698,8 @@
     "configs/forge/task-documentation/fl_law5a_masked_obs_recovery.json": "791ff47a764ce4f43e32f5db981db3426524dd3c8362dbcc1bcb82cf53491de6",
     "configs/forge/task-documentation/fl_law5b_intrinsic_subspace_d64.json": "d8bf76cedc1f44db943b081c477326248b6daaa40c4d958d3685dc6dc547bcd7",
     "configs/forge/task-documentation/gaussian1d_smoke_v2.json": "10e898a56682089efb6a8c318b19d3ff9ba6c4f9f0b15bd9a32bfbdceba5a2c1",
+    "configs/forge/task-documentation/global_minima_algebraic_net.json": "4c2fa82c800f66633958af1d0f317f0255733aeb06ad2ebfc2a80eb4537be969",
+    "configs/forge/task-documentation/global_minima_lp_polytope.json": "ff7fd57e2280820c05ff2e5d8b97c28f6a0ca2d71c0762d1c9de8706eff68f85",
     "configs/forge/task-documentation/grid100.json": "d1e2153ef5b632d08d26a9c005ed5204d2b7856bb5b455e512c6492772def364",
     "configs/forge/task-documentation/grid100_14k.json": "a6b25a5cc24b24c85fc239bd40ef2738444bd79f5bf067028951f995ebc23313",
     "configs/forge/task-documentation/grid100_mlp16_10k.json": "a6407243917b6fe7f3dfa052d8ca8c41908b2df44d396c3701177142cd2d5d94",
@@ -1785,6 +1788,8 @@
     "configs/forge/tasks/fl_law5a_masked_obs_recovery.json": "d2cd2aa99be06f10531ee5cb1c567343ba57d1206ea01e94add02f7576a6cadd",
     "configs/forge/tasks/fl_law5b_intrinsic_subspace_d64.json": "7946a9e3c6ed99ea4690da70df31d99e257cd4b4af2a2fb68dbe8d3cf7f43615",
     "configs/forge/tasks/gaussian1d_smoke_v2.json": "af8cbc6861ce5182c18c87c3aa3197f33ab04fc91787ebd332eba618afd6049b",
+    "configs/forge/tasks/global_minima_algebraic_net.json": "6fbb754a9aea81cdb8b013f34ca6aeec90650d5adcadc6227b7a10414d41c509",
+    "configs/forge/tasks/global_minima_lp_polytope.json": "e467e5b8caf5a0fb12e4ef79b4545c18f13bb727476ba12bdc42afb440ac48e5",
     "configs/forge/tasks/grid100.json": "3130f162c31b43ca1bee425ffdc91ac3ad813ffe56cc987223d216d1911acedc",
     "configs/forge/tasks/grid100_14k.json": "7b6c7ac5322bab7b464bfe809220e07c6ca56367e5dc6a837c65b39b4aa335bc",
     "configs/forge/tasks/grid100_mlp16_10k.json": "bb6fd18c579b82a36300d971b0cd466071a4d5d9edfa12f3e66817c71f68d39b",
@@ -1857,6 +1862,7 @@
     "configs/forge/view-history/discriminator_stability-v21.json": "252d1aa2d539c53f4b4c7a34e2f6735529687b8aff023794952f9d2ff0a72567",
     "configs/forge/view-history/discriminator_stability-v22.json": "08f9a880d0d5386c0776efe695d7d7b56c28ceeb586ec576466b9f0b5d45745a",
     "configs/forge/view-history/discriminator_stability-v23.json": "fe8467546138c95febe6d80bac5b667b61a1ddf65614c61dcc43220355250987",
+    "configs/forge/view-history/discriminator_stability-v24.json": "4224bdcb97618bb31d1a06da5f6dfeef2ea26185af6581b28ec4b46096d26ec3",
     "configs/forge/view-history/discriminator_stability-v3.json": "007660b1a48ed597ffe4a9b3bdfc33ed50fe3aa8086502908a2a4ca63f24d48b",
     "configs/forge/view-history/discriminator_stability-v7.json": "5dee961803741452be1a2af5476a4e29159d43eef05a1cf991af2988e6dcff0e",
     "configs/forge/view-history/discriminator_stability-v9.json": "ed5ac311ad96ea48bd7ce0f219bc4c83b849baa3c87b62140495d765999db7b3",
@@ -1900,9 +1906,10 @@
     "configs/forge/views/bytegan_stretch.json": "8d9c2c517bb38ffa11bd7315eee7598b39364d297e7eb0b070afce43f5926c87",
     "configs/forge/views/clockfree_continuous.json": "d9dd363b3e754e22dcfe2f1fea1db56e303150d6b835ea1246a3ebe782d8fade",
     "configs/forge/views/dcgan_performance.json": "d00decd4090b98b5488498bc6173bce6619b8248cb96538efc87f71e79b95956",
-    "configs/forge/views/discriminator_stability.json": "4224bdcb97618bb31d1a06da5f6dfeef2ea26185af6581b28ec4b46096d26ec3",
+    "configs/forge/views/discriminator_stability.json": "b6328944d7732087464ce89d0a78442f006eea330da2a196e32fbdb7f1fae371",
     "configs/forge/views/formulation_comparison.json": "34ab3bff6ff16d848b8410eb3e6d4aca44a4720c3dffc8610018f84f6ece72de",
     "configs/forge/views/four-laws-adherence-v2.json": "2bdc8ced7d9823c6b93f66b40637f55adbc22fbd563a3660d3ef42be02a412c9",
+    "configs/forge/views/global_minima_stretch.json": "0e63b2414f6f006c437b1d383d7f43abad6a204f6064afde5724cd6bda0bdc24",
     "configs/forge/views/host_profile_transfer.json": "e7a84d9565847d9da6dae57bd305862746f5c5681546ecb6c016b09e60da00da",
     "configs/forge/views/misgan-bispf-research-v1.json": "05e6b4e119f4a3b2c9cf066c95e14b340bea4231203988c9e1e265682ded4842",
     "configs/forge/views/particle_interpolation_stretch.json": "4e1a47ce987e234885fbfc977ffcd6591baff1c6eb328c638affcceeabfe4df4",
@@ -2108,7 +2115,7 @@
     "reports/forge/family-winner-round1/r1r2-grid-preparation.json": "a7cdb6a87abbae05f3659cf0fbb34f6d20cc3639d846c7accd35e8a3c82e8c78",
     "reports/forge/family-winner-round1/r1r2-trajectory-representation.json": "8f1506391a0b5bb1da5d348c526faf04da78c362e73b4ea8402f57930638a91f",
     "reports/forge/history-sources.json": "c71655de9bcd7333b83ce1b5ed5b0d6bf21a0805fd9488cf5da5fba404e31d3b",
-    "reports/forge/import-gaps.json": "b6283046f63733dabf8492ae8ae728db8d43f1db9ae6add183ac4e98e1e875aa",
+    "reports/forge/import-gaps.json": "77df46eab2abb6db32d895326fbc86b8ab473260a5ae46950b8879e28264a70f",
     "reports/forge/passive-publications.json": "cf4fb8e53db1896705ad70bb998e0d53d6a485783091ba02f13b9f471e9909c8",
     "reports/forge/policy-family-inventory.json": "b36cf5d76adc736adc09184afef38d81b708313864e0e94c38a47a75ace004dc",
     "reports/forge/policy-family-inventory.md": "08c9682c7233d883ef1ca8bc785c8c723245df365bb9fbd844fc05792030546c",
@@ -2981,8 +2988,8 @@
     "reports/forge/technique-evidence/e09c650155820e13454549d67238e1ea27df10061265a297c3311087afbcf921.json": "539fdf0b580d66d867d810b7f9a0b70f3cd813d348b3b50a7c576b0c9d6eab8a",
     "reports/forge/technique-evidence/e7168ac1d2dd06709caed2f522ca3171c2ec7848bed6cc81142a6acb95ed5bea.json": "7723027f188e1be6f889f3e27e7a4801f03bfa471c03a571b818f6d42e2196eb",
     "reports/forge/technique-evidence/manifest.json": "4cf33a6bed89ba45dd892ef0d0abd078a5eaf2033eafa7021470f2e45d339032",
-    "reports/forge/technique-inventory.json": "a792f804fddde22ea693da9b7e9d75b88816c7ed96f0b3e4eba29fc0d2bb5078",
-    "reports/forge/technique-inventory.md": "f4bc6ccfcf4814c16201b57e4946bd0deacb888bde6fd7c3fae0a730b56df63c",
+    "reports/forge/technique-inventory.json": "2ceda84e55ee2d7d62965cff66d7b93893b4f14e1e90d23436608983b289eef0",
+    "reports/forge/technique-inventory.md": "0cf3e85ba72d8480e54a9da57cbc85d89cc5c64663416fc9a34bbd925a0fb541",
     "reports/forge/technique-receipts/0000da2707494cd0b52441446fd56224.json": "f5303055750ce84c89750323d9568c3d18c9b75edcb1864fb5da70d0f0f7eada",
     "reports/forge/technique-receipts/00036eec052c4171a5fb2605ac861505.json": "05afcb362b92a23b41a4d7e6feeb788dabd18106bce4373020f2d5634864a766",
     "reports/forge/technique-receipts/0005f3b366c641ae99094f253e5bf962.json": "bb7054c2be19725601eb20f8397b7fe8e4d9d011c67b565039ad2b3795f23b6f",
@@ -8503,16 +8510,16 @@
     "reports/toy_audit/api_contract/model_modes/publication.json": "3fe2d2f3b09d9e1c34b5dea5435e3d67a6aee30023e265acef25ffc6808fc6cd"
   },
   "inventory_coverage": {
-    "declared_count": 8981,
+    "declared_count": 8984,
     "missing": [],
     "stale": [],
-    "tracked_count": 8981,
+    "tracked_count": 8984,
     "unclassified": [],
     "valid": true
   },
   "operational_lifecycle_digest": "a9af4314073c4377eb6fc81c5cb20417930f4e0c3e36165961fca921a04ab15b",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "163d1bf9c6dcb5ebe65bcefccbfd994f65bfa9c31d3b878c00195044668f0fdc",
+    "reports/forge/EXPERIMENT_MEMORY.md": "01bad0c36f9f21dcd476d70e94e3382c29ce13030e7e8f51b4a3228cc93829d8",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],
@@ -8534,5 +8541,5 @@
   "scientific_source_digests": [
     "b1aa40e0ff57fe11f807a71962b0788ef538900e92df8a1a44d8c74839b35c2c"
   ],
-  "view_count": 21
+  "view_count": 22
 }

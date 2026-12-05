@@ -28,10 +28,10 @@ One row is **one test under one exact protocol**. One column is a complete recip
 
 ## Selected-recipe matrix
 
-Indexed: **2874 test/protocol rows**, **632 complete recipe/source/runtime identities**; below: **185 rows**, **14 selected identities**. PASS counts recipes with any compatible passing receipt; MIXED keeps all disagreeing outcomes. Counts are recipe cells, not independent runs or summed view requirements.
+Indexed: **2876 test/protocol rows**, **632 complete recipe/source/runtime identities**; below: **187 rows**, **14 selected identities**. PASS counts recipes with any compatible passing receipt; MIXED keeps all disagreeing outcomes. Counts are recipe cells, not independent runs or summed view requirements.
 
 <details>
-<summary>Open all 185 selected-protocol rows and their exact recipe identities</summary>
+<summary>Open all 187 selected-protocol rows and their exact recipe identities</summary>
 
 | Recipe | Full identity |
 | --- | --- |
@@ -109,6 +109,8 @@ Indexed: **2874 test/protocol rows**, **632 complete recipe/source/runtime ident
 | gaussian1d_smoke<br>seed 0 · 1000 updates · source cbb19c5e55<br>`9d661e0d4061` | unavailable | 0/14 | NO INDEXED WITNESS | NOT RUN | NOT RUN | [NOT RUN](technique-evidence/2880110ed49454a452197b2e42adafed37447bb43d288340299599bc8edc1025.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | gaussian1d_smoke_v2<br>seed 0 · 1000 updates · source c50b9254b6<br>`a7430938fdce` | [matches](../../configs/forge/tasks/gaussian1d_smoke_v2.json) | 0/14 | NO INDEXED WITNESS | [FAIL](technique-receipts/6cba52b5e8df48c28aff4abaa31451ed.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | [BLOCKED](technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | gaussian1d_stability<br>seed 0 · 6000 updates · source cbb19c5e55<br>`1e194bf24648` | unavailable | 0/14 | NO INDEXED WITNESS | NOT RUN | NOT RUN | [NOT RUN](technique-evidence/2880110ed49454a452197b2e42adafed37447bb43d288340299599bc8edc1025.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
+| global_minima_algebraic_net<br>unmeasured declaration<br>`64a6acb6cc20` | [matches](../../configs/forge/tasks/global_minima_algebraic_net.json) | 0/14 | NO INDEXED WITNESS | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
+| global_minima_lp_polytope<br>unmeasured declaration<br>`c18770c1eb28` | [matches](../../configs/forge/tasks/global_minima_lp_polytope.json) | 0/14 | NO INDEXED WITNESS | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | grid100<br>seed 0 · 7000 updates · source cbb19c5e55<br>`16cc56e8c54d` | [CHANGED](../../configs/forge/tasks/grid100.json) | 0/14 | NO INDEXED WITNESS | NOT RUN | NOT RUN | [NOT RUN](technique-evidence/2880110ed49454a452197b2e42adafed37447bb43d288340299599bc8edc1025.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | grid100<br>seed 0 · 7000 updates · source c50b9254b6<br>`dd62faf086c9` | [matches](../../configs/forge/tasks/grid100.json) | 0/14 | NO INDEXED WITNESS | [NOT RUN](technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | [BLOCKED](technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |
 | grid100_14k<br>seed 0 · 14000 updates · source c50b9254b6<br>`e897299a6cc6` | [matches](../../configs/forge/tasks/grid100_14k.json) | 0/14 | NO INDEXED WITNESS | [NOT RUN](technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | [BLOCKED](technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN | NOT RUN |

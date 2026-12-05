@@ -1,0 +1,1348 @@
+"""Unified-v18 4-Law + CondFiber critic/generator step records, live endpoint + secant-probe hooks, and Adam."""
+from __future__ import annotations
+
+from collections import OrderedDict
+import math
+import random
+import sys
+from typing import Any, Dict, List, Optional, Tuple
+import weakref
+
+import torch
+from torch import nn
+import torch.autograd.forward_ad as fwAD
+
+from .._bispf.thermal import _LEGACY_THERMAL_CHANNEL
+from .._t1_coupling.critic import (
+    _T1C_PACKET_KEYS,
+    _T1CouplingRecordMixin,
+    _extract_t1c_inputs_parts,
+    _lookup_t1c_capture_parts,
+    _record_t1c_capture,
+    _validate_t1c_packet,
+)
+from .._t2_critic.critic import (
+    _clear_live_capture_entries,
+    _cond_signature,
+    _tensor_identity_key,
+    _trim_live_captures,
+)
+from ..grad_regularizers import CriticStepRecord
+from ..k3p import K3PCriticAdam
+from .bank import UnifiedV18CondFiberBank, validate_v18_bank_packet
+from .charts import project_transport_features
+
+_MAX_D_PROBES = 2
+_PROBE_SLICE = 32
+
+_ETC_GOLDEN_CONJ = 0.6180339887498949
+_ETC_BASE_RHO = 0.78
+_ETC_PUSH_HI = 0.35
+_ETC_PUSH_LO = 0.20
+_ETC_RNN_LO = 0.35
+_ETC_RNN_WIDTH = 0.15
+_ETC_DUP_MAX = 0.05
+_ETC_FLAT_MAX_DIM = 8192
+
+_UNIFIED_V18_PACKET_KEYS = frozenset({
+    *_T1C_PACKET_KEYS,
+    "step_scale",
+    "ema_margin",
+    "ema_data_scale",
+    "ema_push_res",
+    "margin_initialized",
+    "ema_grad_sq",
+    "grad_sq_initialized",
+    "g_func_gain",
+    "etc_phase",
+    "cond_fiber_bank",
+})
+
+
+def _etc_smoothstep01(u: float) -> float:
+    t = 0.0 if u <= 0.0 else (1.0 if u >= 1.0 else float(u))
+    return t * t * (3.0 - 2.0 * t)
+
+
+def _etc_smoothstep01_t(u: torch.Tensor) -> torch.Tensor:
+    t = u.clamp(0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+@torch.no_grad()
+def _etc_splitmix_randn(
+    shape: Tuple[int, ...],
+    phi: float,
+    salt: int,
+    device: torch.device,
+) -> torch.Tensor:
+    """Deterministic clock-free zero-RNG Box-Muller N(0, 1) keyed strictly by ``(phi, salt)``."""
+    total = 1
+    for s in shape:
+        total *= int(s)
+    if total <= 0:
+        return torch.empty(shape, device=device, dtype=torch.float32)
+    n_pairs = (total + 1) // 2
+    phi_q = int(round((float(phi) % 1.0) * float(1 << 52))) & 0x001F_FFFF_FFFF_FFFF
+    seed_base = (
+        ((phi_q * 0x517C_C1B7_2722_0A95) & 0x7FFF_FFFF_FFFF_FFFF)
+        ^ (((int(salt) + 1) * 0x3C6E_F372_FE94_F82B) & 0x7FFF_FFFF_FFFF_FFFF)
+    ) & 0x7FFF_FFFF_FFFF_FFFF
+    idx = torch.arange(2 * n_pairs, device=device, dtype=torch.int64)
+    z = (idx + seed_base) * 0x517C_C1B7_2722_0A95
+    z = (z ^ (z >> 30)) * 0x2545_F491_4F6C_DD1D
+    z = z ^ (z >> 27)
+    u = ((z & 0x00FF_FFFF).to(dtype=torch.float32) + 0.5) * (1.0 / float(1 << 24))
+    u1 = u[:n_pairs].clamp(min=1e-7, max=1.0 - 1e-7)
+    u2 = u[n_pairs:]
+    radius = torch.sqrt(-2.0 * torch.log(u1))
+    theta = (2.0 * math.pi) * u2
+    z_all = torch.cat((radius * torch.cos(theta), radius * torch.sin(theta)), dim=0)[:total]
+    return z_all.reshape(shape)
+
+
+@torch.no_grad()
+def _etc_half_chords(
+    x_half: torch.Tensor,
+    feat_half: torch.Tensor,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """Compute half-batch empirical tangent chords and sparsity/duplicate statistics purely on-device."""
+    b = int(x_half.shape[0])
+    flat = x_half.detach().float().reshape(b, -1)
+    dmat = torch.cdist(feat_half, feat_half, p=2.0)
+    triu = torch.triu_indices(b, b, offset=1, device=dmat.device)
+    tri_vals = dmat[triu[0], triu[1]]
+    med_all = tri_vals.median() if tri_vals.numel() > 0 else dmat.new_zeros(())
+    dmat_nd = dmat.clone()
+    dmat_nd.fill_diagonal_(float("inf"))
+    nn_d, nn_idx = dmat_nd.min(dim=1)
+    safe_med = torch.where(med_all > 1e-12, med_all, med_all.new_ones(()))
+    r_nn = torch.where(med_all > 1e-12, nn_d.median() / safe_med, med_all.new_zeros(()))
+    dup_frac = (nn_d <= (1e-5 * safe_med)).to(dtype=torch.float32).mean()
+    chords = flat.index_select(0, nn_idx) - flat
+    return chords, med_all, dup_frac, r_nn
+
+
+def _has_spatial_dims(x: torch.Tensor) -> bool:
+    """Return True iff ``x`` has non-singleton spatial dimensions beyond ``(B, C)``."""
+    return x.ndim >= 3 and any(int(s) > 1 for s in x.shape[2:])
+
+
+def _probe_batch_count(b_full: int, elem_dim: int) -> int:
+    """Element-budgeted probe count eliminating b_p=2 rare-mode blindness (D-04)."""
+    if elem_dim <= 16:
+        return min(b_full, 16)
+    if elem_dim <= 16384:
+        return min(b_full, max(8, min(_PROBE_SLICE, 65536 // max(1, elem_dim))))
+    return min(b_full, max(4, min(16, 65536 // max(1, elem_dim))))
+
+
+@torch.no_grad()
+def _select_probe_indices(ref: torch.Tensor, b_full: int, b_probe: int) -> Optional[torch.Tensor]:
+    """Zero-sync deterministic rare-tail probe indices (0 RNG, 0% rare-mode blindness, unbiased on balanced batches)."""
+    if b_probe >= b_full:
+        return None
+    flat = ref.detach().reshape(b_full, -1).float()
+    dev_sq = (flat - flat.mean(dim=0, keepdim=True)).square().sum(dim=1)
+    order = torch.argsort(dev_sq, stable=True)
+    idx = torch.arange(b_probe, device=ref.device, dtype=torch.long)
+    i95 = min(b_full - 1, int(round(0.95 * float(b_full - 1))))
+    i99 = max(0, b_full - max(1, b_full // 100))
+    v95 = dev_sq[order[i95]]
+    v99 = dev_sq[order[i99]]
+    vmax = dev_sq[order[-1]]
+    is_extreme = (v95 > 0.0) & (vmax > (4.0 * v95))
+    is_rare_cluster = (v95 > 0.0) & (v99 > (1.60 * v95))
+    tail_idx = torch.where(is_extreme, order[-1], order[i99])
+    use_tail = (is_extreme | is_rare_cluster) & (tail_idx >= b_probe)
+    idx[-1] = torch.where(use_tail, tail_idx, idx[-1])
+    return idx
+
+
+def _index_probe_arg(val: Any, b_full: int, idx: Optional[torch.Tensor]) -> Any:
+    if isinstance(val, torch.Tensor):
+        if idx is not None and val.ndim >= 1 and val.shape[0] == b_full:
+            return val.detach().index_select(0, idx.to(device=val.device))
+        return val.detach()
+    if isinstance(val, dict):
+        return {k: _index_probe_arg(v, b_full, idx) for k, v in val.items()}
+    if isinstance(val, tuple):
+        return tuple(_index_probe_arg(v, b_full, idx) for v in val)
+    if isinstance(val, list):
+        return [_index_probe_arg(v, b_full, idx) for v in val]
+    return val
+
+
+def _slice_probe_arg(val: Any, b_full: int, b_probe: int) -> Any:
+    if isinstance(val, torch.Tensor):
+        if val.ndim >= 1 and val.shape[0] == b_full:
+            return val.detach()[:b_probe]
+        return val.detach()
+    if isinstance(val, dict):
+        return {k: _slice_probe_arg(v, b_full, b_probe) for k, v in val.items()}
+    if isinstance(val, tuple):
+        return tuple(_slice_probe_arg(v, b_full, b_probe) for v in val)
+    if isinstance(val, list):
+        return [_slice_probe_arg(v, b_full, b_probe) for v in val]
+    return val
+
+
+@torch.no_grad()
+def _eval_v18_probe_forward(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+    record: Any,
+) -> Optional[torch.Tensor]:
+    """Evaluate ``module(*args, **kwargs)`` in ``eval()`` mode without mutating RNGs, hooks, or BN buffers."""
+    modes = [(m, m.training) for m in module.modules()]
+    prev_probe = bool(getattr(record, "_in_probe", False)) if record is not None else False
+    cpu_rng = torch.get_rng_state()
+    py_rng = random.getstate()
+    np_mod = sys.modules.get("numpy")
+    np_rng = np_mod.random.get_state() if np_mod is not None and hasattr(np_mod, "random") else None
+    cuda_rng = None
+    cuda_dev = None
+    if torch.cuda.is_initialized():
+        cuda_dev = torch.cuda.current_device()
+        cuda_rng = torch.cuda.get_rng_state(cuda_dev)
+    if record is not None:
+        record._in_probe = True
+    try:
+        module.eval()
+        first_p = next(module.parameters(), None)
+        use_bf16 = (
+            first_p is not None
+            and first_p.device.type == "cuda"
+            and bool(getattr(module, "_particlegan_bf16_autocast", getattr(module, "_unified_v4_bf16_autocast", False)))
+        )
+        if use_bf16:
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                out = module(*args, **kwargs)
+        else:
+            out = module(*args, **kwargs)
+        target = out[0] if isinstance(out, (tuple, list)) and out else out
+        if not isinstance(target, torch.Tensor):
+            return None
+        return target.detach().to(dtype=torch.float32)
+    finally:
+        if record is not None:
+            record._in_probe = prev_probe
+        for m, flag in modes:
+            m.training = flag
+        torch.set_rng_state(cpu_rng)
+        if cuda_rng is not None and cuda_dev is not None:
+            torch.cuda.set_rng_state(cuda_rng, cuda_dev)
+        random.setstate(py_rng)
+        if np_rng is not None and np_mod is not None:
+            np_mod.random.set_state(np_rng)
+
+
+def _validate_unified_v18_packet(packet: Any) -> Dict[str, Any]:
+    if not isinstance(packet, dict):
+        raise ValueError("invalid unified_v18 record packet fields")
+    pkeys = set(packet)
+    if pkeys != _UNIFIED_V18_PACKET_KEYS and pkeys != (_UNIFIED_V18_PACKET_KEYS | {"atomic_ledger"}):
+        raise ValueError("invalid unified_v18 record packet fields")
+    step_scale = packet["step_scale"]
+    if (
+        isinstance(step_scale, bool)
+        or not isinstance(step_scale, (int, float))
+        or not math.isfinite(step_scale)
+        or float(step_scale) <= 0.0
+        or float(step_scale) > 1.0
+    ):
+        raise ValueError("invalid unified_v18 step_scale outside (0, 1]")
+    ema_margin = packet["ema_margin"]
+    if isinstance(ema_margin, bool) or not isinstance(ema_margin, (int, float)) or not math.isfinite(ema_margin):
+        raise ValueError("invalid unified_v18 ema_margin")
+    ema_data_scale = packet["ema_data_scale"]
+    if (
+        isinstance(ema_data_scale, bool)
+        or not isinstance(ema_data_scale, (int, float))
+        or not math.isfinite(ema_data_scale)
+        or float(ema_data_scale) <= 0.0
+    ):
+        raise ValueError("invalid unified_v18 ema_data_scale")
+    ema_push_res = packet["ema_push_res"]
+    if (
+        isinstance(ema_push_res, bool)
+        or not isinstance(ema_push_res, (int, float))
+        or not math.isfinite(ema_push_res)
+        or float(ema_push_res) < 0.0
+    ):
+        raise ValueError("invalid unified_v18 ema_push_res")
+    if type(packet["margin_initialized"]) is not bool:
+        raise ValueError("invalid unified_v18 margin_initialized")
+    ema_grad_sq = packet["ema_grad_sq"]
+    if (
+        isinstance(ema_grad_sq, bool)
+        or not isinstance(ema_grad_sq, (int, float))
+        or not math.isfinite(ema_grad_sq)
+        or float(ema_grad_sq) < 0.0
+    ):
+        raise ValueError("invalid unified_v18 ema_grad_sq")
+    if type(packet["grad_sq_initialized"]) is not bool:
+        raise ValueError("invalid unified_v18 grad_sq_initialized")
+    g_func_gain = packet["g_func_gain"]
+    if (
+        isinstance(g_func_gain, bool)
+        or not isinstance(g_func_gain, (int, float))
+        or not math.isfinite(g_func_gain)
+        or float(g_func_gain) <= 0.0
+        or float(g_func_gain) > 1.0
+    ):
+        raise ValueError("invalid unified_v18 g_func_gain outside (0, 1]")
+    etc_phase = packet["etc_phase"]
+    if (
+        isinstance(etc_phase, bool)
+        or not isinstance(etc_phase, (int, float))
+        or not math.isfinite(etc_phase)
+        or float(etc_phase) < 0.0
+        or float(etc_phase) >= 1.0
+    ):
+        raise ValueError("invalid unified_v18 etc_phase outside [0, 1)")
+    validate_v18_bank_packet(packet["cond_fiber_bank"])
+    t1c_sub = {k: packet[k] for k in _T1C_PACKET_KEYS}
+    if "atomic_ledger" in packet:
+        t1c_sub["atomic_ledger"] = packet["atomic_ledger"]
+    _validate_t1c_packet(t1c_sub)
+    return packet
+
+
+class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
+    """Unified-v18 critic record mixin combining 4-Law persistent state and zero-`eigh` CondFiberBank."""
+
+    def _init_unified_v18_fields(self) -> None:
+        self._init_t1c_fields()
+        self._step_scale: float = 1.0
+        self._t1c_disc_gate: float = 0.0
+        self._simplicial_step: bool = False
+        self._ema_margin_val: float = 0.0
+        self._ema_data_scale_val: float = 1.0
+        self._ema_push_res_val: float = 1.0
+        self._margin_initialized_val: bool = False
+        self._ema_grad_sq_val: float = 0.0
+        self._grad_sq_initialized_val: bool = False
+        self._ema_margin_t: Optional[torch.Tensor] = None
+        self._ema_data_scale_t: Optional[torch.Tensor] = None
+        self._ema_push_res_t: Optional[torch.Tensor] = None
+        self._margin_init_t: Optional[torch.Tensor] = None
+        self._ema_grad_sq_t: Optional[torch.Tensor] = None
+        self._grad_sq_init_t: Optional[torch.Tensor] = None
+        self._g_func_gain: float = 1.0
+        self.etc_phase: float = 0.0
+        self._etc_active: bool = False
+        self._etc_v_a: Optional[torch.Tensor] = None
+        self._etc_v_b: Optional[torch.Tensor] = None
+        self._etc_eff_rho: Optional[torch.Tensor] = None
+        self._etc_shape: Optional[Tuple[int, ...]] = None
+        self._etc_call_salt: int = 0
+        self._etc_critic_ref: Optional[weakref.ReferenceType[nn.Module]] = None
+        self.cond_fiber_bank = UnifiedV18CondFiberBank()
+        self._live_captures: List[List[Any]] = []
+        self._last_probe_actual_input: Optional[torch.Tensor] = None
+        self._d_probe_list: List[Tuple[Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = []
+        self._g_probe_cache: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = None
+        self._in_probe: bool = False
+        self._enable_secant_probe: bool = True
+
+    def _take_pending_ema_tensors(self) -> Tuple[List[str], List[torch.Tensor]]:
+        keys: List[str] = []
+        tens: List[torch.Tensor] = []
+        for k, attr in (
+            ("ema_margin", "_ema_margin_t"),
+            ("ema_data_scale", "_ema_data_scale_t"),
+            ("ema_push_res", "_ema_push_res_t"),
+            ("margin_initialized", "_margin_init_t"),
+            ("ema_grad_sq", "_ema_grad_sq_t"),
+            ("grad_sq_initialized", "_grad_sq_init_t"),
+        ):
+            t = getattr(self, attr, None)
+            if t is not None:
+                keys.append(k)
+                tens.append(t)
+        return keys, tens
+
+    def _apply_flushed_ema_values(self, keys: List[str], vals: List[float]) -> None:
+        for k, v in zip(keys, vals):
+            if k == "ema_margin":
+                self._ema_margin_val = float(v)
+                self._ema_margin_t = None
+            elif k == "ema_data_scale":
+                self._ema_data_scale_val = float(v)
+                self._ema_data_scale_t = None
+            elif k == "ema_push_res":
+                self._ema_push_res_val = float(v)
+                self._ema_push_res_t = None
+            elif k == "margin_initialized":
+                self._margin_initialized_val = bool(v > 0.5)
+                self._margin_init_t = None
+            elif k == "ema_grad_sq":
+                self._ema_grad_sq_val = float(v)
+                self._ema_grad_sq_t = None
+            elif k == "grad_sq_initialized":
+                self._grad_sq_initialized_val = bool(v > 0.5)
+                self._grad_sq_init_t = None
+
+    def _flush_ema_scalars(self) -> None:
+        keys, tens = self._take_pending_ema_tensors()
+        if not tens:
+            return
+        vals = torch.stack(tens).tolist()
+        self._apply_flushed_ema_values(keys, vals)
+
+    @property
+    def ema_margin(self) -> float:
+        if self._ema_margin_t is not None:
+            self._flush_ema_scalars()
+        return self._ema_margin_val
+
+    @ema_margin.setter
+    def ema_margin(self, val: float) -> None:
+        self._ema_margin_val = float(val)
+        self._ema_margin_t = None
+
+    @property
+    def ema_data_scale(self) -> float:
+        if self._ema_data_scale_t is not None:
+            self._flush_ema_scalars()
+        return self._ema_data_scale_val
+
+    @ema_data_scale.setter
+    def ema_data_scale(self, val: float) -> None:
+        self._ema_data_scale_val = float(val)
+        self._ema_data_scale_t = None
+
+    @property
+    def ema_push_res(self) -> float:
+        if self._ema_push_res_t is not None:
+            self._flush_ema_scalars()
+        return self._ema_push_res_val
+
+    @ema_push_res.setter
+    def ema_push_res(self, val: float) -> None:
+        self._ema_push_res_val = float(val)
+        self._ema_push_res_t = None
+
+    @property
+    def margin_initialized(self) -> bool:
+        if self._margin_init_t is not None:
+            self._flush_ema_scalars()
+        return self._margin_initialized_val
+
+    @margin_initialized.setter
+    def margin_initialized(self, val: bool) -> None:
+        self._margin_initialized_val = bool(val)
+        self._margin_init_t = None
+
+    @property
+    def ema_grad_sq(self) -> float:
+        if self._ema_grad_sq_t is not None:
+            self._flush_ema_scalars()
+        return self._ema_grad_sq_val
+
+    @ema_grad_sq.setter
+    def ema_grad_sq(self, val: float) -> None:
+        self._ema_grad_sq_val = float(val)
+        self._ema_grad_sq_t = None
+
+    @property
+    def grad_sq_initialized(self) -> bool:
+        if self._grad_sq_init_t is not None:
+            self._flush_ema_scalars()
+        return self._grad_sq_initialized_val
+
+    @grad_sq_initialized.setter
+    def grad_sq_initialized(self, val: bool) -> None:
+        self._grad_sq_initialized_val = bool(val)
+        self._grad_sq_init_t = None
+
+    @property
+    def ema_residual(self) -> float:
+        base = super().ema_residual
+        if self.margin_initialized:
+            margin_res = max(0.0, abs(float(self.ema_margin)) - 0.80) * 0.25
+            return max(base, margin_res)
+        return base
+
+    @property
+    def rgdt_cond_initialized(self) -> bool:
+        return self.t1c_cond_initialized
+
+    @rgdt_cond_initialized.setter
+    def rgdt_cond_initialized(self, val: bool) -> None:
+        self.t1c_cond_initialized = bool(val)
+
+    @property
+    def rgdt_cond_ema(self) -> float:
+        return self.t1c_cond_ema
+
+    @rgdt_cond_ema.setter
+    def rgdt_cond_ema(self, val: float) -> None:
+        self.t1c_cond_ema = float(val)
+
+    @torch.no_grad()
+    def observe_margin_and_scale(
+        self,
+        real_logits: torch.Tensor,
+        fake_logits: torch.Tensor,
+        x_real: Optional[torch.Tensor] = None,
+        x_fake: Optional[torch.Tensor] = None,
+    ) -> None:
+        """Update checkpointed two-player critic margin, data scale, and pushforward residual EMAs (0 sync)."""
+        if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
+            return
+        dev = real_logits.device
+        r_m = real_logits.detach().float().mean().double()
+        f_m = fake_logits.detach().float().mean().double()
+        margin = (r_m - f_m).clamp(-50.0, 50.0)
+        fin_m = torch.isfinite(margin)
+
+        if self._ema_margin_t is not None and self._ema_margin_t.device == dev:
+            prev_m = self._ema_margin_t
+        else:
+            if self._ema_margin_t is not None:
+                self._flush_ema_scalars()
+            prev_m = real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
+
+        if self._margin_init_t is not None and self._margin_init_t.device == dev:
+            prev_init = self._margin_init_t
+        else:
+            if self._margin_init_t is not None:
+                self._flush_ema_scalars()
+            prev_init = real_logits.new_full((), 1.0 if self._margin_initialized_val else 0.0, dtype=torch.float64)
+
+        was_init = prev_init > 0.5
+        updated_m = torch.where(was_init, 0.90 * prev_m + 0.10 * margin, margin)
+        self._ema_margin_t = torch.where(fin_m, updated_m, prev_m)
+        self._margin_init_t = torch.where(fin_m, prev_init.new_full((), 1.0), prev_init)
+
+        if x_real is not None and x_real.numel() > 0:
+            self.observe_scale(x_real, x_fake)
+
+    @torch.no_grad()
+    def observe_scale(
+        self,
+        x_real: torch.Tensor,
+        x_fake: Optional[torch.Tensor] = None,
+    ) -> None:
+        """Update checkpointed data scale and pushforward residual EMAs (0 sync)."""
+        if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
+            return
+        if x_real is None or x_real.numel() == 0:
+            return
+        dev = x_real.device
+        step_tag = int(getattr(self, "observed_steps", 0))
+        xr = x_real.detach().reshape(x_real.shape[0], -1).float()
+        dim_s = int(xr.shape[1])
+        has_fake_pair = (
+            x_fake is not None
+            and x_fake.ndim >= 2
+            and int(x_fake.shape[0]) == int(x_real.shape[0])
+            and int(x_fake.numel()) == int(x_real.numel())
+        )
+        xf: Optional[torch.Tensor] = (
+            x_fake.detach().reshape(x_fake.shape[0], -1).float() if has_fake_pair else None
+        )
+        is_sparse: Optional[torch.Tensor] = None
+        if dim_s >= 128 and not _has_spatial_dims(x_real):
+            obs_rate = (xr != 0).float().mean().double()
+            is_sparse = (obs_rate < 0.50) & (obs_rate > 1e-4)
+            p_eff = torch.where(is_sparse, obs_rate.clamp_min(1e-4), obs_rate.new_full((), 1.0))
+            sc_sq = xr.square().sum(dim=-1).mean().double() / p_eff
+            sc_real_raw = sc_sq.clamp_min(0.0).sqrt()
+        else:
+            sc_real_raw = xr.square().sum(dim=-1).mean().sqrt().double()
+        if xf is not None:
+            sc_fake_raw = xf.square().sum(dim=-1).mean().double().sqrt()
+            sc = torch.where(sc_real_raw <= (1e-12 * sc_fake_raw), sc_fake_raw, sc_real_raw).clamp_min(1e-12)
+        else:
+            sc = sc_real_raw.clamp_min(1e-12)
+        fin_sc = torch.isfinite(sc)
+
+        if self._ema_data_scale_t is not None and self._ema_data_scale_t.device == dev:
+            prev_sc = self._ema_data_scale_t
+        else:
+            if self._ema_data_scale_t is not None:
+                self._flush_ema_scalars()
+            prev_sc = x_real.new_full((), self._ema_data_scale_val, dtype=torch.float64)
+
+        sc_cap = sc if step_tag == 0 else sc.clamp(min=prev_sc * 0.25, max=prev_sc * 4.0)
+        cand_sc = sc if step_tag == 0 else (0.95 * prev_sc + 0.05 * sc_cap)
+        new_sc = torch.where(fin_sc, cand_sc, prev_sc)
+        self._ema_data_scale_t = new_sc
+
+        if xf is not None:
+            mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm().double()
+            std_gap = (xf.std().double() - xr.std().double()).abs()
+            rel_gap = ((mean_gap + 0.5 * std_gap) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
+            fin_rg = torch.isfinite(rel_gap)
+
+            if self._ema_push_res_t is not None and self._ema_push_res_t.device == dev:
+                prev_pr = self._ema_push_res_t
+            else:
+                if self._ema_push_res_t is not None:
+                    self._flush_ema_scalars()
+                prev_pr = x_real.new_full((), self._ema_push_res_val, dtype=torch.float64)
+
+            cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr + 0.08 * rel_gap)
+            self._ema_push_res_t = torch.where(fin_rg, cand_pr, prev_pr)
+
+    def clear_transient_captures(self) -> None:
+        if hasattr(self, "_live_captures") and self._live_captures:
+            _clear_live_capture_entries(self._live_captures)
+        self._last_probe_actual_input = None
+
+    def clear_step_probes(self) -> None:
+        if hasattr(self, "_d_probe_list") and self._d_probe_list:
+            self._d_probe_list.clear()
+
+    def _unified_v18_packet(self) -> Dict[str, Any]:
+        return {
+            **self._t1c_packet(),
+            "step_scale": float(self._step_scale),
+            "ema_margin": float(self.ema_margin),
+            "ema_data_scale": float(self.ema_data_scale),
+            "ema_push_res": float(self.ema_push_res),
+            "margin_initialized": bool(self.margin_initialized),
+            "ema_grad_sq": float(self.ema_grad_sq),
+            "grad_sq_initialized": bool(self.grad_sq_initialized),
+            "g_func_gain": float(self._g_func_gain),
+            "etc_phase": float(self.etc_phase),
+            "cond_fiber_bank": self.cond_fiber_bank.to_packet(),
+        }
+
+    def prepare_step_etc(self, x_real: Any) -> None:
+        """Prepare deterministic phi-keyed half-batch Empirical-Tangent Gaussian Convolution for one step."""
+        self.clear_step_etc()
+        self.etc_phase = (float(self.etc_phase) + _ETC_GOLDEN_CONJ) % 1.0
+        if (
+            not isinstance(x_real, torch.Tensor)
+            or not x_real.is_floating_point()
+            or x_real.ndim < 2
+            or int(x_real.shape[0]) < 6
+            or int(x_real[0].numel()) < 1
+        ):
+            return
+        ema_pr = float(self._ema_push_res_val) if self._ema_push_res_t is None else float(self.ema_push_res)
+        if not math.isfinite(ema_pr):
+            return
+        g_onman = _etc_smoothstep01((_ETC_PUSH_HI - ema_pr) / (_ETC_PUSH_HI - _ETC_PUSH_LO))
+        if g_onman <= 0.0:
+            return
+        with torch.no_grad():
+            b = int(x_real.shape[0])
+            half = b // 2
+            if half < 3:
+                return
+            x_det = x_real.detach()
+            elem_dim = int(x_det[0].numel())
+            if elem_dim <= _ETC_FLAT_MAX_DIM:
+                feat = x_det.reshape(b, -1).float()
+            else:
+                feat = project_transport_features(x_det, max_spatial=8).float()
+            if feat.ndim != 2 or int(feat.shape[0]) != b:
+                feat = x_det.reshape(b, -1).float()
+            v_a, med_a, dup_a, rnn_a = _etc_half_chords(x_det[:half], feat[:half])
+            v_b, med_b, dup_b, rnn_b = _etc_half_chords(x_det[half : 2 * half], feat[half : 2 * half])
+            ok_a = torch.isfinite(med_a) & (med_a > 1e-12) & (dup_a <= _ETC_DUP_MAX) & torch.isfinite(v_a).all()
+            ok_b = torch.isfinite(med_b) & (med_b > 1e-12) & (dup_b <= _ETC_DUP_MAX) & torch.isfinite(v_b).all()
+            both_ok = ok_a & ok_b
+            g_a = torch.where(ok_a, _etc_smoothstep01_t((rnn_a - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_a.new_zeros(()))
+            g_b = torch.where(ok_b, _etc_smoothstep01_t((rnn_b - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_b.new_zeros(()))
+            g_sp = 0.5 * (g_a + g_b)
+            eff_rho_t = torch.where(both_ok, g_sp * (_ETC_BASE_RHO * g_onman), g_sp.new_zeros(()))
+            self._etc_v_a = torch.where(both_ok, v_a, torch.zeros_like(v_a))
+            self._etc_v_b = torch.where(both_ok, v_b, torch.zeros_like(v_b))
+            self._etc_eff_rho = eff_rho_t
+            self._etc_shape = tuple(int(s) for s in x_det.shape[1:])
+            self._etc_call_salt = 0
+            self._etc_active = True
+
+    def clear_step_etc(self) -> None:
+        """Clear all transient per-step ETC buffers and any stashed critic input keys."""
+        self._etc_active = False
+        self._etc_v_a = None
+        self._etc_v_b = None
+        self._etc_eff_rho = None
+        self._etc_shape = None
+        self._etc_call_salt = 0
+        critic_ref = getattr(self, "_etc_critic_ref", None)
+        if critic_ref is not None:
+            critic_mod = critic_ref()
+            if critic_mod is not None:
+                if getattr(critic_mod, "_v18_etc_raw_x", None) is not None:
+                    critic_mod._v18_etc_raw_x = None
+                if getattr(critic_mod, "_v18_etc_own_source_key", False):
+                    critic_mod._v18_etc_own_source_key = False
+                    critic_mod._t2_pending_source_key = None
+
+    def restore_device_state(self, device: torch.device) -> None:
+        super().restore_device_state(device)
+
+    def _restore_unified_v18_packet(self, packet: Dict[str, Any]) -> None:
+        _validate_unified_v18_packet(packet)
+        t1c_sub = {k: packet[k] for k in _T1C_PACKET_KEYS}
+        if "atomic_ledger" in packet:
+            t1c_sub["atomic_ledger"] = packet["atomic_ledger"]
+        self._restore_t1c_packet(t1c_sub)
+        self._step_scale = float(packet["step_scale"])
+        self.ema_margin = float(packet["ema_margin"])
+        self.ema_data_scale = float(packet["ema_data_scale"])
+        self.ema_push_res = float(packet["ema_push_res"])
+        self.margin_initialized = bool(packet["margin_initialized"])
+        self.ema_grad_sq = float(packet["ema_grad_sq"])
+        self.grad_sq_initialized = bool(packet["grad_sq_initialized"])
+        self._g_func_gain = float(packet["g_func_gain"])
+        self.etc_phase = float(packet["etc_phase"])
+        self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
+        self._t1c_disc_gate = 0.0
+        self._simplicial_step = False
+        self.clear_transient_captures()
+        self.clear_step_etc()
+        self._live_captures = []
+        self._d_probe_list = []
+        self._g_probe_cache = None
+        self._last_probe_actual_input = None
+        self._in_probe = False
+
+    def _copy_unified_v18_to(self, dup: Any) -> None:
+        self._copy_t1c_to(dup)
+        dup._step_scale = self._step_scale
+        dup.ema_margin = self.ema_margin
+        dup.ema_data_scale = self.ema_data_scale
+        dup.ema_push_res = self.ema_push_res
+        dup.margin_initialized = self.margin_initialized
+        dup.ema_grad_sq = self.ema_grad_sq
+        dup.grad_sq_initialized = self.grad_sq_initialized
+        dup._g_func_gain = self._g_func_gain
+        dup.etc_phase = float(self.etc_phase)
+        dup.cond_fiber_bank = self.cond_fiber_bank.copy()
+        dup._t1c_disc_gate = 0.0
+        dup._simplicial_step = False
+        dup._live_captures = []
+        dup._d_probe_list = []
+        dup._g_probe_cache = None
+        dup._last_probe_actual_input = None
+        dup._in_probe = False
+        dup._enable_secant_probe = self._enable_secant_probe
+        dup._etc_critic_ref = None
+        dup.clear_step_etc()
+
+
+class _UnifiedV18ObserverStepRecord(_UnifiedV18RecordMixin, CriticStepRecord):
+    """Observer record for UnifiedV11EquilibratedOptimizer, DualNorm, and plain Adam critics."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._init_unified_v18_fields()
+
+    def record_step(self, optimizer_or_lr: Any) -> None:
+        super().record_step(optimizer_or_lr)
+        self._capture_ring = OrderedDict()
+        self.clear_transient_captures()
+        self.clear_step_probes()
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {**super().state_dict(), "unified_v18": self._unified_v18_packet()}
+
+    @staticmethod
+    def base_state(state: Any) -> Dict[str, Any]:
+        if not isinstance(state, dict) or "unified_v18" not in state:
+            raise ValueError("unified_v18 observer checkpoint is missing 'unified_v18' state")
+        if set(state) != {*CriticStepRecord.KEYS, "unified_v18"}:
+            raise ValueError("invalid unified_v18 observer record fields")
+        _validate_unified_v18_packet(state["unified_v18"])
+        return {key: state[key] for key in CriticStepRecord.KEYS}
+
+    def load_state_dict(self, state: Dict[str, Any]) -> None:
+        super().load_state_dict(self.base_state(state))
+        self._restore_unified_v18_packet(state["unified_v18"])
+
+    def __deepcopy__(self, memo: Dict[int, Any]) -> "_UnifiedV18ObserverStepRecord":
+        dup = _UnifiedV18ObserverStepRecord()
+        memo[id(self)] = dup
+        dup.lr_max = self.lr_max
+        dup.lr_last = self.lr_last
+        dup.anchor_started = self.anchor_started
+        dup.calls = self.calls
+        dup.observed_steps = self.observed_steps
+        self._copy_unified_v18_to(dup)
+        return dup
+
+
+class UnifiedV18StepRecord(_UnifiedV18RecordMixin, CriticStepRecord):
+    """Formulation critic step record traveling with ``UnifiedV18CriticAdam.state_dict()``."""
+
+    RECORD_KEYS = (*CriticStepRecord.KEYS, "formulation", "unified_v18")
+
+    def __init__(self) -> None:
+        super().__init__(anchor=None)
+        self._init_unified_v18_fields()
+
+    def record_step(self, optimizer: torch.optim.Optimizer) -> None:
+        lr = max(float(group["lr"]) for group in optimizer.param_groups)
+        self.lr_last = lr
+        self.lr_max = max(self.lr_max, lr)
+        self.observed_steps += 1
+        self._capture_ring = OrderedDict()
+        self.clear_transient_captures()
+        self.clear_step_probes()
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {**super().state_dict(), "formulation": "unified_v18", "unified_v18": self._unified_v18_packet()}
+
+    def load_state_dict(self, state: Dict[str, Any]) -> None:
+        if not isinstance(state, dict) or set(state) != set(self.RECORD_KEYS):
+            raise ValueError("invalid UnifiedV18StepRecord checkpoint keys")
+        if state.get("formulation") != "unified_v18":
+            raise ValueError("checkpoint formulation is not 'unified_v18'")
+        for key in ("calls", "observed_steps"):
+            if type(state[key]) is not int or state[key] < 0:
+                raise ValueError(f"invalid UnifiedV18StepRecord {key}")
+        if state["anchor_started"] is not False:
+            raise ValueError("UnifiedV18StepRecord cannot restore a critic anchor")
+        for key in ("lr_max", "lr_last"):
+            val = state[key]
+            if key == "lr_last" and val is None:
+                continue
+            if isinstance(val, bool) or not isinstance(val, (int, float)) or not math.isfinite(val) or val < 0:
+                raise ValueError(f"invalid UnifiedV18StepRecord {key}")
+        _validate_unified_v18_packet(state["unified_v18"])
+        super().load_state_dict({key: state[key] for key in CriticStepRecord.KEYS})
+        self._restore_unified_v18_packet(state["unified_v18"])
+
+    def __deepcopy__(self, memo: Dict[int, Any]) -> "UnifiedV18StepRecord":
+        dup = UnifiedV18StepRecord()
+        memo[id(self)] = dup
+        dup.lr_max = self.lr_max
+        dup.lr_last = self.lr_last
+        dup.anchor_started = self.anchor_started
+        dup.calls = self.calls
+        dup.observed_steps = self.observed_steps
+        self._copy_unified_v18_to(dup)
+        return dup
+
+
+def _unified_v18_critic_pre_hook(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+) -> Optional[Tuple[Tuple[Any, ...], Dict[str, Any]]]:
+    """Apply deterministic phi-keyed half-batch ETC strictly on active training critic calls (0 RNG, 0 fwAD leak)."""
+    rec = getattr(module, "_unified_v18_record", getattr(module, "_t1c_record", None))
+    if (
+        rec is None
+        or not getattr(rec, "_etc_active", False)
+        or getattr(rec, "_in_penalty", False)
+        or getattr(rec, "_in_probe", False)
+        or getattr(rec, "_in_protected_probe", False)
+        or not torch.is_grad_enabled()
+        or not args
+        or not isinstance(args[0], torch.Tensor)
+    ):
+        return None
+    x = args[0]
+    if (
+        not x.is_floating_point()
+        or x.ndim < 2
+        or int(x.shape[0]) < 4
+        or fwAD.unpack_dual(x)[1] is not None
+    ):
+        return None
+    v_a = getattr(rec, "_etc_v_a", None)
+    v_b = getattr(rec, "_etc_v_b", None)
+    eff_rho_t = getattr(rec, "_etc_eff_rho", None)
+    v_shape = getattr(rec, "_etc_shape", None)
+    if v_a is None or v_b is None or eff_rho_t is None or v_shape is None:
+        return None
+    if tuple(int(s) for s in x.shape[1:]) != v_shape:
+        return None
+    bx = int(x.shape[0])
+    n_a = int(v_a.shape[0])
+    n_b = int(v_b.shape[0])
+    if bx > (n_a + n_b + 1):
+        return None
+    with torch.no_grad():
+        salt = int(getattr(rec, "_etc_call_salt", 0))
+        rec._etc_call_salt = salt + 1
+        phi = float(getattr(rec, "etc_phase", 0.0))
+        dev = x.device
+        v_a_d = v_a if v_a.device == dev else v_a.to(device=dev)
+        v_b_d = v_b if v_b.device == dev else v_b.to(device=dev)
+        rho_d = eff_rho_t if eff_rho_t.device == dev else eff_rho_t.to(device=dev)
+        hx = bx // 2
+        g1 = _etc_splitmix_randn((hx, n_b), phi, salt * 2, dev)
+        g2 = _etc_splitmix_randn((bx - hx, n_a), phi, salt * 2 + 1, dev)
+        d1 = (g1 @ v_b_d) * (rho_d * (1.0 / math.sqrt(float(max(1, n_b)))))
+        d2 = (g2 @ v_a_d) * (rho_d * (1.0 / math.sqrt(float(max(1, n_a)))))
+        delta = torch.cat((d1, d2), dim=0).reshape_as(x)
+        delta = torch.where(torch.isfinite(delta), delta, torch.zeros_like(delta)).to(dtype=x.dtype)
+    x_tilde = x + delta
+    if getattr(module, "_t2_pending_source_key", None) is None:
+        module._t2_pending_source_key = _tensor_identity_key(x)
+        module._v18_etc_own_source_key = True
+    module._v18_etc_raw_x = x
+    return (x_tilde, *args[1:]), kwargs
+
+
+def _unified_v18_critic_forward_hook(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+    output: Any,
+) -> Any:
+    """Instance-bound critic forward hook capturing live endpoints, secant probes, chart inputs, and thermal cooling."""
+    pending_src_key = getattr(module, "_t2_pending_source_key", None)
+    raw_x = getattr(module, "_v18_etc_raw_x", None)
+    if raw_x is not None:
+        module._v18_etc_raw_x = None
+    if getattr(module, "_v18_etc_own_source_key", False):
+        module._v18_etc_own_source_key = False
+        module._t2_pending_source_key = None
+
+    rec = getattr(module, "_unified_v18_record", getattr(module, "_t1c_record", None))
+    if rec is not None and getattr(rec, "_in_probe", False):
+        return None
+    x_first_raw = args[0] if (args and isinstance(args[0], torch.Tensor)) else None
+    x_first = raw_x if raw_x is not None else x_first_raw
+    clean_args = (x_first, *args[1:]) if (raw_x is not None and args) else args
+
+    if rec is not None and getattr(rec, "_in_penalty", False):
+        if x_first is not None:
+            rec._last_probe_actual_input = x_first.detach()
+        return None
+
+    raw_target = output[0] if isinstance(output, (tuple, list)) and output else output
+    if not isinstance(raw_target, torch.Tensor) or raw_target.ndim < 1:
+        return None
+
+    if (
+        rec is not None
+        and x_first is not None
+        and module.training
+        and torch.is_grad_enabled()
+        and raw_target.requires_grad
+        and not x_first.requires_grad
+        and not any(isinstance(t, torch.Tensor) and t.requires_grad for t in clean_args[1:])
+        and not any(isinstance(t, torch.Tensor) and t.requires_grad for t in kwargs.values())
+    ):
+        src_key = pending_src_key or _tensor_identity_key(x_first)
+        if src_key is not None:
+            unscaled = raw_target.float() if raw_target.dtype == torch.bfloat16 else raw_target
+            # Evaluate Law 2 fwAD gradient penalty at the exact perturbed endpoint x_tilde that produced raw_target,
+            # smoothing ||grad_x D||^2 across the empirical tangent neighborhood (not only discrete memorized centers).
+            x_act = x_first_raw.detach() if x_first_raw is not None else x_first.detach()
+            captures = getattr(rec, "_live_captures", None)
+            if captures is None:
+                captures = []
+                rec._live_captures = captures
+            c_sig = _cond_signature(clean_args, kwargs)
+            step_tag = int(getattr(rec, "observed_steps", 0))
+            alive = [True]
+            entry: List[Any] = [step_tag, src_key, c_sig, x_act, unscaled, alive]
+            raw_target.register_hook(lambda _g, _a=alive: _a.clear())
+            captures.append(entry)
+            _trim_live_captures(captures)
+
+        if (
+            getattr(rec, "_enable_secant_probe", True)
+            and x_first.ndim >= 2
+            and not _has_spatial_dims(x_first)
+            and x_first.shape[0] >= 1
+            and len(clean_args) == 1
+            and not kwargs
+        ):
+            b_full = int(x_first.shape[0])
+            in_dim = max(1, int(x_first[0].numel()))
+            b_p = _probe_batch_count(b_full, in_dim)
+            p_idx = _select_probe_indices(x_first, b_full, b_p)
+            p_args = tuple(_index_probe_arg(a, b_full, p_idx) for a in clean_args)
+            raw_slice = (
+                raw_target.detach().index_select(0, p_idx.to(device=raw_target.device)).to(dtype=torch.float32)
+                if p_idx is not None
+                else raw_target.detach().to(dtype=torch.float32)
+            )
+            if _module_needs_eval_probe_baseline(module, p_args, {}, raw_slice, rec):
+                d_pre = _eval_v18_probe_forward(module, p_args, {}, rec)
+            else:
+                d_pre = raw_slice
+            if d_pre is not None:
+                probes = getattr(rec, "_d_probe_list", None)
+                if probes is None:
+                    probes = []
+                    rec._d_probe_list = probes
+                probes.append((p_args, {}, d_pre))
+                if len(probes) > _MAX_D_PROBES:
+                    del probes[: len(probes) - _MAX_D_PROBES]
+
+    modified = False
+    target = raw_target
+    if rec is not None and torch.is_grad_enabled():
+        s = float(getattr(rec, "_thermal_scale", 1.0))
+        if s < 1.0 and target.requires_grad:
+            scaled = target * s + target.detach() * (1.0 - s)
+            scaled._t1c_thermally_scaled = True
+            if isinstance(output, torch.Tensor):
+                output = scaled
+                modified = True
+            elif isinstance(output, tuple):
+                output = (scaled, *output[1:])
+                modified = True
+            elif isinstance(output, list):
+                output = [scaled, *output[1:]]
+                modified = True
+            target = scaled
+
+    max_t1c_dim = 4096 if (x_first is not None and _has_spatial_dims(x_first)) else 1024
+    if (
+        x_first is not None
+        and x_first.ndim >= 2
+        and x_first.shape[0] > 0
+        and x_first[0].numel() > max_t1c_dim
+        and len(clean_args) == 1
+        and not kwargs
+    ):
+        target._t1c_bypassed = True
+        if rec is not None:
+            target._t1c_record = rec
+        return output if modified else None
+
+    x_in, cond_disc, has_cont_cond, float_parts = _extract_t1c_inputs_parts(
+        clean_args, kwargs, int(target.shape[0])
+    )
+    if x_in is not None:
+        _record_t1c_capture(
+            output,
+            x_in,
+            cond_disc,
+            rec,
+            has_cont_cond=has_cont_cond,
+            float_parts=float_parts,
+            overwrite=True,
+        )
+    return output if modified else None
+
+
+def _module_needs_eval_probe_baseline(
+    module: nn.Module,
+    p_args: Optional[Tuple[Any, ...]] = None,
+    p_kwargs: Optional[Dict[str, Any]] = None,
+    raw_slice: Optional[torch.Tensor] = None,
+    record: Any = None,
+) -> bool:
+    cached = getattr(module, "_unified_v18_has_bn", getattr(module, "_unified_v18_gen_has_bn", None))
+    if cached is True:
+        return True
+    if any(
+        isinstance(m, (torch.nn.modules.batchnorm._BatchNorm, torch.nn.modules.dropout._DropoutNd))
+        for m in module.modules()
+    ):
+        return True
+    verified = getattr(module, "_unified_v18_eval_verified", None)
+    if isinstance(verified, bool):
+        return verified
+    if p_args is not None and p_kwargs is not None and raw_slice is not None and module.training:
+        y_eval = _eval_v18_probe_forward(module, p_args, p_kwargs, record)
+        if y_eval is not None and y_eval.shape == raw_slice.shape:
+            differs = not bool(torch.allclose(y_eval, raw_slice, atol=1e-4, rtol=1e-3))
+            module._unified_v18_eval_verified = differs
+            return differs
+    return False
+
+
+def record_unified_v18_generator_probe(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+    output: Any,
+    record: Any,
+    *,
+    require_module_training: bool = True,
+) -> bool:
+    """Capture a stratified element-budgeted generator probe for Unified-v18 function-space secant regulation.
+
+    Supports single-tensor and multi-input/composite generator modules whose ``forward(*args, **kwargs)``
+    replays the full generator computation from sampled latent (and conditioning) to generated output.
+    """
+    if (
+        record is None
+        or getattr(record, "_in_probe", False)
+        or getattr(record, "_in_penalty", False)
+        or getattr(record, "_in_protected_probe", False)
+        or not getattr(record, "_enable_secant_probe", True)
+        or (require_module_training and not module.training)
+        or not torch.is_grad_enabled()
+    ):
+        return False
+    raw_out = output[0] if isinstance(output, (tuple, list)) and output else output
+    if (
+        not isinstance(raw_out, torch.Tensor)
+        or not raw_out.is_floating_point()
+        or not raw_out.requires_grad
+        or raw_out.ndim < 2
+        or raw_out.shape[0] < 1
+    ):
+        return False
+    import torch.autograd.forward_ad as fwAD
+    if fwAD.unpack_dual(raw_out).tangent is not None:
+        return False
+    b_full = int(raw_out.shape[0])
+    out_dim = max(1, int(raw_out[0].numel()))
+    b_p = _probe_batch_count(b_full, out_dim)
+    p_idx = _select_probe_indices(raw_out, b_full, b_p)
+    p_args = tuple(_index_probe_arg(a, b_full, p_idx) for a in args)
+    p_kwargs = {k: _index_probe_arg(v, b_full, p_idx) for k, v in kwargs.items()}
+    raw_slice = (
+        raw_out.detach().index_select(0, p_idx.to(device=raw_out.device)).to(dtype=torch.float32)
+        if p_idx is not None
+        else raw_out.detach().to(dtype=torch.float32)
+    )
+    if _module_needs_eval_probe_baseline(module, p_args, p_kwargs, raw_slice, record):
+        y_pre = _eval_v18_probe_forward(module, p_args, p_kwargs, record)
+        if y_pre is None:
+            return False
+    else:
+        y_pre = raw_slice
+    record._g_probe_cache = (module, p_args, p_kwargs, y_pre)
+    return True
+
+
+def _unified_v18_generator_forward_hook(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+    output: Any,
+) -> None:
+    """Capture a dimension-agnostic element-budgeted generator slice for function-space secant trust-band regulation."""
+    rec = getattr(module, "_unified_v18_record", None)
+    if not getattr(module, "_unified_v18_allow_multi_input", False) and (len(args) != 1 or bool(kwargs)):
+        return
+    record_unified_v18_generator_probe(module, args, kwargs, output, rec, require_module_training=True)
+
+
+def _to_fp32_preserving_dual(value: Any) -> Any:
+    """Cast floating tensors inside ``value`` to FP32 while preserving ``fwAD`` dual tangents."""
+    if isinstance(value, torch.Tensor):
+        if not value.is_floating_point() or value.dtype == torch.float32:
+            return value
+        primal, tangent = fwAD.unpack_dual(value)
+        if tangent is None:
+            return value.float()
+        if primal.dtype == tangent.dtype:
+            return value.float()
+        return fwAD.make_dual(primal.float(), tangent.float())
+    if isinstance(value, tuple):
+        converted = tuple(_to_fp32_preserving_dual(v) for v in value)
+        return value if all(new is old for new, old in zip(converted, value)) else converted
+    if isinstance(value, list):
+        converted = [_to_fp32_preserving_dual(v) for v in value]
+        return value if all(new is old for new, old in zip(converted, value)) else converted
+    if isinstance(value, dict):
+        if not value:
+            return value
+        converted = {k: _to_fp32_preserving_dual(v) for k, v in value.items()}
+        return value if all(converted[k] is value[k] for k in value) else converted
+    return value
+
+
+class _FP32ReadoutForward:
+    """Picklable instance forward wrapper keeping a critic readout layer in FP32 under BF16/FP16 autocast.
+
+    Prevents catastrophic BF16 score cancellation when ``w @ h`` and readout bias ``b`` drift into large
+    canceling offsets (e.g., ``+35.11`` and ``-35.11`` with true margin ``~0.01`` where BF16 ULP is ``0.25``),
+    while leaving FP32 runs, pure-BF16 parameter models, and quantized/emulated layers completely untouched.
+    """
+
+    def __init__(self, module: nn.Module, orig_forward: Any) -> None:
+        self._module = module
+        self._orig_forward = orig_forward
+
+    def __call__(self, *args: Any, **kwargs: Any) -> Any:
+        w = getattr(self._module, "weight", None)
+        if isinstance(w, torch.Tensor) and w.dtype == torch.float32:
+            if (
+                w.is_cuda
+                and torch.is_autocast_enabled("cuda")
+                and torch.get_autocast_dtype("cuda") in (torch.bfloat16, torch.float16)
+            ):
+                fp32_args = _to_fp32_preserving_dual(args)
+                fp32_kwargs = _to_fp32_preserving_dual(kwargs) if kwargs else kwargs
+                with torch.autocast("cuda", enabled=False):
+                    return self._orig_forward(*fp32_args, **fp32_kwargs)
+            if (
+                w.device.type == "cpu"
+                and torch.is_autocast_enabled("cpu")
+                and torch.get_autocast_dtype("cpu") in (torch.bfloat16, torch.float16)
+            ):
+                fp32_args = _to_fp32_preserving_dual(args)
+                fp32_kwargs = _to_fp32_preserving_dual(kwargs) if kwargs else kwargs
+                with torch.autocast("cpu", enabled=False):
+                    return self._orig_forward(*fp32_args, **fp32_kwargs)
+        return self._orig_forward(*args, **kwargs)
+
+
+def _is_standard_readout_candidate(mod: nn.Module) -> bool:
+    if not isinstance(mod, (nn.Linear, nn.Conv1d, nn.Conv2d, nn.Conv3d)):
+        return False
+    cls_name = type(mod).__name__
+    if "Emulated" in cls_name or "Quantized" in cls_name:
+        return False
+    if getattr(mod, "format", None) in ("nvfp4", "mxfp8"):
+        return False
+    return True
+
+
+def _find_fp32_readout_modules(critic: nn.Module) -> List[nn.Module]:
+    """Identify scalar (and fallback terminal) readout layers in ``critic`` for FP32 autocast protection."""
+    scalar_heads: List[nn.Module] = []
+    last_candidate: Optional[nn.Module] = None
+    for mod in critic.modules():
+        if not _is_standard_readout_candidate(mod):
+            continue
+        last_candidate = mod
+        if isinstance(mod, nn.Linear) and int(mod.out_features) == 1:
+            scalar_heads.append(mod)
+        elif isinstance(mod, (nn.Conv1d, nn.Conv2d, nn.Conv3d)) and int(mod.out_channels) == 1 and int(mod.groups) == 1:
+            scalar_heads.append(mod)
+    if scalar_heads:
+        return scalar_heads
+    return [last_candidate] if last_candidate is not None else []
+
+
+def _attach_fp32_readout_guards(critic: nn.Module) -> None:
+    """Keep critic scalar readout layers in FP32 under BF16/FP16 autocast (idempotent, picklable, 0-sync)."""
+    for mod in _find_fp32_readout_modules(critic):
+        if isinstance(mod.forward, _FP32ReadoutForward):
+            continue
+        mod.forward = _FP32ReadoutForward(mod, mod.forward)  # type: ignore[method-assign]
+
+
+def _attach_unified_v18_critic_hook(critic: nn.Module | None, record: CriticStepRecord) -> None:
+    """Attach instance-local unified_v18 forward hook to ``critic`` (zero global state)."""
+    if not hasattr(record, "_in_penalty"):
+        record._in_penalty = False
+    if not hasattr(record, "_in_protected_probe"):
+        record._in_protected_probe = False
+    if not hasattr(record, "_in_probe"):
+        record._in_probe = False
+    if not hasattr(record, "_capture_ring"):
+        record._capture_ring = OrderedDict()
+    if not hasattr(record, "_live_captures"):
+        record._live_captures = []
+    if not hasattr(record, "_d_probe_list"):
+        record._d_probe_list = []
+    if getattr(record, "legacy_thermal_channel", True):
+        _LEGACY_THERMAL_CHANNEL.clear()
+    if not isinstance(critic, nn.Module):
+        return
+    critic._unified_v18_record = record
+    critic._unified_record = record
+    critic._t1c_record = record
+    critic._t2_record = record
+    critic._unified_v18_has_bn = any(
+        isinstance(m, (torch.nn.modules.batchnorm._BatchNorm, torch.nn.modules.dropout._DropoutNd))
+        for m in critic.modules()
+    )
+    record._etc_critic_ref = weakref.ref(critic)
+    _attach_fp32_readout_guards(critic)
+    if getattr(critic, "_unified_v18_hook_registered", False):
+        return
+    critic.register_forward_pre_hook(_unified_v18_critic_pre_hook, with_kwargs=True)
+    critic.register_forward_hook(_unified_v18_critic_forward_hook, with_kwargs=True)
+    critic._unified_v18_hook_registered = True
+
+
+def _attach_unified_v18_generator_hook(
+    generator: nn.Module | None,
+    record: CriticStepRecord,
+    *,
+    allow_multi_input: bool = False,
+) -> None:
+    """Attach instance-local unified_v18 secant probe hook to ``generator``."""
+    if not isinstance(generator, nn.Module):
+        return
+    generator._unified_v18_record = record
+    generator._unified_v18_allow_multi_input = bool(allow_multi_input)
+    generator._unified_v18_gen_has_bn = any(
+        isinstance(m, (torch.nn.modules.batchnorm._BatchNorm, torch.nn.modules.dropout._DropoutNd))
+        for m in generator.modules()
+    )
+    if getattr(generator, "_unified_v18_gen_hook_registered", False):
+        return
+    generator.register_forward_hook(_unified_v18_generator_forward_hook, with_kwargs=True)
+    generator._unified_v18_gen_hook_registered = True
+
+
+def bind_unified_v18_record(record: Any, *consumers: Any) -> None:
+    """Bind instance-local ``unified_v18`` critic record to losses, optimizers, and priors."""
+    if record is not None:
+        record.legacy_thermal_channel = False
+    for consumer in consumers:
+        if consumer is None:
+            continue
+        if hasattr(consumer, "record"):
+            consumer.record = record
+        if hasattr(consumer, "thermal_source"):
+            consumer.thermal_source = record
+        if hasattr(consumer, "empf_record"):
+            consumer.empf_record = record
+        if hasattr(consumer, "unified_record"):
+            consumer.unified_record = record
+        if hasattr(consumer, "unified_v18_record"):
+            consumer.unified_v18_record = record
+
+
+class UnifiedV18CriticAdam(K3PCriticAdam):
+    """Formulation critic Adam for ``critic_formulation='unified_v18'`` (zero EMA critic copy)."""
+
+    def __init__(
+        self,
+        params: Any,
+        *,
+        critic: nn.Module | None = None,
+        ema_critic: nn.Module | None = None,
+        guard_ratio: float = 0.0,
+        guard_min_steps: int = 200,
+        **adam_kwargs: Any,
+    ) -> None:
+        del ema_critic
+        super().__init__(
+            params,
+            critic=critic,
+            ema_critic=None,
+            anchor_decay=0.0,
+            guard_ratio=guard_ratio,
+            guard_min_steps=guard_min_steps,
+            **adam_kwargs,
+        )
+        self.record = UnifiedV18StepRecord()
+        self._t1c_record = self.record
+        self._t2_record = self.record
+        self._unified_record = self.record
+        self._unified_v18_record = self.record
+        _attach_unified_v18_critic_hook(critic, self.record)
+
+    def load_state_dict(self, state: Dict[str, Any]) -> None:
+        super().load_state_dict(state)
+        if self.param_groups and self.param_groups[0]["params"]:
+            self.record.restore_device_state(self.param_groups[0]["params"][0].device)
+
+
+__all__ = [
+    "UnifiedV18CriticAdam",
+    "UnifiedV18StepRecord",
+    "_UnifiedV18ObserverStepRecord",
+    "_attach_unified_v18_critic_hook",
+    "_attach_unified_v18_generator_hook",
+    "_cond_signature",
+    "_eval_v18_probe_forward",
+    "_extract_t1c_inputs_parts",
+    "_lookup_t1c_capture_parts",
+    "_record_t1c_capture",
+    "_tensor_identity_key",
+    "_validate_unified_v18_packet",
+    "bind_unified_v18_record",
+    "record_unified_v18_generator_probe",
+]

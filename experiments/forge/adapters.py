@@ -353,6 +353,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "finite_sample_memorization":
         from .finite_sample_memorization_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "global_minima":
+        from .global_minima_adapter import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "bn_dcgan_guard":
         from .bn_dcgan_guard import preflight
         return preflight(task, candidate, root=root)
@@ -1190,6 +1193,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "finite_sample_memorization":
         from .finite_sample_memorization_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "global_minima":
+        from .global_minima_adapter import run
         return run(request, task, output_dir, device)
     if adapter == "bn_dcgan_guard":
         from .bn_dcgan_guard import run
