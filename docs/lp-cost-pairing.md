@@ -64,3 +64,7 @@ Each local path below is relative to `runs/` and contains the `api-global-minima
 | `global-minima-smoke` | `9c2011bef908ab1cefaff77a6380cb255705991d8a038a63ba256e2bed353cb6` | `ff2e4d3f834bd11d9e3d7bc57819c436af57777262dc89a12ad704a094156c3f` |
 
 The band counts and directional differences for these trained attempts are unmeasured. A future eligible run needs the complete joint draws at the five specified observations and passing cost and feasibility prerequisites.
+
+## Frozen trained acquisition
+
+Use the opt-in public `unified_v18` preset, the registered successor to Unified v17. The previous baseline directory contains no v18 LP run. This choice fixes a single global recipe before acquiring any new joint panels. The diagnostic uses the registered public-API toy fixture and its seed-0 deterministic initializer, clean live sampler, 3,000 updates, 24 post-update observations and 300-second execution cap on one RTX A6000. The trainer receives the case-owned dimensions and prior and the original recipe update policy. Capture the exact return value of the public sampler at terminal steps 2,500 through 3,000 at intervals of 125. Replay all nine canonical gate metrics from each saved array before computing the frozen directional differences. Record one acquisition and terminate at the declared budget. [Capture and replay](../benchmarks/toy_audit/lp_trained_readout.py)
