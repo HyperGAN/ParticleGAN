@@ -76,7 +76,7 @@ def grade(task, evidence, applied, candidate, directory, witnessed):
         if not candidate or not directory or not evidence.get("artifact_hashes"):
             return "INCOMPLETE", "the frozen candidate, evaluator-owned attempt directory and artifacts are required"
         recipe = context(task, candidate).recipe
-        if (applied["execution_path"] != "public_components" or applied["recipe"] != recipe.to_dict()
+        if (applied["execution_path"] != "public_components" or stable_hash(applied["recipe"]) != stable_hash(recipe.to_dict())
                 or evidence["recipe_hash"] != stable_hash(recipe.to_dict())
                 or evidence["optimizer_class"] != "torch.optim.Adam" or evidence["executed_scoring_weights"] != "live"
                 or evidence["runtime"]["threads"] != 1 or evidence["runtime"]["device"] != "cpu"
