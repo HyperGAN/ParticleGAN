@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **87 tasks**; **87 assigned** to at least one view; **0 unassigned**. Showing **21/21 views**.
+Catalog: **88 tasks**; **88 assigned** to at least one view; **0 unassigned**. Showing **21/21 views**.
 
-Declared priors across the catalog: **68 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **69 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -43,7 +43,7 @@ This report follows changing declarations and published evidence; it selects no 
 | [bytegan_stretch](../../configs/forge/views/bytegan_stretch.json) | 1 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [clockfree_continuous](../../configs/forge/views/clockfree_continuous.json) | 6 | 5 required | 11 required | 2 required | 0 tasks | provisional |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
-| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 23 | 11 required, 4 stretch | 28 required, 8 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
+| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 24 | 11 required, 4 stretch | 28 required, 9 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [host_profile_transfer](../../configs/forge/views/host_profile_transfer.json) | 7 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
@@ -494,7 +494,7 @@ No tasks assigned.
 
 ## discriminator_stability
 
-Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 23; goal: `discriminator_stability`.
+Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 24; goal: `discriminator_stability`.
 
 Declared calibration status: **provisional**.
 
@@ -526,7 +526,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 2: quality
 
-28 required, 8 stretch, 1 diagnostic.
+28 required, 9 stretch, 1 diagnostic.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -566,6 +566,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [fl_law2_deriv_smooth_vit](../../configs/forge/tasks/fl_law2_deriv_smooth_vit.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law2-deriv-smooth-vit) | aligned_laws / fl_law2_deriv_smooth_vit | 600 | 900 | — |
 | [fl_law4_cond_swap_deep_critic_v2](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-swap-deep-critic-v2) | aligned_laws / fl_law4_cond_swap_deep_critic_v2 | 800 | 600 | — |
 | [fl_law5_energy_action_frontier](../../configs/forge/tasks/fl_law5_energy_action_frontier.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law5-energy-action-frontier) | aligned_laws / fl_law5_energy_action_frontier | 1000 | 900 | — |
+| [cap_finite_sample_critic_memorization](../../configs/forge/tasks/cap_finite_sample_critic_memorization.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-finite-sample-critic-memorization) | finite_sample_memorization / cap_finite_sample_critic_memorization | 1600 | 900 | — |
 | [precision_gaussian_fp32](../../configs/forge/tasks/precision_gaussian_fp32.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
 
 ### Tier 3: endurance
@@ -1716,6 +1717,49 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Measurement | Declared condition |
 | --- | --- |
 | Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-finite-sample-critic-memorization
+
+Generalize on a finite N=256 sample from a continuous 32x32x3 RGB manifold (low spatial contrast, d=3072) under a >12,000 params/sample overparameterized critic without empirical-support memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_critic_slope_med >= 0.01), while preserving matched Large-D N=inf convergence (arm_a_feature_fid <= 45) and Small-D N=256 health (arm_b_feature_fid <= 55).
+
+Forge declarations: [cap_finite_sample_critic_memorization](../../configs/forge/tasks/cap_finite_sample_critic_memorization.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_finite_sample_critic_memorization](../../configs/forge/tasks/cap_finite_sample_critic_memorization.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| arm_a_feature_fid | <= 45 |
+| arm_a_class_coverage | >= 0.9 |
+| arm_a_nn_gen_ratio | >= 0.85 |
+| arm_b_feature_fid | <= 55 |
+| arm_b_class_coverage | >= 0.9 |
+| arm_b_nn_gen_ratio | >= 0.85 |
+| arm_b_r_v | <= 0.55 |
+| arm_c_feature_fid | <= 45 |
+| arm_c_pixel_diversity_ratio | >= 0.75 |
+| arm_c_pixel_diversity_ratio | <= 1.25 |
+| arm_c_class_coverage | >= 0.9 |
+| arm_c_nn_gen_ratio | >= 0.85 |
+| arm_c_r_v | <= 0.45 |
+| arm_c_acc_gap | <= 0.25 |
+| arm_c_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
 | Sampling law | public_prior_without_output_noise |
 | Scoring weights | live |
 | Evaluation output noise | clean |
@@ -4446,6 +4490,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `09552a0b058fe8dc9797b526d0dda4353328f917ecc622526f4b95f1e51549fb`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `c3d4487a774f4d3de75bfd49045616fdd94f238b42c9c8303af88d0b60a5ee17`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `d1e47adb150f48fed8d495503d8c31ec42d81d92f1218bda10d2bf98675497f3`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `0209d29025ff8c968cd2a9232a7913d569d433344be376cacb03b71649c1c394`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

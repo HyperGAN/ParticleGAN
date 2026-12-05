@@ -115,11 +115,11 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
     ]
     assert len(smoke) == 11
-    # Rev 23 achieves 25/25 capability and complete law isolation in Tier 1+2 (required+stretch); rev 22 is archived byte-for-byte.
-    assert stability["revision"] == 23 and stability["previous_revision"]["revision"] == 22
+    # Rev 24 achieves 26/26 capability and complete law isolation in Tier 1+2 (required+stretch); rev 23 is archived byte-for-byte.
+    assert stability["revision"] == 24 and stability["previous_revision"]["revision"] == 23
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 8, 0, 12])):
+    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 9, 0, 12])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())

@@ -789,17 +789,17 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     with pytest.raises(ValueError, match="missing required 'capabilities'"):
         capabilities.audit_task_capability_law_alignment(tmp_path, require_all_annotated=True)
 
-    # Also runs cleanly on the live repository with complete 25/25 capability & 7-domain coverage!
+    # Also runs cleanly on the live repository with complete 26/26 capability & 7-domain coverage!
     repo_audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
-    assert repo_audit["total_tasks"] == 87
-    assert repo_audit["annotated_tasks"] == 87
+    assert repo_audit["total_tasks"] == 88
+    assert repo_audit["annotated_tasks"] == 88
     assert repo_audit["unannotated_tasks"] == []
     cov = repo_audit["coverage"]
-    assert len(cov["by_capability"]) == 25
+    assert len(cov["by_capability"]) == 26
     assert cov["unisolated_capabilities"] == []
     assert cov["unexercised_capabilities"] == []
 
-    # Verify all 7 canonical refactored theory domains form a complete disjoint partition of all 25 capabilities
+    # Verify all 7 canonical refactored theory domains form a complete disjoint partition of all 26 capabilities
     domains = laws_registry.theory_domains(ROOT)
     assert [d["id"] for d in domains] == [
         "representational-chart",
@@ -812,7 +812,7 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     ]
     domain_cap_lists = [d["capabilities"] for d in domains]
     flat_domain_caps = [cid for sub in domain_cap_lists for cid in sub]
-    assert len(flat_domain_caps) == len(set(flat_domain_caps)) == 25
+    assert len(flat_domain_caps) == len(set(flat_domain_caps)) == 26
     assert set(flat_domain_caps) == set(capabilities.capability_ids(ROOT))
     for dom in domains:
         assert len(cov["by_theory_domain"][dom["id"]]["isolates"]) >= 1
@@ -830,14 +830,14 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
 
 
 def test_discriminator_stability_tier1_tier2_covers_every_capability_and_law() -> None:
-    """Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 capabilities and every law/domain."""
+    """Tier 1 + Tier 2 (required + stretch/held) isolates all 26/26 capabilities and every law/domain."""
     view = json.loads((ROOT / "configs/forge/views/discriminator_stability.json").read_text(encoding="utf-8"))
     t12_tasks = [
         str(row["task"])
         for row in view["assignments"]
         if int(row["qualification_tier"]) in (1, 2) and row["importance"] in {"required", "stretch", "held"}
     ]
-    assert len(t12_tasks) >= 25
+    assert len(t12_tasks) >= 26
 
     t12_iso_caps: set[str] = set()
     t12_iso_laws: set[str] = set()
