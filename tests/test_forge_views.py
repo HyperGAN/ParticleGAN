@@ -259,6 +259,14 @@ def test_frozen_thresholds_reference_the_declared_gate_policy_and_current_scorer
             else:
                 missing_history.add(baseline["source_commit"])
             continue
+        if task["id"] == "cap_encoder_posterior_odds":
+            # This new checkpoint evaluator binds the current categorical VAE task.
+            # Its parent remains covered by the original model-API archive check below.
+            from experiments.forge.encoder_posterior_odds import training_task
+            assert training_task(task, ROOT) == tasks["model_vae_categorical"]
+            for path, digest in task["evaluation"]["sources"].items():
+                assert hashlib.sha256((ROOT / path).read_bytes()).hexdigest() == digest, path
+            continue
         historical_policy_sources = task["execution"].get("policy_contract", {}).get("sources", {})
         if historical_policy_sources:
             from experiments.forge.tier1_policy import validate
