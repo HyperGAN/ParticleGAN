@@ -1,0 +1,228 @@
+{
+  "attempt_ids": [
+    "7d4990053f8248c4a490b3d046290f4e"
+  ],
+  "candidate_id": "recipe-prior-refactor-r1r2-v1",
+  "candidate_revision": "7708902ec68e468c4183133ee80323f625671265f66d4e364798b7b9edcde246",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "The historical smooth-ViT control has an angle-only gate on a different measured penalty. The new frozen raw result contains full 18497-component gradients, their magnitude and direction comparisons and an independent secant check at each observation.",
+  "conclusion": "The original frozen grader returned INCOMPLETE after training completed. All six measurements met the preregistered numerical bounds. The grader required explicit neutral real/fake penalty weights in the compact recipe. Both effective weights are recorded in this same raw receipt under field_ownership.recipe_fields.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "7d4990053f8248c4a490b3d046290f4e"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "2a90bc7f7a413907f4bac275cd0283a490d6f07cab3b27cb0d0705d71cd77efa",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "request_missing_evidence",
+      "observed": {
+        "falsifier": {
+          "satisfied": null,
+          "value": null
+        },
+        "prediction": {
+          "satisfied": null,
+          "value": null
+        }
+      },
+      "outcome": "incomplete",
+      "provenance": [
+        {
+          "attempt_id": "7d4990053f8248c4a490b3d046290f4e",
+          "producer_request_id": "a5232e3148c016024734a8e3",
+          "producer_study_id": "r1r2-mixed-derivative-fidelity-v1",
+          "result_hash": "48a9f30826800c24d090acd341cd3242963a200ce68833350485c26fbcc1ee42",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "784ec4dbd7bcaf42b0b057fd0a07cc65b9eef8ea11da1770c50612441bf561c1",
+        "contract_sha256": "2a90bc7f7a413907f4bac275cd0283a490d6f07cab3b27cb0d0705d71cd77efa",
+        "control_binding_sha256": "322d9b6ffa5eeff03f8bccca690770083f60e7d424bff670de6af981d2f6198e",
+        "policy_fingerprint": "96e6d88bc932075a6f3a716b8c0aa5bdc5eb01204450e7d678baa5f9cebc3500",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "5f0e7cd60a32eda113c123cf0930d7df443e3140997645e7651d7175ea6c9adc"
+      },
+      "study_id": "r1r2-mixed-derivative-fidelity-v1",
+      "study_sha256": "5f0e7cd60a32eda113c123cf0930d7df443e3140997645e7651d7175ea6c9adc"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "mixed_derivative_fidelity",
+  "hypothesis": "After 32 updates of the frozen public trainer on this CPU diagnostic, the relative vector error of the R1/R2 penalty gradient is at most 0.005 against a double-precision reverse-over-reverse reference with the same effective penalty coefficient. The task separately grades direction, magnitude, the independent reference check and the three terminal observations.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Regrade the same immutable raw receipt using its effective recipe fields. Preserve the original grade, bounds and numerical observations. No further training is required to resolve the omitted serialization defaults.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "7d4990053f8248c4a490b3d046290f4e",
+        "result_hash": "48a9f30826800c24d090acd341cd3242963a200ce68833350485c26fbcc1ee42",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-8982433cf28cd4ec8f041716",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "selection_claim": {
+    "claim": "Selected on Tier \u22643; holdout none: 0/0 PASS \u2014 no untuned holdout tier is declared. Tuning-tier passes are selection evidence, not independent confirmation.",
+    "configuration": "r1r2--302b6baa44f629bfc97270c00a91f3cd6747585897bf43e105ab8aba2a276d6f",
+    "configurations": 8,
+    "holdout_tiers": [],
+    "independent_confirmation": "not_performed",
+    "required_passed": 0,
+    "required_total": 0,
+    "search_id": "r1r2-modern-family-round1-v1",
+    "status": "none_declared",
+    "tuning_through_tier": 3
+  },
+  "source": {
+    "path": "reports/forge/attempts/7d4990053f8248c4a490b3d046290f4e/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 180,
+      "candidate_budget_seconds": 180,
+      "id": "r1r2-mixed-derivative-fidelity-v1"
+    },
+    "candidate": "recipe-prior-refactor-r1r2-v1",
+    "competing_explanation": "A gradient can point in the correct direction while a coefficient or derivative scaling error changes its magnitude. The earlier smooth-ViT cosine gate accepts even a hundredfold gain error. A symmetric secant of first parameter derivatives checks the reference separately on the same critic. The earlier host is a design control. Only the new task is trained.",
+    "control": {
+      "candidate_id": "recipe-prior-refactor-r1r2-v1",
+      "task_map": {
+        "mixed_derivative_r1r2": "fl_law2_deriv_smooth_vit"
+      }
+    },
+    "falsifier": {
+      "metric": "relative_gradient_error",
+      "op": ">",
+      "phase": "final",
+      "task_id": "mixed_derivative_r1r2",
+      "threshold": 0.005
+    },
+    "hypothesis": "After 32 updates of the frozen public trainer on this CPU diagnostic, the relative vector error of the R1/R2 penalty gradient is at most 0.005 against a double-precision reverse-over-reverse reference with the same effective penalty coefficient. The task separately grades direction, magnitude, the independent reference check and the three terminal observations.",
+    "id": "r1r2-mixed-derivative-fidelity-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "relative_gradient_error",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "mixed_derivative_r1r2",
+      "threshold": 0.005
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "capability": "preserve_mixed_derivative_faithfulness",
+          "role": "exercises",
+          "task": "fl_law2_deriv_smooth_vit"
+        },
+        "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+        "selector": [
+          "decisions",
+          17
+        ],
+        "use": "motivation_only"
+      },
+      {
+        "identity": {
+          "compatibility_key": "61f003385801974f3c17f6b9ec74c1bf79b12a63cc38decb70a0cdf1bd14e8c8",
+          "gate_status": "PASS",
+          "task_id": "fl_law2_deriv_smooth_vit"
+        },
+        "path": "reports/forge/records/readout-4073c1be2458b0743355360e.json",
+        "selector": [
+          "task_results",
+          4
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "mixed_derivative_fidelity"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "r1r2-mixed-derivative-fidelity-v1",
+  "study_sha256": "5f0e7cd60a32eda113c123cf0930d7df443e3140997645e7651d7175ea6c9adc",
+  "task_results": [
+    {
+      "compatibility_key": "da74a893cf27772f3009dbeb8e890b6a7519af17d82fba6c8b834df6d1be1bfb",
+      "cost": {
+        "adapter_loop_seconds": 3.9408393721096218,
+        "adapter_seconds": 4.114675231743604,
+        "charged_task": "mixed_derivative_r1r2",
+        "completed_steps": 32,
+        "device": "cpu",
+        "execution_seconds": 11.813737414777279,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 32,
+          "generator": 32,
+          "prior": 32
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 2.528033967129886,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 6,
+              "seconds": 0.7389366906136274
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 32,
+              "seconds": 1.7890972765162587
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 5.2140262252651155,
+        "wall_seconds": 11.813737414777279
+      },
+      "evaluator_summary": {},
+      "gate_status": "INCOMPLETE",
+      "raw_status": "completed",
+      "reason": "missing mixed-derivative evidence 'reg_real_weight'",
+      "task_id": "mixed_derivative_r1r2"
+    }
+  ]
+}
