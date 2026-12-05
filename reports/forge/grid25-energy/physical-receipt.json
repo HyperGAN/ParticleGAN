@@ -1,0 +1,201 @@
+{
+  "protocol_commit": "446c2b730a8416d3f56292b27c4ad5700add0625",
+  "scope": "Single-workload hardware diagnostic, one eligible RTX A6000 window under the unchanged Unified v16 recipe",
+  "candidate": "unified-v16",
+  "task": "grid25_energy_to_quality",
+  "source_manifest_sha256": "21a642ea852b5069e660a66a60c3ec157d4d17aa894b7ba4d1ac934f07b4646a",
+  "task_sha256": "4532026753731a00134568dd5d0a49a6aa5206c2ee98bbad70acef13c1236f0b",
+  "recipe_sha256": "7e213abc33626c5467467364e6702cdf290775cd7a260340be0a208e153c0984",
+  "raw_result_sha256": "d0037428b9d677e8dfa7d3c2a42347bae7e331b6c3770680156b506a1587148f",
+  "independent_verdict": {
+    "status": "PASS",
+    "gate_status": "PASS",
+    "reasons": [
+      "quality and RTX A6000 gross joules at confirmation"
+    ],
+    "metrics": {
+      "confirmation_step": 292,
+      "dynamic_joules_to_quality": 397.75172722682726,
+      "gross_joules_to_quality": 1297.434,
+      "sustained_quality": 1
+    }
+  },
+  "trained_state_sha256": "d0756dafddaebeb634238599d6a4508c4b1d110a1dd90a0b7a6debe6e9883bdf",
+  "batch_sequence_sha256": "75db92d43d18f02841dccd79a581b61f3efc73e0122da39f30989321225a4c43",
+  "executed_sampler": "public_prior_without_output_noise",
+  "scoring_weights": "live",
+  "terminal_quality": {
+    "finite_fraction": 1.0,
+    "hq": 0.99755859375,
+    "mass_tv": 0.0307421875,
+    "modes": 25,
+    "step": 1000
+  },
+  "confirmation_quality": {
+    "finite_fraction": 1.0,
+    "hq": 0.986572265625,
+    "mass_tv": 0.045224609375,
+    "modes": 25,
+    "step": 292
+  },
+  "confirmation_trajectory": {
+    "first_point": {
+      "finite_fraction": 1.0,
+      "hq": 0.130615234375,
+      "mass_tv": 0.18047851562499997,
+      "modes": 6,
+      "step": 42
+    },
+    "onset": {
+      "finite_fraction": 1.0,
+      "hq": 0.93505859375,
+      "mass_tv": 0.07236328125,
+      "modes": 25,
+      "step": 125
+    },
+    "last_failed": {
+      "finite_fraction": 1.0,
+      "hq": 0.847412109375,
+      "mass_tv": 0.09759765625000001,
+      "modes": 23,
+      "step": 84
+    },
+    "passing_points": 22,
+    "checks": 24
+  },
+  "board": {
+    "name": "NVIDIA RTX A6000",
+    "uuid": "GPU-548116b7-9dbe-de58-b3d9-a6e27b0f74ce",
+    "pytorch": "2.15.0",
+    "cuda": "13.2",
+    "driver": "615.78.08",
+    "meter": "nvmlDeviceGetTotalEnergyConsumption",
+    "idle": [
+      {
+        "millijoules": 211480921127,
+        "seconds": 2538216.552315168
+      },
+      {
+        "millijoules": 211481062515,
+        "seconds": 2538218.617338946
+      }
+    ],
+    "idle_w": 68.4679767399557,
+    "start": {
+      "millijoules": 211481062515,
+      "seconds": 2538218.619577662
+    },
+    "confirmation": {
+      "millijoules": 211482359949,
+      "seconds": 2538231.759768385,
+      "step": 292
+    },
+    "terminal": {
+      "millijoules": 211485919497,
+      "seconds": 2538267.383529767,
+      "step": 1000
+    },
+    "occupancy_polls": 257,
+    "max_poll_interval_seconds": 0.21865705819800496,
+    "worker_pid": 285837,
+    "observed_engine_pids": [
+      285837
+    ],
+    "baseline_graphics": {
+      "619461": 4263936
+    },
+    "full_meter_json_sha256": "fdd0ed506e6c8070316938223bdb99a9392a959ba212fead3280db77e7c2f3c9",
+    "full_panels_sha256": "a7b9f8946855542241f56812c4f46b1ad5a895fe66787e45501073b613906bc1"
+  },
+  "optimizer_updates": {
+    "discriminator": 1000,
+    "generator": 1000,
+    "prior": 1000
+  },
+  "unintended_rng_deviations": 0,
+  "cuda_training_gif_sha256": "896f8ad267babf37e38e8fd6496a50066da4402e39c1565c9df7b3e7a727d49a",
+  "budget": {
+    "combined_worker_seconds_cap": 240.0,
+    "worker_seconds_consumed": 177.03224819060415,
+    "worker_seconds_remaining": 62.96775180939585,
+    "final_watchdog_seconds_including_planning": 114.0,
+    "final_process_seconds_including_planning": 81.92786631500348
+  },
+  "attempts": [
+    {
+      "attempt": "b6df292a707044a485d1978faf127cfc",
+      "submission": "6580b595677d1343a62b5277",
+      "candidate_revision": "73d5a238ebf2b80118595724b6423622bcfc6edf9401b8cdfae848a4ef18a0e1",
+      "source_digest": "3b1d80dffd962b9334254cce2c7a72c38edc601936c3c9b60c4dafcb84ba4475",
+      "finished_at": "2026-12-05T21:10:32.121+00:00",
+      "worker_elapsed_seconds": 9.998569840565324,
+      "gate": "BLOCKED",
+      "scored_observations": 0,
+      "last_scored_step": null,
+      "wrapper_counter_last_step": null,
+      "graded_result_sha256": "dbb7bfb8e61b05444a2d4baf01663470fa61654f6fcabef7a90695afb08fb3c7",
+      "terminal_sha256": "3784e057754ec2e818dbff901af1193c003c33dd3ed40de5d6eff08804ae7461",
+      "reason": "foreign process or active display on the measured board"
+    },
+    {
+      "attempt": "e0f1937723514163bf596a3f33d9061f",
+      "submission": "9c8181b08371090e75f1a39e",
+      "candidate_revision": "328bb78aef38486b074627eed708ce565cb6ac87ba9e8752c10185ca0fb5d186",
+      "source_digest": "64df16deba236db218f0614501693130ea601d55bb45036d6920c58f5968bd73",
+      "finished_at": "2026-12-05T21:32:17.499+00:00",
+      "worker_elapsed_seconds": 35.47648393781856,
+      "gate": "BLOCKED",
+      "scored_observations": 13,
+      "last_scored_step": 542,
+      "wrapper_counter_last_step": 584,
+      "graded_result_sha256": "428a5851c48572b27859b56829c7aebc9610cc7eafed69812c070aa8fb40714f",
+      "terminal_sha256": "c0605cbb7ce5b91ba25b88e6a2e5058d19b021a86d6f6976a82c09ff1fd1e645",
+      "reason": "foreign process or active display on the measured board"
+    },
+    {
+      "attempt": "62f9968bfa364a158f576ea14fcf94f2",
+      "submission": "0ea8501842412b2ef84a2300",
+      "candidate_revision": "19bf86611551bc498441581dd6ec7c530311499ee101f63af367480d5366b42f",
+      "source_digest": "21a642ea852b5069e660a66a60c3ec157d4d17aa894b7ba4d1ac934f07b4646a",
+      "finished_at": "2026-12-05T21:33:10.073+00:00",
+      "worker_elapsed_seconds": 7.864017069339752,
+      "gate": "BLOCKED",
+      "scored_observations": 0,
+      "last_scored_step": null,
+      "wrapper_counter_last_step": null,
+      "graded_result_sha256": "c59cc15122124c1fffec77ef5da95bce77fa3872fdaf9fbdd195bf88fbc51022",
+      "terminal_sha256": "88e0baadf885d6709305f778c1ae84b1a328b06b2b5b82c71223991c65f42e50",
+      "reason": "foreign process or active display on the measured board"
+    },
+    {
+      "attempt": "7677c36fc3d24c5f9ead192d26f00755",
+      "submission": "a1857c6d3bde0667a19bb618",
+      "candidate_revision": "19bf86611551bc498441581dd6ec7c530311499ee101f63af367480d5366b42f",
+      "source_digest": "21a642ea852b5069e660a66a60c3ec157d4d17aa894b7ba4d1ac934f07b4646a",
+      "finished_at": "2026-12-05T21:38:59.806+00:00",
+      "worker_elapsed_seconds": 57.67910998966545,
+      "gate": "BLOCKED",
+      "scored_observations": 23,
+      "last_scored_step": 959,
+      "wrapper_counter_last_step": 1000,
+      "graded_result_sha256": "b77f50d8e4507b99940f553b9f900bef966fef0d2a423ee22f38b3706ecfb6b3",
+      "terminal_sha256": "4f046c63742d2c52437c7799c5dffecfefa9bbfa556f15e8018bca635998fc48",
+      "reason": "foreign process or active display on the measured board"
+    },
+    {
+      "attempt": "f335c1d9a1bb4cccb83ded9c946bdd37",
+      "submission": "b3b7a2643e56d7b3293153cb",
+      "candidate_revision": "19bf86611551bc498441581dd6ec7c530311499ee101f63af367480d5366b42f",
+      "source_digest": "21a642ea852b5069e660a66a60c3ec157d4d17aa894b7ba4d1ac934f07b4646a",
+      "finished_at": "2026-12-05T21:42:18.181+00:00",
+      "worker_elapsed_seconds": 66.01406735321507,
+      "gate": "PASS",
+      "scored_observations": 24,
+      "last_scored_step": 1000,
+      "wrapper_counter_last_step": 1000,
+      "graded_result_sha256": "334c025f7a65c492de75c034db3ab3f603af3034bc952f49cfc9d40dd1bdb8af",
+      "terminal_sha256": "43ae4943dd32265787cbab64eddae8320a4679d20392de17b2ef9f2661a22ac4",
+      "reason": "quality and RTX A6000 gross joules at confirmation"
+    }
+  ]
+}
