@@ -31,6 +31,9 @@
       "block": 8,
       "population_mse_ratio_eligibility": 0.9,
       "cpu_dtype": "float32"
+    },
+    "resources": {
+      "batch_size": 128
     }
   },
   "evaluation": {
@@ -72,7 +75,7 @@
     ],
     "sources": {
       "benchmarks/toy_audit/cpu_update_overhead.py": "5177b34b2cfad9c42aba7f14660bfcee53ffd9993ec487e06856e23351182613",
-      "experiments/forge/cpu_update_overhead.py": "0b8c72fb536deab3f7f58b686bc71ede1f52efa6c24c97dbf6fa44392b1ed396"
+      "experiments/forge/cpu_update_overhead.py": "4377b04171e934da872177193a4f6074fd4b58dcd5e96c41a8f9b9d41783d753"
     }
   },
   "resources": {

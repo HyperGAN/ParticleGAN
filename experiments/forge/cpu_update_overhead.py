@@ -22,7 +22,7 @@ THRESHOLDS = [[key, "<=", value] for key, value in probe.LIMITS.items()]
 GUARDS = {"finite_state": True, "optimizer_roles": ["generator"], "exact_optimizer_updates": True}
 RESOURCES = {"cpu_threads": 1, "gpus": 0, "gpu_memory_mb": 0, "timeout_seconds": 120, "allow_cpu": True}
 EX = {"initializer": "deterministic_orthogonal", "host": TASK, "steps": probe.CHECKS[-1],
-      "original_schedule_horizon": 7000, "protocol": "screening", "prior_contract": "recipe_owned_v1",
+      "resources": {"batch_size": probe.WIDTH}, "original_schedule_horizon": 7000, "protocol": "screening", "prior_contract": "recipe_owned_v1",
       "prior_applicability": "not_sampled", "prior": {"kind": "mog", "sigma": .025, "standardize": False},
       "execution_path": "public_components", "produces_state": False, "host_source": SOURCES[0], "host_definition": HOST}
 EV = {"kind": TASK, "sampling_contract_version": 1, "sampling_law": PARAMETER_MEASUREMENT,
