@@ -58,3 +58,22 @@ def test_arm_continuation_and_cross_unit_rejection(tmp_path):
                 arm("wrong-unit", 1.).context.load_state_dict(saved)
         finally:
             torch.set_num_threads(prior_threads)
+
+
+def test_grader_rejects_missing_parameter_identities_and_divergent_streams():
+    from experiments.forge.sampling import PUBLIC_PRIOR_CLEAN, executed_receipt
+    from experiments.forge.views import grade_result
+
+    digest = "a" * 64
+    raw = {"recipe": {"prior_update": "learned", "prior_regularizer": "sbnp", "prior_reg": 0.01},
+           "evidence": {**executed_receipt(PUBLIC_PRIOR_CLEAN, eval_output_noise="clean"),
+                        "prior_policy": {"contract": "recipe_owned_v1", "applicability": "latent_prior",
+                                         "update": "learned", "trainable_locations": True, "regularizer": "sbnp",
+                                         "weight": 0.01, "target_std": 1.0, "eps": 0.0001, "l2": 0.0},
+                        "initial_parameters_by_arm": [{}, {}]}}
+    assert grade_result(TASK, raw)["status"] == "INCOMPLETE"
+    raw["evidence"]["initial_parameters_by_arm"] = [
+        {name: digest for name in ("generator", "discriminator", "prior")} for _ in range(2)]
+    raw["evidence"]["final_rng_positions_equal"] = False
+    result = grade_result(TASK, raw)
+    assert result["status"] == "INVALID" and "RNG positions" in result["reasons"][0]
