@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **98 tasks**; **98 assigned** to at least one view; **0 unassigned**. Showing **30/30 views**.
+Catalog: **102 tasks**; **102 assigned** to at least one view; **0 unassigned**. Showing **34/34 views**.
 
-Declared priors across the catalog: **78 MoGParticlePrior**, **20 ParticlePrior** (including **3 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **82 MoGParticlePrior**, **20 ParticlePrior** (including **4 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -42,12 +42,16 @@ This report follows changing declarations and published evidence; it selects no 
 | [bn_dcgan_b256_diagnostic](../../configs/forge/views/bn_dcgan_b256_diagnostic.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [bytegan_stretch](../../configs/forge/views/bytegan_stretch.json) | 1 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [clockfree_continuous](../../configs/forge/views/clockfree_continuous.json) | 6 | 5 required | 11 required | 2 required | 0 tasks | provisional |
+| [coupled_player_balance](../../configs/forge/views/coupled_player_balance.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
+| [cpu_step_resources](../../configs/forge/views/cpu_step_resources.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 25 | 11 required, 4 stretch | 28 required, 11 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
 | [encoder_posterior_odds](../../configs/forge/views/encoder_posterior_odds.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
+| [functional_trust_diagnostic](../../configs/forge/views/functional_trust_diagnostic.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [global_minima_stretch](../../configs/forge/views/global_minima_stretch.json) | 1 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
+| [grid25_energy_diagnostic](../../configs/forge/views/grid25_energy_diagnostic.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [host_profile_transfer](../../configs/forge/views/host_profile_transfer.json) | 7 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [matched_codebook_noise_diagnostic](../../configs/forge/views/matched_codebook_noise_diagnostic.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [misgan-bispf-research-v1](../../configs/forge/views/misgan-bispf-research-v1.json) | 2 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
@@ -462,6 +466,80 @@ Candidate outcomes, metrics and measured costs: [leaderboard](leaderboards/clock
 
 No tasks assigned.
 
+## coupled_player_balance
+
+Declaration: [coupled_player_balance](../../configs/forge/views/coupled_player_balance.json); revision 1; goal: `discriminator_stability`.
+
+Declared calibration status: **provisional**.
+
+Two fixed hostile architectures and an early training horizon. Threshold calibration and cross-task transfer remain open.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+1 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [two_player_balance_windows](../../configs/forge/tasks/two_player_balance_windows.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-two-player-balance-windows) | two_player_balance_windows / two_player_balance_windows | 32 | 300 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
+## cpu_step_resources
+
+Declaration: [cpu_step_resources](../../configs/forge/views/cpu_step_resources.json); revision 1; goal: `cpu_step_resources`.
+
+Declared calibration status: **undeclared**.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+1 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [cpu_update_overhead](../../configs/forge/tasks/cpu_update_overhead.json) | diagnostic | MoGParticlePrior (sigma=0.025; not sampled) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cpu-update-overhead) | cpu_update_overhead / cpu_update_overhead | 28 | 120 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
 ## dcgan_performance
 
 Declaration: [dcgan_performance](../../configs/forge/views/dcgan_performance.json); revision 2; goal: `image_performance`.
@@ -765,6 +843,42 @@ No tasks assigned.
 
 No tasks assigned.
 
+## functional_trust_diagnostic
+
+Declaration: [functional_trust_diagnostic](../../configs/forge/views/functional_trust_diagnostic.json); revision 1; goal: `functional_trust_diagnostic`.
+
+Declared calibration status: **undeclared**.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+1 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [functional_trust_trajectory](../../configs/forge/tasks/functional_trust_trajectory.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-functional-trust-trajectory) | functional_trust_trajectory / functional_trust_trajectory | 10 | 300 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
 ## global_minima_stretch
 
 Declaration: [global_minima_stretch](../../configs/forge/views/global_minima_stretch.json); revision 1; goal: `discriminator_stability`.
@@ -785,6 +899,42 @@ No published solution leaderboard for this view yet; task registration and relat
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [global_minima_algebraic_net](../../configs/forge/tasks/global_minima_algebraic_net.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-algebraic-net) | global_minima / global_minima_algebraic_net | 3000 | 300 | — |
 | [global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-lp-polytope) | global_minima / global_minima_lp_polytope | 3000 | 300 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
+## grid25_energy_diagnostic
+
+Declaration: [grid25_energy_diagnostic](../../configs/forge/views/grid25_energy_diagnostic.json); revision 1; goal: `grid25_energy_diagnostic`.
+
+Declared calibration status: **undeclared**.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+1 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [grid25_energy_to_quality](../../configs/forge/tasks/grid25_energy_to_quality.json) | diagnostic | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid25-energy-to-quality) | grid25_energy_to_quality / grid25_energy_to_quality | 1000 | 240 | — |
 
 ### Tier 2: quality
 
@@ -2333,6 +2483,39 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
+### Experiment: cpu-update-overhead
+
+Can the warmed generator optimizer fit the CPU time, matrix work and tensor memory budgets on a fixed dense regression step?
+
+Explanation, interpretation and reproduction: [experiment readout](cpu-update-overhead/README.md).
+
+Forge declarations: [cpu_update_overhead](../../configs/forge/tasks/cpu_update_overhead.json).
+
+Declared Forge numerical gates and sampling:
+
+[cpu_update_overhead](../../configs/forge/tasks/cpu_update_overhead.json)
+
+| Metric | Required bound |
+| --- | --- |
+| optimizer_cpu_ratio | <= 1 |
+| dense_mm_ratio | <= 1 |
+| peak_extra_bytes_per_param | <= 8.1 |
+| optimizer_state_bytes_per_param | <= 8.1 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator; exact optimizer updates = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.025) |
+| Sampling law | learned_parameter_measurement |
+| Scoring weights | live |
+| Evaluation output noise | not_applied_to_measurement |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: dcgan-performance-b64
 
 Execute the declared image_training_performance gate.
@@ -3529,6 +3712,40 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
+### Experiment: functional-trust-trajectory
+
+Measure realized function steps and finite impulse amplification through eight updates in matched and imbalanced critic widths.
+
+Explanation, interpretation and reproduction: [experiment readout](functional-trust/README.md).
+
+Forge declarations: [functional_trust_trajectory](../../configs/forge/tasks/functional_trust_trajectory.json).
+
+Declared Forge numerical gates and sampling:
+
+[functional_trust_trajectory](../../configs/forge/tasks/functional_trust_trajectory.json)
+
+| Metric | Required bound |
+| --- | --- |
+| peak_impulse_gain | <= 2 |
+| horizon_impulse_gain | <= 1.5 |
+| peak_realized_rms | <= 0.5 |
+| peak_realized_over_jvp | <= 2 |
+| min_player_peak_motion | >= 1e-06 |
+
+At least 1 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.08) |
+| Sampling law | fixed_initial_prior_and_target_feature_panels |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: gaussian1d-acquisition
 
 Sustained 1D Gaussian acquisition and settling on N(2, 0.5^2) over 1,000 updates (MoG prior sigma=0.1): require the final 5 consecutive scheduled observations (out of 24) and live endpoint to satisfy full location, width, and CDF bounds (mean_error_sigma <= 0.2, 0.8 <= std_ratio <= 1.2, cdf_ks <= 0.05), eliminating transient single-check passes and 48x training_digest overhead.
@@ -3731,6 +3948,37 @@ Related public-API demonstrations, with their own recorded contracts:
 | Variant / actual-training GIF | What this variant tests | Recorded prior code path | Recorded result / failed bounds | Recipe / compute / source | Evidence |
 | --- | --- | --- | --- | --- | --- |
 | [api-grid100](../toy_audit/api_contract/media/api-grid100.gif) | Recover all 100 equal-weight Gaussian modes, their mass and local width, including independent density-fidelity bounds. Scope: A per-observation gate is not full-budget or sustained convergence; no historical verdict is replaced. | ParticlePrior (sigma=0) | COMPLETE / PASS; 7000/7000 updates | atlas / cpu / d9d51eff83a2 | [definition](../toy_audit/api_contract/cases.json); [readout](../toy_audit/api_contract/readout.json); [recipe and provenance](../toy_audit/api_contract/runs.json) |
+
+### Experiment: grid25-energy-to-quality
+
+Measure gross GPU joules through the fifth passing check of the final uninterrupted quality streak on a single 25-mode grid.
+
+Explanation, interpretation and reproduction: [experiment readout](grid25-energy/README.md).
+
+Forge declarations: [grid25_energy_to_quality](../../configs/forge/tasks/grid25_energy_to_quality.json).
+
+Declared Forge numerical gates and sampling:
+
+[grid25_energy_to_quality](../../configs/forge/tasks/grid25_energy_to_quality.json)
+
+| Metric | Required bound |
+| --- | --- |
+| sustained_quality | == 1 |
+| gross_joules_to_quality | <= 6000 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
 
 ### Experiment: img-bars4
 
@@ -4893,6 +5141,38 @@ Related public-API demonstrations, with their own recorded contracts:
 | --- | --- | --- | --- | --- | --- |
 | [api-t3-iso-scale-mass-8x](../toy_audit/api_contract/t3_isolation/media/api-t3-iso-scale-mass-8x.gif) | Transport 512 direct data-space zero-sigma ParticlePrior locations (G=nn.Identity(), 0 generator parameters) with a smooth SiLU critic (critic_grad_med <= 1.0) onto a 4-mode R^2 Gaussian mixture with 8x width disparity sigma=[0.04,0.08,0.16,0.32] and 6x mass disparity pi=[0.48,0.26,0.18,0.08]. Scope: Public API stretch variant: Theory-1-free (G=nn.Identity) & Theory-2-verified (critic_grad_med<=1.0) heteroscedastic scale-mass isolation | ParticlePrior (sigma=0) | COMPLETE / PASS; 800/800 updates | rgdt / NVIDIA RTX A6000 / 1c77eada9413 | [definition](../toy_audit/api_contract/t3_isolation/publication.json); [readout](../toy_audit/api_contract/t3_isolation/publication.json); [recipe and provenance](../toy_audit/api_contract/t3_isolation/publication.json) |
 
+### Experiment: two-player-balance-windows
+
+Measure signed game-margin work and critic influence on the generator on two reversed-capacity ring hosts.
+
+Explanation, interpretation and reproduction: [experiment readout](two-player-balance/README.md).
+
+Forge declarations: [two_player_balance_windows](../../configs/forge/tasks/two_player_balance_windows.json).
+
+Declared Forge numerical gates and sampling:
+
+[two_player_balance_windows](../../configs/forge/tasks/two_player_balance_windows.json)
+
+| Metric | Required bound |
+| --- | --- |
+| min_signed_work_per_update | >= 0.0001 |
+| min_signed_work_share | >= 0.1 |
+| min_critic_influence_fraction | >= 0.05 |
+
+At least 8 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.1) |
+| Sampling law | fixed_initial_prior_and_target_feature_panels |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: vector-anisotropic
 
 Checks covariance shape: a narrow axis cannot be rescued by a wide one.
@@ -5155,6 +5435,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `041951c221f8df48e390cb5b98478010f5d0db0683435aed1fda4a1afad9f1ff`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `cd293ab09ed7834ec9e87e074efdff0f25528e0507533cd05b96e238f7136d33`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `f8aaf8958f0994172f79d60e839c72ffa0ebf44dc6c5a8ab85314ac501249fad`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `930b64ae59d2840768f418fda79135586263086cbf694fb35a96edd8fe62ee1c`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
