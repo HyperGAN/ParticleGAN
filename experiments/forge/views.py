@@ -240,8 +240,8 @@ def _validate_measurement_contract(task):
         from .mixed_derivative import validate_task
         validate_task(task)
     elif kind == "encoder_posterior_odds":
-        from .encoder_posterior_odds import training_task
-        training_task(task)
+        from .encoder_posterior_odds import validate_declaration as validate_posterior
+        validate_posterior(task)
     elif kind == "rotated_critic_mode_recovery":
         from .rotated_critic import validate_task
         validate_task(task)

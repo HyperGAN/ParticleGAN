@@ -91,7 +91,7 @@
   },
   "evaluation": {
     "sampling_contract_version": 1,
-    "sampling_law": "task_model_kernel_and_posterior_without_serving_noise",
+    "sampling_law": "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing",
     "eval_output_noise": "clean",
     "observations": 24,
     "minimum_stable_checks": 5,
@@ -119,8 +119,8 @@
       "experiments/forge/observation_checkpoints.py": "e97ec54ee724019b39f98ee29d2fd10f1ae6e3c30c031d1437fb29f1e965060b",
       "particlegan/policy.py": "fbf889d59bbf6c986b9e7dbc277cc1a058b5878867b882a2a1e28b6b0ab9e6c7",
       "configs/forge/tasks/model_vae_categorical.json": "73d35fb8f8b74803f7d45456fb3e2fcf100ae26727e57fb9ad71b301f8f8e156",
-      "benchmarks/toy_audit/encoder_posterior_odds.py": "15fa20e9eee488da4fa7652c77680b401edd51e239967610372f1287eaad13ed",
-      "experiments/forge/encoder_posterior_odds.py": "ec53a659e37dfd7ab3c0abc149a411e18de64ada40b400aaaf15e536ff83d844"
+      "benchmarks/toy_audit/encoder_posterior_odds.py": "4d0ec108607a8a69b1fd4de4dac3875da67dbff5b35c68957d7d0d688d5c8d5f",
+      "experiments/forge/encoder_posterior_odds.py": "4918dedef1c36f0766dd7fa8881a21ee709630573fd8405247fb7928790479e4"
     },
     "thresholds": [
       [

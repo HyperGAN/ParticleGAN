@@ -1,4 +1,5 @@
 from copy import deepcopy
+import hashlib
 import json
 from pathlib import Path
 
@@ -48,23 +49,67 @@ def test_same_row_encoder_preserves_prior_odds_on_identifiable_local_pair():
     assert measure.likelihood_probability(torch.tensor([[1., 0.]]), means, .03).item() == 1.0
 
 
-def evidence():
-    rows = [{"step": s, **{f"{arm}_{k}": v for arm in measure.ARMS
-                           for k, v in {"mean_tv": 0.01, "oracle_departure": 0.3,
-                                        "ambiguous_count": 200}.items()}} for s in measure.STEPS]
-    return dict(pair_count=measure.PAIRS, scorer_sha256=TASK["evaluation"]["sources"][adapter.SCORER],
-                posterior_checkpoint_hashes=["a" * 64] * 25, observations=rows, live=rows[-1])
+def evidence(tmp_path, *, error=0.01, ambiguous=200):
+    gif = tmp_path / "goal.gif"
+    gif.write_bytes(b"archived frames")
+    source = "b" * 40
+    api = "b" * 64
+    batch = "c" * 64
+    media_hash = adapter.file_hash(gif)
+    scorer_hash = TASK["evaluation"]["sources"][adapter.SCORER]
+    hashes = [f"{i:064x}" for i in measure.STEPS]
+    rows = [{"step": step, "different_rows": dict(mean_tv=error, oracle_departure=.3, ambiguous_count=ambiguous),
+            "same_row": dict(mean_tv=.05, oracle_departure=.05, ambiguous_count=200)} for step in measure.STEPS]
+    curve = [adapter.flatten(row) for row in rows]
+    report = dict(api_sha256=api, gif_sha256=media_hash, training_batch_sha256=batch, source_commit=source,
+                  scorer_sha256=scorer_hash, sampling_law=adapter.POSTERIOR_PAIRS, pairs_per_arm=measure.PAIRS,
+                  terminal_observations=rows[-5:], checkpoint_hashes=hashes)
+    readout_hash = hashlib.sha256((json.dumps(report, indent=2, sort_keys=True) + "\n").encode()).hexdigest()
+    return dict(pair_count=measure.PAIRS, scorer_sha256=scorer_hash, observations=curve, live=curve[-1],
+                posterior_checkpoint_hashes=hashes, observation_checkpoints=[
+                    {"step": n, "sha256": h} for n, h in zip(measure.STEPS, hashes)],
+                posterior_readout=report, posterior_readout_sha256=readout_hash, api_receipt_sha256=api,
+                original_api_receipt_sha256=api, batch_sequence_sha256=batch, source={"commit": source},
+                actual_training_gif={"path": str(gif), "sha256": media_hash})
 
 
-def test_forge_diagnostic_regrades_full_bound_evidence_and_checks_eligibility():
-    data = evidence()
-    assert adapter.grade(TASK, data)["status"] == "PASS"
-    data["observations"][-3]["different_rows_mean_tv"] = .49
-    assert adapter.grade(TASK, data)["status"] == "FAIL"
-    data["observations"][-4]["different_rows_ambiguous_count"] = 127
-    assert adapter.grade(TASK, data)["status"] == "BLOCKED"
+def test_forge_diagnostic_regrades_full_bound_evidence_and_checks_eligibility(tmp_path):
+    assert adapter.grade(TASK, evidence(tmp_path))["status"] == "PASS"
+    assert adapter.grade(TASK, evidence(tmp_path, error=.49))["status"] == "FAIL"
+    assert adapter.grade(TASK, evidence(tmp_path, ambiguous=127))["status"] == "BLOCKED"
+    data = evidence(tmp_path)
     data["observations"].pop(1)
     assert adapter.grade(TASK, data)["status"] == "INCOMPLETE"
+
+
+def test_grade_rejects_impossible_same_row_error_and_detached_artifacts(tmp_path):
+    data = evidence(tmp_path)
+    data["observations"][4]["same_row_mean_tv"] = 0.011
+    assert adapter.grade(TASK, data)["status"] == "INVALID"
+    data = evidence(tmp_path)
+    data["posterior_checkpoint_hashes"] = ["a" * 64] * 25
+    assert adapter.grade(TASK, data)["status"] == "INVALID"
+    data = evidence(tmp_path)
+    data["observation_checkpoints"][6]["step"] = 42
+    assert adapter.grade(TASK, data)["status"] == "INVALID"
+    data = evidence(tmp_path)
+    data["original_api_receipt_sha256"] = "d" * 64
+    assert adapter.grade(TASK, data)["status"] == "INVALID"
+    data = evidence(tmp_path)
+    (tmp_path / "goal.gif").write_bytes(b"changed frames")
+    assert adapter.grade(TASK, data)["status"] == "INVALID"
+
+
+def test_frozen_catalog_loading_is_independent_of_checkout_bytes(tmp_path):
+    from experiments.forge.views import read_task_catalog
+
+    other = deepcopy(TASK)
+    other["evaluation"]["sources"][adapter.SCORER] = "a" * 64
+    config = tmp_path / "configs/forge/tasks"
+    config.mkdir(parents=True)
+    (config / "task.json").write_text(json.dumps(other))
+    assert read_task_catalog(tmp_path)[adapter.TASK] == other
+    assert adapter.preflight(other, {}, root=ROOT) == ["posterior odds source binding differs"]
 
 
 def test_original_task_source_and_evidence_cannot_grade_the_new_probe():

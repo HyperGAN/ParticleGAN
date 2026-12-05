@@ -170,8 +170,8 @@ def task_recipe_overrides(candidate, task):
         else:
             from .model_toy_adapter import validate_task
         if task.get("evaluation", {}).get("kind") == "encoder_posterior_odds":
-            from .encoder_posterior_odds import training_task
-            validate_task(training_task(task))
+            from .encoder_posterior_odds import validate_declaration
+            validate_declaration(task)
         else:
             validate_task(task)
         resources = {**task_recipe_resources(task), **execution["recipe_fields"]}
