@@ -38,6 +38,10 @@ def test_paired_arc_regrades_terminal_paths(tmp_path, monkeypatch):
         request = {"tasks": {arc.TASK_ID: task}, "candidate": load_idea(ROOT, "bispf-optimized-v1"), "protocol": {"seed": 0}}
         result = adapters.run_task(request, {"task_id": arc.TASK_ID}, tmp_path, "cpu")
         assert grade_result(task, result)["status"] in {"PASS", "FAIL"}
+        for name, value in (("num_particles", 2), ("serve_average", 1.0)):
+            wrong_recipe = deepcopy(result)
+            wrong_recipe["recipe"][name] = value
+            assert grade_result(task, wrong_recipe)["status"] == "INVALID"
         evidence = result["evidence"]
         assert evidence["executed_scoring_weights"] == "live"
         assert evidence["actual_training_gif"]["frames"] == 2

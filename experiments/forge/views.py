@@ -1387,6 +1387,23 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
             return _verdict(*aligned_v3_check)
     if task.get("adapter") == "paired_arc":
         from .paired_arc import grade as grade_paired_arc
+        from particlegan import Recipe
+        try:
+            serialized = applied["recipe"]
+            resolved = Recipe.from_dict(serialized)
+            expected = {**task["execution"]["resources"], "prior_code_law": "table",
+                        "prior_kind": "particles", "standardize": False, "sigma_rel": 0.0,
+                        "continuous_policy": None, "serve_average": 0.0}
+            fields = applied["field_ownership"]["recipe_fields"]
+            for name, value in expected.items():
+                if getattr(resolved, name) != value or fields[name]["value"] != value:
+                    return _verdict("INVALID", f"paired arc requires the measured {name} contract")
+            if "observed_contract" in applied and applied["observed_contract"]["resolved_recipe"] != serialized:
+                return _verdict("INVALID", "paired arc recipe differs from the observed execution contract")
+        except KeyError as exc:
+            return _verdict("INCOMPLETE", f"missing paired arc recipe evidence {exc}")
+        except (TypeError, ValueError, AttributeError) as exc:
+            return _verdict("INVALID", str(exc))
         check = grade_paired_arc(task, evidence)
         if check is not None:
             return _verdict(*check)
