@@ -21,6 +21,8 @@
 
 Combines particle-AE reconstruction with adversarial generation on 4 corner Gaussians, requiring both accurate held-out reconstruction (recon_mse <= 0.025) and faithful independent sampling (4/4 modes, precision >= 0.90).
 
+[Research readout](../api-model-toys/ae.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task.
 

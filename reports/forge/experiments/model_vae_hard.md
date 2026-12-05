@@ -20,6 +20,8 @@
 
 Hard-assignment counterpart to `model_vae_categorical`, testing whether discrete hard posterior routing still maintains reconstruction accuracy, posterior mutual information, calibrated posterior noise, and exact KL identity.
 
+[Research readout](../api-model-toys/vae.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task (1,200 updates).
 

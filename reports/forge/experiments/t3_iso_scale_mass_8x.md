@@ -21,6 +21,8 @@
 
 The identity generator exposes the particle cloud directly. The task probes four component widths spanning 8× and masses spanning 6× in two dimensions, with a separate median critic-gradient bound.
 
+[Research readout](../studies/t3-third-piece-proof.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-1 stretch benchmark and Four Laws Adherence Law 3 anchor (G = nn.Identity, 800 updates).
 

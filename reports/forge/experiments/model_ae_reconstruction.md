@@ -21,6 +21,8 @@
 
 Tier-1 public-API model check: reconstruct four noisy corner Gaussians through deterministic particle-AE routing (recon_mse <= 0.025, mode_agreement >= 0.98) using an explicit reconstruction objective.
 
+[Research readout](../api-model-toys/ae.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task (64 particles, 2D latent).
 

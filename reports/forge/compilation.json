@@ -2,7 +2,7 @@
   "automation_digest": "975631e907a1ca668dde96bd2837db3d6c54dadeacaf628069d8333c4539ee33",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "e25f6c4375a083ae6a6c94f3b2f3a861b4233db1cc44b0dff2913951ee4e298f",
+  "input_digest": "9d9f6d540718a9eeb406363edd691d939b33dc9e683161a224f2c1d3ac431613",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -1152,6 +1152,7 @@
     "configs/forge/studies/bispf-optimized-quality-v3.json": "c3141cf4adbfa80a3f5106a8238e566ec303dec3cd976891dc2720e61eaebe45",
     "configs/forge/studies/bispf-optimized-quintic-v1-quality.json": "34ceb9ec42d223841e41563343e1e18d4e17dcbc1cba41ac22af64de497cb66f",
     "configs/forge/studies/bispf-optimized-quintic-v1-wide.json": "c037b12ff5bd810e495671fbc507dff9d125289dea7da57e5d6945bc7f706991",
+    "configs/forge/studies/bispf-paired-scale-critic-v1.json": "e2bd7c1154ebe1b258ae1a5abe86d62b221ee2c824bd88ab23e7eed63b728413",
     "configs/forge/studies/bispf-throughput-endurance-v1.json": "bb032de00a75a936ba708b69f2042997ae01ebaba94809a044d2a8c646399516",
     "configs/forge/studies/bispf-throughput-performance-control-v1-bispf.json": "dc274dc013fbbb4ce075c9ddcb1ffac491f82eeb42730c0aa954762907f78b88",
     "configs/forge/studies/bispf-throughput-performance-v1-bispf.json": "6d9307601cd01e1a08f2ed4b2eb0f202a61ace0587c7497158803187e6441208",
@@ -1598,6 +1599,7 @@
     "configs/forge/studies/unified-v17-aligned-laws-v4-rtx-study.json": "d9a137dc71d1491011d6a29573d0f7185a1b4408121084041e968eae0f65a2d6",
     "configs/forge/studies/unified-v17-aligned-laws-v5-rtx-final-study.json": "88b6386003648ea84ef0df957022b425c90fecf6d3e65f1eb5bcc0397b8f1bb7",
     "configs/forge/studies/unified-v17-aligned-laws-v5-rtx-study.json": "f42e59fea7b031fbcc1eeebdf38f4cfcb743568c3dbaee17dc20180cfe64bad7",
+    "configs/forge/studies/unified-v17-matched-hex-noise.json": "df282b416a02b65eed7d3f3ba3e8425bf0402f28934dbc68f774dc73e9deed85",
     "configs/forge/studies/unified-v17-rev23-l4.json": "6e287952422b75e808f627abfd3b39aab7a3dd8f3c5af03070f191b3385f4eab",
     "configs/forge/studies/unified-v2-dcgan-perf-study.json": "f6ba11c5238109fc2ade2a7429f016ad309a134ea4835597e77a2adea0312a41",
     "configs/forge/studies/unified-v2-shift-diagnostic-study.json": "56429276850e3856825a346bed60ef7533dd7530f35a31e552d03d8a0e4304ee",
@@ -1655,6 +1657,7 @@
     "configs/forge/task-documentation/bytegan_hypercube8.json": "032d2798509a61a027d1a9292f418abba50a2a02177ea333e04fea9354331251",
     "configs/forge/task-documentation/cap_curved_normal_dissipation.json": "5e113f16ed0517dd3e0fe14f696d5150899008f10b07db5fae7a3c75779374ad",
     "configs/forge/task-documentation/cap_finite_sample_critic_memorization.json": "5c3c24430486c90d3f88714ea567912940295a508fbccc6eb109b0e1acfa9f5c",
+    "configs/forge/task-documentation/cap_paired_scale_critic.json": "73d47d33f0984e5a9ba148482bb2248a3f729002c1dc6ca997d50ed0a3eb1f4e",
     "configs/forge/task-documentation/cap_pure_adversarial_rotation.json": "81d75e3dbc0a61f11c46b44169b0f220cfa66e568dabb9ff42d02127be8d4d32",
     "configs/forge/task-documentation/cap_temporal_shock_and_cold_wakeup.json": "630c63bab306ebf598bb340216640a45db0c6d0020dae85b390e2411b19bb78a",
     "configs/forge/task-documentation/cgan_overlapping_classes.json": "ff49db19e6988679fd3fdc455cbec3cbc7ee25e830b6c95a2119c60fd3ae4842",
@@ -1713,6 +1716,7 @@
     "configs/forge/task-documentation/interp_img_patch_shift.json": "08fbdc402287ac939fe15a424f7787c9d17f4ce5ff702f6836d9ae59d7538072",
     "configs/forge/task-documentation/interp_saddle_barycentric.json": "f71af2178194f3727f48684a1fd5f73753cfa7f34b86b0502dcc4062b2a27200",
     "configs/forge/task-documentation/interp_sparse_arc.json": "fe535fe253e729dcb3ea18595e0747f373bf190c98d5209d19e6819be02180e0",
+    "configs/forge/task-documentation/matched_hex_codebook_noise.json": "118e791d0043990a574d7302cde505e8401e53f534747ab0822943b16c60fe59",
     "configs/forge/task-documentation/model_ae_gan_multimodal.json": "7b32b18ac890abfa57bb82061044dba840a972b13fcc92a06acb2ac303b98897",
     "configs/forge/task-documentation/model_ae_reconstruction.json": "dc09d10c703a0b63a3430710313a74a0b5e51c054c01220a03b9575d9647f4f1",
     "configs/forge/task-documentation/model_misgan_four_mode.json": "9111fd93784870d613e0705da9a932d31da6378f3422ae43eaaa6ecaae375d88",
@@ -1745,6 +1749,7 @@
     "configs/forge/tasks/bytegan_hypercube8.json": "cc062d4cb980f4236db50d643731ada467901d06d653a854d5f0971fbe9b9cb0",
     "configs/forge/tasks/cap_curved_normal_dissipation.json": "c95bc99c5c4ff6a2e764cb865e87ac43e4db04036afb83e5ff7e1e7d6182c25c",
     "configs/forge/tasks/cap_finite_sample_critic_memorization.json": "02e1573ad6865af865eb4142e5783160b89fe8eff6f179088d0fc9c5231fd690",
+    "configs/forge/tasks/cap_paired_scale_critic.json": "f40809094a6f6604a2317fb45807c860ad4686111710b9ae2548f74b4927f9e8",
     "configs/forge/tasks/cap_pure_adversarial_rotation.json": "89f6fe2b1a27823f7af63d92f2fd75ce73cf70d2c9c10b49ab03bb140594d3da",
     "configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json": "d220d924f8d94fec4a4601b3033f33f43fbd9d089286e013db8ef4485b992f76",
     "configs/forge/tasks/cgan_overlapping_classes.json": "88236b2dec32cf478a48563f6b59cefadfd5c869f480610601b64aa1906bfc94",
@@ -1803,6 +1808,7 @@
     "configs/forge/tasks/interp_img_patch_shift.json": "142567d35a3b478e8c049f83a0ee7a7afbd36d5d3bc3b70c34ae9a9fca0bd2fe",
     "configs/forge/tasks/interp_saddle_barycentric.json": "1a17c7521b728f0954eb897ea1d51dc3190807c1c0ee4f2813c1fa36ac7008dd",
     "configs/forge/tasks/interp_sparse_arc.json": "be49876c9255cdcf8d148eec28c17a67545cf4ffb3089d6f14df6df98cf2b45a",
+    "configs/forge/tasks/matched_hex_codebook_noise.json": "aa94ba1dacd9dc6bc17631f859aa3c3e7747f19acb28281c67188dd102f20715",
     "configs/forge/tasks/model_ae_gan_multimodal.json": "29e7bfd255002c01bc8d97b57d53ddb2711312aa934d61a08acab88945140a25",
     "configs/forge/tasks/model_ae_reconstruction.json": "e3f52a2d6e7e0b86d31d9a20c7bfed46022d9b2c0546494e99760817bf959728",
     "configs/forge/tasks/model_misgan_four_mode.json": "7639e3e717e3f28a0b89a0f1f690b7d06dde0408cc7e105b533e4f30f1f2f97e",
@@ -1911,7 +1917,9 @@
     "configs/forge/views/four-laws-adherence-v2.json": "2bdc8ced7d9823c6b93f66b40637f55adbc22fbd563a3660d3ef42be02a412c9",
     "configs/forge/views/global_minima_stretch.json": "0e63b2414f6f006c437b1d383d7f43abad6a204f6064afde5724cd6bda0bdc24",
     "configs/forge/views/host_profile_transfer.json": "e7a84d9565847d9da6dae57bd305862746f5c5681546ecb6c016b09e60da00da",
+    "configs/forge/views/matched_codebook_noise_diagnostic.json": "b101d5c278607d7290c3aa3b03ce32a65b849682ba3a3c7270fa67450cbdb746",
     "configs/forge/views/misgan-bispf-research-v1.json": "05e6b4e119f4a3b2c9cf066c95e14b340bea4231203988c9e1e265682ded4842",
+    "configs/forge/views/paired_scale_critic.json": "514307f94853f2c0f4ab6131a4d90b1ede7d6e78aef85b7a19cf7ec70fdcee25",
     "configs/forge/views/particle_interpolation_stretch.json": "4e1a47ce987e234885fbfc977ffcd6591baff1c6eb328c638affcceeabfe4df4",
     "configs/forge/views/quality_coverage.json": "e5ae43a4c92d675a1e2800c6c079230efc83d0824ae61005ed2920b160c64010",
     "configs/forge/views/r4-occam-ablation-v1.json": "d27c73946111703304967e976764583b5e16d78cd2f73906fff46213443a2d50",
@@ -2701,6 +2709,7 @@
     "reports/forge/records/readout-9599d9a20cf9a6e935f0d900.json": "b3ae6ff7139dc1472a651b7185998c0c803eb7151455790c069246c67585b2b5",
     "reports/forge/records/readout-95d61950559e6e35c77b9df3.json": "efbca27791494511af42ea3f3ce889172174c8e0300d7ee67a40b469a6a599f5",
     "reports/forge/records/readout-95e0cdfdc2f043a0046285c1.json": "ba3d28fc8ac3c97ef304efe74386fc00d0e1e2d44749cca1e61fcf54149c4fbd",
+    "reports/forge/records/readout-965e916bf485a22dd889cbb8.json": "5b803e52d10898a8887595ea17f75c009b49de588ecc0c217cc5bc50f65957d5",
     "reports/forge/records/readout-9672bf970e5f31704c112ba1.json": "e31bdfb3bdbe088e7239f0534f5ee540500341f9b980fb2052ddf8f8445930f1",
     "reports/forge/records/readout-9893eabb16bed5770a66736d.json": "b5fbea066bb07a46df7978499e3d39d812d990c6c4bf88e69a409c861fd77fc9",
     "reports/forge/records/readout-99058c02555c6e8edcc6e461.json": "3c682c30504b63c6dddaaae14f62e396371a839468be8dc3f29a5b41e221400c",
@@ -2840,6 +2849,7 @@
     "reports/forge/records/readout-d679f4e35d05a94463465c43.json": "b485e4fe01f4c2ea341cc8328bf1a403bdd0f3d828cbd4e7e2a40e03aefb7426",
     "reports/forge/records/readout-d68b56913d95367092fa9931.json": "f0bb603485d89352dc9fc698aae235c27f5947cefb875609f28d954eb2b4f0e7",
     "reports/forge/records/readout-d6ab351336edc15550a5972a.json": "e6f30041757f30b1094144860adbc8468eead2f914d9640064f7cbd0f192837c",
+    "reports/forge/records/readout-d71eb9d3ef14a33d57b3cf32.json": "d89a8646aad808964b7e720f1ce19b1eab0b76816315788a3fbf7ba1977dd8a1",
     "reports/forge/records/readout-d83ce97f520f7668f39996df.json": "07b71396b625b64f68d771adff9590b6775633baa3e0ab29e879a91875760bc7",
     "reports/forge/records/readout-d843cfa325ca7b9ac95ada9d.json": "d37f1c916d0124e2b459bb6fb955eb0bc0f8e0832e5070dcbf0cb25f2047fcbd",
     "reports/forge/records/readout-d84b69a82debc8d2678cf004.json": "dc8fe31a4eaf4f05059f38a4f96fb81482fe9fe9a061b489bd6fe522294868d2",
@@ -2988,8 +2998,8 @@
     "reports/forge/technique-evidence/e09c650155820e13454549d67238e1ea27df10061265a297c3311087afbcf921.json": "539fdf0b580d66d867d810b7f9a0b70f3cd813d348b3b50a7c576b0c9d6eab8a",
     "reports/forge/technique-evidence/e7168ac1d2dd06709caed2f522ca3171c2ec7848bed6cc81142a6acb95ed5bea.json": "7723027f188e1be6f889f3e27e7a4801f03bfa471c03a571b818f6d42e2196eb",
     "reports/forge/technique-evidence/manifest.json": "4cf33a6bed89ba45dd892ef0d0abd078a5eaf2033eafa7021470f2e45d339032",
-    "reports/forge/technique-inventory.json": "e2543d59bbcf4b5b40a276386006c9a55a41629926b21a79f194104299b43dba",
-    "reports/forge/technique-inventory.md": "f752b68990599cc0053e3f8d1970dea41947d394aa5b4a8e09fd26e52690c96c",
+    "reports/forge/technique-inventory.json": "e8677c15a4e2eb36f468bf35a6a24dcc7fb82bbd932e06ab2aa8a806bb8afd3b",
+    "reports/forge/technique-inventory.md": "88f3bc7e55456661dcc78c795ce52940822c14e581ab50e6516fcfab772eef0e",
     "reports/forge/technique-receipts/0000da2707494cd0b52441446fd56224.json": "f5303055750ce84c89750323d9568c3d18c9b75edcb1864fb5da70d0f0f7eada",
     "reports/forge/technique-receipts/00036eec052c4171a5fb2605ac861505.json": "05afcb362b92a23b41a4d7e6feeb788dabd18106bce4373020f2d5634864a766",
     "reports/forge/technique-receipts/0005f3b366c641ae99094f253e5bf962.json": "bb7054c2be19725601eb20f8397b7fe8e4d9d011c67b565039ad2b3795f23b6f",
@@ -8510,16 +8520,16 @@
     "reports/toy_audit/api_contract/model_modes/publication.json": "3fe2d2f3b09d9e1c34b5dea5435e3d67a6aee30023e265acef25ffc6808fc6cd"
   },
   "inventory_coverage": {
-    "declared_count": 8986,
+    "declared_count": 8991,
     "missing": [],
     "stale": [],
-    "tracked_count": 8986,
+    "tracked_count": 8991,
     "unclassified": [],
     "valid": true
   },
   "operational_lifecycle_digest": "a9af4314073c4377eb6fc81c5cb20417930f4e0c3e36165961fca921a04ab15b",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "a4293cf311d7ed2ea0799b864fbf77f4b03e95539ad1869794d1db0a9d105684",
+    "reports/forge/EXPERIMENT_MEMORY.md": "d5922cc03f67b1437d1e0522f354cf6b264e1800d3099f6e921db14f179226d2",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],
@@ -8529,7 +8539,7 @@
     "note": "Publication recall freshness grants no qualification; original evidence availability is separate.",
     "source_manifest_digest": "1d446aea541c4d7344457907df867e19b2b52c0f5436e34edd61f1ba0ac9cd54"
   },
-  "record_count": 1276,
+  "record_count": 1278,
   "reducer_hashes": {
     "experiments.forge.knowledge": "da18cc04da77d8cb078037f4dccf66f83e2c2b8d45b0bb7876aeba269f471c99",
     "experiments.forge.publication_memory": "7e9d1e7ea3ce0e165c6df54d324ddffec8d220a0eb1e2ad268ca2d16778ad9c4"
@@ -8541,5 +8551,5 @@
   "scientific_source_digests": [
     "b1aa40e0ff57fe11f807a71962b0788ef538900e92df8a1a44d8c74839b35c2c"
   ],
-  "view_count": 22
+  "view_count": 24
 }

@@ -4,7 +4,7 @@
 
 # ParticleGAN Forge Experiment Catalog
 
-Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-suite denominator, `27` in `aligned-laws-v5`, `27` in `aligned-laws-v4`, `24` in `aligned-laws-v3`, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
+Complete index of all **92** base Forge benchmark tasks (`66` in the fixed full-suite denominator, `27` in `aligned-laws-v5`, `27` in `aligned-laws-v4`, `24` in `aligned-laws-v3`, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
 
 > [!NOTE]
 > **Provisional & Evolving Laws:** This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge.
@@ -13,8 +13,8 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 
 | Law | Fundamental Question | Experiments | Explore |
 | --- | --- | ---: | --- |
-| **[Law 1: Representational & Chart Economy](../LAWS_HUB.md#law1)** | Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation? | 59 | [Laws Hub](../LAWS_HUB.md#law1) |
-| **[Law 2: Potential Force & Dissipation Geometry](../LAWS_HUB.md#law2)** | Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation? | 40 | [Laws Hub](../LAWS_HUB.md#law2) |
+| **[Law 1: Representational & Chart Economy](../LAWS_HUB.md#law1)** | Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation? | 60 | [Laws Hub](../LAWS_HUB.md#law1) |
+| **[Law 2: Potential Force & Dissipation Geometry](../LAWS_HUB.md#law2)** | Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation? | 41 | [Laws Hub](../LAWS_HUB.md#law2) |
 | **[Law 3: Observation, Metric & Fiber Identifiability](../LAWS_HUB.md#law3)** | Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers? | 36 | [Laws Hub](../LAWS_HUB.md#law3) |
 | **[Law 4: Realizable, Conditioned, Contractive Dynamics](../LAWS_HUB.md#law4)** | Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion? | 52 | [Laws Hub](../LAWS_HUB.md#law4) |
 | **[Law 5: Finite-Action Physical Work Efficiency](../LAWS_HUB.md#law5)** | Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity? | 8 | [Laws Hub](../LAWS_HUB.md#law5) |
@@ -198,10 +198,12 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 | [`dcgan_performance_r64`](dcgan_performance_r64.md) — DCGAN Throughput Benchmark: 64x64 RGB (B=16, W=64) | Law 5.1 | `dcgan_performance_v1` | `13` | Standard 64x64 RGB DCGAN throughput and VRAM benchmark measuring fixed-architecture update latency (one D s... |
 | [`dcgan_performance_w128`](dcgan_performance_w128.md) — DCGAN Throughput Benchmark: 64x64 Wide Channels (B=16, W=128) | Law 5.1 | `dcgan_performance_v1` | `13` | Doubles DCGAN channel width (W=128 at 64x64 RGB) to expose parameter-dimension O(W^3) optimizer bottlenecks... |
 
-### Diagnostic, Ablation & Architectural Variants (1)
+### Diagnostic, Ablation & Architectural Variants (3)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
+| [`cap_paired_scale_critic`](cap_paired_scale_critic.md) — Paired-scale critic slope and logit gauge | Law 2.1 | `paired_scale_critic` | `96` | At matching locations x = s u, an unchanged dimensionless field has equal s times the physical gradient nor... |
+| [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) — Matched hexagonal codebook recovery at zero and positive jitter | Law 1.1a, Law 1.2 | `matched_codebook` | `1600` | Train two copies on identical hexagonal atom identities with zero and 2% within-atom jitter. Measure how ma... |
 | [`model_misgan_four_mode_v2`](model_misgan_four_mode_v2.md) — Public-API 3-Pair MisGAN v2 on 4-Mode 8D Block-Masked Data (Recipe-Owned prior_lr_mult) | Law 1.1a, Law 3.1, Law 3.3a, Law 4.3 | `AL5:anchor` | `1200` | Explicit v2 cohort of the compact public-API 3-pair MisGAN benchmark on 4-mode 8D Hadamard block-masked dat... |
 
 ## Browse by Edge Case Tag
@@ -275,6 +277,7 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 | `16-layer-mlp` | 1 | [`grid100_mlp16_10k`](grid100_mlp16_10k.md) |
 | `3d-curved-surface` | 1 | [`interp_saddle_barycentric`](interp_saddle_barycentric.md) |
 | `4d-subspace` | 1 | [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md) |
+| `additive-gauge-shift` | 1 | [`cap_paired_scale_critic`](cap_paired_scale_critic.md) |
 | `ambient-nuisance-62d` | 1 | [`fl_law3_metric_intrinsic_d64_v2`](fl_law3_metric_intrinsic_d64_v2.md) |
 | `ambient-shrinkage-bias` | 1 | [`fl_law3_obs_indep_mask_v2`](fl_law3_obs_indep_mask_v2.md) |
 | `analytical-chi2-tail-eval` | 1 | [`fl_law3_cond_fiber_tail`](fl_law3_cond_fiber_tail.md) |
@@ -339,6 +342,7 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 | `logit-gauge-anchor` | 1 | [`fl_law2_deriv_gn_vit_sprites_v3`](fl_law2_deriv_gn_vit_sprites_v3.md) |
 | `logit-gauge-drift` | 1 | [`fl_law2_dissip_codim1_v2`](fl_law2_dissip_codim1_v2.md) |
 | `mantissa-exponent-step` | 1 | [`fl_law4_cond_scale_shock_and_nvfp4`](fl_law4_cond_scale_shock_and_nvfp4.md) |
+| `matched-observation-noise` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
 | `mixed-derivative-bias` | 1 | [`fl_law2_deriv_smooth_vit`](fl_law2_deriv_smooth_vit.md) |
 | `mode-consistency` | 1 | [`ring16_bigan_continuous`](ring16_bigan_continuous.md) |
 | `mode-retention` | 1 | [`ring_extension_v2`](ring_extension_v2.md) |
@@ -352,10 +356,12 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 | `nvfp4` | 1 | [`precision_gaussian_nvfp4`](precision_gaussian_nvfp4.md) |
 | `nvfp4-4bit-quantization` | 1 | [`fl_law4_cond_scale_shock_and_nvfp4`](fl_law4_cond_scale_shock_and_nvfp4.md) |
 | `observation-injectivity` | 1 | [`fl_law5a_masked_obs_recovery`](fl_law5a_masked_obs_recovery.md) |
+| `one-arm-gain-damage` | 1 | [`cap_paired_scale_critic`](cap_paired_scale_critic.md) |
 | `optimizer-state-bandwidth` | 1 | [`fl_law5_energy_action_frontier`](fl_law5_energy_action_frontier.md) |
 | `output-only-metrics` | 1 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) |
 | `overlapping-support` | 1 | [`vector_overlap`](vector_overlap.md) |
 | `overparameterized-spatial-critic` | 1 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) |
+| `paired-unit-change` | 1 | [`cap_paired_scale_critic`](cap_paired_scale_critic.md) |
 | `partial-observability` | 1 | [`fl_law3_obs_indep_mask_v2`](fl_law3_obs_indep_mask_v2.md) |
 | `peak-norm-freeze` | 1 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) |
 | `photometric-intensity` | 1 | [`img_intensity2`](img_intensity2.md) |
@@ -377,6 +383,8 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 | `rotated-ellipses` | 1 | [`vector_anisotropic`](vector_anisotropic.md) |
 | `scale-span-7-decades` | 1 | [`fl_law4_cond_scale_shock_and_nvfp4`](fl_law4_cond_scale_shock_and_nvfp4.md) |
 | `sdpa-fwad-compatibility` | 1 | [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) |
+| `shared-atom-coverage` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
+| `skewed-codebook` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
 | `small-batch-starvation` | 1 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) |
 | `smooth-silu-sdpa` | 1 | [`fl_law2_deriv_smooth_vit`](fl_law2_deriv_smooth_vit.md) |
 | `staggered-lattice` | 1 | [`staggered100`](staggered100.md) |

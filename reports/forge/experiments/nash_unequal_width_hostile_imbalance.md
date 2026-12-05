@@ -21,6 +21,8 @@
 
 Combines >600x critic overcapacity and hostile off-manifold initialization with 4 unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}), testing whether Nash equilibration preserves per-mode scale fidelity.
 
+[Research readout](../studies/t4-imbalance-nash.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-2 stretch task (1,100 updates).
 

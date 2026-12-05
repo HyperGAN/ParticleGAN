@@ -20,6 +20,8 @@
 
 Scores how many unseen chord points lie on a 270-degree circular arc, how many arc bins the endpoints and interiors cover, and how far interiors lie from the 16 particle outputs.
 
+[Research readout](../particle-interpolation-stretch/README.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-1 required in discriminator_stability with a zero-sigma ParticlePrior.
 

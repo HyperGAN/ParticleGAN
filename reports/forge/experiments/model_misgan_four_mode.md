@@ -21,6 +21,8 @@
 
 Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its block sensor-dropout mask law strictly from incomplete observations, plus a stochastic neural imputer verified on held-out queries.
 
+[Research readout](../misgan-bispf/README.md)
+
 > [!NOTE]
 > **Protocol notes:** Research diagnostic model-mode MisGAN task (4 modes on 8D Hadamard subspace).
 

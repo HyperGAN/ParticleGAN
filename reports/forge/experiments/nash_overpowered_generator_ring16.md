@@ -21,6 +21,8 @@
 
 A 2.2x-amplified, off-manifold generator (512x4) faces a tilted Fourier-1 critic (32x2) on a 16-mode ring. The generator has over 600 times the critic's parameter count.
 
+[Research readout](../studies/t4-imbalance-nash.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-2 stretch task (1,600 updates).
 

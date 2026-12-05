@@ -21,6 +21,8 @@
 
 Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse transitions and final ancestral distribution accuracy with calibrated terminal_observations=1 and zero host-owned target-variance div_loss.
 
+[Research readout](../../axiom/axiom-v4-failure-analysis.md)
+
 > [!NOTE]
 > **Protocol notes:** Clean oracle-free v2 benchmark (2,500 updates, 600s timeout); preserves legacy model_ddgan_gaussian_chain untouched.
 

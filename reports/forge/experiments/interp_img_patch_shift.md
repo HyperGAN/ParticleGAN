@@ -21,6 +21,8 @@
 
 Learns 16 zero-sigma particles on continuously translated 2x2 unit-peak patches across an 8x8 image canvas and probes unseen latent k-NN midpoints. True manifold interpolation translates a single sharp peak (interp_peak >= 0.78).
 
+[Research readout](../particle-interpolation-stretch/README.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-2 required in discriminator_stability with 16 zero-sigma particles and a residual-upsample image generator.
 

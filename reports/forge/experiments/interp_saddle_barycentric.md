@@ -20,6 +20,8 @@
 
 Scores unseen latent triangle barycenters from 32 zero-sigma particles by their height on the saddle surface, their novelty and their spatial coverage.
 
+[Research readout](../particle-interpolation-stretch/README.md)
+
 > [!NOTE]
 > **Protocol notes:** Tier-2 required in discriminator_stability with 32 zero-sigma particles.
 
