@@ -267,6 +267,8 @@ Cross-law leaks ([`docs/theory-laws.md` §5.2](theory-laws.md#52-cross-law-coupl
 
 **Energy at the quality checkpoint.** Five matched R256 cohorts support within-cohort energy and time per update. Eight frontier outcomes recorded GPU counter readings at sustained quality, but their idle-power baselines and Conv64-specific meter values are missing. Another 83 archived grid/ring values are whole-run mean energy per update multiplied by the confirmation step. Keep gross checkpoint energy, estimates, and idle-subtracted measurements distinct when comparing physical work. [Source-bound hardware audit](../reports/forge/law5-hardware/README.md)
 
+A prospective single-workload study measured the cost of sustained 25-mode grid quality directly. Unified v16 reached confirmation at update 292, using 1,297.434 gross board J over 13.14 seconds. The RTX A6000 idle baseline was 68.468 W, giving 397.752 J above idle in the same interval. These readings apply to the measured grid and hardware cohort. [Grid quality and synchronized counter readings](../reports/forge/grid25-energy/README.md)
+
 
 - **Per-step cheapness masking infinite `J-to-Q`:** Low-overhead baselines (`r1r2`, unconditioned `minimal` on deep stacks) burn low `J/step` while failing mode/quality gates, driving `kJ/PASS` and `wasted_joule_fraction` upward.
 - **Step-rate starvation inflating `J-to-PASS` by an order of magnitude:** Uniform small step sizes without width/operator calibration inflate convergence step count `4×–11×` on narrow MLPs (`grid100` `J-to-PASS` rising to `17,152 J` on NVIDIA L4 despite low `J/step`).

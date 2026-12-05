@@ -1,0 +1,42 @@
+[
+  {
+    "attempt_id": "e0f1937723514163bf596a3f33d9061f",
+    "request_id": "9c8181b08371090e75f1a39e",
+    "source_manifest_sha256": "64df16deba236db218f0614501693130ea601d55bb45036d6920c58f5968bd73",
+    "candidate_revision": "328bb78aef38486b074627eed708ce565cb6ac87ba9e8752c10185ca0fb5d186",
+    "status": "BLOCKED",
+    "reason": "foreign process or active display on the measured board",
+    "physical_energy_to_quality": null,
+    "observations": 13,
+    "last_scored_observation": {
+      "step": 542,
+      "finite_fraction": 1.0,
+      "hq": 0.98974609375,
+      "mass_tv": 0.045068359375000006,
+      "modes": 25
+    },
+    "outer_counter_last_step": 584,
+    "retained_sha256": {
+      "run.log": "e10e6fecc4b6d7458497cc383c7244b62bad83034897aacf33b10be43975c47f",
+      "raw-result.json": "3b5619cbc02631ad0845ef9ed731491307d75e4e59eb6c6fc8d9b0d629f9b84d",
+      "graded-result.json": "428a5851c48572b27859b56829c7aebc9610cc7eafed69812c070aa8fb40714f"
+    }
+  },
+  {
+    "attempt_id": "62f9968bfa364a158f576ea14fcf94f2",
+    "request_id": "0ea8501842412b2ef84a2300",
+    "source_manifest_sha256": "21a642ea852b5069e660a66a60c3ec157d4d17aa894b7ba4d1ac934f07b4646a",
+    "candidate_revision": "19bf86611551bc498441581dd6ec7c530311499ee101f63af367480d5366b42f",
+    "status": "BLOCKED",
+    "reason": "foreign process or active display on the measured board",
+    "physical_energy_to_quality": null,
+    "observations": 0,
+    "last_scored_observation": null,
+    "outer_counter_last_step": null,
+    "retained_sha256": {
+      "run.log": "9c29962162cbee069c8d9a0e5e7bfdea50fd16691e76a973e27f16feaddd88c2",
+      "raw-result.json": "28c24d4a2551f9712bd9a5d0f17c8eb7227d92dbf56538c3a02bb2d60a0b5e3f",
+      "graded-result.json": "c59cc15122124c1fffec77ef5da95bce77fa3872fdaf9fbdd195bf88fbc51022"
+    }
+  }
+]

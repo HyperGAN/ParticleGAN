@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1287. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1290. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -4612,6 +4612,22 @@ unified-v10 passed t3_iso_horizon_saddle_shift (modes=4, hq=1.0000, 5/5 checks) 
 
 [Record and receipt provenance](records/readout-15aafd6ce00180e64ecd23fc.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v16 · readout-15d5f7c349076aaaa908c041
+
+**Scope:** research_diagnostic; scientific; revision `328bb78aef38486b074627eed708ce565cb6ac87ba9e8752c10185ca0fb5d186`.
+
+The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.
+
+**Observed:** {'BLOCKED': 1}; wall seconds 35.476; mechanism `structural`.
+
+
+
+The worker began with a clear board and published 13 scored quality checks through update 542. The outer board counter registered update 584, where the process-occupancy monitor rejected the window before publishing that score. Hardware eligibility is BLOCKED; a full 24-check numerical energy outcome is unavailable.
+
+**Next:** Keep the 1000-update protocol and acquire a complete monitored board window.
+
+[Record and receipt provenance](records/readout-15d5f7c349076aaaa908c041.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### forge-no-critic-penalty · readout-15e86dd160a1d64a04ceee04
 
 **Scope:** current; scientific; revision `8c2186b8233422534e7d854e115a44d0ed3b88bbce04097814c85f402df8f3b8`.
@@ -6179,6 +6195,22 @@ Completed dcgan_performance seed-0 CUDA execution for bispf-optimized-quintic-v1
 **Next:** Retain source-bound readout and compiled Forge reports.
 
 [Record and receipt provenance](records/readout-44227b0a00ae4b4b0c510872.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### unified-v16 · readout-446b86aa7d1e5e7b7dee4c02
+
+**Scope:** research_diagnostic; scientific; revision `19bf86611551bc498441581dd6ec7c530311499ee101f63af367480d5366b42f`.
+
+The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.
+
+**Observed:** {'BLOCKED': 2, 'PASS': 1}; wall seconds 131.557; mechanism `structural`.
+
+
+
+On one uncontended RTX A6000, Unified v16 confirmed the final uninterrupted 25-mode quality streak at update 292 for 1297.434 gross board J, below the 6000 J bound. The first two attempts under this revision were hardware-ineligible. They provide no numerical J-to-Q.
+
+**Next:** Preserve the source and hardware cohort. Any efficiency ranking needs comparable measured physical windows on the same workload and board class.
+
+[Record and receipt provenance](records/readout-446b86aa7d1e5e7b7dee4c02.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### t4-nash-v2 · readout-4472e3643d5f2bbf29928c79
 
@@ -9620,6 +9652,22 @@ Arm 5 (-chart-laguerre): 7/16 PASS, 8 FAIL (grid100 collapsed prec=0.2827 mass_t
 
 [Record and receipt provenance](records/readout-b27b26896bd137e2e701ce2d.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v16 · readout-b309ba05ac66211360ca3a85
+
+**Scope:** research_diagnostic; scientific; revision `73d5a238ebf2b80118595724b6423622bcfc6edf9401b8cdfae848a4ef18a0e1`.
+
+The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.
+
+**Observed:** {'BLOCKED': 1}; wall seconds 9.999; mechanism `structural`.
+
+
+
+The worker found competing GPU work before training and returned BLOCKED. No physical budget outcome was measured.
+
+**Next:** Use the frozen direct-counter GPU protocol during an uncontended device interval.
+
+[Record and receipt provenance](records/readout-b309ba05ac66211360ca3a85.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### atlas-particle-normal-v4 · readout-b389e250ac5b3ad0763d2c82
 
 **Scope:** current; scientific; revision `3e568ed2213479cc8bbd8844796ab6f0ca4c804fa846e627563b06f556001089`.
@@ -12738,4 +12786,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `9e00830baa1c0bbe8b76022e5f66e6ac173a23490b0f976e31b4621d50389d28`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `aa6efe2f4b1476d54b24ac0059665810704f8fa216a72c4e43ea8024ccfd073d`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
