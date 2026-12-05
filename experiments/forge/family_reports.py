@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 
 from .contracts import file_hash, identifier, read_json, stable_hash
-from . import family_documentation, laws_registry
+from . import capability_matrix, family_documentation, laws_registry
 from .views import (COUNTED_OR_HELD, is_stretch, stretch_note,
                     task_evaluation_fingerprint, task_execution_fingerprint)
 
@@ -889,6 +889,7 @@ def build_progress(root: Path, publication: dict, *, selection_card: dict | None
             family["cohorts"][-1]["policy_cloud_publication"] = overlay["publication"]
     documented, tag_definitions = family_documentation.load_family_documentation(root, families, load)
     laws = laws_registry.load_laws(root, load=load)
+    cap_catalog = capability_matrix.load_capability_catalog(root, load=load, laws=laws, tasks=tasks)
     for family in families.values():
         family.update(documented.get(family["id"], {"tags": [], "documentation": None}))
         illustration = (family.get("documentation") or {}).get("illustration")
@@ -946,9 +947,12 @@ def build_progress(root: Path, publication: dict, *, selection_card: dict | None
                 "pr399_renderer_sha256": file_hash(Path(__file__).with_name("pr399_scores.py")),
                 "policy_cloud_renderer_sha256": file_hash(Path(__file__).with_name("policy_cloud_publication.py")),
                 "documentation_loader_sha256": file_hash(Path(family_documentation.__file__)),
-                "laws_registry_loader_sha256": file_hash(Path(laws_registry.__file__))}
+                "laws_registry_loader_sha256": file_hash(Path(laws_registry.__file__)),
+                "capability_matrix_sha256": file_hash(Path(capability_matrix.__file__))}
     if laws is not None:
         progress["laws_registry"] = laws
+    if cap_catalog is not None:
+        progress["capability_catalog"] = cap_catalog
     if recorded_scope is not None:
         progress["recorded_display_scope"] = recorded_scope
     if first_full_atlas is not None:
@@ -1415,6 +1419,8 @@ def _quick_nav_bar(root, page, progress, *, on_leaderboard=False):
         items.append(f"[Interactive HF Leaderboard Space]({HF_SPACE_URL})")
     else:
         items.append(link(root, page, "← Family leaderboard", "reports/forge/technique-inventory.md"))
+    if progress.get("capability_catalog"):
+        items.append(link(root, page, "Capability Matrix", "reports/forge/technique-inventory.md", "capability-matrix"))
     if (root / LAWS_HUB_PAGE).is_file():
         items.append(link(root, page, "Explore by Laws", LAWS_HUB_PAGE.as_posix()))
     elif laws_doc and (root / laws_doc).is_file():
@@ -1810,6 +1816,7 @@ def render_leaderboard(root: Path, publication: dict, page: Path) -> str:
                   ". This counts attempts, including start refusals, rather than passes or qualification.", ""]
     lines += _full_suite_section(root, publication, page, selected)
     lines += _executive_scorecard_section(root, publication, page, selected, report_tiers)
+    lines += capability_matrix.render_capability_matrix_section(root, progress, page, selected)
     lines += _laws_matrix_section(root, progress, page, selected)
     lines += _stretch_section(root, page, progress, selected, report_tiers)
     lines += _uncounted_section(root, page, summed, selected)

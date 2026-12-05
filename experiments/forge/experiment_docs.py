@@ -3918,8 +3918,15 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     by_dom_ded = (cap_deduction or {}).get("by_theory_domain") or {}
     by_cap_ded = (cap_deduction or {}).get("by_capability") or {}
 
+    inv_md_path = root / "reports/forge/technique-inventory.md"
+    has_cap_matrix_anchor = (
+        inv_md_path.is_file()
+        and '<a name="capability-matrix"></a>' in inv_md_path.read_text(encoding="utf-8")
+    )
+
     nav_links: list[str] = [
         "[← Leaderboard](technique-inventory.md)",
+        *(["[Capability Matrix](technique-inventory.md#capability-matrix)"] if has_cap_matrix_anchor else []),
         "[Experiment Catalog](experiments/README.md)",
     ]
     if cap_list or principles or doc_path == "docs/theory-laws.md":
@@ -4023,12 +4030,17 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             if (root / "docs/forge-capabilities.md").is_file()
             else ""
         )
+        cap_matrix_note = (
+            " See [Capability Matrix](technique-inventory.md#capability-matrix) for per-family empirical status and the current hill-climb frontier."
+            if has_cap_matrix_anchor
+            else ""
+        )
         lines.extend([
             "## Problem-Side Capabilities & Coverage",
             "",
             "Experiments declare implementation-independent **problem-side capabilities** (`isolates` vs. `exercises`) "
             "from `configs/forge/capabilities.json`, and laws bind to capabilities in `configs/forge/laws.json` so "
-            f"experiment-to-law coverage is derived dynamically.{cap_guide_note}",
+            f"experiment-to-law coverage is derived dynamically.{cap_guide_note}{cap_matrix_note}",
             "",
         ])
         if unisolated_caps:
@@ -4057,7 +4069,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             anchors = cap.get("theory_anchors") or []
             tlink = _resolve_theory_anchor_link(root, hub_path, anchors[0] if anchors else None, "theory")
             t_suffix = f" ({tlink})" if tlink else ""
-            cap_cell = f'<a id="cap-{cid}"></a>**{ctitle}** (`{cid}`){t_suffix}'
+            cap_cell = f'<a name="cap-{cid}"></a>**{ctitle}** (`{cid}`){t_suffix}'
 
             bindings = cap_to_laws.get(cid) or {}
             gov_parts: list[str] = []
