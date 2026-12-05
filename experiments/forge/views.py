@@ -1389,7 +1389,16 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     if task.get("adapter") == "mixed_derivative":
         from .mixed_derivative import grade as mixed_derivative_grade
         try:
-            check = mixed_derivative_grade(task, evidence, applied["recipe"])
+            from particlegan import Recipe
+            serialized = applied["recipe"]
+            restored = Recipe.from_dict(serialized)
+            weights = {}
+            for name in ("reg_real_weight", "reg_fake_weight"):
+                field = applied["field_ownership"]["recipe_fields"][name]
+                weights[name] = getattr(restored, name)
+                if field["status"] != "effective" or field["value"] != weights[name]:
+                    return _verdict("INVALID", f"recorded {name} differs from its effective public recipe value")
+            check = mixed_derivative_grade(task, evidence, {**serialized, **weights})
         except KeyError as exc:
             return _verdict("INCOMPLETE", f"missing mixed-derivative evidence {exc}")
         except (TypeError, ValueError, AttributeError, OverflowError) as exc:

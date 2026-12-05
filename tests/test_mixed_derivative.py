@@ -101,3 +101,30 @@ def test_task_and_reference_contract_rejects_missing_bounds_or_impossible_geomet
     with pytest.raises(ValueError, match="inconsistent"):
         probe.metrics({"reference_norm": 2., "measured_norm": 1., "inner_product": 2.,
                        "difference_norm": 0., "reference_check_norm": 0.})
+
+
+def test_source_bound_regrade_restores_compact_weights_and_rejects_conflicting_evidence():
+    from experiments.forge.views import grade_result
+
+    receipt = json.loads((ROOT / "reports/forge/mixed-derivative-fidelity/receipt.json").read_text())
+    packet = receipt["grade_input"]
+    assert receipt["original_grade"]["status"] == "INCOMPLETE"
+    assert grade_result(TASK, packet) == receipt["corrected_grade"]
+    assert receipt["corrected_grade"]["status"] == "PASS"
+    for name in ("reg_real_weight", "reg_fake_weight"):
+        assert name not in packet["recipe"]  # public encoder omits the neutral weight
+        inconsistent = deepcopy(packet)
+        inconsistent["field_ownership"]["recipe_fields"][name]["value"] = 2.
+        assert grade_result(TASK, inconsistent)["status"] == "INVALID"
+        del inconsistent["field_ownership"]["recipe_fields"][name]
+        assert grade_result(TASK, inconsistent)["status"] == "INCOMPLETE"
+    for change in ("weights", "reference", "randomness"):
+        damaged = deepcopy(packet)
+        pair = damaged["evidence"]["comparisons"][-1]
+        if change == "weights":
+            pair["weights"][1] = 0.5
+        elif change == "reference":
+            pair["terms"]["reference_check_norm"] = 1.
+        else:
+            damaged["evidence"]["rng_audits"][-1]["changed_streams"] = ["training"]
+        assert grade_result(TASK, damaged)["status"] == "INVALID"
