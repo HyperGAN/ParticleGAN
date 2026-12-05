@@ -11,7 +11,7 @@
       "benchmark/shared": 6,
       "benchmark/smart_descent": 9,
       "benchmark/toy100": 21,
-      "benchmark/toy_audit": 119,
+      "benchmark/toy_audit": 124,
       "benchmark/transfer_suite": 88,
       "config/100gaussians": 4,
       "config/cifar_ddgan": 77,
@@ -42,7 +42,7 @@
       "experiment/toy": 3,
       "experiment/trajectory": 2,
       "experiment/transition": 7,
-      "forge_engine": 158,
+      "forge_engine": 162,
       "lrfree/feature-cells-cb64-ra": 4042,
       "report/atlas-explanation": 5,
       "report/axiom": 6,
@@ -109,7 +109,7 @@
       "candidate_patch": 26,
       "configuration": 811,
       "driver": 409,
-      "engine_support": 158,
+      "engine_support": 162,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
       "frozen_driver": 28,
@@ -117,18 +117,18 @@
       "frozen_support": 28,
       "narrative": 1002,
       "structured_evidence": 4413,
-      "support": 1586,
+      "support": 1591,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 9001
+    "files": 9010
   },
   "coverage": {
-    "declared_count": 9001,
+    "declared_count": 9010,
     "missing": [],
     "stale": [],
-    "tracked_count": 9001,
+    "tracked_count": 9010,
     "unclassified": [],
     "valid": true
   },
@@ -1227,6 +1227,13 @@
     },
     {
       "family": "benchmark/toy_audit",
+      "git_blob": "547266af1c9ac6e8b7039ba0c2a60b000b5141f0",
+      "path": "benchmarks/toy_audit/api_rotated_critic.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
       "git_blob": "f8349d762df4754fec59e1c65b5da96f5815ac0e",
       "path": "benchmarks/toy_audit/api_run.py",
       "role": "driver",
@@ -1340,6 +1347,13 @@
     },
     {
       "family": "benchmark/toy_audit",
+      "git_blob": "76c9bdd325d224d200e772c800433b8f95baeea2",
+      "path": "benchmarks/toy_audit/deep_spectral.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
       "git_blob": "7853300bd4720a57829582119272b6653d997853",
       "path": "benchmarks/toy_audit/definition_quality.py",
       "role": "support",
@@ -1347,7 +1361,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "deecde54f5bc56388aabf58564fa1ba7d37eda06",
+      "git_blob": "3356e6bc063a66e38713509cc281cd6d88205490",
       "path": "benchmarks/toy_audit/encoder_posterior_odds.py",
       "role": "support",
       "suggested_tiers": []
@@ -1377,6 +1391,13 @@
       "family": "benchmark/toy_audit",
       "git_blob": "cb3b28b2bd31cd992a38d87018caa0f8ed86b9a7",
       "path": "benchmarks/toy_audit/forge_selection_readiness.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
+      "git_blob": "15f591776af66a2de6047504793637e480c803f9",
+      "path": "benchmarks/toy_audit/functional_trust.py",
       "role": "support",
       "suggested_tiers": []
     },
@@ -1481,6 +1502,13 @@
     },
     {
       "family": "benchmark/toy_audit",
+      "git_blob": "e301b2b79e5fbd33371a511c399cfe0f78f47eed",
+      "path": "benchmarks/toy_audit/operator_parity.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
       "git_blob": "4a0ee78318db1e5df618b3e94260d0cf4d8b648b",
       "path": "benchmarks/toy_audit/oracle.py",
       "role": "support",
@@ -1488,7 +1516,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "c19fbfa0f787047d49aff7cdd2129ae362eaca47",
+      "git_blob": "602bcfe98d5d89f8be58ed4c5a289365a17226b8",
       "path": "benchmarks/toy_audit/pareto_conflict.py",
       "role": "support",
       "suggested_tiers": []
@@ -1789,6 +1817,13 @@
       "family": "benchmark/toy_audit",
       "git_blob": "9fe44eca9f7cd4e3a4376fc0536a91785126eb86",
       "path": "benchmarks/toy_audit/tier1_prior_smoke.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
+      "git_blob": "67db6a506735150e58de887df1ae885af3a8a9ea",
+      "path": "benchmarks/toy_audit/two_player_response.py",
       "role": "support",
       "suggested_tiers": []
     },
@@ -7622,7 +7657,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "41a55b44336a6022d79ea07c67eb3afdc9972a35",
+      "git_blob": "cc64517c8af04368be9f24292653e0ecacc7f813",
       "path": "experiments/forge/adapters.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7643,7 +7678,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "5891e1edb9e42155cdf2d02ef4c642b65af967dd",
+      "git_blob": "b0f72aefe2a04974e489fcd8a295962747937abe",
       "path": "experiments/forge/api.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7944,7 +7979,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "4388609044757259f6015d51575ceeaa4bcc541b",
+      "git_blob": "92b4134b24c79709cc14ceb96e4f2e0c90946b89",
       "path": "experiments/forge/encoder_posterior_odds.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7958,7 +7993,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "a1b0f39392ff1ab22054f0e30553fadfa908a18f",
+      "git_blob": "af1150ea6c1d1765170e3be166ca9b229d7c963e",
       "path": "experiments/forge/evaluate.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8049,7 +8084,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "8f508bc4f077830a0be0858a08579ee26cd9aaab",
+      "git_blob": "9a426d830c225c9f4f7d1bb7159610222d338b27",
       "path": "experiments/forge/hostprofiles.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8231,6 +8266,27 @@
     },
     {
       "family": "forge_engine",
+      "git_blob": "4ae27d8c43417f32246e49c447491c2eda944b67",
+      "path": "experiments/forge/operator_parity.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
+      "git_blob": "c3f17e18f0e08897372d963beae1d6cf221e0e1f",
+      "path": "experiments/forge/operator_parity_contract.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
+      "git_blob": "051a4dccf3094ddb1e0ca8e4663cc6bf3717edcd",
+      "path": "experiments/forge/operator_parity_grading.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
       "git_blob": "c8ce541122c2429c687c0acc5fb9a63423e63dd0",
       "path": "experiments/forge/optimizer_diagnostics.py",
       "role": "engine_support",
@@ -8259,7 +8315,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "2aab8dd5e8ecdbb923988342946211202e337685",
+      "git_blob": "c43c09e223ae5fd20357d3e08adb75690b8e8526",
       "path": "experiments/forge/pareto_conflict.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8448,6 +8504,13 @@
     },
     {
       "family": "forge_engine",
+      "git_blob": "b9f1d00ae8be61cc5e3181744657c7bdb02bece9",
+      "path": "experiments/forge/rotated_critic.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
       "git_blob": "01a913c527f4a8eebbfada9e2b581392d2ebb156",
       "path": "experiments/forge/runtime.py",
       "role": "engine_support",
@@ -8455,7 +8518,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "170ed62ae41b5319d64dbc720222b3fc142df812",
+      "git_blob": "52b83daf349599aabf2317e264377098f3d34aeb",
       "path": "experiments/forge/sampling.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8672,7 +8735,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "35d1fdaca99f39934114121928f61f76c4d79eef",
+      "git_blob": "2ac6bb55a7380c35951fa67953e0ad193e276d33",
       "path": "experiments/forge/views.py",
       "role": "engine_support",
       "suggested_tiers": []
