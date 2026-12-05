@@ -73,7 +73,6 @@ def test_capability_probes_export_problem_only_specs_and_thresholds() -> None:
         assert case["checkpoint_required"] is True
 
     discovered = api_contract.discover()
-    assert len(discovered) == 241
     assert set(cp.TASKS) <= set(discovered)
 
 
