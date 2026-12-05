@@ -4724,6 +4724,8 @@ Related public-API demonstrations, with their own recorded contracts:
 
 Recover both fixed rotated weak modes of the eighth hidden layer in the paired deep critic while preserving conditioning.
 
+Explanation, interpretation and reproduction: [experiment readout](rotated-critic/README.md).
+
 Forge declarations: [rotated_critic_mode_recovery](../../configs/forge/tasks/rotated_critic_mode_recovery.json).
 
 Declared Forge numerical gates and sampling:
@@ -5153,6 +5155,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `fa42c5f6d94e65392ff238d7df1b145081d103bd86b4cbc5bbbd3822e6b805d1`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `041951c221f8df48e390cb5b98478010f5d0db0683435aed1fda4a1afad9f1ff`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `9c1152cb0a189a18c340d217cce27e82a361682ba72fe6b016ca0bb35a02f22b`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `f8aaf8958f0994172f79d60e839c72ffa0ebf44dc6c5a8ab85314ac501249fad`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

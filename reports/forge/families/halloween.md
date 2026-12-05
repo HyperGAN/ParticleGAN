@@ -5195,6 +5195,8 @@ Declared budget: 800 updates; timeout 600 seconds.
 
 Current measurement: mog prior (sigma 0.08); learned_parameter_measurement; weights live; output noise not_applied_to_measurement.
 
+[Explanation and existing training artifacts](../rotated-critic/README.md)
+
 </details>
 
 <a name="cohort-cuda-c195899a64af-experiment-staggered100"></a>
