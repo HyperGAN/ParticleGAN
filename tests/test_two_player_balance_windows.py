@@ -37,7 +37,16 @@ def test_declared_bounds_and_frozen_candidate():
 
 
 def test_independent_grader_uses_actual_panels_and_checkpoints(tmp_path, monkeypatch):
-    from experiments.forge.views import grade_result
+    from experiments.forge.contracts import atomic_json, stable_hash
+    from experiments.forge.observations import (
+        attach_observations,
+        execution_environment,
+    )
+    from experiments.forge.views import (
+        grade_result,
+        task_evaluation_fingerprint,
+        task_execution_fingerprint,
+    )
 
     task = read_json(ROOT / f"configs/forge/tasks/{adapter.TASK}.json")
     candidate = read_json(ROOT / "configs/forge/ideas/t4-nash-v2.json")
@@ -55,7 +64,31 @@ def test_independent_grader_uses_actual_panels_and_checkpoints(tmp_path, monkeyp
         def grade(raw, *, directory=tmp_path, card=candidate):
             return grade_result(task, raw, candidate=card, artifact_dir=directory)["status"]
 
+        # The adapter itself cannot supply a numerical grade without the worker witness.
+        assert grade(result) == "INCOMPLETE"
+        env = execution_environment(torch, "cpu")
+        request.update(tasks={adapter.TASK: task}, runtime=env["runtime"])
+        science = {
+            **env,
+            "protocol": request["protocol"],
+            "seed": 0,
+            "task_initializers": {adapter.TASK: task["execution"]["initializer"]},
+            "execution": {adapter.TASK: task_execution_fingerprint(task)},
+            "evaluation": {adapter.TASK: task_evaluation_fingerprint(task)},
+        }
+        job = {"task_id": adapter.TASK, "science": science, "compatibility_key": stable_hash(science)}
+        atomic_json(tmp_path / "request.json", {"request": request, "job": job})
+        result = attach_observations(request, job, result, env)
         assert grade(result) in {"PASS", "FAIL"}
+        no_worker_observation = deepcopy(result)
+        del no_worker_observation["observed_contract"]
+        assert grade(no_worker_observation) == "INCOMPLETE"
+        incomplete_worker = deepcopy(result)
+        del incomplete_worker["observed_contract"]["runtime"]
+        assert grade(incomplete_worker) == "INCOMPLETE"
+        forged_sampling = deepcopy(result)
+        forged_sampling["observed_contract"]["sampling"]["scoring_weights"] = "ema"
+        assert grade(forged_sampling) == "INVALID"
         assert grade(result, directory=None) == "INCOMPLETE"
         assert grade(result, card=None) == "INCOMPLETE"
         altered = deepcopy(result)

@@ -8,7 +8,8 @@ import torch
 from benchmarks.toy_audit import two_player_balance as probe
 
 from . import two_player_balance as protocol
-from .contracts import canonical, file_hash, stable_hash
+from .contracts import canonical, file_hash, read_json, stable_hash
+from .observations import observed_contract
 from .state import state_digest
 
 
@@ -122,20 +123,43 @@ def grade(task, result, *, candidate, artifact_dir):
     ):
         return "INVALID", "executed two-player contract or semantic controls differ"
     recipe_hash = stable_hash(applied["recipe"])
-    if candidate is not None:
-        ctx = protocol.context_for({"candidate": candidate, "protocol": {"seed": 0}}, task, "cpu")
-        if stable_hash(ctx.recipe.to_dict()) != recipe_hash or canonical(ctx.prior_config) != canonical(
-            applied["prior"]
-        ):
-            return "INVALID", "applied two-player recipe or prior differs from selected candidate"
+    ctx = protocol.context_for({"candidate": candidate, "protocol": {"seed": 0}}, task, "cpu")
+    if stable_hash(ctx.recipe.to_dict()) != recipe_hash or canonical(ctx.prior_config) != canonical(
+        applied["prior"]
+    ):
+        return "INVALID", "applied two-player recipe or prior differs from selected candidate"
     observed = result.get("observed_contract")
-    if observed and (
-        stable_hash(observed["resolved_recipe"]) != recipe_hash
-        or observed["protocol"]["seed"] != 0
+    request_path = Path(artifact_dir) / "request.json"
+    if not isinstance(observed, dict) or not observed or not request_path.is_file():
+        return "INCOMPLETE", "missing independent two-player worker observation or frozen attempt request"
+    required = {
+        "schema_version",
+        "resolved_recipe",
+        "initializer",
+        "protocol",
+        "sampling",
+        "runtime",
+        "compute",
+        "execution",
+        "evaluation",
+    }
+    if not required.issubset(observed):
+        return "INCOMPLETE", "two-player worker observation is incomplete"
+    envelope = read_json(request_path)
+    frozen, job = envelope["request"], envelope["job"]
+    if (
+        frozen["candidate"] != candidate
+        or frozen["tasks"][protocol.TASK] != task
         or observed["compute"]["backend"] != "cpu"
         or observed["compute"]["threads"] != 1
+        or observed["protocol"]["seed"] != 0
     ):
-        return "INVALID", "two-player worker recipe, protocol or runtime differs"
+        return "INVALID", "selected two-player task, candidate, seed or compute differs from the attempt"
+    expected, gaps = observed_contract(
+        frozen, job, protocol.TASK, result, {"runtime": observed["runtime"], "compute": observed["compute"]}
+    )
+    if gaps or observed != expected or result.get("observed_contract_gaps"):
+        return "INVALID", "two-player worker observation conflicts with the frozen attempt or applied recipe"
     for host, item in evidence["hosts"].items():
         if item["recipe_sha256"] != recipe_hash or item["prior_policy"] != evidence["prior_policy"]:
             return "INVALID", "both trajectories require their selected recipe and prior"
