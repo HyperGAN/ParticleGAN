@@ -8,6 +8,7 @@ from torch.func import functional_call, jvp
 
 from benchmarks.toy_audit import api_aligned_laws_45 as host
 from benchmarks.toy_audit import functional_trust_trajectory as probe
+
 from .adapters import _event, _finite_tree, _host_receipt
 from .artifacts import save_provenance_checkpoint
 from .capability_probe_adapter import _render_training_gif
@@ -84,7 +85,7 @@ def trajectory(ctx, trainer, queries, arm, directory, audit, batches):
             directions = []
             for net, q, old_params in zip(modules, queries, old):
                 delta = {k: v.detach() - old_params[k] for k, v in net.named_parameters()}
-                _, tangent = jvp(lambda params: functional_call(net, params, (q,)), (old_params,), (delta,))
+                _, tangent = jvp(lambda params, model=net, query=q: functional_call(model, params, (query,)), (old_params,), (delta,))
                 directions.append(tangent)
             tangents.append(_pack(*directions))
     guards = _arm_guards(trainer, audit)
