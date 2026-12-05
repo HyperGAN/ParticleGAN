@@ -169,7 +169,11 @@ def task_recipe_overrides(candidate, task):
             from .model_toy_v2_adapter import validate_task
         else:
             from .model_toy_adapter import validate_task
-        validate_task(task)
+        if task.get("evaluation", {}).get("kind") == "encoder_posterior_odds":
+            from .encoder_posterior_odds import validate_declaration
+            validate_declaration(task)
+        else:
+            validate_task(task)
         resources = {**task_recipe_resources(task), **execution["recipe_fields"]}
         overrides = host_recipe_overrides(bound, execution, resources)
         overrides.update(
@@ -292,7 +296,7 @@ def task_formulation_context(candidate, task, protocol=None, *, device="cpu", ro
                       extension_recipe_bindings=context.bindings["recipe"])
     if context.recipe.constraint_geometry_mode != "none":
         if (context.execution_path == "public_components"
-                and task["adapter"] not in {"public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "t3_isolation", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima"}
+                and task["adapter"] not in {"cap_pareto_conflict", "public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "t3_isolation", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima"}
                 and task["execution"].get("host") not in COMPONENT_OBJECTIVE_HOSTS):
             raise CapabilityError(["constraint_geometry protected-loss hook is unavailable for this host"])
         if context.recipe.constraint_geometry_mode == "strict_progress" and (
@@ -311,7 +315,8 @@ PUBLIC_TRAINER_POLICY_ADAPTERS = frozenset({
     "word_joint", "public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "transfer_behavior", "particle_interpolation",
     "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws",
     "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
-    "matched_codebook", "paired_scale_critic",
+    "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative", "operator_parity",
+    "rotated_critic",
 })
 
 

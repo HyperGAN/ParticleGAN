@@ -11,19 +11,23 @@ VERSION = 1
 FIELDS = ("sampling_contract_version", "sampling_law", "eval_output_noise")
 PUBLIC_PRIOR_CLEAN = "public_prior_without_output_noise"
 ENUMERATED_PRIOR_CLEAN = "enumerated_prior_without_output_noise"
+PAIRED_ARC_CLEAN = "enumerated_prior_and_paired_latent_paths_without_output_noise"
 CONDITIONAL_CENTERS = "conditional_prior_centers_with_scheduled_output_noise"
 GENERATED_AND_RECONSTRUCTED = "generated_and_reconstructed_prior_with_scheduled_output_noise"
 JOINT_WORDS_CLEAN = "generated_and_paired_reconstructed_prior_without_output_noise"
 PARTICLES_AND_GRADIENT = "learned_particles_and_critic_gradient"
 PARAMETER_MEASUREMENT = "learned_parameter_measurement"
 TRAINING_UPDATE_MEASUREMENT = "training_update_measurement"
+FIXED_FEATURE_PANELS = "fixed_initial_prior_and_target_feature_panels"
 MODEL_TOY_CLEAN = "task_model_kernel_and_posterior_without_serving_noise"
+POSTERIOR_PAIRS = "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing"
 
 # A scheduled policy remains the same policy when its configured amplitude is
 # zero. Prior kernels remain governed by execution.prior, never by this field.
 POLICIES = {
     PUBLIC_PRIOR_CLEAN: "clean",
     ENUMERATED_PRIOR_CLEAN: "clean",
+    PAIRED_ARC_CLEAN: "clean",
     CONDITIONAL_CENTERS: "public_recipe_schedule",
     GENERATED_AND_RECONSTRUCTED: "public_recipe_schedule",
     JOINT_WORDS_CLEAN: "clean",
@@ -31,6 +35,8 @@ POLICIES = {
     PARAMETER_MEASUREMENT: "not_applied_to_measurement",
     TRAINING_UPDATE_MEASUREMENT: "not_applied_to_measurement",
     MODEL_TOY_CLEAN: "clean",
+    FIXED_FEATURE_PANELS: "clean",
+    POSTERIOR_PAIRS: "clean",
 }
 # Scoped selected-policy laws cannot impersonate the original clean/live laws.
 # Each registered policy cohort has its own prefix (see tier1_policy cohorts).
@@ -54,6 +60,7 @@ ADAPTER_POLICIES = {
     "public_api_model_toy_v2": MODEL_TOY_CLEAN,
     "public_api_misgan_v2": MODEL_TOY_CLEAN,
     "particle_interpolation": ENUMERATED_PRIOR_CLEAN,
+    "paired_arc": PAIRED_ARC_CLEAN,
     "t3_isolation": PARTICLES_AND_GRADIENT,
     "imbalance_nash": PUBLIC_PRIOR_CLEAN,
     "bytegan": ENUMERATED_PRIOR_CLEAN,
@@ -62,12 +69,16 @@ ADAPTER_POLICIES = {
     "bigan_continuous": JOINT_WORDS_CLEAN,
     "dcgan_performance_v1": TRAINING_UPDATE_MEASUREMENT,
     "bn_dcgan_guard": PUBLIC_PRIOR_CLEAN,
+    "rotated_critic": PARAMETER_MEASUREMENT,
     "law5_probe": PUBLIC_PRIOR_CLEAN,
     "aligned_laws_v3": PUBLIC_PRIOR_CLEAN,
     "capability_probe": PUBLIC_PRIOR_CLEAN,
     "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
+    "mixed_derivative": TRAINING_UPDATE_MEASUREMENT,
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
+    "cap_pareto_conflict": PARAMETER_MEASUREMENT,
+    "operator_parity": FIXED_FEATURE_PANELS,
     "paired_scale_critic": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,
@@ -118,7 +129,9 @@ def expected_policy(task: dict) -> dict:
         return executed_receipt(cohort.sampling_law(original["sampling_law"]),
                                 eval_output_noise=cohort.eval_output_noise(original["eval_output_noise"]))
     adapter = task.get("adapter")
-    if adapter == "transfer_behavior":
+    if adapter == "public_api_model_toy" and task.get("evaluation", {}).get("kind") == "encoder_posterior_odds":
+        law = POSTERIOR_PAIRS
+    elif adapter == "transfer_behavior":
         host = task.get("execution", {}).get("host", task.get("id"))
         law = BEHAVIOR_POLICIES.get(host)
     elif adapter == "four_laws":

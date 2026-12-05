@@ -136,8 +136,12 @@ REVIEW_20261205_GLOBAL_MINIMA_STRETCH = frozenset({
 })
 
 
-# Matched two-arm research diagnostics registered after the 90-task isolation audit.
-PAIRED_DIAGNOSTICS = {"cap_paired_scale_critic", "matched_hex_codebook_noise"}
+# Independently registered diagnostics outside the reviewed 90-task cohort.
+POST_AUDIT_DIAGNOSTICS = {
+    "cap_paired_scale_critic", "matched_hex_codebook_noise", "cap_encoder_posterior_odds",
+    "cap_pareto_conflict", "interp_paired_arc", "mixed_derivative_r1r2",
+    "operator_parity_residual_rmsnorm_v1", "rotated_critic_mode_recovery",
+}
 
 
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
@@ -157,8 +161,8 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
     task_ids = {path.stem for path in task_paths}
-    assert PAIRED_DIAGNOSTICS <= task_ids
-    assert len(task_ids - PAIRED_DIAGNOSTICS) == 90
+    assert POST_AUDIT_DIAGNOSTICS <= task_ids
+    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 90
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -174,7 +178,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
             or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
             or path.stem in REVIEW_20261205_GLOBAL_MINIMA_STRETCH
-            or path.stem in PAIRED_DIAGNOSTICS
+            or path.stem in POST_AUDIT_DIAGNOSTICS
         ):
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
@@ -720,3 +724,21 @@ def test_capability_law_deduction_rendering_blind_spots_and_disintermediation(tm
     assert "### Experiments Probing or Falsifying Law A (0)" in hub_after
     assert "Law C.1" in iso_after
     assert "Law A.1" not in iso_after
+
+
+def test_explicit_reproduction_study_targets_candidate_and_task_in_scope():
+    from experiments.forge.experiment_docs import _reproduction_study
+
+    name = "axiom-operator-parity-reproduction-v1"
+    task = json.loads((TASKS_DIR / "operator_parity_residual_rmsnorm_v1.json").read_text())
+    assignments = [{"view": "operator_realization_diagnostic", "tier": 1}]
+    assert _reproduction_study(ROOT, task, assignments) == {
+        "candidate": "axiom-v1", "id": name, "device": "cpu", "path": f"configs/forge/studies/{name}.json",
+    }
+    with pytest.raises(ValueError, match="must be ready and include the task"):
+        _reproduction_study(ROOT, task, [{"view": "another-view", "tier": 1}])
+    with pytest.raises(ValueError, match="must be ready and include the task"):
+        _reproduction_study(ROOT, task, [{"view": "operator_realization_diagnostic", "tier": 2}])
+    task["research_artifacts"]["study"] = f"unrelated/{name}.json"
+    with pytest.raises(ValueError, match="invalid research_artifacts.study"):
+        _reproduction_study(ROOT, task, assignments)

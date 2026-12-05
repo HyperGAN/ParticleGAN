@@ -1,0 +1,226 @@
+{
+  "actual_training_gif": {
+    "frames": 8,
+    "sha256": "efc529b991bfc0931dd3888097ea24f2cbba0efc393e6cb94884e36cac9d3b8d"
+  },
+  "analytic_controls": {
+    "bisector": {
+      "attainable_unit_margin": 0.099999995789119,
+      "finite_decrease_per_gradient_norm": [
+        0.0009997739895065564,
+        0.0009997166152591178
+      ],
+      "fraction_of_attainable_margin": 0.9999991216712163,
+      "gradient_cosine": -0.9800000016843524,
+      "status": "PASS",
+      "step_length": 0.009999999999999981
+    },
+    "one_objective": {
+      "attainable_unit_margin": 0.099999995789119,
+      "finite_decrease_per_gradient_norm": [
+        0.009977484313071279,
+        -0.009827309907003109
+      ],
+      "fraction_of_attainable_margin": -9.800000429509879,
+      "gradient_cosine": -0.9800000016843524,
+      "status": "FAIL",
+      "step_length": 0.010000000000000009
+    },
+    "tiny_bisector": {
+      "attainable_unit_margin": 0.099999995789119,
+      "finite_decrease_per_gradient_norm": [
+        9.999990770606571e-09,
+        1.0000008468549928e-08
+      ],
+      "fraction_of_attainable_margin": 0.999999122894724,
+      "gradient_cosine": -0.9800000016843524,
+      "status": "FAIL",
+      "step_length": 9.999999999781403e-08
+    },
+    "zero": {
+      "attainable_unit_margin": 0.099999995789119,
+      "finite_decrease_per_gradient_norm": [
+        0.0,
+        0.0
+      ],
+      "fraction_of_attainable_margin": 0.0,
+      "gradient_cosine": -0.9800000016843524,
+      "status": "FAIL",
+      "step_length": 0.0
+    }
+  },
+  "arms": {
+    "exact_opposition": {
+      "checkpoint_file_sha256": "acf532e4e8d55e78bff2560b3b330ee6568fc59e9d487f75780baa8172e9e4d5",
+      "final_state_sha256": "d1706b514b7741e12772b87f09c7b52beff4f1c69e3d228cb36a308d33083e77",
+      "first_losses": [
+        0.9263910055160522,
+        2.0165932178497314
+      ],
+      "initial_weight_state_sha256": "88d08a29069dba4623f957c989c14478d06a7cf9d55837e6f2532010b257c2bf",
+      "last_losses": [
+        0.9263910055160522,
+        2.0165932178497314
+      ],
+      "max_step_length": 0.0,
+      "min_finite_decrease_per_gradient_norm": 0.0,
+      "min_fraction_of_attainable_margin": null,
+      "optimizer_class": "DirectionBlendOptimizer",
+      "optimizer_updates": 8,
+      "passing_steps": null,
+      "status": "INELIGIBLE"
+    },
+    "scale_1_4": {
+      "checkpoint_file_sha256": "df8ef225fcb12cd44931ab7f8ca5c8fe2769d56304f530389af14872c48a26b8",
+      "final_state_sha256": "9b7faf563586352cadfdb2a0f83e71643e557033f1610002c6ae57b5eb7c51ea",
+      "first_losses": [
+        0.9263910055160522,
+        1.9081848859786987
+      ],
+      "initial_weight_state_sha256": "88d08a29069dba4623f957c989c14478d06a7cf9d55837e6f2532010b257c2bf",
+      "last_losses": [
+        0.9234944581985474,
+        1.8962364196777344
+      ],
+      "max_step_length": 0.007937016542708075,
+      "min_finite_decrease_per_gradient_norm": 0.0005998754658927527,
+      "min_fraction_of_attainable_margin": 0.7559644309464525,
+      "optimizer_class": "DirectionBlendOptimizer",
+      "optimizer_updates": 8,
+      "passing_steps": 8,
+      "status": "PASS"
+    },
+    "scale_4_1": {
+      "checkpoint_file_sha256": "ec9b4900d19677ea4f5dc50f54c1c81e734683d8fda9f00eac75360f1c05b407",
+      "final_state_sha256": "0197c41b004ae2c38875cc0df36dbd7c3384253684098b73a49c0f50fd4da21e",
+      "first_losses": [
+        3.705564022064209,
+        0.4770462214946747
+      ],
+      "initial_weight_state_sha256": "88d08a29069dba4623f957c989c14478d06a7cf9d55837e6f2532010b257c2bf",
+      "last_losses": [
+        3.6885664463043213,
+        0.47522789239883423
+      ],
+      "max_step_length": 0.007404459185904763,
+      "min_finite_decrease_per_gradient_norm": 0.0005997642126176721,
+      "min_fraction_of_attainable_margin": 0.8103100576439719,
+      "optimizer_class": "DirectionBlendOptimizer",
+      "optimizer_updates": 8,
+      "passing_steps": 8,
+      "status": "PASS"
+    }
+  },
+  "attempt_id": "4726f45b8aef498f9a84ff4bdd119774",
+  "candidate": "bispf-optimized-v1",
+  "candidate_card_sha256": "d9e2a8ec95d017a4bd6ef6e58847989fddff6df43974d3eb6bf70318cdfbc981",
+  "candidate_revision": "a6038b73ce079cd6e6b857906782db5dc98a10c904930984e08ff905de6cec20",
+  "capability": "resolve_multi_objective_pareto_conflict",
+  "compute": {
+    "autograd_multithreading_enabled": false,
+    "backend": "cpu",
+    "deterministic": true,
+    "machine": "x86_64",
+    "model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "tf32": false,
+    "threads": 1
+  },
+  "cost": {
+    "adapter_loop_seconds": 0.08292705100029707,
+    "adapter_seconds": 2.9460762068629265,
+    "charged_task": "cap_pareto_conflict",
+    "completed_steps": 8,
+    "device": "cpu",
+    "execution_seconds": 15.09555156994611,
+    "flops": {
+      "kind": "unavailable",
+      "value": null
+    },
+    "optimizer_updates": {
+      "generator": 24
+    },
+    "runner_seconds": 4.6214548191055655,
+    "wall_seconds": 15.09555156994611
+  },
+  "early_forge_capture": {
+    "attempt_id": "dc2edbc9b7b5413eb027afd534f3cb6c",
+    "graded_file_sha256": "697f7c2fea916aeb7b2bedffce5b684fe750312bef6244aab409dc75a507b492",
+    "observed_contract_gaps": [
+      "sampling_or_weights_mismatch_or_missing"
+    ],
+    "raw_file_sha256": "2ab4ff331219854c940ecf8302c2d4ff03d213e616d026614f2581ce1c29feba",
+    "scope": "Initial replay omitted the executed live-weights field and the worker defaulted its top-level path to public_trainer. Its receipt is retained. Use the later fully witnessed replay for this component.",
+    "source_commit": "dd45e8c4d",
+    "source_digest": "c81c419f9bbc9f7878bbc9dc6db09185e333847b8010d1c21657a2a4767ac480",
+    "status": "PASS"
+  },
+  "execution_path": "public_components",
+  "forge_source_commit": "f2ff3c58f71f79d35f3620910516c1655d7cb23e",
+  "frozen_protocol_commit": "25916e345",
+  "grade": {
+    "evaluator_result": {
+      "failed_bounds": [],
+      "final_min_margin": 0.511928861892905,
+      "minimum_stable_checks": 8,
+      "passed": true,
+      "suffix_min_margin": 0.511928861892905,
+      "terminal_passed": 8
+    },
+    "gate_status": "PASS",
+    "metrics": {
+      "final_min_margin": 0.511928861892905,
+      "min_finite_progress": 0.0005998867836015921,
+      "min_margin": 0.511928861892905,
+      "min_margin_fraction": 0.7559644309464525,
+      "step": 8,
+      "suffix_min_margin": 0.511928861892905,
+      "worst_gate_ratio_to_date": 1.511928861892905
+    },
+    "reasons": [
+      "recomputed cap_pareto_conflict gates (8/8 terminal checks passed)"
+    ],
+    "status": "PASS"
+  },
+  "graded_file_sha256": "f52a1cc441c5855aa855e4b5a71d2a2387abf9ed2827af1678f2f2045773b00b",
+  "initial_standalone_capture": {
+    "elapsed_seconds": 0.5532493968494236,
+    "gif_sha256": "efc529b991bfc0931dd3888097ea24f2cbba0efc393e6cb94884e36cac9d3b8d",
+    "resolved_recipe_sha256": "7d568f9e61dfcb723a87929292f5a88bc257573a2a9e36f2b680b4776e34a641",
+    "source": "912391a793242a719749baef3db4409146ee17d5",
+    "source_files": {
+      "benchmarks/toy_audit/pareto_conflict.py": "a86e5461690875129cd1baaf9712d64be7c50561051cde4fceb1ff114cd0917a",
+      "configs/forge/ideas/bispf-optimized-v1.json": "d9e2a8ec95d017a4bd6ef6e58847989fddff6df43974d3eb6bf70318cdfbc981",
+      "reports/forge/pareto-conflict/protocol.md": "e33ad554d8a263e064a5b48c9efbd32abbcbf0d203e287f411ef589cdc96ecb7"
+    },
+    "status": "PASS"
+  },
+  "local_queue_root": "runs/pareto-forge-live",
+  "observed_contract_sha256": "b9904c642a2ef26b3b5e342a29dd0e9e4052bd4c33670dae0c6dbde884146f19",
+  "protocol_file_sha256": "e33ad554d8a263e064a5b48c9efbd32abbcbf0d203e287f411ef589cdc96ecb7",
+  "qualification_input": false,
+  "raw_file_sha256": "479f4fa6a5043e947593eeb34c4df3810ea241cf7ee09bfaf756d1133cea902d",
+  "request_id": "b1c97a8f11f2f4febf3856bf",
+  "runtime": {
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "packages": {
+      "numpy": "2.5.4",
+      "scipy": "1.17.1",
+      "torch": "2.15.0"
+    },
+    "python": "3.12.14",
+    "system": "Linux"
+  },
+  "sampling": {
+    "eval_output_noise": "not_applied_to_measurement",
+    "sampling_contract_version": 1,
+    "sampling_law": "learned_parameter_measurement",
+    "scoring_weights": "live"
+  },
+  "schema_version": 1,
+  "scope": "generator optimizer component on a fixed two-feature softplus objective",
+  "seed": 0,
+  "source_digest": "721720b278535473a8dae364eaeb8d120c97e5e49b7d80270b788dd1c8cbc063",
+  "study": "bispf-pareto-conflict-v1",
+  "task_file_sha256": "8fa32cfef1f32d9c3895ae59e85f5d2b34eefa501e335305a4a1136e597a97f1"
+}

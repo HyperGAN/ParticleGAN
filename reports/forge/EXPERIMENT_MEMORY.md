@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1278. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1284. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -7780,6 +7780,22 @@ Registered mode-hold diagnostic FAIL: 0/8 modes, HQ 0, zero passing observations
 
 [Record and receipt provenance](records/readout-75d5cdc5a88167d59ceff1b2.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### bispf-optimized-v1 · readout-7623eec1b2d8da5812e51211
+
+**Scope:** research_diagnostic; scientific; revision `843cbc788f56149425b10760b167fd290b59f0da2e1450b8c93b0ec894a96617`.
+
+After 800 public BISPF updates, the smaller signed recovery gain of the two predeclared weak directions in hidden layer eight remains below half the healthy initial scale. The task separately requires all five bounds on each of the five terminal observations.
+
+**Observed:** {'FAIL': 1}; wall seconds 63.5; mechanism `structural`.
+
+
+
+Numerical FAIL on each of five terminal checks. The two signed gains ended at 0.062456 and 0.125840 after 800 public updates on each arm. The smaller gain was below the preregistered threshold of 0.50.
+
+**Next:** Measure task-gradient energy projected onto the two predeclared directions to distinguish weak training signal from an update mechanism that fails to apply it. Keep the induced critic-layer cohort separate from claims about generators or spontaneous loss of rank.
+
+[Record and receipt provenance](records/readout-7623eec1b2d8da5812e51211.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### unified-v17 · readout-764d61e41d9a536ae8f20b45
 
 **Scope:** research_diagnostic; scientific; revision `4e999f2fb4a25d3aa1da379dfae8a9b918cfa9547d762476be402a206c7ee594`.
@@ -8244,6 +8260,22 @@ minimal-v2 passed 10/17 Tier-1 discriminator_stability tasks (up from 8/17 on mi
 
 [Record and receipt provenance](records/readout-889d4d1d2b24d0a08ab4017c.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### recipe-prior-refactor-r1r2-v1 · readout-8982433cf28cd4ec8f041716
+
+**Scope:** research_diagnostic; scientific; revision `7708902ec68e468c4183133ee80323f625671265f66d4e364798b7b9edcde246`.
+
+After 32 updates of the frozen public trainer on this CPU diagnostic, the relative vector error of the R1/R2 penalty gradient is at most 0.005 against a double-precision reverse-over-reverse reference with the same effective penalty coefficient. The task separately grades direction, magnitude, the independent reference check and the three terminal observations.
+
+**Observed:** {'INCOMPLETE': 1}; wall seconds 11.814; mechanism `structural`.
+
+
+
+The original frozen grader returned INCOMPLETE after training completed. All six measurements met the preregistered numerical bounds. The grader required explicit neutral real/fake penalty weights in the compact recipe. Both effective weights are recorded in this same raw receipt under field_ownership.recipe_fields.
+
+**Next:** Regrade the same immutable raw receipt using its effective recipe fields. Preserve the original grade, bounds and numerical observations. No further training is required to resolve the omitted serialization defaults.
+
+[Record and receipt provenance](records/readout-8982433cf28cd4ec8f041716.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### rhbi-v12 · readout-8a63e947313fcb7d2e62a8d2
 
 **Scope:** research_diagnostic; scientific; revision `50db84ca0198d566cf42d136166eb598a309289b6bceee522f18eea831b7e489`.
@@ -8595,6 +8627,22 @@ law4-energy-v10 passed 6/6 dcgan_performance scaling tasks (r256: 56.35 ms/step 
 **Next:** Coordinate quiet idle-GPU 0 window with @energy-physics for matched uncontended NVML J-to-PASS profiling across v7, v8, v9, v10.
 
 [Record and receipt provenance](records/readout-9599d9a20cf9a6e935f0d900.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### bispf-optimized-quintic-v1 · readout-95c72b1e3c87e9cec0afa3cc
+
+**Scope:** research_diagnostic; scientific; revision `47727df3c601a873b5cf5fd0be0572b4f44ac704b8f792d5da5845129c19cbd2`.
+
+The unchanged default categorical VAE baseline has final mean absolute between-row branch probability error above 0.10 on the frozen informative panel.
+
+**Observed:** {'FAIL': 1}; wall seconds 28.132; mechanism `structural`.
+
+
+
+The unchanged categorical VAE passed its original model task and failed conditional posterior assignment across different latent rows at all five terminal observations. Final mean binary total variation was 0.221472 against 0.10.
+
+**Next:** Retain the measured inverse error and compare prospective fiber tests with the original recipe and bound source.
+
+[Record and receipt provenance](records/readout-95c72b1e3c87e9cec0afa3cc.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### t4-arch-v3 · readout-95d61950559e6e35c77b9df3
 
@@ -8980,6 +9028,22 @@ ALL-TIME RECORD 42/48 PASS across discriminator_stability Tiers 1-2 (16/17 Tier 
 
 [Record and receipt provenance](records/readout-a0e3e7f6620e7476c9599d67.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### bispf-optimized-v1 · readout-a1db161d3dea70f079403fdd
+
+**Scope:** research_diagnostic; scientific; revision `a6038b73ce079cd6e6b857906782db5dc98a10c904930984e08ff905de6cec20`.
+
+At least one protected loss misses either the absolute finite progress floor or half of the attainable common-descent margin in at least one update at loss scales (1,4) or (4,1). This translates the eight-step hypothesis frozen in reports/forge/pareto-conflict/protocol.md at 25916e345 into a Forge replay.
+
+**Observed:** {'PASS': 1}; wall seconds 15.096; mechanism `structural`.
+
+
+
+All sixteen eligible public generator-optimizer updates exceeded both the common-direction gate and the finite-progress floor. The frozen missed-gate prediction was falsified. The exactly opposed arm was mathematically ineligible and produced zero displacement.
+
+**Next:** Check whether decoder updates in actual composite training encounter near-antiparallel gradients before attributing stalled GAN learning to this local mechanism.
+
+[Record and receipt provenance](records/readout-a1db161d3dea70f079403fdd.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### empf-v7 · readout-a211bf674ae6989087e57402
 
 **Scope:** research_diagnostic; scientific; revision `bf914aab956af397d25e528718d105f1cad770c8055474ed213e3257d55ddcc4`.
@@ -9171,6 +9235,22 @@ law4-energy-v9 (Law 4.4 Asymmetric 0-NS Critic Smooth Sign-MP + 5-step 2D Polar 
 **Next:** Use v7/v8/v9 diagnostic findings to construct law4-energy-v10 for 16/16 Occam and full Tiers 1-2 discriminator_stability.
 
 [Record and receipt provenance](records/readout-a80857248956f75ee82b46a6.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
+### bispf-optimized-v1 · readout-a837c7fe96f531daef047541
+
+**Scope:** research_diagnostic; scientific; revision `bffc8f438c3da44a4f7d2566e28e59a288af6c7f332297bc2130635dc4fb6f1e`.
+
+After 900 updates, the maximum position error on oriented, equally spaced arc paths between all 16 learned endpoints exceeds 0.16 radii. Qualification of this diagnostic separately requires all six gates on all five terminal observations.
+
+**Observed:** {'FAIL': 1}; wall seconds 22.247; mechanism `structural`.
+
+
+
+The paired arc task failed all five terminal checks. At 900 updates, maximum paired position error was 1.460 radii and maximum adjacent displacement error was 0.563 radii against limits of 0.16. The prespecified final position-error prediction was observed.
+
+**Next:** Inspect saved failing ordered paths and compare per-pair error against angular span and target chord error to distinguish chord cutting from reversals before changing the trainer.
+
+[Record and receipt provenance](records/readout-a837c7fe96f531daef047541.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
 ### rhbi-v6 · readout-a8bc8325d7857fdf467674af
 
@@ -10932,6 +11012,22 @@ Completed dcgan_performance seed-0 CUDA execution for recipe-prior-refactor-rele
 
 [Record and receipt provenance](records/readout-d84b69a82debc8d2678cf004.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### bispf-optimized-v1 · readout-d9505dd61e70e7be8c5ed457
+
+**Scope:** research_diagnostic; scientific; revision `1444fd56f74afa7dac87fc65d7cb672a34c5788fdc3e639e14c76e9738425776`.
+
+At least one protected loss misses either the absolute finite progress floor or half of the attainable common-descent margin in at least one update at loss scales (1,4) or (4,1). This translates the eight-step hypothesis frozen in reports/forge/pareto-conflict/protocol.md at 25916e345 into a Forge replay.
+
+**Observed:** {'PASS': 1}; wall seconds 9.246; mechanism `structural`.
+
+
+
+The prespecified missed-gate prediction was falsified. All 16 eligible component updates improved both bounded losses at the frozen angle and scales. Exact opposition admitted no strict direction and produced zero motion.
+
+**Next:** Measure the incidence and severity of comparable conflicts on actual shared decoder updates before attributing composite-host failures to Pareto stalls.
+
+[Record and receipt provenance](records/readout-d9505dd61e70e7be8c5ed457.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### r1r2--f78d5d603be1611025389c4ca0f7f485f3d2caa0a25fb6bc38b7c96da3509a3e · readout-da2ac34b1675880ab8ace248
 
 **Scope:** current; scientific; revision `ecd7497dc47ac901328a0e28a32d2657cf2ce0601db5690c629b1f33a6626d45`.
@@ -12594,4 +12690,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `fe503e6b5c188dfb82901c1247f154f04e413a1be1103b1f1af56b8023e8737f`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `bcff7c42725b765a8cff1f5ef437fd7d4e7963be54a02ed41c8321126cc72f7d`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

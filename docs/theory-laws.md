@@ -233,6 +233,9 @@ $$
 
 #### Operational Criteria
 
+- A curved interpolation claim needs a correspondence between each endpoint pair, each latent interpolation time and its target position. Constant angular speed is an explicit choice of parametrization on a circular arc. Paired finite differences can test step size and direction on the declared grid. Smoothness between sampled times remains open. [Trained arc test](../reports/forge/paired-arc/README.md)
+
+
 - Valley bridge mass $`p_{\text{bridge}}`$, discrete mode coverage, and mode-mass total variation on separated multimodal targets.
 - Empirical generator Jacobian spectrum ($`\max_z \lVert J_G(z) \rVert_2`$, 95th-percentile condition number $`\kappa(J_G)`$) and per-mode local covariance distortion on rotated anisotropic multi-mode mixtures ($`\kappa \gg 1`$) and rank-deficient sketching regimes ($`n_{\text{dirs}} < d_z`$, verifying $`\lambda_{\min}(\Sigma_{\text{push}})/\lambda_{\min}(\Sigma_Y)`$ avoids $`n_{\text{dirs}}/d_z`$ collapse).
 - Smooth discrete–continuous phase continuity across noisy atomic sweeps ($`\sigma_{\text{intra}} / \Delta_{\text{inter}} \in [0, 0.05]`$) with zero recall cliff, paired with sharp on-manifold interpolation on curved connected surfaces (ruling out double-exposure chord ghosts).
@@ -510,6 +513,9 @@ $$
 $$
 
    Even when spectral radius $`\rho(M) < 1`$, finite-time amplification scales as $`\Theta(\rho)`$. On any finite probe set $`X_{\text{probe}}`$ of size $`B_p`$, minority modes of mass $`p`$ are missed with probability $`(1 - p)^{B_p}`$, unweighted RMS dilutes single-mode spikes by $`1/\sqrt{B_p}`$, and overparameterized models ($`P > B_p d_{\text{out}}`$) possess an unmonitored probe-Jacobian nullspace $`\dim\ker(J_{\text{probe}}) \ge P - B_p d_{\text{out}}`$.
+
+   Along an actual time-varying training trajectory the linear response over several updates involves a product of successive update Jacobians. A local linearization of the realized step can be accurate while that product amplifies a perturbation. Measuring growth for a fixed perturbation subspace can falsify a proposed bound when exceeded. Passing on those directions leaves the worst-case transient and the Kreiss constant of a fixed linearization undetermined. [Trained impulse response](../reports/forge/law4-observable-controls/functional_trust.md)
+
 
 4. **Spectral Conditioning Algebra & the Irreducible Frobenius–Spectral Dilemma:**
    For nonzero matrix gradient $`G \in \mathbb{R}^{m \times n}`$ with singular values $`\sigma_1 \ge \dots \ge \sigma_r > 0`$, $`p_i = \sigma_i / \sum_j \sigma_j`$, and $`q_i = \sigma_i^2 / \sum_j \sigma_j^2`$, four rank functionals obey the strict chain:

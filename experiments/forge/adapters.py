@@ -197,6 +197,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
         except ValueError as error:
             return [str(error)]
     adapter = task["adapter"]
+    if task.get("evaluation", {}).get("kind") == "encoder_posterior_odds":
+        from .encoder_posterior_odds import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "public_api_model_toy":
         from .model_toy_adapter import preflight
         return preflight(task, candidate, root=root)
@@ -335,6 +338,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
             adapter, _bigan_mod, _api_bigan.bigan_continuous_oracle_controls,
             task, candidate, root=root, context=_context, check_context=_check_bigan,
         )
+    if adapter == "rotated_critic":
+        from .rotated_critic import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "four_laws":
         from .four_laws import preflight
         return preflight(task, candidate, root=root)
@@ -346,6 +352,18 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
         return preflight(task, candidate, root=root)
     if adapter == "aligned_laws_v3":
         from .aligned_laws_v3_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "paired_arc":
+        from .paired_arc import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "cap_pareto_conflict":
+        from .pareto_conflict import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "mixed_derivative":
+        from .mixed_derivative import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "operator_parity":
+        from .operator_parity_contract import preflight
         return preflight(task, candidate, root=root)
     if adapter == "paired_scale_critic":
         from .paired_scale_critic import preflight
@@ -614,9 +632,9 @@ def bind_measurement_law(trainer, task, *, draws=None, role="measured"):
 
 class _Run:
     """Shared progress, state, measured optimizer counts and RNG audit."""
-    def __init__(self, context, trainer, output, task, *, sampling_law=PUBLIC_PRIOR_CLEAN):
+    def __init__(self, context, trainer, output, task, *, sampling_law=PUBLIC_PRIOR_CLEAN, eval_output_noise="clean"):
         self.context, self.trainer = context, trainer
-        self.sampling_policy = executed_receipt(sampling_law, eval_output_noise="clean")
+        self.sampling_policy = executed_receipt(sampling_law, eval_output_noise=eval_output_noise)
         self.output, self.task = Path(output), task
         self.output.mkdir(parents=True, exist_ok=True)
         self.started = time.monotonic()
@@ -1155,6 +1173,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     """Dispatch frozen task definitions; unsupported capabilities fail before work."""
     task = request["tasks"][job["task_id"]]
     adapter = task["adapter"]
+    if task.get("evaluation", {}).get("kind") == "encoder_posterior_odds":
+        from .encoder_posterior_odds import run
+        return run(request, task, output_dir, device)
     if adapter == "public_api_model_toy":
         from .model_toy_adapter import run
         return run(request, task, output_dir, device)
@@ -1182,6 +1203,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter == "bigan_continuous":
         from .bigan_continuous import run
         return run(request, task, output_dir, device)
+    if adapter == "rotated_critic":
+        from .rotated_critic import run
+        return run(request, task, output_dir, device)
     if adapter == "four_laws":
         from .four_laws import run
         return run(request, task, output_dir, device)
@@ -1193,6 +1217,18 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "aligned_laws_v3":
         from .aligned_laws_v3_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "paired_arc":
+        from .paired_arc import run
+        return run(request, task, output_dir, device)
+    if adapter == "cap_pareto_conflict":
+        from .pareto_conflict import run
+        return run(request, task, output_dir, device)
+    if adapter == "mixed_derivative":
+        from .mixed_derivative import run
+        return run(request, task, output_dir, device)
+    if adapter == "operator_parity":
+        from .operator_parity import run
         return run(request, task, output_dir, device)
     if adapter == "paired_scale_critic":
         from .paired_scale_critic import run
