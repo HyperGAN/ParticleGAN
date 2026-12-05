@@ -36,6 +36,12 @@ def test_regrade_actual_rotated_critic_witnesses(tmp_path, monkeypatch):
                    "protocol": {"seed": 0}}
         result = adapters.run_task(request, {"task_id": provider.TASK_ID}, tmp_path, "cpu")
         assert grade_result(task, result)["status"] in {"PASS", "FAIL"}
+        for field, value in (("num_particles", 2), ("serve_average", 1.0), ("batch_size", 128), ("z_dim", 8)):
+            altered = {**result, "recipe": {**result["recipe"], field: value}}
+            assert grade_result(task, altered)["status"] == "INVALID"
+        assert grade_result(task, {**result, "initialization": {}})["status"] == "INCOMPLETE"
+        altered = {**result, "prior": {**result["prior"], "sigma": 0.02}}
+        assert grade_result(task, altered)["status"] == "INVALID"
         evidence = result["evidence"]
         assert evidence["sampler_calls"] == {"weak": 0, "healthy": 0}
         assert evidence["guards"]["aux_trainers"]["healthy"]["completed_steps"] == 2

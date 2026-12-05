@@ -1291,6 +1291,43 @@ def _stretch_thresholds(task, evidence):
                                       "final_min_margin": final_min_margin})
 
 
+def _rotated_critic_applied_grade(task, result, evidence):
+    """Cross-check the executed cohort against the two observed initial models."""
+    applied = result.get("applied", result)
+    if not isinstance(applied, dict):
+        return "INCOMPLETE", "missing applied rotated-critic cohort"
+    try:
+        recipe = applied["recipe"]
+        execution = task["execution"]
+        prior = execution["prior"]
+        hashes = evidence["initialization"]["arm_hashes"]
+        init = applied["initialization"]
+        transform = execution["host_definition"]["intervention"]
+        if (any(recipe[k] != v for k, v in execution["resources"].items())
+                or recipe["serve_average"] != 0 or recipe["prior_kind"] != prior["kind"]
+                or applied["initial_prior"] != prior
+                or any(applied["prior"][k] != v for k, v in prior.items())
+                or applied["prior"]["learnable"] != evidence["prior_policy"]["trainable_locations"]
+                or applied["rng"]["seed"] != 0 or applied["initializer"] != execution["initializer"]
+                or applied["execution_path"] != execution["execution_path"]
+                or applied["prior_contract"] != execution["prior_contract"]
+                or applied["host_adaptation"]["host_definition"] != execution["host_definition"]
+                or init["generator"]["initial_state_sha256"] != hashes["weak"]["G"]
+                or init["discriminator"]["initial_state_sha256"] != hashes["weak"]["D"]
+                or init["discriminator"]["public_base_state_sha256"] != hashes["healthy"]["D"]
+                or init["discriminator"]["task_initialization_transform"] != {
+                    "layer": transform["layer"], "right_basis": transform["basis"],
+                    "attenuations": transform["attenuations"]}):
+            return "INVALID", "applied recipe, prior, initialization or observed arm identities differ"
+        observed = result.get("observed_contract")
+        if observed is not None and (observed["resolved_recipe"] != recipe or observed["execution"] != execution
+                or observed["evaluation"] != task["evaluation"] or observed["protocol"]["seed"] != 0):
+            return "INVALID", "independent worker contract differs from applied spectral measurement"
+    except (KeyError, TypeError):
+        return "INCOMPLETE", "missing applied or observed rotated-critic cohort fields"
+    return None
+
+
 def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_dir=None) -> dict:
     """Independently grade compatible raw evidence, without changing it."""
     try:
@@ -1362,7 +1399,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
             return _verdict(*bigan_check)
     if task.get("adapter") == "rotated_critic":
         from .rotated_critic import grade as grade_rotated_critic
-        check = grade_rotated_critic(task, evidence)
+        check = grade_rotated_critic(task, evidence) or _rotated_critic_applied_grade(task, result, evidence)
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "four_laws":
