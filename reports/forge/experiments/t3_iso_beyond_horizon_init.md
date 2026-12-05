@@ -31,6 +31,7 @@ Stationary companion to t3_iso_scale_mass_8x (replacing mid-run shift t3_iso_hor
 ### Isolates (Discriminating)
 
 - **[`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) — Non-Local Beyond-Horizon Orphan Mass Transport** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Reallocate stranded probability mass across wide empty valleys or orthogonal beyond-horizon orphan subspaces (e.g., > 40 sigma separation) where local gradients and fixed short-range neighborhoods vanish.
+  Declared gate metrics include `init_control_modes`, `modes`, `mass_tv`, `hq`.
 
 ### Exercises (Contextual)
 

@@ -6,9 +6,9 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3.1](../LAWS_HUB.md#law3_obs) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) · **Exercises:** *(none)* |
-| **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
+| **Laws Tested** | [Law 3.1](../LAWS_HUB.md#law3_obs) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) |
+| **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* |
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `independent-masks` `ambient-shrinkage-bias` `partial-observability` `full-gan-trainer` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
@@ -30,22 +30,22 @@ Repaired Law 3.1 partial-observability probe lifting 4 2D corner modes orthogona
 
 ### Isolates (Discriminating)
 
-- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
-- *(None)*
+- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Exercises` ([Law 3.1 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Exercises` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `independent-masks`, `ambient-shrinkage-bias`, `partial-observability`, `full-gan-trainer`
 
 ## Common Failure Mode
 
-Under independent masks M1 perp M2, naive ambient Euclidean matching drives the optimum to X* = 0.50 E[Y] (center_shrinkage_err ~ 0.50, var_ratio ~ 0.25), while routing binary masks into continuous conditional fiber models collapses mode recovery.
+Half-scale shrinkage distorts the recovered centers and global variance. Four point masses exactly at the true centers still pass both gates despite having zero within-mode variance.
 
 ## Visual Schematic
 

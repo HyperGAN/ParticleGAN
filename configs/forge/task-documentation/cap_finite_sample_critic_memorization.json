@@ -26,5 +26,14 @@
   "failure_mode": "Overparameterized critics on finite N=256 high-dimensional spatial samples carve concave bumps around empirical training atoms when slope regularization ignores ambient coordinate scaling or leaves off-atom flanks/chords unconstrained, causing sharp train/test breakout (r_v surging above 1, held-out test logits collapsing below fake logits, acc_test -> 0) and generator copying of memorized training points (nn_gen_ratio collapsing well below 0.85). Over-damped or dead-critic crutches fail arm_a_feature_fid, arm_b_feature_fid, or arm_c_critic_slope_med; logit-scale compression fails scale-invariant arm_c_r_v and arm_c_acc_gap.",
   "protocol_notes": "Public-API 3-curve capability probe (1,600 updates across 3 synchronous arms, B=64, P=128, MoG prior sigma=0.25, finite pool N=256 vs held-out 256/2,048 continuous RGB32 reference, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "diagram_kind": "dcgan_scaling",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "resist_finite_sample_critic_memorization": [
+      "arm_b_r_v",
+      "arm_c_r_v",
+      "arm_c_acc_gap",
+      "arm_c_nn_gen_ratio",
+      "arm_c_critic_slope_med"
+    ]
+  }
 }

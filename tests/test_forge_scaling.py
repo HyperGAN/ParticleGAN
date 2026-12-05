@@ -115,6 +115,18 @@ def test_public_cpu_adapter_actual_training_and_independent_trace_grade(tmp_path
     assert grade["status"] == "PASS"
     assert grade["qualification_input"] is False
     assert grade["metrics"]["measured_updates"] == 2
+    # Slow all reported durations, preserving a valid complete trace. Efficiency is telemetry.
+    trace = tmp_path / "updates.jsonl"
+    rows = [json.loads(line) for line in trace.read_text().splitlines()]
+    for row in rows:
+        row["duration_ms"] *= 2
+    slowed_path = tmp_path / "slowed.jsonl"
+    slowed_path.write_text("".join(json.dumps(row) + "\n" for row in rows))
+    slowed = deepcopy(raw)
+    slowed["evidence"]["artifacts"]["updates"].update(path=str(slowed_path), sha256=file_hash(slowed_path))
+    slower_grade = grade_result(task, slowed)
+    assert slower_grade["status"] == "PASS"
+    assert slower_grade["metrics"]["update_ms_median"] == 2 * grade["metrics"]["update_ms_median"]
     # A status stamp cannot fill absent raw timing evidence.
     broken = deepcopy(raw)
     del broken["evidence"]["artifacts"]["updates"]

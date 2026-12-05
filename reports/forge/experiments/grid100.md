@@ -19,7 +19,7 @@
 
 ## What This Experiment Tests
 
-Iconic Law 1 representational-geometry benchmark: learn all 100 tightly separated 2D Gaussian clusters (10x10 grid, 33.3-sigma valleys) scored on clean live outputs with strict precision (>= 0.97-0.99), balanced mass, and accurate per-mode covariance on an untouched holdout.
+The clean live generator must cover all 100 separated clusters and pass the sustained mass, precision and shape gates plus the independent accuracy holdout.
 
 > [!NOTE]
 > **Protocol notes:** Tier-2 required benchmark and Law 1 anchor (7,000 updates, clean live weights, untouched holdout gate).
@@ -31,6 +31,7 @@ Iconic Law 1 representational-geometry benchmark: learn all 100 tightly separate
 ### Isolates (Discriminating)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+  Declared gate metrics include `coverage.min_modes`, `coverage.min_hq_mode_mass`, `coverage.min_precision`, `coverage.max_mass_tv`.
 
 ### Exercises (Contextual)
 
@@ -50,7 +51,7 @@ Iconic Law 1 representational-geometry benchmark: learn all 100 tightly separate
 
 ## Common Failure Mode
 
-Unimodal continuous priors hit the super-exponential Borell-TIS Lipschitz cliff, producing heavy valley bridge mass (24%-54% precision vs >= 97% required) and thin or empty clusters.
+Valley samples reduce in-radius precision. Moving one cluster's samples to a neighbor leaves precision intact but reduces coverage to 99 modes.
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): BCAP/BISPF put only 24–37% of samples on target, against 97% required. Some blobs are thin or nearly empty; the best audited 7,000-update result reaches 54%, still below the gate.
 

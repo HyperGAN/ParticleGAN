@@ -791,19 +791,33 @@ def load_task_sidecars(root: Path, load=None) -> dict[str, tuple[dict, str]]:
     return docs
 
 
+def evaluation_rows(evaluation):
+    """Readable bounds from the declaration, without an invented combined score."""
+    rows = [(name, op, bound) for name, op, bound in evaluation.get("thresholds", [])]
+    for name, bound in evaluation.get("coverage_thresholds", {}).items():
+        op = ">=" if name.startswith("min_") else "<=" if name.startswith("max_") else "=="
+        rows.append(("coverage." + name, op, bound))
+    rows += [("accuracy." + name, "<=", bound) for name, bound in evaluation.get("accuracy_limits", {}).items()]
+    return rows
+
+
 def isolation_metric_bindings(doc: dict, task: dict) -> dict:
-    """Resolve optional editorial witnesses to actual declared threshold rows."""
+    """Resolve isolation witnesses to their declared numerical or clock-parity gates."""
     raw = doc.get("isolation_metrics", {})
     label = f"task {task['id']} isolation_metrics"
     if not isinstance(raw, dict):
         raise ValueError(f"{label} must be an object")
     isolates = (doc.get("capabilities") or {}).get("isolates", [])
-    thresholds = task.get("evaluation", {}).get("thresholds", [])
+    if not raw:
+        return {}
+    evaluation = task.get("evaluation", {})
     gates = {}
-    if isinstance(thresholds, list):
-        for row in thresholds:
-            if isinstance(row, list) and len(row) == 3:
-                gates.setdefault(row[0], []).append(row)
+    for name, op, bound in evaluation_rows(evaluation):
+        gates.setdefault(name, []).append([name, op, bound])
+    if evaluation.get("kind") == "clockfree_parity":
+        for condition in evaluation.get("conditions", []):
+            name = f"parity.{condition}"
+            gates[name] = [[name, "==", "exact state hash"]]
     resolved = {}
     for cid, names in raw.items():
         if cid not in isolates:
@@ -811,7 +825,7 @@ def isolation_metric_bindings(doc: dict, task: dict) -> dict:
         metrics = _validate_string_list(names, f"{label}.{cid}")
         missing = sorted(set(metrics) - gates.keys())
         if missing:
-            raise ValueError(f"{label}.{cid}: missing evaluation.thresholds metrics {missing}")
+            raise ValueError(f"{label}.{cid}: missing declared gate metrics {missing}")
         resolved[cid] = [row for name in metrics for row in gates[name]]
     return resolved
 
@@ -857,6 +871,7 @@ def audit_task_capability_law_alignment(
     aligned_tasks: list[str] = []
     divergent_tasks: dict[str, dict] = {}
     by_task = {}
+    unbound_pairs = {}
 
     for task_id, task in tasks.items():
         sidecar, _ = sidecars.get(task_id, ({}, None))
@@ -866,14 +881,19 @@ def audit_task_capability_law_alignment(
         )
         task_caps[task_id] = cap_block
         deduced = deduce_task_laws(root, cap_block, laws_reg=lreg)
+        metric_bindings = isolation_metric_bindings(doc, task)
         by_task[task_id] = {
             "capabilities": cap_block,
             "theory": deduced,
-            "isolation_metrics": isolation_metric_bindings(doc, task),
+            "isolation_metrics": metric_bindings,
         }
         if cap_block is None:
             unannotated_tasks.append(task_id)
             continue
+
+        missing = sorted(set(cap_block["isolates"]) - metric_bindings.keys())
+        if missing:
+            unbound_pairs[task_id] = missing
 
         deduced_top = set(deduced["all_laws"])
         deduced_sub = set(deduced["all_sub_laws"])
@@ -937,6 +957,7 @@ def audit_task_capability_law_alignment(
         "theory_domains": len(coverage["by_theory_domain"]),
         "principles": len(coverage["by_principle"]),
         "isolating_task_capability_pairs": isolated_edges,
+        "unbound_isolation_pairs": unbound_pairs,
         "pairs_with_declared_isolation_metrics": sum(len(t["isolation_metrics"]) for t in by_task.values()),
         "exercise_only_tasks": sum(bool(b) and not b["isolates"] for b in task_caps.values()),
         "multi_law_tasks": len(coverage["compound_multi_law_tasks"]),

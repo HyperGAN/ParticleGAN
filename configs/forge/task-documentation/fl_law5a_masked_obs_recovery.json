@@ -20,5 +20,14 @@
   "failure_mode": "Omitting mask metadata or coupling independent masks via ambient L2^2 shrinks recovered modes toward X* = p * E[Y] (var_ratio_err = 0.4375 at p = 0.75) or breaks cross-sensor subspace alignment (off_plane_rms >> 0.08).",
   "protocol_notes": "Stationary Tier-2 required Law 5A probe (1,200 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated RNGs, zero complete training rows, actual-training goal.gif).",
   "diagram_kind": "misgan_masked",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "recover_partially_observed_distribution": [
+      "modes",
+      "hq",
+      "mass_tv",
+      "off_plane_rms",
+      "var_ratio_err"
+    ]
+  }
 }

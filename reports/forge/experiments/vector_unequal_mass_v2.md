@@ -31,6 +31,7 @@ Four corner Gaussians with highly skewed weights [55%, 30%, 13%, 2%], upgraded t
 ### Isolates (Discriminating)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+  Declared gate metrics include `min_mass_ratio`, `mass_tv`, `hq`, `max_component_spill`.
 
 ### Exercises (Contextual)
 

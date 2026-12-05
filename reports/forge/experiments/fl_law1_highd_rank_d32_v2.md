@@ -31,6 +31,7 @@ Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance ran
 ### Isolates (Discriminating)
 
 - **[`preserve_highd_full_rank_covariance`](../LAWS_HUB.md#cap-preserve_highd_full_rank_covariance) — High-Dimensional Full-Rank Intra-Mode Covariance Conservation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Conserve full-rank intra-mode covariance support in high-dimensional (d >= 32) spaces without rank-deficient stochastic sketching shrinkage collapsing minor eigenvalues toward zero.
+  Declared gate metrics include `core_eig_min`.
 
 ### Exercises (Contextual)
 

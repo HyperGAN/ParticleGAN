@@ -330,8 +330,9 @@ def main(argv=None):
         from .capabilities import audit_task_capability_law_alignment
         report = audit_task_capability_law_alignment(root)
         emit(report if args.details else report["summary"])
-        differences = report["summary"]["domain_crosswalk_differences"]
-        return int(bool(report["unannotated_tasks"] or (args.check_crosswalk and differences)))
+        summary = report["summary"]
+        return int(bool(summary["unannotated_tasks"] or summary["unbound_isolation_pairs"]
+                        or (args.check_crosswalk and summary["domain_crosswalk_differences"])))
     if args.command == "artifacts":
         from .artifact_resolver import ArtifactError, hydrate_archive, hydrate_git, inspect_archive
         try:
@@ -698,6 +699,8 @@ def main(argv=None):
                 raise ValueError("task capability annotations require configs/forge/capabilities.json")
         alignment = (audit_task_capability_law_alignment(root, require_all_annotated=True)["summary"]
                      if catalog["status"] == "valid" else {"status": "unavailable"})
+        if alignment.get("unbound_isolation_pairs"):
+            raise ValueError(f"isolated capabilities require declared gate bindings: {alignment['unbound_isolation_pairs']}")
         emit({"tasks": len(tasks), "views": views, "candidates": len(candidates), "studies": studies,
               "capabilities_registry": catalog, "alignment": alignment,
               "laws_registry": validate_laws_registry(root),

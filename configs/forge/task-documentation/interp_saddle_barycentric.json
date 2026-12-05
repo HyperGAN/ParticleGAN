@@ -6,19 +6,19 @@
     "law1_chart"
   ],
   "capabilities": {
-    "isolates": [
+    "isolates": [],
+    "exercises": [
       "interpolate_smooth_curved_manifold"
-    ],
-    "exercises": []
+    ]
   },
   "edge_cases": [
     "latent-interpolation",
     "3d-curved-surface",
     "zero-sigma-prior"
   ],
-  "intuition": "Tests 2D simplex interpolation: learns 24 zero-sigma particles on a curved 3D saddle surface w = 0.8(x^2 - y^2) + 0.9 cos(0.75 pi x) cos(0.75 pi y) and scores unseen k-NN triangle barycenters on surface MAE and novelty.",
-  "failure_mode": "Discrete-atlas granularity pulls triangle barycenters off the curved saddle sheet (a documented Law 1 trade-off where smooth continuous transport outperforms discrete prototype charts).",
-  "protocol_notes": "Tier-2 stretch task and Four Laws Adherence Law 1 anchor (24 zero-sigma particles).",
+  "intuition": "Scores unseen latent triangle barycenters from 32 zero-sigma particles by their height on the saddle surface, their novelty and their spatial coverage.",
+  "failure_mode": "Linear output-space averages can leave the saddle. A reflected barycenter can lie on the saddle far from its own triangle and still pass.",
+  "protocol_notes": "Tier-2 required in discriminator_stability with 32 zero-sigma particles.",
   "diagram_kind": "saddle_3d_barycentric",
   "custom_mermaid": null
 }

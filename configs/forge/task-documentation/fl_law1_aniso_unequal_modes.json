@@ -23,5 +23,16 @@
   "failure_mode": "Scalar-trace isotropic covariance coalescence collapses 10:1 ellipses (incurring >62% Frobenius error and disconnecting above kappa* = 8.665), while B_f < K eviction starves low-weight modes.",
   "protocol_notes": "Four Laws Adherence diagnostic probe (`four-laws-adherence-v1`, 1,500 updates, B=16, P=256).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "recover_anisotropic_local_covariance": [
+      "min_cov_eig_ratio",
+      "max_cov_eig_ratio"
+    ],
+    "represent_disconnected_multimodal_support": [
+      "mode_recall",
+      "precision",
+      "mass_tv"
+    ]
+  }
 }

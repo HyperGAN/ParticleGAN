@@ -7,13 +7,12 @@
     "law4_game"
   ],
   "capabilities": {
-    "isolates": [
-      "preserve_operator_and_norm_realization_parity"
-    ],
+    "isolates": [],
     "exercises": [
       "recover_deep_spectral_conditioning",
       "maintain_two_player_timescale_balance",
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "preserve_operator_and_norm_realization_parity"
     ]
   },
   "edge_cases": [
@@ -22,8 +21,8 @@
     "fp32-precision-parity",
     "high-d-32"
   ],
-  "intuition": "Repaired Law 4.2 2D-vs-4D operator isomorphism probe at width=32, dim=32, depth=8 so both ResBNLinearNet and ResBNConv1x1Net execute in identical FP32 precision without overriding any recipe precision policy, auditing both paired twins through components.build_trainer().",
-  "failure_mode": "Preconditioners that handle 2D Linear matrices differently from 4D 1x1 Conv2d kernels (or allow ResBN residual-branch variance blowup) diverge between twins and fail conv1x1_sw1 or conv1x1_sw1_abs_diff.",
+  "intuition": "Train matched width-32, 8-block Linear and Conv2d 1x1 ResBN twins in FP32. Compare each generated distribution to the target and gate the absolute difference in their sliced Wasserstein distances at 0.015.",
+  "failure_mode": "Degrading just the Conv output distribution can break the distance bounds. Changing the correspondence between latent inputs and Conv outputs can preserve the distribution and pass both gates.",
   "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 500 updates, B=256, P=512, supersedes `fl_law42_deep_resbn_and_conv1x1_v2`).",
   "diagram_kind": "deep_spectral_flow",
   "custom_mermaid": null

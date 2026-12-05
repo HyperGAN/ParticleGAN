@@ -31,6 +31,7 @@ Core Tier-1 multimodal acquisition test upgraded to Protocol v4 4-sigma core cov
 ### Isolates (Discriminating)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+  Declared gate metrics include `modes`, `mass_tv`, `hq`, `max_component_spill`.
 
 ### Exercises (Contextual)
 

@@ -31,6 +31,7 @@ Trains N(2, 0.5^2) using Blackwell-format MXFP8 software-reference quantization 
 ### Isolates (Discriminating)
 
 - **[`tolerate_low_precision_quantization_noise`](../LAWS_HUB.md#cap-tolerate_low_precision_quantization_noise) — Low-Precision Quantized Training Tolerance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Converge faithfully under coarse low-precision arithmetic (such as 8-bit MXFP8 and 4-bit NVFP4 microscaling formats) despite sub-ULP rounding, representable quantum step stalls, and reduced dynamic range.
+  Declared gate metrics include `mean_error_sigma`, `std_ratio`, `cdf_ks`.
 
 ### Exercises (Contextual)
 

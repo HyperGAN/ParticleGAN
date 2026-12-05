@@ -15,6 +15,7 @@ from pathlib import Path
 
 from .contracts import file_hash, identifier, read_json, stable_hash
 from . import capability_matrix, family_documentation, laws_registry
+from .capabilities import evaluation_rows
 from .views import (COUNTED_OR_HELD, is_stretch, stretch_note,
                     task_evaluation_fingerprint, task_execution_fingerprint)
 
@@ -301,16 +302,6 @@ def uncounted_entries(views):
             entry["views"].append((view["id"], assignment["qualification_tier"]))
     return sorted(entries.values(), key=lambda entry: (not is_stretch(entry["assignment"]),
                                                        min(tier for _, tier in entry["views"]), entry["task"]))
-
-
-def evaluation_rows(evaluation):
-    """Readable bounds from the declaration, without an invented combined score."""
-    rows = [(name, op, bound) for name, op, bound in evaluation.get("thresholds", [])]
-    for name, bound in evaluation.get("coverage_thresholds", {}).items():
-        op = ">=" if name.startswith("min_") else "<=" if name.startswith("max_") else "=="
-        rows.append(("coverage." + name, op, bound))
-    rows += [("accuracy." + name, "<=", bound) for name, bound in evaluation.get("accuracy_limits", {}).items()]
-    return rows
 
 
 def evaluation_notes(evaluation):
