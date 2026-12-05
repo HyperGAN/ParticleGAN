@@ -3,7 +3,7 @@
   "task_id": "operator_parity_residual_rmsnorm_v1",
   "title": "Matched function updates in residual Linear and Conv2d twins",
   "laws": [
-    "law4_cond"
+    "law4_bn_conv"
   ],
   "capabilities": {
     "isolates": [
