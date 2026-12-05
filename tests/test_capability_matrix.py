@@ -318,7 +318,7 @@ def test_graceful_degradation_without_capabilities_registry(tmp_path):
 
 
 def test_committed_technique_inventory_capability_matrix_matches_registry_and_preserves_science():
-    """Live committed leaderboard renders all 26 capabilities, Top-6 leaders, full 13-family details, and frontier."""
+    """Live publication reports every declared capability and selected family."""
     cap_reg = read_json(ROOT / "configs/forge/capabilities.json")
     inv_json = read_json(ROOT / "reports/forge/technique-inventory.json")
     inv_md = (ROOT / "reports/forge/technique-inventory.md").read_text(encoding="utf-8")
@@ -327,7 +327,9 @@ def test_committed_technique_inventory_capability_matrix_matches_registry_and_pr
     before_rows = deepcopy(inv_json["rows"])
     assert inv_json["family_progress"]["qualification_input"] is False
     assert "capability_catalog" in inv_json["family_progress"]
-    assert len(inv_json["family_progress"]["capability_catalog"]["capabilities"]) == len(cap_reg["capabilities"])
+    progress = inv_json["family_progress"]
+    published_capabilities = progress["capability_catalog"]["capabilities"]
+    assert [row["id"] for row in published_capabilities] == [cap["id"] for cap in cap_reg["capabilities"]]
 
     assert '<a name="capability-matrix"></a>' in inv_md
     assert "## Capability matrix" in inv_md
@@ -342,15 +344,21 @@ def test_committed_technique_inventory_capability_matrix_matches_registry_and_pr
         assert f'<a name="cap-{cap["id"]}"></a>' in laws_hub
         assert f"LAWS_HUB.md#cap-{cap['id']}" in section
 
-    # Verify Top-6 header row has Unified as leading column and expandable 13-family matrix is present
+    # Compare the published family columns with the current selection.
     table_lines = [line for line in section.splitlines() if line.startswith("| Law | Capability | Probes |")]
-    assert len(table_lines) == 2  # Top-6 primary table + All-13 <details> table
+    families = progress["families"]
+    top_n = min(len(families), cm.DEFAULT_TOP_FAMILIES)
+    assert len(table_lines) == (2 if len(families) > top_n else 1)
     top_headers = [col.strip() for col in table_lines[0].strip("|").split("|")]
-    all_headers = [col.strip() for col in table_lines[1].strip("|").split("|")]
-    assert len(top_headers) == 3 + cm.DEFAULT_TOP_FAMILIES
-    assert "Unified" in top_headers[3]
-    assert len(all_headers) == 3 + len(inv_json["family_progress"]["families"])
-    assert "<summary>All 13 selected families — Capability × family matrix</summary>" in section
+    all_headers = [col.strip() for col in table_lines[-1].strip("|").split("|")]
+    assert top_headers == all_headers[:3 + top_n]
+    assert len(all_headers) == 3 + len(families)
+    expected_columns = {
+        f"[{family['label']}]({Path(family['page']).relative_to('reports/forge')})" for family in families
+    }
+    assert set(all_headers[3:]) == expected_columns
+    if len(families) > top_n:
+        assert f"<summary>All {len(families)} selected families — Capability × family matrix</summary>" in section
     assert "**Current hill-climb frontier:**" in section
 
     # Verify every relative link inside the capability matrix section resolves to a real file + anchor

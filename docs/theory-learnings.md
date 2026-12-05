@@ -1,6 +1,8 @@
-# Empirical Learnings, Governance, and Failure Postmortems
+# GAN stabilization findings and open questions
 
-> *Companion empirical record to [`docs/theory-laws.md`](theory-laws.md). Pure mathematical laws, symmetries, and theorems live in `docs/theory-laws.md`; this document preserves all controlled audit measurements (`P0`–`P10`), epistemic caveats, falsified/revised claims, concrete recipe failure postmortems, hardware-cohort energy decompositions, and immutable `readout-*.json` provenance.*
+<a id="empirical-learnings-governance-and-failure-postmortems"></a>
+
+Which failures changed our explanation, and which observations could still distinguish the alternatives? This record follows those questions from the measured trajectory to the next prediction. The claims ledger records earlier conclusions that were narrowed or falsified. The postmortems bind results to the recipe, task and hardware that produced them. The companion theory gives the mathematical conditions under which each explanation applies. [Agent research loop](forge-hill-climb-process.md) · [Working theory of adversarial learning](theory-laws.md)
 
 ---
 

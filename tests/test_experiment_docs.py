@@ -180,7 +180,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert len(task_ids) == 90
+    assert task_ids
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
@@ -225,7 +225,8 @@ def test_svg_generation_is_deterministic():
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
-    assert len(md_files) == 92
+    task_pages = {EXPERIMENTS_DIR / (p.stem + ".md") for p in _all_base_task_paths()}
+    assert set(md_files) == task_pages | {EXPERIMENTS_DIR / "README.md", LAWS_HUB}
     anchor_cache: dict[Path, set[str]] = {}
     broken_links: list[str] = []
     math_issues: list[str] = []
@@ -377,13 +378,17 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
-    assert catalog["experiment_count"] == 90
+    assert set(catalog["experiments"]) == {p.stem for p in _all_base_task_paths()}
     assert catalog["full_suite_count"] == 66
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256
     assert "Peak Allocated MiB" in r256
     hub = LAWS_HUB.read_text(encoding="utf-8")
+    assert "# Experiments, capabilities and working theory" in hub
+    assert "explore-particlegan-by-laws" in _md_anchors(LAWS_HUB)
+    assert "experiments/cap_finite_sample_critic_memorization.md" in hub.split("## Current Laws Overview")[0]
+    assert "docs/four-laws.md" not in hub.split("## Current Laws Overview")[0]
     assert "## Aligned Laws v5 Diagnostic Leaderboard (NVIDIA RTX A6000 Cohort)" in hub
     assert "**17/17**" in hub
     assert "## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)" in hub

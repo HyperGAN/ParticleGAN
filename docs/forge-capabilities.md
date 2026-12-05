@@ -1,6 +1,6 @@
 # Problem-Side Learning Capabilities (`Law ↔ Capability ↔ Experiment`)
 
-Forge decouples evolving mathematical learning laws from concrete benchmark tasks through an intermediate **problem-side `Capability` layer** — following a role-based disintermediation model:
+A capability names an observable demand on a learner, such as resisting finite-sample critic memorization. Each recipe proposes a mechanism to meet a demand. An experiment tests whether the learner satisfies it and whether other capabilities are preserved. A surprising result can reveal that the probe was bypassed, the recipe fell short, or the current catalog is missing a demand. [Agent research loop](forge-hill-climb-process.md)
 
 ```mermaid
 flowchart LR
@@ -23,17 +23,17 @@ Each task documentation sidecar declares a disjoint pair of capability lists und
 - **`isolates`:** Capabilities that the task is specifically constructed to discriminate without known bypass shortcuts (e.g., disabling parallel direct data-space transport when probing deep-critic spectral recovery, or pairing scale-matched multi-decade twins).
 - **`exercises`:** Capabilities that participate in the task in practice alongside other demands, or where a known cross-law compensation shortcut (recorded in `bypass_risks`) can mask absence of the capability.
 
-Compound, diagnostic, and bypassable tasks legitimately declare `"isolates": []` with a non-empty `"exercises"` list. Never fabricate `isolates` tags to hide coverage gaps: `deduce_law_experiments()` surfaces every capability with zero isolating tasks in **`unisolated_capabilities`** (and zero isolating or exercising tasks in **`unexercised_capabilities`**) so test-suite blind spots remain explicitly visible.
+A compound or bypassable test can declare an empty `isolates` list and report the capabilities it exercises. Forge lists registered capabilities with no isolating task under `unisolated_capabilities`, and those with neither kind of task under `unexercised_capabilities`. Record what evidence or control could close each relevant gap. A capability can have `theory_anchors: []` while its explanation is open. An observation whose learning demand is still uncertain belongs in the study readout. [Study guide](forge-studies.md)
 
-## 3. Why RBAC Disintermediation Matters
+<a id="3-why-rbac-disintermediation-matters"></a>
 
-Mathematical taxonomies evolve (see [`docs/theory-laws.md` §1](theory-laws.md#1-preamble-scope-and-open-ended-taxonomy)). For example, `configs/forge/laws.json` currently groups both deep-network spectral conditioning and temporal scale/quantization filtering under operational sub-law `law4_cond`, while [`docs/theory-laws.md`](theory-laws.md) separates them into distinct theoretical laws (`pullback-geometry` §3.4 vs. `temporal-filtering` §3.5).
+## 3. How experiments stay comparable as the theory changes
 
-Because tasks bind to **capabilities** rather than directly to law IDs — and `configs/forge/laws.json` binds every operational sub-law (`law1`–`law5`), every cross-cutting principle (`gauge-invariance`, `plug-in-bias`, `empirical-generalization`), and every canonical refactored theory domain (`theory_domains`: `representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, `energy-action`) to its governed capabilities — splitting `law4_cond`, adding a new law, or introducing a new cross-cutting principle requires editing **only `configs/forge/laws.json`**. `deduce_task_laws()` and `deduce_law_experiments()` immediately re-derive every task's isolated and exercised laws, sub-laws, theory domains, and principles with zero edits to task files.
+The registry groups spectral conditioning and temporal filtering together under operational sub-law `law4_cond`. The working theory discusses those two obstructions separately. Both explanations can refer to the same experiments through their capability bindings. To change a theoretical grouping, update the supported bindings in the registry. A probe's gate or evidence identity changes only when its scientific contract changes. [Theory crosswalk](theory-laws.md) · [Registry](../configs/forge/laws.json)
 
-The canonical catalog declares **26 problem-side capabilities** (including dedicated public-API probes for curved-manifold normal dissipation `cap_curved_normal_dissipation`, non-stationary scale shocks & late cold-coordinate wakeups `cap_temporal_shock_and_cold_wakeup`, pure adversarial symplectic rotational contraction `cap_pure_adversarial_rotation`, and finite-sample overcapacity critic generalization `cap_finite_sample_critic_memorization`).
+<a id="4-canonical-problem-side-capability-catalog-26-capabilities"></a>
 
-## 4. Canonical Problem-Side Capability Catalog (26 Capabilities)
+## 4. Problem-side capability catalog
 
 The machine-readable source of truth is [`configs/forge/capabilities.json`](../configs/forge/capabilities.json) (`schema_version: 1`, validated by `experiments/forge/capabilities.py` during `python -m experiments.forge validate`).
 
@@ -68,9 +68,9 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 
 ## 5. Related References
 
-- **Pure mathematical theory:** [`docs/theory-laws.md`](theory-laws.md)
-- **Empirical learnings & falsified-claims record:** [`docs/theory-learnings.md`](theory-learnings.md)
-- **Repeatable Theory-to-Experiment hill-climb playbook:** [`docs/forge-hill-climb-process.md`](forge-hill-climb-process.md)
+- **Working theory of adversarial learning.** [`docs/theory-laws.md`](theory-laws.md)
+- **GAN stabilization findings and open questions.** [`docs/theory-learnings.md`](theory-learnings.md)
+- **The agent research loop for GAN stabilization.** [`docs/forge-hill-climb-process.md`](forge-hill-climb-process.md)
 - **Family & law reporting maintenance:** [`docs/forge-family-reporting.md`](forge-family-reporting.md)
 - **Canonical terminology & ownership rules:** [`RESEARCH_GLOSSARY.md`](../RESEARCH_GLOSSARY.md)
 - **Machine-readable registries:** [`configs/forge/capabilities.json`](../configs/forge/capabilities.json) · [`configs/forge/laws.json`](../configs/forge/laws.json)

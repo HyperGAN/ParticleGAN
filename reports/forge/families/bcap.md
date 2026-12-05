@@ -2,7 +2,7 @@
 
 # BCAP with K3P
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Explore by Laws](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -29,16 +29,16 @@ Conceptual illustration of the BCAP critic-loss mechanism, not measured training
 
 ## How BCAP with K3P addresses the current laws
 
-> *"Our goal is not to preserve the four laws. Our goal is to discover the laws of learning, even if doing so ultimately requires abandoning the current four."*
+> *"We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality."*
 
-This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Explore by Laws hub](../LAWS_HUB.md) · [Current laws framework](../../../docs/four-laws.md).
+This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
 | Law | Status | Primary mechanism |
 | --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/four-laws.md) | ⬜ Unaddressed | No multimodal prototype atlas or prior regularizer (K3P A2 sparse-row damping only) |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/four-laws.md) | 🟡 Partial | Fixed BCAP real/fake one-sided squared L2 cap (RoR) without K3P handover or anchor |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/four-laws.md) | ⬜ Unaddressed | Paired relativistic scalar critic + scheduled K3P noise only |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/four-laws.md) | 🟡 Partial | K3P beta1=0 Adam wrappers + critic spike guard + A2 damping + split cosine LR |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ⬜ Unaddressed | No multimodal prototype atlas or prior regularizer (K3P A2 sparse-row damping only) |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | 🟡 Partial | Fixed BCAP real/fake one-sided squared L2 cap (RoR) without K3P handover or anchor |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Paired relativistic scalar critic + scheduled K3P noise only |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | K3P beta1=0 Adam wrappers + critic spike guard + A2 damping + split cosine LR |
 
 ### Law 1 — Representational & Chart Economy (Unaddressed)
 

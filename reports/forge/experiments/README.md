@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment catalog — regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Explore by Laws](../LAWS_HUB.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # ParticleGAN Forge Experiment Catalog
 
@@ -397,4 +397,4 @@ Complete index of all **90** base Forge benchmark tasks (`66` in the fixed full-
 | `zero-thickness-support` | 1 | [`fl_law2_pure_adversarial_codim1`](fl_law2_pure_adversarial_codim1.md) |
 | `zipf-8to1-skew` | 1 | [`fl_law1_noisy_atomic_codebook_v2`](fl_law1_noisy_atomic_codebook_v2.md) |
 
-Canonical theoretical specification: [The Four Laws of Adversarial Generative Learning](../../../docs/four-laws.md).
+[Working theory of adversarial learning](../../../docs/theory-laws.md)

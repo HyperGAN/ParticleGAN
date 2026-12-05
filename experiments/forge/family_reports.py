@@ -1402,17 +1402,19 @@ def _cohort_row(publication, cohort):
 
 
 def _doc_link(root, page, label, target, anchor=None):
-    """Link to a repository doc, adding #anchor only when an explicit HTML anchor exists."""
+    """Link to a repository document and its published heading or explicit anchor."""
     path = root / target
     if not path.is_file():
         return cell(label)
-    if anchor and f'<a name="{anchor}"></a>' in path.read_text():
-        return link(root, page, label, target, anchor)
+    if anchor:
+        markdown = path.read_text(encoding="utf-8")
+        if anchor in laws_registry._github_heading_slugs(markdown) or f'<a name="{anchor}"></a>' in markdown:
+            return link(root, page, label, target, anchor)
     return link(root, page, label, target)
 
 
 def _quick_nav_bar(root, page, progress, *, on_leaderboard=False):
-    laws_doc = (progress.get("laws_registry") or {}).get("doc_path", "docs/four-laws.md")
+    laws_doc = (progress.get("laws_registry") or {}).get("doc_path", "docs/theory-laws.md")
     items = []
     if on_leaderboard:
         items.append(f"[Research Portal (GitHub Pages)]({PORTAL_URL})")
@@ -1422,9 +1424,9 @@ def _quick_nav_bar(root, page, progress, *, on_leaderboard=False):
     if progress.get("capability_catalog"):
         items.append(link(root, page, "Capability Matrix", "reports/forge/technique-inventory.md", "capability-matrix"))
     if (root / LAWS_HUB_PAGE).is_file():
-        items.append(link(root, page, "Explore by Laws", LAWS_HUB_PAGE.as_posix()))
+        items.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
     elif laws_doc and (root / laws_doc).is_file():
-        items.append(link(root, page, "Explore by Laws" if on_leaderboard else "Current Laws Framework", laws_doc))
+        items.append(link(root, page, "Working theory of adversarial learning", laws_doc))
     if (root / EXPERIMENTS_INDEX_PAGE).is_file():
         items.append(link(root, page, "Experiment Catalog", EXPERIMENTS_INDEX_PAGE.as_posix()))
     items.append(link(root, page, "Unresolved Problems", PROBLEM_PAGE.as_posix()))
@@ -1574,12 +1576,12 @@ def _laws_matrix_section(root, progress, page, selected):
     laws = registry["laws"]
     if not any((family.get("documentation") or {}).get("law_mechanisms") for family, _ in selected):
         return []
-    doc_path = registry.get("doc_path", "docs/four-laws.md")
+    doc_path = registry.get("doc_path", "docs/theory-laws.md")
     ref_links = []
     if (root / LAWS_HUB_PAGE).is_file():
-        ref_links.append(link(root, page, "Explore by Laws hub", LAWS_HUB_PAGE.as_posix()))
+        ref_links.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
     if doc_path and (root / doc_path).is_file():
-        ref_links.append(_doc_link(root, page, "Current laws framework", doc_path))
+        ref_links.append(_doc_link(root, page, "Working theory of adversarial learning", doc_path))
     ref_suffix = (" See " + " · ".join(ref_links) + "." if ref_links else "")
     header = "| Family | " + " | ".join(
         f"{cell(law['short_label'])}: {cell(law['title'])}"
@@ -1680,12 +1682,12 @@ def _family_laws_section(root, page, family, laws_registry_data):
     if not laws_registry_data or not laws_registry_data.get("laws") or not mechanisms:
         return []
     laws = laws_registry_data["laws"]
-    doc_path = laws_registry_data.get("doc_path", "docs/four-laws.md")
+    doc_path = laws_registry_data.get("doc_path", "docs/theory-laws.md")
     links = []
     if (root / LAWS_HUB_PAGE).is_file():
-        links.append(link(root, page, "Explore by Laws hub", LAWS_HUB_PAGE.as_posix()))
+        links.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
     if doc_path and (root / doc_path).is_file():
-        links.append(_doc_link(root, page, "Current laws framework", doc_path))
+        links.append(_doc_link(root, page, "Working theory of adversarial learning", doc_path))
     ref_text = (" · ".join(links) + "." if links else "")
     lines = [
         '<a name="how-it-addresses-laws"></a>', "",

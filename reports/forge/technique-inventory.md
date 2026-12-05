@@ -1,6 +1,6 @@
 # Forge family leaderboard
 
-[Research Portal (GitHub Pages)](https://hypergan.github.io/ParticleGAN/) · [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard) · [Capability Matrix](technique-inventory.md#capability-matrix) · [Explore by Laws](LAWS_HUB.md) · [Experiment Catalog](experiments/README.md) · [Unresolved Problems](problems.md) · [Full Matrix](test-performance.md)
+[Research Portal (GitHub Pages)](https://hypergan.github.io/ParticleGAN/) · [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard) · [Capability Matrix](technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](LAWS_HUB.md) · [Experiment Catalog](experiments/README.md) · [Unresolved Problems](problems.md) · [Full Matrix](test-performance.md)
 
 > [!IMPORTANT]
 > **Screening & calibration scope.** A **family** can have several **recipes**. Each score belongs to one exact recipe and source. For example, BCAP's selected recipe uses DualNorm; Confidence LR, Finite critic cap and Positive evidence are separate BCAP research recipes, with their own scores.
@@ -208,9 +208,9 @@ Problem-side learning capabilities ([`configs/forge/capabilities.json`](../../co
 
 ## How families address the current laws
 
-> *"Our goal is not to preserve the four laws. Our goal is to discover the laws of learning, even if doing so ultimately requires abandoning the current four."*
+> *"We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality."*
 
-This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. (Status: `provisional_evolving`.) See [Explore by Laws hub](LAWS_HUB.md) · [Current laws framework](../../docs/four-laws.md).
+This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. (Status: `provisional_evolving`.) See [Experiments, capabilities and working theory](LAWS_HUB.md) · [Working theory of adversarial learning](../../docs/theory-laws.md).
 
 Each cell summarizes how the family's documented mechanism relates to the corresponding law in `configs/forge/laws.json`. Editorial mechanism notes never alter scientific grades.
 
@@ -776,5 +776,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `7a7f085c2796448e7232b55a8389f8406e6dab159e00aaac7fac26808776af86`.
+Publication input digest `5a72feb0fe81a7940038cfcdcf76c842224f10f8d580722358287d53a34364f9`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.

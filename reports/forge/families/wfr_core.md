@@ -2,7 +2,7 @@
 
 # WFR-Core
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Explore by Laws](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -44,17 +44,17 @@ WFR-Core M2.2 (`preset="wfr_core"`, candidate `wfr-core`, clean-slate `1,655 LOC
 
 ## How WFR-Core addresses the current laws
 
-> *"Our goal is not to preserve the four laws. Our goal is to discover the laws of learning, even if doing so ultimately requires abandoning the current four."*
+> *"We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality."*
 
-This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Explore by Laws hub](../LAWS_HUB.md) · [Current laws framework](../../../docs/four-laws.md).
+This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
 | Law | Status | Primary mechanism |
 | --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/four-laws.md) | 🟡 Partial | Isotropic warm-started (8,6) sharp debiased Sinkhorn + 64-slice critic-guided SW2 (d<=64) + 4x4 spatial pooled Feydy Sinkhorn (4D d>64) + sparse zero-sigma 1D-edge & 2D-simplex triangle barycenter chart smoothness |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/four-laws.md) | ✅ Addressed | RpGAN + 0.1 zero-mean logit gauge + exact alpha^0 data-chord (90%) and Frobenius-scaled normal (10%) fwAD R1/R2 (reg_coeff=0.05) with shared real-only Rayleigh-Ritz SDPBackend.MATH RoR fallback |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/four-laws.md) | ✅ Addressed | Unified transport covering co-observed masked energy, PT-Resid local-linear whitened continuous conditional fiber Sinkhorn, discrete conditional kernel energy, and symmetric Cholesky BiGAN Sinkhorn+SW2 |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/four-laws.md) | ✅ Addressed | Clean ME-Adam (betas=(0.5,0.999), d_betas=prior_betas=(0.0,0.999)) with 4x spike-clipped ramp tracking, 0.05*v_mean floor, bounded Glorot-depth scaling (cap 1.5), L>=8 FP32 Quintic Polar (0.05), and zero-pinv Pareto non-ascent |
-| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/four-laws.md) | ✅ Addressed | Compact 1,655 LOC core, 6.0 B/p avg conv optimizer state (zero D/prior m_unit), device-resident FP64 log2_ref, per-param fused _foreach fast path, 1-probe sub-batched fwAD, and BF16 channels-last Conv2d |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | 🟡 Partial | Isotropic warm-started (8,6) sharp debiased Sinkhorn + 64-slice critic-guided SW2 (d<=64) + 4x4 spatial pooled Feydy Sinkhorn (4D d>64) + sparse zero-sigma 1D-edge & 2D-simplex triangle barycenter chart smoothness |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ✅ Addressed | RpGAN + 0.1 zero-mean logit gauge + exact alpha^0 data-chord (90%) and Frobenius-scaled normal (10%) fwAD R1/R2 (reg_coeff=0.05) with shared real-only Rayleigh-Ritz SDPBackend.MATH RoR fallback |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ✅ Addressed | Unified transport covering co-observed masked energy, PT-Resid local-linear whitened continuous conditional fiber Sinkhorn, discrete conditional kernel energy, and symmetric Cholesky BiGAN Sinkhorn+SW2 |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | ✅ Addressed | Clean ME-Adam (betas=(0.5,0.999), d_betas=prior_betas=(0.0,0.999)) with 4x spike-clipped ramp tracking, 0.05*v_mean floor, bounded Glorot-depth scaling (cap 1.5), L>=8 FP32 Quintic Polar (0.05), and zero-pinv Pareto non-ascent |
+| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action) | ✅ Addressed | Compact 1,655 LOC core, 6.0 B/p avg conv optimizer state (zero D/prior m_unit), device-resident FP64 log2_ref, per-param fused _foreach fast path, 1-probe sub-batched fwAD, and BF16 channels-last Conv2d |
 
 ### Law 1 — Representational & Chart Economy (Partial)
 

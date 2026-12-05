@@ -2,7 +2,7 @@
 
 # BISPF
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Explore by Laws](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -43,16 +43,16 @@ Born-Infeld Sinkhorn Particle Flow (BISPF) is a constant-learning-rate ParticleG
 
 ## How BISPF addresses the current laws
 
-> *"Our goal is not to preserve the four laws. Our goal is to discover the laws of learning, even if doing so ultimately requires abandoning the current four."*
+> *"We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality."*
 
-This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Explore by Laws hub](../LAWS_HUB.md) · [Current laws framework](../../../docs/four-laws.md).
+This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
 | Law | Status | Primary mechanism |
 | --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/four-laws.md) | 🟡 Partial | Degree-of-freedom-aware Stratified Blue-Noise Particle (SBNP) prior regularizer |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/four-laws.md) | ✅ Addressed | Elastic Born-Infeld Transport-Chord Regularizer (EBI-TCR) + harmonic floor + zero-mean gauge (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/four-laws.md) | 🟡 Partial | Median-normalized global Sinkhorn coupling for transport chords and optional SRpGAN pairing |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/four-laws.md) | 🟡 Partial | Zero-momentum DualNorm (batched SVD + quintic conv) + Harmonic Mode Capture cooling + direction_blend |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | 🟡 Partial | Degree-of-freedom-aware Stratified Blue-Noise Particle (SBNP) prior regularizer |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ✅ Addressed | Elastic Born-Infeld Transport-Chord Regularizer (EBI-TCR) + harmonic floor + zero-mean gauge (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | 🟡 Partial | Median-normalized global Sinkhorn coupling for transport chords and optional SRpGAN pairing |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Zero-momentum DualNorm (batched SVD + quintic conv) + Harmonic Mode Capture cooling + direction_blend |
 
 ### Law 1 — Representational & Chart Economy (Partial)
 

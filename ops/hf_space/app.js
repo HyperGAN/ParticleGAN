@@ -12,8 +12,9 @@
   const GITHUB_REPO = "HyperGAN/ParticleGAN";
   const DEFAULT_BRANCH = "develop";
 
+  const DEFAULT_THEORY_DOC = "docs/theory-laws.md";
   const DEFAULT_EPISTEMIC_EPIGRAPH =
-    "Our goal is not to preserve any fixed set of laws. Our goal is to discover the laws of learning as evidence advances.";
+    "We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality.";
   const DEFAULT_EPISTEMIC_NOTE =
     "This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge.";
 
@@ -67,7 +68,7 @@
       epistemic_status: "provisional_evolving",
       epigraph: DEFAULT_EPISTEMIC_EPIGRAPH,
       epistemic_note: DEFAULT_EPISTEMIC_NOTE,
-      doc_path: "docs/four-laws.md",
+      doc_path: DEFAULT_THEORY_DOC,
       pages_url: `${DEFAULT_PAGES_BASE_URL}/laws/`,
       source: "unavailable",
     },
@@ -813,7 +814,7 @@
       epistemic_status: String(rawLawsMeta.epistemic_status || "provisional_evolving"),
       epigraph: String(rawLawsMeta.epigraph || DEFAULT_EPISTEMIC_EPIGRAPH),
       epistemic_note: String(rawLawsMeta.epistemic_note || DEFAULT_EPISTEMIC_NOTE),
-      doc_path: String(rawLawsMeta.doc_path || "docs/four-laws.md"),
+      doc_path: String(rawLawsMeta.doc_path || DEFAULT_THEORY_DOC),
       pages_url: String(rawLawsMeta.pages_url || pagesUrl("laws/")),
       source: String(rawLawsMeta.source || (Array.isArray(raw.laws) && raw.laws.length > 0 ? "data.laws" : "unavailable")),
     };
@@ -1120,6 +1121,8 @@
         ? resolveDataUrl()
         : `https://huggingface.co/datasets/${m.datasetRepo}`;
     const portalHref = pagesUrl("");
+    if ($("link-critic-experiment")) $("link-critic-experiment").href = pagesUrl("experiments/cap_finite_sample_critic_memorization/");
+    if ($("link-research-loop")) $("link-research-loop").href = pagesUrl("research-loop/");
     if ($("link-pages-portal")) $("link-pages-portal").href = portalHref;
     if ($("footer-portal-url")) $("footer-portal-url").href = portalHref;
     if ($("prov-dataset")) {
@@ -1368,7 +1371,7 @@
     noteEl.textContent = lm.epistemic_note;
     if (badgeEl) {
       const statusLabel = lm.epistemic_status === "provisional_evolving" ? "Provisional · Evolving Taxonomy" : lm.epistemic_status;
-      badgeEl.textContent = state.laws.length > 0 ? `${statusLabel} (${state.laws.length} active)` : statusLabel;
+      badgeEl.textContent = statusLabel;
     }
     if (docLink) {
       docLink.href = lm.pages_url || pagesUrl("laws/");
@@ -1380,8 +1383,7 @@
         <div class="empty-cell">
           <strong>Evolving laws registry not embedded in this dataset snapshot.</strong>
           <div class="muted" style="margin-top:4px">
-            This Space reads laws dynamically from <code>data.laws</code> (exported from <code>configs/forge/laws.json</code>) without hardcoding any fixed law taxonomy.
-            Browse the family formulations, equations, and quickstarts below, or view <a href="${escapeHtml(githubBlobUrl(lm.doc_path))}" target="_blank" rel="noopener noreferrer">${escapeHtml(lm.doc_path)} ↗</a>.
+            Read the <a href="${escapeHtml(pagesUrl("laws/theory-laws/"))}" target="_blank" rel="noopener noreferrer">working theory of adversarial learning ↗</a>.
           </div>
         </div>`;
       renderLawCellDrawer();

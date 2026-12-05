@@ -2,7 +2,7 @@
 
 # Axiom
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Explore by Laws](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -44,17 +44,17 @@ Axiom (`preset="axiom"`, promoted rev-22 candidate `axiom-v6`, clean-slate 9-mod
 
 ## How Axiom addresses the current laws
 
-> *"Our goal is not to preserve the four laws. Our goal is to discover the laws of learning, even if doing so ultimately requires abandoning the current four."*
+> *"We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality."*
 
-This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Explore by Laws hub](../LAWS_HUB.md) · [Current laws framework](../../../docs/four-laws.md).
+This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
 | Law | Status | Primary mechanism |
 | --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/four-laws.md) | ✅ Addressed | Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/four-laws.md) | ✅ Addressed | Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/four-laws.md) | 🟡 Partial | Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3.2) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3.3); partial-observation injectivity (3.1) remains open in axiom-v6 |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/four-laws.md) | ✅ Addressed | Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend |
-| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/four-laws.md) | 🟡 Partial | Fused _foreach_* ME-Adam + zero-autograd.grad fwAD critic penalty + BF16 channels-last Conv2d (`41.93 ms/step` / `970.0 MiB` RTX A6000 `r256`, `5.41 J/step` L4 `r256`), offset by uniform-LR `J-to-PASS` slowdown and 7.99 B/param optimizer state in `axiom-v6` |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ✅ Addressed | Stationary-confidence anisotropic Laguerre prototype atlas (full SPD D<=64 / diagonal D>64) + Whitened Burg Log-Det pullback + continuous rho_atom & GPU Hamilton commitment ledger |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ✅ Addressed | Zero-autograd.grad fwAD / precision-aware central secant R1+R2 + continuous K(d) & b_reg(B,d) probe law + U-statistic d_eff / image sqrt(dim_x) scaling + EMA hinge + zero-mean gauge |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | 🟡 Partial | Dimension-free kappa_struct-gated conformal k=3 Voronoi + k=4 orphan rescue (3.2) + dimension-agnostic FP64 Halley/coupled-NS conditional fiber bank (3.3); partial-observation injectivity (3.1) remains open in axiom-v6 |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | ✅ Addressed | Global architecture-agnostic Mantissa-Exponent Adam (ME-Adam) + prime-67 sketch chatter damping + fork_rng-isolated batch-RMS verified trust + streaming zero-pinv direction_blend |
+| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action) | 🟡 Partial | Fused _foreach_* ME-Adam + zero-autograd.grad fwAD critic penalty + BF16 channels-last Conv2d (`41.93 ms/step` / `970.0 MiB` RTX A6000 `r256`, `5.41 J/step` L4 `r256`), offset by uniform-LR `J-to-PASS` slowdown and 7.99 B/param optimizer state in `axiom-v6` |
 
 ### Law 1 — Representational & Chart Economy (Addressed)
 

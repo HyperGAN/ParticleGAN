@@ -1,6 +1,8 @@
-# Laws of Adversarial Generative Learning
+# Working theory of adversarial learning
 
-> *"Our goal is not to preserve any fixed set of laws. Our goal is to discover the laws of learning, even if doing so ultimately requires adding, splitting, merging, or abandoning the current ones."*
+<a id="laws-of-adversarial-generative-learning"></a>
+
+A useful theory predicts when a learner will fail, under which conditions the failure disappears, and what would disprove the explanation. Experiments can reveal a capability that the present theory has yet to explain. The aim is reliable adversarial learning at the lowest energy required to reach and sustain quality. The set of laws remains open. [Agent research loop](forge-hill-climb-process.md) · [GAN stabilization findings and open questions](theory-learnings.md)
 
 ---
 
@@ -23,20 +25,20 @@ Every claim in this document obeys strict epistemic boundaries (documented in fu
 
 ### 1.2 Architecture of the Theory
 
-Rather than forcing distinct phenomena into a rigid sequential count, the theory factors cleanly into three structural layers:
+The current account organizes mathematical principles, learning obstructions and the physical objective by the questions they answer.
 
-1. **Three Cross-Cutting Mathematical Principles ([§2](#2-cross-cutting-mathematical-principles)):** Recurring symmetry, finite-batch estimation, and finite-dataset generalization obstructions that cut across multiple laws — promoted to top-level principles so they are stated once cleanly rather than re-derived across multiple domains:
+1. **Cross-Cutting Mathematical Principles ([§2](#2-cross-cutting-mathematical-principles)):** Recurring symmetry, finite-batch estimation, and finite-dataset generalization obstructions that cut across multiple laws — promoted to top-level principles so they are stated once cleanly rather than re-derived across multiple domains:
    - `gauge-invariance` — **Coordinate, Representation & Gauge Invariance**
    - `plug-in-bias` — **Finite-Sample Nonlinear Estimation (Plug-in) Bias** *(finite-batch / low-rank / stochastic-probe variance, vanishing as $`B \to \infty, K \to d`$)*
    - `empirical-generalization` — **Finite-Dataset Empirical-Support Generalization** *(empirical measure $`\hat{P}_N = \frac{1}{N}\sum_{i=1}^N \delta_{x_i}`$ vs. continuous population $`P_Y`$, persisting even at full-batch $`B = N`$ and exact $`K = d`$)*
-2. **Six Modular Learning Laws ([§3](#3-modular-learning-laws)):** Distinct mathematical obstructions indexed by semantic identifiers, explicitly separating general deep-network optimization from generative transport and uniquely adversarial phenomena:
+2. **Modular Learning Laws ([§3](#3-modular-learning-laws)):** Distinct mathematical obstructions indexed by semantic identifiers, explicitly separating general deep-network optimization from generative transport and uniquely adversarial phenomena:
    - `representational-chart` — **Representational & Chart Economy** *(Generative Pushforward)*
    - `potential-force` — **Potential Force & Dissipation Geometry** *(Uniquely Adversarial)*
    - `identifiability` — **Observation, Metric & Fiber Identifiability** *(Generative Statistical & Transport)*
    - `pullback-geometry` — **Pullback Geometry & Operator Conditioning** *(General Deep Networks + Adversarial Force Sensitivity)*
    - `temporal-filtering` — **Online Temporal Filtering & Scale Memory** *(General Online Deep Optimization + Adaptive Priors)*
    - `symplectic-game` — **Symplectic Multi-Player & Multi-Objective Game Dynamics** *(Uniquely Adversarial & Multi-Objective)*
-3. **One Overarching Variational Action Functional ([§4](#4-overarching-variational-action-functional-energy-optimal-learning)):**
+3. **Overarching Variational Action Functional ([§4](#4-overarching-variational-action-functional-energy-optimal-learning)):**
    - `energy-action` — **Energy-Optimal Learning (`J-to-Q`)**: the finite-horizon physical work functional minimized *subject to* the mathematical obstructions above, rather than a sibling mathematical law.
 
 | Layer & Semantic ID | Domain Title | Primary Scope | Fundamental Question | What Satisfying It Does *Not* Guarantee |
@@ -54,7 +56,7 @@ Rather than forcing distinct phenomena into a rigid sequential count, the theory
 
 ### 1.3 Traceability Crosswalk to Active Registry (`configs/forge/laws.json`) and Legacy Taxonomies
 
-The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) remains stable on its **five active operational groupings (`law1`–`law5`) comprising 17 non-overlapping sub-laws (`3 + 4 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch, extended cleanly by `law2_gen` for finite-dataset potential generalization):
+The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) at this revision records **five operational groupings (`law1`–`law5`) comprising 17 non-overlapping sub-laws (`3 + 4 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch, extended cleanly by `law2_gen` for finite-dataset potential generalization):
 
 | Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (17) | Problem-Side Capabilities (`configs/forge/capabilities.json`) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -77,7 +79,8 @@ The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/
 | **`energy-action`** (§4) | Per-step compute, AD dispatch & memory-sync economy | `law5` → `law5_step` (5.1) | `minimize_per_step_compute_and_memory_overhead` | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 | **`energy-action`** (§4) | Finite-horizon `J-to-Q` & amortized suite yield | `law5` → `law5_action` (5.2) | `minimize_finite_horizon_energy_to_quality` | *(elevated from overarching cost)* | [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
 
-**Problem-side capability disintermediation (`Law ↔ Capability ↔ Experiment`):** To let the theoretical laws and cross-cutting principles above evolve independently of individual task definitions, Forge mediates bindings through an intermediate catalog of **26 observable, implementation-independent problem-side capabilities** ([`configs/forge/capabilities.json`](../configs/forge/capabilities.json); overview in [`docs/forge-capabilities.md`](forge-capabilities.md)). Together, the seven canonical theory domains (`representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, and `energy-action`) form a complete disjoint partition of all 26 capabilities (`5 + 4 + 5 + 3 + 4 + 3 + 2 = 26`), while all three cross-cutting principles (`gauge-invariance`, `plug-in-bias`, and `empirical-generalization`) bind directly to the subset of capabilities governed by their symmetry, finite-batch estimation, and finite-dataset generalization obstructions. Tasks declare which capabilities they `isolate` (discriminating without cross-law bypass shortcuts) versus `exercise` (contextually), while [`configs/forge/laws.json`](../configs/forge/laws.json) binds every operational sub-law, cross-cutting principle, and canonical theory domain (`theory_domains`) to the capabilities it governs — enabling automatic deduction of task-to-law mappings and explicit detection of unisolated blind spots whenever the law taxonomy is refined or split.
+A *capability* is an observable learning demand. The registry binds theory domains and cross-cutting principles to capabilities. Tasks declare which capabilities they isolate or exercise. That lets an experiment keep its identity when the theoretical account changes. A capability with no isolating test is a coverage gap. An observation outside the current catalog can motivate a new demand or a revision of the theory. [Capability guide](forge-capabilities.md) · [Capability declarations](../configs/forge/capabilities.json) · [Theory bindings](../configs/forge/laws.json)
+
 
 ---
 
@@ -133,7 +136,7 @@ Let $`P_Y`$ be an atomless (continuous) probability measure on $`\mathbb{R}^d`$,
 2. **Capacity–sample generalization bound:** For any symmetric bounded critic function class $`\mathcal{F}_D = -\mathcal{F}_D \subset \{D: \mathbb{R}^d \to [-M, M]\}`$ with empirical Rademacher complexity $`\mathfrak{R}_N(\mathcal{F}_D) := \mathbb{E}_{\mathcal{D}_N, \varepsilon}\!\left[\sup_{D \in \mathcal{F}_D} \frac{1}{N}\sum_{i=1}^N \varepsilon_i D(x_i)\right]`$, symmetrization yields with probability at least $`1 - \delta`$:
 
 $$
-\sup_{D \in \mathcal{F}_D} \left\lvert \mathbb{E}_{\hat{P}_N}[D] - \mathbb{E}_{P_Y}[D] \right\rvert \enspace\le\enspace 2\,\mathfrak{R}_N(\mathcal{F}_D) + 2M\sqrt{\frac{\ln(2/\delta)}{2N}}.
+\sup_{D \in \mathcal{F}_D} \left\lvert \mathbb{E}_{\hat{P}_N}[D] - \mathbb{E}_{P_Y}[D] \right\rvert \enspace\le\enspace 2\thinspace \mathfrak{R}_N(\mathcal{F}_D) + 2M\sqrt{\frac{\ln(2/\delta)}{2N}}.
 $$
 
    When critic capacity $`P_D`$ is small relative to $`N`$ ($`\mathfrak{R}_N(\mathcal{F}_D) \ll M`$), empirical and population adversarial objectives agree closely. When $`P_D \gg N`$ permits interpolating $`\mathcal{D}_N`$ ($`\mathfrak{R}_N(\mathcal{F}_D) = \Theta(M)`$), **even at the exact population optimum $`P_G = P_Y`$**, an unconstrained or endpoint-only constrained critic separates $`\hat{P}_N`$ from both $`P_Y`$ and $`P_G`$ by erecting localized peaks on $`\mathcal{D}_N`$.
@@ -314,20 +317,20 @@ $$
    - **Theorem 2.4A (Endpoint-Only Gradient Penalty Peak Blindness):** Consider the smooth radial memorization potential centered on training atoms $`\mathcal{D}_N`$:
 
 $$
-D_{\text{mem}}(x) \enspace=\enspace -b + A \sum_{i=1}^N \exp\!\left(-\frac{\lVert x - x_i \rVert_2^2}{2\sigma_b^2}\right), \qquad A > 0,\enspace 0 < \sigma_b \ll \Delta_{\text{NN}}.
+D_{\text{mem}}(x) \enspace=\enspace -b + A \sum_{i=1}^N \exp\left(-\frac{\lVert x - x_i \rVert_2^2}{2\sigma_b^2}\right), \qquad A > 0,\enspace 0 < \sigma_b \ll \Delta_{\text{NN}}.
 $$
 
      At every training endpoint $`x_k \in \mathcal{D}_N`$, the exact spatial gradient vanishes super-exponentially, $`\lVert \nabla_x D_{\text{mem}}(x_k) \rVert_2 = O\!\left(N A \frac{\Delta_{\text{NN}}}{\sigma_b^2} e^{-\Delta_{\text{NN}}^2 / (2\sigma_b^2)}\right) \to 0`$ (identically $`0`$ for a single bump or any compactly supported $`C^2`$ bump of radius $`< \Delta_{\text{NN}}`$), and likewise vanishes at generated endpoints $`x_f \notin \bigcup_i B_{O(\sigma_b)}(x_i)`$. Simultaneously, the empirical-to-population gap equals $`\Delta_{\text{gen}} = A`$, the peak Hessian is strictly negative-definite $`H_{xx}(x_k) \approx -\frac{A}{\sigma_b^2} I_d \prec 0`$ with positive symmetric local bump drop along any unit perturbation $`u \in S^{d-1}`$:
 
 $$
-\delta_{\text{bump}}(x_k; \sigma, u) \enspace:=\enspace D_{\text{mem}}(x_k) - \frac{1}{2}\Big[D_{\text{mem}}(x_k + \sigma u) + D_{\text{mem}}(x_k - \sigma u)\Big] \enspace=\enspace A\!\left(1 - e^{-\sigma^2 / (2\sigma_b^2)}\right) \enspace\approx\enspace \frac{A\sigma^2}{2\sigma_b^2} > 0,
+\delta_{\text{bump}}(x_k; \sigma, u) \enspace:=\enspace D_{\text{mem}}(x_k) - \frac{1}{2}\Big[D_{\text{mem}}(x_k + \sigma u) + D_{\text{mem}}(x_k - \sigma u)\Big] \enspace=\enspace A\left(1 - e^{-\sigma^2 / (2\sigma_b^2)}\right) \enspace\approx\enspace \frac{A\sigma^2}{2\sigma_b^2} > 0,
 $$
 
      and the maximum spatial slope occurs **off-atom** at radius $`r = \sigma_b`$ with exact magnitude $`\max_x \lVert \nabla_x D_{\text{mem}}(x) \rVert_2 = \frac{A}{\sqrt{e}\,\sigma_b}`$. Hence any slope regularizer evaluated exclusively at endpoints $`\{x_r, x_f\}`$ is mathematically blind to localized smooth memorization peaks centered on $`\mathcal{D}_N`$.
    - **Theorem 2.4B (High-Dimensional Raw vs. Whitened Lipschitz Slack):** Suppose $`P_Y`$ is supported on a $`d_{\text{int}}`$-dimensional continuous manifold $`\mathcal{M} \subset \mathbb{R}^d`$ with per-coordinate RMS scale $`\sigma_{\text{coord}} := \sqrt{\frac{1}{d}\mathbb{E}\lVert X - \mathbb{E}[X] \rVert_2^2}`$ and full Euclidean RMS spread $`R_{\text{data}} := \sqrt{\mathbb{E}\lVert X - \mathbb{E}[X] \rVert_2^2} = \sqrt{d}\,\sigma_{\text{coord}}`$, so typical nearest-neighbor spacing in $`\mathcal{D}_N`$ scales as $`\Delta_{\text{NN}}(N) = \Theta(R_{\text{data}}\,N^{-1/d_{\text{int}}}) = \Theta(\sqrt{d}\,\sigma_{\text{coord}}\,N^{-1/d_{\text{int}}})`$. The globally $`L`$-Lipschitz nearest-atom potential $`D_L(x) := A - L\min_{i \in [N]} \lVert x - x_i \rVert_2`$ (clipped to $`[-A, A]`$) satisfies $`\lVert \nabla_x D_L(x) \rVert_2 \le L`$ almost everywhere on $`\mathbb{R}^d`$, yet achieves typical train-to-held-out memorization margin:
 
 $$
-\Delta D_{\max}^{\text{coord}} \enspace=\enspace \frac{\kappa}{\sigma_{\text{coord}}}\,\Delta_{\text{NN}}(N) \enspace=\enspace \Theta\!\left(\kappa\sqrt{d}\,N^{-1/d_{\text{int}}}\right) \qquad \text{vs.} \qquad \Delta D_{\max}^{\text{full}} \enspace=\enspace \frac{\kappa}{R_{\text{data}}}\,\Delta_{\text{NN}}(N) \enspace=\enspace \Theta\!\left(\kappa\,N^{-1/d_{\text{int}}}\right).
+\Delta D_{\max}^{\text{coord}} \enspace=\enspace \frac{\kappa}{\sigma_{\text{coord}}}\thinspace \Delta_{\text{NN}}(N) \enspace=\enspace \Theta\left(\kappa\sqrt{d}\thinspace N^{-1/d_{\text{int}}}\right) \qquad \text{vs.} \qquad \Delta D_{\max}^{\text{full}} \enspace=\enspace \frac{\kappa}{R_{\text{data}}}\thinspace \Delta_{\text{NN}}(N) \enspace=\enspace \Theta\left(\kappa\thinspace N^{-1/d_{\text{int}}}\right).
 $$
 
      Thus per-coordinate slope bounds $`\sigma_{\text{coord}}\lVert \nabla_x D \rVert_2 \le \kappa`$ (which match full-vector scaling in $`d = 1`$ but diverge by $`\sqrt{d}`$ in high-dimensional spatial tensors) leave an $`O(\sqrt{d})`$ ambient memorization slack even under a *global* Lipschitz constraint. Enforcing full-vector whitened slope regularity $`R_{\text{data}}\lVert \nabla_x D \rVert_2 \le \kappa`$ eliminates the ambient $`\sqrt{d}`$ factor while exposing the irreducible intrinsic-dimension slack $`N^{-1/d_{\text{int}}}`$, which requires explicit critic complexity / off-atom smoothness regularization whenever $`P_D \gg N`$ and $`d_{\text{int}}`$ is non-trivial.

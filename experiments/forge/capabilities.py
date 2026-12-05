@@ -214,7 +214,7 @@ def _validate_capability_entry(entry, seen_ids: set[str]) -> dict:
     anchors = _validate_string_list(
         entry["theory_anchors"],
         f"capability {cap_id} theory_anchors",
-        allow_empty=False,
+        allow_empty=True,
     )
     for ref in anchors:
         _validate_theory_anchor(ref, f"capability {cap_id} theory_anchors")
@@ -295,6 +295,14 @@ def validate_capabilities_registry(root: Path | str) -> dict:
             f"capabilities registry: doc_path must be an existing repository file: "
             f"{registry['doc_path']}"
         )
+
+    # A new empirical demand can precede its theoretical explanation.
+    awaiting_theory = [cap["id"] for cap in registry["capabilities"] if not cap["theory_anchors"]]
+    if awaiting_theory:
+        bindings = capability_to_laws(root, cap_reg=registry)
+        for cid in awaiting_theory:
+            if any(bindings[cid].values()):
+                raise ValueError(f"capabilities registry: {cid} has theory bindings and requires a theory_anchor")
 
     slug_cache: dict[Path, set[str]] = {}
     for cap in registry["capabilities"]:

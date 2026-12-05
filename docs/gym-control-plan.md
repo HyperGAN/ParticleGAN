@@ -1,12 +1,13 @@
-# Next round: does joint three-generator learning help control?
+# Historical Gym control plan · September 2026
 
-Status: implemented and evaluated. See `docs/gym-control.md` and
-`reports/gym/lunar_lander_control/READOUT.md`. Imitation landed 50/50 held-out
-episodes; joint three-generator training landed 12/50. The viewer defaults to
-the validation-selected imitation controller and retains all four modes.
-Current branch: `feature/gym-world-model`. Preserve existing uncommitted work,
-the frozen world-model leaderboard, and unrelated user changes. User authorizes
-subagents. Use GPU **1** for experiments; GPU 0 belongs to the user.
+<a id="next-round-does-joint-three-generator-learning-help-control"></a>
+
+This plan records the comparison between joint three-generator training and
+imitation on the same action-selection path. On the 50 held-out episodes,
+imitation landed 50 times and joint training landed 12 times. The sections
+below preserve the intended design. The [control guide](gym-control.md) and
+[completed readout](../reports/gym/lunar_lander_control/READOUT.md) document
+the executed comparison and the validation-selected controller.
 
 ## User's objective
 
@@ -27,9 +28,7 @@ DAgger and reward fine-tuning remain subsequent options, not this initial round.
 - Core graph: MoG1024, z32, independent G1/G2/G3, width128, particle_ae E,
   bounded offsets, EMA, Rp logistic + bcap, joint/action/shared-role state Ds.
 - Live prototype: `examples/gym_lander_live.py`, `lib/gym_lander_live.py`,
-  `lib/gym_lander_live.html`. Started at http://localhost:8787 on CPU. Ports
-  8765/8766 are unrelated user services; leave them alone. Verify server status
-  after compaction. Logs: `results/gym/lunar_lander/live_controller_server.log`.
+  `lib/gym_lander_live.html`. The prototype ran on CPU.
 - Current controller reuses E(state, **previous** action) -> G2. Original E was
   trained on state and **current** action to reconstruct that action. This is
   explicitly a prototype, not a trained action-selection policy.
@@ -113,7 +112,7 @@ which individual generator or discriminator caused a difference.
 
 Before training, freeze initial budget/configs: 2,500 updates, batch256, checkpoints
 250/1,000/2,500, same MoG optimizer/LR/EMA conventions adapted to this budget.
-Run correctness/timing smokes and the two learned arms sequentially on GPU1.
+The plan scheduled correctness and timing checks followed by the two learned arms sequentially.
 No seed-repeat training experiments, automatic long extensions, or hidden sweeps.
 
 ## Primary metrics: actual control outcomes

@@ -49,15 +49,15 @@ FALLBACK_LAWS_REGISTRY = {
     "schema_version": 2,
     "epistemic_status": "provisional_evolving",
     "epigraph": (
-        "Our goal is not to preserve the four laws. Our goal is to discover the laws "
-        "of learning, even if doing so ultimately requires abandoning the current four."
+        "We test explanations for unstable GAN training and compare the energy recipes "
+        "need to reach and sustain quality."
     ),
     "epistemic_note": (
         "This law taxonomy is a living scientific framework derived from current "
         "mathematical and empirical audits. Individual laws may be refined, split, "
         "merged, or replaced as new counterexamples and evidence emerge."
     ),
-    "doc_path": "docs/four-laws.md",
+    "doc_path": "docs/theory-laws.md",
     "variational_principle": {
         "name": "Conceptual Minimum-Action WFR Work-Efficiency Factorization",
         "equation_latex": (
@@ -67,7 +67,7 @@ FALLBACK_LAWS_REGISTRY = {
             r"\left\langle \frac{e_t}{\Delta\mathcal{W}_t} \right\rangle"
         ),
         "scope_note": (
-            "Conceptual and dimensional organizing map of the five active failure-obstruction "
+            "Conceptual and dimensional organizing map of the current failure-obstruction "
             "and waste channels along a single adversarial pathway (each dimensionless factor "
             ">= 1 when well-defined). Explicitly NOT a proven universal physical energy lower "
             "bound, NOT a global sufficiency theorem, and NOT a strict series product when a "
@@ -124,28 +124,28 @@ FALLBACK_LAWS_REGISTRY = {
                 "Can the system represent the target probability measure across smooth and "
                 "disconnected supports with minimal chart action and faithful local metric conservation?"
             ),
-            "doc_anchor": "law-1--representational--chart-economy",
+            "doc_anchor": "31-representational-chart-representational-and-chart-economy",
             "status": "active",
             "sub_laws": [
                 {
                     "id": "law1_aniso",
                     "short_label": "Law 1.1a",
                     "title": "Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)",
-                    "doc_anchor": "law-1--representational--chart-economy",
+                    "doc_anchor": "31-representational-chart-representational-and-chart-economy",
                     "supersedes": ["law1a", "law1_metric"],
                 },
                 {
                     "id": "law1_highd_rank",
                     "short_label": "Law 1.1b",
                     "title": "High-Dimensional Full-Rank Covariance Conservation",
-                    "doc_anchor": "law-1--representational--chart-economy",
+                    "doc_anchor": "31-representational-chart-representational-and-chart-economy",
                     "supersedes": ["law1a", "law1_metric"],
                 },
                 {
                     "id": "law1_chart",
                     "short_label": "Law 1.2",
                     "title": "Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)",
-                    "doc_anchor": "law-1--representational--chart-economy",
+                    "doc_anchor": "31-representational-chart-representational-and-chart-economy",
                     "supersedes": ["law1b"],
                 },
             ],
@@ -160,35 +160,35 @@ FALLBACK_LAWS_REGISTRY = {
                 "Does the critic potential communicate scale-equivariant, informative, unbiased "
                 "forces with dimension-independent normal dissipation?"
             ),
-            "doc_anchor": "law-2--potential-force--dissipation-geometry",
+            "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
             "status": "active",
             "sub_laws": [
                 {
                     "id": "law2_slope",
                     "short_label": "Law 2.1",
                     "title": "Scale-Equivariant Whitened Slope & Logit Gauge",
-                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
                     "supersedes": [],
                 },
                 {
                     "id": "law2_dissip",
                     "short_label": "Law 2.2",
                     "title": "Dimension-Independent Equilibrium Normal Dissipation",
-                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
                     "supersedes": [],
                 },
                 {
                     "id": "law2_deriv",
                     "short_label": "Law 2.3",
                     "title": "Unbiased Mixed-Derivative Faithfulness",
-                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
                     "supersedes": [],
                 },
                 {
                     "id": "law2_gen",
                     "short_label": "Law 2.4",
                     "title": "Finite-Sample Potential Generalization & Empirical-Peak Smoothness",
-                    "doc_anchor": "law-2--potential-force--dissipation-geometry",
+                    "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
                     "supersedes": [],
                 },
             ],
@@ -203,35 +203,35 @@ FALLBACK_LAWS_REGISTRY = {
                 "Is the target probability measure identifiable from finite batches through the "
                 "observation channel, intrinsic metric, and conditional/bidirectional fibers?"
             ),
-            "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+            "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
             "status": "active",
             "sub_laws": [
                 {
                     "id": "law3_obs",
                     "short_label": "Law 3.1",
                     "title": "Partial & Corrupted Observation Injectivity",
-                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
                     "supersedes": ["law5a"],
                 },
                 {
                     "id": "law3_metric",
                     "short_label": "Law 3.2",
                     "title": "Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability",
-                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
                     "supersedes": ["law3a", "law5b"],
                 },
                 {
                     "id": "law3_cond_fiber",
                     "short_label": "Law 3.3a",
                     "title": "Conditional Fiber & Outer-Tail Deconfounding",
-                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
                     "supersedes": ["law3b", "law5c", "law3_fiber"],
                 },
                 {
                     "id": "law3_bigan_inv",
                     "short_label": "Law 3.3b",
                     "title": "Bidirectional Continuous Fiber Inversion",
-                    "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+                    "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
                     "supersedes": ["law3b", "law5c", "law3_fiber"],
                 },
             ],
@@ -246,35 +246,35 @@ FALLBACK_LAWS_REGISTRY = {
                 "Can the discrete parameter updates realize width-calibrated, spectrally "
                 "conditioned, scale-homogeneous, and game-contractive functional motion?"
             ),
-            "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+            "doc_anchor": "13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies",
             "status": "active",
             "sub_laws": [
                 {
                     "id": "law4_narrow_trust",
                     "short_label": "Law 4.1a",
                     "title": "Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)",
-                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "doc_anchor": "34-pullback-geometry-pullback-geometry-and-operator-conditioning",
                     "supersedes": ["law4_1", "law4_realize"],
                 },
                 {
                     "id": "law4_bn_conv",
                     "short_label": "Law 4.1b",
                     "title": "BatchNorm & Convolutional Operator Stability",
-                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "doc_anchor": "34-pullback-geometry-pullback-geometry-and-operator-conditioning",
                     "supersedes": ["law4_3", "law4_realize"],
                 },
                 {
                     "id": "law4_cond",
                     "short_label": "Law 4.2",
                     "title": "Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning",
-                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "doc_anchor": "13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies",
                     "supersedes": ["law4_2", "law4_4"],
                 },
                 {
                     "id": "law4_game",
                     "short_label": "Law 4.3",
                     "title": "Coupled Multi-Player & Multi-Objective Contraction",
-                    "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+                    "doc_anchor": "36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics",
                     "supersedes": ["law4_5"],
                 },
             ],
@@ -289,21 +289,21 @@ FALLBACK_LAWS_REGISTRY = {
                 "Does the learning system minimize finite-horizon physical energy-to-quality "
                 "(J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?"
             ),
-            "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+            "doc_anchor": "41-formal-variational-objective-energy-action",
             "status": "active",
             "sub_laws": [
                 {
                     "id": "law5_step",
                     "short_label": "Law 5.1",
                     "title": "Per-Step Compute, AD Dispatch & Memory-Sync Economy",
-                    "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+                    "doc_anchor": "43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting",
                     "supersedes": [],
                 },
                 {
                     "id": "law5_action",
                     "short_label": "Law 5.2",
                     "title": "Finite-Horizon J-to-Q & Amortized Suite Yield",
-                    "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+                    "doc_anchor": "41-formal-variational-objective-energy-action",
                     "supersedes": [],
                 },
             ],
@@ -426,7 +426,7 @@ def _normalize_principles_stdlib(laws_reg: dict) -> list[dict]:
     """Extract normalized cross-cutting principles from a loaded laws registry (stdlib-only)."""
     if not isinstance(laws_reg, dict) or not isinstance(laws_reg.get("principles"), list):
         return []
-    default_doc_path = _opt_str(laws_reg.get("doc_path")) or "docs/four-laws.md"
+    default_doc_path = _opt_str(laws_reg.get("doc_path")) or "docs/theory-laws.md"
     out: list[dict] = []
     for raw_p in laws_reg["principles"]:
         if not isinstance(raw_p, dict):
@@ -1206,7 +1206,7 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
             "epistemic_status": laws_reg.get("epistemic_status", "provisional_evolving"),
             "epigraph": laws_reg.get("epigraph", ""),
             "epistemic_note": laws_reg.get("epistemic_note", ""),
-            "doc_path": laws_reg.get("doc_path", "docs/four-laws.md"),
+            "doc_path": laws_reg.get("doc_path", "docs/theory-laws.md"),
         }
 
     selected_candidates = {
@@ -1671,59 +1671,59 @@ def _render_laws_hub_fallback(
     has_theory_laws: bool = False,
     has_theory_learnings: bool = False,
     has_capabilities_doc: bool = False,
+    has_legacy_doc: bool = False,
 ) -> str:
     epigraph = laws_reg.get("epigraph") or FALLBACK_LAWS_REGISTRY["epigraph"]
     note = laws_reg.get("epistemic_note") or FALLBACK_LAWS_REGISTRY["epistemic_note"]
-    doc_path = str(laws_reg.get("doc_path") or "docs/four-laws.md")
-    law_target = "theory-laws.md" if (doc_path == "docs/theory-laws.md" and has_theory_laws) else "four-laws.md"
-    theory_intro = (
-        "The canonical mathematical theory lives in **[Laws of Adversarial Generative Learning](theory-laws.md)**"
-        if has_theory_laws
-        else "The canonical theoretical formalization lives in **[The Four Laws of Adversarial Generative Learning](four-laws.md)**"
-    )
+    doc_path = str(laws_reg.get("doc_path") or "docs/theory-laws.md")
+    available_docs = {
+        "docs/theory-laws.md": has_theory_laws,
+        "docs/four-laws.md": has_legacy_doc,
+    }
+
+    def section_link(label: str, anchor: str) -> str:
+        if not available_docs.get(doc_path):
+            return "—"
+        fragment = f"#{anchor}" if anchor else ""
+        return f"[{label}]({Path(doc_path).name}{fragment})"
+
+    references = []
+    if has_theory_laws:
+        references.append("[Working theory of adversarial learning](theory-laws.md)")
     if has_theory_learnings:
-        theory_intro += " with empirical postmortems in **[Empirical Learnings & Postmortems](theory-learnings.md)**"
+        references.append("[GAN stabilization findings and open questions](theory-learnings.md)")
     if has_capabilities_doc:
-        theory_intro += " and problem-side capabilities in **[Problem-Side Capabilities](capabilities.md)**"
-    theory_intro += ", supported by ten adversarial mathematical audit tracks (`P0`–`P10`)."
+        references.append("[Problem-side capabilities](capabilities.md)")
     lines = [
-        "# Explore by Laws",
+        '<a id="explore-by-laws"></a>',
         "",
-        f"> *\"{epigraph}\"*",
+        "# Experiments, capabilities and working theory",
         "",
-        '!!! info "Provisional, Evolving Scientific Framework"',
+        "A critic that memorizes a small training set can still produce convincing training curves. "
+        "An isolating experiment checks where the prediction fails. Its controls can reveal a "
+        "missing capability or motivate a revision to the working theory.",
+        "",
+        f'> *"{epigraph}"*',
+        "",
+        '!!! info "Working theory"',
         f"    {note}",
         "",
-        theory_intro,
+        " · ".join(references),
         "",
         "## Current Law Taxonomy",
-        "",
-        "```mermaid",
-        "flowchart LR",
-        '    L1["Law 1: Representational Geometry<br/>(Prior & Pushforward Topology)"] --> L2["Law 2: Potential Geometry<br/>(Bounded Informative Critic Forces)"]',
-        '    L2 --> L3["Law 3: Transport Identifiability<br/>(3A Ray-Length & 3B Conditional Fibers)"]',
-        '    L3 --> L4["Law 4: Functional & Game Dynamics<br/>(4.1-4.5 Conditioning, Trust & Contraction)"]',
-        '    L4 --> EO["Energy-Optimal Learning<br/>(min Joules-to-PASS)"]',
-        "```",
-        "",
-        "At equilibrium, energy-optimal generative learning balances generator Jacobian conditioning $\\lVert J_G \\rVert_\\infty$, spatial critic slope regularity $\\lVert \\nabla_x D_\\psi(x) \\rVert_2 \\le \\kappa$, transport identifiability across modes and strata, and coupled minimax contraction under finite hardware energy:",
-        "",
-        "$$",
-        "\\mathcal{E}_{\\text{pass}} = \\sum_{t=1}^{T_{\\text{pass}}} E_{\\text{step}}(t), \\qquad \\min_{\\mathcal{A}} \\; \\mathcal{E}_{\\text{pass}}(\\mathcal{A}) \\quad \\text{subject to faithful measure recovery } P_G \\approx P_Y.",
-        "$$",
         "",
         "| Law | Domain Level | Fundamental Question | Formalization |",
         "| :--- | :--- | :--- | :--- |",
     ]
     for law in laws_reg.get("laws", []):
         anchor = law.get("doc_anchor") or ""
-        link = f"[Read {law.get('short_label', law['id'])}]({law_target}#{anchor})" if anchor else f"[Read]({law_target})"
+        link = section_link(f"Read {law.get('short_label', law['id'])}", anchor)
         lines.append(
             f"| **{law.get('short_label', law['id'])}** | {law.get('title', '')} | {law.get('question', '')} | {link} |"
         )
         for sub in law.get("sub_laws", []) or []:
             sub_anchor = sub.get("doc_anchor") or anchor
-            sub_link = f"[Section]({law_target}#{sub_anchor})" if sub_anchor else f"[Section]({law_target})"
+            sub_link = section_link("Section", sub_anchor)
             lines.append(
                 f"| ↳ `{sub.get('short_label', sub['id'])}` | {sub.get('title', '')} | *Sub-law of {law.get('short_label', law['id'])}* | {sub_link} |"
             )
@@ -1975,6 +1975,7 @@ def stage_docs_site(
     # Portal sources + hero
     _add_md("docs/portal/index.md", "index.md")
     _add_md("docs/portal/leaderboard.md", "leaderboard.md")
+    _add_md("docs/forge-hill-climb-process.md", "research-loop/index.md")
     portal_assets = root / "docs/portal/assets"
     if portal_assets.is_dir():
         for asset in sorted(portal_assets.rglob("*")):
@@ -2175,6 +2176,7 @@ def stage_docs_site(
                 has_theory_laws=(docs_dir / "laws/theory-laws.md").is_file(),
                 has_theory_learnings=(docs_dir / "laws/theory-learnings.md").is_file(),
                 has_capabilities_doc=(docs_dir / "laws/capabilities.md").is_file(),
+                has_legacy_doc=(docs_dir / "laws/four-laws.md").is_file(),
             ),
             encoding="utf-8",
         )
@@ -2203,13 +2205,11 @@ def stage_docs_site(
     # 6. Build dynamic navigation tree
     laws_nav: list = ["laws/index.md"]
     if (docs_dir / "laws/theory-laws.md").is_file():
-        laws_nav.append({"Canonical Mathematical Theory": "laws/theory-laws.md"})
+        laws_nav.append({"Working theory of adversarial learning": "laws/theory-laws.md"})
     if (docs_dir / "laws/theory-learnings.md").is_file():
-        laws_nav.append({"Empirical Learnings & Postmortems": "laws/theory-learnings.md"})
+        laws_nav.append({"GAN stabilization findings and open questions": "laws/theory-learnings.md"})
     if (docs_dir / "laws/capabilities.md").is_file():
         laws_nav.append({"Problem-Side Capabilities": "laws/capabilities.md"})
-    if (docs_dir / "laws/four-laws.md").is_file():
-        laws_nav.append({"Legacy Four-Laws Redirect": "laws/four-laws.md"})
     if audit_entries:
         audit_subnav: list = []
         if (docs_dir / "laws/audit/index.md").is_file():
@@ -2257,15 +2257,17 @@ def stage_docs_site(
     if (docs_dir / "technique-inventory.md").is_file():
         leaderboard_nav.append({"Canonical Forge Leaderboard": "technique-inventory.md"})
 
-    nav = [
-        {"Home": "index.md"},
+    nav = [{"Home": "index.md"}]
+    if (docs_dir / "research-loop/index.md").is_file():
+        nav.append({"The agent research loop for GAN stabilization": "research-loop/index.md"})
+    nav.extend([
         {"Leaderboard": leaderboard_nav},
-        {"Laws": laws_nav},
+        {"Experiments, capabilities and working theory": laws_nav},
         {"Families": families_nav},
         {"Experiments": experiments_nav},
         {"Studies": studies_nav},
         {"Reference": reference_nav},
-    ]
+    ])
 
     # 7. Write resolved <build-dir>/mkdocs.yml
     resolved_yml = build_dir / "mkdocs.yml"
