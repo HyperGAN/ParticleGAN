@@ -141,7 +141,10 @@ def _validate_measurement_contract(task):
         # parent must still satisfy the referenced evaluator's constants.
         measured = validate(task)
         fixed["scoring_weights"] = "state_selected"
-    if kind == "operator_parity_residual_rmsnorm_v1" or measured.get("adapter") == "operator_parity":
+    if kind == "functional_trust_trajectory" or measured.get("adapter") == "functional_trust_trajectory":
+        from .functional_trust_contract import validate_task
+        validate_task(measured)
+    elif kind == "operator_parity_residual_rmsnorm_v1" or measured.get("adapter") == "operator_parity":
         from .operator_parity_contract import validate_task
         validate_task(measured)
     elif kind in {"gaussian_smoke", "gaussian_stability"}:
@@ -1066,6 +1069,7 @@ def _zero_tanh(task, evidence):
 
 
 STRETCH_EVALUATOR_KINDS = frozenset({
+    "functional_trust_trajectory",
     "interp_paired_arc",
     "cap_pareto_conflict",
     "mixed_derivative_r1r2",
@@ -1476,6 +1480,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
             return _verdict("INCOMPLETE", f"missing mixed-derivative evidence {exc}")
         except (TypeError, ValueError, AttributeError, OverflowError) as exc:
             return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "functional_trust_trajectory":
+        from .functional_trust_grading import grade as grade_trust
+        check = grade_trust(task, evidence, applied, candidate=candidate, artifact_dir=artifact_dir)
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "operator_parity":

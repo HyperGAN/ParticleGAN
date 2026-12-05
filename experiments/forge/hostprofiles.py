@@ -19,7 +19,7 @@ PROFILE_ADAPTERS = {"image_profile": {"transfer_image"},
 SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
     "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
-    "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative", "operator_parity",
+    "functional_trust_trajectory", "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative", "operator_parity",
     "cap_pareto_conflict",
     "rotated_critic",
 }

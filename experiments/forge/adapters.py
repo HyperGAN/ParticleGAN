@@ -362,6 +362,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "mixed_derivative":
         from .mixed_derivative import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "functional_trust_trajectory":
+        from .functional_trust_contract import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "operator_parity":
         from .operator_parity_contract import preflight
         return preflight(task, candidate, root=root)
@@ -1226,6 +1229,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "mixed_derivative":
         from .mixed_derivative import run
+        return run(request, task, output_dir, device)
+    if adapter == "functional_trust_trajectory":
+        from .functional_trust_trajectory import run
         return run(request, task, output_dir, device)
     if adapter == "operator_parity":
         from .operator_parity import run
