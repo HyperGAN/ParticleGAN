@@ -8,7 +8,7 @@ Draw two possible causes from the trained MoG prior. A cause contains both its r
 
 $$
  p(a\mid x,a,b) =
- \operatorname{sigmoid}\!\left(
+ \mathrm{sigmoid}\left(
  \frac{\lVert x-G(b)\rVert^2-\lVert x-G(a)\rVert^2}{2\sigma_x^2}
  \right),\qquad \sigma_x=0.03.
 $$
