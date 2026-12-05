@@ -11,7 +11,7 @@
       "benchmark/shared": 6,
       "benchmark/smart_descent": 9,
       "benchmark/toy100": 21,
-      "benchmark/toy_audit": 114,
+      "benchmark/toy_audit": 116,
       "benchmark/transfer_suite": 88,
       "config/100gaussians": 4,
       "config/cifar_ddgan": 77,
@@ -108,7 +108,7 @@
       "candidate_implementation": 17,
       "candidate_patch": 26,
       "configuration": 811,
-      "driver": 408,
+      "driver": 409,
       "engine_support": 153,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
@@ -117,18 +117,18 @@
       "frozen_support": 28,
       "narrative": 1002,
       "structured_evidence": 4413,
-      "support": 1582,
+      "support": 1583,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 8991
+    "files": 8993
   },
   "coverage": {
-    "declared_count": 8991,
+    "declared_count": 8993,
     "missing": [],
     "stale": [],
-    "tracked_count": 8991,
+    "tracked_count": 8993,
     "unclassified": [],
     "valid": true
   },
@@ -943,6 +943,13 @@
     },
     {
       "family": "benchmark/toy_audit",
+      "git_blob": "b4aa9b3c7f5262b3653eb72e8b20a61ffaa01d92",
+      "path": "benchmarks/toy_audit/ae_objective_conflict.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
       "git_blob": "be1a74a75f7b759724cce9441955fded2ea9863e",
       "path": "benchmarks/toy_audit/api_aligned_laws_123.py",
       "role": "support",
@@ -1439,6 +1446,15 @@
       "path": "benchmarks/toy_audit/lp_error_localization.py",
       "role": "support",
       "suggested_tiers": []
+    },
+    {
+      "family": "benchmark/toy_audit",
+      "git_blob": "b88b0a4bcd86d87dd39d2ba2bccbdbe164916243",
+      "path": "benchmarks/toy_audit/lp_trained_readout.py",
+      "role": "driver",
+      "suggested_tiers": [
+        2
+      ]
     },
     {
       "family": "benchmark/toy_audit",

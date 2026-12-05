@@ -5,7 +5,8 @@
   "laws": [
     "law1_aniso",
     "law1_chart",
-    "law2_dissip"
+    "law2_dissip",
+    "law3_obs"
   ],
   "capabilities": {
     "isolates": [

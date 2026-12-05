@@ -1,0 +1,454 @@
+{
+  "acquisition_failed_bounds": [
+    "API execution or metric error: TimeoutError: declared wall cap reached; unchanged full protocol is incomplete"
+  ],
+  "acquisition_sources": {
+    "benchmarks/toy_audit/api_global_minima.py": "6ddfcedd0e9a7a62ac48ab06890dccbf128a5148b5f09098d4892db9f94bd2b8",
+    "benchmarks/toy_audit/api_run.py": "5b03a612673e9ed86e3577f0f1fe705c7c09a25e7d7bfec2a6a75670334eeacc",
+    "benchmarks/toy_audit/lp_error_localization.py": "1099a55fcdbfe426730a7367070d70db2fc073a69b59b4973d0ef67758dab09f",
+    "benchmarks/toy_audit/lp_trained_readout.py": "fbf2387427f2a753be702dd23841c9a56f3d070f0b300b0484f2a7f55ad0aa7a"
+  },
+  "artifacts": {
+    "final-state.pt": {
+      "bytes": 176607,
+      "checkpoint_capabilities": {
+        "owner": "GANTrainer.state_dict + caller data_rng",
+        "preserves_rng": true,
+        "round_trip": true
+      },
+      "sha256": "38d314e08639d9d8b5523846edbb00e14a30c98548af14cb5f8a65645efd8832"
+    },
+    "goal.gif": {
+      "bytes": 489646,
+      "sha256": "6109fbbe1e9cef892cc18d534965d1653d0a5c1ae80b2a24fd7d112536bb0013"
+    },
+    "observations.npz": {
+      "bytes": 340414,
+      "sha256": "74baa5fea9b420e49723a239f2a655ae7d8268afd1dac8fc26a3469640d339fa"
+    }
+  },
+  "canonical_task_verdict": null,
+  "case": "api-global-minima-lp-polytope",
+  "completed_updates": 2966,
+  "elapsed_seconds": 300.02557343104854,
+  "execution_status": "INCOMPLETE",
+  "interpretation": "UNRESOLVED",
+  "missing_steps": [
+    3000
+  ],
+  "receipt_sha256": "e97a7426866cb96f1a051f5f61aaeb10d6333be79c77bac60656de7280f98a90",
+  "recipe_name": "unified_v18",
+  "reproducibility": {
+    "batch_sequence_sha256": "7361ef61419da3c2d40b2c3a99f07fceeb1ef6a104cfe0beafecf5b4ee0a50a8",
+    "comparison_version": "toy-comparison-v3-serial-autograd",
+    "conditions": "case-owned architecture, prior, sampling, batch size, update budget and scoring cadence",
+    "historical_evidence": "original source, seed and initialization retained; no regrading",
+    "initial_models": {
+      "D": "fe5d3c718caea5c9449a8578a5c9cfb26e51902e1a863de06b51f128db96cf7b",
+      "G": "fcecc9d6e03ac9b58df92b01f0d6ce43a220d18ba0284b58533c1a79db61e337",
+      "prior": "49b21f01ab0e32a063a51c73c4d6ba5e1dc67c6656ff4be02663fda0bd9207e2"
+    },
+    "initial_state_sha256": "414f6f0bebfbca6ef7908d2f5419e5e1d7b9f97df7ec47f5d183ac219d982c64"
+  },
+  "resolved_recipe": {
+    "alpha_bar": [
+      1.0,
+      0.9,
+      0.5,
+      0.05,
+      0.0001
+    ],
+    "amsgrad": false,
+    "batch_size": 128,
+    "betas": [
+      0.0,
+      0.999
+    ],
+    "birth_death_feature_scale": "none",
+    "birth_death_isolation": false,
+    "birth_death_space": "data",
+    "conditioning": "scalar",
+    "constraint_geometry_mode": "direction_blend",
+    "continuous_policy": null,
+    "critic_formulation": "unified_v18",
+    "critic_payoff_damping": true,
+    "critic_r1_real": true,
+    "d_guard_min_steps": 200,
+    "d_guard_ratio": 0.0,
+    "d_lr_mult": 1.5,
+    "direct_particle_betas": [
+      0.0,
+      0.9
+    ],
+    "direct_particle_gain": false,
+    "distance_reduction": "sum",
+    "ebi_beta": 12.0,
+    "ema_decay": 0.0,
+    "encoder_mode": "none",
+    "input_noise_anneal_end": 0.1,
+    "input_noise_std": 0.0,
+    "latent_damping_max_rate": 0.0,
+    "loss": "non_saturating",
+    "lr": 0.014,
+    "lr_anneal_start": 0.6,
+    "lr_control": "mobility",
+    "lr_floor": 1.0,
+    "model": "gan",
+    "name": "unified_v18",
+    "network_lr_floor": 1.0,
+    "network_lr_horizon_cap": null,
+    "num_classes": null,
+    "num_particles": 128,
+    "observation_sigma": 0.03,
+    "optimizer_family": "unified_v18_equil",
+    "optimizer_smoothing": 0.0061,
+    "output_noise_mode": "fixed",
+    "output_noise_std": 0.0,
+    "output_noise_warmup": 0.0,
+    "particle_birth_death": false,
+    "prior_betas": null,
+    "prior_kind": "mog",
+    "prior_lr_mult": 2.9,
+    "prior_reg": 0.02,
+    "prior_regularizer": "unified_v18",
+    "reconstruction_weight": 1.0,
+    "reg_anchor_min_decay": 0.9,
+    "reg_anchor_weight": 0.0,
+    "reg_coeff": 1.0,
+    "reg_every": 1,
+    "reg_kappa": 1.0,
+    "reopen_anchor": "hold",
+    "reopen_signal": "data",
+    "rgdt_fiber_residual_weight": 1.5,
+    "rgdt_macro_slack_weight": 1.0,
+    "rhbi_ae_coord_whiten": true,
+    "rhbi_akt_horizon": true,
+    "rhbi_akt_mode": "weibull",
+    "rhbi_chord_weight": 0.25,
+    "rhbi_cond_ot_mode": "diag_imq_cmmd",
+    "rhbi_cond_ot_weight": 1.5,
+    "rhbi_cond_step_damp": 0.68,
+    "rhbi_conditional_fibre": "slack",
+    "rhbi_cvx_mu_gain": 0.58,
+    "rhbi_fibre_rel_blend": 0.5,
+    "rhbi_gamma_gauge": 0.03,
+    "rhbi_lambda_floor": 0.005,
+    "rhbi_rapidity_screening": false,
+    "rhbi_rho": 3.0,
+    "rhbi_self_coupling": "feydy_atomic_v18",
+    "rhbi_settle_beta": 16.0,
+    "rhbi_settle_mode": "thermal",
+    "rhbi_simplex_chart_weight": 4.0,
+    "rhbi_simplex_curve_settle": true,
+    "rhbi_simplex_macro_settle": true,
+    "rhbi_simplex_weight": 0.35,
+    "rhbi_slack_gain": 0.35,
+    "rhbi_support_completion": true,
+    "rhbi_tail_spill_gain": 0.95,
+    "rhbi_thermal_shock_mu": 0.35,
+    "rhbi_thermal_tau": 0.084,
+    "routing_temperature": 0.25,
+    "row_evidence_exclude": true,
+    "row_evidence_gate": false,
+    "row_evidence_hold": true,
+    "row_evidence_hot": true,
+    "row_evidence_null": "theory",
+    "row_policy": "independent",
+    "serve_average": 0.0,
+    "sigma_rel": 0.1,
+    "standardize": false,
+    "t1_iso_weight": 0.62,
+    "t1_pullback_weight": 1.5,
+    "t1c_chart_weight": 1.4,
+    "t1c_cond_drift_deconflict": true,
+    "t1c_multiscale_horizon": true,
+    "t1c_weight": 1.0,
+    "table_release_rule": "any",
+    "total_steps": 3000,
+    "training_precision": "bf16_channels_last",
+    "ucd_target": "class",
+    "ucd_weight": 0.02,
+    "z_dim": 4
+  },
+  "runtime": {
+    "autograd_multithreading_enabled": false,
+    "cuda": "13.2",
+    "cuda_device_model": "NVIDIA RTX A6000",
+    "cudnn_benchmark": false,
+    "cudnn_tf32": false,
+    "deterministic_algorithms": true,
+    "device": "cuda:0",
+    "matmul_tf32": false,
+    "python": "3.12.14",
+    "torch": "2.15.0+cu132",
+    "torch_threads": 1
+  },
+  "sampling_law": "public_prior_without_output_noise",
+  "seed": 0,
+  "source": "b21342080dcf4fbf3aeb65f0314c57007399e710",
+  "terminal": [
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 1,
+          "rows": 1,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 597,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3498,
+          "rows": 4095,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08",
+        "vertices_covered == 6",
+        "vertex_mass_tv <= 0.1"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.14836346990562943,
+        "cost_norm_rms_err": 0.0745623807846914,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.05099562396613324,
+        "lp_feas_violation_mean": 0.0020252164155668503,
+        "lp_feas_violation_p95": 0.008250141916451098,
+        "lp_vertex_rms_err": 0.14778288501975714,
+        "vertex_mass_tv": 0.15858015850675716,
+        "vertices_covered": 5
+      },
+      "panel_sha256": "db5acacd23f64df4a13458392c3d01cbdc213e14ed7d731b8f31c674f8f35300",
+      "rows": 4096,
+      "step": 2500
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 1,
+          "rows": 1,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 597,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3498,
+          "rows": 4095,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08",
+        "lp_vertex_rms_err <= 0.15",
+        "vertices_covered == 6",
+        "vertex_mass_tv <= 0.1"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.15081335221677805,
+        "cost_norm_rms_err": 0.07609159682050486,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.05019764279916131,
+        "lp_feas_violation_mean": 0.0021339486518101225,
+        "lp_feas_violation_p95": 0.008462116707321776,
+        "lp_vertex_rms_err": 0.15158406285327694,
+        "vertex_mass_tv": 0.15858015850675716,
+        "vertices_covered": 5
+      },
+      "panel_sha256": "292c50f6ca3d7834c317cf964f9b91d3559ba0344ffada439d15b1e3eeb0aff2",
+      "rows": 4096,
+      "step": 2625
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 1,
+          "rows": 1,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 597,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3498,
+          "rows": 4095,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08",
+        "lp_vertex_rms_err <= 0.15",
+        "vertices_covered == 6",
+        "vertex_mass_tv <= 0.1"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.15046249752699947,
+        "cost_norm_rms_err": 0.07628610582896354,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.053233688628180086,
+        "lp_feas_violation_mean": 0.0013264905926094002,
+        "lp_feas_violation_p95": 0.0067711147131932214,
+        "lp_vertex_rms_err": 0.1525826246978113,
+        "vertex_mass_tv": 0.15858015850675716,
+        "vertices_covered": 5
+      },
+      "panel_sha256": "23ecc4682f84540d773ca3c7ae1bffa6059eaa43eb90975a98916d85cd1db75b",
+      "rows": 4096,
+      "step": 2750
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 1,
+          "rows": 1,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 597,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3498,
+          "rows": 4095,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08",
+        "vertices_covered == 6",
+        "vertex_mass_tv <= 0.1"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.1485644635952903,
+        "cost_norm_rms_err": 0.07646089297039448,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.05251842070126356,
+        "lp_feas_violation_mean": 0.0010530697189860274,
+        "lp_feas_violation_p95": 0.005834739397213767,
+        "lp_vertex_rms_err": 0.14557134082141912,
+        "vertex_mass_tv": 0.15858015850675716,
+        "vertices_covered": 5
+      },
+      "panel_sha256": "f16abdce4073681ad71aea688dd9e70d62414bbd7313a6de6c5d19788d0c5f29",
+      "rows": 4096,
+      "step": 2875
+    }
+  ],
+  "wall_cap_seconds": 300
+}

@@ -52,6 +52,7 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `preserve_mixed_derivative_faithfulness` | `adversarial` | `law2_deriv` | `plug-in-bias` |
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `resist_finite_sample_critic_memorization` | `adversarial` | `law2_gen` | `empirical-generalization` |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `recover_partially_observed_distribution` | `generative` | `law3_obs` | `plug-in-bias` |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `recover_cost_conditioned_optima` | `generative` | `law3_obs` | — |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `resolve_multiscale_and_intrinsic_subspace_metric` | `generative` | `law3_metric` | `gauge-invariance` |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `transport_across_beyond_horizon_valleys` | `generative` | `law3_metric` | — |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `deconfound_conditional_fiber_and_tails` | `generative` | `law3_cond_fiber` | `plug-in-bias` |
@@ -68,7 +69,6 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 | [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | `resolve_multi_objective_pareto_conflict` | `adversarial` | `law4_game` | — |
 | [`energy-action`](theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting) | `minimize_per_step_compute_and_memory_overhead` | `variational_work` | `law5_step` | — |
 | [`energy-action`](theory-laws.md#41-formal-variational-objective-energy-action) | `minimize_finite_horizon_energy_to_quality` | `variational_work` | `law5_action` | — |
-| Open explanation | `recover_cost_conditioned_optima` | `generative` | — | — |
 
 ## 5. Audit the mapping
 
