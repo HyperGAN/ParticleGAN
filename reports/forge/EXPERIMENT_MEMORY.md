@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1284. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1287. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -5396,6 +5396,22 @@ Corrected-source smoke matrix: two_pole FAIL, unused_token_hold PASS, ae_gan_hol
 
 [Record and receipt provenance](records/readout-2c30cecb0a3f37d001ce3b28.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### bispf-optimized-v1 · readout-2c787678a510c110f045eb8a
+
+**Scope:** research_diagnostic; scientific; revision `b219c1451aa009e9c0856ebdf06672dddf4134294dc56a0e35c125fc15260f84`.
+
+At least one signed bias impulse will exceed the 2x gain bound on the declared common or rare query stratum during the eight matched updates.
+
+**Observed:** {'FAIL': 1}; wall seconds 16.817; mechanism `structural`.
+
+
+
+BISPF failed both finite impulse bounds, while the one-step functional displacement, local prediction ratio and motion gates passed. Critical peak gain was 26.1674 for the positive critic bias on the width-64 host at horizon eight.
+
+**Next:** Inspect saved trajectories for which player and output components contributed to the width-64 critic impulse response. Generalization to other starting states and perturbation directions remains open.
+
+[Record and receipt provenance](records/readout-2c787678a510c110f045eb8a.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### t2-secant-v1 · readout-2d0a1240650dbb7b14eb74d1
 
 **Scope:** current; scientific; revision `9ca1bac688fed042c174903f459211fa8af459109df5668a2229ae0f15b89f9e`.
@@ -8788,6 +8804,22 @@ PASS 3/3: axiom-v4 resolves both overpowered-critic and overpowered-generator ri
 
 [Record and receipt provenance](records/readout-9a10b57d1dda5dd13bd560e6.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### t4-nash-v2 · readout-9a740c32f75e8dd502d5f7c2
+
+**Scope:** research_diagnostic; scientific; revision `ad8eac59b1e04e801b84000c8133b6d00488507db4c7bb8391eb6faf4f14398d`.
+
+The smaller last-window critic-logit influence on generator motion falls below 0.05 across the two reversed capacity hosts.
+
+**Observed:** {'FAIL': 1}; wall seconds 17.495; mechanism `structural`.
+
+
+
+The two-host coupled-progress gate failed all eight windows. Final worst-host critic-logit influence was 0.2224, falsifying the below-0.05 prediction. Signed progress failed on both hosts in the final window.
+
+**Next:** Retain this early-acquisition result. Check whether the sign of held-out game work recovers later in the existing 1600-step cohort when original checkpoints support matched coupled response measurements.
+
+[Record and receipt provenance](records/readout-9a740c32f75e8dd502d5f7c2.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### rgdt-v3 · readout-9ac29cca3e759e381fb46e36
 
 **Scope:** research_diagnostic; scientific; revision `1c77eada94130f1500af589d96e3e40cc1483ad4ec75a6ae653648daf32f0aed`.
@@ -11700,6 +11732,22 @@ Unchanged global axiom-v6 (1157930ef) on particle_interpolation_stretch (RTX A60
 
 [Record and receipt provenance](records/readout-f2fd872a28fe8beb751cfb13.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### recipe-prior-refactor-r1r2-v1 · readout-f3aa7e8cff325108314bc87a
+
+**Scope:** research_diagnostic; scientific; revision `4aecffa4ce67c095f7711eb266b8a9b51f28329ae7a575d4ab90234eecc042af`.
+
+The warmed PyTorch Adam generator component fits in 8.1 resident optimizer tensor bytes per FP32 parameter on the declared CPU linear workload.
+
+**Observed:** {'PASS': 1}; wall seconds 10.007; mechanism `structural`.
+
+
+
+The warmed public Adam component met all four resource gates on three observed CPU blocks. Its live optimizer state occupied 8.000244 bytes per parameter.
+
+**Next:** Compare another frozen optimizer component on a board with independently supported kernel and state accounting before drawing a cross-family physical-cost conclusion.
+
+[Record and receipt provenance](records/readout-f3aa7e8cff325108314bc87a.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### recipe-prior-refactor-ka2-v1 · readout-f49e05e15c9423e6a7e9d1b0
 
 **Scope:** research_diagnostic; scientific; revision `599e3b4f3bcbc4b5667a35b1fa60d7334ddb5b3b924d88e514d11eee930db237`.
@@ -12690,4 +12738,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `bcff7c42725b765a8cff1f5ef437fd7d4e7963be54a02ed41c8321126cc72f7d`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `9e00830baa1c0bbe8b76022e5f66e6ac173a23490b0f976e31b4621d50389d28`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
