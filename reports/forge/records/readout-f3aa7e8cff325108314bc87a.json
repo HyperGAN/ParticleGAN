@@ -1,0 +1,211 @@
+{
+  "attempt_ids": [
+    "ee8d8f501c6948288f8f34b0aa06f9eb"
+  ],
+  "candidate_id": "recipe-prior-refactor-r1r2-v1",
+  "candidate_revision": "4aecffa4ce67c095f7711eb266b8a9b51f28329ae7a575d4ab90234eecc042af",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "Replaying identical weights and gradients with discarded matrix products, a temporary tensor, or nested persistent storage preserved every ordinary post-update tensor and breached each targeted work or memory limit.",
+  "conclusion": "The warmed public Adam component met all four resource gates on three observed CPU blocks. Its live optimizer state occupied 8.000244 bytes per parameter.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "ee8d8f501c6948288f8f34b0aa06f9eb"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "858d0cfee812cd746a74c192b9bae21947da75d4637fbeaa9b54a91fbb9071b3",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 8.000244140625
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 8.000244140625
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "ee8d8f501c6948288f8f34b0aa06f9eb",
+          "producer_request_id": "1d5af3bfdd8bfc0942723837",
+          "producer_study_id": "r1r2-cpu-update-overhead-v1",
+          "result_hash": "8d5177aec0496f98f587abddb48624eecc2539a273411983f56acaaca59fe27e",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "1201cdf89fa4e6fb1e25f248f48a9ab5a5460fab0a6ce4103adce4bc27a2af18",
+        "contract_sha256": "858d0cfee812cd746a74c192b9bae21947da75d4637fbeaa9b54a91fbb9071b3",
+        "control_binding_sha256": "f902892029414966ff0495f16766ec73aedb82234746c21c0088b336f05da74f",
+        "policy_fingerprint": "f14e16c2fc43d3ddbacd3b026a4ec1688112d50a29958066507e51be56f3ea5c",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "cdf332b088169e416e8213cc7bb387e5f9834b2e1682034544caafefe4adc9be"
+      },
+      "study_id": "r1r2-cpu-update-overhead-v1",
+      "study_sha256": "cdf332b088169e416e8213cc7bb387e5f9834b2e1682034544caafefe4adc9be"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "cpu_step_resources",
+  "hypothesis": "The warmed PyTorch Adam generator component fits in 8.1 resident optimizer tensor bytes per FP32 parameter on the declared CPU linear workload.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Compare another frozen optimizer component on a board with independently supported kernel and state accounting before drawing a cross-family physical-cost conclusion.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "ee8d8f501c6948288f8f34b0aa06f9eb",
+        "result_hash": "8d5177aec0496f98f587abddb48624eecc2539a273411983f56acaaca59fe27e",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-f3aa7e8cff325108314bc87a",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "selection_claim": {
+    "claim": "Selected on Tier \u22643; holdout none: 0/0 PASS \u2014 no untuned holdout tier is declared. Tuning-tier passes are selection evidence, not independent confirmation.",
+    "configuration": "r1r2--302b6baa44f629bfc97270c00a91f3cd6747585897bf43e105ab8aba2a276d6f",
+    "configurations": 8,
+    "holdout_tiers": [],
+    "independent_confirmation": "not_performed",
+    "required_passed": 0,
+    "required_total": 0,
+    "search_id": "r1r2-modern-family-round1-v1",
+    "status": "none_declared",
+    "tuning_through_tier": 3
+  },
+  "source": {
+    "path": "reports/forge/attempts/ee8d8f501c6948288f8f34b0aa06f9eb/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 120,
+      "candidate_budget_seconds": 120,
+      "id": "r1r2-cpu-update-overhead-v1"
+    },
+    "candidate": "recipe-prior-refactor-r1r2-v1",
+    "competing_explanation": "Additional persistent tensor state could exceed two full FP32 moments and the scalar allowance. The whole task separately grades CPU time, recorded matrix work and incremental allocator peak.",
+    "control": {
+      "candidate_id": "recipe-prior-refactor-r1r2-v1",
+      "task_map": {
+        "cpu_update_overhead": "dcgan_performance_r256"
+      }
+    },
+    "falsifier": {
+      "metric": "optimizer_state_bytes_per_param",
+      "op": ">",
+      "phase": "final",
+      "task_id": "cpu_update_overhead",
+      "threshold": 8.1
+    },
+    "hypothesis": "The warmed PyTorch Adam generator component fits in 8.1 resident optimizer tensor bytes per FP32 parameter on the declared CPU linear workload.",
+    "id": "r1r2-cpu-update-overhead-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "optimizer_state_bytes_per_param",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "cpu_update_overhead",
+      "threshold": 8.1
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "capability": "minimize_per_step_compute_and_memory_overhead",
+          "role": "exercises",
+          "task": "dcgan_performance_r256"
+        },
+        "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+        "selector": [
+          "decisions",
+          8
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "cpu_step_resources"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "r1r2-cpu-update-overhead-v1",
+  "study_sha256": "cdf332b088169e416e8213cc7bb387e5f9834b2e1682034544caafefe4adc9be",
+  "task_results": [
+    {
+      "compatibility_key": "754225edd304ce0365409aed85db86a5cdc7b27376352ed9bdcd1cf4605871d9",
+      "cost": {
+        "adapter_loop_seconds": 1.0679903198033571,
+        "adapter_seconds": 1.0959407887421548,
+        "charged_task": "cpu_update_overhead",
+        "completed_steps": 28,
+        "device": "cpu",
+        "execution_seconds": 10.007129262201488,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 2.3288360838778317,
+        "wall_seconds": 10.007129262201488
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.012255256558641932,
+        "minimum_stable_checks": 3,
+        "passed": true,
+        "suffix_min_margin": 0.012255256558641932,
+        "terminal_passed": 3
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "dense_mm_ratio": 0.0,
+        "final_min_margin": 0.012255256558641932,
+        "forward_backward_cpu_us": 191.345,
+        "forward_backward_wall_us": 195.996,
+        "min_margin": 0.012255256558641932,
+        "optimizer_cpu_ratio": 0.5897488829078367,
+        "optimizer_cpu_us": 112.8455,
+        "optimizer_state_bytes_per_param": 8.000244140625,
+        "optimizer_wall_us": 114.666,
+        "peak_extra_bytes_per_param": 8.000732421875,
+        "population_mse": 0.31069960208311087,
+        "step": 28,
+        "suffix_min_margin": 0.012255256558641932
+      },
+      "raw_status": "completed",
+      "reason": "recomputed cpu_update_overhead gates (3/3 terminal checks passed)",
+      "task_id": "cpu_update_overhead"
+    }
+  ]
+}
