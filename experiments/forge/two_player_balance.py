@@ -1,5 +1,6 @@
 """Paired held-out margin decomposition on public hostile-ring training trajectories."""
 
+from contextlib import contextmanager
 from copy import deepcopy
 from pathlib import Path
 from time import monotonic
@@ -124,6 +125,16 @@ def setup(request, task, host):
     return ctx, trainer, data, latent.detach(), real
 
 
+@contextmanager
+def observe(ctx):
+    named = ctx.streams.audit()
+    cpu = torch.get_rng_state()
+    with torch.no_grad():
+        yield
+    if ctx.streams.audit() != named or not torch.equal(torch.get_rng_state(), cpu):
+        raise ValueError("two-player panel read consumed an RNG stream")
+
+
 @torch.no_grad()
 def logits(trainer, real, fake):
     return torch.stack((trainer.D(real).flatten(), trainer.D(fake).flatten()))
@@ -164,7 +175,7 @@ def _host_run(request, task, host, output):
     for step in range(1, probe.STEPS + 1):
         batch = nash.sample_target_for_kind(host, RESOURCES["batch_size"], data, completed_steps=step - 1)
         seen.append(state_digest(batch))
-        with torch.no_grad():
+        with observe(ctx):
             g0 = trainer.G(latent)
             a = logits(trainer, real, g0)
         if step in probe.SCHEDULE:
@@ -172,7 +183,7 @@ def _host_run(request, task, host, output):
         trainer.step(batch)
         if trainer.policy._fast is not None:
             raise ValueError("two-player probe must observe live weights")
-        with torch.no_grad():
+        with observe(ctx):
             g1 = trainer.G(latent)
             b, c = logits(trainer, real, g0), logits(trainer, real, g1)
         update = dict(step=step, before=a, critic_only=b, after=c)
@@ -196,7 +207,7 @@ def _host_run(request, task, host, output):
             or state_digest(shadow.streams.state_dict()) != rng_hash
         ):
             raise ValueError("muting generator-phase logits changed D or consumed RNG")
-        with torch.no_grad():
+        with observe(shadow):
             muted = scratch.G(latent)
         fork = probe.influence(g0, g1, muted)
         row = probe.summarize(step_rows, fork)
