@@ -7,8 +7,9 @@ from time import monotonic
 
 import torch
 
-from benchmarks.toy_audit import two_player_balance as probe
 from benchmarks.toy_audit import api_imbalance_nash as nash
+from benchmarks.toy_audit import two_player_balance as probe
+
 from .adapters import _event, _finite_tree
 from .api import CapabilityError, task_formulation_context
 from .contracts import file_hash, stable_hash
@@ -186,7 +187,7 @@ def _host_run(request, task, host, output):
         with observe(ctx):
             g1 = trainer.G(latent)
             b, c = logits(trainer, real, g0), logits(trainer, real, g1)
-        update = dict(step=step, before=a, critic_only=b, after=c)
+        update = {"step": step, "before": a, "critic_only": b, "after": c}
         raw.append(update)
         step_rows.append(probe.extract(update))
         if step not in probe.SCHEDULE:
@@ -223,7 +224,7 @@ def _host_run(request, task, host, output):
             matched_streams_sha256=rng_hash,
         )
         windows.append(row)
-        evidence.append(dict(real=real, before_g=g0, after_g=g1, muted_g=muted))
+        evidence.append({"real": real, "before_g": g0, "after_g": g1, "muted_g": muted})
         _event("observation", task=TASK, host=host, step=step, metrics=row)
         if step in (probe.STEPS // 2, probe.STEPS):
             path = output / f"{host}-{step}.pt"
@@ -237,18 +238,18 @@ def _host_run(request, task, host, output):
         "discriminator": _count_updates(trainer.opt_d, trainer.D.parameters()),
         "prior": _count_updates(trainer.opt_g, trainer.prior.parameters()),
     }
-    metadata = dict(
-        initial=initial,
-        panel_sha256=state_digest((latent, real)),
-        seen_batches_sha256=state_digest(seen),
-        optimizer_updates=updates,
-        recipe_sha256=stable_hash(trainer.recipe.to_dict()),
-        files=file_info,
-        finite=_finite_tree(ctx.state_dict()),
-        windows=windows,
-        prior_policy=prior_policy_receipt(ctx.recipe, trainer.prior),
-    )
-    return ctx.receipt(), metadata, dict(updates=raw, probes=evidence, latent=latent)
+    metadata = {
+        "initial": initial,
+        "panel_sha256": state_digest((latent, real)),
+        "seen_batches_sha256": state_digest(seen),
+        "optimizer_updates": updates,
+        "recipe_sha256": stable_hash(trainer.recipe.to_dict()),
+        "files": file_info,
+        "finite": _finite_tree(ctx.state_dict()),
+        "windows": windows,
+        "prior_policy": prior_policy_receipt(ctx.recipe, trainer.prior),
+    }
+    return ctx.receipt(), metadata, {"updates": raw, "probes": evidence, "latent": latent}
 
 
 def run(request, task, output_dir, device):
