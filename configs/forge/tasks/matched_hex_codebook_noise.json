@@ -1,0 +1,140 @@
+{
+  "schema_version": 1,
+  "id": "matched_hex_codebook_noise",
+  "description": "Recover the same atoms and Zipf masses at both observation-noise endpoints.",
+  "adapter": "matched_codebook",
+  "retained_question_ids": [
+    "matched-hex-codebook-noise"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "matched_hex_codebook_noise",
+    "steps": 1600,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.01,
+      "standardize": false
+    },
+    "resources": {
+      "num_particles": 160,
+      "z_dim": 4,
+      "batch_size": 128
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "host_source": "benchmarks/toy_audit/api_matched_codebook.py",
+    "host_definition": {
+      "model": {
+        "family": "simple_mlp",
+        "hidden": 128,
+        "layers": 3,
+        "out_dim": 2,
+        "in_dim": 2,
+        "fourier": 3
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.01,
+        "standardize": false
+      },
+      "resources": {
+        "num_particles": 160,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "steps": 1600,
+      "eval_samples": 4096,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector",
+      "task_id": "matched_hex_codebook_noise",
+      "case_id": "matched_hex_codebook_noise",
+      "kind": "matched_hex_codebook_noise",
+      "law": "law1",
+      "title": "Matched hexagonal codebook recovery at zero and positive jitter",
+      "goal": "Recover the same atoms and Zipf masses at both observation-noise endpoints.",
+      "target": "64 staggered hexagonal atoms, 8:1 Zipf masses, spacing 0.65, sigma/spacing 0 and 0.02.",
+      "jitter_ratios": [
+        0.0,
+        0.02
+      ],
+      "spacing": 0.65
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "matched_hex_codebook_noise",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "min_finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "shared_atom_recall",
+        ">=",
+        0.96
+      ],
+      [
+        "max_mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "cross_endpoint_mass_tv",
+        "<=",
+        0.1
+      ],
+      [
+        "max_rms_nearest_dist",
+        "<=",
+        0.08
+      ],
+      [
+        "max_outlier_rate",
+        "<=",
+        0.1
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_matched_codebook.py": "2bf9e550b0466fe516b461b0e6259eea4e30836cd67b80ed5fb5ecb41e51edf2",
+      "benchmarks/toy_audit/api_four_laws_123.py": "64976d9bc7f2d79100225a28b8d48d87aeaf959c79094ab39eef90b183c936e1",
+      "experiments/forge/matched_codebook.py": "4ac1edc25817facd517dba4078cf709c29d5890353db3c6f22297f0dd7125094",
+      "experiments/forge/matched_codebook_evidence.py": "7253d9f30cb3b9d6d44d7291f5daba9f9604a989b3d6d6e648763183325c10f7"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "allow_cpu": true,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 1200
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

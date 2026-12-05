@@ -233,6 +233,9 @@ def _validate_measurement_contract(task):
         with torch.random.fork_rng(devices=[]):
             validate_task(task)
         fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
+    elif kind == "matched_hex_codebook_noise":
+        from .matched_codebook import validate_task
+        validate_task(task)
     elif kind == "zero_tanh_smoke":
         # The implemented point-mass adapter draws 4,096 clean live samples.
         # This task has final bounds, without a sustained-suffix requirement.
@@ -1367,6 +1370,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         fsm_check = finite_sample_memorization_grade(task, evidence)
         if fsm_check is not None:
             return _verdict(*fsm_check)
+    if task.get("adapter") == "matched_codebook":
+        from .matched_codebook import grade as grade_matched_codebook
+        check = grade_matched_codebook(task, evidence)
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "global_minima":
         from .global_minima_adapter import grade as global_minima_grade
         gm_check = global_minima_grade(task, evidence)
@@ -1402,6 +1410,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                "image_training_performance": performance_grade,
                "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
+               "matched_hex_codebook_noise": _stretch_thresholds,
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
