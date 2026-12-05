@@ -7,11 +7,11 @@
     "law3_bigan_inv"
   ],
   "capabilities": {
-    "isolates": [
+    "isolates": [],
+    "exercises": [
       "deconfound_conditional_fiber_and_tails",
       "invert_bidirectional_encoder_fibers"
-    ],
-    "exercises": []
+    ]
   },
   "edge_cases": [
     "conditional-outer-tail",
@@ -19,8 +19,8 @@
     "continuous-bigan-inversion",
     "discrete-center-snapping"
   ],
-  "intuition": "Audited paired twin closing the Law 3.3 fiber-identifiability gap: Arm A tests a 4-stratum drifting conditional Gaussian Y|(t,c) with outer-5% tail strata (alpha*B/T = 0.8 < 1), while Arm B tests a 4-mode continuous 2D joint BiGAN (G(z), E(x), D(x,z)) via public components.",
-  "failure_mode": "Marginal-only matching ignores conditional fiber covariance (blowing up cond_tail_mean_err or tail eigenvalue ratios), while discrete codebook-snapping BiGAN encoders erase continuous intra-mode coordinates and fail bigan_recon_rmse <= 0.12.",
+  "intuition": "Arm A tests moments within the outer 5% of contexts in each of four conditional Gaussian strata (alpha*B/T = 0.8). Arm B measures continuous two-dimensional BiGAN reconstruction through the public components.",
+  "failure_mode": "Inflated tail covariance and full center snapping each fail their respective gates. Context-deterministic residuals satisfy pooled stratum moments, and a rank-one reconstruction can meet the RMSE bound.",
   "protocol_notes": "Legacy combined Aligned Laws v3 probe (`aligned-laws-v3`, upgraded to exact 512/stratum analytical tail sampling; split in `aligned-laws-v4` into `fl_law3_cond_fiber_tail` and `fl_law3_bigan_continuous_inv`).",
   "diagram_kind": "ddgan_chain",
   "custom_mermaid": null

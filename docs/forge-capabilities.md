@@ -20,7 +20,7 @@ A **Capability** is an observable, implementation-independent learning demand po
 
 Each task documentation sidecar declares a disjoint pair of capability lists under `"capabilities"`:
 
-- **`isolates`:** Capabilities that the task is specifically constructed to discriminate without known bypass shortcuts (e.g., disabling parallel direct data-space transport when probing deep-critic spectral recovery, or pairing scale-matched multi-decade twins).
+- **`isolates`** lists capabilities distinguished by a direct gate and controls for relevant shortcuts. For example, the eight-ellipse scorer rejects a spherical replacement even when all eight modes and their masses are correct.
 - **`exercises`:** Capabilities that participate in the task in practice alongside other demands, or where a known cross-law compensation shortcut (recorded in `bypass_risks`) can mask absence of the capability.
 
 A compound or bypassable test can declare an empty `isolates` list and report the capabilities it exercises. Forge lists registered capabilities with no isolating task under `unisolated_capabilities`, and those with neither kind of task under `unexercised_capabilities`. Record what evidence or control could close each relevant gap. A capability can have `theory_anchors: []` while its explanation is open. An observation whose learning demand is still uncertain belongs in the study readout. [Study guide](forge-studies.md)
@@ -80,9 +80,9 @@ python -m experiments.forge alignment --details | jq '.coverage.by_sub_law.law2_
 python -m experiments.forge validate
 ```
 
-The audit starts from the base declarations in `configs/forge/tasks`. It resolves inline editorial fields over their sidecars, retains the two task roles on every edge and checks sidecar identities against real tasks. The detailed JSON includes the inverse indexes and capabilities awaiting an explanation. The command exits nonzero for an unannotated task or invalid reference. With `--check-crosswalk`, a difference between a domain’s direct operational-law list and the laws reached through its capabilities also returns nonzero. Open scientific questions and differences from legacy tags appear as findings. Historical view assignments keep their original meaning.
+The audit starts from the base declarations in `configs/forge/tasks`. It resolves inline editorial fields over their sidecars, retains the two task roles on every edge and checks sidecar identities against real tasks. The detailed JSON includes the inverse indexes and capabilities awaiting an explanation. The command exits nonzero for an unannotated task, an invalid reference or an isolation claim missing a gate binding. The summary lists missing bindings by task in `unbound_isolation_pairs`. With `--check-crosswalk`, a difference between a domain’s direct operational-law list and the laws reached through its capabilities also returns nonzero. Open scientific questions and differences from legacy tags appear as findings. Historical view assignments keep their original meaning.
 
-A sidecar can record `isolation_metrics` as an object mapping an isolated capability ID to metric names in that task’s `evaluation.thresholds` triples. Forge resolves each name to all its declared operators and bounds. This catches a renamed or removed gate and rejects a metric attached to an exercise-only capability. Omit the entry for an unreviewed pair or an evaluator using another gate format. A matching name establishes a declaration link. Attribution still requires inspecting what the scorer reads and which damaged controls fail.
+For every isolated capability, record the gate names in the sidecar’s `isolation_metrics` object. Forge resolves a threshold name to every matching operator and bound in that task. Native accuracy gates use `coverage.<threshold>` and `accuracy.<limit>`. The clock-free evaluator uses `parity.<condition>` for exact comparisons of saved state and output digests. Exercise-only entries carry no gate binding. Use a contrasting pair of scorer inputs to check whether the observed grade distinguishes the claimed capability. Both `alignment` and `validate` surface missing gate bindings, including after a gate is renamed.
 
 ### Scope corrections from the 2026-12-05 review
 
@@ -95,6 +95,19 @@ The starting catalog at `a118933b1` linked 90 base tasks to 26 capabilities and 
 | Shuffling optimal vertices among cost vectors preserves both marginals and feasibility but fails the paired LP scorer. | Cost-conditioned optimum recovery has a discriminating control. The task also exercises support and dissipation capabilities. | The control identifies a wrong cost–solution pairing. It leaves open whether an existing conditional-fiber explanation predicts when training will recover it. [LP scorer and controls](../benchmarks/toy_audit/api_global_minima.py) · [Prospective predictions for wrong vertices](lp-cost-pairing.md) |
 
 These are corrections to the interpretation of the base-task declarations at the reviewed revision. Per-recipe measurements, gates and historical receipts retain their source identities. The current capability matrix projects the corrected isolating links onto its selected active-suite cohorts. The Laws Hub also includes diagnostic tasks. [Capability matrix](../reports/forge/technique-inventory.md#capability-matrix) · [Laws Hub](../reports/forge/LAWS_HUB.md)
+
+### Audit of the 74 remaining isolation claims
+
+At `095503620`, 74 task–capability pairs still lacked gate bindings. The review covered all 61 affected tasks, including 26 required and 24 stretch pairs in revision 25 of the discriminator-stability view. Of those 74 pairs, 23 have a direct gate and a control that distinguishes the claimed behavior. The other 51 moved to `exercises`. Each decision records the scorer, the control or the observed shortcut, and the applicable bounds. The original nine bound pairs remain in the catalog. [Per-pair decisions](../reports/forge/isolation-claim-audit-2026-12-05.json)
+
+| Scored object | Result under the reviewed gates | Consequence |
+| --- | --- | --- |
+| Generated clusters | Giving all four unequal-width modes a common standard deviation of 0.118 passes. Erasing every off-diagonal covariance passes the three-ellipse task. The separate eight-ellipse scorer rejects an isotropic replacement. | Only the eight-ellipse task provides isolation evidence for anisotropic covariance. |
+| Interpolated paths | Reflecting interiors while preserving every vertex passes all three sparse interpolation tasks. Shuffling chord interiors also passes the compound chart task. | Smooth interpolation needs a gate comparing each path with its own endpoints. |
+| Conditional and bidirectional samples | A rank-one reconstruction passes the continuous ring BiGAN. Decoding each VAE class to a single point passes both posterior gates. Swapping fixed conditional panels fails both DDGAN transition tasks. | The DDGAN bindings cover the registered reverse-transition panels. The broader inversion and continuous-variation claims have open measurement gaps. |
+| Optimizer and critic observations | Multiplying the mixed derivative by 100 preserves the registered cosine. Nesting the same optimizer tensor drops counted storage from 32 to 0 bytes per parameter. Slowing a valid DCGAN trace increases its latency while preserving its completion grade. | The slope direction, shallow state counter and completion checks provide narrower evidence than derivative fidelity or resource minimization. |
+
+On this reviewed set of 90 tasks, all 32 retained isolation pairs have gate bindings. Sixty-one tasks exercise capabilities without isolating one, and 12 of the 30 capabilities have no isolating task. Whole-task grades retain their original source and meaning. Run `alignment --details` for coverage after later task revisions.
 
 ## 6. Related References
 

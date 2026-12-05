@@ -33,6 +33,11 @@
       "critic_whitened_slope_med",
       "critic_whitened_slope_p99",
       "critic_logit_gauge_abs"
+    ],
+    "sustain_manifold_normal_dissipation": [
+      "eq_normal_grad_decay",
+      "normal_rms_tail",
+      "normal_harmonic_ptp"
     ]
   }
 }

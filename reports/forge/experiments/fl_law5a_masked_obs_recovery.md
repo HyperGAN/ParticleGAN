@@ -31,6 +31,7 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 ### Isolates (Discriminating)
 
 - **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
+  Declared gate metrics include `modes`, `hq`, `mass_tv`, `off_plane_rms`, `var_ratio_err`.
 
 ### Exercises (Contextual)
 

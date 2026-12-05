@@ -26,5 +26,12 @@
   "failure_mode": "Micro-secant perturbations that fall below floating-point ULP or unscaled second-order ops round to zero, produce gradient collapse, or cause variance drift under MXFP8.",
   "protocol_notes": "Tier-1 stretch benchmark using emulated MXFP8 Linear layers; native Blackwell hardware kernel parity remains separate.",
   "diagram_kind": "gaussian_1d_shift",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "tolerate_low_precision_quantization_noise": [
+      "mean_error_sigma",
+      "std_ratio",
+      "cdf_ks"
+    ]
+  }
 }

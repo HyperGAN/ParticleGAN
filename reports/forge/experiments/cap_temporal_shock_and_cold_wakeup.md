@@ -31,6 +31,7 @@ Explicitly scoped non-stationary two-arm public-API toy probe (strictly outside 
 ### Isolates (Discriminating)
 
 - **[`filter_nonstationary_shocks_and_cold_wakeups`](../LAWS_HUB.md#cap-filter_nonstationary_shocks_and_cold_wakeups) — Non-Stationary Scale-Shock, Ramp vs. Spike & Cold-Wakeup Filtering** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Recover rapidly from abrupt sustained magnitude shifts, reject isolated 1-step transient spikes while adapting rapidly to confirmed multi-step upward curvature ramps, and bound both early and late sparse cold-coordinate wakeup amplification.
+  Declared gate metrics include `shock_modes`, `shock_hq`, `shock_var_ratio_err`, `wakeup_modes`, `wakeup_hq`, `wakeup_excursion_ratio`.
 
 ### Exercises (Contextual)
 

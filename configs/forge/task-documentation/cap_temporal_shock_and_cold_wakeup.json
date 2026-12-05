@@ -23,5 +23,15 @@
   "failure_mode": "Monotonic peak-norm filters or sluggish second-moment trackers freeze after the 1000x downward shock (failing shock_modes/shock_hq); unguarded late cold-coordinate wakeups suffer the (1 - beta_1)/sqrt(1 - beta_2) step explosion on x_2 (failing wakeup_excursion_ratio <= 3.5) or fail to activate x_2.",
   "protocol_notes": "Explicit non-stationary temporal-filtering capability probe (1,000 updates, transition at step 401, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs across the step 400->401 boundary, actual-training goal.gif).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "filter_nonstationary_shocks_and_cold_wakeups": [
+      "shock_modes",
+      "shock_hq",
+      "shock_var_ratio_err",
+      "wakeup_modes",
+      "wakeup_hq",
+      "wakeup_excursion_ratio"
+    ]
+  }
 }

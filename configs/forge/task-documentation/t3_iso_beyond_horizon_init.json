@@ -22,5 +22,13 @@
   "failure_mode": "Beyond-horizon screening traps particles on the initial +-1.5 e1 modes (remaining at 2/4 modes with mass_tv ~ 0.50) because local critic gradients vanish or cancel across the empty 42.4-sigma orthogonal valley.",
   "protocol_notes": "Tier-1 stretch benchmark (G = nn.Identity, 800 stationary updates, step-0 +-1.5 e1 init preserved via init.KEEP).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "transport_across_beyond_horizon_valleys": [
+      "init_control_modes",
+      "modes",
+      "mass_tv",
+      "hq"
+    ]
+  }
 }

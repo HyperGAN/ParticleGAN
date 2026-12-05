@@ -800,6 +800,10 @@ def test_audit_task_capability_law_alignment_reports_divergent_and_unannotated_t
     audit = capabilities.audit_task_capability_law_alignment(tmp_path)
     assert audit["total_tasks"] == 4
     assert audit["annotated_tasks"] == 2
+    assert audit["summary"]["unbound_isolation_pairs"] == {
+        "t_aligned": ["recover_deep_spectral_conditioning"],
+        "t_divergent": ["preserve_multi_decade_scale_homogeneity"],
+    }
     assert audit["unannotated_tasks"] == ["t_legacy_only", "t_without_sidecar"]
     assert audit["aligned_tasks"] == ["t_aligned"]
     assert list(audit["divergent_tasks"]) == ["t_divergent"]
@@ -823,11 +827,44 @@ def test_alignment_resolves_gate_rows_and_rejects_contextual_or_missing_witnesse
     doc = {"capabilities": {"isolates": ["a"], "exercises": ["b"]},
            "isolation_metrics": {"a": ["gain"]}}
     assert capabilities.isolation_metric_bindings(doc, task) == {"a": task["evaluation"]["thresholds"]}
-    for witness, error in [({"a": ["typo"]}, "missing evaluation.thresholds"),
+    for witness, error in [({"a": ["typo"]}, "missing declared gate metrics"),
                            ({"b": ["gain"]}, "not an isolated capability"),
                            ({"a": []}, "nonempty list")]:
         with pytest.raises(ValueError, match=error):
             capabilities.isolation_metric_bindings({**doc, "isolation_metrics": witness}, task)
+
+
+def test_native_and_clock_gate_bindings_follow_their_declared_predicates():
+    for task, names, expected in [
+        ({"coverage_thresholds": {"min_modes": 100}, "accuracy_limits": {"mass_tv": .06}},
+         ["coverage.min_modes", "accuracy.mass_tv"], [["coverage.min_modes", ">=", 100], ["accuracy.mass_tv", "<=", .06]]),
+        ({"kind": "clockfree_parity", "conditions": ["restart"]},
+         ["parity.restart"], [["parity.restart", "==", "exact state hash"]]),
+    ]:
+        doc = {"capabilities": {"isolates": ["a"], "exercises": []}, "isolation_metrics": {"a": names}}
+        assert capabilities.isolation_metric_bindings(doc, {"id": "t", "evaluation": task}) == {"a": expected}
+        with pytest.raises(ValueError, match="missing declared gate metrics"):
+            capabilities.isolation_metric_bindings(doc, {"id": "t", "evaluation": {}})
+
+
+def test_alignment_command_rejects_unbound_isolate_and_accepts_its_gate(tmp_path, capsys):
+    from experiments.forge.__main__ import main
+
+    _write_synthetic_docs(tmp_path)
+    atomic_json(tmp_path / capabilities.CAPABILITIES_REGISTRY, _synthetic_capabilities_doc())
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, _synthetic_laws_v2())
+    cid = "recover_deep_spectral_conditioning"
+    path = tmp_path / "configs/forge/tasks/example.json"
+    task = {"id": "example", "evaluation": {"thresholds": [["gain", ">=", .1]]},
+            "documentation": {"capabilities": {"isolates": [cid], "exercises": []}}}
+    atomic_json(path, task)
+    command = ["--root", str(tmp_path), "alignment"]
+    assert main(command) == 1
+    assert json.loads(capsys.readouterr().out)["unbound_isolation_pairs"] == {"example": [cid]}
+    task["documentation"]["isolation_metrics"] = {cid: ["gain"]}
+    atomic_json(path, task)
+    assert main(command) == 0
+    assert json.loads(capsys.readouterr().out)["unbound_isolation_pairs"] == {}
 
 
 def test_alignment_reports_a_valid_id_wired_to_the_wrong_theory_domain(tmp_path, capsys):
@@ -882,6 +919,7 @@ def test_current_task_coverage_reports_all_declared_capabilities_and_gaps() -> N
     audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
     assert audit["total_tasks"] == audit["annotated_tasks"] == len(task_caps)
     assert audit["unannotated_tasks"] == []
+    assert audit["summary"]["unbound_isolation_pairs"] == {}
     _assert_coverage_matches_declarations(audit["coverage"], task_caps)
 
 

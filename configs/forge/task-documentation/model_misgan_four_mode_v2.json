@@ -8,13 +8,12 @@
     "law3_cond_fiber"
   ],
   "capabilities": {
-    "isolates": [
-      "recover_partially_observed_distribution",
-      "deconfound_conditional_fiber_and_tails"
-    ],
+    "isolates": [],
     "exercises": [
       "represent_disconnected_multimodal_support",
-      "maintain_two_player_timescale_balance"
+      "maintain_two_player_timescale_balance",
+      "deconfound_conditional_fiber_and_tails",
+      "recover_partially_observed_distribution"
     ]
   },
   "edge_cases": [
@@ -24,7 +23,7 @@
     "recipe-owned-prior-lr"
   ],
   "intuition": "Explicit v2 cohort of the compact public-API 3-pair MisGAN benchmark on 4-mode 8D Hadamard block-masked data: identical target, masks, architectures, and 12 numerical gates as model_misgan_four_mode, executing each candidate recipe's own declared prior_lr_mult without Forge's legacy 0.02 host clamp.",
-  "failure_mode": "Leaking mask gradients into data generation, collapsing imputer uncertainty on ambiguous single-sensor queries, failing masked observation transport, or starving prior particle mobility produces off-plane points, poor complete HQ, or collapsed ambiguous posteriors.",
+  "failure_mode": "An imputer can collapse to one branch or overwrite observed entries. Complete-mode centroids and two-atom conditional draws retain enough spread between modes to pass despite losing within-mode variation.",
   "protocol_notes": "Research diagnostic model-mode MisGAN v2 task (4 modes on 8D Hadamard subspace; prior_lr_policy='recipe_owned'; preserves model_misgan_four_mode and api_model_misgan.py byte-for-byte).",
   "diagram_kind": "misgan_masked",
   "custom_mermaid": null

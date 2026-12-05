@@ -7,12 +7,11 @@
     "law2_slope"
   ],
   "capabilities": {
-    "isolates": [
-      "interpolate_smooth_curved_manifold"
-    ],
+    "isolates": [],
     "exercises": [
       "maintain_scale_equivariant_critic_slope",
-      "preserve_operator_and_norm_realization_parity"
+      "preserve_operator_and_norm_realization_parity",
+      "interpolate_smooth_curved_manifold"
     ]
   },
   "edge_cases": [
@@ -21,8 +20,8 @@
     "double-exposure-ghosting"
   ],
   "intuition": "Learns 16 zero-sigma particles on continuously translated 2x2 unit-peak patches across an 8x8 image canvas and probes unseen latent k-NN midpoints. True manifold interpolation translates a single sharp peak (interp_peak >= 0.78).",
-  "failure_mode": "Pixel-space linear blending / double-exposure ghosting produces two half-height (~0.50) patches at latent midpoints instead of one shifted unit-height patch (a verified open failure on `unified-v11`/`v12`).",
-  "protocol_notes": "Tier-2 stretch task using 16 zero-sigma particles and residual-upsample image generator.",
+  "failure_mode": "Pixel blending lowers peak height, but a folded shift can retain sharp patches at the wrong positions along each chord.",
+  "protocol_notes": "Tier-2 required in discriminator_stability with 16 zero-sigma particles and a residual-upsample image generator.",
   "diagram_kind": "image_grid_8x8",
   "custom_mermaid": null
 }

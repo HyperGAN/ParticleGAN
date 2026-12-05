@@ -1,0 +1,1593 @@
+{
+  "baseline_commit": "0955036208f9f5bfbabe111968e7c07d13516a33",
+  "scope": "Every base task–capability isolation pair missing an explicit gate binding after PR #727. Roles describe what the reviewed scorer distinguishes at its declared thresholds. Controls are software evidence.",
+  "evidence_git_blobs": {
+    "benchmarks/toy100/metrics.py": "589fc23e16890c8d6913f790121742f530b085eb",
+    "benchmarks/toy_audit/api_aligned_laws_123.py": "be1a74a75f7b759724cce9441955fded2ea9863e",
+    "benchmarks/toy_audit/api_aligned_laws_45.py": "27010f44dd4316e1c64ad1b295b3f520c0ab0dbd",
+    "benchmarks/toy_audit/api_aligned_laws_v3.py": "d6c4692dcfd358506de1ae1099832bc5c9172504",
+    "benchmarks/toy_audit/api_bigan_continuous.py": "810fe74190906970f68313ed2415bc70700f3f00",
+    "benchmarks/toy_audit/api_bytegan.py": "84dbf843480877c529a7ecb0c881ca8692213a6f",
+    "benchmarks/toy_audit/api_capability_probes.py": "4dc4db9bf7d9a0dff0c13d44cf22d8d1da06404f",
+    "benchmarks/toy_audit/api_cgan_overlap.py": "a90f78637423a50a7084918cd7a5a10361c87d97",
+    "benchmarks/toy_audit/api_finite_sample_memorization.py": "19435194f849d43210f33829415efdf911880a55",
+    "benchmarks/toy_audit/api_four_laws_123.py": "14eb62869cff79b06d43ff7d500b1ec1d0c14fc5",
+    "benchmarks/toy_audit/api_four_laws_4.py": "5e69b8ba23082b5ebbc701ded04f21bb5a3bff51",
+    "benchmarks/toy_audit/api_imbalance_nash.py": "4e7cead76a890f0100de2577bdb8c6cde3f3886d",
+    "benchmarks/toy_audit/api_interpolation.py": "385bb213e35fe664a847cd15100c463f0ebf4d71",
+    "benchmarks/toy_audit/api_law5.py": "c15aa56463012f3b3ed236d326c0e86af1900e7f",
+    "benchmarks/toy_audit/api_model_ae.py": "7cb68ed2b02b35798e6ffaeeaadfbf7caec0f12e",
+    "benchmarks/toy_audit/api_model_ddgan.py": "2fb7702fd6dd2473517d79b8ad4c62b571c1248d",
+    "benchmarks/toy_audit/api_model_misgan.py": "d44bbbb71f359294ecca0c1e421396ded447e4ab",
+    "benchmarks/toy_audit/api_model_vae.py": "1dbefdf07a4243537fb017d6d09252348ea6a533",
+    "benchmarks/toy_audit/api_t3_isolation.py": "dd3393da928887661da05df43aaedc081859135f",
+    "benchmarks/toy_audit/gaussian1d_quality.py": "9179185b5345a5860a36b1a676d7a832a34111d7",
+    "benchmarks/toy_audit/ring16_quality.py": "b63e4294deb847c86ba4ec4388c3e33618efc74a",
+    "benchmarks/transfer_suite/vector_tasks.py": "0c5e558f66210085f481f3f0ff99817e9e9b4e41",
+    "experiments/forge/aligned_laws_adapter.py": "0e5e48eeb6c9a6172290a5ed8c5a9776107b52f5",
+    "experiments/forge/precision.py": "654fccdb342908f1ff37e63c629a8b708c6fd9fd",
+    "experiments/forge/scaling_adapter.py": "1ecd463d2583e6da0d69f45913481f65cf4ea143",
+    "experiments/forge/views.py": "809d59120d496295396afcf03eb5861b486f0bb1",
+    "tests/forge_isolation_controls.py": "0750e1c000ae3d59fb1d53a1eb4e478a933acf25",
+    "tests/test_aligned_laws_v2_registry.py": "3ad4e28bf2ffa88cac0f9b87dca2a144bb5dcb60",
+    "tests/test_capability_probes.py": "2e819e8ff38a3cd0581cdb72f938c8090b2dfbc2",
+    "tests/test_finite_sample_memorization_probe.py": "89adf99df66c5456a6789e0e33e936ef3ea2d291",
+    "tests/test_forge_accounting_fixes.py": "bcb06ed3a26c2632be18bb9f41565155adec92f2",
+    "tests/test_forge_clockfree.py": "627aeef66e0ee8f425c37efba6438be0ff18a326",
+    "tests/test_forge_law123_isolation_controls.py": "c8c163eb9ddd98b844e49075d7315e97ec1a83dc",
+    "tests/test_forge_model_isolation_controls.py": "c3dd01df8c890ec0f3054fac0cc7397ec67bd05e",
+    "tests/test_forge_precision.py": "2307050e9c0c1cda5831afe21db18d672dfb3b76",
+    "tests/test_forge_scaling.py": "22a5ef6616eb9c23b3627d6985969ff0bf55fbc4",
+    "tests/test_forge_scorer_fixes_20261128.py": "7b7a8d0fb71382070692d2454ad25e8fb915e8ff",
+    "tests/test_forge_shape_isolation_controls.py": "2572f1869fa8fb6f9dac07f3edcb1a22ebe8e8ac",
+    "tests/test_isolation_law4_controls.py": "f4132676096491ae7e05da6d6d7e0fc786db05b7",
+    "tests/test_solvability_deep100g.py": "2e0c78130d66a607d9257a23141fc673bfb018da",
+    "tests/test_stationary_replacements.py": "857b41c2b501b8cdb89768928ecbdc936f99d0a1",
+    "tests/test_toy100_metrics.py": "5e6c568aba01d28972b0404c616f3ac2372fb1db",
+    "tests/test_toy_api_aligned_laws.py": "03595bbc89ac40357e9a68802fcb5abf856d5fe0",
+    "tests/test_toy_api_four_laws_123.py": "7ef211edc5566bb47d08872295da935f28a6d641",
+    "tests/test_toy_api_gaussian1d.py": "e3a25630e743d0e722117d0eb2b6a903b401746b",
+    "tests/test_toy_api_model_ae.py": "dd0e4eb1573cce71c1c42c6c0a1c576543c72b48",
+    "tests/test_toy_api_model_vae.py": "af2419d356f5dafd0cf7d6e697d08f4924707667"
+  },
+  "decisions": [
+    {
+      "task": "bytegan_bigan_dictionary",
+      "capability": "invert_bidirectional_encoder_fibers",
+      "rationale": "An off-particle encoder reconstructs all 256 bytes through the decoder while every nearest particle decodes to the wrong byte because the gate counts unique assignments and omits the recorded cycle matches.",
+      "evidence": [
+        "benchmarks/toy_audit/api_bytegan.py#score_bytegan_bigan_dictionary",
+        "tests/test_forge_law123_isolation_controls.py#test_bytegan_input_reconstruction_can_bypass_every_particle_pair"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "cap_curved_normal_dissipation",
+      "capability": "sustain_manifold_normal_dissipation",
+      "rationale": "The gradient-decay gate rejects an undamped normal perturbation even with good circle samples, and radial RMS and oscillation reject a breathing trajectory.",
+      "evidence": [
+        "benchmarks/toy_audit/api_capability_probes.py#score_cap_curved_normal_dissipation",
+        "tests/test_capability_probes.py#test_capability_probe_oracle_and_destructive_controls_without_rng_leak"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "eq_normal_grad_decay",
+          "<=",
+          0.65
+        ],
+        [
+          "normal_rms_tail",
+          "<=",
+          0.08
+        ],
+        [
+          "normal_harmonic_ptp",
+          "<=",
+          0.14
+        ]
+      ]
+    },
+    {
+      "task": "cap_finite_sample_critic_memorization",
+      "capability": "resist_finite_sample_critic_memorization",
+      "rationale": "Held-out critic logits expose memorization after logit compression, while the novelty and slope gates reject training-set copying and constant critics.",
+      "evidence": [
+        "benchmarks/toy_audit/api_finite_sample_memorization.py#score_cap_finite_sample_critic_memorization",
+        "tests/test_finite_sample_memorization_probe.py#test_finite_sample_memorization_oracle_and_destructive_controls_without_rng_leak"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "arm_b_r_v",
+          "<=",
+          0.55
+        ],
+        [
+          "arm_c_r_v",
+          "<=",
+          0.45
+        ],
+        [
+          "arm_c_acc_gap",
+          "<=",
+          0.25
+        ],
+        [
+          "arm_c_nn_gen_ratio",
+          ">=",
+          0.85
+        ],
+        [
+          "arm_c_critic_slope_med",
+          ">=",
+          0.01
+        ]
+      ]
+    },
+    {
+      "task": "cap_pure_adversarial_rotation",
+      "capability": "contract_pure_adversarial_rotation",
+      "rationale": "A persistent orbit fails the rotational arm’s phase-history gates with the live sample distribution held at target.",
+      "evidence": [
+        "benchmarks/toy_audit/api_capability_probes.py#score_cap_pure_adversarial_rotation",
+        "tests/test_capability_probes.py#test_capability_probe_oracle_and_destructive_controls_without_rng_leak"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "rot_radius_ratio",
+          "<=",
+          0.45
+        ],
+        [
+          "rot_tail_ptp",
+          "<=",
+          0.15
+        ],
+        [
+          "rot_final_theta_err",
+          "<=",
+          0.35
+        ]
+      ]
+    },
+    {
+      "task": "cap_temporal_shock_and_cold_wakeup",
+      "capability": "filter_nonstationary_shocks_and_cold_wakeups",
+      "rationale": "Post-transition samples and the tracked wakeup peak reject a frozen pre-shock scale, a permanently cold coordinate and a transient overshoot.",
+      "evidence": [
+        "benchmarks/toy_audit/api_capability_probes.py#score_cap_temporal_shock_and_cold_wakeup",
+        "tests/test_capability_probes.py#test_capability_probe_oracle_and_destructive_controls_without_rng_leak"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "shock_modes",
+          "==",
+          4
+        ],
+        [
+          "shock_hq",
+          ">=",
+          0.85
+        ],
+        [
+          "shock_var_ratio_err",
+          "<=",
+          0.3
+        ],
+        [
+          "wakeup_modes",
+          "==",
+          4
+        ],
+        [
+          "wakeup_hq",
+          ">=",
+          0.85
+        ],
+        [
+          "wakeup_excursion_ratio",
+          "<=",
+          3.5
+        ]
+      ]
+    },
+    {
+      "task": "cgan_overlapping_classes",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "Four equally weighted offsets per class reproduce both covariance eigenvalues and pass the central overlap gate despite having no samples past one standard deviation on either class axis.",
+      "evidence": [
+        "benchmarks/toy_audit/api_cgan_overlap.py#score_cgan_overlap",
+        "tests/test_forge_model_isolation_controls.py#test_class_conditional_atoms_have_no_outer_tails"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "clockfree_audit_measurement_v1",
+      "capability": "preserve_clockfree_restart_invariance",
+      "rationale": "Verified trajectories must agree across four named perturbations; changing the schedule can break prefix parity and tampering with saved restart state invalidates the receipt.",
+      "evidence": [
+        "experiments/forge/views.py#_clockfree",
+        "tests/test_forge_clockfree.py#test_annealed_candidate_cannot_pass_external_clock_probe",
+        "tests/test_forge_clockfree.py#test_clock_grader_rejects_claim_only_hashes_or_changed_artifacts"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "parity.step_label",
+          "==",
+          "exact state hash"
+        ],
+        [
+          "parity.horizon",
+          "==",
+          "exact state hash"
+        ],
+        [
+          "parity.evaluation_cadence",
+          "==",
+          "exact state hash"
+        ],
+        [
+          "parity.restart",
+          "==",
+          "exact state hash"
+        ]
+      ]
+    },
+    {
+      "task": "dcgan_performance_b64",
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "rationale": "A complete finite trace can pass at a higher measured update latency. The reported timing and memory have no efficiency bound in this task’s verdict.",
+      "evidence": [
+        "experiments/forge/scaling_adapter.py#grade",
+        "tests/test_forge_scaling.py#test_public_cpu_adapter_actual_training_and_independent_trace_grade"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "dcgan_performance_r256",
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "rationale": "A complete finite trace can pass at a higher measured update latency. The reported timing and memory have no efficiency bound in this task’s verdict.",
+      "evidence": [
+        "experiments/forge/scaling_adapter.py#grade",
+        "tests/test_forge_scaling.py#test_public_cpu_adapter_actual_training_and_independent_trace_grade"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "dcgan_performance_r64",
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "rationale": "A complete finite trace can pass at a higher measured update latency. The reported timing and memory have no efficiency bound in this task’s verdict.",
+      "evidence": [
+        "experiments/forge/scaling_adapter.py#grade",
+        "tests/test_forge_scaling.py#test_public_cpu_adapter_actual_training_and_independent_trace_grade"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "dcgan_performance_w128",
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "rationale": "A complete finite trace can pass at a higher measured update latency. The reported timing and memory have no efficiency bound in this task’s verdict.",
+      "evidence": [
+        "experiments/forge/scaling_adapter.py#grade",
+        "tests/test_forge_scaling.py#test_public_cpu_adapter_actual_training_and_independent_trace_grade"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "ddgan_bimodal_chain_v2",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "Each of four reverse steps scores two fixed observations against their own analytic conditional laws, and swapping the two first-step panels fails the task-specific normalized-mean gate.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_ddgan.py#distribution_metrics",
+        "tests/test_forge_model_isolation_controls.py#test_reverse_panels_reject_swapped_conditions_at_registered_bounds"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "t1_q0_projection_cdf",
+          "<=",
+          0.75
+        ],
+        [
+          "t1_q0_normalized_mean",
+          "<=",
+          1.5
+        ],
+        [
+          "t1_q0_covariance_eigen_min",
+          ">=",
+          0.4
+        ],
+        [
+          "t1_q0_covariance_eigen_max",
+          "<=",
+          4.5
+        ],
+        [
+          "t1_q1_projection_cdf",
+          "<=",
+          0.75
+        ],
+        [
+          "t1_q1_normalized_mean",
+          "<=",
+          1.5
+        ],
+        [
+          "t1_q1_covariance_eigen_min",
+          ">=",
+          0.4
+        ],
+        [
+          "t1_q1_covariance_eigen_max",
+          "<=",
+          4.5
+        ],
+        [
+          "t2_q0_projection_cdf",
+          "<=",
+          0.28
+        ],
+        [
+          "t2_q0_normalized_mean",
+          "<=",
+          0.7
+        ],
+        [
+          "t2_q0_covariance_eigen_min",
+          ">=",
+          0.6
+        ],
+        [
+          "t2_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t2_q1_projection_cdf",
+          "<=",
+          0.28
+        ],
+        [
+          "t2_q1_normalized_mean",
+          "<=",
+          0.7
+        ],
+        [
+          "t2_q1_covariance_eigen_min",
+          ">=",
+          0.6
+        ],
+        [
+          "t2_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t3_q0_projection_cdf",
+          "<=",
+          0.22
+        ],
+        [
+          "t3_q0_normalized_mean",
+          "<=",
+          0.5
+        ],
+        [
+          "t3_q0_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t3_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t3_q1_projection_cdf",
+          "<=",
+          0.22
+        ],
+        [
+          "t3_q1_normalized_mean",
+          "<=",
+          0.5
+        ],
+        [
+          "t3_q1_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t3_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t4_q0_projection_cdf",
+          "<=",
+          0.12
+        ],
+        [
+          "t4_q0_normalized_mean",
+          "<=",
+          0.25
+        ],
+        [
+          "t4_q0_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t4_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t4_q1_projection_cdf",
+          "<=",
+          0.12
+        ],
+        [
+          "t4_q1_normalized_mean",
+          "<=",
+          0.25
+        ],
+        [
+          "t4_q1_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t4_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ]
+      ]
+    },
+    {
+      "task": "ddgan_gaussian_chain_v2",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "Each of four reverse steps scores two fixed observations against their own analytic conditional laws, and swapping the two first-step panels fails the task-specific normalized-mean gate.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_ddgan.py#distribution_metrics",
+        "tests/test_forge_model_isolation_controls.py#test_reverse_panels_reject_swapped_conditions_at_registered_bounds"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "t1_q0_projection_cdf",
+          "<=",
+          0.26
+        ],
+        [
+          "t1_q0_normalized_mean",
+          "<=",
+          0.45
+        ],
+        [
+          "t1_q0_covariance_eigen_min",
+          ">=",
+          0.4
+        ],
+        [
+          "t1_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t1_q1_projection_cdf",
+          "<=",
+          0.26
+        ],
+        [
+          "t1_q1_normalized_mean",
+          "<=",
+          0.45
+        ],
+        [
+          "t1_q1_covariance_eigen_min",
+          ">=",
+          0.4
+        ],
+        [
+          "t1_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t2_q0_projection_cdf",
+          "<=",
+          0.2
+        ],
+        [
+          "t2_q0_normalized_mean",
+          "<=",
+          0.35
+        ],
+        [
+          "t2_q0_covariance_eigen_min",
+          ">=",
+          0.6
+        ],
+        [
+          "t2_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t2_q1_projection_cdf",
+          "<=",
+          0.2
+        ],
+        [
+          "t2_q1_normalized_mean",
+          "<=",
+          0.35
+        ],
+        [
+          "t2_q1_covariance_eigen_min",
+          ">=",
+          0.6
+        ],
+        [
+          "t2_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t3_q0_projection_cdf",
+          "<=",
+          0.12
+        ],
+        [
+          "t3_q0_normalized_mean",
+          "<=",
+          0.25
+        ],
+        [
+          "t3_q0_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t3_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t3_q1_projection_cdf",
+          "<=",
+          0.12
+        ],
+        [
+          "t3_q1_normalized_mean",
+          "<=",
+          0.25
+        ],
+        [
+          "t3_q1_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t3_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t4_q0_projection_cdf",
+          "<=",
+          0.12
+        ],
+        [
+          "t4_q0_normalized_mean",
+          "<=",
+          0.25
+        ],
+        [
+          "t4_q0_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t4_q0_covariance_eigen_max",
+          "<=",
+          1.4
+        ],
+        [
+          "t4_q1_projection_cdf",
+          "<=",
+          0.12
+        ],
+        [
+          "t4_q1_normalized_mean",
+          "<=",
+          0.25
+        ],
+        [
+          "t4_q1_covariance_eigen_min",
+          ">=",
+          0.65
+        ],
+        [
+          "t4_q1_covariance_eigen_max",
+          "<=",
+          1.4
+        ]
+      ]
+    },
+    {
+      "task": "fl_law1_aniso_unequal_modes",
+      "capability": "recover_anisotropic_local_covariance",
+      "rationale": "The worst per-mode eigenvalues after whitening by each rotated target covariance detect an isotropic replacement of the ten-to-one ellipses.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_123.py#score_fl_law1_aniso_unequal_modes",
+        "tests/test_toy_api_four_laws_123.py#test_destructive_negative_controls_all_five_tasks"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "min_cov_eig_ratio",
+          ">=",
+          0.35
+        ],
+        [
+          "max_cov_eig_ratio",
+          "<=",
+          2.2
+        ]
+      ]
+    },
+    {
+      "task": "fl_law1_aniso_unequal_modes",
+      "capability": "represent_disconnected_multimodal_support",
+      "rationale": "The scorer counts target-relative core shares and their total mass error, and a uniform-weight impostor with the correct per-mode covariance fails the mass gate.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_123.py#score_fl_law1_aniso_unequal_modes",
+        "tests/test_toy_api_four_laws_123.py#test_destructive_negative_controls_all_five_tasks"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "mode_recall",
+          ">=",
+          1.0
+        ],
+        [
+          "precision",
+          ">=",
+          0.85
+        ],
+        [
+          "mass_tv",
+          "<=",
+          0.14
+        ]
+      ]
+    },
+    {
+      "task": "fl_law1_chart_smooth_and_atomic",
+      "capability": "interpolate_smooth_curved_manifold",
+      "rationale": "Reassigning every latent chord’s interior to a distant chord passes the pooled arc coverage and novelty gates, which discard the endpoint-to-interior correspondence.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#score_fl_law1_chart_smooth_and_atomic",
+        "tests/test_forge_law123_isolation_controls.py#test_chart_shuffled_chord_interiors_pass_all_geometry_gates"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law1_highd_rank_d32_v2",
+      "capability": "preserve_highd_full_rank_covariance",
+      "rationale": "The smallest target-normalized covariance eigenvalue over all five modes detects a rank-eight substitution in the full 32-dimensional space.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_123.py#_score_highd_d32_common",
+        "benchmarks/toy_audit/api_four_laws_123.py#oracle_controls_v2"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "core_eig_min",
+          ">=",
+          0.25
+        ]
+      ]
+    },
+    {
+      "task": "fl_law2_deriv_smooth_vit",
+      "capability": "preserve_mixed_derivative_faithfulness",
+      "rationale": "The cosine with reverse-over-reverse differentiation tests gradient direction and accepts a slope penalty whose parameter gradient is one hundred times the reference magnitude.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#_penalty_grad_cos_ror_probe",
+        "tests/test_forge_law123_isolation_controls.py#test_mixed_derivative_direction_accepts_a_hundredfold_gain_error"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_bigan_continuous_inv",
+      "capability": "invert_bidirectional_encoder_fibers",
+      "rationale": "Discarding one continuous coordinate in every reconstruction passes the pooled round-trip RMSE bound of 0.12 on components with coordinate standard deviation 0.10.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#_eval_bigan_metrics",
+        "tests/test_forge_law123_isolation_controls.py#test_compound_and_split_fiber_tasks_accept_missing_conditional_variation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_cond_fiber_tail",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "A generator deterministic given its context passes all tail moments by varying its output across contexts within each stratum, despite zero variance at every fixed context.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#_eval_cond_fiber_tail_metrics",
+        "tests/test_forge_law123_isolation_controls.py#test_compound_and_split_fiber_tasks_accept_missing_conditional_variation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_fiber_cond_and_bigan",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "A generator deterministic given its context passes all tail moments by varying its output across contexts within each stratum, despite zero variance at every fixed context.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#_eval_cond_fiber_tail_metrics",
+        "tests/test_forge_law123_isolation_controls.py#test_compound_and_split_fiber_tasks_accept_missing_conditional_variation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_fiber_cond_and_bigan",
+      "capability": "invert_bidirectional_encoder_fibers",
+      "rationale": "Discarding one continuous coordinate in every reconstruction passes the pooled round-trip RMSE bound of 0.12 on components with coordinate standard deviation 0.10.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#_eval_bigan_metrics",
+        "tests/test_forge_law123_isolation_controls.py#test_compound_and_split_fiber_tasks_accept_missing_conditional_variation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_highd_orphan_d32_v2",
+      "capability": "transport_across_beyond_horizon_valleys",
+      "rationale": "The missing-orphan control rejects absent final mass, but a direct target draw also passes because the scorer receives neither the starting mass nor evidence of transport across a stranded gap.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_123.py#score_fl_law3_highd_orphan_d32_v2",
+        "benchmarks/toy_audit/api_four_laws_123.py#oracle_controls_v2"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_metric_intrinsic_d64_v2",
+      "capability": "resolve_multiscale_and_intrinsic_subspace_metric",
+      "rationale": "A single shared width in the two intrinsic coordinates for all modes passes the gates despite the target’s fourfold width hierarchy.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#score_fl_law3_metric_intrinsic_d64_v2",
+        "tests/test_forge_law123_isolation_controls.py#test_shared_intrinsic_width_passes_multiscale_gates"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_metric_intrinsic_d64_v2",
+      "capability": "transport_across_beyond_horizon_valleys",
+      "rationale": "The missing-orphan control rejects absent final mass, but a direct target draw also passes because the scorer receives neither the starting mass nor evidence of transport across a stranded gap.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#score_fl_law3_metric_intrinsic_d64_v2",
+        "benchmarks/toy_audit/api_aligned_laws_123.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_metric_orphan_d32_v3",
+      "capability": "resolve_multiscale_and_intrinsic_subspace_metric",
+      "rationale": "A single shared width in the two intrinsic coordinates for all modes passes the gates despite the target’s greater than fourfold width hierarchy.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#score_fl_law3_metric_orphan_d32_v3",
+        "tests/test_forge_law123_isolation_controls.py#test_shared_intrinsic_width_passes_multiscale_gates"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_metric_orphan_d32_v3",
+      "capability": "transport_across_beyond_horizon_valleys",
+      "rationale": "The missing-orphan control rejects absent final mass, but a direct target draw also passes because the scorer receives neither the starting mass nor evidence of transport across a stranded gap.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#score_fl_law3_metric_orphan_d32_v3",
+        "benchmarks/toy_audit/api_aligned_laws_123.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law3_obs_indep_mask_v2",
+      "capability": "recover_partially_observed_distribution",
+      "rationale": "Four point masses at the unmasked mode centers pass all complete-sample gates with zero within-mode variation, because between-mode variation dominates the global variance.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_123.py#score_fl_law3_obs_indep_mask_v2",
+        "tests/test_forge_law123_isolation_controls.py#test_masked_observation_centroids_pass_without_any_within_mode_variance"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law41_trust_rare1pct_tanh",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "Removing the 1% mode fails recall, but oracle samples pass without any measurement of functional steps or transient growth.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_4.py#score_fl_law41_trust_rare1pct_tanh",
+        "benchmarks/toy_audit/api_four_laws_4.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law42_deep_resbn_and_conv1x1_v2",
+      "capability": "preserve_operator_and_norm_realization_parity",
+      "rationale": "The scorer accepts a permutation of the Conv twin outputs because both marginal distances are unchanged, and its optional Conv input can default to the Linear output.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_4.py#score_fl_law42_deep_resbn_and_conv1x1",
+        "tests/test_isolation_law4_controls.py#test_twin_quality_gates_cannot_detect_permuted_correspondence"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law44_two_scale_stationary",
+      "capability": "preserve_multi_decade_scale_homogeneity",
+      "rationale": "After rescaling each stationary arm to target units, collapsing one arm or supplying unit-scale samples for the high arm fails its distributional gates while preserving the other arm.",
+      "evidence": [
+        "benchmarks/toy_audit/api_four_laws_4.py#score_fl_law44_two_scale_stationary",
+        "benchmarks/toy_audit/api_four_laws_4.py#oracle_controls_v2"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "low_modes",
+          "==",
+          4
+        ],
+        [
+          "low_hq",
+          ">=",
+          0.85
+        ],
+        [
+          "low_sw1",
+          "<=",
+          0.25
+        ],
+        [
+          "low_mass_tv",
+          "<=",
+          0.15
+        ],
+        [
+          "high_modes",
+          "==",
+          4
+        ],
+        [
+          "high_hq",
+          ">=",
+          0.85
+        ],
+        [
+          "high_sw1",
+          "<=",
+          0.25
+        ],
+        [
+          "high_mass_tv",
+          "<=",
+          0.15
+        ]
+      ]
+    },
+    {
+      "task": "fl_law4_bn_conv_stability",
+      "capability": "preserve_operator_and_norm_realization_parity",
+      "rationale": "A saturated critic margin fails on correct images, but the single BN-DCGAN arm supplies no matched operator or hidden-step comparison.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_bn_conv_stability",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law4_cond_resbn_conv1x1_v3",
+      "capability": "preserve_operator_and_norm_realization_parity",
+      "rationale": "The matched Linear and Conv trainers have separate output-quality bounds, yet permuting every paired Conv sample preserves both distances and the parity grade.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_cond_resbn_conv1x1_v3",
+        "tests/test_isolation_law4_controls.py#test_twin_quality_gates_cannot_detect_permuted_correspondence"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law4_cond_scale_shock_and_nvfp4",
+      "capability": "preserve_multi_decade_scale_homogeneity",
+      "rationale": "Collapsing only the low arm breaks target coverage and the distance between normalized low- and high-scale outputs while the quantized Gaussian samples stay fixed.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_cond_scale_shock_and_nvfp4",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls",
+        "tests/test_toy_api_aligned_laws.py#test_all_oracle_pass_and_destructive_negative_controls_without_rng_leak"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "low_scale_modes",
+          "==",
+          4
+        ],
+        [
+          "low_scale_hq",
+          ">=",
+          0.85
+        ],
+        [
+          "high_scale_modes",
+          "==",
+          4
+        ],
+        [
+          "high_scale_hq",
+          ">=",
+          0.85
+        ],
+        [
+          "scale_sw1_parity",
+          "<=",
+          0.08
+        ]
+      ]
+    },
+    {
+      "task": "fl_law4_cond_scale_shock_and_nvfp4",
+      "capability": "tolerate_low_precision_quantization_noise",
+      "rationale": "The separate NVFP4 software-emulated trainer supplies the Gaussian samples, and collapsing just those samples fails their width and CDF bounds.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#AlignedLaws45Fixture",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_cond_scale_shock_and_nvfp4",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "nvfp4_ks",
+          "<=",
+          0.08
+        ],
+        [
+          "nvfp4_std_ratio",
+          ">=",
+          0.85
+        ],
+        [
+          "nvfp4_std_ratio",
+          "<=",
+          1.2
+        ],
+        [
+          "nvfp4_mean_err",
+          "<=",
+          0.15
+        ]
+      ]
+    },
+    {
+      "task": "fl_law4_cond_swap_deep_critic_v2",
+      "capability": "recover_deep_spectral_conditioning",
+      "rationale": "The peak core-versus-valley AUC can remain above threshold after current critic discrimination collapses and supplies no subdominant singular-direction measurement.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_cond_swap_deep_critic_v2",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law4_cond_swap_deep_critic_v3",
+      "capability": "recover_deep_spectral_conditioning",
+      "rationale": "The auxiliary critic’s live valley AUC gates classification while main-arm AUC is diagnostic and neither arm’s gate measures rotated singular-direction recovery.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_v3.py#score_fl_law4_cond_swap_deep_critic_v3",
+        "benchmarks/toy_audit/api_aligned_laws_v3.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law4_narrow_trust_kreiss",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "The 1% minority recall control distinguishes missing rail mass even when functional-step displacement and maximum transient growth are unknown.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_narrow_trust_kreiss",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law4_realize_width_trust_kreiss",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "The combined scorer accepts exact samples with an in-band BN margin without a trace of functional step sizes or transient growth on the narrow arm.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_realize_width_trust_kreiss",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law4_realize_width_trust_kreiss",
+      "capability": "preserve_operator_and_norm_realization_parity",
+      "rationale": "The BN margin damage control holds both sample sets fixed but compares no matched operators, hidden steps or normalization scales.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law4_realize_width_trust_kreiss",
+        "benchmarks/toy_audit/api_aligned_laws_45.py#oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law5_energy_action_frontier",
+      "capability": "minimize_finite_horizon_energy_to_quality",
+      "rationale": "The base grade accepts first-pass step fraction without measured Joules, and the separate cohort energy gate can be uncalibrated or fail.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#score_fl_law5_energy_action_frontier",
+        "experiments/forge/aligned_laws_adapter.py#evaluate_cohort_energy_gate",
+        "tests/test_aligned_laws_v2_registry.py#test_law5_aux_steps_grading_and_post_nvml_cohort_energy_gate_attachment"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law5_energy_action_frontier",
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "rationale": "The Conv gate counts only direct tensor values in per-parameter optimizer state, so nesting the same persistent buffer moves its reported cost from above budget to zero.",
+      "evidence": [
+        "benchmarks/toy_audit/api_aligned_laws_45.py#measure_optimizer_state_bytes_per_param",
+        "tests/test_isolation_law4_controls.py#test_conv_state_counter_misses_nested_optimizer_buffers"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "fl_law5a_masked_obs_recovery",
+      "capability": "recover_partially_observed_distribution",
+      "rationale": "Training sees three of four sensors and the scorer tests complete outputs against the lifted target, rejecting independent coordinate shuffles and the observation-probability shrinkage shortcut.",
+      "evidence": [
+        "benchmarks/toy_audit/api_law5.py#Law5AMaskedFixture",
+        "benchmarks/toy_audit/api_law5.py#score_fl_law5a_masked_obs_recovery",
+        "benchmarks/toy_audit/api_law5.py#oracle_controls"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "modes",
+          "==",
+          4
+        ],
+        [
+          "hq",
+          ">=",
+          0.85
+        ],
+        [
+          "mass_tv",
+          "<=",
+          0.14
+        ],
+        [
+          "off_plane_rms",
+          "<=",
+          0.08
+        ],
+        [
+          "var_ratio_err",
+          "<=",
+          0.25
+        ]
+      ]
+    },
+    {
+      "task": "grid100",
+      "capability": "represent_disconnected_multimodal_support",
+      "rationale": "Moving one mode's points to an occupied neighbor preserves precision on this grid but removes its in-radius mass and reduces coverage to 99 modes.",
+      "evidence": [
+        "benchmarks/toy100/metrics.py#evaluate_samples",
+        "tests/test_forge_shape_isolation_controls.py#test_grid_support_dropping_one_mode_preserves_precision",
+        "tests/test_toy100_metrics.py#test_nearest_bin_balance_cannot_replace_in_radius_precision"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "coverage.min_modes",
+          ">=",
+          100
+        ],
+        [
+          "coverage.min_hq_mode_mass",
+          ">=",
+          0.005
+        ],
+        [
+          "coverage.min_precision",
+          ">=",
+          0.75
+        ],
+        [
+          "coverage.max_mass_tv",
+          "<=",
+          0.1
+        ]
+      ]
+    },
+    {
+      "task": "grid100_mlp16_10k",
+      "capability": "recover_deep_spectral_conditioning",
+      "rationale": "The native scorer reads samples and the 16-layer generator can reproduce the grid by passing target-distributed coordinates through an identity map, without a measurement of singular-direction recovery.",
+      "evidence": [
+        "experiments/forge/views.py#_native",
+        "tests/test_solvability_deep100g.py#test_level2_constructive_capacity_mlp16_identity_representation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "grid100_res16_scaled_tanh_v2",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "The extra rail bound reads final and terminal live samples. Opposing functional updates between observations can cancel while leaving every scored sample fixed.",
+      "evidence": [
+        "experiments/forge/views.py#_native",
+        "tests/test_forge_accounting_fixes.py#test_extract_pass_steps_native_accuracy_raw_metrics_and_saturation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "grid100_res16_tanh",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "The extra rail bound reads final and terminal live samples. Opposing functional updates between observations can cancel while leaving every scored sample fixed.",
+      "evidence": [
+        "experiments/forge/views.py#_native",
+        "tests/test_forge_accounting_fixes.py#test_extract_pass_steps_native_accuracy_raw_metrics_and_saturation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "interp_img_patch_shift",
+      "capability": "interpolate_smooth_curved_manifold",
+      "rationale": "Reflecting interiors across the image grid retains exact endpoint patches and passes template error, peak height, coverage and novelty even as the patch jumps to the opposite side.",
+      "evidence": [
+        "benchmarks/toy_audit/api_interpolation.py#score_img_patch_shift",
+        "tests/test_forge_model_isolation_controls.py#test_reflected_interiors_cannot_support_smooth_path_isolation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "interp_saddle_barycentric",
+      "capability": "interpolate_smooth_curved_manifold",
+      "rationale": "Reflecting simplex interiors across the saddle leaves their vertices fixed and passes height, coverage and novelty while placing barycenters outside their source triangles.",
+      "evidence": [
+        "benchmarks/toy_audit/api_interpolation.py#score_saddle_barycentric",
+        "tests/test_forge_model_isolation_controls.py#test_reflected_interiors_cannot_support_smooth_path_isolation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "interp_sparse_arc",
+      "capability": "interpolate_smooth_curved_manifold",
+      "rationale": "Reflecting interior latents across the arc preserves all 16 endpoints and passes distance, bin coverage and novelty despite reversing the path near each endpoint.",
+      "evidence": [
+        "benchmarks/toy_audit/api_interpolation.py#score_sparse_arc",
+        "tests/test_forge_model_isolation_controls.py#test_reflected_interiors_cannot_support_smooth_path_isolation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_ae_gan_multimodal",
+      "capability": "resolve_multi_objective_pareto_conflict",
+      "rationale": "Paired reconstruction and independent generation have separate damage controls, but the scorer never establishes a conflicting update or tests progress by both objectives under conflict.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_ae.py#score_samples",
+        "tests/test_toy_api_model_ae.py#test_oracle_and_destructive_controls_validate_meaningful_gates"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_misgan_four_mode",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "An imputer returning only two atoms per ambiguous input preserves the pooled spread across branches and passes every conditional gate with zero variance inside each branch.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_misgan.py#score",
+        "tests/test_forge_model_isolation_controls.py#test_masked_generator_and_conditional_branches_can_lose_local_variance"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_misgan_four_mode",
+      "capability": "recover_partially_observed_distribution",
+      "rationale": "Replacing every complete generated Gaussian with its centroid preserves the four masses, high-quality radius and plane gate while deleting all within-mode variance.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_misgan.py#score",
+        "tests/test_forge_model_isolation_controls.py#test_masked_generator_and_conditional_branches_can_lose_local_variance"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_misgan_four_mode_v2",
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "rationale": "An imputer returning only two atoms per ambiguous input preserves the pooled spread across branches and passes every conditional gate with zero variance inside each branch.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_misgan.py#score",
+        "tests/test_forge_model_isolation_controls.py#test_masked_generator_and_conditional_branches_can_lose_local_variance"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_misgan_four_mode_v2",
+      "capability": "recover_partially_observed_distribution",
+      "rationale": "Replacing every complete generated Gaussian with its centroid preserves the four masses, high-quality radius and plane gate while deleting all within-mode variance.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_misgan.py#score",
+        "tests/test_forge_model_isolation_controls.py#test_masked_generator_and_conditional_branches_can_lose_local_variance"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_vae_categorical",
+      "capability": "invert_bidirectional_encoder_fibers",
+      "rationale": "A two-anchor decoder passes every gate with positive posterior mutual information and correctly sampled latent noise, yet discards both within-mode variation and all posterior-draw differences in reconstruction.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_vae.py#score_outputs",
+        "tests/test_forge_model_isolation_controls.py#test_mode_only_vae_decoder_discards_posterior_and_input_variation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_vae_categorical",
+      "capability": "resolve_multi_objective_pareto_conflict",
+      "rationale": "Joint posterior and generation gates accept valid outputs irrespective of the angle between the variational and adversarial gradients or the change to each objective on a shared update.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_vae.py#score_outputs",
+        "tests/test_toy_api_model_vae.py#test_oracle_and_destructive_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_vae_hard",
+      "capability": "invert_bidirectional_encoder_fibers",
+      "rationale": "A two-anchor decoder passes every gate with positive posterior mutual information and correctly sampled latent noise, yet discards both within-mode variation and all posterior-draw differences in reconstruction.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_vae.py#score_outputs",
+        "tests/test_forge_model_isolation_controls.py#test_mode_only_vae_decoder_discards_posterior_and_input_variation"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "model_vae_hard",
+      "capability": "resolve_multi_objective_pareto_conflict",
+      "rationale": "Joint posterior and generation gates accept valid outputs irrespective of the angle between the variational and adversarial gradients or the change to each objective on a shared update.",
+      "evidence": [
+        "benchmarks/toy_audit/api_model_vae.py#score_outputs",
+        "tests/test_toy_api_model_vae.py#test_oracle_and_destructive_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "nash_overpowered_critic_ring16",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "Mode coverage and covariance under critic overcapacity are sample measurements and cannot distinguish a bounded update from an arbitrarily large transient between checks.",
+      "evidence": [
+        "benchmarks/toy_audit/api_imbalance_nash.py#score_imbalance_nash_kind",
+        "benchmarks/toy_audit/api_imbalance_nash.py#imbalance_nash_oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "nash_overpowered_critic_ring16",
+      "capability": "maintain_two_player_timescale_balance",
+      "rationale": "The host fixes critic overcapacity, but correct ring samples pass without observing the players’ effective rates or whether their interaction reaches a coupled equilibrium.",
+      "evidence": [
+        "benchmarks/toy_audit/api_imbalance_nash.py#score_imbalance_nash_kind",
+        "benchmarks/toy_audit/api_imbalance_nash.py#imbalance_nash_oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "nash_overpowered_generator_ring16",
+      "capability": "control_functional_trust_and_kreiss_transients",
+      "rationale": "Mode coverage and covariance under generator overcapacity are sample measurements and cannot distinguish a bounded update from an arbitrarily large transient between checks.",
+      "evidence": [
+        "benchmarks/toy_audit/api_imbalance_nash.py#score_imbalance_nash_kind",
+        "benchmarks/toy_audit/api_imbalance_nash.py#imbalance_nash_oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "nash_overpowered_generator_ring16",
+      "capability": "maintain_two_player_timescale_balance",
+      "rationale": "The host fixes generator overcapacity, but correct ring samples pass without observing the players’ effective rates or whether their interaction reaches a coupled equilibrium.",
+      "evidence": [
+        "benchmarks/toy_audit/api_imbalance_nash.py#score_imbalance_nash_kind",
+        "benchmarks/toy_audit/api_imbalance_nash.py#imbalance_nash_oracle_controls"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "precision_gaussian_mxfp8",
+      "capability": "tolerate_low_precision_quantization_noise",
+      "rationale": "The MXFP8 host verifies quantized forward and gradient execution before scoring Gaussian acquisition, whose CDF bound rejects same-moment atomic samples.",
+      "evidence": [
+        "experiments/forge/precision.py#grade",
+        "benchmarks/toy_audit/gaussian1d_quality.py#score_samples",
+        "tests/test_toy_api_gaussian1d.py#test_exact_gaussian_oracle_and_destructive_controls",
+        "tests/test_forge_precision.py#test_public_trainer_precision_prefixes_have_gifs_matching_starts_and_data"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "mean_error_sigma",
+          "<=",
+          0.2
+        ],
+        [
+          "std_ratio",
+          ">=",
+          0.8
+        ],
+        [
+          "std_ratio",
+          "<=",
+          1.2
+        ],
+        [
+          "cdf_ks",
+          "<=",
+          0.05
+        ]
+      ]
+    },
+    {
+      "task": "precision_gaussian_nvfp4",
+      "capability": "tolerate_low_precision_quantization_noise",
+      "rationale": "The NVFP4 host verifies quantized forward and gradient execution before scoring Gaussian acquisition, whose CDF bound rejects same-moment atomic samples.",
+      "evidence": [
+        "experiments/forge/precision.py#grade",
+        "benchmarks/toy_audit/gaussian1d_quality.py#score_samples",
+        "tests/test_toy_api_gaussian1d.py#test_exact_gaussian_oracle_and_destructive_controls",
+        "tests/test_forge_precision.py#test_public_trainer_precision_prefixes_have_gifs_matching_starts_and_data"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "mean_error_sigma",
+          "<=",
+          0.2
+        ],
+        [
+          "std_ratio",
+          ">=",
+          0.8
+        ],
+        [
+          "std_ratio",
+          "<=",
+          1.2
+        ],
+        [
+          "cdf_ks",
+          "<=",
+          0.05
+        ]
+      ]
+    },
+    {
+      "task": "ring16_acquisition_v2",
+      "capability": "represent_disconnected_multimodal_support",
+      "rationale": "Moving one cluster into its neighbor fails the mode count and placing mass on an inter-mode chord fails the component spill bound.",
+      "evidence": [
+        "benchmarks/toy_audit/ring16_quality.py#score_samples",
+        "tests/test_forge_scorer_fixes_20261128.py#test_ring16_acquisition_v2_contract_oracle_and_negative_controls"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "modes",
+          ">=",
+          16
+        ],
+        [
+          "mass_tv",
+          "<=",
+          0.15
+        ],
+        [
+          "hq",
+          ">=",
+          0.85
+        ],
+        [
+          "max_component_spill",
+          "<=",
+          0.05
+        ]
+      ]
+    },
+    {
+      "task": "ring16_bigan_continuous",
+      "capability": "invert_bidirectional_encoder_fibers",
+      "rationale": "A rank-one round trip snaps one continuous coordinate to its correct mode centroid and still passes reconstruction RMSE and mode consistency.",
+      "evidence": [
+        "benchmarks/toy_audit/api_bigan_continuous.py#score_ring16_bigan",
+        "tests/test_forge_model_isolation_controls.py#test_rank_one_reconstruction_erases_a_continuous_ring_coordinate"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "rotated100",
+      "capability": "represent_disconnected_multimodal_support",
+      "rationale": "Moving one mode's points to an occupied neighbor preserves precision on this grid but removes its in-radius mass and reduces coverage to 99 modes.",
+      "evidence": [
+        "benchmarks/toy100/metrics.py#evaluate_samples",
+        "tests/test_forge_shape_isolation_controls.py#test_grid_support_dropping_one_mode_preserves_precision",
+        "tests/test_toy100_metrics.py#test_nearest_bin_balance_cannot_replace_in_radius_precision"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "coverage.min_modes",
+          ">=",
+          100
+        ],
+        [
+          "coverage.min_hq_mode_mass",
+          ">=",
+          0.005
+        ],
+        [
+          "coverage.min_precision",
+          ">=",
+          0.75
+        ],
+        [
+          "coverage.max_mass_tv",
+          "<=",
+          0.1
+        ]
+      ]
+    },
+    {
+      "task": "staggered100",
+      "capability": "represent_disconnected_multimodal_support",
+      "rationale": "Moving one mode's points to an occupied neighbor preserves precision on this grid but removes its in-radius mass and reduces coverage to 99 modes.",
+      "evidence": [
+        "benchmarks/toy100/metrics.py#evaluate_samples",
+        "tests/test_forge_shape_isolation_controls.py#test_grid_support_dropping_one_mode_preserves_precision",
+        "tests/test_toy100_metrics.py#test_nearest_bin_balance_cannot_replace_in_radius_precision"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "coverage.min_modes",
+          ">=",
+          100
+        ],
+        [
+          "coverage.min_hq_mode_mass",
+          ">=",
+          0.005
+        ],
+        [
+          "coverage.min_precision",
+          ">=",
+          0.75
+        ],
+        [
+          "coverage.max_mass_tv",
+          "<=",
+          0.1
+        ]
+      ]
+    },
+    {
+      "task": "t3_iso_beyond_horizon_init",
+      "capability": "transport_across_beyond_horizon_valleys",
+      "rationale": "The registered two-mode starting cloud fails final occupancy when held fixed, and leaking a four-mode start fails the initial control even with a correct final cloud.",
+      "evidence": [
+        "benchmarks/toy_audit/api_t3_isolation.py#score_t3_isolation_kind",
+        "tests/test_stationary_replacements.py#test_t3_beyond_horizon_init_keep_preservation_and_semantic_controls"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "init_control_modes",
+          "==",
+          2
+        ],
+        [
+          "modes",
+          "==",
+          4
+        ],
+        [
+          "mass_tv",
+          "<=",
+          0.12
+        ],
+        [
+          "hq",
+          ">=",
+          0.92
+        ]
+      ]
+    },
+    {
+      "task": "t3_iso_scale_mass_8x",
+      "capability": "resolve_multiscale_and_intrinsic_subspace_metric",
+      "rationale": "With the identity generator, uniform masses and collapse of the narrow component fail separate direct gates for the 2D scale and mass case.",
+      "evidence": [
+        "benchmarks/toy_audit/api_t3_isolation.py#score_t3_isolation_kind",
+        "benchmarks/toy_audit/api_t3_isolation.py#t3_isolation_oracle_controls"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "mass_tv",
+          "<=",
+          0.1
+        ],
+        [
+          "core_component_covariance_error",
+          "<=",
+          0.45
+        ],
+        [
+          "core_min_eigen_ratio",
+          ">=",
+          0.45
+        ]
+      ]
+    },
+    {
+      "task": "vector_anisotropic",
+      "capability": "recover_anisotropic_local_covariance",
+      "rationale": "Replacing every target covariance by its diagonal preserves the coordinate variances and passes every registered gate while discarding all three off-diagonal covariances.",
+      "evidence": [
+        "benchmarks/transfer_suite/vector_tasks.py#score_samples",
+        "tests/test_forge_shape_isolation_controls.py#test_vector_shape_shortcuts_pass_current_forge_gates"
+      ],
+      "role": "exercises"
+    },
+    {
+      "task": "vector_unequal_mass_v2",
+      "capability": "represent_disconnected_multimodal_support",
+      "rationale": "Moving the 2% cluster onto a common mode violates the minimum mass ratio and inter-mode spill fails its own component gate.",
+      "evidence": [
+        "benchmarks/transfer_suite/vector_tasks.py#score_samples",
+        "tests/test_forge_scorer_fixes_20261128.py#test_vector_unequal_mass_v2_contract_oracle_and_negative_controls"
+      ],
+      "role": "isolates",
+      "gate_rows": [
+        [
+          "min_mass_ratio",
+          ">=",
+          0.25
+        ],
+        [
+          "mass_tv",
+          "<=",
+          0.15
+        ],
+        [
+          "hq",
+          ">=",
+          0.85
+        ],
+        [
+          "max_component_spill",
+          "<=",
+          0.05
+        ]
+      ]
+    },
+    {
+      "task": "vector_unequal_width",
+      "capability": "resolve_multiscale_and_intrinsic_subspace_metric",
+      "rationale": "A common standard deviation of 0.118 at all four centers passes every gate despite the target width range of 0.07 to 0.30.",
+      "evidence": [
+        "benchmarks/transfer_suite/vector_tasks.py#score_samples",
+        "tests/test_forge_shape_isolation_controls.py#test_vector_shape_shortcuts_pass_current_forge_gates"
+      ],
+      "role": "exercises"
+    }
+  ]
+}

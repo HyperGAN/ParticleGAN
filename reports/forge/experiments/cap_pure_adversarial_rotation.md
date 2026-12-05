@@ -31,6 +31,7 @@ Simple two-arm public-API toy probe isolating pure adversarial symplectic rotati
 ### Isolates (Discriminating)
 
 - **[`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation) — Pure Adversarial Symplectic Rotational Contraction** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Contract skew-symmetric rotational minimax orbits around adversarial equilibria (including overlapping or codimension-1 supports) without persistent limit cycles or momentum-shrunk stability ceiling divergence.
+  Declared gate metrics include `rot_radius_ratio`, `rot_tail_ptp`, `rot_final_theta_err`.
 
 ### Exercises (Contextual)
 
