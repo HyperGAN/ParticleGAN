@@ -28,6 +28,24 @@ THEORY_LEARNINGS_DOC = ROOT / "docs/theory-learnings.md"
 GLOSSARY_DOC = ROOT / "RESEARCH_GLOSSARY.md"
 
 EXPECTED_TOP_LAWS = ("law1", "law2", "law3", "law4", "law5")
+V4_SUB_LAWS = (
+    "law1_aniso",
+    "law1_highd_rank",
+    "law1_chart",
+    "law2_slope",
+    "law2_dissip",
+    "law2_deriv",
+    "law3_obs",
+    "law3_metric",
+    "law3_cond_fiber",
+    "law3_bigan_inv",
+    "law4_narrow_trust",
+    "law4_bn_conv",
+    "law4_cond",
+    "law4_game",
+    "law5_step",
+    "law5_action",
+)
 EXPECTED_SUB_LAWS = (
     "law1_aniso",
     "law1_highd_rank",
@@ -35,6 +53,7 @@ EXPECTED_SUB_LAWS = (
     "law2_slope",
     "law2_dissip",
     "law2_deriv",
+    "law2_gen",
     "law3_obs",
     "law3_metric",
     "law3_cond_fiber",
@@ -84,7 +103,7 @@ def test_schema_v2_registry_structure_aliases_and_energy_policy() -> None:
         "schema_version": 2,
         "epistemic_status": "provisional_evolving",
         "laws": 5,
-        "sub_laws": 16,
+        "sub_laws": 17,
     }
     data = laws_registry.load_laws(ROOT)
     assert data is not None
@@ -93,7 +112,7 @@ def test_schema_v2_registry_structure_aliases_and_energy_policy() -> None:
     assert laws_registry.provisional_laws(ROOT) == []
 
     all_ids = laws_registry.all_law_ids(ROOT)
-    assert len(all_ids) == len(set(all_ids)) == 21
+    assert len(all_ids) == len(set(all_ids)) == 22
     sub_ids = [sub["id"] for law in data["laws"] for sub in law["sub_laws"]]
     assert tuple(sub_ids) == EXPECTED_SUB_LAWS
 
@@ -314,8 +333,8 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
             probe_covered.add(tag)
             if tag in parent_of:
                 probe_covered.add(parent_of[tag])
-    missing_from_probes = (set(EXPECTED_TOP_LAWS) | set(EXPECTED_SUB_LAWS)) - probe_covered
-    assert not missing_from_probes, f"aligned-laws-v4 17 probes miss canonical laws/sub-laws: {sorted(missing_from_probes)}"
+    missing_from_probes = (set(EXPECTED_TOP_LAWS) | set(V4_SUB_LAWS)) - probe_covered
+    assert not missing_from_probes, f"aligned-laws-v4 17 probes miss historical v4 laws/sub-laws: {sorted(missing_from_probes)}"
 
     # Downstream fallback registries and HF payload schema-v2 parity
     assert experiment_docs.DEFAULT_LAWS_REGISTRY["schema_version"] == 2
@@ -328,7 +347,7 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
     assert "energy_policy" in laws_meta
     assert "legacy_aliases" in laws_meta
     assert len(laws_list) == 5
-    assert sum(len(law["sub_laws"]) for law in laws_list) == 16
+    assert sum(len(law["sub_laws"]) for law in laws_list) == 17
 
 
 def test_energy_idle_baseline_dynamic_joules_and_cohort_gate_isolation() -> None:

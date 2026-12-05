@@ -62,6 +62,11 @@ sections below describe.
 - For a new research question or host, follow the
   [experiment creation guide](docs/forge-new-experiment.md). It has worked ring and
   joint BiGAN examples, scorer controls, registration and artifact publication.
+- To turn an observed large-scale failure into a fast isolating 3-curve Forge experiment,
+  audit missing problem-side capabilities and laws, update the `Theory -> Capability -> Experiment`
+  graph, and hill-climb candidate recipes against strict negative and regression gates before
+  large-scale validation, follow the
+  [repeatable hill-climb playbook](docs/forge-hill-climb-process.md).
 - To drain missing Forge cache cells in parallel on Google Colab GPUs (with automatic
   GPU right-sizing, decentralized branch-merge catch-up, crash-proof VM teardown, and
   local Hugging Face publication), see the

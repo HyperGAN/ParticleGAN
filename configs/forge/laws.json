@@ -60,6 +60,16 @@
         "deconfound_conditional_fiber_and_tails",
         "control_functional_trust_and_kreiss_transients"
       ]
+    },
+    {
+      "id": "empirical-generalization",
+      "title": "Finite-Dataset Empirical-Support Generalization",
+      "question": "Does an overcapacity learner trained on a finite dataset D_N ~ P_Y generalize to the continuous population measure P_Y rather than memorizing empirical atoms P_hat_N (even at full-batch B = N), without blurring genuinely discrete atomic supports?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "principle-c-empirical-generalization--finite-dataset-empirical-support-generalization",
+      "capabilities": [
+        "resist_finite_sample_critic_memorization"
+      ]
     }
   ],
   "theory_domains": [
@@ -90,19 +100,21 @@
       "kind": "law",
       "title": "Potential Force and Dissipation Geometry",
       "domain_scope": "adversarial",
-      "question": "Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?",
+      "question": "Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?",
       "doc_path": "docs/theory-laws.md",
       "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
       "operational_laws": [
         "law2",
         "law2_slope",
         "law2_dissip",
-        "law2_deriv"
+        "law2_deriv",
+        "law2_gen"
       ],
       "capabilities": [
         "maintain_scale_equivariant_critic_slope",
         "sustain_manifold_normal_dissipation",
-        "preserve_mixed_derivative_faithfulness"
+        "preserve_mixed_derivative_faithfulness",
+        "resist_finite_sample_critic_memorization"
       ]
     },
     {
@@ -348,6 +360,16 @@
           "supersedes": [],
           "capabilities": [
             "preserve_mixed_derivative_faithfulness"
+          ]
+        },
+        {
+          "id": "law2_gen",
+          "short_label": "Law 2.4",
+          "title": "Finite-Sample Potential Generalization & Empirical-Peak Smoothness",
+          "doc_anchor": "law-2--potential-force--dissipation-geometry",
+          "supersedes": [],
+          "capabilities": [
+            "resist_finite_sample_critic_memorization"
           ]
         }
       ]

@@ -29,11 +29,11 @@ Compound, diagnostic, and bypassable tasks legitimately declare `"isolates": []`
 
 Mathematical taxonomies evolve (see [`docs/theory-laws.md` §1](theory-laws.md#1-preamble-scope-and-open-ended-taxonomy)). For example, `configs/forge/laws.json` currently groups both deep-network spectral conditioning and temporal scale/quantization filtering under operational sub-law `law4_cond`, while [`docs/theory-laws.md`](theory-laws.md) separates them into distinct theoretical laws (`pullback-geometry` §3.4 vs. `temporal-filtering` §3.5).
 
-Because tasks bind to **capabilities** rather than directly to law IDs — and `configs/forge/laws.json` binds every operational sub-law (`law1`–`law5`), every cross-cutting principle (`gauge-invariance`, `plug-in-bias`), and every canonical refactored theory domain (`theory_domains`: `representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, `energy-action`) to its governed capabilities — splitting `law4_cond`, adding a new law, or introducing a new cross-cutting principle requires editing **only `configs/forge/laws.json`**. `deduce_task_laws()` and `deduce_law_experiments()` immediately re-derive every task's isolated and exercised laws, sub-laws, theory domains, and principles with zero edits to task files.
+Because tasks bind to **capabilities** rather than directly to law IDs — and `configs/forge/laws.json` binds every operational sub-law (`law1`–`law5`), every cross-cutting principle (`gauge-invariance`, `plug-in-bias`, `empirical-generalization`), and every canonical refactored theory domain (`theory_domains`: `representational-chart`, `potential-force`, `identifiability`, `pullback-geometry`, `temporal-filtering`, `symplectic-game`, `energy-action`) to its governed capabilities — splitting `law4_cond`, adding a new law, or introducing a new cross-cutting principle requires editing **only `configs/forge/laws.json`**. `deduce_task_laws()` and `deduce_law_experiments()` immediately re-derive every task's isolated and exercised laws, sub-laws, theory domains, and principles with zero edits to task files.
 
-All **25/25** canonical problem-side capabilities now have at least one standalone isolating experiment (0 blind spots), including dedicated public-API capability-gap probes for curved-manifold normal dissipation (`cap_curved_normal_dissipation`), non-stationary scale shocks & late cold-coordinate wakeups (`cap_temporal_shock_and_cold_wakeup`), and pure adversarial symplectic rotational contraction (`cap_pure_adversarial_rotation`).
+The canonical catalog declares **26 problem-side capabilities** (including dedicated public-API probes for curved-manifold normal dissipation `cap_curved_normal_dissipation`, non-stationary scale shocks & late cold-coordinate wakeups `cap_temporal_shock_and_cold_wakeup`, pure adversarial symplectic rotational contraction `cap_pure_adversarial_rotation`, and finite-sample overcapacity critic generalization `resist_finite_sample_critic_memorization`).
 
-## 4. Canonical Problem-Side Capability Catalog (25 Capabilities)
+## 4. Canonical Problem-Side Capability Catalog (26 Capabilities)
 
 The machine-readable source of truth is [`configs/forge/capabilities.json`](../configs/forge/capabilities.json) (`schema_version: 1`, validated by `experiments/forge/capabilities.py` during `python -m experiments.forge validate`).
 
@@ -47,6 +47,7 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `maintain_scale_equivariant_critic_slope` | `adversarial` | `law2_slope` | `gauge-invariance` |
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `sustain_manifold_normal_dissipation` | `adversarial` | `law2_dissip` | — |
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `preserve_mixed_derivative_faithfulness` | `adversarial` | `law2_deriv` | `plug-in-bias` |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `resist_finite_sample_critic_memorization` | `adversarial` | `law2_gen` | `empirical-generalization` |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `recover_partially_observed_distribution` | `generative` | `law3_obs` | `plug-in-bias` |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `resolve_multiscale_and_intrinsic_subspace_metric` | `generative` | `law3_metric` | `gauge-invariance` |
 | [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `transport_across_beyond_horizon_valleys` | `generative` | `law3_metric` | — |
@@ -69,6 +70,7 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 
 - **Pure mathematical theory:** [`docs/theory-laws.md`](theory-laws.md)
 - **Empirical learnings & falsified-claims record:** [`docs/theory-learnings.md`](theory-learnings.md)
+- **Repeatable Theory-to-Experiment hill-climb playbook:** [`docs/forge-hill-climb-process.md`](forge-hill-climb-process.md)
 - **Family & law reporting maintenance:** [`docs/forge-family-reporting.md`](forge-family-reporting.md)
 - **Canonical terminology & ownership rules:** [`RESEARCH_GLOSSARY.md`](../RESEARCH_GLOSSARY.md)
 - **Machine-readable registries:** [`configs/forge/capabilities.json`](../configs/forge/capabilities.json) · [`configs/forge/laws.json`](../configs/forge/laws.json)

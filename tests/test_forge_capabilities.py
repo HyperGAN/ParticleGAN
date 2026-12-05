@@ -268,7 +268,7 @@ def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
         "status": "valid",
         "schema_version": 1,
         "epistemic_status": "provisional_evolving",
-        "capabilities": 25,
+        "capabilities": 26,
     }
     law_summary = laws_registry.validate_laws_registry(ROOT)
     assert law_summary == {
@@ -276,17 +276,24 @@ def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
         "schema_version": 2,
         "epistemic_status": "provisional_evolving",
         "laws": 5,
-        "sub_laws": 16,
+        "sub_laws": 17,
     }
 
     cap_by_id = capabilities.capabilities_by_id(ROOT)
-    assert len(cap_by_id) == 25
+    assert len(cap_by_id) == 26
     assert "invert_bidirectional_encoder_fibers" in cap_by_id
+    assert "resist_finite_sample_critic_memorization" in cap_by_id
 
     # Curved-manifold vs affine normal-bundle caveat explicitly recorded
     normal_cap = cap_by_id["sustain_manifold_normal_dissipation"]
     risks_joined = " ".join(normal_cap["bypass_risks"]).lower()
     assert "ker(sigma_y)" in risks_joined and "direct data-space transport" in risks_joined
+
+    # Finite-sample memorization bypass risks cover logit-scale compression, endpoint blindness & discrete atomic duality
+    mem_cap = cap_by_id["resist_finite_sample_critic_memorization"]
+    mem_risks = " ".join(mem_cap["bypass_risks"]).lower()
+    assert "logit-scale compression" in mem_risks and "r_v" in mem_risks
+    assert "discrete atomic" in mem_risks and "endpoints" in mem_risks
 
     # Every capability is bound to at least one law/sub-law
     c2l = capabilities.capability_to_laws(ROOT)
@@ -306,11 +313,15 @@ def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
     ]
     assert set(l2c["law4_cond"]).issubset(set(l2c["law4"]))
 
-    # Both cross-cutting principles are bound across multiple laws
+    assert l2c["law2_gen"] == ["resist_finite_sample_critic_memorization"]
+    assert set(l2c["law2_gen"]).issubset(set(l2c["law2"]))
+
+    # All three cross-cutting principles are bound cleanly
     p2c = capabilities.principle_to_capabilities(ROOT)
-    assert list(p2c) == ["gauge-invariance", "plug-in-bias"]
+    assert list(p2c) == ["gauge-invariance", "plug-in-bias", "empirical-generalization"]
     assert len(p2c["gauge-invariance"]) == 7
     assert len(p2c["plug-in-bias"]) == 5
+    assert p2c["empirical-generalization"] == ["resist_finite_sample_critic_memorization"]
 
     # Verify every relative link and anchor in docs/forge-capabilities.md resolves cleanly
     text = CAP_GUIDE.read_text(encoding="utf-8")
