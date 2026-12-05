@@ -6,7 +6,7 @@ import time
 from benchmarks.toy_audit import encoder_posterior_odds as measure
 from . import model_toy_adapter
 from .contracts import atomic_json, file_hash, read_json
-from .sampling import MODEL_TOY_CLEAN, executed_receipt
+from .sampling import POSTERIOR_PAIRS, executed_receipt
 
 KIND = "encoder_posterior_odds"
 TASK = "cap_encoder_posterior_odds"
@@ -38,7 +38,7 @@ def training_task(task, root=None):
         "guards": parent["evaluation"]["guards"],
         "eligibility": {"different_rows_oracle_departure_min": measure.MIN_DEPARTURE,
                         "different_rows_ambiguous_count_min": measure.MIN_AMBIGUOUS},
-        **executed_receipt(MODEL_TOY_CLEAN, eval_output_noise="clean"),
+        **executed_receipt(POSTERIOR_PAIRS, eval_output_noise="clean"),
     }
     if {k: v for k, v in evaluation.items() if k != "sources"} != expected:
         raise ValueError("posterior odds evaluation differs from its measured protocol")
@@ -72,6 +72,7 @@ def run(request, task, output, device):
                                          "sha256": receipt["gif_sha256"]})
     # Keep the source grade only against its own case, outside the new gate.
     evidence.pop("api_run_verdict")
+    evidence.update(executed_receipt(POSTERIOR_PAIRS, eval_output_noise="clean"))
     result = dict(training, scope="research_diagnostic", evidence=evidence,
                   cost={**training["cost"], "posterior_eval_seconds": elapsed,
                         "adapter_loop_seconds": training["cost"]["adapter_loop_seconds"] + elapsed})

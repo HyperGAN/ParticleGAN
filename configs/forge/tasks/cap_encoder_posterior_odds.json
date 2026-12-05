@@ -91,7 +91,7 @@
   },
   "evaluation": {
     "sampling_contract_version": 1,
-    "sampling_law": "task_model_kernel_and_posterior_without_serving_noise",
+    "sampling_law": "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing",
     "eval_output_noise": "clean",
     "observations": 24,
     "minimum_stable_checks": 5,
@@ -120,7 +120,7 @@
       "particlegan/policy.py": "fbf889d59bbf6c986b9e7dbc277cc1a058b5878867b882a2a1e28b6b0ab9e6c7",
       "configs/forge/tasks/model_vae_categorical.json": "73d35fb8f8b74803f7d45456fb3e2fcf100ae26727e57fb9ad71b301f8f8e156",
       "benchmarks/toy_audit/encoder_posterior_odds.py": "15fa20e9eee488da4fa7652c77680b401edd51e239967610372f1287eaad13ed",
-      "experiments/forge/encoder_posterior_odds.py": "ec53a659e37dfd7ab3c0abc149a411e18de64ada40b400aaaf15e536ff83d844"
+      "experiments/forge/encoder_posterior_odds.py": "90ec9db2718fcd53fc5c1c53c2b9719f356dd1d1b4c6dca5a71e94397d26ce67"
     },
     "thresholds": [
       [

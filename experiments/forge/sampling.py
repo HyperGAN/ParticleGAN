@@ -18,6 +18,7 @@ PARTICLES_AND_GRADIENT = "learned_particles_and_critic_gradient"
 PARAMETER_MEASUREMENT = "learned_parameter_measurement"
 TRAINING_UPDATE_MEASUREMENT = "training_update_measurement"
 MODEL_TOY_CLEAN = "task_model_kernel_and_posterior_without_serving_noise"
+POSTERIOR_PAIRS = "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing"
 
 # A scheduled policy remains the same policy when its configured amplitude is
 # zero. Prior kernels remain governed by execution.prior, never by this field.
@@ -31,6 +32,7 @@ POLICIES = {
     PARAMETER_MEASUREMENT: "not_applied_to_measurement",
     TRAINING_UPDATE_MEASUREMENT: "not_applied_to_measurement",
     MODEL_TOY_CLEAN: "clean",
+    POSTERIOR_PAIRS: "clean",
 }
 # Scoped selected-policy laws cannot impersonate the original clean/live laws.
 # Each registered policy cohort has its own prefix (see tier1_policy cohorts).
@@ -118,7 +120,9 @@ def expected_policy(task: dict) -> dict:
         return executed_receipt(cohort.sampling_law(original["sampling_law"]),
                                 eval_output_noise=cohort.eval_output_noise(original["eval_output_noise"]))
     adapter = task.get("adapter")
-    if adapter == "transfer_behavior":
+    if adapter == "public_api_model_toy" and task.get("evaluation", {}).get("kind") == "encoder_posterior_odds":
+        law = POSTERIOR_PAIRS
+    elif adapter == "transfer_behavior":
         host = task.get("execution", {}).get("host", task.get("id"))
         law = BEHAVIOR_POLICIES.get(host)
     elif adapter == "four_laws":
