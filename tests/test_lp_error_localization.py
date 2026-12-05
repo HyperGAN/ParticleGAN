@@ -1,0 +1,64 @@
+"""Counterexamples separating angular context confusion from small LP regret."""
+
+import numpy as np
+import pytest
+
+from benchmarks.toy_audit import lp_error_localization as probe
+
+
+def test_disagreement_despite_identical_marginals_and_feasibility():
+    controls = probe.scorer_controls()
+    exact = controls["exact"]
+    exact_vertices, exact_counts = np.unique(exact[:, 2:], axis=0, return_counts=True)
+    for name, samples in controls.items():
+        np.testing.assert_array_equal(samples[:, :2], exact[:, :2])
+        vertices, counts = np.unique(samples[:, 2:], axis=0, return_counts=True)
+        np.testing.assert_array_equal(vertices, exact_vertices)
+        np.testing.assert_array_equal(counts, exact_counts)
+        result = probe.score_pairs(samples)
+        assert result["ambiguous_optimum"] == 0
+        assert (
+            result["angular_minus_regret_only_rate"]
+            == {"exact": 0.0, "angular_window": 1.0, "objective_tolerance": -1.0}[name]
+        )
+        for band, rows in result["bands"].items():
+            assert rows["rows"] > 0
+            assert (
+                rows["infeasible"]
+                == rows["off_vertex"]
+                == rows["other_wrong_vertex"]
+                == 0
+            )
+            swapped = (
+                name == "angular_window" and band in {"both", "angular_only"}
+            ) or (name == "objective_tolerance" and band in {"both", "regret_only"})
+            assert rows["wrong_runner_up"] == (rows["rows"] if swapped else 0)
+            assert rows["rows"] == rows["wrong_runner_up"] + rows["paired_hit"]
+
+
+def test_tie_off_vertex_and_infeasible_are_accounted_separately():
+    edge = probe.VERTICES[1] - probe.VERTICES[0]
+    normal = np.array([-edge[1], edge[0]]) / np.linalg.norm(edge)
+    samples = np.array(
+        [[*normal, *probe.VERTICES[1]], [0.0, 1.0, 0.0, 0.0], [0.0, 1.0, 4.0, 4.0]]
+    )
+    result = probe.score_pairs(samples)
+    assert result["ambiguous_optimum"] == 1
+    assert result["angular_minus_regret_only_rate"] is None
+    assert sum(row["off_vertex"] for row in result["bands"].values()) == 1
+    assert sum(row["infeasible"] for row in result["bands"].values()) == 1
+    assert sum(row["wrong_runner_up"] for row in result["bands"].values()) == 0
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        np.ones((0, 4)),
+        np.ones((1, 3)),
+        [[np.nan, 1.0, 1.0, 1.0]],
+        [[0.0, 0.0, 1.0, 1.0]],
+    ],
+)
+def test_undefined_cost_or_invalid_array_has_no_diagnostic(bad):
+    with pytest.raises(ValueError):
+        probe.score_pairs(bad)
