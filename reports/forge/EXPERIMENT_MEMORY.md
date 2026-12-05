@@ -6202,13 +6202,13 @@ Completed dcgan_performance seed-0 CUDA execution for bispf-optimized-quintic-v1
 
 The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.
 
-**Observed:** {'BLOCKED': 1}; wall seconds 7.864; mechanism `structural`.
+**Observed:** {'BLOCKED': 2, 'PASS': 1}; wall seconds 131.557; mechanism `structural`.
 
 
 
-A foreign board user was present at admission. Hardware eligibility is BLOCKED with zero training updates and no physical energy grade.
+On one uncontended RTX A6000, Unified v16 confirmed the final uninterrupted 25-mode quality streak at update 292 for 1297.434 gross board J, below the 6000 J bound. The first two attempts under this revision were hardware-ineligible. They provide no numerical J-to-Q.
 
-**Next:** Run the frozen task on an available RTX A6000 while monitoring occupancy throughout.
+**Next:** Preserve the source and hardware cohort. Any efficiency ranking needs comparable measured physical windows on the same workload and board class.
 
 [Record and receipt provenance](records/readout-446b86aa7d1e5e7b7dee4c02.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
@@ -12786,4 +12786,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `1a4e34151774a5b667965543a3b6b4dd9c623ef300b1951c598598562ad5daa4`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `aa6efe2f4b1476d54b24ac0059665810704f8fa216a72c4e43ea8024ccfd073d`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
