@@ -1,0 +1,221 @@
+{
+  "attempt_ids": [
+    "324c911090bf4d40b4d6942768133012"
+  ],
+  "candidate_id": "bispf-optimized-v1",
+  "candidate_revision": "bffc8f438c3da44a4f7d2566e28e59a288af6c7f332297bc2130635dc4fb6f1e",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "At update 863, the endpoint and spread gates all passed, while 42 of 46 well-separated on-arc pairs breached the position bound. At update 900, 21 of 27 such pairs still breached it. The probe tests this BISPF recipe and exact sparse arc on a nine-point time grid. The earlier task admitted folded paths under its own gates.",
+  "conclusion": "The paired arc task failed all five terminal checks. At 900 updates, maximum paired position error was 1.460 radii and maximum adjacent displacement error was 0.563 radii against limits of 0.16. The prespecified final position-error prediction was observed.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "324c911090bf4d40b4d6942768133012"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "670a528896360020adb78913bbef65fb9e3cda1e3b0ef756b66d4b9ec4486b21",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 1.4604154295031417
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 1.4604154295031417
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "324c911090bf4d40b4d6942768133012",
+          "producer_request_id": "18692a107585398654d40b7e",
+          "producer_study_id": "bispf-paired-arc-v1",
+          "result_hash": "839f1a5ef0b67d6cad41b751af1981ea49e04cb8e30f1b066abbfee4879aa938",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "e77ac91a8d8f5c0d983427f0d2d20d31a3cbdafda7304e0abe1eb7fad1662fc1",
+        "contract_sha256": "670a528896360020adb78913bbef65fb9e3cda1e3b0ef756b66d4b9ec4486b21",
+        "control_binding_sha256": "b2c6593de953bc455fe55fe97386c305e73d5bfca6240245cf19cd2770e7dbbf",
+        "policy_fingerprint": "d54d676b175cad16637f5c340ad35ec190d7ef605c5670628dd2d1b582884a3e",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "cca065f4aec7f2aa6965b51291891bca906685d3a1a4869fc55b6d5d328bd70f"
+      },
+      "study_id": "bispf-paired-arc-v1",
+      "study_sha256": "cca065f4aec7f2aa6965b51291891bca906685d3a1a4869fc55b6d5d328bd70f"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "paired_arc_diagnostic",
+  "hypothesis": "After 900 updates, the maximum position error on oriented, equally spaced arc paths between all 16 learned endpoints exceeds 0.16 radii. Qualification of this diagnostic separately requires all six gates on all five terminal observations.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Inspect saved failing ordered paths and compare per-pair error against angular span and target chord error to distinguish chord cutting from reversals before changing the trainer.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "324c911090bf4d40b4d6942768133012",
+        "result_hash": "839f1a5ef0b67d6cad41b751af1981ea49e04cb8e30f1b066abbfee4879aa938",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-a837c7fe96f531daef047541",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/324c911090bf4d40b4d6942768133012/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 300,
+      "candidate_budget_seconds": 300,
+      "id": "bispf-paired-arc-v1"
+    },
+    "candidate": "bispf-optimized-v1",
+    "competing_explanation": "A global smooth angular chart could satisfy each path's paired interpolation accuracy and local progression despite the earlier marginal scorer's reflected-interior bypass.",
+    "control": {
+      "candidate_id": "bispf-optimized-v1",
+      "task_map": {
+        "interp_paired_arc": "interp_sparse_arc"
+      }
+    },
+    "falsifier": {
+      "metric": "max_paired_position_error",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "interp_paired_arc",
+      "threshold": 0.16
+    },
+    "hypothesis": "After 900 updates, the maximum position error on oriented, equally spaced arc paths between all 16 learned endpoints exceeds 0.16 radii. Qualification of this diagnostic separately requires all six gates on all five terminal observations.",
+    "id": "bispf-paired-arc-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "max_paired_position_error",
+      "op": ">",
+      "phase": "final",
+      "task_id": "interp_paired_arc",
+      "threshold": 0.16
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "capability": "interpolate_smooth_curved_manifold",
+          "role": "exercises",
+          "task": "interp_sparse_arc"
+        },
+        "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+        "selector": [
+          "decisions",
+          49
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "paired_arc_diagnostic"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "bispf-paired-arc-v1",
+  "study_sha256": "cca065f4aec7f2aa6965b51291891bca906685d3a1a4869fc55b6d5d328bd70f",
+  "task_results": [
+    {
+      "compatibility_key": "b220c23d2b73f7c9f580700477e16e05cb4f88e420f527caac92ea4757ce1670",
+      "cost": {
+        "adapter_loop_seconds": 14.507053568027914,
+        "adapter_seconds": 14.591508951038122,
+        "charged_task": "interp_paired_arc",
+        "completed_steps": 900,
+        "device": "cpu",
+        "execution_seconds": 22.246508026961237,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 900,
+          "generator": 900,
+          "prior": 900
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 6.869774191174656,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.08462778106331825
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.003387304488569498
+            },
+            "training_updates": {
+              "calls": 900,
+              "seconds": 6.781759105622768
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 15.66285741282627,
+        "wall_seconds": 22.246508026961237
+      },
+      "evaluator_summary": {
+        "final_min_margin": -8.127596434394636,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -8.796044297837899,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "endpoint_bins": 9,
+        "endpoint_hq": 0.8125,
+        "final_min_margin": -8.127596434394636,
+        "finite_fraction": 1.0,
+        "max_paired_position_error": 1.4604154295031417,
+        "max_paired_step_error": 0.5631223721000688,
+        "min_margin": -8.796044297837899,
+        "step": 900,
+        "suffix_min_margin": -8.796044297837899,
+        "wide_pair_count": 27
+      },
+      "raw_status": "completed",
+      "reason": "failed interp_paired_arc thresholds: endpoint_hq >= 0.85, endpoint_bins >= 10, wide_pair_count >= 24, max_paired_position_error <= 0.16, max_paired_step_error <= 0.16",
+      "task_id": "interp_paired_arc"
+    }
+  ]
+}
