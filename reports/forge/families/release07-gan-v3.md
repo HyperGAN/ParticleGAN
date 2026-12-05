@@ -231,7 +231,7 @@ Task prior: particle_cloud, sigma 0.0, 256 initial locations. The common finite-
 
 Runtime: **cuda**. Selected configuration: [recipe-prior-refactor-release07-gan-v3-v1](../../../configs/forge/ideas/recipe-prior-refactor-release07-gan-v3-v1.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 24, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 25, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -249,7 +249,7 @@ Complete current Tier 1 measurement in: discriminator_stability. PASS and FAIL a
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [1/5](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [0/2 (2 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [1/18 (13 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
-| [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [6/11](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (28 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [6/42 (31 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [0/25 (21 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-held) |
+| [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [6/11](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (28 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [6/42 (31 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [0/27 (23 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-held) |
 | [formulation_comparison](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [1/4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [0/1 (1 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [1/16 (12 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
 | [host_profile_transfer](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [1/4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [0/1 (1 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [1/16 (12 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
 | [quality_coverage](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage) | [1/4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [1/15 (11 not run)](release07-gan-v3.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
@@ -333,6 +333,8 @@ Held at this tier (measured and shown, not counted):
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_mxfp8](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 
@@ -393,6 +395,8 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 4.2 16-layer skip-free deep critic probe with peak trajectory valley ROC-AUC (800 steps) isolating recover_deep_spectral_conditioning (Law 4.2 / pullback-geometry). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 5 energy-to-quality and per-step overhead frontier probe (1000 steps) isolating minimize_per_step_compute_and_memory_overhead and minimize_finite_horizon_energy_to_quality (Law 5 / energy-action). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Provably minimal 42-parameter 4-ReLU generator (planted exact oracle error = 0.0) on continuous 6D addition & set-operations manifold X = (u1, u2, u1+u2, max, min, \|u1-u2\|) under unmodified GANTrainer. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | HiGHS-verified computable-optimum 6-vertex LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 grading exact primal feasibility violation, LP optimality gap, and 6/6 normal-cone vertex recovery under unmodified GANTrainer. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [precision_gaussian_mxfp8](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [bytegan_bigan_dictionary](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
@@ -858,9 +862,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 24**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 25**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 9 / 0 / 12**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 11 / 0 / 12**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -896,7 +900,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (38 tests)</summary>
+<summary>Tier 2 assignments (40 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -937,6 +941,8 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [cap_finite_sample_critic_memorization](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_fp32](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
@@ -1113,6 +1119,48 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-09ccd56831f0-four-laws-adherence-v2-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-global_minima_stretch"></a>
+
+## global_minima_stretch
+
+**global_minima_stretch — revision 1**. [View declaration](../../../configs/forge/views/global_minima_stretch.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two global-minima stretch toys do not establish whole-suite screen calibration or default adoption.
+
+<a name="cohort-cuda-09ccd56831f0-global_minima_stretch-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (2 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-global_minima_stretch-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-global_minima_stretch-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-global_minima_stretch-tier-4"></a>
 
 ### Tier 4
 
@@ -3593,6 +3641,80 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net"></a>
+
+### global_minima_algebraic_net
+
+**global_minima_algebraic_net: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/global_minima_algebraic_net.json) · [Experiment page](../experiments/global_minima_algebraic_net.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-global_minima_stretch-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| algebraic_rms_err | <= 0.06 |
+| algebraic_p99_err | <= 0.18 |
+| input_mean_err | <= 0.12 |
+| input_cov_err | <= 0.25 |
+| input_sw1 | <= 0.12 |
+| quadrant_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 3000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope"></a>
+
+### global_minima_lp_polytope
+
+**global_minima_lp_polytope: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/global_minima_lp_polytope.json) · [Experiment page](../experiments/global_minima_lp_polytope.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-09ccd56831f0-global_minima_stretch-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cost_norm_rms_err | <= 0.08 |
+| cost_angle_ks | <= 0.08 |
+| lp_feas_violation_mean | <= 0.04 |
+| lp_feas_violation_p95 | <= 0.12 |
+| lp_abs_opt_gap_mean | <= 0.06 |
+| lp_vertex_rms_err | <= 0.15 |
+| vertices_covered | == 6 |
+| vertex_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 3000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-grid100"></a>
 
 ### grid100
@@ -5270,7 +5392,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [release07-gan-v3-mog · 1e266b5a2986](../../../configs/forge/configurations/release07-gan-v3-mog--1e266b5a2986ee4cb2f2fdc46437cc82982bf1cf02707eeba95743f4890e8a0c.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 24, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 25, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -5286,7 +5408,7 @@ Selection: historical_incumbent. Retain the exact complete measurement under its
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous) | [0/5 (4 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-2) | [0/2 (2 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-4) | [0/18 (17 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-clockfree_continuous) | — |
-| [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/11 (10 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | [0/28 (28 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | [0/42 (41 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/25 (25 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-held) |
+| [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/11 (10 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | [0/28 (28 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | [0/42 (41 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/27 (27 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-held) |
 | [formulation_comparison](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison) | [0/4 (4 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-2) | [0/1 (1 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-4) | [0/16 (16 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-formulation_comparison) | — |
 | [host_profile_transfer](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer) | [0/4 (4 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-2) | [0/1 (1 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-4) | [0/16 (16 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-host_profile_transfer) | — |
 | [quality_coverage](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage) | [0/4 (4 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-2) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-4) | [0/15 (15 not run)](release07-gan-v3.md#cohort-cuda-0d83d78027c5-quality_coverage) | — |
@@ -5370,6 +5492,8 @@ Held at this tier (measured and shown, not counted):
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law5_energy_action_frontier) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_algebraic_net) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_lp_polytope) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_mxfp8](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_mxfp8) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_nvfp4) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 
@@ -5430,6 +5554,8 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 4.2 16-layer skip-free deep critic probe with peak trajectory valley ROC-AUC (800 steps) isolating recover_deep_spectral_conditioning (Law 4.2 / pullback-geometry). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law5_energy_action_frontier) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 5 energy-to-quality and per-step overhead frontier probe (1000 steps) isolating minimize_per_step_compute_and_memory_overhead and minimize_finite_horizon_energy_to_quality (Law 5 / energy-action). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_algebraic_net) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Provably minimal 42-parameter 4-ReLU generator (planted exact oracle error = 0.0) on continuous 6D addition & set-operations manifold X = (u1, u2, u1+u2, max, min, \|u1-u2\|) under unmodified GANTrainer. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_lp_polytope) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | HiGHS-verified computable-optimum 6-vertex LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 grading exact primal feasibility violation, LP optimality gap, and 6/6 normal-cone vertex recovery under unmodified GANTrainer. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [precision_gaussian_mxfp8](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [bytegan_bigan_dictionary](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
@@ -5895,9 +6021,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 24**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 25**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 9 / 0 / 12**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 11 / 0 / 12**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -5933,7 +6059,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (38 tests)</summary>
+<summary>Tier 2 assignments (40 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -5974,6 +6100,8 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law4_cond_swap_deep_critic_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-fl_law5_energy_action_frontier) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_finite_sample_critic_memorization](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-cap_finite_sample_critic_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_algebraic_net) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_fp32](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | recorded definition unavailable |
 
 </details>
@@ -6150,6 +6278,48 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-0d83d78027c5-four-laws-adherence-v2-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-global_minima_stretch"></a>
+
+## global_minima_stretch
+
+**global_minima_stretch — revision 1**. [View declaration](../../../configs/forge/views/global_minima_stretch.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two global-minima stretch toys do not establish whole-suite screen calibration or default adoption.
+
+<a name="cohort-cuda-0d83d78027c5-global_minima_stretch-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (2 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_algebraic_net) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-0d83d78027c5-experiment-global_minima_lp_polytope) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-global_minima_stretch-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-global_minima_stretch-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-global_minima_stretch-tier-4"></a>
 
 ### Tier 4
 
@@ -8511,6 +8681,80 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-global_minima_algebraic_net"></a>
+
+### global_minima_algebraic_net
+
+**global_minima_algebraic_net: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/global_minima_algebraic_net.json) · [Experiment page](../experiments/global_minima_algebraic_net.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-global_minima_stretch-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| algebraic_rms_err | <= 0.06 |
+| algebraic_p99_err | <= 0.18 |
+| input_mean_err | <= 0.12 |
+| input_cov_err | <= 0.25 |
+| input_sw1 | <= 0.12 |
+| quadrant_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 3000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-global_minima_lp_polytope"></a>
+
+### global_minima_lp_polytope
+
+**global_minima_lp_polytope: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/global_minima_lp_polytope.json) · [Experiment page](../experiments/global_minima_lp_polytope.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-0d83d78027c5-global_minima_stretch-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cost_norm_rms_err | <= 0.08 |
+| cost_angle_ks | <= 0.08 |
+| lp_feas_violation_mean | <= 0.04 |
+| lp_feas_violation_p95 | <= 0.12 |
+| lp_abs_opt_gap_mean | <= 0.06 |
+| lp_vertex_rms_err | <= 0.15 |
+| vertices_covered | == 6 |
+| vertex_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 3000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-grid100"></a>
 
 ### grid100
@@ -9967,7 +10211,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [release07-gan-v3-mog · 1e266b5a2986](../../../configs/forge/configurations/release07-gan-v3-mog--1e266b5a2986ee4cb2f2fdc46437cc82982bf1cf02707eeba95743f4890e8a0c.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 24, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 25, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -9983,7 +10227,7 @@ Selection: historical_incumbent. Preserve the exact archived revision-7 measurem
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous) | [0/5 (4 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-2) | [0/2 (2 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-4) | [0/18 (17 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-clockfree_continuous) | — |
-| [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/11 (10 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | [0/28 (28 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | [0/42 (41 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/25 (25 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-held) |
+| [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/11 (10 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | [0/28 (28 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | [0/3 (3 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | [0/42 (41 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/27 (27 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-held) |
 | [formulation_comparison](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison) | [0/4 (4 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-2) | [0/1 (1 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison-tier-4) | [0/16 (16 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-formulation_comparison) | — |
 | [host_profile_transfer](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer) | [0/4 (4 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-2) | [0/1 (1 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-4) | [0/16 (16 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-host_profile_transfer) | — |
 | [quality_coverage](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage) | [0/4 (4 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) | [0/11 (11 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-2) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-3) | [0/0](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage-tier-4) | [0/15 (15 not run)](release07-gan-v3.md#cohort-cuda-c195899a64af-quality_coverage) | — |
@@ -10067,6 +10311,8 @@ Held at this tier (measured and shown, not counted):
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law5_energy_action_frontier) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_algebraic_net) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_lp_polytope) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_mxfp8](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_mxfp8) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_nvfp4) | [discriminator_stability](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 
@@ -10127,6 +10373,8 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [fl_law42_deep_resbn_and_conv1x1_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 4.2 16-layer skip-free deep critic probe with peak trajectory valley ROC-AUC (800 steps) isolating recover_deep_spectral_conditioning (Law 4.2 / pullback-geometry). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law5_energy_action_frontier) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 5 energy-to-quality and per-step overhead frontier probe (1000 steps) isolating minimize_per_step_compute_and_memory_overhead and minimize_finite_horizon_energy_to_quality (Law 5 / energy-action). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_algebraic_net) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Provably minimal 42-parameter 4-ReLU generator (planted exact oracle error = 0.0) on continuous 6D addition & set-operations manifold X = (u1, u2, u1+u2, max, min, \|u1-u2\|) under unmodified GANTrainer. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_lp_polytope) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | HiGHS-verified computable-optimum 6-vertex LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 grading exact primal feasibility violation, LP optimality gap, and 6/6 normal-cone vertex recovery under unmodified GANTrainer. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [precision_gaussian_mxfp8](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_mxfp8) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [precision_gaussian_nvfp4](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_nvfp4) | [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../precision-stretch/README.md#precision-stretch) | Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic? | Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass. |
 | [bytegan_bigan_dictionary](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-bytegan_bigan_dictionary) | [discriminator_stability / Tier 4](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../bytegan-stretch/README.md#bytegan_bigan_dictionary) | Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing? | Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass. |
@@ -10592,9 +10840,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 24**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 25**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 9 / 0 / 12**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 11 / 0 / 12**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -10630,7 +10878,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (38 tests)</summary>
+<summary>Tier 2 assignments (40 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -10671,6 +10919,8 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [fl_law4_cond_swap_deep_critic_v2](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law4_cond_swap_deep_critic_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [fl_law5_energy_action_frontier](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-fl_law5_energy_action_frontier) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_finite_sample_critic_memorization](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-cap_finite_sample_critic_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_algebraic_net) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_fp32](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | recorded definition unavailable |
 
 </details>
@@ -10847,6 +11097,48 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-c195899a64af-four-laws-adherence-v2-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-global_minima_stretch"></a>
+
+## global_minima_stretch
+
+**global_minima_stretch — revision 1**. [View declaration](../../../configs/forge/views/global_minima_stretch.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two global-minima stretch toys do not establish whole-suite screen calibration or default adoption.
+
+<a name="cohort-cuda-c195899a64af-global_minima_stretch-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (2 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [global_minima_algebraic_net](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_algebraic_net) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [global_minima_lp_polytope](release07-gan-v3.md#cohort-cuda-c195899a64af-experiment-global_minima_lp_polytope) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-global_minima_stretch-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-global_minima_stretch-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-global_minima_stretch-tier-4"></a>
 
 ### Tier 4
 
@@ -13186,6 +13478,80 @@ All 24 declared observations and final live metrics are required.
 Execution guards: finite state = True; rng isolation = True; mechanism exercised = True; exact optimizer updates = True; optimizer roles = generator, discriminator, prior.
 
 Declared budget: 1000 updates; timeout 180 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-global_minima_algebraic_net"></a>
+
+### global_minima_algebraic_net
+
+**global_minima_algebraic_net: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/global_minima_algebraic_net.json) · [Experiment page](../experiments/global_minima_algebraic_net.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-global_minima_stretch-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| algebraic_rms_err | <= 0.06 |
+| algebraic_p99_err | <= 0.18 |
+| input_mean_err | <= 0.12 |
+| input_cov_err | <= 0.25 |
+| input_sw1 | <= 0.12 |
+| quadrant_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 3000 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-global_minima_lp_polytope"></a>
+
+### global_minima_lp_polytope
+
+**global_minima_lp_polytope: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/global_minima_lp_polytope.json) · [Experiment page](../experiments/global_minima_lp_polytope.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](release07-gan-v3.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](release07-gan-v3.md#cohort-cuda-c195899a64af-global_minima_stretch-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cost_norm_rms_err | <= 0.08 |
+| cost_angle_ks | <= 0.08 |
+| lp_feas_violation_mean | <= 0.04 |
+| lp_feas_violation_p95 | <= 0.12 |
+| lp_abs_opt_gap_mean | <= 0.06 |
+| lp_vertex_rms_err | <= 0.15 |
+| vertices_covered | == 6 |
+| vertex_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 3000 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 

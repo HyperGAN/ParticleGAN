@@ -28,7 +28,6 @@ from particlegan import (
     get_recipe,
     get_recipe_fields,
     init,
-    unwrap_prior,
 )
 from particlegan._unified_v18.critic import _etc_splitmix_randn
 

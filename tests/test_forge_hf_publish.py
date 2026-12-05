@@ -166,7 +166,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert unified["tier1_pass"] == 27 and unified["tier1_total"] == 28
     assert unified["total_pass"] == 106 and unified["total_required"] == 107
     assert unified["full_suite_pass"] == 62 and unified["full_suite_total"] == 66
-    assert unified["stretch_total_pass"] == 21 and unified["stretch_total"] == 25
+    assert unified["stretch_total_pass"] == 21 and unified["stretch_total"] == 27
     assert unified["stale"] is False
     assert unified["r256_joules_per_step"] == pytest.approx(6.46452, rel=1e-3)
     assert unified["ring16_j_to_pass"] is not None
@@ -177,7 +177,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
     assert axiom["total_pass"] == 57 and axiom["total_required"] == 107
     assert axiom["full_suite_pass"] == 32 and axiom["full_suite_total"] == 66
-    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 25
+    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 27
     assert axiom["stale"] is False
     # Axiom moved to the rev-23 NVIDIA L4 cohort; RTX A6000 study energy must not cross hardware cohorts.
     assert axiom["r256_joules_per_step"] is None
