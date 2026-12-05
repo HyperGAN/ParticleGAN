@@ -65,11 +65,17 @@ def controls():
         y = np.broadcast_to(ref, (2, 7, 9, 32, 4)).copy()
         v = np.full((2, 8, 32, 4), 0.01)
         matrix = np.array([[0.5, shear], [0., 0.5]])
-        for arm in range(1, 7):
-            impulse = EPSILON * np.eye(2)[(arm - 1) // 2 % 2] * (-1 if arm % 2 else 1)
+        for arm, label in enumerate(IMPULSES[1:], start=1):
+            coordinate = {"gx": 0, "gy": 1, "d": 2}[label[:-1]]
+            impulse = EPSILON * np.eye(3)[coordinate] * (-1 if label.endswith("-") else 1)
             for t in range(9):
-                y[:, arm, t, :, :2] += impulse
-                impulse = matrix @ impulse if t < 7 else np.zeros(2)
+                y[:, arm, t, :, :2] += impulse[:2]
+                y[:, arm, t, :, 2:] += impulse[2]
+                if t == 7:
+                    impulse[:] = 0  # shared terminal reset
+                else:
+                    impulse[:2] = matrix @ impulse[:2]
+                    impulse[2] *= .5
         return y, v
 
     y, v = fixture()
@@ -84,7 +90,7 @@ def controls():
     tests["accurate_large_step"] = (large, v * 100)
     tests["underpredicted_step"] = (y, v * .1)
     frozen = y.copy()
-    frozen[..., 2:] = 0.
+    frozen[..., 2:] -= y[:, :1, ..., 2:]
     tests["frozen_critic"] = (frozen, v)
     return {name: failures(score(a, b)[0][-1]) for name, (a, b) in tests.items()}
 
