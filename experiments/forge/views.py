@@ -1124,6 +1124,10 @@ CAPABILITY_PROBE_EVALUATOR_KINDS = frozenset({
     "cap_pure_adversarial_rotation",
 })
 
+FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS = frozenset({
+    "cap_finite_sample_critic_memorization",
+})
+
 ALIGNED_LAWS_V3_EVALUATOR_KINDS = frozenset({
     "fl_law4_cond_swap_deep_critic_v3",
 })
@@ -1353,6 +1357,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         cap_check = capability_probe_grade(task, evidence)
         if cap_check is not None:
             return _verdict(*cap_check)
+    if task.get("adapter") == "finite_sample_memorization":
+        from .finite_sample_memorization_adapter import grade as finite_sample_memorization_grade
+        fsm_check = finite_sample_memorization_grade(task, evidence)
+        if fsm_check is not None:
+            return _verdict(*fsm_check)
     if task.get("adapter") == "public_api_misgan_v2":
         from .misgan_v2_adapter import grade as misgan_v2_grade
         misgan_v2_check = misgan_v2_grade(task, evidence)
@@ -1388,7 +1397,8 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_V3_EVALUATOR_KINDS},
-               **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS}}
+               **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:
         return _verdict("BLOCKED", f"unsupported evaluator {task['evaluation']['kind']}")

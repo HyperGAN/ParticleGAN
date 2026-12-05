@@ -105,7 +105,7 @@ def test_exports_specs_problem_only_thresholds_and_cases_contract() -> None:
 
     # Guardrail: all 9 Four Laws cases are registered alongside the existing API toy cases + BN-DCGAN guard + aligned/capability probes
     discovered = api_contract.discover()
-    assert len(discovered) == 240
+    assert len(discovered) == 241
     assert set(fl4.TASKS) <= set(discovered)
 
 

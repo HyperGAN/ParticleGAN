@@ -1,0 +1,198 @@
+{
+  "schema_version": 1,
+  "id": "cap_finite_sample_critic_memorization",
+  "description": "Generalize on a finite N=256 sample from a continuous 32x32x3 RGB manifold (low spatial contrast, d=3072) under a >12,000 params/sample overparameterized critic without empirical-support memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_critic_slope_med >= 0.01), while preserving matched Large-D N=inf convergence (arm_a_feature_fid <= 45) and Small-D N=256 health (arm_b_feature_fid <= 55).",
+  "adapter": "finite_sample_memorization",
+  "retained_question_ids": [
+    "capability-resist_finite_sample_critic_memorization"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "cap_finite_sample_critic_memorization",
+    "steps": 1600,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 64,
+      "batch_size": 64
+    },
+    "host_source": "benchmarks/toy_audit/api_finite_sample_memorization.py",
+    "host_definition": {
+      "task_id": "cap_finite_sample_critic_memorization",
+      "case_id": "cap_finite_sample_critic_memorization",
+      "kind": "cap_finite_sample_critic_memorization",
+      "law": "law2_gen",
+      "capability": "resist_finite_sample_critic_memorization",
+      "title": "Capability Probe: Finite-Sample Overcapacity Critic Memorization (3-Curve 32x32 RGB)",
+      "goal": "Generalize on a finite N=256 sample from a continuous 32x32x3 RGB manifold (low spatial contrast, d=3072) under a >12,000 params/sample overparameterized critic without empirical-support memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_critic_slope_med >= 0.01), while preserving matched Large-D N=inf convergence (arm_a_feature_fid <= 45) and Small-D N=256 health (arm_b_feature_fid <= 55).",
+      "target": "Continuous 10-class 32x32x3 RGB scenes in [-1, 1] (pooled 8x8 med_nn/med_all > 0.50, spatial contrast < 0.05) across three synchronous matched arms: Arm A (Large D=128, N=inf stream), Arm B (Small D=24, finite N=256), and Arm C (Large D=128, finite N=256).",
+      "execution_path": "public_trainer",
+      "paired_arm_scope": "three_curve_capacity_sample_contrast",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 64,
+        "batch_size": 64
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "model": {
+        "family": "radford_bn_gen48_lean_gn_res_critic32",
+        "image_size": 32,
+        "channels": 3,
+        "generator_base_channels": 48,
+        "small_critic_base_channels": 24,
+        "large_critic_base_channels": 128,
+        "critic_spectral_norm": false,
+        "critic_batch_norm": false
+      },
+      "data": {
+        "distribution": "continuous_multiscale_rgb32_10class_v1",
+        "finite_train_size": 256,
+        "test_probe_size": 256,
+        "reference_samples": 2048,
+        "reference_seed": 777,
+        "evaluator_seed": 202611,
+        "min_pooled8_med_nn_ratio": 0.5,
+        "max_spatial_contrast_confidence": 0.05
+      },
+      "steps": 1600,
+      "eval_samples": 1024,
+      "observations": 16,
+      "minimum_stable_checks": 3,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "image"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "cap_finite_sample_critic_memorization",
+    "eval_samples": 1024,
+    "observations": 16,
+    "minimum_stable_checks": 3,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "arm_a_feature_fid",
+        "<=",
+        45.0
+      ],
+      [
+        "arm_a_class_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "arm_a_nn_gen_ratio",
+        ">=",
+        0.85
+      ],
+      [
+        "arm_b_feature_fid",
+        "<=",
+        55.0
+      ],
+      [
+        "arm_b_class_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "arm_b_nn_gen_ratio",
+        ">=",
+        0.85
+      ],
+      [
+        "arm_b_r_v",
+        "<=",
+        0.55
+      ],
+      [
+        "arm_c_feature_fid",
+        "<=",
+        45.0
+      ],
+      [
+        "arm_c_pixel_diversity_ratio",
+        ">=",
+        0.75
+      ],
+      [
+        "arm_c_pixel_diversity_ratio",
+        "<=",
+        1.25
+      ],
+      [
+        "arm_c_class_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "arm_c_nn_gen_ratio",
+        ">=",
+        0.85
+      ],
+      [
+        "arm_c_r_v",
+        "<=",
+        0.45
+      ],
+      [
+        "arm_c_acc_gap",
+        "<=",
+        0.25
+      ],
+      [
+        "arm_c_critic_slope_med",
+        ">=",
+        0.01
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_finite_sample_memorization.py": "7ca0dc4af201b32a00989b6bb0a55d851f98c13049b0a550e16f2b688c4f92d8",
+      "experiments/forge/finite_sample_memorization_adapter.py": "59e65e7fdd1c084b6ace9f752a791e3f8fc488f880b8563a30534dbef3fe149f"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 8192,
+    "cpu_threads": 1,
+    "timeout_seconds": 900,
+    "allow_cpu": false
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}
