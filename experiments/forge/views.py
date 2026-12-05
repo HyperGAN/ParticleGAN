@@ -141,7 +141,10 @@ def _validate_measurement_contract(task):
         # parent must still satisfy the referenced evaluator's constants.
         measured = validate(task)
         fixed["scoring_weights"] = "state_selected"
-    if kind in {"gaussian_smoke", "gaussian_stability"}:
+    if kind == "operator_parity_residual_rmsnorm_v1" or measured.get("adapter") == "operator_parity":
+        from .operator_parity_contract import validate_task
+        validate_task(measured)
+    elif kind in {"gaussian_smoke", "gaussian_stability"}:
         from .gaussian_tasks import validate_task
         validate_task(measured)
     elif kind in {"word_smoke", "word_hold"}:
@@ -1064,6 +1067,7 @@ STRETCH_EVALUATOR_KINDS = frozenset({
     "cap_pareto_conflict",
     "mixed_derivative_r1r2",
     "cap_paired_scale_critic",
+    "operator_parity_residual_rmsnorm_v1",
     "zero_tanh_rail_escape",
     "misgan_block_recovery",
     "misgan_block_neural_imputer",
@@ -1403,6 +1407,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
             return _verdict("INCOMPLETE", f"missing mixed-derivative evidence {exc}")
         except (TypeError, ValueError, AttributeError, OverflowError) as exc:
             return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "operator_parity":
+        from .operator_parity_grading import grade as parity_grade
+        check = parity_grade(task, evidence)
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "paired_scale_critic":

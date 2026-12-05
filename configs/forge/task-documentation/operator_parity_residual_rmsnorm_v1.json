@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "task_id": "operator_parity_residual_rmsnorm_v1",
+  "title": "Matched function updates in residual Linear and Conv2d twins",
+  "laws": [
+    "law4_cond"
+  ],
+  "capabilities": {
+    "isolates": [
+      "preserve_operator_and_norm_realization_parity"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "preserve_operator_and_norm_realization_parity": [
+      "max_relative_step_error",
+      "generator_peak_rms_step",
+      "critic_peak_rms_step"
+    ]
+  },
+  "edge_cases": [
+    "matched-input-hidden-trajectory",
+    "permuted-query-correspondence",
+    "stationary-functions"
+  ],
+  "intuition": "At identical inputs, a matrix operation and its 1\u00d71 convolution have the same function at initialization. Training can move corresponding hidden features differently even when sample distributions agree.",
+  "failure_mode": "Rotating the row order of one arm leaves all marginal distributions unchanged. The paired increment score detects this mismatch. Peak generator and critic motion floors reject stalled twins.",
+  "protocol_notes": "Research diagnostic using eight FP32 CPU updates, live representations from eight residual RMSNorm blocks and both output heads, and 64 fixed queries per player. The gate covers the Linear/Conv2d observable. Strided ConvTranspose2d, BatchNorm running statistics and isolated affine updates require their own contrasts.",
+  "diagram_kind": "deep_spectral_flow",
+  "custom_mermaid": null
+}

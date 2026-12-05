@@ -1,0 +1,198 @@
+{
+  "scope": "Replayable CPU diagnostic of finite-horizon sensitivity and realized function steps on one narrow-G / wide-D fixture; separate from ordinary Forge grades.",
+  "status": "FAIL",
+  "source_base": "6434cf0863a445597e2b218a5334d5b6ea971d4f",
+  "protocol_sha256": "f60af5051b352205f4757f645232b7eeeb683831590954d999d6be9848c3daa5",
+  "runner_sha256": "23cf4a660a342d12e27db1a4ff54c6181308d1aeceea8a1e078da8a27f624759",
+  "task_sha256": "e4bc2e13493576035223b3c23656fc0331215cb192a1de134f9fa44dfecd67b8",
+  "gif_sha256": "9b7dbd1b477377c86eb0b5d5fafbd93574f4bc4d98fd4c45918c77dfd8b26839",
+  "torch_version": "2.15.0+cu132",
+  "cpu_threads": 1,
+  "resolved_recipe": {
+    "name": "bcap",
+    "critic_formulation": "bcap",
+    "model": "gan",
+    "z_dim": 4,
+    "num_particles": 256,
+    "prior_kind": "mog",
+    "sigma_rel": 0.08,
+    "standardize": false,
+    "num_classes": null,
+    "conditioning": "scalar",
+    "ucd_target": "class",
+    "ucd_weight": 0.02,
+    "alpha_bar": [
+      1.0,
+      0.9,
+      0.5,
+      0.05,
+      0.0001
+    ],
+    "batch_size": 128,
+    "total_steps": 600,
+    "continuous_policy": null,
+    "lr": 0.012,
+    "d_lr_mult": 1.5,
+    "prior_lr_mult": 2.5,
+    "betas": [
+      0.0,
+      0.999
+    ],
+    "prior_betas": null,
+    "reg_arm": "b_cap",
+    "reg_coeff": 1.0,
+    "reg_kappa": 1.0,
+    "reg_every": 1,
+    "prior_reg": 0.0,
+    "ema_decay": 0.0,
+    "lr_anneal_start": 0.6,
+    "lr_floor": 1.0,
+    "network_lr_floor": 1.0,
+    "network_lr_horizon_cap": null,
+    "reg_anchor_min_decay": 0.9,
+    "reg_anchor_weight": 0.0,
+    "direct_particle_gain": false,
+    "d_guard_ratio": 0.0,
+    "d_guard_min_steps": 200,
+    "latent_damping_max_rate": 0.0,
+    "direct_particle_betas": [
+      0.0,
+      0.9
+    ],
+    "input_noise_std": 0.0,
+    "input_noise_anneal_end": 0.1,
+    "output_noise_std": 0.0,
+    "output_noise_warmup": 0.0,
+    "encoder_mode": "none",
+    "routing_temperature": 0.25,
+    "distance_reduction": "sum",
+    "observation_sigma": 0.03,
+    "reconstruction_weight": 1.0,
+    "amsgrad": false,
+    "critic_r1_real": true,
+    "critic_payoff_damping": true,
+    "output_noise_mode": "fixed",
+    "lr_control": "mobility",
+    "particle_birth_death": false,
+    "row_evidence_gate": false,
+    "table_release_rule": "any",
+    "row_evidence_hot": true,
+    "row_evidence_exclude": true,
+    "row_evidence_hold": true,
+    "birth_death_space": "data",
+    "serve_average": 0.0,
+    "reopen_signal": "data",
+    "reopen_anchor": "hold",
+    "row_evidence_null": "theory",
+    "birth_death_isolation": false,
+    "birth_death_feature_scale": "none",
+    "row_policy": "independent",
+    "optimizer_family": "dualnorm",
+    "optimizer_smoothing": 0.001,
+    "optimizer_convolution": "per_offset",
+    "constraint_geometry_mode": "direction_blend",
+    "loss": "non_saturating"
+  },
+  "warm_checkpoint_state_sha256": "641da6ff3a7c4e10076f8297174d0252fc4bc9d614f49c826df689f645e125ec",
+  "steps_after_warmup": 4,
+  "total_updates": 38,
+  "batch_and_rng_state_sha256": [
+    "2d10656a3f5ca0d0ad977659fbc6ffa123e923df54c949ff49902da6ff505a5c",
+    "0da5dbc29c5dceecd07c7ba020d52dcbb183ccea5de31713a593d04d446bc7e4",
+    "40ca47109ff5a70e85a7c134561ccd0d763c3c91bb6c91a6a06f4736cf3b7885",
+    "7cf2e851564afc582ecaca2d86d505708cae40f18c76c4d12b1a59ecaf2e30aa",
+    "5ca22206b895cfb530c1855356d05635aab9a910890bc45292584cce66d5bdf5"
+  ],
+  "matched_impulse_replays": 8,
+  "functional_steps": [
+    {
+      "realized": 0.06409584950784428,
+      "linearized": 0.06386614995290477,
+      "ratio": 1.0035965774531406
+    },
+    {
+      "realized": 0.06624536166776508,
+      "linearized": 0.06603599476498377,
+      "ratio": 1.003170496689365
+    },
+    {
+      "realized": 0.07464216385536789,
+      "linearized": 0.07423069689565588,
+      "ratio": 1.0055430836152648
+    },
+    {
+      "realized": 0.07141357406293806,
+      "linearized": 0.07124070422073765,
+      "ratio": 1.0024265599854933
+    }
+  ],
+  "impulse_responses": [
+    {
+      "epsilon": 0.001,
+      "gains": [
+        1.0,
+        0.9781048770806705,
+        0.7691109378750794,
+        3.1328337489187827,
+        2.9019842679165815
+      ]
+    },
+    {
+      "epsilon": 0.0005,
+      "gains": [
+        1.0,
+        0.9518977843705144,
+        0.8003950927151482,
+        3.146583605536733,
+        3.037179448404207
+      ]
+    }
+  ],
+  "semantic_controls": {
+    "contraction": {
+      "spectral_radius": 0.5,
+      "gains": [
+        1.0,
+        0.5,
+        0.25,
+        0.125,
+        0.0
+      ],
+      "terminal_sha256": "e6fc178793a0f64852fcd5b384bad02be1fa4a9f105281643cc9df12ed5ad6c3",
+      "status": "PASS"
+    },
+    "transient": {
+      "spectral_radius": 0.5,
+      "gains": [
+        1.0,
+        4.061552812808831,
+        4.015564437074637,
+        3.005199322349037,
+        0.0
+      ],
+      "terminal_sha256": "e6fc178793a0f64852fcd5b384bad02be1fa4a9f105281643cc9df12ed5ad6c3",
+      "status": "FAIL"
+    },
+    "unit_steps": {
+      "ratios": [
+        0.9999999947031029,
+        0.9999999972060328,
+        0.9999999972060328,
+        0.9999999947031029
+      ],
+      "terminal_sha256": "8bd9f131f47f1b0ac464e6bb3d069c24cbce2ea1ed6447a78fb846583b42024b",
+      "status": "PASS"
+    },
+    "excursion": {
+      "ratios": [
+        9.0,
+        7.000000002328307,
+        0.9999999972060328,
+        0.9999999947031029
+      ],
+      "terminal_sha256": "8bd9f131f47f1b0ac464e6bb3d069c24cbce2ea1ed6447a78fb846583b42024b",
+      "status": "FAIL"
+    }
+  },
+  "terminal_served_sample_sha256": "8bd9f131f47f1b0ac464e6bb3d069c24cbce2ea1ed6447a78fb846583b42024b"
+}

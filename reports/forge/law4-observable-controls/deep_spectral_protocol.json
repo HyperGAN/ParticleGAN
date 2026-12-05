@@ -1,0 +1,38 @@
+{
+  "scope": "source_bound_terminal_critic_diagnostic",
+  "capability": "recover_deep_spectral_conditioning",
+  "task": "fl_law4_cond_swap_deep_critic_v3",
+  "attempt_id": "99e31f9e1e7c45b3afc392f13b37ab07",
+  "campaign": "unified-v17-aligned-laws-v5-rtx-final-study",
+  "candidate_revision": "4e999f2fb4a25d3aa1da379dfae8a9b918cfa9547d762476be402a206c7ee594",
+  "training_source_commit": "8c7ef2d2ad47677bf6102fb1577228c494ffbd00",
+  "training_source_digest": "3d49b745edf1deb20408e7be9be20f0e01c60005aac8c41f29affb466124c857",
+  "file_sha256": {
+    "state.pt": "5ab0b1908b2832ed4caed7956ec4448148061bca074c566a73f8af944bc4599e",
+    "request.json": "4635a2e8a2f943831e8b422bbadfc6736d8481b3ff91c1e55c189789f1326945",
+    "graded-result.json": "95997f5e948da759b715b1a270da60af8904c954cf0c658300d6fcf19cb3958c",
+    "goal.gif": "d94af3e95cd5ffd30420bd3d07aaf56f5ab7ce5b04c78efe88bac69e0c44e4b6"
+  },
+  "training_steps": 800,
+  "training_seed": 0,
+  "new_updates": 0,
+  "replay": "Strictly load terminal live G, D, prior, and paired valley D into the original source's public task host for CPU inference. Use one clean 4096-sample public-prior draw and the task's paired valley AUC. Keep the generator, prior, and evaluation panel fixed across all arms.",
+  "eval_seed": 10000,
+  "eval_samples": 4096,
+  "torch_threads": 1,
+  "cpu_budget_seconds": 120,
+  "layer": "valley_arm.D.net.14",
+  "mode_rank_one_based": 48,
+  "damage": "Project out rank 48 of the descending float64 SVD of the eighth hidden layer's undamaged 64x64 linear weight. In a separate control project out rank 1 instead and evaluate the original rank-48 direction. Forward weights remain at their original dtype.",
+  "measurement": "For the fixed original right singular vector v48, measure ||W v48||_2 relative to its original gain. Record the maximum squared coordinate of v48, sigma48/sigma1, and leakage ||(W'-W)(I-v48 v48^T)||_F / ||W||_F in the rank-48 damage arm.",
+  "gates": {
+    "baseline_gain_ratio_min": 0.99,
+    "rank48_damage_gain_ratio_max": 0.01,
+    "rank1_control_gain_ratio_min": 0.99,
+    "rank1_control_gain_ratio_max": 1.01,
+    "max_squared_coordinate_max": 0.5,
+    "rank48_damage_orthogonal_leakage_max": 0.00001,
+    "both_original_and_rank48_damage_pass_all_terminal_observation_thresholds": true
+  },
+  "interpretation": "A passing control detects a specific rotated mode loss in a trained deep critic that the existing output gates can accept. Inferring learned recovery requires a measured collapsed initial direction and time-resolved recovery by optimizer updates, with both player roles and shallow force jitter addressed."
+}
