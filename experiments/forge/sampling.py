@@ -67,6 +67,7 @@ ADAPTER_POLICIES = {
     "capability_probe": PUBLIC_PRIOR_CLEAN,
     "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
+    "paired_scale_critic": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,
     "transfer_image": ENUMERATED_PRIOR_CLEAN,

@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "paired_scale_critic",
+  "revision": 1,
+  "goal": "paired_scale_critic",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure trained critic forces and the additive logit gauge directly under a matched change of coordinate units. The paired terminal observations and scorer controls address a question outside the sample-quality gate on fl_law44_two_scale_stationary.",
+  "assignments": [
+    {
+      "task": "cap_paired_scale_critic",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}
