@@ -236,6 +236,9 @@ def _validate_measurement_contract(task):
     elif kind == "mixed_derivative_r1r2":
         from .mixed_derivative import validate_task
         validate_task(task)
+    elif kind == "encoder_posterior_odds":
+        from .encoder_posterior_odds import training_task
+        training_task(task)
     elif kind == "matched_hex_codebook_noise":
         from .matched_codebook import validate_task
         validate_task(task)
@@ -1451,6 +1454,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     from .word_hold_v2 import grade as word_hold_v2_grade
     from .scaling_adapter import grade as performance_grade
     from .bn_dcgan_guard import grade as bn_dcgan_guard_grade
+    from .encoder_posterior_odds import grade as posterior_grade
     graders = {"gaussian_smoke": gaussian_grade, "gaussian_stability": gaussian_grade,
                "word_smoke": word_grade, "word_hold": word_grade, "word_hold_v2": word_hold_v2_grade,
                "transfer_sustained": _transfer, "native_accuracy": _native,
@@ -1459,6 +1463,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                "image_training_performance": performance_grade,
                "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
+               "encoder_posterior_odds": posterior_grade,
                "matched_hex_codebook_noise": _stretch_thresholds,
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
