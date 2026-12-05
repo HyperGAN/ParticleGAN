@@ -1068,6 +1068,7 @@ def _zero_tanh(task, evidence):
 STRETCH_EVALUATOR_KINDS = frozenset({
     "interp_paired_arc",
     "cap_pareto_conflict",
+    "cpu_update_overhead",
     "mixed_derivative_r1r2",
     "cap_paired_scale_critic",
     "operator_parity_residual_rmsnorm_v1",
@@ -1442,6 +1443,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
         except (TypeError, ValueError, AttributeError) as exc:
             return _verdict("INVALID", str(exc))
         check = grade_paired_arc(task, evidence)
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "cpu_update_overhead":
+        from .cpu_update_overhead import grade as overhead_grade
+        check = overhead_grade(task, evidence, applied, candidate, artifact_dir, result.get("observed_contract"))
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "cap_pareto_conflict":

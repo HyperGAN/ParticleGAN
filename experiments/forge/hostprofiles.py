@@ -20,7 +20,7 @@ SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
     "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
     "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative", "operator_parity",
-    "cap_pareto_conflict",
+    "cpu_update_overhead", "cap_pareto_conflict",
     "rotated_critic",
 }
 
@@ -163,6 +163,9 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
                 validate_task(task, root=root)
                 from .api import task_formulation_context
                 task_formulation_context(reference_candidate, task, device="cpu", root=root)
+            elif adapter == "cpu_update_overhead":
+                from .cpu_update_overhead import validate_task
+                validate_task(task)
             elif adapter == "cap_pareto_conflict":
                 from .pareto_conflict import validate_task
                 validate_task(task)
