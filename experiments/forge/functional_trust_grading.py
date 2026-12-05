@@ -61,7 +61,7 @@ def _replay_models(networks, queries, trajectory, impulse, outputs, tangent):
             require(np.array_equal(packed.double().numpy(), tangent[i]), "one-step tangent differs from saved weight step")
 
 
-def _check(task, evidence, applied, candidate, directory):
+def _check(task, evidence, applied, candidate, directory, observed):
     if candidate is None:
         raise KeyError("independently selected candidate")
     if directory is None:
@@ -69,7 +69,18 @@ def _check(task, evidence, applied, candidate, directory):
     directory = Path(directory)
     require(evidence["executed_scoring_weights"] == evidence["scoring_weights"] == "live", "live serving required")
     require(stable_hash(candidate) == stable_hash(applied["candidate_card"]), "executed candidate differs")
-    request = {"candidate": candidate, "protocol": {"seed": 0}}
+    if not observed:
+        raise KeyError("worker-observed execution contract")
+    require(stable_hash(observed["resolved_recipe"]) == stable_hash(applied["recipe"]), "worker-observed recipe differs")
+    compute = observed["compute"]
+    require(observed["protocol"]["seed"] == applied["rng"]["seed"] == 0
+            and observed["initializer"] == applied["initializer"] == "deterministic_orthogonal"
+            and compute["backend"] == "cpu" and compute["threads"] == 1 and compute["deterministic"] is True
+            and compute["tf32"] is False, "worker-observed initialization, seed or CPU execution differs")
+    require(observed["execution"] == task["execution"] and observed["evaluation"] == task["evaluation"]
+            and observed["sampling"] == {key: evidence[key] for key in ("sampling_contract_version", "sampling_law", "eval_output_noise", "scoring_weights")},
+            "worker-observed task, evaluator or sampling differs")
+    request = {"candidate": candidate, "protocol": observed["protocol"]}
     witness = directory / "functional-responses.npz"
     receipt = evidence["witness"]
     require(receipt["name"] == witness.name and file_hash(witness) == receipt["sha256"], "trajectory witness differs")
@@ -124,9 +135,9 @@ def _check(task, evidence, applied, candidate, directory):
             _replay_models(networks, queries, saved, arm, outputs[wi, ai], slopes[wi])
 
 
-def grade(task, evidence, applied, *, candidate, artifact_dir):
+def grade(task, evidence, applied, *, candidate, artifact_dir, observed):
     try:
-        _check(task, evidence, applied, candidate, artifact_dir)
+        _check(task, evidence, applied, candidate, artifact_dir, observed)
     except (FileNotFoundError, KeyError) as exc:
         return "INCOMPLETE", f"missing functional trust evidence: {exc}"
     except (OSError, ValueError, RuntimeError, TypeError, IndexError, AttributeError) as exc:
