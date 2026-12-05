@@ -1363,7 +1363,18 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
             return _verdict(*aligned_v3_check)
     if task.get("adapter") == "paired_scale_critic":
         from .paired_scale_critic import grade as paired_scale_grade
-        check = paired_scale_grade(task, evidence)
+        fingerprints = evidence.get("initial_parameters_by_arm")
+        if not isinstance(fingerprints, list) or len(fingerprints) != 2 or any(
+            not isinstance(arm, dict) or set(arm) != {"generator", "discriminator", "prior"}
+            or not all(_digest(value) for value in arm.values()) for arm in fingerprints
+        ):
+            return _verdict("INCOMPLETE", "both arms must record generator, discriminator and prior digests")
+        if evidence.get("final_rng_positions_equal") is not True:
+            return _verdict("INVALID", "matching final named RNG positions are required for the paired contrast")
+        try:
+            check = paired_scale_grade(task, evidence)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            return _verdict("INVALID", str(exc))
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "capability_probe":

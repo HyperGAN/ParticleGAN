@@ -42,7 +42,7 @@
       "experiment/toy": 3,
       "experiment/trajectory": 2,
       "experiment/transition": 7,
-      "forge_engine": 150,
+      "forge_engine": 151,
       "lrfree/feature-cells-cb64-ra": 4042,
       "report/atlas-explanation": 5,
       "report/axiom": 6,
@@ -109,7 +109,7 @@
       "candidate_patch": 26,
       "configuration": 811,
       "driver": 408,
-      "engine_support": 150,
+      "engine_support": 151,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
       "frozen_driver": 28,
@@ -8161,6 +8161,13 @@
       "family": "forge_engine",
       "git_blob": "8b301617416862d7e2d24178b94619fb84884a3b",
       "path": "experiments/forge/paired_sampling.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
+      "git_blob": "ad525c84d5470a59544b2110fcecd2a7bb567546",
+      "path": "experiments/forge/paired_scale_critic.py",
       "role": "engine_support",
       "suggested_tiers": []
     },
