@@ -42,7 +42,7 @@
       "experiment/toy": 3,
       "experiment/trajectory": 2,
       "experiment/transition": 7,
-      "forge_engine": 153,
+      "forge_engine": 154,
       "lrfree/feature-cells-cb64-ra": 4042,
       "report/atlas-explanation": 5,
       "report/axiom": 6,
@@ -109,7 +109,7 @@
       "candidate_patch": 26,
       "configuration": 811,
       "driver": 408,
-      "engine_support": 153,
+      "engine_support": 154,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
       "frozen_driver": 28,
@@ -122,13 +122,13 @@
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 8991
+    "files": 8992
   },
   "coverage": {
-    "declared_count": 8991,
+    "declared_count": 8992,
     "missing": [],
     "stale": [],
-    "tracked_count": 8991,
+    "tracked_count": 8992,
     "unclassified": [],
     "valid": true
   },
@@ -8105,6 +8105,13 @@
       "family": "forge_engine",
       "git_blob": "47bdc5f874c75e0058d5e073e05db649482a26b4",
       "path": "experiments/forge/misgan_v2_adapter.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
+      "git_blob": "b62d69ec2a7d90c4a235bb89dc74904bcd674a20",
+      "path": "experiments/forge/mixed_derivative.py",
       "role": "engine_support",
       "suggested_tiers": []
     },

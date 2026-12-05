@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "mixed_derivative_fidelity",
+  "revision": 1,
+  "goal": "mixed_derivative_fidelity",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure the full parameter gradient of the R1/R2 critic penalty, including its magnitude and scheduled coefficient, at observed training states.",
+  "assignments": [
+    {
+      "task": "mixed_derivative_r1r2",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

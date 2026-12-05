@@ -19,7 +19,7 @@ PROFILE_ADAPTERS = {"image_profile": {"transfer_image"},
 SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
     "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
-    "matched_codebook", "paired_scale_critic", "paired_arc",
+    "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative",
     "cap_pareto_conflict",
 }
 
@@ -162,6 +162,11 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
             elif adapter == "cap_pareto_conflict":
                 from .pareto_conflict import validate_task
                 validate_task(task)
+            elif adapter == "mixed_derivative":
+                from .mixed_derivative import validate_task
+                validate_task(task, root)
+                from .api import task_formulation_context
+                task_formulation_context(reference_candidate, task, device="cpu", root=root)
             elif adapter == "paired_scale_critic":
                 from .paired_scale_critic import validate_task
                 validate_task(task, root)
