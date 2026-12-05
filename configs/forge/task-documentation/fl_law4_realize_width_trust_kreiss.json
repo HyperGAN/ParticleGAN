@@ -8,13 +8,12 @@
     "law4_game"
   ],
   "capabilities": {
-    "isolates": [
-      "control_functional_trust_and_kreiss_transients",
-      "preserve_operator_and_norm_realization_parity"
-    ],
+    "isolates": [],
     "exercises": [
       "maintain_two_player_timescale_balance",
-      "maintain_scale_equivariant_critic_slope"
+      "maintain_scale_equivariant_critic_slope",
+      "control_functional_trust_and_kreiss_transients",
+      "preserve_operator_and_norm_realization_parity"
     ]
   },
   "edge_cases": [
@@ -23,8 +22,8 @@
     "bn-dcgan-1d-overdrive",
     "two-player-logit-band"
   ],
-  "intuition": "Audited paired twin closing Law 4.1 functional realization and Law 4.3 two-player balance gaps: Arm A pairs a narrow 64-wide 3*tanh G against a wide 256-wide D (16x Kreiss mismatch) on 4 major + 1% rare rail mode (y=2.94), while Arm B trains a 16x16x3 4-class RGB Radford BN-DCGAN with a logit-margin band.",
-  "failure_mode": "Uniform width-blind step sizes either starve narrow MLPs on rare saturated rails or overdrive 1D BN/bias parameters on Conv2d DCGANs, causing mode collapse or runaway critic logit margins outside [-5, 10].",
+  "intuition": "The first arm measures five-mode recovery, including a 1% rail mode, with a narrow generator and a wide critic. The second measures four-class image quality and critic margin on a 16x16 RGB BN-DCGAN.",
+  "failure_mode": "Removing the rare mode from the first arm or shifting the second arm's margin outside [-5, 10] fails the combined task. The two arms have different targets and architectures and do not compare operator steps.",
   "protocol_notes": "Legacy combined Aligned Laws v3 probe (`aligned-laws-v3`; split in `aligned-laws-v4` into `fl_law4_narrow_trust_kreiss` and `fl_law4_bn_conv_stability`).",
   "diagram_kind": "nash_imbalance",
   "custom_mermaid": null

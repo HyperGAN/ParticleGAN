@@ -25,5 +25,19 @@
   "failure_mode": "Unscaled eps floors or non-homogeneous gradient normalizers break parity across 7 orders of magnitude, while microscopic per-step updates stall below the 4-bit NVFP4 representable quantum grid.",
   "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, paired Arm A scale-matched 1e-4/1e+3 twins + Arm B NVFP4 EmulatedLinear).",
   "diagram_kind": "gaussian_1d_shift",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "preserve_multi_decade_scale_homogeneity": [
+      "low_scale_modes",
+      "low_scale_hq",
+      "high_scale_modes",
+      "high_scale_hq",
+      "scale_sw1_parity"
+    ],
+    "tolerate_low_precision_quantization_noise": [
+      "nvfp4_ks",
+      "nvfp4_std_ratio",
+      "nvfp4_mean_err"
+    ]
+  }
 }

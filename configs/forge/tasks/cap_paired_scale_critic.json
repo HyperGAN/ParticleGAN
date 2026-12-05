@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "id": "cap_paired_scale_critic",
+  "description": "Do independently trained critics keep bounded, informative scaled slopes and an anchored logit gauge at matching points after an eightfold coordinate change?",
+  "adapter": "paired_scale_critic",
+  "retained_question_ids": [
+    "capability-maintain_scale_equivariant_critic_slope"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "cap_paired_scale_critic",
+    "steps": 96,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.08,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 64,
+      "z_dim": 4,
+      "batch_size": 32
+    },
+    "host_source": "experiments/forge/paired_scale_critic.py",
+    "host_definition": {
+      "resources": {
+        "num_particles": 64,
+        "z_dim": 4,
+        "batch_size": 32
+      },
+      "scales": [
+        1.0,
+        8.0
+      ],
+      "hidden": 32,
+      "layers": 2,
+      "target": "uniform four-corner Gaussian mixture at (+/-1.5,+/-1.5) with within-mode standard deviation 0.08, scaled into the arm's units",
+      "generator": "ScaledOutputGenerator with fixed physical output scale",
+      "critic": "pointwise SimpleMLPDiscriminator in physical coordinates, no Fourier features or coordinate normalization",
+      "panel": "17 by 17 Cartesian grid on [-2,2]^2 rescaled into each arm's units"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "cap_paired_scale_critic",
+    "eval_samples": 256,
+    "observations": 8,
+    "minimum_stable_checks": 3,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "min_arm_median_scaled_slope",
+        ">=",
+        0.05
+      ],
+      [
+        "max_arm_p99_scaled_slope",
+        "<=",
+        4.0
+      ],
+      [
+        "p90_paired_log2_slope_error",
+        "<=",
+        1.0
+      ],
+      [
+        "max_abs_mean_logit",
+        "<=",
+        0.5
+      ],
+      [
+        "paired_mean_logit_gap",
+        "<=",
+        0.25
+      ]
+    ],
+    "sources": {
+      "experiments/forge/paired_scale_critic.py": "e998555fe64ef33e095d8616c288eeb9fd48f4dd13aad339ca684b8691b8d942",
+      "benchmarks/toy_audit/api_four_laws_4.py": "b1f35dd125163a7eabc29c1ea619790de4f875d38bcecc99e920c293db10a220",
+      "lib/toy_models.py": "70f32797882de0dc88085afcf5e05821b65eb5f248c9690818a2494225d782a3"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 1024,
+    "cpu_threads": 1,
+    "timeout_seconds": 120,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "readout": "reports/forge/paired-scale-critic/README.md"
+  }
+}

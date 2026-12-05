@@ -311,8 +311,9 @@ def _render_gaussian_mixture_2d(task: dict, doc: dict) -> str:
             th = -0.25 * math.pi + 1.5 * math.pi * i / (n_arc - 1)
             arc_pts.append((2.0 * math.cos(th), 2.0 * math.sin(th)))
         particles = []
-        for k in range(12):
-            th = -0.25 * math.pi + 1.5 * math.pi * k / 11.0
+        particle_count = hd.get("resources", {}).get("num_particles", 16)
+        for k in range(particle_count):
+            th = -0.25 * math.pi + 1.5 * math.pi * k / max(1, particle_count - 1)
             particles.append((2.0 * math.cos(th), 2.0 * math.sin(th)))
         to_px, _ = _map_2d(arc_pts + [(-2.2, -2.2), (2.2, 2.2)], x0, y0, w, h, pad=0.14)
         poly = " ".join(f"{_fmt(to_px(px, py)[0])},{_fmt(to_px(px, py)[1])}" for px, py in arc_pts)
@@ -331,8 +332,8 @@ def _render_gaussian_mixture_2d(task: dict, doc: dict) -> str:
             sx, sy = to_px(px, py)
             body.append(_el("circle", {"cx": _fmt(sx), "cy": _fmt(sy), "r": "4.2", "fill": BLUE,
                                        "stroke": "#ffffff", "stroke-width": "1.2"}))
-        body.append(_text(28, 288, "Blue: 12 learned particles · Amber: unseen k-NN chords · Rose: midpoints", size=9, fill=TEXT_MUTED))
-        return _wrap_svg(doc.get("title", tid), "270-degree circular arc (R=2.0, sigma=0.03) with 12 zero-sigma particles",
+        body.append(_text(28, 288, f"Blue: {particle_count} learned particles · Amber: unseen k-NN chords · Rose: midpoints", size=9, fill=TEXT_MUTED))
+        return _wrap_svg(doc.get("title", tid), f"270-degree circular arc (R=2.0, sigma=0.03) with {particle_count} zero-sigma particles",
                          body, _task_callouts(task, doc))
 
     # 3. 64-atom noisy hexagonal Zipf codebook

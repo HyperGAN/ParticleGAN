@@ -8,13 +8,12 @@
     "law4_game"
   ],
   "capabilities": {
-    "isolates": [
-      "resolve_multi_objective_pareto_conflict"
-    ],
+    "isolates": [],
     "exercises": [
       "invert_bidirectional_encoder_fibers",
       "represent_disconnected_multimodal_support",
-      "control_functional_trust_and_kreiss_transients"
+      "control_functional_trust_and_kreiss_transients",
+      "resolve_multi_objective_pareto_conflict"
     ]
   },
   "edge_cases": [

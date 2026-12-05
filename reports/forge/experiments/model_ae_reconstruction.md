@@ -120,10 +120,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../api-model-toys/ae.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_ae_reconstruction
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_ae_reconstruction"]'
 ```
 
 **Declaration & Source Files:**

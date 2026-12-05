@@ -8,14 +8,13 @@
     "law4_game"
   ],
   "capabilities": {
-    "isolates": [
-      "maintain_two_player_timescale_balance",
-      "control_functional_trust_and_kreiss_transients"
-    ],
+    "isolates": [],
     "exercises": [
       "maintain_scale_equivariant_critic_slope",
       "represent_disconnected_multimodal_support",
-      "contract_pure_adversarial_rotation"
+      "contract_pure_adversarial_rotation",
+      "maintain_two_player_timescale_balance",
+      "control_functional_trust_and_kreiss_transients"
     ]
   },
   "edge_cases": [
@@ -24,7 +23,7 @@
     "ring-mixture"
   ],
   "intuition": "Pairs a tiny 0.08x-compressed off-manifold generator (32x2) against a >600x larger 512x4 Fourier-3 critic initialized with a hostile upside-down linear tilt (~ -30 logit margins) on a 16-mode ring.",
-  "failure_mode": "The overpowered critic immediately saturates margins and crushes generator gradients, leaving the tiny generator trapped far off-manifold in its initial corner.",
+  "failure_mode": "Generated samples stuck in the initial corner or missing a ring mode fail. The gates observe sample quality under critic overcapacity and leave the players' effective rates and transient growth unmeasured.",
   "protocol_notes": "Tier-2 stretch task and Four Laws Adherence Law 2 anchor (1,600 updates).",
   "diagram_kind": "nash_imbalance",
   "custom_mermaid": null

@@ -347,11 +347,17 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "aligned_laws_v3":
         from .aligned_laws_v3_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "paired_scale_critic":
+        from .paired_scale_critic import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "capability_probe":
         from .capability_probe_adapter import preflight
         return preflight(task, candidate, root=root)
     if adapter == "finite_sample_memorization":
         from .finite_sample_memorization_adapter import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "matched_codebook":
+        from .matched_codebook import preflight
         return preflight(task, candidate, root=root)
     if adapter == "global_minima":
         from .global_minima_adapter import preflight
@@ -1188,11 +1194,17 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter == "aligned_laws_v3":
         from .aligned_laws_v3_adapter import run
         return run(request, task, output_dir, device)
+    if adapter == "paired_scale_critic":
+        from .paired_scale_critic import run
+        return run(request, task, output_dir, device)
     if adapter == "capability_probe":
         from .capability_probe_adapter import run
         return run(request, task, output_dir, device)
     if adapter == "finite_sample_memorization":
         from .finite_sample_memorization_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "matched_codebook":
+        from .matched_codebook import run
         return run(request, task, output_dir, device)
     if adapter == "global_minima":
         from .global_minima_adapter import run

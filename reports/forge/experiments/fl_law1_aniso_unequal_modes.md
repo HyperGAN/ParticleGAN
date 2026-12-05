@@ -31,7 +31,9 @@ Falsification probe targeting Law 1 defects D-06 & D-07: places 8 rotated 10:1 a
 ### Isolates (Discriminating)
 
 - **[`recover_anisotropic_local_covariance`](../LAWS_HUB.md#cap-recover_anisotropic_local_covariance) — Anisotropic Local Covariance Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Recover rotated, high-aspect-ratio (condition number >> 1) per-mode local covariance geometry and conserve local mass and variance under arbitrary orthogonal O(d) rotations rather than collapsing local spread onto an isotropic trace or axis-aligned diagonal.
+  Declared gate metrics include `min_cov_eig_ratio`, `max_cov_eig_ratio`.
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+  Declared gate metrics include `mode_recall`, `precision`, `mass_tv`.
 
 ### Exercises (Contextual)
 
@@ -176,9 +178,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law1_aniso_unequal_modes
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law1_aniso_unequal_modes"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law1_aniso_unequal_modes")'
 ```
 
 **Declaration & Source Files:**

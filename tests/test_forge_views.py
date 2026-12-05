@@ -776,7 +776,14 @@ def test_every_declared_and_archived_view_still_validates_and_legacy_views_count
     ]
     live_paths = sorted((ROOT / "configs/forge/views").glob("*.json"))
     hist_paths = sorted((ROOT / "configs/forge/view-history").glob("*.json"))
-    assert len(live_paths) == 22 and len(hist_paths) >= 40
+    paired_diagnostics = {"matched_codebook_noise_diagnostic", "paired_scale_critic"}
+    live_ids = {path.stem for path in live_paths}
+    assert paired_diagnostics <= live_ids
+    assert len(live_ids - paired_diagnostics) >= 22 and len(hist_paths) >= 40
+    for name in paired_diagnostics:
+        probe_view = load_view(ROOT, name)
+        assert probe_view["evidence_scope"] == "research_diagnostic"
+        assert [row["importance"] for row in probe_view["assignments"]] == ["diagnostic"]
     for path, is_hist in [*((p, False) for p in live_paths), *((p, True) for p in hist_paths)]:
         view = json.loads(path.read_text())
         if not is_hist:

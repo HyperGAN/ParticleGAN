@@ -31,6 +31,7 @@ Four corner Gaussians with highly skewed weights [55%, 30%, 13%, 2%], upgraded t
 ### Isolates (Discriminating)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+  Declared gate metrics include `min_mass_ratio`, `mass_tv`, `hq`, `max_component_spill`.
 
 ### Exercises (Contextual)
 
@@ -120,9 +121,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks vector_unequal_mass_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["vector_unequal_mass_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "vector_unequal_mass_v2")'
 ```
 
 **Declaration & Source Files:**

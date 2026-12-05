@@ -31,7 +31,9 @@ Calibrated paired twin testing Law 4.2 scale homogeneity and low-precision survi
 ### Isolates (Discriminating)
 
 - **[`preserve_multi_decade_scale_homogeneity`](../LAWS_HUB.md#cap-preserve_multi_decade_scale_homogeneity) — Multi-Decade Coordinate & Gradient Scale Homogeneity** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Produce trajectory degree-0 scale-invariant learning dynamics across many orders of magnitude in coordinate and gradient scale while simultaneously escaping vanishing saturation rails and settling smoothly at equilibrium without fixed additive-floor deadlocks or memoryless limit-cycle chatter.
+  Declared gate metrics include `low_scale_modes`, `low_scale_hq`, `high_scale_modes`, `high_scale_hq`, `scale_sw1_parity`.
 - **[`tolerate_low_precision_quantization_noise`](../LAWS_HUB.md#cap-tolerate_low_precision_quantization_noise) — Low-Precision Quantized Training Tolerance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Converge faithfully under coarse low-precision arithmetic (such as 8-bit MXFP8 and 4-bit NVFP4 microscaling formats) despite sub-ULP rounding, representable quantum step stalls, and reduced dynamic range.
+  Declared gate metrics include `nvfp4_ks`, `nvfp4_std_ratio`, `nvfp4_mean_err`.
 
 ### Exercises (Contextual)
 
@@ -157,9 +159,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view aligned-laws-v3 --candidate unified-v12 --tasks fl_law4_cond_scale_shock_and_nvfp4
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law4_cond_scale_shock_and_nvfp4"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view aligned-laws-v3 --all-tiers | jq '.tasks[] | select(.task == "fl_law4_cond_scale_shock_and_nvfp4")'
 ```
 
 **Declaration & Source Files:**

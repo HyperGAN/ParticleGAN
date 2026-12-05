@@ -30,6 +30,7 @@ Diagnostic measurement version of `clockfree_audit` that executes all four clock
 ### Isolates (Discriminating)
 
 - **[`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
+  Declared gate metrics include `parity.step_label`, `parity.horizon`, `parity.evaluation_cadence`, `parity.restart`.
 
 ### Exercises (Contextual)
 
@@ -144,9 +145,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks clockfree_audit_measurement_v1
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["clockfree_audit_measurement_v1"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "clockfree_audit_measurement_v1")'
 ```
 
 **Declaration & Source Files:**

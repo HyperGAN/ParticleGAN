@@ -23,5 +23,41 @@
   "failure_mode": "Without host-side variance regularization, conditional reverse steps average across the two modes or lose conditioned branch fidelity.",
   "protocol_notes": "Clean oracle-free v2 benchmark (5,000 updates, 600s timeout); preserves legacy model_ddgan_bimodal_chain untouched.",
   "diagram_kind": "ddgan_chain",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "deconfound_conditional_fiber_and_tails": [
+      "t1_q0_projection_cdf",
+      "t1_q0_normalized_mean",
+      "t1_q0_covariance_eigen_min",
+      "t1_q0_covariance_eigen_max",
+      "t1_q1_projection_cdf",
+      "t1_q1_normalized_mean",
+      "t1_q1_covariance_eigen_min",
+      "t1_q1_covariance_eigen_max",
+      "t2_q0_projection_cdf",
+      "t2_q0_normalized_mean",
+      "t2_q0_covariance_eigen_min",
+      "t2_q0_covariance_eigen_max",
+      "t2_q1_projection_cdf",
+      "t2_q1_normalized_mean",
+      "t2_q1_covariance_eigen_min",
+      "t2_q1_covariance_eigen_max",
+      "t3_q0_projection_cdf",
+      "t3_q0_normalized_mean",
+      "t3_q0_covariance_eigen_min",
+      "t3_q0_covariance_eigen_max",
+      "t3_q1_projection_cdf",
+      "t3_q1_normalized_mean",
+      "t3_q1_covariance_eigen_min",
+      "t3_q1_covariance_eigen_max",
+      "t4_q0_projection_cdf",
+      "t4_q0_normalized_mean",
+      "t4_q0_covariance_eigen_min",
+      "t4_q0_covariance_eigen_max",
+      "t4_q1_projection_cdf",
+      "t4_q1_normalized_mean",
+      "t4_q1_covariance_eigen_min",
+      "t4_q1_covariance_eigen_max"
+    ]
+  }
 }

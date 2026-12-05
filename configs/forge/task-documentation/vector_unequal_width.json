@@ -7,11 +7,10 @@
     "law3_metric"
   ],
   "capabilities": {
-    "isolates": [
-      "resolve_multiscale_and_intrinsic_subspace_metric"
-    ],
+    "isolates": [],
     "exercises": [
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "resolve_multiscale_and_intrinsic_subspace_metric"
     ]
   },
   "edge_cases": [
@@ -19,8 +18,8 @@
     "ray-length-ambiguity",
     "covariance-calibration"
   ],
-  "intuition": "Four equal-mass corner Gaussians with distinct widths sigma in {0.07, 0.12, 0.20, 0.30}. Probes Law 3A (W1 ray-length identifiability): the trainer must match each cluster's individual width without smearing narrow clusters or shrinking broad ones.",
-  "failure_mode": "Unit-slope W1/Lipschitz critics exert width-independent pull, collapsing wide clusters or letting stray samples contaminate the narrowest sigma=0.07 mode.",
+  "intuition": "Four equal-mass corner Gaussians have widths 0.07, 0.12, 0.20 and 0.30. The scorer checks mean relative covariance error and the worst whitened eigenvalue ratio.",
+  "failure_mode": "A fixed control with standard deviation 0.118 at every center passes the current mass, shape and distribution bounds.",
   "protocol_notes": "Tier-2 held transfer-vector task (1,200 updates, clean live evaluation).",
   "diagram_kind": "gaussian_mixture_2d",
   "custom_mermaid": null

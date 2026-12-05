@@ -2578,6 +2578,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         experiments[tid] = {
             "task_id": tid,
             "task_path": task_rel,
+            "research_readout": task.get("research_artifacts", {}).get("readout"),
             "adapter": task.get("adapter", ""),
             "evaluation_kind": ev.get("kind", ""),
             "in_full_suite": tid in full_suite_set,
@@ -3151,13 +3152,20 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             )
         )
     )
+    lines.extend(["## Reproduce This Experiment", ""])
+    if entry.get("research_readout"):
+        lines.extend([_rel_link(root, page_path, entry["research_readout"], "Research readout and reproduction instructions"), ""])
     lines.extend([
-        "## Reproduce This Experiment",
-        "",
         "```bash",
-        "# Validate this task declaration and inspect planned dependencies",
-        "python -m experiments.forge validate",
-        f"python -m experiments.forge plan --view {preferred_view} --candidate unified-v12 --tasks {tid}",
+        "# Inspect this task's capability bindings and declared isolation gates",
+        f"""python -m experiments.forge alignment --details | jq '.by_task["{tid}"]'""",
+    ])
+    if not entry.get("research_readout"):
+        lines.extend([
+            "# Example plan showing the task in its view",
+            f"""python -m experiments.forge plan unified-v12 --view {preferred_view} --all-tiers | jq '.tasks[] | select(.task == "{tid}")'""",
+        ])
+    lines.extend([
         "```",
         "",
         "**Declaration & Source Files:**",

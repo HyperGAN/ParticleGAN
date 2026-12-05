@@ -6,9 +6,9 @@
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 5.1](../LAWS_HUB.md#law5_step) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) · **Exercises:** *(none)* |
-| **Theory Domains** | [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(isolates)* |
+| **Laws Tested** | [Law 5.1](../LAWS_HUB.md#law5_step) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) |
+| **Theory Domains** | [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(exercises)* |
 | **Edge Cases** | `throughput-scaling` `dcgan-conv2d` `mock-data-only` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
@@ -29,16 +29,16 @@ Standard 64x64 RGB DCGAN throughput and VRAM benchmark measuring fixed-architect
 
 ### Isolates (Discriminating)
 
-- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
-- *(None)*
+- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Isolates` ([Law 5.1 theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
-- **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Isolates` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
+- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Exercises` ([Law 5.1 theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Exercises` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
 - **Edge-case tags:** `throughput-scaling`, `dcgan-conv2d`, `mock-data-only`
 
 ## Common Failure Mode
@@ -108,9 +108,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view dcgan_performance --candidate unified-v12 --tasks dcgan_performance_r64
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["dcgan_performance_r64"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_r64")'
 ```
 
 **Declaration & Source Files:**

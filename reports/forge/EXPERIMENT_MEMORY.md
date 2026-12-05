@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1276. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1278. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -8628,6 +8628,22 @@ Preregistered full7000-update grid100_affine_paired_laws_v1 FAIL; sustained cove
 
 [Record and receipt provenance](records/readout-95e0cdfdc2f043a0046285c1.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### bispf-optimized-v1 · readout-965e916bf485a22dd889cbb8
+
+**Scope:** research_diagnostic; scientific; revision `e91540608a82f9d9202152b3db66c5096ac5158b44a16d61442eef1fdf7582c3`.
+
+After 96 public-trainer updates per arm, the 90th percentile of the absolute paired log2 error in dimensionless critic slope exceeds one on the fixed grid at units 1 and 8. The study tests this final prediction. The task separately requires all five slope and gauge bounds to hold over its three terminal observations.
+
+**Observed:** {'FAIL': 1}; wall seconds 9.95; mechanism `structural`.
+
+
+
+Final paired log2 slope error reached 4.437 against the prespecified upper bound of 1. Four of five gates failed at each of the three terminal observations. Both arms completed 96 updates under the same public recipe.
+
+**Next:** Use this paired derivative and gauge probe before larger-scale comparisons. An independently registered architecture or tensor-reshape transfer would be needed for wider coverage.
+
+[Record and receipt provenance](records/readout-965e916bf485a22dd889cbb8.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### empf-v8 · readout-9672bf970e5f31704c112ba1
 
 **Scope:** research_diagnostic; scientific; revision `46eede8c05b2219fb7c8c3f8c3565965b8d048cfa315916c8b9d45ed74c3851f`.
@@ -10852,6 +10868,22 @@ Under 1:10 critic-to-generator LR asymmetry (d_lr_mult=0.10, >24,000x combined G
 
 [Record and receipt provenance](records/readout-d6ab351336edc15550a5972a.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v17 · readout-d71eb9d3ef14a33d57b3cf32
+
+**Scope:** research_diagnostic; scientific; revision `f8810151507ad30c79d5c31c0510f23d83a9c67423d50f9f2bdeb3e2f9883c00`.
+
+Unchanged Unified v17 retains the same recovered atoms (intersection >= 62/64) and meets the paired mass and spatial gates on the final five observations at both zero and 2% jitter.
+
+**Observed:** {'FAIL': 1}; wall seconds 292.011; mechanism `structural`.
+
+
+
+Numerical FAIL on all five terminal paired checks. At every terminal check the 2% jitter arm captured 64 of 64 atoms and the exact-target arm captured zero. Both completed 1600 updates. The 4096 final exact-arm draws all fell in the cell of atom 27, outside the capture radius.
+
+**Next:** Inspect saved batches, the existing atomic detector and quota assignment around the early exact-arm recall loss before a new trainer or target perturbation. Do not rank recipes from this single diagnostic.
+
+[Record and receipt provenance](records/readout-d71eb9d3ef14a33d57b3cf32.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### axiom-v4 · readout-d83ce97f520f7668f39996df
 
 **Scope:** current; scientific; revision `0e31275ce41d6a1e161a3f8e8ed8c10e5781b8c9829789a73c57010aae08f2f6`.
@@ -12562,4 +12594,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `46fe2bd7fc9908201a2f63ebca23227a9d3d6e3946f0ea8a936e1193a957dd82`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `9d9f6d540718a9eeb406363edd691d939b33dc9e683161a224f2c1d3ac431613`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

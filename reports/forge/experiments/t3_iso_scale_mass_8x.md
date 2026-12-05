@@ -19,7 +19,7 @@
 
 ## What This Experiment Tests
 
-Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 512-particle cloud and verifies Law 2 via a smooth SiLU critic (critic_grad_med <= 1.0), isolating pure Law 3A W1 ray-length non-identifiability across an 8x mode-width ratio (sigma = [0.04..0.32]) and 6x mass ratio.
+The identity generator exposes the particle cloud directly. The task probes four component widths spanning 8× and masses spanning 6× in two dimensions, with a separate median critic-gradient bound.
 
 > [!NOTE]
 > **Protocol notes:** Tier-1 stretch benchmark and Four Laws Adherence Law 3 anchor (G = nn.Identity, 800 updates).
@@ -31,6 +31,7 @@ Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 51
 ### Isolates (Discriminating)
 
 - **[`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
+  Declared gate metrics include `mass_tv`, `core_component_covariance_error`, `core_min_eigen_ratio`.
 
 ### Exercises (Contextual)
 
@@ -137,10 +138,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../studies/t3-third-piece-proof.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks t3_iso_scale_mass_8x
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["t3_iso_scale_mass_8x"]'
 ```
 
 **Declaration & Source Files:**

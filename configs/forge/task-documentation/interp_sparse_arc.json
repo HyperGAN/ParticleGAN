@@ -1,24 +1,24 @@
 {
   "schema_version": 1,
   "task_id": "interp_sparse_arc",
-  "title": "Sparse 12-Particle 270-Degree Arc Interpolation",
+  "title": "Sparse 16-Particle 270-Degree Arc Interpolation",
   "laws": [
     "law1_chart"
   ],
   "capabilities": {
-    "isolates": [
+    "isolates": [],
+    "exercises": [
       "interpolate_smooth_curved_manifold"
-    ],
-    "exercises": []
+    ]
   },
   "edge_cases": [
     "latent-interpolation",
     "zero-sigma-prior",
     "continuous-manifold"
   ],
-  "intuition": "Tests whether a generator paired with just 12 zero-sigma discrete particles on a 270-degree circular arc (R=2.0) maps unseen latent k-NN chords (t = 0.25, 0.5, 0.75) smoothly along the curved arc (>= 22/32 arc bins, interp_hq >= 0.80, midpoint_novelty >= 0.20) instead of snapping to endpoints or cutting chords across dead space.",
-  "failure_mode": "Discrete prototype atlases often act like piecewise-constant lookup tables (Voronoi snapping -> low novelty) or interpolate linearly across empty interior space (low interp_hq).",
-  "protocol_notes": "Tier-1 stretch task and Four Laws Adherence Law 1 anchor; zero-sigma ParticlePrior exception.",
+  "intuition": "Scores how many unseen chord points lie on a 270-degree circular arc, how many arc bins the endpoints and interiors cover, and how far interiors lie from the 16 particle outputs.",
+  "failure_mode": "Chord cutting and endpoint snapping can fail. A folded path with correct endpoints and reflected interiors can pass all three checks.",
+  "protocol_notes": "Tier-1 required in discriminator_stability with a zero-sigma ParticlePrior.",
   "diagram_kind": "gaussian_mixture_2d",
   "custom_mermaid": null
 }

@@ -1228,6 +1228,47 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 No experiments assigned.
 
+<a name="cohort-cuda-09ccd56831f0-matched_codebook_noise_diagnostic"></a>
+
+## matched_codebook_noise_diagnostic
+
+**matched_codebook_noise_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/matched_codebook_noise_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two matched observation-noise endpoints supply diagnostic evidence for this geometry, recipe and budget.
+
+<a name="cohort-cuda-09ccd56831f0-matched_codebook_noise_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [matched_hex_codebook_noise](bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-matched_hex_codebook_noise) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-matched_codebook_noise_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-matched_codebook_noise_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-matched_codebook_noise_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1"></a>
 
 ## misgan-bispf-research-v1
@@ -1264,6 +1305,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-09ccd56831f0-misgan-bispf-research-v1-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-paired_scale_critic"></a>
+
+## paired_scale_critic
+
+**paired_scale_critic — revision 1**. [View declaration](../../../configs/forge/views/paired_scale_critic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-09ccd56831f0-paired_scale_critic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_paired_scale_critic](bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_paired_scale_critic) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-paired_scale_critic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-paired_scale_critic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-paired_scale_critic-tier-4"></a>
 
 ### Tier 4
 
@@ -1983,6 +2065,42 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 1600 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_paired_scale_critic"></a>
+
+### cap_paired_scale_critic
+
+**cap_paired_scale_critic: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_paired_scale_critic.json) · [Experiment page](../experiments/cap_paired_scale_critic.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [paired_scale_critic / Tier 1](bcap-pure.md#cohort-cuda-09ccd56831f0-paired_scale_critic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_arm_median_scaled_slope | >= 0.05 |
+| max_arm_p99_scaled_slope | <= 4 |
+| p90_paired_log2_slope_error | <= 1 |
+| max_abs_mean_logit | <= 0.5 |
+| paired_mean_logit_gap | <= 0.25 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 96 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../paired-scale-critic/README.md)
 
 </details>
 
@@ -4271,6 +4389,43 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-matched_hex_codebook_noise"></a>
+
+### matched_hex_codebook_noise
+
+**matched_hex_codebook_noise: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/matched_hex_codebook_noise.json) · [Experiment page](../experiments/matched_hex_codebook_noise.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [matched_codebook_noise_diagnostic / Tier 1](bcap-pure.md#cohort-cuda-09ccd56831f0-matched_codebook_noise_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_finite_fraction | == 1 |
+| shared_atom_recall | >= 0.96 |
+| max_mass_tv | <= 0.15 |
+| cross_endpoint_mass_tv | <= 0.1 |
+| max_rms_nearest_dist | <= 0.08 |
+| max_outlier_rate | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1200 seconds.
+
+Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../matched-codebook-noise/README.md)
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-model_ae_gan_multimodal"></a>
 
 ### model_ae_gan_multimodal
@@ -6429,6 +6584,47 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 No experiments assigned.
 
+<a name="cohort-cuda-c195899a64af-matched_codebook_noise_diagnostic"></a>
+
+## matched_codebook_noise_diagnostic
+
+**matched_codebook_noise_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/matched_codebook_noise_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two matched observation-noise endpoints supply diagnostic evidence for this geometry, recipe and budget.
+
+<a name="cohort-cuda-c195899a64af-matched_codebook_noise_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [matched_hex_codebook_noise](bcap-pure.md#cohort-cuda-c195899a64af-experiment-matched_hex_codebook_noise) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-matched_codebook_noise_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-matched_codebook_noise_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-matched_codebook_noise_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-c195899a64af-misgan-bispf-research-v1"></a>
 
 ## misgan-bispf-research-v1
@@ -6465,6 +6661,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-c195899a64af-misgan-bispf-research-v1-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-paired_scale_critic"></a>
+
+## paired_scale_critic
+
+**paired_scale_critic — revision 1**. [View declaration](../../../configs/forge/views/paired_scale_critic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-c195899a64af-paired_scale_critic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_paired_scale_critic](bcap-pure.md#cohort-cuda-c195899a64af-experiment-cap_paired_scale_critic) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-paired_scale_critic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-paired_scale_critic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-paired_scale_critic-tier-4"></a>
 
 ### Tier 4
 
@@ -7150,6 +7387,42 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 1600 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cap_paired_scale_critic"></a>
+
+### cap_paired_scale_critic
+
+**cap_paired_scale_critic: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_paired_scale_critic.json) · [Experiment page](../experiments/cap_paired_scale_critic.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [paired_scale_critic / Tier 1](bcap-pure.md#cohort-cuda-c195899a64af-paired_scale_critic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_arm_median_scaled_slope | >= 0.05 |
+| max_arm_p99_scaled_slope | <= 4 |
+| p90_paired_log2_slope_error | <= 1 |
+| max_abs_mean_logit | <= 0.5 |
+| paired_mean_logit_gap | <= 0.25 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 96 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../paired-scale-critic/README.md)
 
 </details>
 
@@ -9282,6 +9555,43 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-matched_hex_codebook_noise"></a>
+
+### matched_hex_codebook_noise
+
+**matched_hex_codebook_noise: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/matched_hex_codebook_noise.json) · [Experiment page](../experiments/matched_hex_codebook_noise.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [matched_codebook_noise_diagnostic / Tier 1](bcap-pure.md#cohort-cuda-c195899a64af-matched_codebook_noise_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_finite_fraction | == 1 |
+| shared_atom_recall | >= 0.96 |
+| max_mass_tv | <= 0.15 |
+| cross_endpoint_mass_tv | <= 0.1 |
+| max_rms_nearest_dist | <= 0.08 |
+| max_outlier_rate | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1200 seconds.
+
+Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../matched-codebook-noise/README.md)
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-model_ae_gan_multimodal"></a>
 
 ### model_ae_gan_multimodal
@@ -11271,6 +11581,47 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 No experiments assigned.
 
+<a name="cohort-cuda-0d83d78027c5-matched_codebook_noise_diagnostic"></a>
+
+## matched_codebook_noise_diagnostic
+
+**matched_codebook_noise_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/matched_codebook_noise_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two matched observation-noise endpoints supply diagnostic evidence for this geometry, recipe and budget.
+
+<a name="cohort-cuda-0d83d78027c5-matched_codebook_noise_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [matched_hex_codebook_noise](bcap-pure.md#cohort-cuda-0d83d78027c5-experiment-matched_hex_codebook_noise) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-matched_codebook_noise_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-matched_codebook_noise_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-matched_codebook_noise_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-0d83d78027c5-misgan-bispf-research-v1"></a>
 
 ## misgan-bispf-research-v1
@@ -11307,6 +11658,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-0d83d78027c5-misgan-bispf-research-v1-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-paired_scale_critic"></a>
+
+## paired_scale_critic
+
+**paired_scale_critic — revision 1**. [View declaration](../../../configs/forge/views/paired_scale_critic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-0d83d78027c5-paired_scale_critic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_paired_scale_critic](bcap-pure.md#cohort-cuda-0d83d78027c5-experiment-cap_paired_scale_critic) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-paired_scale_critic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-paired_scale_critic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-paired_scale_critic-tier-4"></a>
 
 ### Tier 4
 
@@ -11992,6 +12384,42 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 1600 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_paired_scale_critic"></a>
+
+### cap_paired_scale_critic
+
+**cap_paired_scale_critic: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_paired_scale_critic.json) · [Experiment page](../experiments/cap_paired_scale_critic.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [paired_scale_critic / Tier 1](bcap-pure.md#cohort-cuda-0d83d78027c5-paired_scale_critic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_arm_median_scaled_slope | >= 0.05 |
+| max_arm_p99_scaled_slope | <= 4 |
+| p90_paired_log2_slope_error | <= 1 |
+| max_abs_mean_logit | <= 0.5 |
+| paired_mean_logit_gap | <= 0.25 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 96 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../paired-scale-critic/README.md)
 
 </details>
 
@@ -14126,6 +14554,43 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-matched_hex_codebook_noise"></a>
+
+### matched_hex_codebook_noise
+
+**matched_hex_codebook_noise: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/matched_hex_codebook_noise.json) · [Experiment page](../experiments/matched_hex_codebook_noise.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [matched_codebook_noise_diagnostic / Tier 1](bcap-pure.md#cohort-cuda-0d83d78027c5-matched_codebook_noise_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_finite_fraction | == 1 |
+| shared_atom_recall | >= 0.96 |
+| max_mass_tv | <= 0.15 |
+| cross_endpoint_mass_tv | <= 0.1 |
+| max_rms_nearest_dist | <= 0.08 |
+| max_outlier_rate | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1200 seconds.
+
+Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../matched-codebook-noise/README.md)
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-model_ae_gan_multimodal"></a>
 
 ### model_ae_gan_multimodal
@@ -16114,6 +16579,47 @@ Calibration: **provisional**. Host-profile transfer and full current-cohort posi
 
 No experiments assigned.
 
+<a name="cohort-cuda-1bf9d7d34422-matched_codebook_noise_diagnostic"></a>
+
+## matched_codebook_noise_diagnostic
+
+**matched_codebook_noise_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/matched_codebook_noise_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two matched observation-noise endpoints supply diagnostic evidence for this geometry, recipe and budget.
+
+<a name="cohort-cuda-1bf9d7d34422-matched_codebook_noise_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [matched_hex_codebook_noise](bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-matched_hex_codebook_noise) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-1bf9d7d34422-matched_codebook_noise_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-1bf9d7d34422-matched_codebook_noise_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-1bf9d7d34422-matched_codebook_noise_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-1bf9d7d34422-misgan-bispf-research-v1"></a>
 
 ## misgan-bispf-research-v1
@@ -16150,6 +16656,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-1bf9d7d34422-misgan-bispf-research-v1-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-1bf9d7d34422-paired_scale_critic"></a>
+
+## paired_scale_critic
+
+**paired_scale_critic — revision 1**. [View declaration](../../../configs/forge/views/paired_scale_critic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-1bf9d7d34422-paired_scale_critic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_paired_scale_critic](bcap-pure.md#cohort-cuda-1bf9d7d34422-experiment-cap_paired_scale_critic) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-1bf9d7d34422-paired_scale_critic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-1bf9d7d34422-paired_scale_critic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-1bf9d7d34422-paired_scale_critic-tier-4"></a>
 
 ### Tier 4
 
@@ -16835,6 +17382,42 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 1600 updates; timeout 900 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-1bf9d7d34422-experiment-cap_paired_scale_critic"></a>
+
+### cap_paired_scale_critic
+
+**cap_paired_scale_critic: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_paired_scale_critic.json) · [Experiment page](../experiments/cap_paired_scale_critic.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [paired_scale_critic / Tier 1](bcap-pure.md#cohort-cuda-1bf9d7d34422-paired_scale_critic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_arm_median_scaled_slope | >= 0.05 |
+| max_arm_p99_scaled_slope | <= 4 |
+| p90_paired_log2_slope_error | <= 1 |
+| max_abs_mean_logit | <= 0.5 |
+| paired_mean_logit_gap | <= 0.25 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 96 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.08); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../paired-scale-critic/README.md)
 
 </details>
 
@@ -18956,6 +19539,43 @@ Declared budget: 900 updates; timeout 300 seconds.
 Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
 [Explanation and existing training artifacts](../particle-interpolation-stretch/README.md)
+
+</details>
+
+<a name="cohort-cuda-1bf9d7d34422-experiment-matched_hex_codebook_noise"></a>
+
+### matched_hex_codebook_noise
+
+**matched_hex_codebook_noise: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/matched_hex_codebook_noise.json) · [Experiment page](../experiments/matched_hex_codebook_noise.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [matched_codebook_noise_diagnostic / Tier 1](bcap-pure.md#cohort-cuda-1bf9d7d34422-matched_codebook_noise_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_finite_fraction | == 1 |
+| shared_atom_recall | >= 0.96 |
+| max_mass_tv | <= 0.15 |
+| cross_endpoint_mass_tv | <= 0.1 |
+| max_rms_nearest_dist | <= 0.08 |
+| max_outlier_rate | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1200 seconds.
+
+Current measurement: mog prior (sigma 0.01); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../matched-codebook-noise/README.md)
 
 </details>
 

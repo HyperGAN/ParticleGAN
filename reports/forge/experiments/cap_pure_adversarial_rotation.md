@@ -31,6 +31,7 @@ Simple two-arm public-API toy probe isolating pure adversarial symplectic rotati
 ### Isolates (Discriminating)
 
 - **[`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation) — Pure Adversarial Symplectic Rotational Contraction** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Contract skew-symmetric rotational minimax orbits around adversarial equilibria (including overlapping or codimension-1 supports) without persistent limit cycles or momentum-shrunk stability ceiling divergence.
+  Declared gate metrics include `rot_radius_ratio`, `rot_tail_ptp`, `rot_final_theta_err`.
 
 ### Exercises (Contextual)
 
@@ -124,9 +125,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks cap_pure_adversarial_rotation
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["cap_pure_adversarial_rotation"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_pure_adversarial_rotation")'
 ```
 
 **Declaration & Source Files:**

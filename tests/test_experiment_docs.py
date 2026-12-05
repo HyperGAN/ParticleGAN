@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -135,6 +136,10 @@ REVIEW_20261205_GLOBAL_MINIMA_STRETCH = frozenset({
 })
 
 
+# Matched two-arm research diagnostics registered after the 90-task isolation audit.
+PAIRED_DIAGNOSTICS = {"cap_paired_scale_critic", "matched_hex_codebook_noise"}
+
+
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
     base_ref = None
@@ -151,7 +156,9 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 90
+    task_ids = {path.stem for path in task_paths}
+    assert PAIRED_DIAGNOSTICS <= task_ids
+    assert len(task_ids - PAIRED_DIAGNOSTICS) == 90
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -167,6 +174,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
             or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
             or path.stem in REVIEW_20261205_GLOBAL_MINIMA_STRETCH
+            or path.stem in PAIRED_DIAGNOSTICS
         ):
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
@@ -179,13 +187,17 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
 
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
-    task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert task_ids
+    from experiments.forge.__main__ import parser
+
+    cli = parser()
+    tasks = [json.loads(p.read_text(encoding="utf-8")) for p in _all_base_task_paths()]
+    assert tasks
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
     sizes: list[int] = []
-    for tid in task_ids:
+    for task in tasks:
+        tid = task["id"]
         md_path = EXPERIMENTS_DIR / f"{tid}.md"
         svg_path = ASSETS_DIR / f"{tid}.svg"
         sidecar_path = ROOT / TASK_DOCS_DIR_REL / f"{tid}.json"
@@ -200,6 +212,16 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
         assert BADGE_TEXT in "".join(root_el.itertext()), f"{tid}.svg missing schematic badge"
 
         md_text = md_path.read_text(encoding="utf-8")
+        instructions = md_text.split("## Reproduce This Experiment", 1)[1].split("## Annotation Provenance", 1)[0]
+        calls = re.findall(r"^python -m experiments\.forge (.+)$", instructions, re.M)
+        assert calls
+        for call in calls:
+            cli.parse_args(shlex.split(call.partition(" | ")[0]))
+        readout = task.get("research_artifacts", {}).get("readout")
+        if readout:
+            assert (ROOT / readout).resolve() in {
+                (md_path.parent / href).resolve() for href in LINK_RE.findall(instructions)
+            }
         assert f"assets/{tid}.svg" in md_text
         assert "## Visual Schematic" in md_text
         assert "## Protocol & Architecture Diagram" in md_text

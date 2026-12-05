@@ -7,13 +7,12 @@
     "law4_cond"
   ],
   "capabilities": {
-    "isolates": [
-      "control_functional_trust_and_kreiss_transients"
-    ],
+    "isolates": [],
     "exercises": [
       "represent_disconnected_multimodal_support",
       "recover_deep_spectral_conditioning",
-      "preserve_multi_decade_scale_homogeneity"
+      "preserve_multi_decade_scale_homogeneity",
+      "control_functional_trust_and_kreiss_transients"
     ]
   },
   "edge_cases": [
@@ -22,7 +21,7 @@
     "100-modes"
   ],
   "intuition": "Combines a 16-block residual generator with saturating `tanh` activations on `grid100`, testing whether deep residual spectral conditioning also prevents tanh rail saturation (max_saturated_fraction gate).",
-  "failure_mode": "Aggressive spectral step sizes push residual branches into tanh saturation, clipping outer modes of the 100-mode grid and failing the saturation fraction check.",
+  "failure_mode": "The gate rejects sustained grid errors and excessive rail occupancy at observed checkpoints. Within-interval functional displacement and transient amplification remain unmeasured.",
   "protocol_notes": "Tier-4 held benchmark and Four Laws Adherence Law 4 anchor with explicit `max_saturated_fraction` gate.",
   "diagram_kind": "deep_spectral_flow",
   "custom_mermaid": null

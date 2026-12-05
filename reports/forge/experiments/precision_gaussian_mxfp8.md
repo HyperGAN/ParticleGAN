@@ -31,6 +31,7 @@ Trains N(2, 0.5^2) using Blackwell-format MXFP8 software-reference quantization 
 ### Isolates (Discriminating)
 
 - **[`tolerate_low_precision_quantization_noise`](../LAWS_HUB.md#cap-tolerate_low_precision_quantization_noise) — Low-Precision Quantized Training Tolerance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Converge faithfully under coarse low-precision arithmetic (such as 8-bit MXFP8 and 4-bit NVFP4 microscaling formats) despite sub-ULP rounding, representable quantum step stalls, and reduced dynamic range.
+  Declared gate metrics include `mean_error_sigma`, `std_ratio`, `cdf_ks`.
 
 ### Exercises (Contextual)
 
@@ -126,9 +127,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks precision_gaussian_mxfp8
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["precision_gaussian_mxfp8"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "precision_gaussian_mxfp8")'
 ```
 
 **Declaration & Source Files:**

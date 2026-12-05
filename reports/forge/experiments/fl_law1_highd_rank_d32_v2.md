@@ -31,6 +31,7 @@ Split out from v1's compound R^32 probe to isolate Law 1 full-32D covariance ran
 ### Isolates (Discriminating)
 
 - **[`preserve_highd_full_rank_covariance`](../LAWS_HUB.md#cap-preserve_highd_full_rank_covariance) — High-Dimensional Full-Rank Intra-Mode Covariance Conservation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Conserve full-rank intra-mode covariance support in high-dimensional (d >= 32) spaces without rank-deficient stochastic sketching shrinkage collapsing minor eigenvalues toward zero.
+  Declared gate metrics include `core_eig_min`.
 
 ### Exercises (Contextual)
 
@@ -176,9 +177,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law1_highd_rank_d32_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law1_highd_rank_d32_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law1_highd_rank_d32_v2")'
 ```
 
 **Declaration & Source Files:**
