@@ -136,5 +136,9 @@
     "named_rng",
     "mog_prior"
   ],
-  "dependencies": []
+  "dependencies": [],
+  "research_artifacts": {
+    "study": "configs/forge/studies/bispf-rotated-critic-v1.json",
+    "readout": "reports/forge/rotated-critic/README.md"
+  }
 }

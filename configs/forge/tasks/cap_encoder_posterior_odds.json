@@ -155,6 +155,7 @@
   "dependencies": [],
   "task_cohort": "api_model_vae_seed0_v1",
   "research_artifacts": {
+    "study": "configs/forge/studies/bispf-categorical-posterior-odds-v1.json",
     "readout": "reports/forge/encoder-posterior-odds/README.md"
   },
   "retained_question_ids": [

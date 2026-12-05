@@ -103,6 +103,7 @@
   ],
   "dependencies": [],
   "research_artifacts": {
+    "study": "configs/forge/studies/r1r2-mixed-derivative-fidelity-v1.json",
     "readout": "reports/forge/mixed-derivative-fidelity/README.md"
   }
 }
