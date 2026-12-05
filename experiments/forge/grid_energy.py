@@ -13,7 +13,7 @@ from benchmarks.toy_audit.api_aligned_laws_45 import sample_grid25_target
 from lib.toy_models import SimpleMLPDiscriminator, SimpleMLPGenerator
 from .adapters import _Run, _event, _save_observer_outputs
 from .api import CapabilityError, task_formulation_context
-from .contracts import atomic_json, file_hash, read_json
+from .contracts import atomic_json, file_hash, read_json, stable_hash
 from .grid_energy_meter import BOARD, BoardCounter, Unavailable, audit
 from .interpolation import _render_training_gif
 from .state import state_digest
@@ -162,7 +162,7 @@ def verify(task, result, evidence, candidate, artifact_dir):
         return "INCOMPLETE", "frozen candidate and attempt artifacts are required to regrade physical energy"
     applied = result.get("applied", result)
     expected = context_for({"candidate": candidate, "protocol": {"seed": 0}}, task, "cpu").recipe.to_dict()
-    if applied["recipe"] != expected or evidence.get("executed_scoring_weights") != "live":
+    if stable_hash(applied["recipe"]) != stable_hash(expected) or evidence.get("executed_scoring_weights") != "live":
         return "INVALID", "selected recipe or executed live sampling differs"
     if evidence.get("physical_grade_available") is not True:
         return "BLOCKED", "physical cohort did not supply a counter"
@@ -193,7 +193,7 @@ def verify(task, result, evidence, candidate, artifact_dir):
     meter = read_json(path/"meter.json")
     observed = result["observed_contract"]
     compute = observed["compute"]
-    if (observed["resolved_recipe"] != expected or observed["execution"] != task["execution"]
+    if (stable_hash(observed["resolved_recipe"]) != stable_hash(expected) or observed["execution"] != task["execution"]
             or observed["evaluation"] != task["evaluation"] or observed["protocol"]["seed"] != 0
             or compute["backend"] != "cuda" or compute["model"] != meter["gpu_name"]
             or compute["driver"] != meter["driver"] or not compute["deterministic"] or compute["tf32"]
