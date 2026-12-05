@@ -1,0 +1,101 @@
+{
+  "schema_version": 1,
+  "id": "two_player_balance_windows",
+  "description": "Measure signed game-margin work and critic influence on the generator on two reversed-capacity ring hosts.",
+  "adapter": "two_player_balance_windows",
+  "retained_question_ids": [
+    "coupled-game-balance-under-reversed-capacity"
+  ],
+  "execution": {
+    "host": "two_player_balance_windows",
+    "host_definition": {
+      "hosts": [
+        "nash_overpowered_critic_ring16",
+        "nash_overpowered_generator_ring16"
+      ],
+      "source_definitions": {
+        "nash_overpowered_critic_ring16": "559ea65a225584d4d41c10be7a8ea2e2232c19c98df7c869c819e6c5c319e29c",
+        "nash_overpowered_generator_ring16": "c292cc8cffe883b85fe67c28f86c177332aaf26e6e281b99b8765d90d48c7312"
+      },
+      "window": 4,
+      "panel": 256
+    },
+    "steps": 32,
+    "original_schedule_horizon": 1600,
+    "resources": {
+      "batch_size": 128,
+      "num_particles": 256,
+      "z_dim": 4
+    },
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "initializer": "deterministic_orthogonal",
+    "protocol": "screening",
+    "produces_state": false,
+    "execution_path": "public_trainer"
+  },
+  "evaluation": {
+    "kind": "two_player_balance_windows",
+    "sampling_contract_version": 1,
+    "sampling_law": "fixed_initial_prior_and_target_feature_panels",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "eval_samples": 256,
+    "observations": 8,
+    "minimum_stable_checks": 8,
+    "thresholds": [
+      [
+        "min_signed_work_per_update",
+        ">=",
+        0.0001
+      ],
+      [
+        "min_signed_work_share",
+        ">=",
+        0.1
+      ],
+      [
+        "min_critic_influence_fraction",
+        ">=",
+        0.05
+      ]
+    ],
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "rng_isolation": true
+    },
+    "sources": {
+      "benchmarks/toy_audit/two_player_balance.py": "6695f3598125150ac9c05c6f0910387fed224f9424e7b73e038523fd4f6a04f9",
+      "benchmarks/toy_audit/api_imbalance_nash.py": "abe992f1f04c3b0cba760395fabe3f8d61eb74d9d276274e965a8434eac14fb8",
+      "experiments/forge/two_player_balance.py": "573eaa91647fab3ed26c20760daa1aca4434b4d009dbd644b3ecc39776fbd6c8",
+      "experiments/forge/two_player_balance_grading.py": "f8fe40bd447a11dca232447e444c394e6a4929f608d59645a09ad0fe0d0d16cd"
+    }
+  },
+  "resources": {
+    "gpus": 0,
+    "gpu_memory_mb": 0,
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "timeout_seconds": 300
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "mog_prior"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "study": "configs/forge/studies/t4-nash-coupled-balance-v1.json",
+    "readout": "reports/forge/two-player-balance/README.md"
+  }
+}

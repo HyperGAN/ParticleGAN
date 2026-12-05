@@ -242,6 +242,9 @@ def _validate_measurement_contract(task):
     elif kind == "encoder_posterior_odds":
         from .encoder_posterior_odds import validate_declaration as validate_posterior
         validate_posterior(task)
+    elif kind == "two_player_balance_windows":
+        from .two_player_balance import validate_task
+        validate_task(task)
     elif kind == "rotated_critic_mode_recovery":
         from .rotated_critic import validate_task
         validate_task(task)
@@ -1071,6 +1074,7 @@ STRETCH_EVALUATOR_KINDS = frozenset({
     "mixed_derivative_r1r2",
     "cap_paired_scale_critic",
     "operator_parity_residual_rmsnorm_v1",
+    "two_player_balance_windows",
     "zero_tanh_rail_escape",
     "misgan_block_recovery",
     "misgan_block_neural_imputer",
@@ -1397,6 +1401,16 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
         bigan_check = bigan_continuous_grade(task, evidence)
         if bigan_check is not None:
             return _verdict(*bigan_check)
+    if task.get("adapter") == "two_player_balance_windows":
+        from .two_player_balance_grading import grade as balance_grade
+        try:
+            checked = balance_grade(task, result, candidate=candidate, artifact_dir=artifact_dir)
+        except KeyError as error:
+            return _verdict("INCOMPLETE", f"two-player evidence is missing {error}")
+        except (IndexError, ValueError, TypeError, AttributeError, OSError, RuntimeError) as error:
+            return _verdict("INVALID", str(error))
+        if checked is not None:
+            return _verdict(*checked)
     if task.get("adapter") == "rotated_critic":
         from .rotated_critic import grade as grade_rotated_critic
         check = grade_rotated_critic(task, evidence) or _rotated_critic_applied_grade(task, result, evidence)

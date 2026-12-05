@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "revision": 1,
+  "id": "coupled_player_balance",
+  "goal": "discriminator_stability",
+  "assignments": [
+    {
+      "task": "two_player_balance_windows",
+      "order": 0,
+      "qualification_tier": 1,
+      "importance": "diagnostic"
+    }
+  ],
+  "evidence_scope": "research_diagnostic",
+  "eligibility": {},
+  "policy_change_reason": "Measure early closed-loop functional response on both hostile ring hosts with discarded same-state interventions.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "calibration": {
+    "status": "provisional",
+    "adoption_blocker": "Two fixed hostile architectures and an early training horizon. Threshold calibration and cross-task transfer remain open."
+  }
+}

@@ -11,3 +11,5 @@ The diagnosis is early coupled acquisition across the two specified capacity ord
 Prediction: in the last window the worst-host critic-logit influence fraction will fall below 0.05 because the unchanged generator can still move via direct data-space transport. A fraction at or above 0.05 falsifies this prediction. A whole-task failure has several other possible causes. Report the individual margins and denominators.
 
 Controls use balanced improving counterfactuals, a frozen critic, a reversed generator response, a strongly dominant critic, alternating increases and decreases, critic-independent generator movement and a critic additive gauge shift. Publish compact results, an actual-training GIF, the frozen source identity and artifact digests. Retain raw panels, checkpoints and logs in the local attempt directory.
+
+If the endpoint ordinary G movement is below 1e-7 RMS, report that the local influence is unresolved. A trajectory with an unresolved endpoint cannot earn an influence grade. Retain the measured signed margins and any failed signed-work bounds separately. This eligibility rule is frozen before training.

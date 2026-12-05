@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "t4-nash-coupled-balance-v1",
+  "status": "ready",
+  "candidate": "t4-nash-v2",
+  "control": {
+    "candidate_id": "t4-nash-v2",
+    "task_map": {
+      "two_player_balance_windows": "nash_overpowered_critic_ring16"
+    }
+  },
+  "hypothesis": "The smaller last-window critic-logit influence on generator motion falls below 0.05 across the two reversed capacity hosts.",
+  "competing_explanation": "Both generator updates could depend appreciably on the critic even when a different signed role-progress requirement fails.",
+  "scope": {
+    "view": "coupled_player_balance",
+    "execution_backend": "cpu",
+    "through_tier": 1
+  },
+  "campaign": {
+    "id": "t4-nash-coupled-balance-v1",
+    "budget_seconds": 300,
+    "candidate_budget_seconds": 300
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/law4-observable-controls/two_player_results.json",
+      "selector": [
+        "groups",
+        0
+      ],
+      "identity": {
+        "task": "nash_overpowered_critic_ring16"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "two_player_balance_windows",
+    "metric": "min_critic_influence_fraction",
+    "op": "<",
+    "threshold": 0.05,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "two_player_balance_windows",
+    "metric": "min_critic_influence_fraction",
+    "op": ">=",
+    "threshold": 0.05,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}
