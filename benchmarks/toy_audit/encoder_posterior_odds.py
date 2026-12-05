@@ -168,7 +168,8 @@ def replay(run_dir, out):
             raise ValueError(f"checkpoint digest differs at {step}")
         state = torch.load(path, map_location="cpu", weights_only=False)
         policy = state["policy"]
-        if state["case_id"] != CASE or state["limit"] != 1200 or policy["completed_steps"] != step:
+        if (state["case_id"] != CASE or state["limit"] != 1200 or policy["completed_steps"] != step
+                or json.loads(json.dumps(policy["recipe"])) != original["recipe"]):
             raise ValueError(f"checkpoint binding differs at {step}")
         for role, module in (("generator", fixture.G), ("encoder", fixture.E), ("prior", fixture.prior)):
             module.load_state_dict(policy["models"][role], strict=True)
@@ -201,15 +202,16 @@ def replay(run_dir, out):
                    checkpoint_hashes=checkpoints, recipe_preset=adapter["recipe_preset"],
                    training_batch_sha256=evidence["batch_sequence_sha256"],
                    recipe_sha256=hashlib.sha256(json.dumps(original["recipe"], sort_keys=True).encode()).hexdigest(),
-                   evaluated_source_hashes_sha256=hashlib.sha256(json.dumps(checked,sort_keys=True).encode()).hexdigest(),
+                   evaluated_source_hashes_sha256=hashlib.sha256(json.dumps(checked, sort_keys=True).encode()).hexdigest(),
                    evaluated_source_count=len(checked), scorer_sha256=file_hash(Path(__file__)),
                    sampling_law=evidence["sampling_law"], pairs_per_arm=PAIRS, eval_device="cpu",
-                   archived_training_device=original["runtime"]["cuda_device_model"], new_training_updates=0,
+                   archived_training_device=original["runtime"].get("cuda_device_model", original["runtime"]["device"]), new_training_updates=0,
                    original_api_verdict=original["verdict"], original_generation_suffix_pass=all(
                        passes(r["metrics"]) for r in original["observations"][-5:]),
                    diagnostic_verdict=verdict(rows), final_encoder_damage=damaged,
-                   terminal_observations=rows[-5:], gif_sha256=file_hash(out/"goal.gif"))
-    (out / "receipt.json").write_text(json.dumps(receipt,indent=2)+"\n")
+                   terminal_observations=rows[-5:], gif_sha256=file_hash(out / "goal.gif"))
+    (out / "receipt.json").write_text(json.dumps(receipt, indent=2) + "\n")
+    return rows, receipt
 
 
 if __name__ == "__main__":

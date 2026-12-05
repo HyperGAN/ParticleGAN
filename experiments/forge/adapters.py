@@ -197,6 +197,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
         except ValueError as error:
             return [str(error)]
     adapter = task["adapter"]
+    if task["evaluation"]["kind"] == "encoder_posterior_odds":
+        from .encoder_posterior_odds import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "public_api_model_toy":
         from .model_toy_adapter import preflight
         return preflight(task, candidate, root=root)
@@ -1155,6 +1158,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     """Dispatch frozen task definitions; unsupported capabilities fail before work."""
     task = request["tasks"][job["task_id"]]
     adapter = task["adapter"]
+    if task["evaluation"]["kind"] == "encoder_posterior_odds":
+        from .encoder_posterior_odds import run
+        return run(request, task, output_dir, device)
     if adapter == "public_api_model_toy":
         from .model_toy_adapter import run
         return run(request, task, output_dir, device)
