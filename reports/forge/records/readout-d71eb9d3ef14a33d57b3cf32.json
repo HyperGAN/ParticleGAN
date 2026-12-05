@@ -1,0 +1,263 @@
+{
+  "attempt_ids": [
+    "570367f979e34775b399ef60910354f5"
+  ],
+  "candidate_id": "unified-v17",
+  "candidate_revision": "f8810151507ad30c79d5c31c0510f23d83a9c67423d50f9f2bdeb3e2f9883c00",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "One unchanged Unified v17 recipe, matched initialization and public prior sampling, matched atom labels and trainer RNGs. Final mass TV was 0.9889 against the exact target and 0.0793 against the jittered target; between-arm mass TV was 0.9854. Original optional executed_scoring_weights provenance field absent; observed sampler calls and exact terminal replay confirm clean live samples.",
+  "conclusion": "Numerical FAIL on all five terminal paired checks. At every terminal check the 2% jitter arm captured 64 of 64 atoms and the exact-target arm captured zero. Both completed 1600 updates. The 4096 final exact-arm draws all fell in the cell of atom 27, outside the capture radius.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "570367f979e34775b399ef60910354f5"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "a18452b9697903853a4242ae69f29ac1020121001197c4839a305728561c8325",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "stop_revision",
+      "observed": {
+        "falsifier": {
+          "satisfied": true,
+          "value": 0.0
+        },
+        "prediction": {
+          "satisfied": false,
+          "value": 0.0
+        }
+      },
+      "outcome": "falsified",
+      "provenance": [
+        {
+          "attempt_id": "570367f979e34775b399ef60910354f5",
+          "producer_request_id": "7bb93f2145b5f465f7f53037",
+          "producer_study_id": "unified-v17-matched-hex-noise",
+          "result_hash": "0e33f0165828c834bb50abd741d8e3b16fa0894c1d1283f19123b3d9311951d0",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "4ea44bc52b2e759c60f9ff6dbd18d639771f30ba2af4b242f8bad31db60d5780",
+        "contract_sha256": "a18452b9697903853a4242ae69f29ac1020121001197c4839a305728561c8325",
+        "control_binding_sha256": "0ece60b033fc742658091b1e1320d0b380e2567f4495f4936a82e7e05f93012e",
+        "policy_fingerprint": "a1cb7b51e7a46ada18aca7ce2b43b2b891c36d7731d1b5a234b93db14718fd86",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "8e095b53e65718df7cd8ccd47d4efadd5887e9d64eb8d9fd85567aef07379f4c"
+      },
+      "study_id": "unified-v17-matched-hex-noise",
+      "study_sha256": "8e095b53e65718df7cd8ccd47d4efadd5887e9d64eb8d9fd85567aef07379f4c"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "matched_codebook_noise_diagnostic",
+  "hypothesis": "Unchanged Unified v17 retains the same recovered atoms (intersection >= 62/64) and meets the paired mass and spatial gates on the final five observations at both zero and 2% jitter.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Inspect saved batches, the existing atomic detector and quota assignment around the early exact-arm recall loss before a new trainer or target perturbation. Do not rank recipes from this single diagnostic.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "570367f979e34775b399ef60910354f5",
+        "result_hash": "0e33f0165828c834bb50abd741d8e3b16fa0894c1d1283f19123b3d9311951d0",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-d71eb9d3ef14a33d57b3cf32",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/570367f979e34775b399ef60910354f5/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 1200,
+      "candidate_budget_seconds": 1200,
+      "id": "unified-v17-matched-hex-noise"
+    },
+    "candidate": "unified-v17",
+    "competing_explanation": "Positive-jitter recovery can succeed while exact-atom placement or mass fails, or different atoms can be missing at each endpoint.",
+    "control": {
+      "candidate_id": "unified-v17",
+      "task_map": {
+        "matched_hex_codebook_noise": "fl_law1_noisy_atomic_codebook_v2"
+      }
+    },
+    "falsifier": {
+      "metric": "shared_atom_recall",
+      "op": "<",
+      "phase": "final",
+      "task_id": "matched_hex_codebook_noise",
+      "threshold": 0.96
+    },
+    "hypothesis": "Unchanged Unified v17 retains the same recovered atoms (intersection >= 62/64) and meets the paired mass and spatial gates on the final five observations at both zero and 2% jitter.",
+    "id": "unified-v17-matched-hex-noise",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "shared_atom_recall",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "matched_hex_codebook_noise",
+      "threshold": 0.96
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "attempt_id": "5341430d23604357a91f5e9fa0fa17b4",
+          "candidate_id": "unified-v17",
+          "qualification_input": false
+        },
+        "path": "reports/forge/technique-receipts/5341430d23604357a91f5e9fa0fa17b4.json",
+        "selector": [],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "cuda_model": "NVIDIA RTX A6000",
+      "execution_backend": "cuda",
+      "through_tier": 1,
+      "view": "matched_codebook_noise_diagnostic"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "unified-v17-matched-hex-noise",
+  "study_sha256": "8e095b53e65718df7cd8ccd47d4efadd5887e9d64eb8d9fd85567aef07379f4c",
+  "task_results": [
+    {
+      "compatibility_key": "c56b52f4712f16cebe68837883981160491645f80112c44cc2662eb8fd34bacc",
+      "cost": {
+        "adapter_loop_seconds": 282.65897004818544,
+        "adapter_seconds": 282.7972229709849,
+        "arm_updates": {
+          "jitter": {
+            "discriminator": 1600,
+            "generator": 1600,
+            "prior": 1600
+          },
+          "zero": {
+            "discriminator": 1600,
+            "generator": 1600,
+            "prior": 1600
+          }
+        },
+        "charged_task": "matched_hex_codebook_noise",
+        "completed_steps": 1600,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 218.16297420149328,
+          "checkpoint_joules": {
+            "1000": 33268.05900001526,
+            "1067": 36285.149000018835,
+            "1134": 39162.73300001025,
+            "1200": 41985.84700000286,
+            "1267": 45269.99800002575,
+            "1334": 47667.56100001931,
+            "134": 3008.255000025034,
+            "1400": 51056.149000018835,
+            "1467": 54391.00900000334,
+            "1534": 57146.11400002241,
+            "1600": 60400.85500001907,
+            "200": 4521.90600001812,
+            "267": 6059.075000017881,
+            "334": 7496.379000008106,
+            "400": 9042.135000020266,
+            "467": 10815.70300000906,
+            "534": 12995.173000007868,
+            "600": 15858.627000004053,
+            "667": 18887.19500002265,
+            "67": 1307.2960000038147,
+            "734": 21679.782000005245,
+            "800": 24815.6060000062,
+            "867": 27548.938000023365,
+            "934": 30224.941000014544
+          },
+          "contended": true,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 38.5440431250073,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 61670.46900001168,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 292.010698704049,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1600,
+          "generator": 1600,
+          "prior": 1600
+        },
+        "runner_seconds": 284.5252163670957,
+        "wall_seconds": 292.010698704049
+      },
+      "evaluator_summary": {
+        "final_min_margin": -9.0,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -9.0,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "cross_endpoint_mass_tv": 0.9853515625,
+        "final_min_margin": -9.0,
+        "jitter_atom_recall": 1.0,
+        "jitter_finite_fraction": 1.0,
+        "jitter_mass_tv": 0.07934264838695526,
+        "jitter_outlier_rate": 0.0,
+        "jitter_rms_nearest_dist": 0.04762996733188629,
+        "max_mass_tv": 0.988890528678894,
+        "max_outlier_rate": 1.0,
+        "max_rms_nearest_dist": 0.397621214389801,
+        "min_finite_fraction": 1.0,
+        "min_margin": -9.0,
+        "shared_atom_recall": 0.0,
+        "step": 1600,
+        "suffix_min_margin": -9.0,
+        "zero_atom_recall": 0.0,
+        "zero_finite_fraction": 1.0,
+        "zero_mass_tv": 0.988890528678894,
+        "zero_outlier_rate": 1.0,
+        "zero_rms_nearest_dist": 0.397621214389801
+      },
+      "raw_status": "completed",
+      "reason": "failed matched_hex_codebook_noise thresholds: shared_atom_recall >= 0.96, max_mass_tv <= 0.15, cross_endpoint_mass_tv <= 0.1, max_rms_nearest_dist <= 0.08, max_outlier_rate <= 0.1",
+      "task_id": "matched_hex_codebook_noise"
+    }
+  ]
+}
