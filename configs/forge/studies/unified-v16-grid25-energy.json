@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "unified-v16-grid25-energy",
+  "status": "ready",
+  "candidate": "unified-v16",
+  "control": {
+    "candidate_id": "unified-v16",
+    "task_map": {
+      "grid25_energy_to_quality": "fl_law5_energy_action_frontier"
+    }
+  },
+  "hypothesis": "The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.",
+  "competing_explanation": "The final quality streak can be too short or cost more than the declared gross energy budget.",
+  "scope": {
+    "view": "grid25_energy_diagnostic",
+    "through_tier": 1,
+    "execution_backend": "cuda",
+    "cuda_model": "NVIDIA RTX A6000"
+  },
+  "campaign": {
+    "id": "unified-v16-grid25-energy",
+    "candidate_budget_seconds": 240,
+    "budget_seconds": 240
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/records/readout-48782dd838eebf6031607db8.json",
+      "selector": [
+        "task_results",
+        26
+      ],
+      "identity": {
+        "task_id": "fl_law5_energy_action_frontier",
+        "gate_status": "PASS",
+        "compatibility_key": "5fba528278888cb2b06fa957fca900b1da9c694851acd9a441e5bd1716176a1b"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "grid25_energy_to_quality",
+    "metric": "gross_joules_to_quality",
+    "op": "<=",
+    "threshold": 6000.0,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "grid25_energy_to_quality",
+    "metric": "gross_joules_to_quality",
+    "op": ">",
+    "threshold": 6000.0,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

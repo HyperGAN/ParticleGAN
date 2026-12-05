@@ -69,6 +69,7 @@ ADAPTER_POLICIES = {
     "bigan_continuous": JOINT_WORDS_CLEAN,
     "dcgan_performance_v1": TRAINING_UPDATE_MEASUREMENT,
     "bn_dcgan_guard": PUBLIC_PRIOR_CLEAN,
+    "grid25_energy_to_quality": PUBLIC_PRIOR_CLEAN,
     "rotated_critic": PARAMETER_MEASUREMENT,
     "law5_probe": PUBLIC_PRIOR_CLEAN,
     "aligned_laws_v3": PUBLIC_PRIOR_CLEAN,
