@@ -1,0 +1,87 @@
+{
+  "candidate_id": "unified-v16",
+  "controlled_evaluator_inputs": {
+    "cheap_collapsed": {
+      "confirmation_step": null,
+      "dynamic_joules_to_quality": null,
+      "gross_joules_to_quality": null,
+      "sustained_quality": 0
+    },
+    "cheap_correct": {
+      "confirmation_step": 209,
+      "dynamic_joules_to_quality": 2950.0,
+      "gross_joules_to_quality": 3000.0,
+      "sustained_quality": 1
+    },
+    "expensive_correct": {
+      "confirmation_step": 209,
+      "dynamic_joules_to_quality": 6450.0,
+      "gross_joules_to_quality": 6500.0,
+      "sustained_quality": 1
+    },
+    "late_acquisition": {
+      "confirmation_step": 959,
+      "dynamic_joules_to_quality": 13570.0,
+      "gross_joules_to_quality": 13800.0,
+      "sustained_quality": 1
+    },
+    "relapse": {
+      "confirmation_step": 959,
+      "dynamic_joules_to_quality": 13570.0,
+      "gross_joules_to_quality": 13800.0,
+      "sustained_quality": 1
+    }
+  },
+  "cpu_quality_illustration": {
+    "backend": "cpu",
+    "batch_sequence_sha256": "75db92d43d18f02841dccd79a581b61f3efc73e0122da39f30989321225a4c43",
+    "checks": 24,
+    "cohort": "unmetered CPU quality diagnostic",
+    "elapsed_seconds": 50.86502908682451,
+    "energy_joules_to_quality": null,
+    "first_confirmed_step": 292,
+    "initial_parameters": {
+      "critic": "de6b6583b0bb8fc3ddd7b0211be2d2744074dceef120ecba24618cd7a291fa01",
+      "generator": "07229cdb3ae86f0746c5de25bd61b4637020c104fbf6180c141220491a85f247",
+      "prior": "955be759398559eca4f46acbe6fc95b1638199d3fb2c3d047e3210082fbd312e"
+    },
+    "resolved_recipe_sha256": "7e213abc33626c5467467364e6702cdf290775cd7a260340be0a208e153c0984",
+    "seed": 0,
+    "sharpest_quality_miss": {
+      "finite_fraction": 1.0,
+      "hq": 0.124267578125,
+      "mass_tv": 0.19533203124999998,
+      "modes": 3,
+      "step": 42
+    },
+    "source_artifact_sha256": {
+      "adapter-receipt.json": "646e45048ec28d94270740afeaad144a4227b9affd3b57b1cd13dca47e0de408",
+      "goal.gif": "6da15eff323f248b393109b68c5417653a9debab885516ef8f7379217a160c77",
+      "grid-samples.pt": "476828388ebab11c6f8ebbdf0556c51558240fd4cc6d2de1d1ec8b8a6780c45b",
+      "provenance/provenance-state.pt": "31f92c52ad8090f9f2e308c153494b26a0f148a365c7e44243d8850a9d5bccb6"
+    },
+    "terminal": {
+      "finite_fraction": 1.0,
+      "hq": 0.994384765625,
+      "mass_tv": 0.0336328125,
+      "modes": 25,
+      "step": 1000
+    },
+    "updates": {
+      "discriminator": 1000,
+      "generator": 1000,
+      "prior": 1000
+    }
+  },
+  "preflight_blocked": {
+    "attempt_id": "b6df292a707044a485d1978faf127cfc",
+    "candidate_revision": "73d5a238ebf2b80118595724b6423622bcfc6edf9401b8cdfae848a4ef18a0e1",
+    "graded_result_sha256": "dbb7bfb8e61b05444a2d4baf01663470fa61654f6fcabef7a90695afb08fb3c7",
+    "raw_result_sha256": "aaf283f79a305c470a572cce363ae3876a48552991b5d0534cad47c81bb5a1f0",
+    "reason": "foreign process or active display on the measured board",
+    "source_manifest_sha256": "3b1d80dffd962b9334254cce2c7a72c38edc601936c3c9b60c4dafcb84ba4475",
+    "status": "BLOCKED"
+  },
+  "protocol_commit": "446c2b730a8416d3f56292b27c4ad5700add0625",
+  "source_commit": "8a70a6682952f25245b75827af14b1d089d52562"
+}

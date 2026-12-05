@@ -1,0 +1,35 @@
+# GPU joules to sustained 25-mode grid quality
+
+The task meters one grid training workload on a display-disabled RTX A6000. See the [frozen quality, duration and energy bounds](protocol.md) and the [original two-workload hardware audit](../law5-hardware/README.md).
+
+```sh
+python -m experiments.forge plan unified-v16 --study unified-v16-grid25-energy
+python -m experiments.forge run unified-v16 --study unified-v16-grid25-energy --gpus 1
+```
+
+Supply the physical index of an available RTX A6000 to the run command. A board with competing work or an unavailable counter yields a hardware eligibility decision.
+
+## Quality and hardware controls
+
+The registered GPU worker found competing work and returned **BLOCKED** before training. Its attempt identity and raw and graded hashes are preserved. A separately labelled CPU run used the same public recipe, seed and grid, made 1,000 generator, critic and prior updates, and captured 24 actual clean panels. Independent replay of every panel confirmed sustained quality at update 292. At update 1,000 it covered 25/25 modes, with 0.9944 precision and mass TV 0.0336. Joules to quality are unmeasured for this CPU run. [Initial receipt](initial-receipt.json) · [CPU training GIF](../../../docs/media/grid25_energy_to_quality/cpu-quality.gif)
+
+With a fixed, correct set of grid samples, counter fixtures that register 3,000 and 6,500 gross J at confirmation produce PASS and FAIL respectively at the 6,000 J bound. Zero-cost collapsed or nonpersistent quality cannot earn a pass. A late relapse in an otherwise correct curve moves the confirmation to update 959, where the controlled reading is 13,800 J. Missing or stationary counters, reversed timestamps, foreign activity and a contaminated idle period all exercise measurement rejection. These controlled inputs exercise the grader. [Executable controls](../../../tests/test_grid_energy_quality.py)
+
+To reproduce the unmetered quality illustration without a GPU, use the project Python environment from the repository root and follow the observation log.
+
+```sh
+mkdir -p runs/grid-energy-cpu
+OMP_NUM_THREADS=1 python -u - <<'PY' > runs/grid-energy-cpu/stdout.log 2>&1
+from pathlib import Path
+import torch
+from experiments.forge.contracts import read_json
+from experiments.forge.grid_energy import TASK, trajectory
+torch.set_num_threads(1)
+torch.use_deterministic_algorithms(True)
+request = {"candidate": read_json("configs/forge/ideas/unified-v16.json"),
+           "protocol": read_json("configs/forge/protocols/screening.json")}
+task = read_json("configs/forge/tasks/" + TASK + ".json")
+trajectory(request, task, Path("runs/grid-energy-cpu"), "cpu")
+PY
+tail -f runs/grid-energy-cpu/stdout.log
+```

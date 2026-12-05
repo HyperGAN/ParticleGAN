@@ -239,6 +239,7 @@ def parser():
     alignment = commands.add_parser("alignment", help="audit the declared base task, capability and law mappings")
     alignment.add_argument("--details", action="store_true", help="include forward and reverse mappings, gate witnesses and legacy tag differences")
     alignment.add_argument("--check-crosswalk", action="store_true", help="exit nonzero if direct domain-to-law links differ from links through capabilities")
+    alignment.add_argument("--require-isolation", action="store_true", help="exit nonzero if any registered capability lacks an isolating task")
     calibration = commands.add_parser("calibrate", help="replay saved calibration evidence; no training")
     calibration.add_argument("--profile", default="initial")
     feasibility = commands.add_parser("calibration-preflight", help="check whether a frozen current profile can meet its criteria; no writes or training")
@@ -332,6 +333,7 @@ def main(argv=None):
         emit(report if args.details else report["summary"])
         summary = report["summary"]
         return int(bool(summary["unannotated_tasks"] or summary["unbound_isolation_pairs"]
+                        or (args.require_isolation and summary["unisolated_capabilities"])
                         or (args.check_crosswalk and summary["domain_crosswalk_differences"])))
     if args.command == "artifacts":
         from .artifact_resolver import ArtifactError, hydrate_archive, hydrate_git, inspect_archive

@@ -141,6 +141,8 @@ POST_AUDIT_DIAGNOSTICS = {
     "cap_paired_scale_critic", "matched_hex_codebook_noise", "cap_encoder_posterior_odds",
     "cap_pareto_conflict", "interp_paired_arc", "mixed_derivative_r1r2",
     "operator_parity_residual_rmsnorm_v1", "rotated_critic_mode_recovery",
+    "functional_trust_trajectory", "two_player_balance_windows",
+    "cpu_update_overhead", "grid25_energy_to_quality",
 }
 
 

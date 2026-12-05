@@ -819,6 +819,88 @@ Additional eligibility requirements:
 
 No experiments assigned.
 
+<a name="cohort-cuda-09ccd56831f0-coupled_player_balance"></a>
+
+## coupled_player_balance
+
+**coupled_player_balance — revision 1**. [View declaration](../../../configs/forge/views/coupled_player_balance.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two fixed hostile architectures and an early training horizon. Threshold calibration and cross-task transfer remain open.
+
+<a name="cohort-cuda-09ccd56831f0-coupled_player_balance-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [two_player_balance_windows](k3p.md#cohort-cuda-09ccd56831f0-experiment-two_player_balance_windows) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-coupled_player_balance-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-coupled_player_balance-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-coupled_player_balance-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-cpu_step_resources"></a>
+
+## cpu_step_resources
+
+**cpu_step_resources — revision 1**. [View declaration](../../../configs/forge/views/cpu_step_resources.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-09ccd56831f0-cpu_step_resources-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cpu_update_overhead](k3p.md#cohort-cuda-09ccd56831f0-experiment-cpu_update_overhead) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-cpu_step_resources-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-cpu_step_resources-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-cpu_step_resources-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-09ccd56831f0-dcgan_performance"></a>
 
 ## dcgan_performance
@@ -1170,6 +1252,47 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-09ccd56831f0-functional_trust_diagnostic"></a>
+
+## functional_trust_diagnostic
+
+**functional_trust_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/functional_trust_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-09ccd56831f0-functional_trust_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [functional_trust_trajectory](k3p.md#cohort-cuda-09ccd56831f0-experiment-functional_trust_trajectory) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-functional_trust_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-functional_trust_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-functional_trust_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-09ccd56831f0-global_minima_stretch"></a>
 
 ## global_minima_stretch
@@ -1207,6 +1330,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-09ccd56831f0-global_minima_stretch-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-grid25_energy_diagnostic"></a>
+
+## grid25_energy_diagnostic
+
+**grid25_energy_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/grid25_energy_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-09ccd56831f0-grid25_energy_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [grid25_energy_to_quality](k3p.md#cohort-cuda-09ccd56831f0-experiment-grid25_energy_to_quality) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-grid25_energy_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-grid25_energy_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-grid25_energy_diagnostic-tier-4"></a>
 
 ### Tier 4
 
@@ -2601,6 +2765,41 @@ Exact state/output parity for: step_label, horizon, evaluation_cadence, restart;
 Declared budget: 24 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cpu_update_overhead"></a>
+
+### cpu_update_overhead
+
+**cpu_update_overhead: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cpu_update_overhead.json) · [Experiment page](../experiments/cpu_update_overhead.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [cpu_step_resources / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-cpu_step_resources-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| optimizer_cpu_ratio | <= 1 |
+| dense_mm_ratio | <= 1 |
+| peak_extra_bytes_per_param | <= 8.1 |
+| optimizer_state_bytes_per_param | <= 8.1 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator; exact optimizer updates = True.
+
+Declared budget: 28 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.025); learned_parameter_measurement; weights live; output noise not_applied_to_measurement.
+
+[Explanation and existing training artifacts](../cpu-update-overhead/README.md)
 
 </details>
 
@@ -4024,6 +4223,42 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-functional_trust_trajectory"></a>
+
+### functional_trust_trajectory
+
+**functional_trust_trajectory: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/functional_trust_trajectory.json) · [Experiment page](../experiments/functional_trust_trajectory.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [functional_trust_diagnostic / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-functional_trust_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| peak_impulse_gain | <= 2 |
+| horizon_impulse_gain | <= 1.5 |
+| peak_realized_rms | <= 0.5 |
+| peak_realized_over_jvp | <= 2 |
+| min_player_peak_motion | >= 1e-06 |
+
+At least 1 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 10 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.08); fixed_initial_prior_and_target_feature_panels; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../functional-trust/README.md)
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2"></a>
 
 ### gaussian1d_smoke_v2
@@ -4385,6 +4620,39 @@ Declared budget: 7000 updates; timeout 3600 seconds.
 Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Dependencies: grid100 (gate).
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-grid25_energy_to_quality"></a>
+
+### grid25_energy_to_quality
+
+**grid25_energy_to_quality: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_energy_to_quality.json) · [Experiment page](../experiments/grid25_energy_to_quality.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [grid25_energy_diagnostic / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-grid25_energy_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| sustained_quality | == 1 |
+| gross_joules_to_quality | <= 6000 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 240 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../grid25-energy/README.md)
 
 </details>
 
@@ -5778,6 +6046,40 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-two_player_balance_windows"></a>
+
+### two_player_balance_windows
+
+**two_player_balance_windows: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/two_player_balance_windows.json) · [Experiment page](../experiments/two_player_balance_windows.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [coupled_player_balance / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-coupled_player_balance-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_signed_work_per_update | >= 0.0001 |
+| min_signed_work_share | >= 0.1 |
+| min_critic_influence_fraction | >= 0.05 |
+
+At least 8 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; rng isolation = True.
+
+Declared budget: 32 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.1); fixed_initial_prior_and_target_feature_panels; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../two-player-balance/README.md)
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-vector_anisotropic"></a>
 
 ### vector_anisotropic
@@ -6587,6 +6889,88 @@ Additional eligibility requirements:
 
 No experiments assigned.
 
+<a name="cohort-cuda-c195899a64af-coupled_player_balance"></a>
+
+## coupled_player_balance
+
+**coupled_player_balance — revision 1**. [View declaration](../../../configs/forge/views/coupled_player_balance.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two fixed hostile architectures and an early training horizon. Threshold calibration and cross-task transfer remain open.
+
+<a name="cohort-cuda-c195899a64af-coupled_player_balance-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [two_player_balance_windows](k3p.md#cohort-cuda-c195899a64af-experiment-two_player_balance_windows) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-coupled_player_balance-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-coupled_player_balance-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-coupled_player_balance-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-cpu_step_resources"></a>
+
+## cpu_step_resources
+
+**cpu_step_resources — revision 1**. [View declaration](../../../configs/forge/views/cpu_step_resources.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-c195899a64af-cpu_step_resources-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cpu_update_overhead](k3p.md#cohort-cuda-c195899a64af-experiment-cpu_update_overhead) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-cpu_step_resources-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-cpu_step_resources-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-cpu_step_resources-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-c195899a64af-dcgan_performance"></a>
 
 ## dcgan_performance
@@ -6938,6 +7322,47 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-c195899a64af-functional_trust_diagnostic"></a>
+
+## functional_trust_diagnostic
+
+**functional_trust_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/functional_trust_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-c195899a64af-functional_trust_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [functional_trust_trajectory](k3p.md#cohort-cuda-c195899a64af-experiment-functional_trust_trajectory) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-functional_trust_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-functional_trust_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-functional_trust_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-c195899a64af-global_minima_stretch"></a>
 
 ## global_minima_stretch
@@ -6975,6 +7400,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-c195899a64af-global_minima_stretch-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-grid25_energy_diagnostic"></a>
+
+## grid25_energy_diagnostic
+
+**grid25_energy_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/grid25_energy_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-c195899a64af-grid25_energy_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [grid25_energy_to_quality](k3p.md#cohort-cuda-c195899a64af-experiment-grid25_energy_to_quality) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-grid25_energy_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-grid25_energy_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-grid25_energy_diagnostic-tier-4"></a>
 
 ### Tier 4
 
@@ -8295,6 +8761,41 @@ Exact state/output parity for: step_label, horizon, evaluation_cadence, restart;
 Declared budget: 24 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cpu_update_overhead"></a>
+
+### cpu_update_overhead
+
+**cpu_update_overhead: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cpu_update_overhead.json) · [Experiment page](../experiments/cpu_update_overhead.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [cpu_step_resources / Tier 1](k3p.md#cohort-cuda-c195899a64af-cpu_step_resources-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| optimizer_cpu_ratio | <= 1 |
+| dense_mm_ratio | <= 1 |
+| peak_extra_bytes_per_param | <= 8.1 |
+| optimizer_state_bytes_per_param | <= 8.1 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator; exact optimizer updates = True.
+
+Declared budget: 28 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.025); learned_parameter_measurement; weights live; output noise not_applied_to_measurement.
+
+[Explanation and existing training artifacts](../cpu-update-overhead/README.md)
 
 </details>
 
@@ -9672,6 +10173,42 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-functional_trust_trajectory"></a>
+
+### functional_trust_trajectory
+
+**functional_trust_trajectory: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/functional_trust_trajectory.json) · [Experiment page](../experiments/functional_trust_trajectory.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [functional_trust_diagnostic / Tier 1](k3p.md#cohort-cuda-c195899a64af-functional_trust_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| peak_impulse_gain | <= 2 |
+| horizon_impulse_gain | <= 1.5 |
+| peak_realized_rms | <= 0.5 |
+| peak_realized_over_jvp | <= 2 |
+| min_player_peak_motion | >= 1e-06 |
+
+At least 1 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 10 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.08); fixed_initial_prior_and_target_feature_panels; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../functional-trust/README.md)
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-gaussian1d_smoke_v2"></a>
 
 ### gaussian1d_smoke_v2
@@ -10009,6 +10546,39 @@ Declared budget: 7000 updates; timeout 3600 seconds.
 Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Dependencies: grid100 (gate).
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-grid25_energy_to_quality"></a>
+
+### grid25_energy_to_quality
+
+**grid25_energy_to_quality: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_energy_to_quality.json) · [Experiment page](../experiments/grid25_energy_to_quality.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [grid25_energy_diagnostic / Tier 1](k3p.md#cohort-cuda-c195899a64af-grid25_energy_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| sustained_quality | == 1 |
+| gross_joules_to_quality | <= 6000 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 240 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../grid25-energy/README.md)
 
 </details>
 
@@ -11204,6 +11774,40 @@ Current measurement: particle_cloud prior (sigma 0); learned_particles_and_criti
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-two_player_balance_windows"></a>
+
+### two_player_balance_windows
+
+**two_player_balance_windows: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/two_player_balance_windows.json) · [Experiment page](../experiments/two_player_balance_windows.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [coupled_player_balance / Tier 1](k3p.md#cohort-cuda-c195899a64af-coupled_player_balance-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_signed_work_per_update | >= 0.0001 |
+| min_signed_work_share | >= 0.1 |
+| min_critic_influence_fraction | >= 0.05 |
+
+At least 8 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; rng isolation = True.
+
+Declared budget: 32 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.1); fixed_initial_prior_and_target_feature_panels; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../two-player-balance/README.md)
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-vector_anisotropic"></a>
 
 ### vector_anisotropic
@@ -11998,6 +12602,88 @@ Additional eligibility requirements:
 
 No experiments assigned.
 
+<a name="cohort-cuda-0d83d78027c5-coupled_player_balance"></a>
+
+## coupled_player_balance
+
+**coupled_player_balance — revision 1**. [View declaration](../../../configs/forge/views/coupled_player_balance.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Two fixed hostile architectures and an early training horizon. Threshold calibration and cross-task transfer remain open.
+
+<a name="cohort-cuda-0d83d78027c5-coupled_player_balance-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [two_player_balance_windows](k3p.md#cohort-cuda-0d83d78027c5-experiment-two_player_balance_windows) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-coupled_player_balance-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-coupled_player_balance-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-coupled_player_balance-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-cpu_step_resources"></a>
+
+## cpu_step_resources
+
+**cpu_step_resources — revision 1**. [View declaration](../../../configs/forge/views/cpu_step_resources.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-0d83d78027c5-cpu_step_resources-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cpu_update_overhead](k3p.md#cohort-cuda-0d83d78027c5-experiment-cpu_update_overhead) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-cpu_step_resources-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-cpu_step_resources-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-cpu_step_resources-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-0d83d78027c5-dcgan_performance"></a>
 
 ## dcgan_performance
@@ -12349,6 +13035,47 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-0d83d78027c5-functional_trust_diagnostic"></a>
+
+## functional_trust_diagnostic
+
+**functional_trust_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/functional_trust_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-0d83d78027c5-functional_trust_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [functional_trust_trajectory](k3p.md#cohort-cuda-0d83d78027c5-experiment-functional_trust_trajectory) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-functional_trust_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-functional_trust_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-functional_trust_diagnostic-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-0d83d78027c5-global_minima_stretch"></a>
 
 ## global_minima_stretch
@@ -12386,6 +13113,47 @@ No experiments assigned.
 No experiments assigned.
 
 <a name="cohort-cuda-0d83d78027c5-global_minima_stretch-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-grid25_energy_diagnostic"></a>
+
+## grid25_energy_diagnostic
+
+**grid25_energy_diagnostic — revision 1**. [View declaration](../../../configs/forge/views/grid25_energy_diagnostic.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **undeclared**. Calibration and robustness are separate from recorded task passes.
+
+<a name="cohort-cuda-0d83d78027c5-grid25_energy_diagnostic-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (1 test)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [grid25_energy_to_quality](k3p.md#cohort-cuda-0d83d78027c5-experiment-grid25_energy_to_quality) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-grid25_energy_diagnostic-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-grid25_energy_diagnostic-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-grid25_energy_diagnostic-tier-4"></a>
 
 ### Tier 4
 
@@ -13726,6 +14494,41 @@ Exact state/output parity for: step_label, horizon, evaluation_cadence, restart;
 Declared budget: 24 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cpu_update_overhead"></a>
+
+### cpu_update_overhead
+
+**cpu_update_overhead: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cpu_update_overhead.json) · [Experiment page](../experiments/cpu_update_overhead.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [cpu_step_resources / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-cpu_step_resources-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| optimizer_cpu_ratio | <= 1 |
+| dense_mm_ratio | <= 1 |
+| peak_extra_bytes_per_param | <= 8.1 |
+| optimizer_state_bytes_per_param | <= 8.1 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator; exact optimizer updates = True.
+
+Declared budget: 28 updates; timeout 120 seconds.
+
+Current measurement: mog prior (sigma 0.025); learned_parameter_measurement; weights live; output noise not_applied_to_measurement.
+
+[Explanation and existing training artifacts](../cpu-update-overhead/README.md)
 
 </details>
 
@@ -15103,6 +15906,42 @@ Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-functional_trust_trajectory"></a>
+
+### functional_trust_trajectory
+
+**functional_trust_trajectory: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/functional_trust_trajectory.json) · [Experiment page](../experiments/functional_trust_trajectory.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [functional_trust_diagnostic / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-functional_trust_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| peak_impulse_gain | <= 2 |
+| horizon_impulse_gain | <= 1.5 |
+| peak_realized_rms | <= 0.5 |
+| peak_realized_over_jvp | <= 2 |
+| min_player_peak_motion | >= 1e-06 |
+
+At least 1 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 10 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.08); fixed_initial_prior_and_target_feature_panels; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../functional-trust/README.md)
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-gaussian1d_smoke_v2"></a>
 
 ### gaussian1d_smoke_v2
@@ -15440,6 +16279,39 @@ Declared budget: 7000 updates; timeout 3600 seconds.
 Current measurement: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
 Dependencies: grid100 (gate).
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-grid25_energy_to_quality"></a>
+
+### grid25_energy_to_quality
+
+**grid25_energy_to_quality: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_energy_to_quality.json) · [Experiment page](../experiments/grid25_energy_to_quality.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [grid25_energy_diagnostic / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-grid25_energy_diagnostic-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| sustained_quality | == 1 |
+| gross_joules_to_quality | <= 6000 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+Declared budget: 1000 updates; timeout 240 seconds.
+
+Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../grid25-energy/README.md)
 
 </details>
 
@@ -16632,6 +17504,40 @@ Declared budget: 800 updates; timeout 300 seconds.
 Current measurement: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
 [Explanation and existing training artifacts](../studies/t3-third-piece-proof.md)
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-two_player_balance_windows"></a>
+
+### two_player_balance_windows
+
+**two_player_balance_windows: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/two_player_balance_windows.json) · [Experiment page](../experiments/two_player_balance_windows.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [coupled_player_balance / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-coupled_player_balance-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| min_signed_work_per_update | >= 0.0001 |
+| min_signed_work_share | >= 0.1 |
+| min_critic_influence_fraction | >= 0.05 |
+
+At least 8 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; rng isolation = True.
+
+Declared budget: 32 updates; timeout 300 seconds.
+
+Current measurement: mog prior (sigma 0.1); fixed_initial_prior_and_target_feature_panels; weights live; output noise clean.
+
+[Explanation and existing training artifacts](../two-player-balance/README.md)
 
 </details>
 

@@ -338,6 +338,12 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
             adapter, _bigan_mod, _api_bigan.bigan_continuous_oracle_controls,
             task, candidate, root=root, context=_context, check_context=_check_bigan,
         )
+    if adapter == "two_player_balance_windows":
+        from .two_player_balance import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "grid25_energy_to_quality":
+        from .grid_energy import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "rotated_critic":
         from .rotated_critic import preflight
         return preflight(task, candidate, root=root)
@@ -356,11 +362,17 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "paired_arc":
         from .paired_arc import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "cpu_update_overhead":
+        from .cpu_update_overhead import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "cap_pareto_conflict":
         from .pareto_conflict import preflight
         return preflight(task, candidate, root=root)
     if adapter == "mixed_derivative":
         from .mixed_derivative import preflight
+        return preflight(task, candidate, root=root)
+    if adapter == "functional_trust_trajectory":
+        from .functional_trust_contract import preflight
         return preflight(task, candidate, root=root)
     if adapter == "operator_parity":
         from .operator_parity_contract import preflight
@@ -1203,6 +1215,12 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter == "bigan_continuous":
         from .bigan_continuous import run
         return run(request, task, output_dir, device)
+    if adapter == "two_player_balance_windows":
+        from .two_player_balance import run
+        return run(request, task, output_dir, device)
+    if adapter == "grid25_energy_to_quality":
+        from .grid_energy import run
+        return run(request, task, output_dir, device)
     if adapter == "rotated_critic":
         from .rotated_critic import run
         return run(request, task, output_dir, device)
@@ -1221,11 +1239,17 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
     if adapter == "paired_arc":
         from .paired_arc import run
         return run(request, task, output_dir, device)
+    if adapter == "cpu_update_overhead":
+        from .cpu_update_overhead import run
+        return run(request, task, output_dir, device)
     if adapter == "cap_pareto_conflict":
         from .pareto_conflict import run
         return run(request, task, output_dir, device)
     if adapter == "mixed_derivative":
         from .mixed_derivative import run
+        return run(request, task, output_dir, device)
+    if adapter == "functional_trust_trajectory":
+        from .functional_trust_trajectory import run
         return run(request, task, output_dir, device)
     if adapter == "operator_parity":
         from .operator_parity import run

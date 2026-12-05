@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "r1r2-cpu-update-overhead-v1",
+  "status": "ready",
+  "candidate": "recipe-prior-refactor-r1r2-v1",
+  "control": {
+    "candidate_id": "recipe-prior-refactor-r1r2-v1",
+    "task_map": {
+      "cpu_update_overhead": "dcgan_performance_r256"
+    }
+  },
+  "hypothesis": "The warmed PyTorch Adam generator component fits in 8.1 resident optimizer tensor bytes per FP32 parameter on the declared CPU linear workload.",
+  "competing_explanation": "Additional persistent tensor state could exceed two full FP32 moments and the scalar allowance. The whole task separately grades CPU time, recorded matrix work and incremental allocator peak.",
+  "scope": {
+    "view": "cpu_step_resources",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "r1r2-cpu-update-overhead-v1",
+    "budget_seconds": 120,
+    "candidate_budget_seconds": 120
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+      "selector": [
+        "decisions",
+        8
+      ],
+      "identity": {
+        "task": "dcgan_performance_r256",
+        "capability": "minimize_per_step_compute_and_memory_overhead",
+        "role": "exercises"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "cpu_update_overhead",
+    "metric": "optimizer_state_bytes_per_param",
+    "op": "<=",
+    "threshold": 8.1,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "cpu_update_overhead",
+    "metric": "optimizer_state_bytes_per_param",
+    "op": ">",
+    "threshold": 8.1,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

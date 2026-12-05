@@ -1,0 +1,196 @@
+{
+  "attempt_ids": [
+    "ca701a17408d4bc6b5eb84ec4f937cb6"
+  ],
+  "candidate_id": "t4-nash-v2",
+  "candidate_revision": "ad8eac59b1e04e801b84000c8133b6d00488507db4c7bb8391eb6faf4f14398d",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "Same seed, target batches, original public global recipe, prior and 1600-update schedule in both capacity orderings. Each fourth-step scratch intervention muted only the critic-logit derivative in generator backward. Intact restored updates matched the full recorded context.",
+  "conclusion": "The two-host coupled-progress gate failed all eight windows. Final worst-host critic-logit influence was 0.2224, falsifying the below-0.05 prediction. Signed progress failed on both hosts in the final window.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "ca701a17408d4bc6b5eb84ec4f937cb6"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "4914d011a9568873368e99be28df7b971d568b14c7de7738b179b771326e9322",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "stop_revision",
+      "observed": {
+        "falsifier": {
+          "satisfied": true,
+          "value": 0.22244267105412754
+        },
+        "prediction": {
+          "satisfied": false,
+          "value": 0.22244267105412754
+        }
+      },
+      "outcome": "falsified",
+      "provenance": [
+        {
+          "attempt_id": "ca701a17408d4bc6b5eb84ec4f937cb6",
+          "producer_request_id": "225dffe81c262cc687a6815f",
+          "producer_study_id": "t4-nash-coupled-balance-v1",
+          "result_hash": "d49fbc62537af1eb423423cfda78092c321176baad6f97a5d18fc35451dad246",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "95a7ea4426d5a66f800f274358bee25d7a43a9fcc8c7c64965f83f19ef7672bd",
+        "contract_sha256": "4914d011a9568873368e99be28df7b971d568b14c7de7738b179b771326e9322",
+        "control_binding_sha256": "7cca92549da6b0561af07581e1dc0d559dbf50d40afdbc4011e56991184079e0",
+        "policy_fingerprint": "bf76d886df832173b11e1594077c8e214328e8125b5195524cdcc2df4cb42940",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "4ec548ef92d35e9c8bb8e41384e4c06cdece383a04126e79e5ac01b9cc3caf4b"
+      },
+      "study_id": "t4-nash-coupled-balance-v1",
+      "study_sha256": "4ec548ef92d35e9c8bb8e41384e4c06cdece383a04126e79e5ac01b9cc3caf4b"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "coupled_player_balance",
+  "hypothesis": "The smaller last-window critic-logit influence on generator motion falls below 0.05 across the two reversed capacity hosts.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Retain this early-acquisition result. Check whether the sign of held-out game work recovers later in the existing 1600-step cohort when original checkpoints support matched coupled response measurements.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "ca701a17408d4bc6b5eb84ec4f937cb6",
+        "result_hash": "d49fbc62537af1eb423423cfda78092c321176baad6f97a5d18fc35451dad246",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-9a740c32f75e8dd502d5f7c2",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/ca701a17408d4bc6b5eb84ec4f937cb6/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 300,
+      "candidate_budget_seconds": 300,
+      "id": "t4-nash-coupled-balance-v1"
+    },
+    "candidate": "t4-nash-v2",
+    "competing_explanation": "Both generator updates could depend appreciably on the critic even when a different signed role-progress requirement fails.",
+    "control": {
+      "candidate_id": "t4-nash-v2",
+      "task_map": {
+        "two_player_balance_windows": "nash_overpowered_critic_ring16"
+      }
+    },
+    "falsifier": {
+      "metric": "min_critic_influence_fraction",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "two_player_balance_windows",
+      "threshold": 0.05
+    },
+    "hypothesis": "The smaller last-window critic-logit influence on generator motion falls below 0.05 across the two reversed capacity hosts.",
+    "id": "t4-nash-coupled-balance-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "min_critic_influence_fraction",
+      "op": "<",
+      "phase": "final",
+      "task_id": "two_player_balance_windows",
+      "threshold": 0.05
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "task": "nash_overpowered_critic_ring16"
+        },
+        "path": "reports/forge/law4-observable-controls/two_player_results.json",
+        "selector": [
+          "groups",
+          0
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "coupled_player_balance"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "t4-nash-coupled-balance-v1",
+  "study_sha256": "4ec548ef92d35e9c8bb8e41384e4c06cdece383a04126e79e5ac01b9cc3caf4b",
+  "task_results": [
+    {
+      "compatibility_key": "80a6cf6c6219a4c5d97a19dd64c16c6c988150d5c14238145a4998b3665ff4e3",
+      "cost": {
+        "adapter_loop_seconds": 9.062625233083963,
+        "adapter_seconds": 9.077674641273916,
+        "charged_task": "two_player_balance_windows",
+        "completed_steps": 32,
+        "device": "cpu",
+        "execution_seconds": 17.495112580712885,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 32,
+          "generator": 32,
+          "prior": 32
+        },
+        "runner_seconds": 10.328479755204171,
+        "wall_seconds": 17.495112580712885
+      },
+      "evaluator_summary": {
+        "final_min_margin": -3615.183076715562,
+        "minimum_stable_checks": 8,
+        "passed": false,
+        "suffix_min_margin": -6673.948385530617,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "final_min_margin": -3615.183076715562,
+        "min_critic_influence_fraction": 0.22244267105412754,
+        "min_margin": -6673.948385530617,
+        "min_signed_work_per_update": -0.36141830767155625,
+        "min_signed_work_share": -0.8586150243088926,
+        "step": 32,
+        "suffix_min_margin": -6673.948385530617
+      },
+      "raw_status": "completed",
+      "reason": "failed two_player_balance_windows thresholds: min_signed_work_per_update >= 0.0001, min_signed_work_share >= 0.1, min_critic_influence_fraction >= 0.05",
+      "task_id": "two_player_balance_windows"
+    }
+  ]
+}

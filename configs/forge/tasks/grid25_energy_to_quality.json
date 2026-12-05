@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "id": "grid25_energy_to_quality",
+  "description": "Measure gross GPU joules through the fifth passing check of the final uninterrupted quality streak on a single 25-mode grid.",
+  "adapter": "grid25_energy_to_quality",
+  "retained_question_ids": [
+    "capability-minimize_finite_horizon_energy_to_quality"
+  ],
+  "execution": {
+    "host": "grid25_energy_to_quality",
+    "host_definition": {
+      "target": "Equal-weight 5 by 5 grid, unit spacing 2, isotropic standard deviation 0.08",
+      "hidden": 128,
+      "layers": 3,
+      "critic_fourier": 2,
+      "hardware": "NVIDIA RTX A6000"
+    },
+    "host_source": "benchmarks/toy_audit/grid_energy_quality.py",
+    "resources": {
+      "num_particles": 256,
+      "z_dim": 2,
+      "batch_size": 128
+    },
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.05,
+      "standardize": false
+    },
+    "steps": 1000,
+    "initializer": "deterministic_orthogonal",
+    "protocol": "screening",
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "produces_state": true
+  },
+  "evaluation": {
+    "kind": "grid25_energy_to_quality",
+    "thresholds": [
+      [
+        "sustained_quality",
+        "==",
+        1
+      ],
+      [
+        "gross_joules_to_quality",
+        "<=",
+        6000.0
+      ]
+    ],
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "eval_samples": 4096,
+    "scoring_weights": "live",
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "sources": {
+      "experiments/forge/grid_energy.py": "341e8fdcc330a4ed6af35339b9529681c6f10edbaa5fc23bff0cfa1ec7e20da9",
+      "experiments/forge/grid_energy_meter.py": "04438642698fd0009a4ad56e47acd423cdafb45f89fdc935307e7018ebee7553",
+      "benchmarks/toy_audit/grid_energy_quality.py": "f427571a9ade8ccd7bf114de8cee5d4a391495732f767fae28ad69dcc04c8656",
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a",
+      "lib/toy_models.py": "70f32797882de0dc88085afcf5e05821b65eb5f248c9690818a2494225d782a3"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "allow_cpu": false,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 240
+  },
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "study": "configs/forge/studies/unified-v16-grid25-energy.json",
+    "readout": "reports/forge/grid25-energy/README.md"
+  }
+}

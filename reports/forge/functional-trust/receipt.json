@@ -1,0 +1,270 @@
+{
+  "task": "functional_trust_trajectory",
+  "candidate": "bispf-optimized-v1",
+  "candidate_revision": "b219c1451aa009e9c0856ebdf06672dddf4134294dc56a0e35c125fc15260f84",
+  "resolved_recipe_sha256": "7a674c803a83400e67973213f58c8d98bcc27f9506d9e299002d48dfa8034750",
+  "protocol_seed": 0,
+  "original_source_commit": "0ec68b09cd351114c1a6f624573a1865c802f4db",
+  "source_digest": "647f1e422b85ee5741e77797b12334c3e0ce1f8a632a192fabe55b09b6c4e0df",
+  "request_id": "f9a4cfd7b52d3b8aa5236aa3",
+  "attempt": "bacfbed2caa54fd8bf4afb68ce106c72",
+  "grade": {
+    "evaluator_result": {
+      "failed_bounds": [
+        "peak_impulse_gain <= 2.0",
+        "horizon_impulse_gain <= 1.5"
+      ],
+      "final_min_margin": -16.444935094466974,
+      "minimum_stable_checks": 1,
+      "passed": false,
+      "suffix_min_margin": -16.444935094466974,
+      "terminal_passed": 0
+    },
+    "gate_status": "FAIL",
+    "metrics": {
+      "final_min_margin": -16.444935094466974,
+      "horizon_impulse_gain": 26.167402641700463,
+      "min_margin": -16.444935094466974,
+      "min_player_peak_motion": 0.027540085143911007,
+      "peak_impulse_gain": 26.167402641700463,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "peak_realized_rms": 0.0992332835749021,
+      "step": 10,
+      "suffix_min_margin": -16.444935094466974
+    },
+    "reasons": [
+      "failed functional_trust_trajectory thresholds: peak_impulse_gain <= 2.0, horizon_impulse_gain <= 1.5"
+    ],
+    "status": "FAIL"
+  },
+  "observations": [
+    {
+      "step": 3,
+      "peak_impulse_gain": 1.9343668470796025,
+      "horizon_impulse_gain": 1.9343668470796025,
+      "peak_realized_rms": 0.08150252731186157,
+      "peak_realized_over_jvp": 1.0731005236875775,
+      "min_player_peak_motion": 0.011215709422929755
+    },
+    {
+      "step": 4,
+      "peak_impulse_gain": 3.353488784815498,
+      "horizon_impulse_gain": 3.353488784815498,
+      "peak_realized_rms": 0.08635343551508726,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.011215709422929755
+    },
+    {
+      "step": 5,
+      "peak_impulse_gain": 4.672790915831851,
+      "horizon_impulse_gain": 4.672790915831851,
+      "peak_realized_rms": 0.0899092388634579,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.013740576636129858
+    },
+    {
+      "step": 6,
+      "peak_impulse_gain": 6.197848723345745,
+      "horizon_impulse_gain": 6.197848723345745,
+      "peak_realized_rms": 0.09173237589948235,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.021689661001700663
+    },
+    {
+      "step": 7,
+      "peak_impulse_gain": 6.197848723345745,
+      "horizon_impulse_gain": 5.687278011108204,
+      "peak_realized_rms": 0.09328187278393646,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.021689661001700663
+    },
+    {
+      "step": 8,
+      "peak_impulse_gain": 6.7629776058843465,
+      "horizon_impulse_gain": 6.7629776058843465,
+      "peak_realized_rms": 0.09328187278393646,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.021689661001700663
+    },
+    {
+      "step": 9,
+      "peak_impulse_gain": 8.549025819093837,
+      "horizon_impulse_gain": 8.549025819093837,
+      "peak_realized_rms": 0.09447909032946868,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.027540085143911007
+    },
+    {
+      "step": 10,
+      "peak_impulse_gain": 26.167402641700463,
+      "horizon_impulse_gain": 26.167402641700463,
+      "peak_realized_rms": 0.0992332835749021,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "min_player_peak_motion": 0.027540085143911007
+    }
+  ],
+  "per_width_and_stratum": [
+    {
+      "critic_width": 64,
+      "stratum": "common",
+      "peak_gain": 26.167402641700463,
+      "peak_horizon": 8,
+      "peak_impulse": "d+",
+      "generator_share_at_peak": 0.9995738169197024,
+      "horizon_eight_peak": 26.167402641700463,
+      "per_horizon_max": [
+        1.0,
+        1.7824976516319608,
+        2.427763413932407,
+        2.529006899500165,
+        3.5415694925105354,
+        3.644789404190647,
+        6.178537806949558,
+        8.547006966489317,
+        26.167402641700463
+      ]
+    },
+    {
+      "critic_width": 64,
+      "stratum": "rare",
+      "peak_gain": 26.161979414501552,
+      "peak_horizon": 8,
+      "peak_impulse": "d+",
+      "generator_share_at_peak": 0.9999850120333195,
+      "horizon_eight_peak": 26.161979414501552,
+      "per_horizon_max": [
+        1.0,
+        1.7824270608427026,
+        2.4273284715406866,
+        2.5267454765505635,
+        3.5385768628105043,
+        3.6469776393000406,
+        6.153407055755748,
+        8.549025819093837,
+        26.161979414501552
+      ]
+    },
+    {
+      "critic_width": 256,
+      "stratum": "common",
+      "peak_gain": 6.868929825189889,
+      "peak_horizon": 7,
+      "peak_impulse": "gy-",
+      "generator_share_at_peak": 0.9923111064091331,
+      "horizon_eight_peak": 6.628181269874915,
+      "per_horizon_max": [
+        1.0,
+        1.9328600285531838,
+        3.3429879414273747,
+        4.647358944603369,
+        6.153860756450606,
+        5.601424966913909,
+        6.6689435492275795,
+        6.868929825189889,
+        6.628181269874915
+      ]
+    },
+    {
+      "critic_width": 256,
+      "stratum": "rare",
+      "peak_gain": 6.910080175375573,
+      "peak_horizon": 7,
+      "peak_impulse": "gy-",
+      "generator_share_at_peak": 0.9805276356032999,
+      "horizon_eight_peak": 6.77334036567754,
+      "per_horizon_max": [
+        1.0,
+        1.9343668470796025,
+        3.353488784815498,
+        4.672790915831851,
+        6.197848723345745,
+        5.687278011108204,
+        6.7629776058843465,
+        6.910080175375573,
+        6.77334036567754
+      ]
+    }
+  ],
+  "training_cost": {
+    "adapter_loop_seconds": 5.9681558180600405,
+    "adapter_seconds": 6.050898218061775,
+    "completed_steps": 10,
+    "runner_seconds": 7.223067820072174,
+    "total_public_updates": 116
+  },
+  "total_worker_wall_seconds": 16.816964433994144,
+  "controls": {
+    "accurate_large_step": [
+      "peak_realized_rms"
+    ],
+    "frozen_critic": [
+      "min_player_peak_motion"
+    ],
+    "nonnormal": [
+      "peak_impulse_gain"
+    ],
+    "partial_recovery": [
+      "horizon_impulse_gain"
+    ],
+    "rare_excursion": [
+      "peak_impulse_gain"
+    ],
+    "stable": [],
+    "underpredicted_step": [
+      "peak_realized_over_jvp"
+    ]
+  },
+  "warm_checkpoints": {
+    "256": "7cdb56debd5f39e5b8e52fa122a14bcd39f2140337944a992b7ca1a42a5341a7",
+    "64": "c8403aca152f76de83d1a41b7beb56637afbc619be47b2fa39fddf3067013ef7"
+  },
+  "signed_terminal_checkpoint_hashes": {
+    "256": {
+      "baseline": "17772527ce76d3e6f06d6067849045a5fdf6299de7bce8065d021d18c29f37d8",
+      "d+": "f2e1b61d05af2383d997827c8051707e519e2910689d563fbe85da8ab3e68760",
+      "d-": "74e39aba5a1cb7c28027f5617fcfae13bb5ec53209c8bdc576b6caf0c5613e57",
+      "gx+": "cf0bc2f2c39cea0e74f26033a42a909a651ac49e25c2721b6384a4c89620f223",
+      "gx-": "71c21b6dc9e3c96252fcb209c774eec282687289d1437544a497719904462fee",
+      "gy+": "dca8a304289246826b53a41490d53789225f81ba14a70344e99e233b435d5897",
+      "gy-": "01da5fb8fb0d16e5abdb74b1f21a5c2bb8445454284af42a4b73bbc878d8849c"
+    },
+    "64": {
+      "baseline": "d152e83a90d7ae92404fd9cb0122de8df421dcae2ea58ba1be5dfda73033fb64",
+      "d+": "042035b8e7c6320b581f94114b2f4384644da4595f87343fedc281b85c3a2aa6",
+      "d-": "d0b922cf56b98465924c31e0e26bc41454d2ffc63ecd44e826dad2a80d5cfdcb",
+      "gx+": "861b7035f53c98cf465cb4f1d6375d3c8912366d65bc46706cd0b141ac5629fe",
+      "gx-": "0b96a4d553f7aa2c7e4048f8aace5ac30a72610c9bc24eb53202cf510166df81",
+      "gy+": "1ffa99920a3237b483433d1fe05f7150e6866938b602a2568d58c30e3109fecf",
+      "gy-": "24b51a055609bb2e1c6d15620259993fdf690c2f331ed8963145747280d667b8"
+    }
+  },
+  "files": {
+    "raw-result.json": "46645e1fb6b1d7ad8d71a3ec3f025b27f97ff1795ac87d99e4d5f6d60543be5e",
+    "graded-result.json": "d3950a7a2181475cc1e76d0f754d7e1da7454333a68f745cb4cb39be6959511c",
+    "functional-responses.npz": "aaf6196817272f860c6806c90832740e106d6992d1349eba3da0cf3a0a613dc4",
+    "goal.gif": "7552e55e6174309c87a8a41a007f78fd367e13c7b3671ed12f537b1cb025b5d5"
+  },
+  "independent_verification": {
+    "independent_regrade": "FAIL",
+    "changed_worker_recipe": "INVALID",
+    "changed_serving": "INVALID",
+    "missing_worker_observation": "INCOMPLETE",
+    "altered_gain": "INVALID",
+    "resumed_from_update": 2,
+    "replayed_updates": 8,
+    "critic_width": 64,
+    "impulse": "d+",
+    "peak_horizon": 8,
+    "stratum": "common",
+    "reproduced_context_sha256": "ea7ba79abecfe5cf8c7d9ec2dd1be2b05084dc8d00b8dcef33ea7e42bea22192",
+    "raw_result_sha256": "46645e1fb6b1d7ad8d71a3ec3f025b27f97ff1795ac87d99e4d5f6d60543be5e",
+    "original_live_metrics": {
+      "horizon_impulse_gain": 26.167402641700463,
+      "min_player_peak_motion": 0.027540085143911007,
+      "peak_impulse_gain": 26.167402641700463,
+      "peak_realized_over_jvp": 1.4787195153721289,
+      "peak_realized_rms": 0.0992332835749021,
+      "step": 10
+    }
+  }
+}
