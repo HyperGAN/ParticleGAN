@@ -24,7 +24,9 @@ def evaluate(path: Path):
     grades = {}
     for task_id in job.get("task_ids", [job["task_id"]]):
         member = raw.get("task_results", {}).get(task_id, raw)
-        grades[task_id] = grade_result(request["tasks"][task_id], member)
+        task = request["tasks"][task_id]
+        candidate = request["candidate"] if task.get("adapter") == "operator_parity" else None
+        grades[task_id] = grade_result(task, member, candidate=candidate)
     result = {"schema_version": 1, "grades": grades, "raw_hash": stable_hash(raw),
               "source_digest": request["source"]["digest"],
               "telemetry": {"independent_grading_seconds": time.monotonic() - started,

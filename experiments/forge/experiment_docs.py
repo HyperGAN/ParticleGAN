@@ -45,6 +45,7 @@ from .experiment_svg import BADGE_TEXT, infer_diagram_kind, write_task_svg
 from .family_reports import _selected_cohorts, _selected_row
 from .hf_publish import DEFAULT_HF_REPO, _collect_media_index, _gif_to_media_relpath
 from .leaderboard_contract import FIXED_TEST_LIST
+from .studies import load_study, study_path
 
 ROOT = Path(__file__).resolve().parents[2]
 RESEARCH_PORTAL_URL = "https://hypergan.github.io/ParticleGAN/"
@@ -910,6 +911,26 @@ def _load_views(root: Path) -> dict[str, dict[str, Any]]:
         vid = str(view.get("id") or path.stem)
         views[vid] = view
     return views
+
+
+def _reproduction_study(root: Path, task: dict, memberships: list) -> dict | None:
+    declared = task.get("research_artifacts", {}).get("study")
+    if declared is None:
+        return None
+    if not isinstance(declared, str):
+        raise ValueError(f"{task['id']}: research_artifacts.study must name a registered study")
+    study_id = Path(declared).stem if declared.endswith(".json") else declared
+    rel = study_path(root, study_id).relative_to(root).as_posix()
+    if declared not in {study_id, rel}:
+        raise ValueError(f"{task['id']}: invalid research_artifacts.study {declared!r}")
+    study = load_study(root, rel)
+    scope = study["scope"]
+    if study["status"] != "ready" or not any(
+        m["view"] == scope["view"] and m["tier"] <= scope["through_tier"] for m in memberships
+    ):
+        raise ValueError(f"{task['id']}: reproduction study {study_id} must be ready and include the task")
+    return {"id": study_id, "candidate": study["candidate"], "device": scope["execution_backend"],
+            "path": rel}
 
 
 def _load_family_results(root: Path) -> tuple[dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]], str]:
@@ -2579,6 +2600,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             "task_id": tid,
             "task_path": task_rel,
             "research_readout": task.get("research_artifacts", {}).get("readout"),
+            "reproduction_study": _reproduction_study(root, task, view_memberships[tid]),
             "adapter": task.get("adapter", ""),
             "evaluation_kind": ev.get("kind", ""),
             "in_full_suite": tid in full_suite_set,
@@ -3160,7 +3182,17 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         "# Inspect this task's capability bindings and declared isolation gates",
         f"""python -m experiments.forge alignment --details | jq '.by_task["{tid}"]'""",
     ])
-    if not entry.get("research_readout"):
+    study = entry.get("reproduction_study")
+    if study:
+        args = f"{study['candidate']} --study {study['id']}"
+        worker = "cpu" if study["device"] == "cpu" else "0"
+        lines.extend([
+            "# Inspect the candidate, task, compute cohort and budget",
+            f"python -m experiments.forge plan {args}",
+            "# Execute the declared study",
+            f"python -m experiments.forge run {args} --gpus {worker}",
+        ])
+    elif not entry.get("research_readout"):
         lines.extend([
             "# Example plan showing the task in its view",
             f"""python -m experiments.forge plan unified-v12 --view {preferred_view} --all-tiers | jq '.tasks[] | select(.task == "{tid}")'""",
@@ -3172,6 +3204,8 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         "",
         f"- Task contract: {_rel_link(root, page_path, entry['task_path'], entry['task_path'])}",
     ])
+    if study:
+        lines.append(f"- Reproduction study: {_rel_link(root, page_path, study['path'], study['id'])}")
     for ast_src in entry["ast_sources"]:
         src_path = ast_src["path"]
         if (root / src_path).is_file():

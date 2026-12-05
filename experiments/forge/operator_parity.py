@@ -13,7 +13,7 @@ from .adapters import _event, _finite_tree, _host_receipt
 from .aligned_laws_adapter import _audit_rng_boundary
 from .artifacts import save_provenance_checkpoint
 from .capability_probe_adapter import _count_updates, _render_training_gif
-from .contracts import atomic_json
+from .contracts import atomic_json, stable_hash
 from .mechanisms import MechanismAudit, mechanism_blockers
 from .operator_parity_contract import FIXTURE_ID, context_for
 from .priors import prior_policy_receipt
@@ -204,7 +204,9 @@ def run(request, task, output, device):
                 "midpoint_checkpoint": midpoint, "provenance_checkpoint": final,
                 "actual_training_gif": _render_training_gif(task, frames, output),
                 **executed_receipt(FIXED_FEATURE_PANELS, eval_output_noise="clean")}
-    receipt = {**context.receipt(), "api_components": list(fixture.api_components), "evidence": evidence,
+    receipt = {**context.receipt(), "candidate_card": request["candidate"],
+               "candidate_card_sha256": stable_hash(request["candidate"]),
+               "api_components": list(fixture.api_components), "evidence": evidence,
                "cost": {"completed_steps": fixture.completed_steps, "optimizer_updates": arm_guards["linear"]["optimizer_updates"],
                         "arm_updates": {arm: g["optimizer_updates"] for arm, g in arm_guards.items()},
                         "adapter_loop_seconds": monotonic() - started}}

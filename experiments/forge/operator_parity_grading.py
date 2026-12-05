@@ -1,7 +1,10 @@
 """Verify both public trainers and reconstruct the fixed-query parity curve from layer RMS pairs."""
 import math
 
+from particlegan import Recipe
+
 from .contracts import stable_hash
+from .operator_parity_contract import context_for
 from .state import state_digest
 
 ARMS = {"linear", "conv1x1"}
@@ -54,11 +57,42 @@ def _paired(value, label):
     return value["linear"]
 
 
-def _identities(evidence, record, count):
+# The original registered runtime stored both trainer recipe hashes. Portable
+# regrading of that version also requires a candidate from the frozen request
+# or the published source-bound candidate receipt.
+ORIGINAL_RUNNER_SHA256 = "3e82ab185b657b0e0f26fc191ff041207f1a185bb03d779a17ed8ed1e0d1e6cd"
+
+
+def _resolved_recipe(task, evidence, applied, candidate):
+    _require(evidence["scoring_weights"] == evidence["executed_scoring_weights"] == "live",
+             "both declared and executed weights must be live")
+    if ("candidate_card" in applied or "candidate_card_sha256" in applied
+            or task["evaluation"]["sources"]["experiments/forge/operator_parity.py"] != ORIGINAL_RUNNER_SHA256):
+        card = applied["candidate_card"]
+        _require(isinstance(card, dict) and isinstance(card.get("id"), str) and card["id"],
+                 "malformed candidate card")
+        _require(stable_hash(card) == _digest(applied["candidate_card_sha256"]), "candidate card hash differs")
+        if candidate is not None:
+            _require(stable_hash(candidate) == stable_hash(card), "candidate card differs from the frozen request")
+        candidate = card
+    if candidate is None:
+        raise KeyError("original receipt requires the independently retained candidate card")
+
+    recipe = applied["recipe"]
+    if "recipe_serialized" in applied:
+        _require(stable_hash(recipe) == stable_hash(applied["recipe_serialized"]), "conflicting applied recipes")
+    observed = state_digest(Recipe.from_dict(recipe).to_dict())
+    expected = context_for({"candidate": candidate, "protocol": {"seed": 0}}, task, "cpu").recipe
+    _require(observed == state_digest(expected.to_dict()), "applied recipe differs from the resolved candidate")
+    return observed
+
+
+def _identities(evidence, record, count, observed_recipe):
     initial = _paired(record["initial_by_arm"], "initial state")
     _keys(initial, {"prior_sha256", "recipe_sha256", "rng_sha256"}, "initial identities")
     for value in initial.values():
         _digest(value)
+    _require(initial["recipe_sha256"] == observed_recipe, "trainer recipe differs from the applied candidate recipe")
     hashes = _paired(record["batch_hashes_by_arm"], "training batches")
     for value in _items(hashes, count, "batch hashes"):
         _digest(value)
@@ -126,12 +160,13 @@ def _trajectory(task, evidence, record):
         _require(shuffled > thresholds["max_relative_step_error"], "moving reference fails to detect shuffled queries")
 
 
-def grade(task, evidence):
+def grade(task, evidence, applied, *, candidate=None):
     """Return a missing/inconsistent evidence verdict, leaving numerical thresholds to Forge."""
     try:
         steps = task["execution"]["steps"]
         record = evidence["operator_parity"]
-        _identities(evidence, record, steps)
+        observed_recipe = _resolved_recipe(task, evidence, applied, candidate)
+        _identities(evidence, record, steps, observed_recipe)
         _trajectory(task, evidence, record)
         midpoint, final = evidence["midpoint_checkpoint"], evidence["provenance_checkpoint"]
         _checkpoint(midpoint, steps // 2)
