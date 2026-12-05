@@ -11,6 +11,7 @@ VERSION = 1
 FIELDS = ("sampling_contract_version", "sampling_law", "eval_output_noise")
 PUBLIC_PRIOR_CLEAN = "public_prior_without_output_noise"
 ENUMERATED_PRIOR_CLEAN = "enumerated_prior_without_output_noise"
+PAIRED_ARC_CLEAN = "enumerated_prior_and_paired_latent_paths_without_output_noise"
 CONDITIONAL_CENTERS = "conditional_prior_centers_with_scheduled_output_noise"
 GENERATED_AND_RECONSTRUCTED = "generated_and_reconstructed_prior_with_scheduled_output_noise"
 JOINT_WORDS_CLEAN = "generated_and_paired_reconstructed_prior_without_output_noise"
@@ -24,6 +25,7 @@ MODEL_TOY_CLEAN = "task_model_kernel_and_posterior_without_serving_noise"
 POLICIES = {
     PUBLIC_PRIOR_CLEAN: "clean",
     ENUMERATED_PRIOR_CLEAN: "clean",
+    PAIRED_ARC_CLEAN: "clean",
     CONDITIONAL_CENTERS: "public_recipe_schedule",
     GENERATED_AND_RECONSTRUCTED: "public_recipe_schedule",
     JOINT_WORDS_CLEAN: "clean",
@@ -54,6 +56,7 @@ ADAPTER_POLICIES = {
     "public_api_model_toy_v2": MODEL_TOY_CLEAN,
     "public_api_misgan_v2": MODEL_TOY_CLEAN,
     "particle_interpolation": ENUMERATED_PRIOR_CLEAN,
+    "paired_arc": PAIRED_ARC_CLEAN,
     "t3_isolation": PARTICLES_AND_GRADIENT,
     "imbalance_nash": PUBLIC_PRIOR_CLEAN,
     "bytegan": ENUMERATED_PRIOR_CLEAN,

@@ -236,6 +236,9 @@ def _validate_measurement_contract(task):
     elif kind == "matched_hex_codebook_noise":
         from .matched_codebook import validate_task
         validate_task(task)
+    elif kind == "interp_paired_arc":
+        from .paired_arc import validate_task
+        validate_task(task)
     elif kind == "zero_tanh_smoke":
         # The implemented point-mass adapter draws 4,096 clean live samples.
         # This task has final bounds, without a sustained-suffix requirement.
@@ -1051,6 +1054,7 @@ def _zero_tanh(task, evidence):
 
 
 STRETCH_EVALUATOR_KINDS = frozenset({
+    "interp_paired_arc",
     "cap_paired_scale_critic",
     "zero_tanh_rail_escape",
     "misgan_block_recovery",
@@ -1361,6 +1365,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         aligned_v3_check = aligned_laws_v3_grade(task, evidence)
         if aligned_v3_check is not None:
             return _verdict(*aligned_v3_check)
+    if task.get("adapter") == "paired_arc":
+        from .paired_arc import grade as grade_paired_arc
+        check = grade_paired_arc(task, evidence)
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "paired_scale_critic":
         from .paired_scale_critic import grade as paired_scale_grade
         fingerprints = evidence.get("initial_parameters_by_arm")
