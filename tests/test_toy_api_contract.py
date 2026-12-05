@@ -1,5 +1,6 @@
 """Fail closed at the API/metric/media boundary, independently of model quality."""
 from copy import deepcopy
+import json
 import random
 
 import numpy as np
@@ -120,10 +121,27 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
     ledger = api_run.inventory(cases)
     assert ledger["coverage"]["required_questions"] == 110
     assert ledger["coverage"]["missing"] == []
-    # Frozen176, original ring/scalar callers and revised ring smoke, plus the
-    # N-tier cases api-zero-tanh-smoke, api-zero-tanh-rail-escape, api-grid100-mlp16,
-    # api-grid100-res16-tanh, api-ring16-bigan-continuous, api-misgan-block-recovery
-    # and api-misgan-block-neural-imputer.
+    # The frozen publication identifies each historical variant, even as the
+    # executable registry gains new cases.
+    frozen = json.loads((api_contract.ROOT / "reports/toy_audit/api_contract/cases.json").read_text())
+    historical = {case["id"] for case in frozen["cases"]}
+    assert len(historical) == 176
+    assert historical <= cases.keys()
+    initial_additions = {
+        "api-gaussian1d-acquisition", "api-ring16-acquisition", "api-ring16-acquisition-v2",
+        "api-ring16-bigan-continuous", "api-zero-tanh-smoke", "api-zero-tanh-rail-escape",
+        "api-grid100-mlp16", "api-grid100-res16-tanh", "api-misgan-block-recovery",
+        "api-misgan-block-neural-imputer",
+    }
+    model_cases = {
+        "api-model-ae-ddgan-bimodal-chain", "api-model-ae-ddgan-gaussian-chain",
+        "api-model-ae-gan-multimodal", "api-model-ae-reconstruction", "api-model-ddgan-bimodal-chain",
+        "api-model-ddgan-gaussian-chain", "api-model-misgan-four-mode", "api-model-vae-categorical",
+        "api-model-vae-hard",
+    }
+    assert initial_additions <= cases.keys()
+    assert model_cases <= {name for name, case in cases.items() if case["provider"] in api_contract.MODEL_PROVIDERS}
+    assert {"api-global-minima-algebraic-net", "api-global-minima-lp-polytope"} <= cases.keys()
     gan_stretch = {
         "api-alice-spiral-bigan", "api-cgan-overlapping-classes",
         "api-cramer-energy-overlap", "api-cyclegan-unpaired-constellation",
@@ -186,18 +204,5 @@ def test_executable_inventory_retains_every_historical_question_and_pr231():
     assert finite_sample_memorization_probes <= cases.keys()
     assert aligned_laws_v3_probes <= cases.keys()
     assert misgan_v2_cases <= cases.keys()
-    historical = {name: case for name, case in cases.items()
-                  if case["provider"] not in api_contract.MODEL_PROVIDERS
-                  and name not in gan_stretch
-                  and name not in four_laws_stretch
-                  and name not in bn_dcgan_guard
-                  and name not in law5_probes
-                  and name not in aligned_laws_probes
-                  and name not in capability_probes
-                  and name not in finite_sample_memorization_probes
-                  and name not in aligned_laws_v3_probes
-                  and name not in misgan_v2_cases}
-    assert len(historical) == 186
-    assert len(cases) == 241  # Eight model cases, scoped MisGAN v1/v2, eleven GAN stretch cases, nine Four Laws cases, BN-DCGAN guard, two Law 5 probes, seventeen Aligned Laws v3/v4 probes, one Aligned Laws v3 deep-critic probe, three Capability-Gap probes, and one Finite-Sample Memorization probe.
     assert all(case["evaluation_observations"] >= case.get("terminal_observations", 5)
                for case in cases.values())
