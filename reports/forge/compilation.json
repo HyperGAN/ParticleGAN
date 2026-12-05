@@ -2,7 +2,7 @@
   "automation_digest": "975631e907a1ca668dde96bd2837db3d6c54dadeacaf628069d8333c4539ee33",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "9e00830baa1c0bbe8b76022e5f66e6ac173a23490b0f976e31b4621d50389d28",
+  "input_digest": "1a4e34151774a5b667965543a3b6b4dd9c623ef300b1951c598598562ad5daa4",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -2498,6 +2498,7 @@
     "reports/forge/records/readout-14efe09d667072696e386290.json": "3609584a51dab8ab8f4e2fde376294676ee1729b902d56cf25aab17fbc5d16f3",
     "reports/forge/records/readout-15497003b76d275b820080d8.json": "db49f933f851155fb8c92b73ee969b8609075dd2fcbe273b26266a3bda00fecb",
     "reports/forge/records/readout-15aafd6ce00180e64ecd23fc.json": "73775e4e27d3274cea8f532ffc811fab41cc9a77cf1ec2ece2853dc89fe4e57c",
+    "reports/forge/records/readout-15d5f7c349076aaaa908c041.json": "c41684563774b18e5695745d836be1c3ecb0a4b79c5a308d7f59884bc2f0f7f9",
     "reports/forge/records/readout-15e86dd160a1d64a04ceee04.json": "2cd08537fe901d362ffa4c72e29d4336497accbe49abfc4a145caf02b178fb86",
     "reports/forge/records/readout-15fd8ba9f7b947395f31c418.json": "8426389c7a0cd7672a65eee74d8e50b339b17bc2576b1076f0575e8185835e45",
     "reports/forge/records/readout-1601436209f93adc811c95c6.json": "11b8555b16c928054b9e2f1822fc6619fde96ef561b19b66401bb4aefa4d2a40",
@@ -2596,6 +2597,7 @@
     "reports/forge/records/readout-4301e02799ec0ad34cc958a1.json": "22a212540802e25eb3d671203f6829f393ac4e6028d877447963dacf8dfba2ed",
     "reports/forge/records/readout-43bffb4ee1739e9c86931f95.json": "7885f5b88748a6a54241c46ba398c87261cd39a71cd1c24ecdc3f520d36c2d1d",
     "reports/forge/records/readout-44227b0a00ae4b4b0c510872.json": "ab403e05391b21f85a80c40256def52d705dbf6ec23b65d8136ecb76a1113f77",
+    "reports/forge/records/readout-446b86aa7d1e5e7b7dee4c02.json": "e605359911c3bcbc85d4c3b95812274848925e2e28d82d5a3eea8aeafccde091",
     "reports/forge/records/readout-4472e3643d5f2bbf29928c79.json": "c888f51f21bb2efe894bd710ad778ac0736de906d89decfc3d83250ba3543a4b",
     "reports/forge/records/readout-44a71042e8d9d2018cfd677e.json": "7417a6f42613247752f37dcbe56d5469fee2a9c49fd2b6d37cebd3ba6003dc16",
     "reports/forge/records/readout-44a844de0b6e23e430a12858.json": "d2b906bd70b1b6af84e98234166995834c857f031f89e61938e4342e39e07c90",
@@ -2811,6 +2813,7 @@
     "reports/forge/records/readout-b194dccb65688ca056129011.json": "03f6ad0c9713d9b69b62e6496510bbda3c78099d3e5167efbe06894734802cc8",
     "reports/forge/records/readout-b214c23e088f39337c3d8784.json": "834d479bc5f2ed2c143e7cdcbdc8c0b9b6871ff04395bb234792303b6f312532",
     "reports/forge/records/readout-b27b26896bd137e2e701ce2d.json": "cfef7212fdec75a4329dd03d243b48a0ea84a54f006aa518eefa61540e182644",
+    "reports/forge/records/readout-b309ba05ac66211360ca3a85.json": "90b43efe56ae2724a4a8ffe71b715db37f9471c377a39f9ef1b59d1dcf55df86",
     "reports/forge/records/readout-b389e250ac5b3ad0763d2c82.json": "3cac9ed18e8790f48501ff18f03732dee740381707ac29ca2298edfbbfe57ff5",
     "reports/forge/records/readout-b38b20b1f5b01560bb3fd2d8.json": "b4fca66546f22db50602c91b20118f8530c1669aa3130df95409d0fa90155b6b",
     "reports/forge/records/readout-b42a8f277178ec58808d6b5c.json": "ff5124026553b4815ba636be295c32b93e46b6ce53aeecf44722ccd15d29f2b9",
@@ -8578,7 +8581,7 @@
   },
   "operational_lifecycle_digest": "a9af4314073c4377eb6fc81c5cb20417930f4e0c3e36165961fca921a04ab15b",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "4ea9d357c5380f71753dbed8bb9499e812e3b9f7e3cbdcf8a03702c0ecc26b72",
+    "reports/forge/EXPERIMENT_MEMORY.md": "c56073334b2c85bc5bce3e72234de6c03b6e4af8245b3c0f8c20aa7525c2be26",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],
@@ -8588,7 +8591,7 @@
     "note": "Publication recall freshness grants no qualification; original evidence availability is separate.",
     "source_manifest_digest": "1d446aea541c4d7344457907df867e19b2b52c0f5436e34edd61f1ba0ac9cd54"
   },
-  "record_count": 1287,
+  "record_count": 1290,
   "reducer_hashes": {
     "experiments.forge.knowledge": "da18cc04da77d8cb078037f4dccf66f83e2c2b8d45b0bb7876aeba269f471c99",
     "experiments.forge.publication_memory": "7e9d1e7ea3ce0e165c6df54d324ddffec8d220a0eb1e2ad268ca2d16778ad9c4"

@@ -11,7 +11,7 @@ Supply the physical index of an available RTX A6000 to the run command. A board 
 
 ## Quality and hardware controls
 
-The registered GPU worker found competing work and returned **BLOCKED** before training. Its attempt identity and raw and graded hashes are preserved. A separately labelled CPU run used the same public recipe, seed and grid, made 1,000 generator, critic and prior updates, and captured 24 actual clean panels. Independent replay of every panel confirmed sustained quality at update 292. At update 1,000 it covered 25/25 modes, with 0.9944 precision and mass TV 0.0336. Joules to quality are unmeasured for this CPU run. [Initial receipt](initial-receipt.json) · [CPU training GIF](../../../docs/media/grid25_energy_to_quality/cpu-quality.gif)
+The registered GPU worker found competing work and returned **BLOCKED** before training. Its attempt identity and raw and graded hashes are preserved. A separately labelled CPU run used the same public recipe, seed and grid, made 1,000 generator, critic and prior updates, and captured 24 actual clean panels. Independent replay of every panel confirmed sustained quality at update 292. At update 1,000 it covered 25/25 modes, with 0.9944 precision and mass TV 0.0336. Joules to quality are unmeasured for this CPU run. [Initial receipt](initial-receipt.json) · [Blocked Forge readout](../records/readout-b309ba05ac66211360ca3a85.json) · [CPU training GIF](../../../docs/media/grid25_energy_to_quality/cpu-quality.gif)
 
 With a fixed, correct set of grid samples, counter fixtures that register 3,000 and 6,500 gross J at confirmation produce PASS and FAIL respectively at the 6,000 J bound. Zero-cost collapsed or nonpersistent quality cannot earn a pass. A late relapse in an otherwise correct curve moves the confirmation to update 959, where the controlled reading is 13,800 J. Missing or stationary counters, reversed timestamps, foreign activity and a contaminated idle period all exercise measurement rejection. These controlled inputs exercise the grader. [Executable controls](../../../tests/test_grid_energy_quality.py)
 
@@ -33,3 +33,7 @@ trajectory(request, task, Path("runs/grid-energy-cpu"), "cpu")
 PY
 tail -f runs/grid-energy-cpu/stdout.log
 ```
+
+## Additional hardware attempts
+
+A second worker acquired a clear board, trained and published 13 clean quality observations through update 542. That panel had 25 modes, precision 0.9897 and mass TV 0.0451. The outer telemetry recorded update 584 before the occupancy guard stopped the run. It never produced the complete terminal streak and physical meter trace required for an energy grade. Another worker subsequently rejected active foreign work before training. Each attempt has its own frozen request, log digest and **BLOCKED** grade. [Interrupted run](../records/readout-15d5f7c349076aaaa908c041.json) · [Admission rejection](../records/readout-446b86aa7d1e5e7b7dee4c02.json) · [Attempt identities and scored endpoints](hardware-retries.json)
