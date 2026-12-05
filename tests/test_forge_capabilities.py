@@ -866,6 +866,23 @@ def test_alignment_command_rejects_unbound_isolate_and_accepts_its_gate(tmp_path
     assert main(command) == 0
     assert json.loads(capsys.readouterr().out)["unbound_isolation_pairs"] == {}
 
+    catalog = _synthetic_capabilities_doc()["capabilities"]
+    others = [cap["id"] for cap in catalog if cap["id"] != cid]
+    task["documentation"]["capabilities"]["exercises"] = others
+    atomic_json(path, task)
+    assert main([*command, "--require-isolation"]) == 1
+    assert set(json.loads(capsys.readouterr().out)["unisolated_capabilities"]) == set(others)
+
+    task["documentation"]["capabilities"] = {"isolates": [cid, *others], "exercises": []}
+    for cap in catalog:
+        if cap["id"] != cid:
+            metric = cap["primary_observables"][0]
+            task["evaluation"]["thresholds"].append([metric, "<=", 1])
+            task["documentation"]["isolation_metrics"][cap["id"]] = [metric]
+    atomic_json(path, task)
+    assert main([*command, "--require-isolation"]) == 0
+    assert json.loads(capsys.readouterr().out)["unisolated_capabilities"] == []
+
 
 def test_alignment_reports_a_valid_id_wired_to_the_wrong_theory_domain(tmp_path, capsys):
     from experiments.forge.__main__ import main

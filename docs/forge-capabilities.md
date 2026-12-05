@@ -74,13 +74,15 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 
 ```sh
 python -m experiments.forge alignment
-python -m experiments.forge alignment --check-crosswalk
+python -m experiments.forge alignment --check-crosswalk --require-isolation
 python -m experiments.forge alignment --details | jq '.by_task.global_minima_lp_polytope'
 python -m experiments.forge alignment --details | jq '.coverage.by_sub_law.law2_slope'
 python -m experiments.forge validate
 ```
 
 The audit starts from the base declarations in `configs/forge/tasks`. It resolves inline editorial fields over their sidecars, retains the two task roles on every edge and checks sidecar identities against real tasks. The detailed JSON includes the inverse indexes and capabilities awaiting an explanation. The command exits nonzero for an unannotated task, an invalid reference or an isolation claim missing a gate binding. The summary lists missing bindings by task in `unbound_isolation_pairs`. With `--check-crosswalk`, a difference between a domain’s direct operational-law list and the laws reached through its capabilities also returns nonzero. Open scientific questions and differences from legacy tags appear as findings. Historical view assignments keep their original meaning.
+
+Use `--require-isolation` to check coverage across the whole catalog. It exits nonzero if any capability lacks an isolating task, even when several tasks exercise it. This checks the declared measurement. The study readout records the actual outcome for each recipe.
 
 For every isolated capability, record the gate names in the sidecar’s `isolation_metrics` object. Forge resolves a threshold name to every matching operator and bound in that task. Native accuracy gates use `coverage.<threshold>` and `accuracy.<limit>`. The clock-free evaluator uses `parity.<condition>` for exact comparisons of saved state and output digests. Exercise-only entries carry no gate binding. Use a contrasting pair of scorer inputs to check whether the observed grade distinguishes the claimed capability. Both `alignment` and `validate` surface missing gate bindings, including after a gate is renamed.
 
