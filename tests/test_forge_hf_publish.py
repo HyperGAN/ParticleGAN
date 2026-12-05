@@ -196,6 +196,7 @@ def test_dataset_card_has_valid_yaml_configs(committed_exports):
     exports = committed_exports
     readme = render_dataset_card(exports)
     assert readme.startswith("---\n")
+    assert f"{exports['leaderboard_json']['pages_base_url']}/research-loop/" in readme
     assert "config_name: leaderboard" in readme
     assert "path: data/leaderboard.parquet" in readme
     assert "config_name: receipts" in readme
@@ -617,6 +618,7 @@ def test_export_leaderboard_json_reads_dynamic_laws_family_mechanisms_and_task_d
     payload = export_leaderboard_json(tmp_path, generated_at="2026-11-24T00:00:00Z")
     assert payload["laws_meta"]["source"] == "configs/forge/laws.json"
     assert payload["laws_meta"]["epistemic_note"] == "Synthetic 3-law evolving registry note."
+    assert payload["laws_meta"]["doc_path"] == "docs/four-laws.md"
     assert [law["id"] for law in payload["laws"]] == ["law_a", "law_b", "law_c"]
     assert payload["laws"][1]["sub_laws"][0]["id"] == "law_b1"
 
@@ -648,6 +650,7 @@ def test_export_leaderboard_json_graceful_fallback_on_minimal_root(tmp_path):
     assert payload["schema_version"] == 1
     assert payload["laws"] == []
     assert payload["laws_meta"]["source"] == "unavailable"
+    assert payload["laws_meta"]["doc_path"] == "docs/theory-laws.md"
     assert payload["laws_meta"]["epistemic_note"]
     assert len(payload["families"]) >= 10
     assert all(isinstance(f["law_mechanisms"], dict) for f in payload["families"])

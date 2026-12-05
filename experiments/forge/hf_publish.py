@@ -47,9 +47,10 @@ DEFAULT_RECEIPT_RELPATH = Path("reports/forge/publications/inventory-latest.json
 HF_SHA_RE = re.compile(r"^[0-9a-f]{40}$")
 MAX_INLINE_SVG_BYTES = 20480
 
+DEFAULT_THEORY_DOC = "docs/theory-laws.md"
 DEFAULT_LAWS_EPIGRAPH = (
-    "Our goal is not to preserve any fixed set of laws. "
-    "Our goal is to discover the laws of learning as evidence advances."
+    "We test explanations for unstable GAN training and compare the energy "
+    "recipes need to reach and sustain quality."
 )
 DEFAULT_LAWS_EPISTEMIC_NOTE = (
     "This law taxonomy is a living scientific framework derived from current "
@@ -993,14 +994,14 @@ def _load_laws_registry_payload(root: Path, *, pages_base_url: str) -> tuple[dic
                 "epistemic_status": "provisional_evolving",
                 "epigraph": DEFAULT_LAWS_EPIGRAPH,
                 "epistemic_note": DEFAULT_LAWS_EPISTEMIC_NOTE,
-                "doc_path": "docs/four-laws.md",
+                "doc_path": DEFAULT_THEORY_DOC,
                 "pages_url": f"{base}/laws/",
                 "source": "unavailable",
             },
             [],
         )
 
-    doc_path = _opt_str(doc.get("doc_path")) or "docs/four-laws.md"
+    doc_path = _opt_str(doc.get("doc_path")) or DEFAULT_THEORY_DOC
     laws_meta: dict = {
         "schema_version": _opt_int(doc.get("schema_version")) or 1,
         "epistemic_status": _opt_str(doc.get("epistemic_status")) or "provisional_evolving",
@@ -1086,7 +1087,7 @@ def _load_principles_payload(root: Path) -> list[dict]:
             doc = None
     if not isinstance(doc, dict) or not isinstance(doc.get("principles"), list):
         return []
-    default_doc_path = _opt_str(doc.get("doc_path")) or "docs/four-laws.md"
+    default_doc_path = _opt_str(doc.get("doc_path")) or DEFAULT_THEORY_DOC
     out: list[dict] = []
     for raw_p in doc["principles"]:
         if not isinstance(raw_p, dict):
@@ -1130,7 +1131,7 @@ def _load_theory_domains_payload(root: Path) -> list[dict]:
             doc = None
     if not isinstance(doc, dict) or not isinstance(doc.get("theory_domains"), list):
         return []
-    default_doc_path = _opt_str(doc.get("doc_path")) or "docs/theory-laws.md"
+    default_doc_path = _opt_str(doc.get("doc_path")) or DEFAULT_THEORY_DOC
     out: list[dict] = []
     for raw_d in doc["theory_domains"]:
         if not isinstance(raw_d, dict):
@@ -2958,6 +2959,7 @@ def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
     summary = payload["summary"]
     git_commit = payload.get("git_commit") or "unknown"
     short_commit = git_commit[:12]
+    pages_base = (payload.get("pages_base_url") or DEFAULT_PAGES_BASE_URL).rstrip("/")
     lines = [
         "---",
         "license: mit",
@@ -2992,6 +2994,10 @@ def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
         "",
         "Public benchmark tables, hardware GPU energy & `J-to-PASS` telemetry, training media, and content-addressed execution archives for "
         "[HyperGAN/ParticleGAN](https://github.com/HyperGAN/ParticleGAN).",
+        "",
+        f"The [agent research loop]({pages_base}/research-loop/) "
+        "shows how to use an unexpected result to design a probe, revise a recipe "
+        "and compare energy to sustained quality.",
         "",
         f"- **Source Git commit:** `{short_commit}` (`{git_commit}`)",
         f"- **Generated (UTC):** `{payload['generated_at']}`",

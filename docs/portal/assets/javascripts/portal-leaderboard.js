@@ -1,5 +1,5 @@
 /* ParticleGAN Research Portal — Interactive Leaderboard, Energy Pareto,
- * Evolving Laws Matrix & Live-Streamed Hugging Face Training GIF Comparison.
+ * Working theory coverage and live-streamed Hugging Face training GIFs.
  * Zero external JS dependencies; works in both light and dark Material themes.
  */
 ((globalScope) => {
@@ -58,9 +58,11 @@
     const normalized = String(docPath || "")
       .trim()
       .replace(/^\/+/, "");
-    let route = "laws/four-laws/";
-    if (normalized === "docs/theory-laws.md" || normalized === "laws/theory-laws.md") {
-      route = "laws/theory-laws/";
+    let route = "laws/theory-laws/";
+    // Early snapshots omitted doc_path and stored the redirect's numbered headings.
+    const legacyAnchor = !normalized && /^law-\d+--/.test(anchor || "");
+    if (legacyAnchor || normalized === "docs/four-laws.md" || normalized === "laws/four-laws.md") {
+      route = "laws/four-laws/";
     } else if (normalized === "docs/theory-learnings.md" || normalized === "laws/theory-learnings.md") {
       route = "laws/theory-learnings/";
     }
@@ -824,10 +826,10 @@
         <section class="portal-panel">
           <div class="portal-panel-head">
             <div>
-              <h2 class="portal-panel-title">Evolving Laws × Family Coverage Matrix</h2>
-              <p class="portal-panel-sub">Rendered dynamically from the repository's evolving laws registry (provisional scientific framework).</p>
+              <h2 class="portal-panel-title">Recipe mechanisms and working theory</h2>
+              <p class="portal-panel-sub">Select a family and a question to inspect its proposed mechanism, evidence and known limits.</p>
             </div>
-            <a class="md-button" href="${escapeHtml(siteRoot)}laws/">Open Laws Hub</a>
+            <a class="md-button" href="${escapeHtml(siteRoot)}laws/">Experiments, capabilities and working theory</a>
           </div>
           ${
             lawsMeta.epistemic_note

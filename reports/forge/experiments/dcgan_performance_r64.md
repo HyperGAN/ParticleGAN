@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # DCGAN Throughput Benchmark: 64x64 RGB (B=16, W=64) (`dcgan_performance_r64`)
 
@@ -11,7 +11,6 @@
 | **Theory Domains** | [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(isolates)* |
 | **Edge Cases** | `throughput-scaling` `dcgan-conv2d` `mock-data-only` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
-| **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `dcgan_performance_v1` / `image_training_performance` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
@@ -38,7 +37,7 @@ Standard 64x64 RGB DCGAN throughput and VRAM benchmark measuring fixed-architect
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Isolates` ([Law 5.1 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Isolates` ([Law 5.1 theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
 - **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Isolates` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
 - **Edge-case tags:** `throughput-scaling`, `dcgan-conv2d`, `mock-data-only`
 

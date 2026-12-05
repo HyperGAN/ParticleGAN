@@ -1,8 +1,11 @@
 # ParticleGAN API reference
 
-ParticleGAN provides independent PyTorch priors, losses, and diffusion helpers.
-You supply models and data; use an optional GAN trainer or compose your own loop. Install the package
-with `python -m pip install particlegan`; the core dependencies are PyTorch and NumPy.
+ParticleGAN provides PyTorch priors, losses, optimizers and diffusion helpers.
+You supply the models and data. A model-family name and a trainer preset resolve
+to a `Recipe`. For example, `get_recipe("ae_gan", trainer="ka2")` configures an
+autoencoder GAN with KA2 updates for a caller-owned training loop. For an
+unconditional scalar GAN, `GANTrainer` can execute the recipe as shown below.
+Install with `python -m pip install particlegan` (PyTorch and NumPy required).
 
 ## A minimal training loop
 
@@ -516,7 +519,7 @@ Schedule-free E22 and Atlas retain `total_steps=None`; pass `max_steps` to bound
 their execution without inserting a schedule. Their policy hooks use that
 external allowance without changing the formulation.
 
-`get_recipe()` constructs the selected **Unified-v17** Five-Laws capability-complete research recipe
+`get_recipe()` constructs the selected **Unified-v17** research recipe
 (`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`, `particlegan/_unified_v17/`, schema-validated
 checkpoints): non-saturating loss augmented with `UnifiedV17GANLoss` / `UnifiedV17CouplingLoss` /
 `UnifiedV17CondFiberBank` (FP64 co-observed masked transport, zero-`eigh` block subspace split with
@@ -1331,15 +1334,16 @@ examples, gradient caveats, DDGAN integration and measured evidence.
 ## Recipes and defaults
 
 ```python
-get_recipe(**overrides)        # Current default: Unified-v17 Five-Laws capability-complete core (DEFAULT_RECIPE = "unified_v17", unified-v17).
+get_recipe(**overrides)        # Current default: Unified-v17 (DEFAULT_RECIPE = "unified_v17").
 get_recipe("gan", **overrides) # Named components, current shared hyperparameters.
-get_recipe("unified_v17", **overrides) # Five-Laws capability-complete Unified preset (unified-v17, 0.16.x default).
-get_recipe("unified_v16", **overrides) # Explicit 0.15.0 Five-Laws Unified preset (unified-v16).
-get_recipe("axiom", **overrides) # Clean-slate 9-module Four-Laws core (axiom-v6, schema-2 checkpoints, 0.14.0 default).
+get_recipe("unified_v18", **overrides) # Opt-in preset for finite-sample critic generalization.
+get_recipe("unified_v17", **overrides) # Explicit Unified preset (unified-v17, 0.16.x default).
+get_recipe("unified_v16", **overrides) # Explicit 0.15.0 Unified preset (unified-v16).
+get_recipe("axiom", **overrides) # Clean-slate 9-module trainer (axiom-v6, schema-2 checkpoints, 0.14.0 default).
 get_recipe("wfr_core", **overrides) # Clean-slate WFR-Core preset (RpGAN + Sharp Sinkhorn + ME-Adam).
-get_recipe("unified_v15", **overrides) # Explicit Unified-v15 Four-Laws zero-SVD/zero-eigh/zero-autograd recipe.
-get_recipe("unified_v12", **overrides) # Explicit 0.12.0 Unified 4-Law recipe.
-get_recipe("unified_v11", **overrides) # Explicit 0.11.x Unified 4-Law recipe.
+get_recipe("unified_v15", **overrides) # Explicit Unified-v15 preset with analytical update rules.
+get_recipe("unified_v12", **overrides) # Explicit 0.12.0 Unified recipe.
+get_recipe("unified_v11", **overrides) # Explicit 0.11.x Unified recipe.
 get_recipe("minimal", **overrides) # Compact zero-NS fast core (minimal-v2).
 get_recipe("empf", **overrides) # Explicit EMPF/DualNorm/newton_schulz_hybrid_v1 recipe (empf-v8).
 get_recipe("rhbi_optimized", **overrides) # Explicit RHBI/DualNorm/polar_cpu_v1 recipe (rhbi-v12).
@@ -1373,8 +1377,8 @@ The selector affects `get_recipe()`, `get_recipe("gan")` and all model-family
 recipes. Explicit presets and `Recipe.from_dict(saved_fields)` remain independent of
 it. Save resolved recipes, rather than resolving the current default when
 resuming. The selected recipe matches the complete
-[`unified-v17` candidate](../configs/forge/ideas/unified-v17.json) (isolated Five-Laws
-capability-complete core in `particlegan/_unified_v17/`, schema-validated fail-closed checkpoints,
+[`unified-v17` candidate](../configs/forge/ideas/unified-v17.json) (implemented in
+`particlegan/_unified_v17/`, schema-validated fail-closed checkpoints,
 strictly zero `autograd.grad`/SVD/`eigh`/`pinv`, `17/17` (100%) RTX A6000 `aligned-laws-v5` PASS at
 `0.00 kJ` wasted / `7.57 kJ/PASS`, `16/17` RTX A6000 `aligned-laws-v4` PASS, `3/3` standalone `cap_*`
 PASS, `10/10` NVIDIA L4 `four-laws-adherence-v2` PASS, `63/67` NVIDIA L4 `discriminator_stability`
@@ -1383,13 +1387,12 @@ rev-23 PASS / `62/66` active full suite = `93.9%`, and `45.68 ms/step` / `348.7 
 [`LAWS_HUB.md`](../reports/forge/LAWS_HUB.md),
 [`rtx-a6000-unified-v17-energy-benchmark.json`](../reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json),
 [`unified.md`](../reports/forge/families/unified.md),
-[Laws of Adversarial Generative Learning](theory-laws.md),
-[Empirical Learnings & Failure Postmortems](theory-learnings.md), and the
-[technique inventory](../reports/forge/technique-inventory.md), where `family-current-v1.json`
-retains its pinned rev-22 `unified-v15` cohort).
-The selection is an owner-directed research default prioritizing Five-Laws capability coverage
-and energy/VRAM economy, and adds no accepted calibration (`BLOCKED`), full
-Tier 2/3 qualification, universal architecture, or natural-image quality claim. Explicit
+[Working theory of adversarial learning](theory-laws.md),
+[GAN stabilization findings and open questions](theory-learnings.md), and the
+[technique inventory](../reports/forge/technique-inventory.md), which links each selected recipe to its source and hardware cohort).
+The maintainers selected this research default based on its observed capability
+coverage, energy and memory use. Forge calibration remains provisional
+(`BLOCKED`). Full Tier 2/3 qualification and natural-image confirmation remain open. Explicit
 `get_recipe("unified_v16")` retains the 0.15.0 [`unified-v16` candidate](../configs/forge/ideas/unified-v16.json)
 (`particlegan/_unified_v16/`), explicit `get_recipe("axiom")` retains the 0.14.0 [`axiom-v6` candidate](../configs/forge/ideas/axiom-v6.json)
 (9-module clean-slate core in `particlegan/_axiom/`, [`axiom-v6-study.md`](../reports/axiom/axiom-v6-study.md),
@@ -1484,13 +1487,13 @@ and fields are rejected. Restore a complete saved configuration with
 | Name | Components and dimensions |
 | --- | --- |
 | `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2, no sampling noise (inherits `DEFAULT_RECIPE = "unified_v17"`) |
-| `unified_v17` | Promoted Five-Laws capability-complete default (`unified-v17`, `particlegan/_unified_v17/`); `17/17` (100%) RTX A6000 `aligned-laws-v5`, `16/17` `aligned-laws-v4`, `3/3` `cap_*`, `10/10` L4 `four-laws-adherence-v2`, `63/67` (`62/66` active = `93.9%`) rev-23 L4 `discriminator_stability`, `45.68 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v17_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
-| `unified_v16` | Explicit 0.15.0 Five-Laws capability-complete preset (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, `unified_v16_equil` ([family report](../reports/forge/families/unified.md)) |
-| `axiom` | Explicit clean-slate 9-module Four-Laws preset (`axiom-v6`, schema-2 checkpoints, 0.14.0 default); `AxiomGANLoss`/`AxiomTransportLoss`/`AxiomCondFiberBank`, zero-`autograd.grad` `fwAD` + capability-based secant `AxiomCriticPenalty`, anisotropic LTC `PrototypeAtlas` + Whitened Burg Log-Det `AxiomPriorRegularizer`, `AxiomOptimizer` (`ME-Adam`, zero SVD/`eigh`/`pinv`, single-backward `direction_blend`), `prior_reg=.02`, `bf16_channels_last`, and constant rates ([v6 study](../reports/axiom/axiom-v6-study.md), [family report](../reports/forge/families/axiom.md)) |
+| `unified_v17` | Selected research default (`unified-v17`, `particlegan/_unified_v17/`); `17/17` (100%) RTX A6000 `aligned-laws-v5`, `16/17` `aligned-laws-v4`, `3/3` `cap_*`, `10/10` L4 `four-laws-adherence-v2`, `63/67` (`62/66` active = `93.9%`) rev-23 L4 `discriminator_stability`, `45.68 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v17_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
+| `unified_v16` | Explicit 0.15.0 preset (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, `unified_v16_equil` ([family report](../reports/forge/families/unified.md)) |
+| `axiom` | Explicit clean-slate 9-module preset (`axiom-v6`, schema-2 checkpoints, 0.14.0 default); `AxiomGANLoss`/`AxiomTransportLoss`/`AxiomCondFiberBank`, zero-`autograd.grad` `fwAD` + capability-based secant `AxiomCriticPenalty`, anisotropic LTC `PrototypeAtlas` + Whitened Burg Log-Det `AxiomPriorRegularizer`, `AxiomOptimizer` (`ME-Adam`, zero SVD/`eigh`/`pinv`, single-backward `direction_blend`), `prior_reg=.02`, `bf16_channels_last`, and constant rates ([v6 study](../reports/axiom/axiom-v6-study.md), [family report](../reports/forge/families/axiom.md)) |
 | `wfr_core` | Explicit clean-slate WFR-Core preset (`wfr-core`, `particlegan/_wfr_core/`); RpGAN, `fwAD` + `SDPBackend.MATH` Rayleigh-Ritz RoR, isotropic sharp debiased Sinkhorn + SW2 / PT-Resid fibers, and `ME-Adam` with depth-gated `L>=8` Polar ([family report](../reports/forge/families/wfr_core.md)) |
-| `unified_v15` | Explicit Unified-v15 Four-Laws preset (`unified-v15`); `74/79` measured receipts, `16/16` Occam, zero `autograd.grad` / SVD / `eigh` / `pinv`, `unified_v15_equil`, `ebi_beta=12`, `prior_reg=.02`, and constant rates ([family report](../reports/forge/families/unified.md)) |
-| `unified_v12` | Explicit 0.12.0 Unified 4-Law preset (`unified-v12`); zero `autograd.grad`, zero SVD/`eigh`/`pinv`, `unified_v12_equil` (0 Conv2d NS, Law 4.4 0-NS 2D critic + generator-free fallback, CountSketch stiff-generator preconditioning), zero-`pinv` analytic `direction_blend`, zero-`eigh` conditional fiber bank, `ebi_beta=12`, `prior_reg=.02`, and constant rates |
-| `unified_v11` | Explicit 0.11.x Unified 4-Law preset (`unified-v11`); zero `autograd.grad`, zero SVD/`eigh`/`pinv`, fused Quintic Tikhonov equilibration, zero-`pinv` analytic `direction_blend`, zero-`eigh` conditional fiber bank, `ebi_beta=12`, `prior_reg=.02`, and constant rates |
+| `unified_v15` | Explicit Unified-v15 preset (`unified-v15`); `74/79` measured receipts, `16/16` Occam, zero `autograd.grad` / SVD / `eigh` / `pinv`, `unified_v15_equil`, `ebi_beta=12`, `prior_reg=.02`, and constant rates ([family report](../reports/forge/families/unified.md)) |
+| `unified_v12` | Explicit 0.12.0 Unified preset (`unified-v12`); zero `autograd.grad`, zero SVD/`eigh`/`pinv`, `unified_v12_equil` (0 Conv2d NS, Law 4.4 0-NS 2D critic + generator-free fallback, CountSketch stiff-generator preconditioning), zero-`pinv` analytic `direction_blend`, zero-`eigh` conditional fiber bank, `ebi_beta=12`, `prior_reg=.02`, and constant rates |
+| `unified_v11` | Explicit 0.11.x Unified preset (`unified-v11`); zero `autograd.grad`, zero SVD/`eigh`/`pinv`, fused Quintic Tikhonov equilibration, zero-`pinv` analytic `direction_blend`, zero-`eigh` conditional fiber bank, `ebi_beta=12`, `prior_reg=.02`, and constant rates |
 | `minimal` | Compact `<900`-LOC zero-Newton-Schulz fast core (`minimal-v2`); elementwise MP equilibration and parity-interleaved 1st-order secant critic |
 | `empf` | Explicit EMPF preset (`empf-v8`); online *e-means* prototype bank, settling Born-Infeld penalty, DualNorm (`newton_schulz_hybrid_v1`), optimized convolution filter, direction blending, EMPF prior `.01` and constant rates |
 | `rhbi_optimized` | Explicit optimized RHBI preset (`rhbi-v12`); `RHBIGANLoss` + `RHBICriticPenalty` (`ebi_beta=12`), DualNorm (`polar_cpu_v1`, `native` SVD, `float32`), direction blending, SBNP `.02` and constant rates |

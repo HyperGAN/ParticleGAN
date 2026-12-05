@@ -1,330 +1,33 @@
 # Reusable candidates, task gates and research studies
 
-Forge separates three declarations. A candidate defines training mechanisms,
-hyperparameters, capability requirements and claims. A task owns data,
-architecture, initialization, prior, sampling, training allowance, metrics,
-thresholds and sustained PASS/FAIL. A study chooses the candidate and control,
-states the hypothesis and predictions/falsifiers, cites original evidence,
-and freezes one finite campaign with stopping rules.
+A candidate declares one global recipe and its execution prerequisites. A task owns the data, architecture, initialization, initial prior distribution and capacity, sampling, update budget and numerical gates. The recipe owns how the prior learns or freezes and how it is regularized. A study chooses the candidate, control, testable hypothesis, predictions, falsifier and stopping rule.
 
-| Declaration | Authoritative fields | Generated output |
+| Declaration | What the author supplies | What Forge binds |
 | --- | --- | --- |
-| Candidate (`ideas/` or `configurations/`, schema 3) | Global recipe, mechanisms, capability requirements, compatibility claims | Resolved public recipe and source-bound candidate revision |
-| Task (`tasks/`, existing schema) | Host/data/model, initialization, prior, resources/updates, sampling, evaluator and sustained thresholds | Execution/evaluation fingerprints and ownership receipt |
-| Study (`studies/`, schema 1) | Candidate/control selection and task mapping, hypothesis, view/tier/backend, prior-evidence selectors, prediction/falsifier, finite campaign and terminal rules | Task membership, exact exercised delta, evidence hashes, source/protocol/runtime/job bindings and admission receipt |
+| Candidate (schema 3) | Reusable recipe, mechanisms, execution prerequisites and compatibility claims | Resolved public recipe and source-bound candidate revision |
+| Task | Host, data, initial conditions, resources, sampling, evaluator and sustained thresholds | Execution and evaluation fingerprints and ownership receipt |
+| Study (schema 1) | Candidate and control, view and tier, evidence selectors, competing explanation, prediction, falsifier and finite campaign | Task membership, exercised delta, evidence hashes, source, protocol, runtime and job bindings |
 
-A study does not redefine task criteria or supply recipe overrides. Its campaign
-is the only authored definition of campaign and candidate caps. The task's
-`resources.timeout_seconds` remains the full per-job reservation allowance;
-`execution.steps` remains the training limit. View policy selects the required
-denominator. Scientific gates do not consume predictions.
+For example, `requires_capabilities: ["named_rng"]` says a host must support named RNG streams to execute the candidate or task. A *problem-side capability* describes an observable behavior a learner needs, such as recovering a target from incomplete observations. A task sidecar marks which behaviors the task isolates or exercises. Schema-1/2 idea cards may contain their original study intent. In schema 3 the study owns the hypothesis. [Capability guide](forge-capabilities.md) · [Field ownership](forge-field-boundaries.md)
 
-New candidates reject study fields, explicit prior conditions and task-owned
-resource overrides. An optional candidate initializer is a compatibility
-requirement, not an override of task initialization. Existing field ownership,
-public API preflight, fixed named streams and source/runtime cohorts still apply.
-Historical host optimizer constants remain labelled inactive provenance; active
-training values come from the resolved candidate/task binding.
+View policy selects the required denominator. The study freezes the campaign and candidate caps. A task’s `resources.timeout_seconds` gives its per-job reservation and `execution.steps` its training limit. The study prediction and the task gate each get their own outcome.
 
 ## Complete small example
 
-The example uses one pure BCAP recipe, the existing scalar Gaussian task and
-one ordinary Tier 1 study. The current view still requires all six Tier 1 tasks;
-showing one task here does not shrink that denominator. The complete Tier 1
-scope also includes the existing 300-second clock/state diagnostic, so this
-example reserves 2,520 seconds including it. This is a declaration
-example, not a measured result, recommended tuning or permission to train.
-The numerical prediction is illustrative and the example stays draft.
+Trace an existing study through the declarations and receipt. The agent can read each one without running the experiment.
 
-The recipe below preserves every override, capability and claim from the pure
-BCAP draft at [b509c065](https://github.com/HyperGAN/ParticleGAN/blob/b509c0654b91d9fce9b49374dde02ec75c1bd625/configs/forge/ideas/bcap-pure-adam-v1.json).
-Plain Adam, fixed coefficient/cap/every-update BCAP, and the disabled clipping,
-A2, anchoring, direct-particle response, extra regularization and additive
-training noise are unchanged. The task owns the learned MoG conditions.
-The imported candidate has a new schema/execution identity; no old draft or
-scientific receipt is rewritten. Its original v2 declaration is retained byte for
-byte in `tests/fixtures/forge/pure-bcap-b509c065.json`: original blob
-`a586dc3b0cecb81e2d3799b753a2fd3e91b9e82f`, SHA-256
-`f9e291389fb2207fb701696b4f3ae17c185f4eab60864f69a92977fa5979d7f6`.
-The committed `pure-bcap-baseline-v1` study remains draft with its original
-unresolved prediction/evidence intent. Existing behavioral host-owned settings
-can refuse this exact pure recipe; those cells remain BLOCKED and no override
-is removed to make them run.
+| Object | What to check in this example |
+| --- | --- |
+| [Candidate](../configs/forge/ideas/unified-v17.json) | `unified-v17` declares the global trainer delta against `unified-v16`. |
+| [Task](../configs/forge/tasks/fl_law5_energy_action_frontier.json) | On the 25-mode grid, the declared gate includes coverage of all modes, high-quality fraction ≥ 0.90, mode-mass TV ≤ 0.12 and first pass by 60% of the budget. The task specifies five stable checks and hardware-specific energy bounds. |
+| [Study](../configs/forge/studies/unified-v17-aligned-laws-v5-rtx-final-study.json) | In the existing `aligned-laws-v5` view, the study selects v17 against v16 on an RTX A6000, with a cap of 86,400 seconds. Its narrower prediction is final `modes >= 25` on this task. Its falsifier is final `modes < 25`. The earlier v16 record is cited as motivation. |
+| [Frozen readout](../reports/forge/records/readout-4073c1be2458b0743355360e.json) | The task reports 25 modes and passes five terminal checks. The prediction was observed. The readout records `research_diagnostic` scope. Keep that scope when citing it. |
 
-Candidate: [`configs/forge/ideas/bcap-pure-adam-example-v3.json`](../configs/forge/ideas/bcap-pure-adam-example-v3.json).
-
-```json
-{
-  "api_changes": [],
-  "api_version": "forge-api-v1",
-  "changed_factors": [
-    "Native Adam without critic clipping, A2 prior damping, direct-particle response or EMA anchor",
-    "Fixed BCAP coefficient1/cap1/every-update with constant learning rates and moments",
-    "Zero additive training input/output noise; no prior regularizer or EMA selection"
-  ],
-  "claim_contract": {
-    "sampling_law": "task_declared",
-    "schedule": "scheduled",
-    "scoring_weights": "live"
-  },
-  "execution_path": "public_trainer",
-  "guide": "EXPERIMENTATION.md",
-  "id": "bcap-pure-adam-example-v3",
-  "mechanism_class": "structural",
-  "mechanism_rationale": "Pure BCAP training baseline: public relativistic-pairing logistic loss plus the fixed one-sided L2 critic-input gradient cap on real and generated samples, updated by native Adam. This is a complete baseline definition, not a single-factor causal ablation.",
-  "parent": "k3p-bcap-matched-v1",
-  "prior_art": [
-    "k3p-bcap-matched-v1"
-  ],
-  "recipe_overrides": {
-    "beta2_end": null,
-    "betas": [
-      0.0,
-      0.999
-    ],
-    "d_guard_ratio": 0.0,
-    "d_lr_mult": 1.0,
-    "direct_particle_gain": false,
-    "ema_decay": 0.0,
-    "input_noise_std": 0.0,
-    "latent_damping_max_rate": 0.0,
-    "lr": 0.00425,
-    "lr_floor": 1.0,
-    "name": "bcap-pure-adam-v1",
-    "network_lr_floor": 1.0,
-    "network_lr_horizon_cap": null,
-    "optimizer_family": "adam",
-    "output_noise_std": 0.0,
-    "output_noise_warmup": 0.0,
-    "prior_lr_mult": 2.0,
-    "prior_reg": 0.0,
-    "reg_anchor_weight": 0.0,
-    "reg_arm": "b_cap",
-    "reg_coeff": 1.0,
-    "reg_coeff_end": null,
-    "reg_every": 1,
-    "reg_kappa": 1.0
-  },
-  "requires_capabilities": [
-    "learned_locations",
-    "mog_prior",
-    "named_rng"
-  ],
-  "schema_version": 3
-}
-```
-
-Task: [`configs/forge/tasks/gaussian1d_acquisition.json`](../configs/forge/tasks/gaussian1d_acquisition.json).
-This example uses the current recipe-owned prior contract. Archived declarations
-retain their original task-owned prior policy. Its sustained gate
-requires five terminal passing checks out of 24 observations, including location,
-width and CDF shape; a good predicted final location alone cannot PASS it.
-
-```json
-{
-  "schema_version": 1,
-  "id": "gaussian1d_acquisition",
-  "adapter": "transfer_vector",
-  "execution": {
-    "initializer": "deterministic_orthogonal",
-    "host": "gaussian1d_acquisition",
-    "steps": 1000,
-    "prior_contract": "recipe_owned_v1",
-    "prior": {
-      "kind": "mog",
-      "sigma": 0.025,
-      "standardize": false
-    },
-    "protocol": "screening",
-    "produces_state": false,
-    "host_source": "benchmarks/toy_audit/gaussian1d_quality.py",
-    "host_definition": {
-      "hidden": 32,
-      "layers": 2,
-      "fourier": 2,
-      "z_dim": 2,
-      "particles": 256,
-      "batch": 128,
-      "steps": 1000,
-      "lr": 0.00425,
-      "d_lr_mult": 1.0,
-      "prior_lr_mult": 2.0,
-      "prior_reg": 0.0,
-      "betas": [
-        0.0,
-        0.999
-      ],
-      "ema_decay": 0.995,
-      "reg_arm": "k3p",
-      "reg_coeff": 1.0,
-      "reg_kappa": 1.0,
-      "d_every": 1,
-      "g_every": 1,
-      "family": "gaussian1d_acquisition",
-      "split": "development",
-      "kind": "gaussian_mixture",
-      "means": [
-        [
-          2.0
-        ]
-      ],
-      "covariances": [
-        [
-          [
-            0.25
-          ]
-        ]
-      ],
-      "masses": [
-        1.0
-      ],
-      "identifiable": true
-    }
-  },
-  "evaluation": {
-    "sampling_contract_version": 1,
-    "eval_output_noise": "clean",
-    "kind": "transfer_sustained",
-    "evaluator": "benchmarks.transfer_suite.protocol:test_verdict",
-    "gate_policy": {
-      "id": "gaussian1d-acquisition-v1",
-      "finite_atom_exemptions": false,
-      "rationale": "Provisional scalar acquisition gate fixed before training. Exact analytic CDF, location and width reject point collapse, shift, wrong spread and discrete same-moment impostors; independent oracle controls do not calibrate the tier."
-    },
-    "sampling_law": "public_prior_without_output_noise",
-    "thresholds": [
-      [
-        "sample_count",
-        ">=",
-        4096
-      ],
-      [
-        "finite_fraction",
-        "==",
-        1.0
-      ],
-      [
-        "mean_error_sigma",
-        "<=",
-        0.2
-      ],
-      [
-        "std_ratio",
-        ">=",
-        0.8
-      ],
-      [
-        "std_ratio",
-        "<=",
-        1.2
-      ],
-      [
-        "cdf_ks",
-        "<=",
-        0.05
-      ]
-    ],
-    "observations": 24,
-    "minimum_stable_checks": 5,
-    "scoring_weights": "live",
-    "sources": {
-      "benchmarks/transfer_suite/protocol.py": "99469b022b790a18a74021a6fe49424d95f535afaa220643688a1ddd7a70ab89",
-      "benchmarks/locked_shared/observation.py": "bd6f9845b44f1ec2a58d445727990ba5068c7aca3b6f981cf38d738a37c4513b",
-      "benchmarks/transfer_suite/vector_tasks.py": "3ee4eb27759f61a430029c80b7772cac3dca2fb2ac84919ace0db94efca1e0b0",
-      "benchmarks/toy_audit/gaussian1d_quality.py": "7ec72e07c1aea87e77c85401b7e822f23d5a248ba45d718180045a1ad64ccd8b"
-    },
-    "sample_evaluator": "benchmarks.toy_audit.gaussian1d_quality:score_samples"
-  },
-  "resources": {
-    "gpus": 1,
-    "gpu_memory_mb": 2048,
-    "cpu_threads": 1,
-    "timeout_seconds": 120
-  },
-  "requires_capabilities": [
-    "checkpoint",
-    "named_rng",
-    "live_sampling",
-    "learned_locations",
-    "mog_prior"
-  ],
-  "dependencies": [],
-  "description": "Can the public ParticleGAN trainer acquire the scalar law N(2, 0.5^2) from random initialization within 1,000 updates, with correct location, width and CDF shape at five terminal checks?",
-  "research_artifacts": {
-    "api_publication": "reports/toy_audit/api_contract/gaussian1d/results.json",
-    "readout": "reports/toy_audit/api_contract/gaussian1d/README.md"
-  },
-  "retained_question_ids": [
-    "develop-gaussian1d_acquisition"
-  ]
-}
-```
-
-Study: save the following as `configs/forge/studies/pure-bcap-example.json`.
-Evidence uses the original record identity as motivation; it grants no new
-qualification. No candidate, source, job, runtime or evidence SHA is authored.
-
-```json
-{
-  "schema_version": 1,
-  "id": "pure-bcap-example",
-  "status": "draft",
-  "candidate": "bcap-pure-adam-example-v3",
-  "control": {
-    "candidate_id": "k3p-bcap-matched-v1",
-    "task_map": {}
-  },
-  "hypothesis": "A plain-Adam relativistic-logistic GAN with only the fixed real/fake BCAP penalty may acquire the declared Tier 1 distributions without optimizer interventions.",
-  "scope": {
-    "view": "discriminator_stability",
-    "through_tier": 1,
-    "execution_backend": "cpu"
-  },
-  "campaign": {
-    "id": "pure-bcap-example",
-    "candidate_budget_seconds": 2520,
-    "budget_seconds": 2520
-  },
-  "max_rounds": 1,
-  "prior_evidence": [
-    {
-      "path": "reports/forge/records/readout-21b533460c29dd5049aa64df.json",
-      "selector": [],
-      "identity": {
-        "record_id": "readout-21b533460c29dd5049aa64df",
-        "candidate_id": "k3p-bcap-matched-v1"
-      },
-      "use": "motivation_only"
-    }
-  ],
-  "prediction": {
-    "task_id": "gaussian1d_acquisition",
-    "metric": "mean_error_sigma",
-    "op": "<=",
-    "threshold": 0.2,
-    "phase": "final"
-  },
-  "falsifier": {
-    "task_id": "gaussian1d_acquisition",
-    "metric": "mean_error_sigma",
-    "op": ">",
-    "threshold": 0.2,
-    "phase": "final"
-  },
-  "competing_explanation": "Removing several interventions together defines a baseline but cannot attribute a pass or failure to one removed mechanism.",
-  "terminal_rules": {
-    "falsified": "stop_revision",
-    "prediction_observed": "review_saved_diagnostics",
-    "inconclusive": "stop_and_readout",
-    "incomplete": "request_missing_evidence"
-  }
-}
-```
+An earlier worked example used the retired `gaussian1d_acquisition` task and a draft pure-BCAP study. Its full candidate, task, budget and sample declarations remain available at their original revision. [Historical worked example](https://github.com/HyperGAN/ParticleGAN/blob/87d72c39b9f79c2d9702897c2d7d693afb2a236d/docs/forge-studies.md#complete-small-example)
 
 ## Prepare, plan and enqueue
 
-Read `AGENTS.md`, `EXPERIMENTATION.md` and compiled memory first. To scaffold a
-new recipe and a companion draft study:
+Read the [experiment guide](../EXPERIMENTATION.md) and use `forge recall` to find relevant prior evidence. For a new question, scaffold a candidate and its companion draft study. The uppercase names below stand for your own declared IDs.
 
 ```sh
 python -m experiments.forge new --id YOUR_CANDIDATE --parent EXISTING_CANDIDATE \
@@ -339,7 +42,7 @@ means the same declared tasks for the control; an explicit mapping must cover
 every authorized task. Neither controls nor prior evidence silently launch runs.
 
 ```sh
-python -m experiments.forge plan bcap-pure-adam-example-v3 --study pure-bcap-example \
+python -m experiments.forge plan YOUR_CANDIDATE --study YOUR_STUDY \
   --show-boundaries
 ```
 
@@ -352,8 +55,8 @@ unsupported scope and insufficient caps cannot obtain admission by setting ready
 
 ```sh
 # Explicit submission freezes source and study bindings; starts no workers.
-python -m experiments.forge enqueue bcap-pure-adam-example-v3 --study pure-bcap-example
-python -m experiments.forge logs --follow --candidate bcap-pure-adam-example-v3
+python -m experiments.forge enqueue YOUR_CANDIDATE --study YOUR_STUDY
+python -m experiments.forge logs --follow --candidate YOUR_CANDIDATE
 ```
 
 The study owns its campaign; omit `--campaign`. Optional view/tier/device/model
@@ -374,11 +77,11 @@ IDs, schema downgrades and removal of a legacy embedded contract grant no bypass
 ## Use the same candidate in another study
 
 ```sh
-python -m experiments.forge study new --id pure-bcap-second-question \
-  --candidate bcap-pure-adam-example-v3 --control k3p-bcap-matched-v1 \
+python -m experiments.forge study new --id SECOND_STUDY \
+  --candidate YOUR_CANDIDATE --control YOUR_CONTROL \
   --view discriminator_stability --device cpu \
   --hypothesis "State another bounded question for the same recipe"
-python -m experiments.forge plan bcap-pure-adam-example-v3 --study pure-bcap-second-question
+python -m experiments.forge plan YOUR_CANDIDATE --study SECOND_STUDY
 ```
 
 Only the new study file is created. It can select another allowed view/tier,
@@ -397,10 +100,10 @@ no training. Ordinary qualification still uses the full view and sustained gates
 ## Read out the frozen study
 
 ```sh
-python -m experiments.forge readout bcap-pure-adam-example-v3 --study pure-bcap-example \
-  --conclusion "State the measured result and limits" \
-  --comparison "Compare the original compatible control evidence" \
-  --next-action "Stop or name the next separately bounded question"
+python -m experiments.forge readout YOUR_CANDIDATE --study YOUR_STUDY \
+  --conclusion "Name the prediction, measured outcome, margin and limits" \
+  --comparison "Give the control result and which explanations still fit" \
+  --next-action "State what observation would change the decision, or why this study stops"
 ```
 
 Readout uses the saved queue request and compatible original receipts, not the

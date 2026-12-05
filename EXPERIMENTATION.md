@@ -1,8 +1,6 @@
 # Experimentation with ParticleGAN Forge — read before running ideas
 
-Read this before proposing or running an experiment. Forge records ideas,
-checks cheap prerequisites before spending on larger tests, and compares exact
-candidate revisions through goal-specific leaderboards. Terms such as *view*,
+Start with the [agent research loop for GAN stabilization](docs/forge-hill-climb-process.md) when an experiment produces a surprise. Compare the observed metric and control margins with the prediction. The next step may be to inspect saved evidence, strengthen the probe, name a missing capability or revise a training recipe. Forge records what ran and under which conditions. Use the commands below once you have a bounded question. Terms such as *view*,
 *tier* and *held test*, and the family acronyms (BISPF, BCAP, K3P, KA2, E22, …), are
 defined in the [research glossary](RESEARCH_GLOSSARY.md).
 
@@ -39,6 +37,8 @@ python -m experiments.forge readout my-idea --study my-idea-study \
   --conclusion "..." --comparison "..." --next-action "..."
 ```
 
+In the readout, identify the prediction that held or failed, evidence for each remaining explanation, and the next bounded measurement that would separate them. An unresolved observation can stay in the readout even when the capability catalog has no corresponding entry. The [study guide](docs/forge-studies.md) explains how these findings inform the next decision.
+
 Parent ids are the file names under `configs/forge/ideas/` (for example
 `bispf-optimized-v1`, `ka2` or `k3p`). Each command's `--help` lists its
 options. `python -m experiments.forge --help` lists the other commands
@@ -55,18 +55,13 @@ sections below describe.
   what it tests, what fails and which configurations have passed it.
 - The [compiled experiment memory](reports/forge/EXPERIMENT_MEMORY.md) is a
   reference index. Query it with `recall` instead of reading it in full.
-- The [canonical mathematical theory](docs/theory-laws.md) and its companion
-  [empirical learnings and postmortems](docs/theory-learnings.md) document the
+- The [working theory of adversarial learning](docs/theory-laws.md) and its companion
+  [GAN stabilization findings and open questions](docs/theory-learnings.md) document the
   evolving laws, failure obstructions, and audit findings indexed by
-  [Explore by Laws](reports/forge/LAWS_HUB.md).
+  [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md).
 - For a new research question or host, follow the
   [experiment creation guide](docs/forge-new-experiment.md). It has worked ring and
   joint BiGAN examples, scorer controls, registration and artifact publication.
-- To turn an observed large-scale failure into a fast isolating 3-curve Forge experiment,
-  audit missing problem-side capabilities and laws, update the `Theory -> Capability -> Experiment`
-  graph, and hill-climb candidate recipes against strict negative and regression gates before
-  large-scale validation, follow the
-  [repeatable hill-climb playbook](docs/forge-hill-climb-process.md).
 - To drain missing Forge cache cells in parallel on Google Colab GPUs (with automatic
   GPU right-sizing, decentralized branch-merge catch-up, crash-proof VM teardown, and
   local Hugging Face publication), see the

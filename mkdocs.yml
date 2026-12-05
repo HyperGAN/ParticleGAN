@@ -1,5 +1,5 @@
 site_name: ParticleGAN Research Portal
-site_description: Composable PyTorch primitives for learnable particle priors, evolving Laws of GAN learning, Forge benchmarks, and reproducible studies.
+site_description: Experiments, capabilities, and working theory for GAN stabilization. Compare training recipes by the energy they need to reach and sustain quality.
 site_url: https://hypergan.github.io/ParticleGAN/
 repo_url: https://github.com/HyperGAN/ParticleGAN
 repo_name: HyperGAN/ParticleGAN

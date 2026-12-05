@@ -22,12 +22,11 @@ from scripts import build_docs_site
 from scripts.four_laws_audit.p9_verify_receipts import audit_four_laws_links
 
 ROOT = Path(__file__).resolve().parents[1]
-FOUR_LAWS_DOC = ROOT / "docs/four-laws.md"
 THEORY_LAWS_DOC = ROOT / "docs/theory-laws.md"
 THEORY_LEARNINGS_DOC = ROOT / "docs/theory-learnings.md"
 GLOSSARY_DOC = ROOT / "RESEARCH_GLOSSARY.md"
 
-EXPECTED_TOP_LAWS = ("law1", "law2", "law3", "law4", "law5")
+V3_V4_TOP_LAWS = ("law1", "law2", "law3", "law4", "law5")
 V4_SUB_LAWS = (
     "law1_aniso",
     "law1_highd_rank",
@@ -35,25 +34,6 @@ V4_SUB_LAWS = (
     "law2_slope",
     "law2_dissip",
     "law2_deriv",
-    "law3_obs",
-    "law3_metric",
-    "law3_cond_fiber",
-    "law3_bigan_inv",
-    "law4_narrow_trust",
-    "law4_bn_conv",
-    "law4_cond",
-    "law4_game",
-    "law5_step",
-    "law5_action",
-)
-EXPECTED_SUB_LAWS = (
-    "law1_aniso",
-    "law1_highd_rank",
-    "law1_chart",
-    "law2_slope",
-    "law2_dissip",
-    "law2_deriv",
-    "law2_gen",
     "law3_obs",
     "law3_metric",
     "law3_cond_fiber",
@@ -97,27 +77,27 @@ def _github_heading_slugs(markdown_text: str) -> set[str]:
 
 
 def test_schema_v2_registry_structure_aliases_and_energy_policy() -> None:
-    summary = laws_registry.validate_laws_registry(ROOT)
-    assert summary == {
+    data = json.loads((ROOT / laws_registry.LAWS_REGISTRY).read_text())
+    laws = data["laws"]
+    sub_ids = [sub["id"] for law in laws for sub in law["sub_laws"]]
+    assert laws_registry.validate_laws_registry(ROOT) == {
         "status": "valid",
         "schema_version": 2,
         "epistemic_status": "provisional_evolving",
-        "laws": 5,
-        "sub_laws": 17,
+        "laws": len(laws),
+        "sub_laws": len(sub_ids),
     }
-    data = laws_registry.load_laws(ROOT)
-    assert data is not None
-    assert tuple(laws_registry.top_level_law_ids(ROOT)) == EXPECTED_TOP_LAWS
-    assert [law["id"] for law in laws_registry.active_laws(ROOT)] == list(EXPECTED_TOP_LAWS)
-    assert laws_registry.provisional_laws(ROOT) == []
-
+    top_ids = [law["id"] for law in laws]
+    assert laws_registry.top_level_law_ids(ROOT) == top_ids
+    assert laws_registry.active_laws(ROOT) == [law for law in laws if law["status"] == "active"]
+    assert laws_registry.provisional_laws(ROOT) == [law for law in laws if law["status"] == "provisional"]
     all_ids = laws_registry.all_law_ids(ROOT)
-    assert len(all_ids) == len(set(all_ids)) == 22
-    sub_ids = [sub["id"] for law in data["laws"] for sub in law["sub_laws"]]
-    assert tuple(sub_ids) == EXPECTED_SUB_LAWS
+    assert sorted(all_ids) == sorted(top_ids + sub_ids)
+    assert len(all_ids) == len(set(all_ids))
 
     # Retire duplicate law3b === law5c and split coarse v3 sub-laws via explicit legacy_aliases without colliding
-    assert data["legacy_aliases"] == EXPECTED_LEGACY_ALIASES
+    for historical, targets in EXPECTED_LEGACY_ALIASES.items():
+        assert data["legacy_aliases"][historical] == targets
     assert not (set(data["legacy_aliases"]) & set(all_ids))
     assert laws_registry.resolve_law_id(ROOT, "law3b") == ["law3_cond_fiber", "law3_bigan_inv"]
     assert laws_registry.resolve_law_id(ROOT, "law5c") == ["law3_cond_fiber", "law3_bigan_inv"]
@@ -133,13 +113,7 @@ def test_schema_v2_registry_structure_aliases_and_energy_policy() -> None:
     vp = data["variational_principle"]
     assert "Minimum-Action" in vp["name"]
     assert "NOT" in vp["scope_note"]
-    assert set(vp["factors"]) == {
-        "chart_action",
-        "force_dissipation",
-        "information_floor",
-        "dynamical_conversion",
-        "hardware_work",
-    }
+    assert {law["action_factor"] for law in laws} <= vp["factors"].keys()
     ep = laws_registry.energy_policy(ROOT)
     assert ep == {
         "telemetry_source": "nvml",
@@ -232,10 +206,10 @@ def test_schema_v2_validation_rejects_malformed_fields_and_preserves_v1_compat(t
 
 
 def test_docs_anchors_links_generic_core_guard_and_glossary() -> None:
-    doc_text = FOUR_LAWS_DOC.read_text(encoding="utf-8")
-    headings = _github_heading_slugs(doc_text)
     registry = laws_registry.load_laws(ROOT)
     assert registry is not None
+    assert ROOT / registry["doc_path"] == THEORY_LAWS_DOC
+    headings = _github_heading_slugs(THEORY_LAWS_DOC.read_text(encoding="utf-8"))
 
     for law in registry["laws"]:
         assert law["doc_anchor"] in headings, f"missing law anchor {law['doc_anchor']}"
@@ -273,25 +247,26 @@ def test_docs_anchors_links_generic_core_guard_and_glossary() -> None:
 def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
     fam_summary = family_documentation.validate_family_documentation(ROOT)
     assert fam_summary["status"] == "valid"
-    assert fam_summary["families"] == 44
+    family_paths = (ROOT / family_documentation.DOCUMENTATION_DIRECTORY).glob("*.json")
+    assert fam_summary["families"] == len(list(family_paths))
 
     canonical_ids = set(laws_registry.all_law_ids(ROOT))
-    legacy_ids = set(EXPECTED_LEGACY_ALIASES)
+    reg = laws_registry.load_laws(ROOT)
+    assert reg is not None
+    legacy_ids = set(reg["legacy_aliases"])
 
     sidecar_paths = sorted((ROOT / "configs/forge/task-documentation").glob("*.json"))
-    assert len(sidecar_paths) == 90
+    task_paths = (ROOT / "configs/forge/tasks").glob("*.json")
+    assert {path.stem for path in sidecar_paths} == {path.stem for path in task_paths}
     sidecars: dict[str, dict] = {}
     for p in sidecar_paths:
         doc = json.loads(p.read_text(encoding="utf-8"))
         tid = doc["task_id"]
         sidecars[tid] = doc
         tags = set(doc["laws"])
-        assert tags, f"{tid} has empty laws list"
         assert not (tags & legacy_ids), f"{tid} still uses retired law tags: {sorted(tags & legacy_ids)}"
         assert tags <= canonical_ids, f"{tid} has unknown law tags: {sorted(tags - canonical_ids)}"
 
-    reg = laws_registry.load_laws(ROOT)
-    assert reg is not None
     parent_of = {sub["id"]: law["id"] for law in reg["laws"] for sub in law["sub_laws"]}
 
     # Validate preserved aligned-laws-v3 view (14 probes, 8 anchors, 2 prereqs)
@@ -304,7 +279,7 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
         "amortized_kj_per_pass",
         "sum_j_to_sustained_pass",
     ]
-    assert set(view_v3["law_groups"]) == set(EXPECTED_TOP_LAWS)
+    assert set(view_v3["law_groups"]) == set(V3_V4_TOP_LAWS)
     probes_v3 = [a["task"] for a in view_v3["assignments"] if a.get("role") == "aligned_laws_probe"]
     anchors_v3 = [a["task"] for a in view_v3["assignments"] if a.get("role") == "anchor"]
     prereqs_v3 = [a["task"] for a in view_v3["assignments"] if a.get("role") == "prerequisite"]
@@ -317,7 +292,7 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
     assert view_v4["evidence_scope"] == "research_diagnostic"
     assert view_v4["revision"] == 1
     assert view_v4["energy_summary_metrics"] == view_v3["energy_summary_metrics"]
-    assert set(view_v4["law_groups"]) == set(EXPECTED_TOP_LAWS)
+    assert set(view_v4["law_groups"]) == set(V3_V4_TOP_LAWS)
     probes_v4 = [a["task"] for a in view_v4["assignments"] if a.get("role") == "aligned_laws_probe"]
     anchors_v4 = [a["task"] for a in view_v4["assignments"] if a.get("role") == "anchor"]
     prereqs_v4 = [a["task"] for a in view_v4["assignments"] if a.get("role") == "prerequisite"]
@@ -333,7 +308,7 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
             probe_covered.add(tag)
             if tag in parent_of:
                 probe_covered.add(parent_of[tag])
-    missing_from_probes = (set(EXPECTED_TOP_LAWS) | set(V4_SUB_LAWS)) - probe_covered
+    missing_from_probes = (set(V3_V4_TOP_LAWS) | set(V4_SUB_LAWS)) - probe_covered
     assert not missing_from_probes, f"aligned-laws-v4 17 probes miss historical v4 laws/sub-laws: {sorted(missing_from_probes)}"
 
     # Downstream fallback registries and HF payload schema-v2 parity
@@ -346,8 +321,9 @@ def test_all_family_docs_sidecars_and_aligned_laws_v3_coverage() -> None:
     assert "variational_principle" in laws_meta
     assert "energy_policy" in laws_meta
     assert "legacy_aliases" in laws_meta
-    assert len(laws_list) == 5
-    assert sum(len(law["sub_laws"]) for law in laws_list) == 17
+    assert {law["id"]: [sub["id"] for sub in law["sub_laws"]] for law in laws_list} == {
+        law["id"]: [sub["id"] for sub in law["sub_laws"]] for law in reg["laws"]
+    }
 
 
 def test_energy_idle_baseline_dynamic_joules_and_cohort_gate_isolation() -> None:

@@ -65,7 +65,7 @@
       "report/paired_error_2d": 1,
       "report/prior-ablation-2026-10-25": 3,
       "report/prior-comparison": 3,
-      "report/project": 20,
+      "report/project": 21,
       "report/r1-integrations": 2,
       "report/readme-100gaussians": 9,
       "report/releases": 1,
@@ -115,20 +115,20 @@
       "frozen_driver": 28,
       "frozen_evaluator_or_audit": 2,
       "frozen_support": 28,
-      "narrative": 1001,
+      "narrative": 1002,
       "structured_evidence": 4413,
       "support": 1580,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 8985
+    "files": 8986
   },
   "coverage": {
-    "declared_count": 8985,
+    "declared_count": 8986,
     "missing": [],
     "stale": [],
-    "tracked_count": 8985,
+    "tracked_count": 8986,
     "unclassified": [],
     "valid": true
   },
@@ -7795,7 +7795,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "9938383dec167e6d04f37bea7bb52f6ca0af3583",
+      "git_blob": "8e4556d1cac44f042150ac3ea02bbf3e1f2b3f53",
       "path": "experiments/forge/capabilities.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7914,7 +7914,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "e2ad03e4642cc00b40aebbc818d652b9583e8f07",
+      "git_blob": "882ede79eb55e378c706781c4ffa120e44d4aa4c",
       "path": "experiments/forge/experiment_docs.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7935,7 +7935,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "83d38b889cb90f0208199988266be027d9ff0802",
+      "git_blob": "d4a1a483ddc6021d663bccd9d76b17ff78c226dd",
       "path": "experiments/forge/family_reports.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7977,7 +7977,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "b2cdc39b7638f28ef2fad9b9ce9d38bb6ce1d747",
+      "git_blob": "f47edea4f5e21222919e781b3bd3ac98baf3bb71",
       "path": "experiments/forge/hf_publish.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8040,7 +8040,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "7af6a4a57a74b5a97b86df8cb17aa5fa8c1aba97",
+      "git_blob": "ee46378d0f422a55c8cf64794f21ca00119cb364",
       "path": "experiments/forge/laws_registry.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -9082,7 +9082,7 @@
     },
     {
       "family": "report/project",
-      "git_blob": "c6137f447901019d4ac29685a76d9ab5ee1747fb",
+      "git_blob": "ba21ae038c654c878592cae063b7aa6afacec05f",
       "path": "reports/astra-summary-2026-12-05.md",
       "role": "narrative",
       "suggested_tiers": []
@@ -13619,6 +13619,13 @@
       "family": "report/project",
       "git_blob": "6289dbd7b42abcb42cc2e02626c168aeb0b1dd06",
       "path": "reports/forge-audit-2026-10-02.md",
+      "role": "narrative",
+      "suggested_tiers": []
+    },
+    {
+      "family": "report/project",
+      "git_blob": "eb2b37d4cffe7fccfb57c8b59f372042696626ae",
+      "path": "reports/formulaic-tier-evaluation-plan.md",
       "role": "narrative",
       "suggested_tiers": []
     },

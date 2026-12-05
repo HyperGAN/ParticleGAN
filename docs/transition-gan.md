@@ -199,6 +199,19 @@ geometry-generalization errors. Context-gain changes traded distribution fit
 against transition consistency. These findings motivated the
 [encoder and shared-state-critic experiment](transition-gan-encoder.md).
 
+The September 20, 2026 action-response audit explains why the generation
+leader is a weak baseline for predicting the effect of an arbitrary action.
+With state and context fixed, perturbing each action coordinate by ±0.0001
+should give a 2×2 identity response in this displacement toy. The shared and
+separate critics' encoder models had median response-matrix errors of 13.68
+and 14.14, respectively. Errors remained large even when the encoder kept the
+same particle assignment. The readout proposes independently varying actions
+at a fixed state and comparing to a supervised predictor. [Action audit and
+recommendation](../reports/transition/leaderboard/READOUT.md)
+
+The [archived September handoff](https://github.com/HyperGAN/ParticleGAN/blob/87d72c39b9f79c2d9702897c2d7d693afb2a236d/docs/transition-gan-handoff.md)
+preserves the round-by-round record, demo build notes and PR #9 verification
+(Git blob `68261b24cca5038fad2139b68f69a91473ce1d10`).
 
 ## Previous results
 

@@ -608,6 +608,8 @@ def validate_laws_registry(root: Path | str) -> dict:
 
     slug_cache: dict[Path, set[str]] = {}
     for section_label, entries in (
+        ("law", registry["laws"]),
+        ("sub-law", (sub for law in registry["laws"] for sub in law["sub_laws"])),
         ("principle", registry.get("principles") or ()),
         ("theory_domain", registry.get("theory_domains") or ()),
     ):
