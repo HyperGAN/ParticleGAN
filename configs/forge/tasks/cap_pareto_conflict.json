@@ -97,6 +97,7 @@
   ],
   "dependencies": [],
   "research_artifacts": {
+    "study": "configs/forge/studies/bispf-pareto-conflict-v1.json",
     "readout": "reports/forge/pareto-conflict/README.md"
   }
 }

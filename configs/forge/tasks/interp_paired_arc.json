@@ -136,6 +136,7 @@
   ],
   "dependencies": [],
   "research_artifacts": {
+    "study": "configs/forge/studies/bispf-paired-arc-v1.json",
     "readout": "reports/forge/paired-arc/README.md"
   }
 }
