@@ -302,13 +302,14 @@ def verify(task, result, evidence, candidate, artifact_dir):
     state = torch.load(
         path / "provenance/provenance-state.pt", weights_only=True, map_location="cpu"
     )
+    if not state["trainer"]["device"].startswith("cuda"):
+        return "INVALID", "CPU-trained checkpoint cannot be paired with a GPU counter"
     if (
         state_digest(state) != checkpoint["state_sha256"]
         or state["recipe"] != expected
         or state["trainer"]["recipe"] != expected
         or state["trainer"]["completed_steps"] != q.STEPS
         or checkpoint["completed_steps"] != q.STEPS
-        or not state["trainer"]["device"].startswith("cuda")
         or state["initializer"] != "deterministic_orthogonal"
         or state["prior_contract"] != "recipe_owned_v1"
         or any(state["prior"].get(k) != v for k, v in PRIOR.items())

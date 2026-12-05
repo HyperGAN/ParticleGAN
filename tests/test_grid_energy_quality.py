@@ -142,3 +142,56 @@ def test_contract_preflight_for_registered_recipe():
         {"candidate": candidate, "protocol": {"seed": 0}}, task, root, "cpu"
     )
     assert raw["gate_status"] == "BLOCKED"
+
+
+def test_cpu_trainer_checkpoint_rejects_a_substituted_gpu_meter(tmp_path):
+    """A GPU trace and worker label cannot change where the saved trainer ran."""
+    import torch
+
+    from experiments.forge.artifacts import save_provenance_checkpoint
+    from experiments.forge.contracts import atomic_json, file_hash
+    from lib.toy_models import SimpleMLPDiscriminator, SimpleMLPGenerator
+
+    root = Path(__file__).resolve().parents[1]
+    task = read_json(root / "configs/forge/tasks/grid25_energy_to_quality.json")
+    candidate = read_json(root / "configs/forge/ideas/unified-v16.json")
+    ctx = grid_energy.context_for(
+        {"candidate": candidate, "protocol": {"seed": 0}}, task, "cpu"
+    )
+    g = ctx.construct(
+        lambda: SimpleMLPGenerator(z_dim=2, hidden_dim=128, n_hidden=3, out_dim=2),
+        component="generator",
+    )
+    d = ctx.construct(
+        lambda: SimpleMLPDiscriminator(in_dim=2, hidden_dim=128, n_hidden=3, fourier=2),
+        component="discriminator",
+    )
+    trainer = ctx.build_trainer(g, d, max_steps=1000)
+    data = ctx.streams.generator(
+        "data", component="target", purpose="training", device="cpu"
+    )
+    trainer.step(grid_energy.sample_grid25_target(128, data))
+    state = ctx.state_dict()
+    assert state["trainer"]["device"] == "cpu"
+    checkpoint = save_provenance_checkpoint(
+        tmp_path, state, completed_steps=trainer.completed_steps
+    )
+    atomic_json(tmp_path / "meter.json", meter_trace())
+    torch.save([], tmp_path / "grid-samples.pt")
+    (tmp_path / "goal.gif").write_bytes(b"GIF")
+    result = {
+        "recipe": ctx.recipe.to_dict(),
+        "observed_contract": {"compute": {"backend": "cuda"}},
+    }
+    evidence = {
+        "executed_scoring_weights": "live",
+        "physical_grade_available": True,
+        "provenance_checkpoint": checkpoint,
+        "meter_sha256": file_hash(tmp_path / "meter.json"),
+        "panels": {"sha256": file_hash(tmp_path / "grid-samples.pt")},
+        "actual_training_gif": {"sha256": file_hash(tmp_path / "goal.gif")},
+    }
+    assert grid_energy.verify(task, result, evidence, candidate, tmp_path) == (
+        "INVALID",
+        "CPU-trained checkpoint cannot be paired with a GPU counter",
+    )
