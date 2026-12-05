@@ -128,3 +128,25 @@ def test_source_bound_regrade_restores_compact_weights_and_rejects_conflicting_e
         else:
             damaged["evidence"]["rng_audits"][-1]["changed_streams"] = ["training"]
         assert grade_result(TASK, damaged)["status"] == "INVALID"
+
+
+def test_regrade_rejects_a_changed_recipe_with_unchanged_measured_gradients():
+    from experiments.forge.views import grade_result
+
+    receipt = json.loads((ROOT / "reports/forge/mixed-derivative-fidelity/receipt.json").read_text())
+    packet = receipt["grade_input"]
+    wrong_label = deepcopy(packet)
+    wrong_label["recipe"]["critic_formulation"] = "ka2"
+    verdict = grade_result(TASK, wrong_label)
+    assert verdict["status"] == "INVALID" and "canonical" in verdict["reasons"][0]
+
+    inactive = deepcopy(packet)
+    inactive["recipe"]["reg_coeff"] = 0.
+    verdict = grade_result(TASK, inactive)
+    assert verdict["status"] == "INVALID" and "active" in verdict["reasons"][0]
+
+    changed_contract = deepcopy(packet)
+    changed_contract["observed_contract"] = {"resolved_recipe": deepcopy(packet["recipe"])}
+    changed_contract["recipe"]["lr"] *= 2
+    verdict = grade_result(TASK, changed_contract)
+    assert verdict["status"] == "INVALID" and "observed execution" in verdict["reasons"][0]
