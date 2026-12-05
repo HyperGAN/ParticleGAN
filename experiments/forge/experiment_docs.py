@@ -2578,6 +2578,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
         experiments[tid] = {
             "task_id": tid,
             "task_path": task_rel,
+            "research_readout": task.get("research_artifacts", {}).get("readout"),
             "adapter": task.get("adapter", ""),
             "evaluation_kind": ev.get("kind", ""),
             "in_full_suite": tid in full_suite_set,
@@ -2826,6 +2827,9 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         doc["intuition"],
         "",
     ])
+
+    if entry.get("research_readout"):
+        lines.extend([_rel_link(root, page_path, entry["research_readout"], "Research readout"), ""])
 
     if doc.get("protocol_notes"):
         lines.extend([

@@ -109,5 +109,8 @@
     "live_sampling",
     "mog_prior"
   ],
-  "dependencies": []
+  "dependencies": [],
+  "research_artifacts": {
+    "readout": "reports/forge/paired-scale-critic/README.md"
+  }
 }

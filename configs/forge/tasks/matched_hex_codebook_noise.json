@@ -136,5 +136,8 @@
     "live_sampling",
     "mog_prior"
   ],
-  "dependencies": []
+  "dependencies": [],
+  "research_artifacts": {
+    "readout": "reports/forge/matched-codebook-noise/README.md"
+  }
 }
