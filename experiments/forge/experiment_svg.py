@@ -1068,6 +1068,107 @@ def _render_bytegan_hypercube(task: dict, doc: dict) -> str:
                      body, _task_callouts(task, doc))
 
 
+def _render_global_minima_algebraic_manifold(task: dict, doc: dict) -> str:
+    x0, y0, w, h = 18, 54, 386, 248
+    body = _plot_frame(x0, y0, w, h, axes=False)
+
+    # Left subpanel: exact V-fold |u1 - u2| kink across 4 active ReLU cones
+    lx, ly, lw, lh = x0 + 18, y0 + 24, 178, 176
+    body.append(_el("rect", {"x": _fmt(lx), "y": _fmt(ly), "width": _fmt(lw), "height": _fmt(lh), "rx": 6,
+                             "fill": "#f8fafc", "stroke": PANEL_STROKE}))
+    cx = lx + lw * 0.5
+    base_y = ly + lh - 28.0
+    body.append(_el("line", {"x1": _fmt(lx + 12), "y1": _fmt(base_y), "x2": _fmt(lx + lw - 12), "y2": _fmt(base_y),
+                             "stroke": AXIS_STROKE, "stroke-width": "1"}))
+    body.append(_el("line", {"x1": _fmt(cx), "y1": _fmt(ly + 14), "x2": _fmt(cx), "y2": _fmt(base_y + 6),
+                             "stroke": AXIS_STROKE, "stroke-width": "1", "stroke-dasharray": "3,3"}))
+    # Exact V-curve y = |u1 - u2|
+    body.append(_el("polyline", {
+        "points": f"{_fmt(lx + 16)},{_fmt(ly + 24)} {_fmt(cx)},{_fmt(base_y)} {_fmt(lx + lw - 16)},{_fmt(ly + 24)}",
+        "fill": "none", "stroke": BLUE, "stroke-width": "2.6", "stroke-linejoin": "miter",
+    }))
+    body.append(_el("circle", {"cx": _fmt(cx), "cy": _fmt(base_y), "r": "4.2", "fill": ROSE}))
+    body.append(_text(cx, ly + lh - 10, "u1 - u2 (sharp kink at 0)", size=8, fill=TEXT_MUTED, anchor="middle"))
+    body.append(_text(lx + lw * 0.5, ly + 13, "Exact |u1 - u2| ReLU Fold", size=9, fill=BLUE, weight="700", anchor="middle"))
+    body.append(_text(cx + 38, ly + 56, "h2 = ReLU(u1-u2)", size=7, fill=TEAL, anchor="middle"))
+    body.append(_text(cx - 38, ly + 56, "h3 = ReLU(u2-u1)", size=7, fill=VIOLET, anchor="middle"))
+    body.append(_text(lx + lw * 0.5, y0 + 220, "4 cones: (u1+u2, u1-u2) signs", size=8, fill=TEXT_MUTED, anchor="middle"))
+
+    # Right subpanel: minimal 2->4->6 exact-capacity oracle card
+    rx = x0 + 210
+    body.append(_el("rect", {"x": _fmt(rx), "y": _fmt(y0 + 24), "width": "160", "height": "82", "rx": 6,
+                             "fill": "#eff6ff", "stroke": BLUE, "stroke-width": "1.5"}))
+    body.append(_text(rx + 80, y0 + 44, "Exact Minimal 4-ReLU Net", size=9, fill=BLUE, weight="700", anchor="middle"))
+    body.append(_text(rx + 80, y0 + 60, "Linear(2,4) -> ReLU -> Linear(4,6)", size=8, fill=TEXT_DARK, anchor="middle"))
+    body.append(_text(rx + 80, y0 + 75, "42 params · planted theta* err = 0.0", size=8, fill=EMERALD, weight="600", anchor="middle"))
+    body.append(_text(rx + 80, y0 + 91, "Any dead ReLU -> spurious min", size=8, fill=ROSE, anchor="middle"))
+
+    body.append(_el("rect", {"x": _fmt(rx), "y": _fmt(y0 + 118), "width": "160", "height": "82", "rx": 6,
+                             "fill": "#f0fdf4", "stroke": EMERALD, "stroke-width": "1.5"}))
+    body.append(_text(rx + 80, y0 + 138, "6D Algebraic Set-Ops Target", size=9, fill=EMERALD, weight="700", anchor="middle"))
+    body.append(_text(rx + 80, y0 + 154, "(u1, u2, u1+u2, max, min, |u1-u2|)", size=7, fill=TEXT_DARK, anchor="middle"))
+    body.append(_text(rx + 80, y0 + 170, "alg_rms <= 0.06, p99 <= 0.18", size=8, fill=TEXT_MUTED, anchor="middle"))
+    body.append(_text(rx + 80, y0 + 186, "u ~ N(0,I_2), 4-cone TV <= 0.10", size=8, fill=TEXT_MUTED, anchor="middle"))
+
+    return _wrap_svg(
+        doc.get("title", task["id"]),
+        "Continuous 6D addition & set-ops manifold · provably minimal 4-ReLU global minimum",
+        body,
+        _task_callouts(task, doc),
+    )
+
+
+def _render_global_minima_lp_polytope(task: dict, doc: dict) -> str:
+    x0, y0, w, h = 18, 54, 386, 248
+    body = _plot_frame(x0, y0, w, h, axes=False)
+
+    # Left subpanel: exact asymmetric 6-vertex polytope Ax <= b + extreme vertices
+    lx, ly, lw, lh = x0 + 18, y0 + 22, 184, 184
+    body.append(_el("rect", {"x": _fmt(lx), "y": _fmt(ly), "width": _fmt(lw), "height": _fmt(lh), "rx": 6,
+                             "fill": "#f8fafc", "stroke": PANEL_STROKE}))
+    verts = ((1.2, 0.0), (0.7, 1.0), (-0.5, 1.1), (-1.3, 0.2), (-0.6, -1.0), (0.5, -0.8))
+    cx, cy, scale = lx + lw * 0.5, ly + lh * 0.52, 54.0
+    pts_px = [(cx + vx * scale, cy - vy * scale) for vx, vy in verts]
+    poly_str = " ".join(f"{_fmt(px)},{_fmt(py)}" for px, py in pts_px)
+    body.append(_el("polygon", {"points": poly_str, "fill": "#dbeafe", "fill-opacity": "0.55",
+                                "stroke": BLUE, "stroke-width": "2.0"}))
+    # Outward normal cone indicator rays from vertices
+    for i, (px, py) in enumerate(pts_px):
+        vx, vy = verts[i]
+        norm = math.hypot(vx, vy) or 1.0
+        rx_end = px + (vx / norm) * 16.0
+        ry_end = py - (vy / norm) * 16.0
+        body.append(_el("line", {"x1": _fmt(px), "y1": _fmt(py), "x2": _fmt(rx_end), "y2": _fmt(ry_end),
+                                 "stroke": AMBER, "stroke-width": "1.2", "stroke-dasharray": "2,2"}))
+        body.append(_el("circle", {"cx": _fmt(px), "cy": _fmt(py), "r": "4.2", "fill": CLASS_COLORS[i % len(CLASS_COLORS)]}))
+    body.append(_text(cx, cy + 3, "Ax <= b", size=9, fill=INDIGO, weight="700", anchor="middle"))
+    body.append(_text(cx, ly + lh - 7, "6 extreme optimal vertices x*(c)", size=8, fill=TEXT_MUTED, anchor="middle"))
+    body.append(_text(cx, y0 + 224, "c ~ Unif(S^1) -> discontinuous jumps", size=8, fill=TEXT_MUTED, anchor="middle"))
+
+    # Right subpanel: HiGHS LP optimality certificate card
+    rx = x0 + 212
+    body.append(_el("rect", {"x": _fmt(rx), "y": _fmt(y0 + 24), "width": "158", "height": "82", "rx": 6,
+                             "fill": "#eff6ff", "stroke": BLUE, "stroke-width": "1.5"}))
+    body.append(_text(rx + 79, y0 + 44, "HiGHS Computable LP", size=9, fill=BLUE, weight="700", anchor="middle"))
+    body.append(_text(rx + 79, y0 + 60, "x*(c) = argmin_{Ax<=b} c^T x", size=8, fill=TEXT_DARK, anchor="middle"))
+    body.append(_text(rx + 79, y0 + 75, "Exact to < 1e-15 via HiGHS", size=8, fill=EMERALD, weight="600", anchor="middle"))
+    body.append(_text(rx + 79, y0 + 91, "6 unequal normal-cone masses", size=8, fill=TEXT_MUTED, anchor="middle"))
+
+    body.append(_el("rect", {"x": _fmt(rx), "y": _fmt(y0 + 118), "width": "158", "height": "82", "rx": 6,
+                             "fill": "#fffbeb", "stroke": AMBER, "stroke-width": "1.5"}))
+    body.append(_text(rx + 79, y0 + 138, "LP Optimality Certificates", size=9, fill=AMBER, weight="700", anchor="middle"))
+    body.append(_text(rx + 79, y0 + 154, "feas <= 0.04, p95 <= 0.12", size=8, fill=TEXT_DARK, anchor="middle"))
+    body.append(_text(rx + 79, y0 + 170, "|c^T x - p*(c)| <= 0.06", size=8, fill=TEXT_DARK, anchor="middle"))
+    body.append(_text(rx + 79, y0 + 186, "6/6 vertices, cone TV <= 0.10", size=8, fill=TEXT_MUTED, anchor="middle"))
+
+    return _wrap_svg(
+        doc.get("title", task["id"]),
+        "Asymmetric 6-vertex LP polytope · exact extreme-vertex optima X = (c, x*(c))",
+        body,
+        _task_callouts(task, doc),
+    )
+
+
 def _render_nash_imbalance(task: dict, doc: dict) -> str:
     tid = task["id"]
     g_big = "overpowered_generator" in tid
@@ -1384,6 +1485,10 @@ def infer_diagram_kind(task: dict, doc: dict | None = None) -> str:
         return "clockfree_audit"
     if base in ("bytegan_hypercube8", "bytegan_bigan_dictionary"):
         return "bytegan_hypercube"
+    if base == "global_minima_algebraic_net":
+        return "global_minima_algebraic_manifold"
+    if base == "global_minima_lp_polytope":
+        return "global_minima_lp_polytope"
     if base == "interp_saddle_barycentric":
         return "saddle_3d_barycentric"
     if base == "interp_img_patch_shift" or adapter == "transfer_image" or base.startswith("img_"):
@@ -1427,6 +1532,8 @@ RENDERERS = {
     "misgan_masked": _render_misgan_masked,
     "cyclegan_dual": _render_cyclegan_dual,
     "bytegan_hypercube": _render_bytegan_hypercube,
+    "global_minima_algebraic_manifold": _render_global_minima_algebraic_manifold,
+    "global_minima_lp_polytope": _render_global_minima_lp_polytope,
     "nash_imbalance": _render_nash_imbalance,
     "clockfree_audit": _render_clockfree_audit,
     "deep_spectral_flow": _render_deep_spectral_flow,

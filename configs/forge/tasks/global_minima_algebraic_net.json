@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "id": "global_minima_algebraic_net",
+  "description": "Converge an unmodified GANTrainer with a provably minimal 42-parameter 2-layer ReLU generator (Linear(2,4)->ReLU->Linear(4,6)) to the exact zero-error global minimum of X = (u1, u2, u1+u2, max(u1,u2), min(u1,u2), |u1-u2|) for u ~ N(0, I_2) across five final clean live checks.",
+  "adapter": "global_minima",
+  "retained_question_ids": [
+    "stretch-global-minima-algebraic-net"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "global_minima_algebraic_net",
+    "steps": 3000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 2,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_global_minima.py",
+    "host_definition": {
+      "task_id": "global_minima_algebraic_net",
+      "case_id": "api-global-minima-algebraic-net",
+      "kind": "global_minima_algebraic_net",
+      "title": "Global Minima: Exact 4-ReLU Algebraic & Set-Ops Network",
+      "goal": "Converge an unmodified GANTrainer with a provably minimal 42-parameter 2-layer ReLU generator (Linear(2,4)->ReLU->Linear(4,6)) to the exact zero-error global minimum of X = (u1, u2, u1+u2, max(u1,u2), min(u1,u2), |u1-u2|) for u ~ N(0, I_2) across five final clean live checks.",
+      "target": "Continuous 6D algebraic & set-operations manifold (u1, u2, u1+u2, max(u1,u2), min(u1,u2), |u1-u2|) with u ~ N(0, I_2).",
+      "execution_path": "public_trainer",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 2,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "model": {
+        "family": "minimal_algebraic_relu_4",
+        "generator_hidden": 4,
+        "generator_out_dim": 6,
+        "discriminator_hidden": 64,
+        "discriminator_layers": 2,
+        "discriminator_fourier": 2
+      },
+      "steps": 3000,
+      "eval_samples": 4096,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "global_minima_algebraic_net",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "algebraic_rms_err",
+        "<=",
+        0.06
+      ],
+      [
+        "algebraic_p99_err",
+        "<=",
+        0.18
+      ],
+      [
+        "input_mean_err",
+        "<=",
+        0.12
+      ],
+      [
+        "input_cov_err",
+        "<=",
+        0.25
+      ],
+      [
+        "input_sw1",
+        "<=",
+        0.12
+      ],
+      [
+        "quadrant_mass_tv",
+        "<=",
+        0.1
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_global_minima.py": "63452914548caccf94a0256725cddb7b83675f4e690f569972d8dc9d77c65fe7",
+      "experiments/forge/global_minima_adapter.py": "a882417dd76eed98fe18d57e36d6a07110446ce56e1923d9127c0f8fe56238bc"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}

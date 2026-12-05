@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **88 tasks**; **88 assigned** to at least one view; **0 unassigned**. Showing **21/21 views**.
+Catalog: **90 tasks**; **90 assigned** to at least one view; **0 unassigned**. Showing **22/22 views**.
 
-Declared priors across the catalog: **69 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **71 MoGParticlePrior**, **19 ParticlePrior** (including **2 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -43,9 +43,10 @@ This report follows changing declarations and published evidence; it selects no 
 | [bytegan_stretch](../../configs/forge/views/bytegan_stretch.json) | 1 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [clockfree_continuous](../../configs/forge/views/clockfree_continuous.json) | 6 | 5 required | 11 required | 2 required | 0 tasks | provisional |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
-| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 24 | 11 required, 4 stretch | 28 required, 9 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
+| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 25 | 11 required, 4 stretch | 28 required, 11 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
+| [global_minima_stretch](../../configs/forge/views/global_minima_stretch.json) | 1 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [host_profile_transfer](../../configs/forge/views/host_profile_transfer.json) | 7 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [misgan-bispf-research-v1](../../configs/forge/views/misgan-bispf-research-v1.json) | 2 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [particle_interpolation_stretch](../../configs/forge/views/particle_interpolation_stretch.json) | 1 | 3 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
@@ -494,7 +495,7 @@ No tasks assigned.
 
 ## discriminator_stability
 
-Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 24; goal: `discriminator_stability`.
+Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 25; goal: `discriminator_stability`.
 
 Declared calibration status: **provisional**.
 
@@ -526,7 +527,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 2: quality
 
-28 required, 9 stretch, 1 diagnostic.
+28 required, 11 stretch, 1 diagnostic.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -567,6 +568,8 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [fl_law4_cond_swap_deep_critic_v2](../../configs/forge/tasks/fl_law4_cond_swap_deep_critic_v2.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law4-cond-swap-deep-critic-v2) | aligned_laws / fl_law4_cond_swap_deep_critic_v2 | 800 | 600 | — |
 | [fl_law5_energy_action_frontier](../../configs/forge/tasks/fl_law5_energy_action_frontier.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law5-energy-action-frontier) | aligned_laws / fl_law5_energy_action_frontier | 1000 | 900 | — |
 | [cap_finite_sample_critic_memorization](../../configs/forge/tasks/cap_finite_sample_critic_memorization.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-finite-sample-critic-memorization) | finite_sample_memorization / cap_finite_sample_critic_memorization | 1600 | 900 | — |
+| [global_minima_algebraic_net](../../configs/forge/tasks/global_minima_algebraic_net.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-algebraic-net) | global_minima / global_minima_algebraic_net | 3000 | 300 | — |
+| [global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-lp-polytope) | global_minima / global_minima_lp_polytope | 3000 | 300 | — |
 | [precision_gaussian_fp32](../../configs/forge/tasks/precision_gaussian_fp32.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
 
 ### Tier 3: endurance
@@ -699,6 +702,45 @@ No published solution leaderboard for this view yet; task registration and relat
 | [fl_law42_swap_deep_critic_16l](../../configs/forge/tasks/fl_law42_swap_deep_critic_16l.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law42-swap-deep-critic-16l) | four_laws / fl_law42_swap_deep_critic_16l | 800 | 600 | — |
 | [fl_law42_deep_resbn_and_conv1x1_v2](../../configs/forge/tasks/fl_law42_deep_resbn_and_conv1x1_v2.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law42-deep-resbn-and-conv1x1-v2) | four_laws / fl_law42_deep_resbn_and_conv1x1_v2 | 500 | 600 | — |
 | [fl_law44_two_scale_stationary](../../configs/forge/tasks/fl_law44_two_scale_stationary.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-fl-law44-two-scale-stationary) | four_laws / fl_law44_two_scale_stationary | 800 | 600 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
+## global_minima_stretch
+
+Declaration: [global_minima_stretch](../../configs/forge/views/global_minima_stretch.json); revision 1; goal: `discriminator_stability`.
+
+Declared calibration status: **provisional**.
+
+Two global-minima stretch toys do not establish whole-suite screen calibration or default adoption.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+2 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [global_minima_algebraic_net](../../configs/forge/tasks/global_minima_algebraic_net.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-algebraic-net) | global_minima / global_minima_algebraic_net | 3000 | 300 | — |
+| [global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-lp-polytope) | global_minima / global_minima_lp_polytope | 3000 | 300 | — |
 
 ### Tier 2: quality
 
@@ -3152,6 +3194,76 @@ Recorded Forge task outcomes (exact saved configuration/source/runtime):
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
+### Experiment: global-minima-algebraic-net
+
+Converge an unmodified GANTrainer with a provably minimal 42-parameter 2-layer ReLU generator (Linear(2,4)->ReLU->Linear(4,6)) to the exact zero-error global minimum of X = (u1, u2, u1+u2, max(u1,u2), min(u1,u2), \|u1-u2\|) for u ~ N(0, I_2) across five final clean live checks.
+
+Forge declarations: [global_minima_algebraic_net](../../configs/forge/tasks/global_minima_algebraic_net.json).
+
+Declared Forge numerical gates and sampling:
+
+[global_minima_algebraic_net](../../configs/forge/tasks/global_minima_algebraic_net.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| algebraic_rms_err | <= 0.06 |
+| algebraic_p99_err | <= 0.18 |
+| input_mean_err | <= 0.12 |
+| input_cov_err | <= 0.25 |
+| input_sw1 | <= 0.12 |
+| quadrant_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: global-minima-lp-polytope
+
+Converge an unmodified GANTrainer to the exact HiGHS-verified LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 over a strictly convex asymmetric 6-vertex polytope with near-zero primal feasibility violation, near-zero LP optimality gap, crisp 6/6 vertex recovery, and accurate normal-cone mass TV across five final clean live checks.
+
+Forge declarations: [global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json).
+
+Declared Forge numerical gates and sampling:
+
+[global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cost_norm_rms_err | <= 0.08 |
+| cost_angle_ks | <= 0.08 |
+| lp_feas_violation_mean | <= 0.04 |
+| lp_feas_violation_p95 | <= 0.12 |
+| lp_abs_opt_gap_mean | <= 0.06 |
+| lp_vertex_rms_err | <= 0.15 |
+| vertices_covered | == 6 |
+| vertex_mass_tv | <= 0.1 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.1) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: grid100
 
 Calibrated 10,000-step accuracy budget for the 16-layer MLP Grid100 architecture (replaces the tight 7k horizon for steady-state accuracy while preserving grid100_mlp16 at 7,000 steps as the deep-16L speed diagnostic).
@@ -4490,6 +4602,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `c3d4487a774f4d3de75bfd49045616fdd94f238b42c9c8303af88d0b60a5ee17`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `81a6eb1fe2a4f119ce6a37b374f8d1e120b5981571e08c07ed82e2ee99bd14b4`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `0209d29025ff8c968cd2a9232a7913d569d433344be376cacb03b71649c1c394`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `a1007052925bef5d8f95142421931f02730928a05e409b4ba954ef9a38758463`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

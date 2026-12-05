@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "id": "global_minima_lp_polytope",
+  "description": "Converge an unmodified GANTrainer to the exact HiGHS-verified LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 over a strictly convex asymmetric 6-vertex polytope with near-zero primal feasibility violation, near-zero LP optimality gap, crisp 6/6 vertex recovery, and accurate normal-cone mass TV across five final clean live checks.",
+  "adapter": "global_minima",
+  "retained_question_ids": [
+    "stretch-global-minima-lp-polytope"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "global_minima_lp_polytope",
+    "steps": 3000,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": true,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 128,
+      "z_dim": 4,
+      "batch_size": 128
+    },
+    "host_source": "benchmarks/toy_audit/api_global_minima.py",
+    "host_definition": {
+      "task_id": "global_minima_lp_polytope",
+      "case_id": "api-global-minima-lp-polytope",
+      "kind": "global_minima_lp_polytope",
+      "title": "Global Minima: Computable 6-Vertex Linear Program Polytope Manifold",
+      "goal": "Converge an unmodified GANTrainer to the exact HiGHS-verified LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 over a strictly convex asymmetric 6-vertex polytope with near-zero primal feasibility violation, near-zero LP optimality gap, crisp 6/6 vertex recovery, and accurate normal-cone mass TV across five final clean live checks.",
+      "target": "Exact LP solution pairs (c, x*(c)) in R^4 with c ~ Unif(S^1) and x*(c) = argmin_{Ax<=b} c^T x over a 6-vertex asymmetric convex polytope.",
+      "execution_path": "public_trainer",
+      "resources": {
+        "num_particles": 128,
+        "z_dim": 4,
+        "batch_size": 128
+      },
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.1,
+        "standardize": false
+      },
+      "model": {
+        "family": "simple_mlp_lp_polytope",
+        "generator_hidden": 64,
+        "generator_layers": 2,
+        "out_dim": 4,
+        "discriminator_hidden": 64,
+        "discriminator_layers": 2,
+        "discriminator_fourier": 2,
+        "vertices": [
+          [
+            1.2,
+            0.0
+          ],
+          [
+            0.7,
+            1.0
+          ],
+          [
+            -0.5,
+            1.1
+          ],
+          [
+            -1.3,
+            0.2
+          ],
+          [
+            -0.6,
+            -1.0
+          ],
+          [
+            0.5,
+            -0.8
+          ]
+        ]
+      },
+      "steps": 3000,
+      "eval_samples": 4096,
+      "observations": 24,
+      "minimum_stable_checks": 5,
+      "sampling_law": "public_prior_without_output_noise",
+      "view_kind": "vector"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "global_minima_lp_polytope",
+    "eval_samples": 4096,
+    "observations": 24,
+    "minimum_stable_checks": 5,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "cost_norm_rms_err",
+        "<=",
+        0.08
+      ],
+      [
+        "cost_angle_ks",
+        "<=",
+        0.08
+      ],
+      [
+        "lp_feas_violation_mean",
+        "<=",
+        0.04
+      ],
+      [
+        "lp_feas_violation_p95",
+        "<=",
+        0.12
+      ],
+      [
+        "lp_abs_opt_gap_mean",
+        "<=",
+        0.06
+      ],
+      [
+        "lp_vertex_rms_err",
+        "<=",
+        0.15
+      ],
+      [
+        "vertices_covered",
+        "==",
+        6
+      ],
+      [
+        "vertex_mass_tv",
+        "<=",
+        0.1
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_global_minima.py": "63452914548caccf94a0256725cddb7b83675f4e690f569972d8dc9d77c65fe7",
+      "experiments/forge/global_minima_adapter.py": "a882417dd76eed98fe18d57e36d6a07110446ce56e1923d9127c0f8fe56238bc"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 300,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": []
+}
