@@ -7993,7 +7993,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "af1150ea6c1d1765170e3be166ca9b229d7c963e",
+      "git_blob": "f933769e1800a4ec48e066239482fffbff637c65",
       "path": "experiments/forge/evaluate.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8007,7 +8007,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "f33debc959c97c5c0c54a6bcd518669678dd3a0a",
+      "git_blob": "93c294deb758ba3ccf45ea77b1eda3314b09f121",
       "path": "experiments/forge/experiment_docs.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8266,7 +8266,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "4ae27d8c43417f32246e49c447491c2eda944b67",
+      "git_blob": "dc3ec398d053f4e3b65c3d8ec63c9f129ecffbd9",
       "path": "experiments/forge/operator_parity.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8280,7 +8280,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "051a4dccf3094ddb1e0ca8e4663cc6bf3717edcd",
+      "git_blob": "55ba2bc4b28ff4f8a46a728e0773c815eedcae3f",
       "path": "experiments/forge/operator_parity_grading.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8735,7 +8735,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "2ac6bb55a7380c35951fa67953e0ad193e276d33",
+      "git_blob": "eb26d3f9bbae498da360e30d0b4fc96b4c39276f",
       "path": "experiments/forge/views.py",
       "role": "engine_support",
       "suggested_tiers": []
