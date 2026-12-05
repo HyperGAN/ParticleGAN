@@ -154,8 +154,8 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/api_global_minima.py": "63452914548caccf94a0256725cddb7b83675f4e690f569972d8dc9d77c65fe7",
-      "experiments/forge/global_minima_adapter.py": "a882417dd76eed98fe18d57e36d6a07110446ce56e1923d9127c0f8fe56238bc"
+      "benchmarks/toy_audit/api_global_minima.py": "6ddfcedd0e9a7a62ac48ab06890dccbf128a5148b5f09098d4892db9f94bd2b8",
+      "experiments/forge/global_minima_adapter.py": "9bd5d2334bc7967b869e44dba8b5bcb211e7e8496537af2a5e63dca50817f3b8"
     }
   },
   "resources": {

@@ -48,7 +48,6 @@ from particlegan import (
     Recipe,
     get_recipe,
     init,
-    unwrap_prior,
 )
 
 from .reproducibility import DEFAULT_SEED, construction_rng

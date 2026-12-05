@@ -7,8 +7,6 @@ import math
 from pathlib import Path
 from typing import Any
 
-import torch
-
 from particlegan import unwrap_prior
 
 from .api import CapabilityError, task_formulation_context
