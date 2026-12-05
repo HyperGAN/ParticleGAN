@@ -78,6 +78,7 @@ ADAPTER_POLICIES = {
     "mixed_derivative": TRAINING_UPDATE_MEASUREMENT,
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
+    "cpu_update_overhead": PARAMETER_MEASUREMENT,
     "cap_pareto_conflict": PARAMETER_MEASUREMENT,
     "functional_trust_trajectory": FIXED_FEATURE_PANELS,
     "operator_parity": FIXED_FEATURE_PANELS,
