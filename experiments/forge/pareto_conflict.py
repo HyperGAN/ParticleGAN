@@ -2,15 +2,18 @@
 from __future__ import annotations
 
 import math
+import pickle
 from pathlib import Path
 
 import torch
 from torch.nn import functional as F
+from particlegan import Recipe
 
 from benchmarks.toy_audit import pareto_conflict as probe
 from .api import task_formulation_context
-from .contracts import file_hash
+from .contracts import canonical, file_hash
 from .sampling import PARAMETER_MEASUREMENT, executed_receipt
+from .state import state_digest
 
 TASK = "cap_pareto_conflict"
 THRESHOLDS = [["min_margin_fraction", ">=", probe.MARGIN_GATE], ["min_finite_progress", ">=", probe.PROGRESS_GATE]]
@@ -23,6 +26,13 @@ GUARDS = {"finite_state": True, "optimizer_roles": ["generator"],
 
 
 def validate_task(task):
+    resources = {"cpu_threads": 1, "gpus": 0, "gpu_memory_mb": 0, "timeout_seconds": 60, "allow_cpu": True}
+    if task.get("resources") != resources:
+        raise ValueError("Pareto diagnostic requires a single CPU thread and zero GPUs")
+    _validate_measurement(task)
+
+
+def _validate_measurement(task):
     ex, ev = task["execution"], task["evaluation"]
     if (task["id"] != TASK or task["adapter"] != TASK or ex["host"] != TASK
             or ex.get("host_definition") != HOST or ex["steps"] != probe.STEPS
@@ -81,25 +91,73 @@ def run(request, task, output, device):
                      "optimizer_updates": {"generator": sum(arm["optimizer_updates"] for arm in arms.values())}}}
 
 
-def grade(task, evidence):
-    """Derive both floors from the two eligible arms, excluding exact opposition."""
-    validate_task(task)
+def _check_artifacts(directory, evidence, recipe):
+    """Use only the evaluator-owned attempt directory and the frozen arm filenames."""
+    directory = Path(directory)
+    gif = directory / "goal.gif"
+    if not gif.is_file():
+        return "INCOMPLETE", "actual-training GIF missing from attempt"
+    if file_hash(gif) != evidence["actual_training_gif"]["sha256"]:
+        return "INVALID", "actual-training GIF bytes differ from reported digest"
+    for name in probe.ARMS:
+        path = directory / (name + ".pt")
+        arm = evidence["arms"][name]
+        if not path.is_file():
+            return "INCOMPLETE", f"{name} checkpoint missing from attempt"
+        if file_hash(path) != arm["checkpoint_file_sha256"]:
+            return "INVALID", f"{name} checkpoint bytes differ from reported digest"
+        try:
+            state = torch.load(path, map_location="cpu", weights_only=True)
+        except (ValueError, RuntimeError, EOFError, pickle.UnpicklingError) as exc:
+            return "INVALID", f"{name} checkpoint cannot be read: {exc}"
+        final = torch.tensor(evidence["arm_steps"][name][-1]["weight_after"]).view(1, 2)
+        if (state_digest(state) != arm["final_state_sha256"] or state.get("arm") != name
+                or state.get("steps") != probe.STEPS or canonical(state["recipe"]) != recipe
+                or not torch.equal(state["model"]["weight"], final)):
+            return "INVALID", f"{name} checkpoint contradicts the reported state or final parameters"
+    return None
+
+
+def grade(task, evidence, applied, witnessed, *, artifact_dir=None):
+    """Check provenance and derive the gates from both eligible arms."""
+    from .views import _digest
+
+    # Admission owns resource requests. Historical CPU measurements retain their frozen allocation card.
+    _validate_measurement(task)
     rows, arms = evidence.get("arm_steps", {}), evidence.get("arms", {})
-    if (evidence.get("executed_scoring_weights") != "live" or evidence.get("stage") != "generator_optimizer_component" or evidence.get("prior_applicability") != "not_sampled"
-            or set(rows) != set(probe.ARMS) or set(arms) != set(probe.ARMS)
-            or evidence.get("actual_training_gif", {}).get("frames") != probe.STEPS
-            or not evidence["actual_training_gif"].get("sha256")):
+    gif = evidence.get("actual_training_gif") or {}
+    if (evidence.get("executed_scoring_weights") != "live" or evidence.get("stage") != "generator_optimizer_component"
+            or evidence.get("prior_applicability") != "not_sampled" or set(rows) != set(probe.ARMS)
+            or set(arms) != set(probe.ARMS) or gif.get("frames") != probe.STEPS or "sha256" not in gif):
         return "INCOMPLETE", "component identity, training GIF and all three arms required"
-    digests = [arm.get("initial_weight_state_sha256") for arm in arms.values()]
-    if not digests[0] or len(set(digests)) != 1:
-        return "INVALID", "arms require identical initial model parameters"
+    if not _digest(gif["sha256"]):
+        return "INVALID", "training GIF requires a SHA-256 digest"
+    if not isinstance(applied, dict) or not applied.get("recipe"):
+        return "INCOMPLETE", "applied generator optimizer recipe required"
+    serialized = canonical(applied["recipe"])
+    recipe = Recipe.from_dict(applied["recipe"])
+    if (applied.get("execution_path") != "public_components" or serialized != canonical(recipe.to_dict())
+            or (witnessed is not None and (serialized != canonical(witnessed["resolved_recipe"])
+                                             or witnessed["compute"]["backend"] != "cpu"
+                                             or witnessed["compute"]["threads"] != 1))
+            or recipe.optimizer_family not in {"adam", "dualnorm"}):
+        return "INVALID", "applied recipe differs from the public component contract"
+    expected_model, _ = probe.initialize()
+    initial_digest = state_digest(expected_model.state_dict())
+    expected_class = type(recipe.make_generator_optimizer(expected_model)).__name__
     if evidence.get("controls") != probe.controls():
         return "INVALID", "semantic controls differ from measured geometry"
-    initial_weights = []
     for name, (cosine, scales) in probe.ARMS.items():
-        if (arms[name].get("optimizer_updates") != probe.STEPS or not arms[name].get("final_state_sha256")
-                or [point.get("step") for point in rows[name]] != list(range(1, probe.STEPS + 1))):
-            return "INCOMPLETE", "all eight measured optimizer steps and checkpoint identities required"
+        arm = arms[name]
+        identity_fields = ("initial_weight_state_sha256", "checkpoint_file_sha256", "final_state_sha256")
+        if (any(field not in arm for field in (*identity_fields, "optimizer_class"))
+                or [point.get("step") for point in rows[name]] != list(range(1, probe.STEPS + 1))
+                or arm.get("optimizer_updates") != probe.STEPS):
+            return "INCOMPLETE", "eight optimizer updates, optimizer identity and checkpoint digests required"
+        if (not all(_digest(arm[field]) for field in identity_fields)
+                or arm["initial_weight_state_sha256"] != initial_digest
+                or arm["optimizer_class"] != expected_class):
+            return "INVALID", "checkpoint identity, initialization or optimizer class contradicts the component contract"
         inputs = probe.features(cosine)
         scale = torch.tensor(scales)
         previous = None
@@ -107,8 +165,8 @@ def grade(task, evidence):
             before, after = (torch.tensor(point[key], dtype=torch.float32) for key in ("weight_before", "weight_after"))
             if before.shape != (2,) or after.shape != (2,) or (previous is not None and not torch.equal(before, previous)):
                 return "INVALID", "actual two-coordinate updates must be continuous"
-            if previous is None:
-                initial_weights.append(before)
+            if previous is None and not torch.equal(before, expected_model.weight.detach().flatten()):
+                return "INVALID", "recorded weights differ from the deterministic initialization"
             previous = after
             # Autograd on the actual host uses softplus_backward; evaluate it again from recorded weights.
             model = before.detach().requires_grad_(True)
@@ -131,10 +189,14 @@ def grade(task, evidence):
                     return "INVALID", "strict common descent is ineligible at exact opposition"
             elif not math.isfinite(fraction) or abs(point["attainable_unit_margin"] - .1) > 1e-6:
                 return "INVALID", "eligible arms require measured finite margins at cosine −0.98"
-    expected, _ = probe.initialize()
-    if any(not torch.equal(weight, expected.weight.detach().flatten()) for weight in initial_weights):
-        return "INVALID", "recorded weights differ from the deterministic initialization"
+        summary = probe.arm_summary(name, rows[name])
+        if set(summary) - arm.keys():
+            return "INCOMPLETE", "all reported arm summary fields are required"
+        if canonical({field: arm[field] for field in summary}) != canonical(summary):
+            return "INVALID", "arm summary differs from re-evaluated optimizer steps"
     points = observations(rows)
     if evidence.get("observations") != points or evidence.get("live") != points[-1]:
         return "INVALID", "reported gates differ from both eligible arms"
+    if artifact_dir is not None:
+        return _check_artifacts(artifact_dir, evidence, serialized)
     return None

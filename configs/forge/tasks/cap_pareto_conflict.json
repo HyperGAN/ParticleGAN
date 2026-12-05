@@ -80,14 +80,14 @@
       ]
     ],
     "sources": {
-      "benchmarks/toy_audit/pareto_conflict.py": "7e4a0c3546e4507446b67d9dc3da55eee7f6c26e1f885b97a809eff0b34d676d",
-      "experiments/forge/pareto_conflict.py": "2632b166950380bfeec5d6c0905f59102f927d3056d041b655e9493042f7a149"
+      "benchmarks/toy_audit/pareto_conflict.py": "37ade8f7a07f7d5a4eb9e9eeda8e84dca8133e073d7c7122609c2a928f8fa70a",
+      "experiments/forge/pareto_conflict.py": "fabd71c06ea7c56393c16d6be1eeb9cd03608350838484a5733d64361d2f180b"
     }
   },
   "resources": {
     "cpu_threads": 1,
-    "gpus": 1,
-    "gpu_memory_mb": 64,
+    "gpus": 0,
+    "gpu_memory_mb": 0,
     "timeout_seconds": 60,
     "allow_cpu": true
   },

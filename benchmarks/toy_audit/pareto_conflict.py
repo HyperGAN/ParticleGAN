@@ -164,6 +164,20 @@ def render(rows, output, status):
                requested_steps=STEPS, final_verdict=status)
 
 
+def arm_summary(name, points):
+    """Summarize the validated observations while preserving the ineligible arm."""
+    eligible = name != "exact_opposition"
+    passing_steps = sum(point["status"] == "PASS" for point in points)
+    return {"status": ("PASS" if passing_steps == len(points) else "FAIL") if eligible else "INELIGIBLE",
+            "passing_steps": passing_steps if eligible else None,
+            "min_fraction_of_attainable_margin": min(point["fraction_of_attainable_margin"]
+                                                      for point in points) if eligible else None,
+            "min_finite_decrease_per_gradient_norm": min(min(point["finite_decrease_per_gradient_norm"])
+                                                          for point in points),
+            "max_step_length": max(point["step_length"] for point in points),
+            "first_losses": points[0]["losses_before"], "last_losses": points[-1]["losses_after"]}
+
+
 def experiment(recipe, output):
     output.mkdir(exist_ok=True, parents=True)
     observed_controls = controls()
@@ -172,17 +186,7 @@ def experiment(recipe, output):
     ambient = torch.get_rng_state().clone()
     for arm in ARMS:
         rows[arm], info = execute_arm(arm, recipe, output, start + 60.)
-        points = rows[arm]
-        eligible = arm != "exact_opposition"
-        arms[arm] = {**info, "status": ("PASS" if all(p["status"] == "PASS" for p in points)
-                                        else "FAIL") if eligible else "INELIGIBLE",
-                     "passing_steps": sum(p["status"] == "PASS" for p in points) if eligible else None,
-                     "min_fraction_of_attainable_margin": min(p["fraction_of_attainable_margin"]
-                                                                for p in points) if eligible else None,
-                     "min_finite_decrease_per_gradient_norm": min(min(p["finite_decrease_per_gradient_norm"])
-                                                                   for p in points),
-                     "max_step_length": max(p["step_length"] for p in points),
-                     "first_losses": points[0]["losses_before"], "last_losses": points[-1]["losses_after"]}
+        arms[arm] = {**info, **arm_summary(arm, rows[arm])}
     if len({arm["initial_weight_state_sha256"] for arm in arms.values()}) != 1:
         raise RuntimeError("matched arm initializations differ")
     if not torch.equal(ambient, torch.get_rng_state()):

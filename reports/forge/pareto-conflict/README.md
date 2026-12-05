@@ -14,6 +14,8 @@ This result isolates a two-loss optimizer component with fixed input directions,
 
 The fully witnessed Forge replay took 15.10 CPU wall seconds against its 60-second cap. Its worker recorded the public-components path, protocol seed, live weights and parameter-only measurement. The first replay omitted the executed-weight field and its outer envelope inherited the candidate’s public-trainer label. Its measurements agree with the witnessed replay. The duplicate captures describe one deterministic trajectory per arm. [Original replay](../records/readout-d9505dd61e70e7be8c5ed457.json) · [Source identities](receipt.json)
 
+The original 8/8 Forge grade also reproduced when the independent evaluator reconstructed the optimizer class from the applied public recipe, checked every reported arm summary, and verified all three checkpoint files, their deserialized state digests, and the training GIF against the saved attempt. The current task reserves one CPU thread and zero GPUs. The original attempt ran on one CPU thread. [Original receipt](receipt.json)
+
 ## Reproduction
 
 The standalone run applies the candidate's public generator optimizer at its factory rate. The Forge path resolves the same component under the explicit unsampled-prior task contract and independently reconstructs the direction and each finite loss change from the two live coordinates before and after every update. Both paths produced the same measured losses, margins and GIF. [Compact receipt](receipt.json)

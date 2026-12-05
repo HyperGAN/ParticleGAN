@@ -1291,7 +1291,7 @@ def _stretch_thresholds(task, evidence):
                                       "final_min_margin": final_min_margin})
 
 
-def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
+def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_dir=None) -> dict:
     """Independently grade compatible raw evidence, without changing it."""
     try:
         _validate_measurement_contract(task)
@@ -1410,7 +1410,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     if task.get("adapter") == "cap_pareto_conflict":
         from .pareto_conflict import grade
         try:
-            check = grade(task, evidence)
+            check = grade(task, evidence, applied, result.get("observed_contract"), artifact_dir=artifact_dir)
         except (KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
             return _verdict("INVALID", str(exc))
         if check is not None:
