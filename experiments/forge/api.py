@@ -311,7 +311,7 @@ PUBLIC_TRAINER_POLICY_ADAPTERS = frozenset({
     "word_joint", "public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "transfer_behavior", "particle_interpolation",
     "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws",
     "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
-    "matched_codebook", "paired_scale_critic",
+    "matched_codebook", "paired_scale_critic", "mixed_derivative",
 })
 
 

@@ -1,0 +1,11 @@
+# The parameter gradient of the live R1/R2 critic penalty
+
+## Frozen protocol
+
+The earlier smooth-ViT probe checks the angle between two gradients. A hundredfold error in gain preserves that angle. Here the measured object is the full parameter derivative of the scalar returned by the public R1/R2 penalty inside a critic update, before the optimizer consumes its graph. The critic, scheduler and training pairs are the ones used in that update. The selected candidate is `recipe-prior-refactor-r1r2-v1`. [Predecessor control](../../../tests/test_forge_law123_isolation_controls.py)
+
+The new diagnostic runs 32 public updates at protocol seed 0 with the deterministic orthogonal initializer, 64 MoG particles, latent dimension 8, batch size 8, and the smooth ResNet/GroupNorm/ViT sprite critic. The run uses CPU FP32 with the math attention backend. It measures updates 6, 11, 16, 22, 27 and 32 and requires the last three to pass. The 180-second study budget covers training and instrumentation. [Protocol](../../../configs/forge/tasks/mixed_derivative_r1r2.json) · [Preregistered study](../../../configs/forge/studies/r1r2-mixed-derivative-fidelity-v1.json)
+
+For the same weights and real and fake batches, a double-precision copy evaluates the squared input-gradient norm separately on real and fake data, including the recipe's weights, factor of one half, and scheduled coefficient. Reverse-over-reverse gives the reference parameter gradient. A central difference of first parameter derivatives in the input-gradient direction checks that reference independently to relative error at most 0.0001. Unused parameter derivatives count as zero. Every parameter enters each gate. The gates require cosine at least 0.999, norm ratio in [0.99, 1.01], and relative vector error at most 0.005.
+
+Controls cover sign reversal, hundredfold amplification, a detached scalar, and an analytic gradient with unequal real/fake weights. A matched checkpoint/control run checks that the observer leaves the public update and random streams unchanged. The question concerns this squared-L2 R1/R2 formula on one deterministic smooth critic. Nonsmooth operators, stochastic finite-difference penalties, other numerical backends, learned quality and ordinary qualification require separate evidence.

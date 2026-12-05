@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "id": "mixed_derivative_r1r2",
+  "description": "Does the full derivative of the public R1/R2 critic penalty match its mathematical gradient in direction and magnitude on actual training pairs?",
+  "adapter": "mixed_derivative",
+  "retained_question_ids": [
+    "capability-preserve_mixed_derivative_faithfulness"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "mixed_derivative_r1r2",
+    "steps": 32,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.05,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 64,
+      "z_dim": 8,
+      "batch_size": 8
+    },
+    "host_source": "experiments/forge/mixed_derivative.py",
+    "host_definition": {
+      "resources": {
+        "num_particles": 64,
+        "z_dim": 8,
+        "batch_size": 8
+      },
+      "target": "uniform sprites32; Gaussian jitter 0.02 clipped to [0,1]",
+      "model": "CompactSpriteGenerator(8,32,3) and SmoothResNetGroupNormViTCritic(3,16,32,4)",
+      "arithmetic": "FP32 model, math SDPA; FP64 independent reference on identical weights and actual training pair",
+      "measured_object": "full parameter gradient of the public R1/R2 scalar returned inside the critic update"
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "training_update_measurement",
+    "eval_output_noise": "not_applied_to_measurement",
+    "scoring_weights": "live",
+    "kind": "mixed_derivative_r1r2",
+    "eval_samples": 8,
+    "observations": 6,
+    "minimum_stable_checks": 3,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "gradient_cosine",
+        ">=",
+        0.999
+      ],
+      [
+        "gradient_norm_ratio",
+        ">=",
+        0.99
+      ],
+      [
+        "gradient_norm_ratio",
+        "<=",
+        1.01
+      ],
+      [
+        "relative_gradient_error",
+        "<=",
+        0.005
+      ]
+    ],
+    "sources": {
+      "experiments/forge/mixed_derivative.py": "d7437b0738bc3a226a7a4276f39bc6fd37bc97972d374fb2bda43832f2546cfe",
+      "benchmarks/toy_audit/api_aligned_laws_123.py": "178b808bd022043b8021306b0716309db66029711f0bf6c2eaa1ee7ba0de6f3f",
+      "benchmarks/toy_audit/api_four_laws_123.py": "64976d9bc7f2d79100225a28b8d48d87aeaf959c79094ab39eef90b183c936e1",
+      "particlegan/k3p.py": "0cbb09526d22a14e6df35c5a3dc94e21158d93d3fec882a41f82445668952564",
+      "particlegan/grad_regularizers.py": "b5a30170a2f739985c8298c10978afab5445cf69600926f3f04ed04ffcb1720d",
+      "particlegan/recipe_schedules.py": "272f549ec53f431e96f138cba4704a3e6199cae66f184f1278b0e7178def8381",
+      "particlegan/training.py": "81ab865206b914b5725bde1520fa932d69e063cf8debdc43f92cfd6d06420424"
+    }
+  },
+  "resources": {
+    "gpus": 1,
+    "gpu_memory_mb": 2048,
+    "cpu_threads": 1,
+    "timeout_seconds": 180,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "checkpoint",
+    "named_rng",
+    "mog_prior"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "readout": "reports/forge/mixed-derivative-fidelity/README.md"
+  }
+}

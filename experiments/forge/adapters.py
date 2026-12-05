@@ -347,6 +347,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "aligned_laws_v3":
         from .aligned_laws_v3_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "mixed_derivative":
+        from .mixed_derivative import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "paired_scale_critic":
         from .paired_scale_critic import preflight
         return preflight(task, candidate, root=root)
@@ -614,9 +617,9 @@ def bind_measurement_law(trainer, task, *, draws=None, role="measured"):
 
 class _Run:
     """Shared progress, state, measured optimizer counts and RNG audit."""
-    def __init__(self, context, trainer, output, task, *, sampling_law=PUBLIC_PRIOR_CLEAN):
+    def __init__(self, context, trainer, output, task, *, sampling_law=PUBLIC_PRIOR_CLEAN, eval_output_noise="clean"):
         self.context, self.trainer = context, trainer
-        self.sampling_policy = executed_receipt(sampling_law, eval_output_noise="clean")
+        self.sampling_policy = executed_receipt(sampling_law, eval_output_noise=eval_output_noise)
         self.output, self.task = Path(output), task
         self.output.mkdir(parents=True, exist_ok=True)
         self.started = time.monotonic()
@@ -1193,6 +1196,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "aligned_laws_v3":
         from .aligned_laws_v3_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "mixed_derivative":
+        from .mixed_derivative import run
         return run(request, task, output_dir, device)
     if adapter == "paired_scale_critic":
         from .paired_scale_critic import run
