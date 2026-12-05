@@ -6,6 +6,7 @@ import torch
 from torch.func import functional_call, jvp
 
 from benchmarks.toy_audit import functional_trust_trajectory as probe
+
 from .contracts import file_hash, stable_hash
 from .functional_trust_trajectory import build, panels
 from .mechanisms import mechanism_blockers
@@ -55,7 +56,7 @@ def _replay_models(networks, queries, trajectory, impulse, outputs, tangent):
             for slot, (net, x) in enumerate(zip(networks, queries)):
                 p = dict(net.named_parameters())
                 delta = {k: snapshots[i + 1][slot][k] - v.detach() for k, v in p.items()}
-                _, derivative = jvp(lambda params: functional_call(net, params, (x,)), (p,), (delta,))
+                _, derivative = jvp(lambda params, model=net, query=x: functional_call(model, params, (query,)), (p,), (delta,))
                 slopes.append(derivative.detach())
             packed = torch.column_stack([slopes[0], *slopes[1].flatten().split(probe.QUERIES)])
             require(np.array_equal(packed.double().numpy(), tangent[i]), "one-step tangent differs from saved weight step")

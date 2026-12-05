@@ -1,7 +1,16 @@
 """Declarations for the paired-width finite response diagnostic."""
 from pathlib import Path
 
-from benchmarks.toy_audit.functional_trust_trajectory import HORIZON, ID, IMPULSES, QUERIES, THRESHOLDS, WARMUP, WIDTHS
+from benchmarks.toy_audit.functional_trust_trajectory import (
+    HORIZON,
+    ID,
+    IMPULSES,
+    QUERIES,
+    THRESHOLDS,
+    WARMUP,
+    WIDTHS,
+)
+
 from .api import task_formulation_context
 from .contracts import file_hash
 from .priors import prior_noise_sigma

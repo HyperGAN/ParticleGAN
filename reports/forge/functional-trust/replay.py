@@ -1,9 +1,9 @@
 """Regrade one original attempt and verify continuation of its largest measured response."""
 import argparse
-from copy import deepcopy
 import json
-from pathlib import Path
 import sys
+from copy import deepcopy
+from pathlib import Path
 
 import numpy as np
 import torch
