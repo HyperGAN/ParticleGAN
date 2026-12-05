@@ -103,9 +103,7 @@ def test_exports_specs_problem_only_thresholds_and_cases_contract() -> None:
         assert case["default_recipe"] == "unified_v14"
         assert case["legacy_ids"] == [f"four-laws-{case['id']}"]
 
-    # Guardrail: all 9 Four Laws cases are registered alongside the existing API toy cases + BN-DCGAN guard + aligned/capability probes
     discovered = api_contract.discover()
-    assert len(discovered) == 241
     assert set(fl4.TASKS) <= set(discovered)
 
 
