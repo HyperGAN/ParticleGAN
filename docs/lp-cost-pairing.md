@@ -40,3 +40,27 @@ python -m benchmarks.toy_audit.lp_error_localization --samples /path/to/live.npy
 4. A directional match would justify a separately frozen geometry intervention. For example, uniform rescaling of the polygon by two preserves its normal cones and doubles its endpoint objective gaps. The angular hypothesis predicts unchanged confusion widths in radians. The fixed-regret hypothesis predicts widths of $\arcsin(g/(2L))$. Freeze the output metric, matched controls and sampling contract first, since rescaling also changes the joint data seen by the trainer.
 
 Only the scorer controls have been measured here. Assigning a law to `recover_cost_conditioned_optima` remains open. Historical training grades and the current leaderboard use the task's registered paired scorer. [Capability mapping](forge-capabilities.md#5-audit-the-mapping)
+
+## Retained-run eligibility review
+
+After freezing the readout in `d75eca6c4`, we checked all three retained baseline attempts and the separate smoke attempt. **Zero of four had the required five clean joint panels.** The two completed CUDA baselines evaluated 4,096 draws at each of steps 2,500, 2,625, 2,750, 2,875 and 3,000. Each NPZ stores only the first 512 points as two display projections per observation. One contains clipped vertex coordinates. The other contains cost angle and clipped objective. The final checkpoint contains only the trainer state at update 3,000. The bytes of every listed artifact matched its receipt SHA-256.
+
+| Attempt | Original status and budget | Independent prerequisite check over the five observations |
+| --- | --- | --- |
+| Axiom, RTX A6000 | Complete, numerical FAIL, 3,000 updates | Cost-angle KS 0.1111–0.1312 and cost-norm RMS 0.0818–0.1642 each exceed 0.08 at every check. Both feasibility gates pass at every check. |
+| Unified v17, RTX A6000 | Complete, numerical FAIL, 3,000 updates | Cost-angle KS 0.1482–0.1508 exceeds 0.08 at every check. Cost-norm RMS and both feasibility gates pass at every check. |
+| `r1r2`, baseline directory | Execution ERROR, zero updates | The recipe selector rejected this name. The receipt contains zero observations. |
+| Unified v17, CPU smoke | Complete short diagnostic, 16 updates | 128 draws per observation and 128-point display projections. |
+
+The receipts record protocol seed 0 and source HEAD `aaade39933e1d6ad0c3ac9efbe4e887c1b79331a`. The LP scorer was absent from that commit's tree. Its recorded file SHA-256, `63452914548caccf94a0256725cddb7b83675f4e690f569972d8dc9d77c65fe7`, matches Git blob `236dca227c703c2b1b32da0c7060b5b5757e8d4c` in the subsequent task registration. The original metrics retain that source identity. [Matching scorer and capture limits](https://github.com/HyperGAN/ParticleGAN/blob/829b1432941b1ac7277ee3a8c5f157d4936bcad7/benchmarks/toy_audit/api_global_minima.py#L783-L816)
+
+Each local path below is relative to `runs/` and contains the `api-global-minima-lp-polytope/` case directory. The hashes identify the exact inputs checked.
+
+| Attempt directory | Receipt SHA-256 | Observations NPZ SHA-256 |
+| --- | --- | --- |
+| `global-minima-baseline/axiom` | `67e605075adee3a8919b15971bf85de87a6301ddd385ca44506d25927d85aef7` | `90a1172a269e79f08da541bf06a01a581112f2812c96a829ef2b841e55e4cf7b` |
+| `global-minima-baseline/unified_v17` | `c74a402420fc75a6cd473c7771418d2f6f605d2ca4916e5bccc0f576b68b7df2` | `bf63fd5d1dc7690913aec6e78094e6ea4b472e0864c0ccdcf97d685e8731e71c` |
+| `global-minima-baseline/r1r2` | `b3566be22ecfc8f30034c55939b04af8b62da07a59738b05b3c2a238ae80459f` | No artifacts |
+| `global-minima-smoke` | `9c2011bef908ab1cefaff77a6380cb255705991d8a038a63ba256e2bed353cb6` | `ff2e4d3f834bd11d9e3d7bc57819c436af57777262dc89a12ad704a094156c3f` |
+
+The band counts and directional differences for these trained attempts are unmeasured. A future eligible run needs the complete joint draws at the five specified observations and passing cost and feasibility prerequisites.
