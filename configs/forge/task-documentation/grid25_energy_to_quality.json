@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "task_id": "grid25_energy_to_quality",
+  "title": "Physical GPU energy through confirmed 25-mode quality",
+  "laws": [
+    "law1_aniso",
+    "law5_action"
+  ],
+  "capabilities": {
+    "isolates": [
+      "minimize_finite_horizon_energy_to_quality"
+    ],
+    "exercises": [
+      "represent_disconnected_multimodal_support"
+    ]
+  },
+  "isolation_metrics": {
+    "minimize_finite_horizon_energy_to_quality": [
+      "sustained_quality",
+      "gross_joules_to_quality"
+    ]
+  },
+  "edge_cases": [
+    "quality-relapse",
+    "foreign-gpu-work",
+    "idle-baseline",
+    "no-yield"
+  ],
+  "intuition": "The relevant board reading is at confirmation of the final sustained-quality streak. Late convergence pays for every earlier update.",
+  "failure_mode": "An inexpensive collapsed run produces zero yield. An expensive correct run can exceed its budget. A transient quality crossing can understate the cost.",
+  "protocol_notes": "RTX A6000, raw NVML accumulator, monitored occupancy, measured idle watts, frozen 25-mode GAN workload and clean live draws.",
+  "diagram_kind": "dcgan_scaling",
+  "custom_mermaid": null
+}

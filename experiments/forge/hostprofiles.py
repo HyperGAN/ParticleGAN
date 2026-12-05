@@ -22,6 +22,7 @@ BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
     "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative", "operator_parity",
     "cap_pareto_conflict", "rotated_critic", "functional_trust_trajectory", "two_player_balance_windows",
     "cpu_update_overhead",
+    "grid25_energy_to_quality",
 }
 
 
@@ -139,6 +140,9 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
                 bigan_continuous_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
             elif adapter == "two_player_balance_windows":
                 from .two_player_balance import context_for
+                context_for({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
+            elif adapter == "grid25_energy_to_quality":
+                from .grid_energy import context_for
                 context_for({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
             elif adapter == "rotated_critic":
                 from .rotated_critic import context_for

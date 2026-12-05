@@ -248,6 +248,9 @@ def _validate_measurement_contract(task):
     elif kind == "two_player_balance_windows":
         from .two_player_balance import validate_task
         validate_task(task)
+    elif kind == "grid25_energy_to_quality":
+        from .grid_energy import validate_task
+        validate_task(task)
     elif kind == "rotated_critic_mode_recovery":
         from .rotated_critic import validate_task
         validate_task(task)
@@ -1416,6 +1419,18 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
             return _verdict("INVALID", str(error))
         if checked is not None:
             return _verdict(*checked)
+    if task.get("adapter") == "grid25_energy_to_quality":
+        from .grid_energy import Unavailable, verify
+        try:
+            check = verify(task, result, evidence, candidate, artifact_dir)
+        except Unavailable as exc:
+            return _verdict("BLOCKED", str(exc))
+        except (FileNotFoundError, KeyError) as exc:
+            return _verdict("INCOMPLETE", f"missing energy evidence {exc}")
+        except (ValueError, TypeError, IndexError, RuntimeError, OSError) as exc:
+            return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "rotated_critic":
         from .rotated_critic import grade as grade_rotated_critic
         check = grade_rotated_critic(task, evidence) or _rotated_critic_applied_grade(task, result, evidence)
@@ -1570,6 +1585,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
     from .word_hold_v2 import grade as word_hold_v2_grade
     from .scaling_adapter import grade as performance_grade
     from .bn_dcgan_guard import grade as bn_dcgan_guard_grade
+    from .grid_energy import grade as grid_energy_grade
     from .encoder_posterior_odds import grade as posterior_grade
     graders = {"gaussian_smoke": gaussian_grade, "gaussian_stability": gaussian_grade,
                "word_smoke": word_grade, "word_hold": word_grade, "word_hold_v2": word_hold_v2_grade,
@@ -1579,6 +1595,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
                "image_training_performance": performance_grade,
                "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
+               "grid25_energy_to_quality": grid_energy_grade,
                "encoder_posterior_odds": posterior_grade,
                "rotated_critic_mode_recovery": _stretch_thresholds,
                "matched_hex_codebook_noise": _stretch_thresholds,
