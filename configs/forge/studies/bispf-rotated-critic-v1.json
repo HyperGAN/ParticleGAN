@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "bispf-rotated-critic-v1",
+  "status": "ready",
+  "candidate": "bispf-optimized-v1",
+  "control": {
+    "candidate_id": "bispf-optimized-v1",
+    "task_map": {
+      "rotated_critic_mode_recovery": "fl_law42_swap_deep_critic_16l"
+    }
+  },
+  "hypothesis": "After 800 public BISPF updates, the smaller signed recovery gain of the two predeclared weak directions in hidden layer eight remains below half the healthy initial scale. The task separately requires all five bounds on each of the five terminal observations.",
+  "competing_explanation": "The public training update could restore both matched components in the two original output directions and keep the layers conditioned. Spectral adaptation or rotation alone can increase unconstrained gain while the original component remains weak.",
+  "scope": {
+    "view": "rotated_critic_diagnostic",
+    "execution_backend": "cpu",
+    "through_tier": 1
+  },
+  "campaign": {
+    "id": "bispf-rotated-critic-v1",
+    "budget_seconds": 600,
+    "candidate_budget_seconds": 600
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+      "selector": [
+        "decisions",
+        36
+      ],
+      "identity": {
+        "task": "fl_law4_cond_swap_deep_critic_v3",
+        "capability": "recover_deep_spectral_conditioning",
+        "role": "exercises"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "rotated_critic_mode_recovery",
+    "metric": "min_weak_aligned_gain",
+    "op": "<",
+    "threshold": 0.5,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "rotated_critic_mode_recovery",
+    "metric": "min_weak_aligned_gain",
+    "op": ">=",
+    "threshold": 0.5,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}
