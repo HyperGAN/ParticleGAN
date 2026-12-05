@@ -1,5 +1,6 @@
 """Forge adapter for physical board energy through confirmed 25-mode grid quality."""
 from contextlib import nullcontext
+from importlib.metadata import version
 from hashlib import sha256
 from pathlib import Path
 import os
@@ -112,7 +113,7 @@ def trajectory(request, task, output, device, counter=None):
         start = counter.reading()
         meter = {"gpu_name": counter.device_name(), "gpu_uuid": counter.uuid, "cuda_uuid": counter.uuid,
                  "backend": "nvmlDeviceGetTotalEnergyConsumption", "pid": os.getpid(),
-                 "pytorch": str(torch.__version__), "cuda": torch.version.cuda, "driver": driver,
+                 "pytorch": version("torch"), "cuda": torch.version.cuda, "driver": driver,
                  "idle": idle, "start": start, "checkpoints": ticks, "occupancy": counter.samples}
     with counter if counter else nullcontext():
         for step in range(1, q.STEPS + 1):
@@ -173,6 +174,16 @@ def verify(task, result, evidence, candidate, artifact_dir):
             return "INCOMPLETE", f"missing attempt artifact {name}"
         if file_hash(path/name) != digest:
             return "INVALID", f"retained {name} differs from receipt"
+    checkpoint = evidence["provenance_checkpoint"]
+    state = torch.load(path/"provenance/provenance-state.pt", weights_only=True, map_location="cpu")
+    if (state_digest(state) != checkpoint["state_sha256"] or state["recipe"] != expected
+            or state["trainer"]["recipe"] != expected or state["trainer"]["completed_steps"] != q.STEPS
+            or checkpoint["completed_steps"] != q.STEPS or not state["trainer"]["device"].startswith("cuda")
+            or state["initializer"] != "deterministic_orthogonal" or state["prior_contract"] != "recipe_owned_v1"
+            or any(state["prior"].get(k) != v for k,v in PRIOR.items())
+            or checkpoint["named_stream_state_sha256"] != {
+                k: state_digest(v) for k,v in state["streams"]["states"].items()}):
+        return "INVALID", "checkpoint recipe, backend, updates, prior, or consumed streams differ"
     if evidence["actual_training_gif"]["frames"] != q.CHECKS or evidence["controls"] != q.controls():
         return "INVALID", "scorer controls or training GIF incomplete"
     panels = torch.load(path/"grid-samples.pt", weights_only=True, map_location="cpu")
@@ -180,6 +191,14 @@ def verify(task, result, evidence, candidate, artifact_dir):
         return "INCOMPLETE", "incomplete retained clean sample sequence"
     curve = [dict(q.quality(panel.numpy()),step=step) for step,panel in zip(q.SCHEDULE,panels)]
     meter = read_json(path/"meter.json")
+    observed = result["observed_contract"]
+    compute = observed["compute"]
+    if (observed["resolved_recipe"] != expected or observed["execution"] != task["execution"]
+            or observed["evaluation"] != task["evaluation"] or observed["protocol"]["seed"] != 0
+            or compute["backend"] != "cuda" or compute["model"] != meter["gpu_name"]
+            or compute["driver"] != meter["driver"] or not compute["deterministic"] or compute["tf32"]
+            or observed["runtime"]["packages"]["torch"] != meter["pytorch"]):
+        return "INVALID", "executed recipe, protocol, hardware or runtime differs from the counter cohort"
     idle_w = audit(meter,q.SCHEDULE)
     if curve != evidence["observations"] or q.result(curve,meter,idle_w) != evidence["live"]:
         return "INVALID", "replayed quality or counter reading differs from reported metrics"
