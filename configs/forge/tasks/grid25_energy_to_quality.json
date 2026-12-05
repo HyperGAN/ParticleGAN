@@ -66,7 +66,7 @@
     "sampling_law": "public_prior_without_output_noise",
     "eval_output_noise": "clean",
     "sources": {
-      "experiments/forge/grid_energy.py": "1d64b25d930ef6724f7082425693e9c524a917debb693701189a728cf438199f",
+      "experiments/forge/grid_energy.py": "195c87640d47719031a95cba326bbc706b6a65acdfb42bdc72d45b68711773cf",
       "experiments/forge/grid_energy_meter.py": "8adccdf5a401c1fc602f802e01edcda488edcc37491b08ac0c364d09ebf7ffb3",
       "benchmarks/toy_audit/grid_energy_quality.py": "23edeb89b3497a21efaaedf438db1987ac2477b8067addbda86353ce2d6e9784",
       "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a",
