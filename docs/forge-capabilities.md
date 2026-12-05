@@ -113,7 +113,7 @@ On this reviewed set of 90 tasks, all 32 retained isolation pairs have gate bind
 
 ### Measurements on the ten remaining capabilities
 
-Six new research tasks have direct numerical gates. Forge now counts **40 isolating task–capability pairs across 98 tasks**, covering **26 of the 30 capabilities**. These counts include diagnostic probes alongside the main task suite. Run `python -m experiments.forge alignment --check-crosswalk` for the counts at the current revision.
+At `ac2fbcf6b`, six research tasks brought coverage to 26 of 30 capabilities, with 40 gate-bound pairs across 98 tasks. The table records the evidence available at that revision.
 
 | Capability | Evidence and remaining scope |
 | --- | --- |
@@ -128,7 +128,18 @@ Six new research tasks have direct numerical gates. Forge now counts **40 isolat
 | Per-step compute and memory overhead | Five matched R256 cohorts support scoped timing and energy comparisons. Broader overhead comparisons need matched work with complete optimizer-state and synchronization accounting. [Resource audit](../reports/forge/law5-hardware/README.md) |
 | Finite-horizon energy to quality | Eight sustained-quality outcomes retained direct gross energy readings. All lacked the idle baseline and separately metered Conv64 work needed for the strict comparison. [Checkpoint energy audit](../reports/forge/law5-hardware/README.md) |
 
-Four capabilities in the last four rows still have no registered isolator. The LP capability, already isolated by its cost–vertex gate, now binds to observation injectivity. Its two proposed explanations for trained errors remain open. [LP evidence](lp-cost-pairing.md)
+The four capabilities in the last four rows received dedicated studies in the next round. The LP capability already had a discriminating cost–vertex gate and gained a theory binding to observation injectivity. Its two proposed explanations for trained errors remain open. [LP evidence](lp-cost-pairing.md)
+
+### Isolation coverage across the full catalog
+
+All 30 registered capabilities have at least one task with a direct numerical gate. Across the 102 base tasks, Forge resolves all 44 isolating task–capability pairs to their declared gates. These counts include research diagnostics. Run `python -m experiments.forge alignment --check-crosswalk --require-isolation` to check the current registry.
+
+| Capability | Frozen measurement and result |
+| --- | --- |
+| Functional trust and Kreiss transients | After two training updates, perturb three output-bias directions in both signs and follow each fork for eight more updates. BISPF met the local step bounds, yet the largest perturbation gain was 26.17× against a 2× limit. [Matched trajectories](../reports/forge/functional-trust/README.md) |
+| Two-player timescale balance | Measure both players’ signed contributions to the same held-out logit margin and replay a generator update with its critic gradient removed. T4-Nash failed all eight four-update windows across the two capacity orderings. Both hosts had measurable critic influence at the final probe. [Signed work and causal control](../reports/forge/two-player-balance/README.md) |
+| Per-step compute and memory overhead | A warmed CPU Adam update passed the time, dense-matrix work, temporary allocation and persistent-state limits on the fixed dense regression task. Population error fell from 0.9021 to 0.3107. Added work and memory controls reproduced the trained weights and broke their respective resource bounds. [CPU resource measurement](../reports/forge/cpu-update-overhead/README.md) |
+| Finite-horizon energy to quality | Measure gross board joules at the fifth consecutive passing quality check in the terminal streak on the 25-mode grid. The RTX A6000 protocol records its idle baseline and checks for foreign activity throughout the measured window. [Meter and quality study](../reports/forge/grid25-energy/README.md) |
 
 ## 6. Related References
 
