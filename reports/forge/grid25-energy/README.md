@@ -33,3 +33,7 @@ trajectory(request, task, Path("runs/grid-energy-cpu"), "cpu")
 PY
 tail -f runs/grid-energy-cpu/stdout.log
 ```
+
+## Additional hardware attempts
+
+A second worker acquired a clear board, trained and published 13 clean quality observations through update 542. That panel had 25 modes, precision 0.9897 and mass TV 0.0451. The outer telemetry recorded update 584 before the occupancy guard stopped the run. It never produced the complete terminal streak and physical meter trace required for an energy grade. Another worker subsequently rejected active foreign work before training. Each attempt has its own frozen request, log digest and **BLOCKED** grade. [Interrupted run](../records/readout-15d5f7c349076aaaa908c041.json) · [Admission rejection](../records/readout-446b86aa7d1e5e7b7dee4c02.json) · [Attempt identities and scored endpoints](hardware-retries.json)
