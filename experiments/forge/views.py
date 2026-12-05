@@ -1391,11 +1391,18 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "mixed_derivative":
-        from .mixed_derivative import grade as mixed_derivative_grade
+        from .mixed_derivative import check_recipe, grade as mixed_derivative_grade
         try:
             from particlegan import Recipe
             serialized = applied["recipe"]
             restored = Recipe.from_dict(serialized)
+            check_recipe(restored)
+            # The public writer canonicalizes legacy arms. A changed nominal label can still
+            # construct the same effective optimizer while disagreeing with its actual receipt.
+            if _hash(restored.to_dict()) != _hash(serialized):
+                return _verdict("INVALID", "serialized recipe differs from the public trainer's canonical recipe")
+            if "observed_contract" in applied and applied["observed_contract"]["resolved_recipe"] != serialized:
+                return _verdict("INVALID", "serialized recipe differs from the observed execution contract")
             weights = {}
             for name in ("reg_real_weight", "reg_fake_weight"):
                 field = applied["field_ownership"]["recipe_fields"][name]
