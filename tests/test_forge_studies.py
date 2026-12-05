@@ -284,6 +284,9 @@ def test_v3_research_diagnostic_preserves_ordinary_gates_and_evidence_isolation(
     view["assignments"] = [{"task": "t1", "qualification_tier": 1, "importance": "diagnostic", "order": 0}]
     atomic_json(checkout / "configs/forge/views/probe.json", view)
     study["scope"]["view"] = "probe"
+    study["conditions_of_applicability"] = [
+        {"task_id": "t1", "assumption": "The probe uses live clean sampling.",
+         "task_field": ["evaluation", "eval_output_noise"], "equals": "clean"}]
     atomic_json(studies.study_path(checkout, study["id"]), study)
     diagnostic = resolve_idea(checkout, "reusable", study=study["id"])
     assert diagnostic["jobs"][0]["compatibility_key"] != ordinary["jobs"][0]["compatibility_key"]

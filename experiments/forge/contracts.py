@@ -12,12 +12,15 @@ import fcntl
 import hashlib
 import json
 import math
+import operator
 import os
 from pathlib import Path
 import re
 import tempfile
 
 SCHEMA_VERSION = 1
+METRIC_COMPARATORS = {">=": operator.ge, "<=": operator.le, ">": operator.gt,
+                      "<": operator.lt, "==": operator.eq}
 GATES = frozenset({"PASS", "FAIL", "INCOMPLETE", "INVALID", "NOT_RUN", "BLOCKED"})
 ATTEMPT_STATES = frozenset({"queued", "running", "completed", "error", "timeout", "cancelled"})
 LIFECYCLE = {

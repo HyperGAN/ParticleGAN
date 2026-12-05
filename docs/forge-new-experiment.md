@@ -57,6 +57,10 @@ with sixteen clusters needs both meaningful coverage and local distribution
 quality; a joint encoder/generator needs correctly paired reconstructions as
 well as the generated marginal.
 
+If a prediction depends on an assumption, declare how the fixed task establishes
+it or which final measurement checks it. The study can then report whether the
+run tested that prediction. [Conditions of applicability](forge-studies.md#conditions-of-applicability)
+
 ## 2. Reuse a host and the public API
 
 Look for a compatible factory and adapter before implementing training code.

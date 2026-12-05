@@ -393,7 +393,7 @@ def validate_screening_submission(request: dict, *, root=None, campaign=None) ->
             if ((candidate.get("schema_version") not in (2, 3) and not performance_study)
                     or not isinstance(contract, dict)):
                 _block("research diagnostics require a ready v2 bounded decision_contract")
-            validate_shape(contract)
+            validate_shape(contract, study_bound="study" in request)
             review = request.get("study_review" if "study" in request else "decision_review", {})
             admission = request.get("study_admission" if "study" in request else "decision_admission")
             if (contract.get("status") != "ready" or review.get("status") != "READY"

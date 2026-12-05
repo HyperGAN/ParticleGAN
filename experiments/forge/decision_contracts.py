@@ -12,6 +12,8 @@ import math
 from pathlib import Path
 import re
 
+from . import study_conditions
+from .contracts import METRIC_COMPARATORS as OPS
 from .contracts import canonical, file_hash, identifier, positive_number, read_json, stable_hash
 
 VERSION = 1
@@ -19,8 +21,6 @@ OUTCOMES = {
     "falsified": "stop_revision", "prediction_observed": "review_saved_diagnostics",
     "inconclusive": "stop_and_readout", "incomplete": "request_missing_evidence",
 }
-OPS = {">=": lambda a, b: a >= b, "<=": lambda a, b: a <= b,
-       ">": lambda a, b: a > b, "<": lambda a, b: a < b, "==": lambda a, b: a == b}
 
 
 def scaffold(parent: str, goal: str) -> dict:
@@ -44,7 +44,7 @@ def _hash(value, label):
         raise ValueError(f"decision_contract {label} requires a SHA-256")
 
 
-def validate_shape(contract: dict) -> None:
+def validate_shape(contract: dict, *, study_bound: bool = False) -> None:
     if not isinstance(contract, dict) or type(contract.get("schema_version")) is not int or contract.get("schema_version") != VERSION:
         raise ValueError("decision_contract requires schema_version 1")
     canonical(contract)
@@ -55,6 +55,9 @@ def validate_shape(contract: dict) -> None:
         return
     required = {"schema_version", "status", "prior_evidence", "control", "candidate_binding_sha256",
                 "substantive_delta", "scope", "prediction", "falsifier", "competing_explanation", "terminal_rules"}
+    if study_bound and "conditions_of_applicability" in contract:
+        study_conditions.validate(contract["conditions_of_applicability"])
+        required.add("conditions_of_applicability")
     if set(contract) != required or contract.get("status") != "ready":
         raise ValueError("decision_contract must be a complete ready contract; use the generated draft scaffold")
     if not isinstance(contract["prior_evidence"], list) or not contract["prior_evidence"]:
@@ -200,7 +203,7 @@ def inspect_contract(root: Path, request: dict, *, binding_resolver=None) -> dic
     contract = candidate.get("decision_contract")
     if contract is None:
         return None  # Immutable v1 requests retain their original semantics.
-    validate_shape(contract)
+    validate_shape(contract, study_bound="study" in request)
     root = Path(root)
     active = _authorized_tasks(request)
     from .planning import load_idea
@@ -370,7 +373,7 @@ def evaluate(request: dict, rows: list[dict]) -> dict:
     """Evaluate final scalar predictions, preserving scientific gates separately."""
     from .studies import contract_for
     contract = contract_for(request)
-    validate_shape(contract)
+    validate_shape(contract, study_bound="study" in request)
     if contract["status"] != "ready":
         raise ValueError("cannot conclude a draft decision_contract")
     by_task, duplicates = _resolve_task_rows(request, rows, contract["scope"]["task_ids"])
@@ -392,9 +395,21 @@ def evaluate(request: dict, rows: list[dict]) -> dict:
         observed[name] = {"value": value if valid else None,
                           "satisfied": OPS[signature["op"]](value, signature["threshold"]) if valid else None}
         complete &= valid
-    outcome = ("incomplete" if not complete else "falsified" if observed["falsifier"]["satisfied"] else
-               "prediction_observed" if observed["prediction"]["satisfied"] else "inconclusive")
+    conditions = study_conditions.check(contract.get("conditions_of_applicability", []),
+                                        request.get("tasks", {}), {} if cohort_errors else by_task)
+    statuses = {item["status"] for item in conditions}
+    if not complete or "unmeasured" in statuses:
+        outcome = "incomplete"
+    elif "not_met" in statuses:
+        outcome = "inconclusive"
+    elif observed["falsifier"]["satisfied"]:
+        outcome = "falsified"
+    elif observed["prediction"]["satisfied"]:
+        outcome = "prediction_observed"
+    else:
+        outcome = "inconclusive"
     return {"schema_version": VERSION, "contract_sha256": stable_hash(contract), "outcome": outcome,
+            **({"conditions_of_applicability": conditions} if conditions else {}),
             "next_action": contract["terminal_rules"][outcome], "observed": observed,
             "duplicate_task_ids": duplicates, "binding_errors": cohort_errors, "max_rounds": 1,
             "qualification_input": False, "causal_judgment": "requires_review", "execution_authorized": False}
