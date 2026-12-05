@@ -15,7 +15,7 @@ def _digest(value):
     return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
 
 
-def _verify_artifacts(path, evidence):
+def _verify_artifacts(path, evidence, task, candidate):
     names = {
         "margin-panels.pt": evidence["panel_file_sha256"],
         "goal.gif": evidence["actual_training_gif"]["sha256"],
@@ -31,6 +31,19 @@ def _verify_artifacts(path, evidence):
     for host in probe.HOSTS:
         witness = raw[host]
         info = evidence["hosts"][host]
+        ctx, trainer, _, latent, real = protocol.setup(
+            {"candidate": candidate, "protocol": {"seed": 0}}, task, host
+        )
+        actual_initial = {
+            k: state_digest(m.state_dict())
+            for k, m in (("G", trainer.G), ("D", trainer.D), ("prior", trainer.prior))
+        }
+        if (
+            info["initial"] != actual_initial
+            or info["panel_sha256"] != state_digest((latent, real))
+            or not torch.equal(witness["latent"], latent)
+        ):
+            return "INVALID", "two-player initialization or panel differs from independent reconstruction"
         if (
             len(witness["probes"]) != len(probe.SCHEDULE)
             or len(witness["updates"]) != probe.STEPS
@@ -66,12 +79,35 @@ def _verify_artifacts(path, evidence):
                 and state_digest(ck["seen_batches"]) != info["seen_batches_sha256"]
             ):
                 return "INVALID", "restored training state differs from the published role observations"
+            ctx.load_state_dict(ck["context"])
+            panel = witness["probes"][pos // probe.WINDOW - 1]
+            action = witness["updates"][pos - 1]
+            with protocol.observe(ctx):
+                restored_g = trainer.G(latent)
+                restored_logits = protocol.logits(trainer, real, restored_g)
+                restored_cross = protocol.logits(trainer, real, panel["before_g"])
+            if (
+                not torch.equal(restored_g, panel["after_g"])
+                or not torch.equal(restored_logits, action["after"])
+                or not torch.equal(restored_cross, action["critic_only"])
+                or state_digest(ctx.streams.state_dict())
+                != info["windows"][pos // probe.WINDOW - 1]["matched_streams_sha256"]
+                or state_digest(trainer.D.state_dict())
+                != info["windows"][pos // probe.WINDOW - 1]["matched_discriminator_sha256"]
+            ):
+                return (
+                    "INVALID",
+                    "held-out margins or matched critic/streams differ from restored live checkpoints",
+                )
     return None
 
 
 def grade(task, result, *, candidate, artifact_dir):
     if artifact_dir is None or candidate is None:
-        return "INCOMPLETE", "independent two-player grading requires the attempt artifacts and selected candidate"
+        return (
+            "INCOMPLETE",
+            "independent two-player grading requires the attempt artifacts and selected candidate",
+        )
     evidence = result["evidence"]
     applied = result.get("applied", result)
     if set(evidence.get("hosts", {})) != set(probe.HOSTS):
@@ -140,7 +176,7 @@ def grade(task, result, *, candidate, artifact_dir):
     if evidence["observations"] != points or evidence["live"] != points[-1]:
         return "INVALID", "published bounds differ from worst-host balance"
     if artifact_dir is not None:
-        check = _verify_artifacts(Path(artifact_dir), evidence)
+        check = _verify_artifacts(Path(artifact_dir), evidence, task, candidate)
         if check is not None:
             return check
     if any(not row["movement_resolved"] for arm in evidence["hosts"].values() for row in arm["windows"]):

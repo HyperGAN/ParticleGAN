@@ -34,3 +34,41 @@ def test_declared_bounds_and_frozen_candidate():
         next(row for row in altered["evaluation"]["thresholds"] if row[0] == changed)[2] = 0.0
         with pytest.raises(ValueError, match="contract"):
             adapter.validate_task(altered)
+
+
+def test_independent_grader_uses_actual_panels_and_checkpoints(tmp_path, monkeypatch):
+    from experiments.forge.views import grade_result
+
+    task = read_json(ROOT / f"configs/forge/tasks/{adapter.TASK}.json")
+    candidate = read_json(ROOT / "configs/forge/ideas/t4-nash-v2.json")
+    request = {"candidate": candidate, "protocol": {"seed": 0}}
+    # Software-only prefix includes two complete intervention windows.
+    monkeypatch.setattr(probe, "STEPS", 8)
+    monkeypatch.setattr(probe, "SCHEDULE", [4, 8])
+    task["execution"]["steps"] = 8
+    task["evaluation"].update(observations=2, minimum_stable_checks=2)
+    threads = torch.get_num_threads()
+    try:
+        torch.set_num_threads(1)
+        result = adapter.run(request, task, tmp_path, "cpu")
+
+        def grade(raw, *, directory=tmp_path, card=candidate):
+            return grade_result(task, raw, candidate=card, artifact_dir=directory)["status"]
+
+        assert grade(result) in {"PASS", "FAIL"}
+        assert grade(result, directory=None) == "INCOMPLETE"
+        assert grade(result, card=None) == "INCOMPLETE"
+        altered = deepcopy(result)
+        altered["evidence"]["hosts"][probe.HOSTS[0]]["windows"][0]["signed_increments"][0]["critic_work"] += 1.0
+        assert grade(altered) == "INVALID"
+        altered = deepcopy(candidate)
+        altered["recipe_overrides"]["lr"] *= 0.5
+        assert grade(result, card=altered) == "INVALID"
+        artifact = tmp_path / "margin-panels.pt"
+        original = artifact.read_bytes()
+        artifact.unlink()
+        assert grade(result) == "INCOMPLETE"
+        artifact.write_bytes(original + b"x")
+        assert grade(result) == "INVALID"
+    finally:
+        torch.set_num_threads(threads)
