@@ -62,3 +62,24 @@ def test_tie_off_vertex_and_infeasible_are_accounted_separately():
 def test_undefined_cost_or_invalid_array_has_no_diagnostic(bad):
     with pytest.raises(ValueError):
         probe.score_pairs(bad)
+
+
+def test_population_cost_vertex_decoupling_regret_and_hit_probability():
+    """Check the analytic observation-law example by direction quadrature."""
+    from benchmarks.toy_audit.api_global_minima import LP_CONE_PROBS_TENSOR
+
+    count = 65536
+    theta = 2 * np.pi * (np.arange(count) + 0.5) / count
+    costs = np.stack([np.cos(theta), np.sin(theta)], axis=1)
+    objectives = costs @ probe.VERTICES.T
+    argmin = objectives.argmin(axis=1)
+    weights = LP_CONE_PROBS_TENSOR.double().numpy()
+    weights /= weights.sum()
+    # Enumerate all six possible sampled vertices for each cost.
+    expected_hit = weights[argmin].mean()
+    expected_regret = ((objectives - objectives.min(axis=1)[:, None]) @ weights).mean()
+    perimeter = np.linalg.norm(probe.VERTICES - np.roll(probe.VERTICES, 1, axis=0), axis=1).sum()
+    assert expected_hit == pytest.approx(weights @ weights, abs=3e-6)
+    assert expected_regret == pytest.approx(perimeter / (2 * np.pi), abs=1e-8)
+    assert expected_hit == pytest.approx(0.17294, abs=1e-5)
+    assert expected_regret == pytest.approx(1.12947, abs=1e-5)

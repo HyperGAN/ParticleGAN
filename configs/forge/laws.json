@@ -140,7 +140,8 @@
         "resolve_multiscale_and_intrinsic_subspace_metric",
         "transport_across_beyond_horizon_valleys",
         "deconfound_conditional_fiber_and_tails",
-        "invert_bidirectional_encoder_fibers"
+        "invert_bidirectional_encoder_fibers",
+        "recover_cost_conditioned_optima"
       ]
     },
     {
@@ -399,7 +400,8 @@
             "law5a"
           ],
           "capabilities": [
-            "recover_partially_observed_distribution"
+            "recover_partially_observed_distribution",
+            "recover_cost_conditioned_optima"
           ]
         },
         {

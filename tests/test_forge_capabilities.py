@@ -895,6 +895,9 @@ def test_current_attributions_preserve_the_measured_objects():
         assert ["valid_unique_bytes", "==", 256] in metrics
     lp = "recover_cost_conditioned_optima"
     assert "global_minima_lp_polytope" in by_cap[lp]["isolates"]
+    lp_theory = audit["by_task"]["global_minima_lp_polytope"]["theory"]
+    assert lp_theory["isolated_sub_laws"] == ["law3_obs"]
+    assert lp_theory["isolated_theory_domains"] == ["identifiability"]
     assert audit["summary"]["domain_crosswalk_differences"] == {}
 
 
