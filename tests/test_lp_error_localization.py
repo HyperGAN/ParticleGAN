@@ -83,3 +83,20 @@ def test_population_cost_vertex_decoupling_regret_and_hit_probability():
     assert expected_regret == pytest.approx(perimeter / (2 * np.pi), abs=1e-8)
     assert expected_hit == pytest.approx(0.17294, abs=1e-5)
     assert expected_regret == pytest.approx(1.12947, abs=1e-5)
+
+
+def test_antipodal_optima_preserve_both_marginals_but_reverse_the_joint_objective():
+    # Build exactly paired opposite directions to avoid relying on a finite random sample.
+    half = np.linspace(0.01, np.pi - 0.01, 128)
+    rays = np.stack((np.cos(half), np.sin(half)), axis=1)
+    costs = np.vstack((rays, -rays))
+    costs_at_vertices = costs @ probe.VERTICES.T
+    exact = probe.VERTICES[costs_at_vertices.argmin(axis=1)]
+    opposite = probe.VERTICES[costs_at_vertices.argmax(axis=1)]
+    np.testing.assert_array_equal(np.roll(exact, len(rays), axis=0), opposite)
+    gaps = (costs * (opposite - exact)).sum(axis=1)
+    np.testing.assert_allclose(gaps, np.ptp(costs_at_vertices, axis=1))
+    assert np.all(gaps > 0)
+    scored = probe.score_pairs(np.column_stack((costs, opposite)))
+    assert scored["ambiguous_optimum"] == 0
+    assert all(row["infeasible"] == row["paired_hit"] == 0 for row in scored["bands"].values())
