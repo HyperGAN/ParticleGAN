@@ -1,0 +1,148 @@
+"""Independently reconstruct player work and critic causation from saved function values."""
+
+import math
+from pathlib import Path
+
+import torch
+
+from benchmarks.toy_audit import two_player_balance as probe
+from . import two_player_balance as protocol
+from .contracts import canonical, file_hash, stable_hash
+from .state import state_digest
+
+
+def _digest(value):
+    return isinstance(value, str) and len(value) == 64 and all(c in "0123456789abcdef" for c in value)
+
+
+def _verify_artifacts(path, evidence):
+    names = {
+        "margin-panels.pt": evidence["panel_file_sha256"],
+        "goal.gif": evidence["actual_training_gif"]["sha256"],
+    }
+    for host in probe.HOSTS:
+        names.update(evidence["hosts"][host]["files"])
+    for name, digest in names.items():
+        if not (path / name).is_file():
+            return "INCOMPLETE", f"missing two-player witness {name}"
+        if file_hash(path / name) != digest:
+            return "INVALID", f"two-player artifact hash differs for {name}"
+    raw = torch.load(path / "margin-panels.pt", map_location="cpu", weights_only=True)
+    for host in probe.HOSTS:
+        witness = raw[host]
+        info = evidence["hosts"][host]
+        if (
+            len(witness["probes"]) != len(probe.SCHEDULE)
+            or len(witness["updates"]) != probe.STEPS
+            or [r["step"] for r in witness["updates"]] != list(range(1, probe.STEPS + 1))
+        ):
+            return "INCOMPLETE", "missing two-player raw action or counterfactual"
+        last = None
+        for i, row in enumerate(info["windows"]):
+            panels = witness["probes"][i]
+            if state_digest((witness["latent"], panels["real"])) != info["panel_sha256"]:
+                return "INVALID", "fixed latent or held-out real panel changed"
+            measured = []
+            for r in witness["updates"][i * probe.WINDOW : (i + 1) * probe.WINDOW]:
+                if last is not None and not torch.equal(last, r["before"]):
+                    return "INVALID", "measured critic and generator trajectories are discontinuous"
+                if not torch.equal(r["critic_only"][0], r["after"][0]):
+                    return "INVALID", "G update changed fixed real logits with the same critic"
+                last = r["after"]
+                measured.append(probe.extract(r))
+            if measured != row["signed_increments"]:
+                return "INVALID", "signed work differs from the before, critic-only and coupled logit panels"
+            change = probe.influence(panels["before_g"], panels["after_g"], panels["muted_g"])
+            if any(row[k] != v for k, v in change.items()):
+                return "INVALID", "critic influence differs from scratch and live generator outputs"
+        for pos in (probe.STEPS // 2, probe.STEPS):
+            ck = torch.load(path / f"{host}-{pos}.pt", map_location="cpu", weights_only=False)
+            if (
+                state_digest(ck["context"]) != info["windows"][pos // probe.WINDOW - 1]["intact_replay_sha256"]
+                or stable_hash(ck["context"]["recipe"]) != info["recipe_sha256"]
+                or state_digest((ck["latent"], ck["real"])) != info["panel_sha256"]
+                or len(ck["seen_batches"]) != pos
+                or pos == probe.STEPS
+                and state_digest(ck["seen_batches"]) != info["seen_batches_sha256"]
+            ):
+                return "INVALID", "restored training state differs from the published role observations"
+    return None
+
+
+def grade(task, result, *, candidate, artifact_dir):
+    if artifact_dir is None or candidate is None:
+        return "INCOMPLETE", "independent two-player grading requires the attempt artifacts and selected candidate"
+    evidence = result["evidence"]
+    applied = result.get("applied", result)
+    if set(evidence.get("hosts", {})) != set(probe.HOSTS):
+        return "INCOMPLETE", "both capacity orderings must be measured"
+    if (
+        applied["execution_path"] != "public_trainer"
+        or applied["initializer"] != "deterministic_orthogonal"
+        or applied["prior_contract"] != "recipe_owned_v1"
+        or evidence["executed_scoring_weights"] != "live"
+        or evidence["controls"] != protocol.EXPECTED_CONTROLS
+    ):
+        return "INVALID", "executed two-player contract or semantic controls differ"
+    recipe_hash = stable_hash(applied["recipe"])
+    if candidate is not None:
+        ctx = protocol.context_for({"candidate": candidate, "protocol": {"seed": 0}}, task, "cpu")
+        if stable_hash(ctx.recipe.to_dict()) != recipe_hash or canonical(ctx.prior_config) != canonical(
+            applied["prior"]
+        ):
+            return "INVALID", "applied two-player recipe or prior differs from selected candidate"
+    observed = result.get("observed_contract")
+    if observed and (
+        stable_hash(observed["resolved_recipe"]) != recipe_hash
+        or observed["protocol"]["seed"] != 0
+        or observed["compute"]["backend"] != "cpu"
+        or observed["compute"]["threads"] != 1
+    ):
+        return "INVALID", "two-player worker recipe, protocol or runtime differs"
+    for host, item in evidence["hosts"].items():
+        if item["recipe_sha256"] != recipe_hash or item["prior_policy"] != evidence["prior_policy"]:
+            return "INVALID", "both trajectories require their selected recipe and prior"
+        if (
+            item["finite"] is not True
+            or item["optimizer_updates"] != evidence["guards"]["optimizer_updates"]
+            or not all(_digest(item[key]) for key in ("panel_sha256", "seen_batches_sha256"))
+            or set(item["initial"]) != {"G", "D", "prior"}
+            or not all(map(_digest, item["initial"].values()))
+        ):
+            return "INVALID", "inconsistent role updates, initialization or training evidence"
+        if set(item["files"]) != {f"{host}-{s}.pt" for s in (probe.STEPS // 2, probe.STEPS)}:
+            return "INCOMPLETE", "midpoint and terminal checkpoints are required"
+        rows = item["windows"]
+        if [r["step"] for r in rows] != probe.SCHEDULE:
+            return "INCOMPLETE", "all eight four-step windows are required"
+        for r in rows:
+            if (
+                not all(
+                    _digest(r[k])
+                    for k in ("intact_replay_sha256", "matched_discriminator_sha256", "matched_streams_sha256")
+                )
+                or type(r["muted_backward_calls"]) is not int
+                or r["muted_backward_calls"] < 1
+            ):
+                return "INCOMPLETE", "missing observed generator-phase critic intervention or replay"
+            for key in ("move_rms", "muted_difference_rms"):
+                if not math.isfinite(r[key]) or r[key] < 0:
+                    return "INVALID", "invalid generator panel displacement"
+            ratio = r["muted_difference_rms"] / max(1e-7, r["move_rms"])
+            if ratio != r["influence_fraction"] or r["movement_resolved"] is not (r["move_rms"] >= 1e-7):
+                return "INVALID", "contradictory critic influence or resolution"
+            expected = probe.summarize(r["signed_increments"], r)
+            if any(r[k] != v or not math.isfinite(v) for k, v in expected.items()):
+                return "INVALID", "two-player window disagrees with signed work increments"
+    if len({h["seen_batches_sha256"] for h in evidence["hosts"].values()}) != 1:
+        return "INVALID", "both hosts require the same observed target batches"
+    points = probe.observations({h: i["windows"] for h, i in evidence["hosts"].items()})
+    if evidence["observations"] != points or evidence["live"] != points[-1]:
+        return "INVALID", "published bounds differ from worst-host balance"
+    if artifact_dir is not None:
+        check = _verify_artifacts(Path(artifact_dir), evidence)
+        if check is not None:
+            return check
+    if any(not row["movement_resolved"] for arm in evidence["hosts"].values() for row in arm["windows"]):
+        return "INCOMPLETE", "unresolved ordinary generator movement prevents causal influence grading"
+    return None

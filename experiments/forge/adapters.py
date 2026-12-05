@@ -338,6 +338,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
             adapter, _bigan_mod, _api_bigan.bigan_continuous_oracle_controls,
             task, candidate, root=root, context=_context, check_context=_check_bigan,
         )
+    if adapter == "two_player_balance_windows":
+        from .two_player_balance import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "rotated_critic":
         from .rotated_critic import preflight
         return preflight(task, candidate, root=root)
@@ -1205,6 +1208,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "bigan_continuous":
         from .bigan_continuous import run
+        return run(request, task, output_dir, device)
+    if adapter == "two_player_balance_windows":
+        from .two_player_balance import run
         return run(request, task, output_dir, device)
     if adapter == "rotated_critic":
         from .rotated_critic import run
