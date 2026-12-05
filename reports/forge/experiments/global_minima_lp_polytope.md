@@ -7,7 +7,7 @@
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 1.2](../LAWS_HUB.md#law1_chart) *(exercises)* · [Law 2.2](../LAWS_HUB.md#law2_dissip) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support), [`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation) |
+| **Problem Capabilities** | **Isolates:** [`recover_cost_conditioned_optima`](../LAWS_HUB.md#cap-recover_cost_conditioned_optima) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support), [`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation) |
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* |
 | **Edge Cases** | `computable-lp-global-minimum` `discontinuous-normal-cone-jumps` `extreme-polytope-vertices` `unequal-normal-cone-masses` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
@@ -29,12 +29,13 @@ Inspired by the classic Stigler Diet LP — where linear optimization over conve
 
 ### Isolates (Discriminating)
 
-- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
+- **[`recover_cost_conditioned_optima`](../LAWS_HUB.md#cap-recover_cost_conditioned_optima) — Cost-Conditioned Feasible Optimum Recovery** (`generative`) — Generate cost–solution pairs that meet the declared feasibility, optimality-gap and coverage tolerances under the target cost distribution.
+  Declared gate metrics include `cost_angle_ks`, `cost_norm_rms_err`, `lp_abs_opt_gap_mean`, `lp_feas_violation_p95`, `lp_vertex_rms_err`, `vertex_mass_tv`, `vertices_covered`.
 
 ### Exercises (Contextual)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
-- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.
+- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Recover distinct atomic centers and their masses at the declared positive within-atom noise level, including low-frequency atoms on skewed codebooks.
 - **[`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation) — Dimension-Independent Equilibrium Normal-Bundle Dissipation** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Supply non-vanishing equilibrium critic curvature (mu_D > 0) along pointwise normal-bundle directions N_x M = (T_x M)^perp — including curved codimension-1 manifolds where the global covariance nullspace ker(Sigma_Y) = {0} — without O(1/d_amb) dilution at high ambient dimension.
 
 ## Laws & Edge Cases Targeted

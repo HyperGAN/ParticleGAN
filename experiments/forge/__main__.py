@@ -52,7 +52,7 @@ def _minimum_tier(val: str) -> int:
 
 CLI_EPILOG = """Lifecycle command groups:
   1. Orient & Inspect:
-     recall, board, techniques, experiments-by-tier, stats, validate, history
+     recall, board, techniques, experiments-by-tier, alignment, stats, validate, history
   2. Propose & Plan:
      probe, new, study, plan, search, cadence, scaling
   3. Execute & Monitor:
@@ -236,6 +236,9 @@ def parser():
     h = commands.add_parser("history", help="classify and import pinned history without training")
     h.add_argument("--check", action="store_true", help="check inventory coverage instead of importing")
     commands.add_parser("validate", help="validate task/view definitions and maintained family reports without training")
+    alignment = commands.add_parser("alignment", help="audit the declared base task, capability and law mappings")
+    alignment.add_argument("--details", action="store_true", help="include forward and reverse mappings, gate witnesses and legacy tag differences")
+    alignment.add_argument("--check-crosswalk", action="store_true", help="exit nonzero if direct domain-to-law links differ from links through capabilities")
     calibration = commands.add_parser("calibrate", help="replay saved calibration evidence; no training")
     calibration.add_argument("--profile", default="initial")
     feasibility = commands.add_parser("calibration-preflight", help="check whether a frozen current profile can meet its criteria; no writes or training")
@@ -323,6 +326,12 @@ def follow_logs(path: Path, args):
 def main(argv=None):
     args = parser().parse_args(argv)
     root = args.root.resolve()
+    if args.command == "alignment":
+        from .capabilities import audit_task_capability_law_alignment
+        report = audit_task_capability_law_alignment(root)
+        emit(report if args.details else report["summary"])
+        differences = report["summary"]["domain_crosswalk_differences"]
+        return int(bool(report["unannotated_tasks"] or (args.check_crosswalk and differences)))
     if args.command == "artifacts":
         from .artifact_resolver import ArtifactError, hydrate_archive, hydrate_git, inspect_archive
         try:
@@ -676,13 +685,21 @@ def main(argv=None):
         views = [view["id"] for view in declared]
         from .planning import declaration_paths, load_idea
         from .studies import load_study
-        from .capabilities import validate_capabilities_registry
+        from .capabilities import audit_task_capability_law_alignment, load_task_sidecars, validate_capabilities_registry
         from .family_documentation import validate_family_documentation
         from .laws_registry import validate_laws_registry
         candidates = [load_idea(root, path.stem)["id"] for path in declaration_paths(root)]
         studies = [load_study(root, path.stem)["id"] for path in sorted((root / "configs/forge/studies").glob("*.json"))]
+        catalog = validate_capabilities_registry(root)
+        if catalog["status"] != "valid":
+            docs = [doc for doc, _ in load_task_sidecars(root).values()]
+            docs.extend(task.get("documentation", {}) for task in tasks.values())
+            if any(doc.get("capabilities") is not None for doc in docs):
+                raise ValueError("task capability annotations require configs/forge/capabilities.json")
+        alignment = (audit_task_capability_law_alignment(root, require_all_annotated=True)["summary"]
+                     if catalog["status"] == "valid" else {"status": "unavailable"})
         emit({"tasks": len(tasks), "views": views, "candidates": len(candidates), "studies": studies,
-              "capabilities_registry": validate_capabilities_registry(root),
+              "capabilities_registry": catalog, "alignment": alignment,
               "laws_registry": validate_laws_registry(root),
               "family_documentation": validate_family_documentation(root), "training_launched": False})
     elif command == "calibrate":

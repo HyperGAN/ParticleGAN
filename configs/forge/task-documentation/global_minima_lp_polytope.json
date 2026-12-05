@@ -8,7 +8,9 @@
     "law2_dissip"
   ],
   "capabilities": {
-    "isolates": [],
+    "isolates": [
+      "recover_cost_conditioned_optima"
+    ],
     "exercises": [
       "represent_disconnected_multimodal_support",
       "resolve_noisy_discrete_atomic_support",
@@ -25,5 +27,16 @@
   "failure_mode": "Unimodal or poorly partitioned priors bridge across normal-cone jump boundaries into the polytope interior (zero feasibility violation but large LP optimality gap and vertex error) or overshoot outside Ax <= b (negative signed cost gap with high feasibility violation), while mode-dropping recipes lose narrow-cone vertices or misallocate normal-cone masses.",
   "protocol_notes": "Tier-2 stretch task and global_minima_stretch diagnostic (3,000 updates, P=128 MoGParticlePrior sigma=0.10, z_dim=4, B=128, 24 checkpoints, min_stable=5, protocol seed 0, deterministic_orthogonal_ init, HiGHS-verified LP oracle, live clean sampling, actual-training goal.gif).",
   "diagram_kind": "global_minima_lp_polytope",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "recover_cost_conditioned_optima": [
+      "cost_angle_ks",
+      "cost_norm_rms_err",
+      "lp_abs_opt_gap_mean",
+      "lp_feas_violation_p95",
+      "lp_vertex_rms_err",
+      "vertex_mass_tv",
+      "vertices_covered"
+    ]
+  }
 }

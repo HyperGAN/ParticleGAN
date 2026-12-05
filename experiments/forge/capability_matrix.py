@@ -22,12 +22,11 @@ import os
 from collections.abc import Iterable
 from pathlib import Path
 
+from .capabilities import CAPABILITIES_REGISTRY, load_task_sidecars
 from .contracts import read_json
+from .laws_registry import LAWS_REGISTRY
 from .views import COUNTED_OR_HELD
 
-CAPABILITIES_REGISTRY = Path("configs/forge/capabilities.json")
-LAWS_REGISTRY = Path("configs/forge/laws.json")
-TASK_DOCUMENTATION_DIR = Path("configs/forge/task-documentation")
 LAWS_HUB_PAGE = Path("reports/forge/LAWS_HUB.md")
 EXPERIMENTS_DIRECTORY = Path("reports/forge/experiments")
 
@@ -94,38 +93,17 @@ def load_capability_catalog(
         laws = loader(LAWS_REGISTRY)
     sub_laws_map = _sub_laws_by_capability(laws)
 
-    # Collect per-task isolating capabilities: inline task docs first, then
-    # sidecars overriding inline (matching experiments/forge/experiment_docs.py).
-    task_isolates: dict[str, list[str]] = {}
-    if isinstance(tasks, dict):
-        for tid, task in sorted(tasks.items()):
-            if not isinstance(task, dict):
-                continue
-            inline_doc = task.get("documentation")
-            if not isinstance(inline_doc, dict):
-                continue
-            cap_block = inline_doc.get("capabilities")
-            if isinstance(cap_block, dict) and isinstance(cap_block.get("isolates"), list):
-                task_isolates[str(tid)] = [
-                    str(c) for c in cap_block["isolates"] if isinstance(c, str) and c.strip()
-                ]
-
-    sidecar_dir = root / TASK_DOCUMENTATION_DIR
-    if sidecar_dir.is_dir():
-        for path in sorted(sidecar_dir.glob("*.json")):
-            doc = loader(path.relative_to(root))
-            if not isinstance(doc, dict):
-                continue
-            tid = str(doc.get("task_id") or path.stem)
-            cap_block = doc.get("capabilities")
-            if isinstance(cap_block, dict) and isinstance(cap_block.get("isolates"), list):
-                task_isolates[tid] = [
-                    str(c) for c in cap_block["isolates"] if isinstance(c, str) and c.strip()
-                ]
-
+    # Inline editorial fields override sidecar fields, as on experiment pages.
+    sidecars = load_task_sidecars(root, load=loader)
+    if tasks is None:
+        tasks = {path.stem: loader(path.relative_to(root))
+                 for path in sorted((root / "configs/forge/tasks").glob("*.json"))}
     iso_by_cap: dict[str, set[str]] = {}
-    for tid, cap_ids in task_isolates.items():
-        for cid in cap_ids:
+    for tid, task in tasks.items():
+        doc, _ = sidecars.get(tid, ({}, None))
+        inline = task.get("documentation") or {}
+        cap_block = inline.get("capabilities", doc.get("capabilities")) or {}
+        for cid in cap_block.get("isolates", []):
             iso_by_cap.setdefault(cid, set()).add(tid)
 
     entries: list[dict] = []
@@ -613,7 +591,8 @@ def render_capability_matrix_section(
             f"active qualification-suite (`required` + `stretch`) **isolating** probes "
             f"(`capabilities.isolates` only; bypassable `exercises` and separate diagnostic cohorts "
             f"never fill selected cells). Click a capability for its theory/law bindings or click a cell "
-            f"for its recorded metrics and gates."
+            f"for its recorded metrics and gates. Counts use whole-task verdicts. For a failed "
+            f"compound gate, inspect the individual metrics before attributing the failure to a capability."
         ),
         "",
         (

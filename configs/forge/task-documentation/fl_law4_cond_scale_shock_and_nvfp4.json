@@ -8,11 +8,11 @@
   "capabilities": {
     "isolates": [
       "preserve_multi_decade_scale_homogeneity",
-      "tolerate_low_precision_quantization_noise",
-      "maintain_scale_equivariant_critic_slope"
+      "tolerate_low_precision_quantization_noise"
     ],
     "exercises": [
-      "preserve_mixed_derivative_faithfulness"
+      "preserve_mixed_derivative_faithfulness",
+      "maintain_scale_equivariant_critic_slope"
     ]
   },
   "edge_cases": [

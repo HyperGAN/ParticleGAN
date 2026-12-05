@@ -82,14 +82,31 @@
       ]
     },
     {
+      "id": "recover_exact_discrete_codebook",
+      "title": "Exact Discrete Codebook Recovery",
+      "description": "Recover every symbol of a finite noiseless target with a distinct valid generated code at the declared capacity and decoding tolerance.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "valid_unique_bytes",
+        "valid_particle_fraction",
+        "rms_bit_error"
+      ],
+      "bypass_risks": [
+        "A small average decoding error can hide a collision or a missing symbol.",
+        "Perfect enumeration at zero target variance leaves behavior under positive observation noise open."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
       "id": "resolve_noisy_discrete_atomic_support",
       "title": "Noisy Discrete Atomic Codebook Resolution",
-      "description": "Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.",
+      "description": "Recover distinct atomic centers and their masses at the declared positive within-atom noise level, including low-frequency atoms on skewed codebooks.",
       "domain_scope": "generative",
       "primary_observables": [
         "atomic_codebook_recall",
         "codebook_mass_total_variation",
-        "intra_to_inter_spread_phase_continuity",
         "nearest_atom_assignment_accuracy"
       ],
       "bypass_risks": [
@@ -98,6 +115,40 @@
       ],
       "theory_anchors": [
         "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "preserve_codebook_recovery_across_noise_scales",
+      "title": "Codebook Recovery Across Noise Scales",
+      "description": "Preserve codebook coverage and mass fidelity as observation noise increases from zero through small positive fractions of the inter-atom separation on the same target codebook.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "atom_recall_across_noise_levels",
+        "mass_error_across_noise_levels"
+      ],
+      "bypass_risks": [
+        "Comparing an exact byte dictionary with a different noisy hexagonal codebook confounds noise with dimensionality, capacity, geometry and atom weights."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "bound_critic_slope_and_logit_gauge",
+      "title": "Bounded Critic Slope and Logit Gauge at a Fixed Scale",
+      "description": "Maintain an informative median input gradient, bounded upper-tail gradient and bounded average logit offset on the sampled critic inputs at the declared data scale.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "critic_whitened_slope_med",
+        "critic_whitened_slope_p99",
+        "critic_logit_gauge_abs"
+      ],
+      "bypass_risks": [
+        "Sample quality can be supplied by direct transport with a dead critic.",
+        "One scale permits scale-dependent slopes that would fail a paired rescaling test."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry"
       ]
     },
     {
@@ -519,6 +570,23 @@
         "docs/theory-laws.md#41-formal-variational-objective-energy-action",
         "docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting"
       ]
+    },
+    {
+      "id": "recover_cost_conditioned_optima",
+      "title": "Cost-Conditioned Feasible Optimum Recovery",
+      "description": "Generate cost–solution pairs that meet the declared feasibility, optimality-gap and coverage tolerances under the target cost distribution.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "cost_distribution_error",
+        "primal_feasibility_violation",
+        "paired_objective_gap",
+        "optimal_solution_mass_error"
+      ],
+      "bypass_risks": [
+        "Permuting optimal vertices across costs preserves the marginal distributions and primal feasibility while destroying paired optimality.",
+        "Generating a single easy cost can hide failure across the target cost distribution."
+      ],
+      "theory_anchors": []
     }
   ]
 }

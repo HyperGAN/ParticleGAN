@@ -10,7 +10,9 @@
       "interpolate_smooth_curved_manifold",
       "resolve_noisy_discrete_atomic_support"
     ],
-    "exercises": []
+    "exercises": [
+      "preserve_codebook_recovery_across_noise_scales"
+    ]
   },
   "edge_cases": [
     "zero-sigma-particle-cloud",
@@ -22,5 +24,11 @@
   "failure_mode": "Hard discrete-atomic chart rules snap curved manifolds into Voronoi islands (killing midpoint_novelty and interp_arc_bins), whereas overly smooth barycentric interpolation smears discrete codebook atoms across inter-atom voids (collapsing noisy_atom_recall and inflating noisy_mass_tv).",
   "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 900 updates, tri-arm Arm A 12-code arc + Arm B MoG hex codebook + Arm C 32-code 3D saddle).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "resolve_noisy_discrete_atomic_support": [
+      "noisy_atom_recall",
+      "noisy_mass_tv"
+    ]
+  }
 }

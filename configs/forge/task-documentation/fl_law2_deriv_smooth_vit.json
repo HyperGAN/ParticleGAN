@@ -7,7 +7,8 @@
   ],
   "capabilities": {
     "isolates": [
-      "preserve_mixed_derivative_faithfulness"
+      "preserve_mixed_derivative_faithfulness",
+      "bound_critic_slope_and_logit_gauge"
     ],
     "exercises": [
       "maintain_scale_equivariant_critic_slope",
@@ -24,5 +25,12 @@
   "failure_mode": "Biased mixed-AD approximations, broken critic-penalty module bindings, uncalibrated secant perturbations, or silent fallback to zero penalty diverge from exact RoR gradients and fail penalty_grad_cos_ror >= 0.90.",
   "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 600 updates, B=32, P=64, K=32 stateless RoR gradient alignment).",
   "diagram_kind": "rgb_sprites_32x32",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "bound_critic_slope_and_logit_gauge": [
+      "critic_whitened_slope_med",
+      "critic_whitened_slope_p99",
+      "critic_logit_gauge_abs"
+    ]
+  }
 }

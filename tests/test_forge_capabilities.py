@@ -762,6 +762,8 @@ def test_audit_task_capability_law_alignment_reports_divergent_and_unannotated_t
     atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, _synthetic_laws_v2(split_cond=True))
 
     sidecar_dir = tmp_path / capabilities.TASK_DOCUMENTATION_DIR
+    for tid in ("t_aligned", "t_divergent", "t_legacy_only", "t_without_sidecar"):
+        atomic_json(tmp_path / f"configs/forge/tasks/{tid}.json", {"id": tid})
     atomic_json(
         sidecar_dir / "t_aligned.json",
         {
@@ -796,9 +798,9 @@ def test_audit_task_capability_law_alignment_reports_divergent_and_unannotated_t
     )
 
     audit = capabilities.audit_task_capability_law_alignment(tmp_path)
-    assert audit["total_tasks"] == 3
+    assert audit["total_tasks"] == 4
     assert audit["annotated_tasks"] == 2
-    assert audit["unannotated_tasks"] == ["t_legacy_only"]
+    assert audit["unannotated_tasks"] == ["t_legacy_only", "t_without_sidecar"]
     assert audit["aligned_tasks"] == ["t_aligned"]
     assert list(audit["divergent_tasks"]) == ["t_divergent"]
     assert audit["divergent_tasks"]["t_divergent"]["added_sub_laws"] == ["sub_scale"]
@@ -806,6 +808,57 @@ def test_audit_task_capability_law_alignment_reports_divergent_and_unannotated_t
 
     with pytest.raises(ValueError, match="missing required 'capabilities'"):
         capabilities.audit_task_capability_law_alignment(tmp_path, require_all_annotated=True)
+
+    # A sidecar cannot steal another task's identity or create a phantom probe.
+    atomic_json(sidecar_dir / "extra.json", {"task_id": "t_aligned"})
+    with pytest.raises(ValueError, match="task_id must match the filename"):
+        capabilities.audit_task_capability_law_alignment(tmp_path)
+    atomic_json(sidecar_dir / "extra.json", {"task_id": "extra"})
+    with pytest.raises(ValueError, match="without a declared base task.*extra"):
+        capabilities.audit_task_capability_law_alignment(tmp_path)
+
+
+def test_alignment_resolves_gate_rows_and_rejects_contextual_or_missing_witnesses():
+    task = {"id": "t", "evaluation": {"thresholds": [["gain", ">=", 1], ["gain", "<=", 2]]}}
+    doc = {"capabilities": {"isolates": ["a"], "exercises": ["b"]},
+           "isolation_metrics": {"a": ["gain"]}}
+    assert capabilities.isolation_metric_bindings(doc, task) == {"a": task["evaluation"]["thresholds"]}
+    for witness, error in [({"a": ["typo"]}, "missing evaluation.thresholds"),
+                           ({"b": ["gain"]}, "not an isolated capability"),
+                           ({"a": []}, "nonempty list")]:
+        with pytest.raises(ValueError, match=error):
+            capabilities.isolation_metric_bindings({**doc, "isolation_metrics": witness}, task)
+
+
+def test_alignment_reports_a_valid_id_wired_to_the_wrong_theory_domain(tmp_path, capsys):
+    from experiments.forge.__main__ import main
+    registry = json.loads((ROOT / laws_registry.LAWS_REGISTRY).read_text())
+    domain = next(d for d in registry["theory_domains"] if d["id"] == "temporal-filtering")
+    domain["operational_laws"] = ["law4", "law4_game"]
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, registry)
+    atomic_json(tmp_path / capabilities.CAPABILITIES_REGISTRY, capabilities.load_capabilities(ROOT))
+    atomic_json(tmp_path / "configs/forge/tasks/example.json", {
+        "id": "example", "documentation": {"capabilities": {"isolates": [], "exercises": domain["capabilities"]}},
+    })
+    assert main(["--root", str(tmp_path), "alignment", "--check-crosswalk"]) == 1
+    assert json.loads(capsys.readouterr().out)["domain_crosswalk_differences"] == {
+        "temporal-filtering": {"only_via_capabilities": ["law4_cond"], "only_direct": ["law4_game"]},
+    }
+
+
+def test_current_attributions_preserve_the_measured_objects():
+    audit = capabilities.audit_task_capability_law_alignment(ROOT)
+    by_cap = audit["coverage"]["by_capability"]
+    for tid in ("fl_law44_two_scale_stationary", "fl_law4_cond_scale_shock_and_nvfp4",
+                "fl_law2_deriv_gn_vit_sprites_v3"):
+        assert tid in by_cap["maintain_scale_equivariant_critic_slope"]["exercises"]
+    for tid in ("bytegan_hypercube8", "bytegan_bigan_dictionary"):
+        assert tid not in by_cap["resolve_noisy_discrete_atomic_support"]["isolates"]
+        metrics = audit["by_task"][tid]["isolation_metrics"]["recover_exact_discrete_codebook"]
+        assert ["valid_unique_bytes", "==", 256] in metrics
+    lp = "recover_cost_conditioned_optima"
+    assert "global_minima_lp_polytope" in by_cap[lp]["isolates"]
+    assert audit["summary"]["domain_crosswalk_differences"] == {}
 
 
 def _assert_coverage_matches_declarations(coverage, task_caps):

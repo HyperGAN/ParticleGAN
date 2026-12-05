@@ -59,6 +59,9 @@ sections below describe.
   [GAN stabilization findings and open questions](docs/theory-learnings.md) document the
   evolving laws, failure obstructions, and audit findings indexed by
   [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md).
+- Run `python -m experiments.forge alignment` for coverage gaps and add
+  `--details` to trace an experiment through its capabilities, laws and declared
+  gate metrics in either direction. [Mapping audit](docs/forge-capabilities.md#5-audit-the-mapping)
 - For a new research question or host, follow the
   [experiment creation guide](docs/forge-new-experiment.md). It has worked ring and
   joint BiGAN examples, scorer controls, registration and artifact publication.

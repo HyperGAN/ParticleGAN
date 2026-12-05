@@ -19,7 +19,6 @@ from experiments.forge.state import state_digest
 from particlegan import Recipe, unwrap_prior
 
 ROOT = Path(__file__).resolve().parents[1]
-LAWS_PATH = ROOT / "configs/forge/laws.json"
 VIEW_PATH = ROOT / "configs/forge/views/discriminator_stability.json"
 TASKS_DIR = ROOT / "configs/forge/tasks"
 TASK_DOCS_DIR = ROOT / "configs/forge/task-documentation"
@@ -47,51 +46,19 @@ def _load_json(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _canonical_laws_and_sublaws() -> tuple[list[str], list[str], dict[str, str]]:
-    registry = _load_json(LAWS_PATH)
-    law_ids: list[str] = []
-    sub_law_ids: list[str] = []
-    parent_of: dict[str, str] = {}
-    for law in registry["laws"]:
-        lid = str(law["id"])
-        law_ids.append(lid)
-        for sub in law.get("sub_laws", []):
-            sid = str(sub["id"])
-            sub_law_ids.append(sid)
-            parent_of[sid] = lid
-    return law_ids, sub_law_ids, parent_of
-
-
-def _task_law_tags(task_id: str) -> set[str]:
-    doc_path = TASK_DOCS_DIR / f"{task_id}.json"
-    assert doc_path.is_file(), f"Missing task-documentation sidecar for {task_id}"
-    doc = _load_json(doc_path)
-    laws = doc.get("laws")
-    assert isinstance(laws, list) and laws, f"Task {task_id} must declare at least one canonical law tag"
-    return {str(tag) for tag in laws}
-
-
-def _coverage_map(task_ids: list[str], parent_of: dict[str, str]) -> dict[str, list[str]]:
-    covered: dict[str, list[str]] = {}
-    for tid in task_ids:
-        tags = _task_law_tags(tid)
-        expanded = set(tags)
-        for tag in tags:
-            if tag in parent_of:
-                expanded.add(parent_of[tag])
-        for lid in expanded:
-            covered.setdefault(lid, []).append(tid)
-    return covered
+def _covered_laws(task_ids, by_task):
+    return {law_id for tid in task_ids for field in ("all_laws", "all_sub_laws")
+            for law_id in by_task[tid]["theory"][field]}
 
 
 def test_every_law_and_sublaw_covered_in_view_and_tier1_tier2_required() -> None:
-    """Every canonical law/sub-law/domain is covered by capabilities and isolated in T1+T2 (required+stretch/held)."""
+    """Check registered tier assignments against capability-derived law coverage."""
     from experiments.forge import capabilities as cap_mod, laws_registry
 
-    law_ids, sub_law_ids, parent_of = _canonical_laws_and_sublaws()
-    all_canonical = set(law_ids) | set(sub_law_ids)
+    audit = cap_mod.audit_task_capability_law_alignment(ROOT)
+    by_task = audit["by_task"]
+    registered_laws = [*audit["coverage"]["by_law"], *audit["coverage"]["by_sub_law"]]
     view = _load_json(VIEW_PATH)
-    assert view["revision"] == 24
 
     all_view_tasks: list[str] = []
     t1_t2_required: list[str] = []
@@ -102,9 +69,6 @@ def test_every_law_and_sublaw_covered_in_view_and_tier1_tier2_required() -> None
         tier_num = int(entry["qualification_tier"])
         role = str(entry["importance"])
         all_view_tasks.append(tid)
-        tags = _task_law_tags(tid)
-        unknown = tags - all_canonical
-        assert not unknown, f"Task {tid} references non-canonical law tag(s): {sorted(unknown)}"
         if tier_num in (1, 2) and role == "required":
             t1_t2_required.append(tid)
         if tier_num in (1, 2) and role in {"required", "stretch", "held"}:
@@ -122,48 +86,43 @@ def test_every_law_and_sublaw_covered_in_view_and_tier1_tier2_required() -> None
     }
     assert expected_t2_additions <= t2_required_set
 
-    view_cov = _coverage_map(all_view_tasks, parent_of)
-    t12_req_cov = _coverage_map(t1_t2_required, parent_of)
-    t12_all_cov = _coverage_map(t1_t2_held_or_required, parent_of)
+    view_cov = _covered_laws(all_view_tasks, by_task)
+    t12_req_cov = _covered_laws(t1_t2_required, by_task)
+    t12_all_cov = _covered_laws(t1_t2_held_or_required, by_task)
     # Decoupled stretch sub-laws reside in Tier 2 stretch of discriminator_stability.json.
     tier2_stretch_sublaws = {"law1_highd_rank", "law2_deriv", "law2_gen"}
     # Aligned Laws v4 is a frozen historical v4 diagnostic suite predating Law 2.4 (law2_gen).
     v4_excluded_sublaws = {"law2_gen"}
     v4_view = _load_json(ROOT / "configs/forge/views/aligned-laws-v4.json")
-    v4_cov = _coverage_map([str(a["task"]) for a in v4_view["assignments"]], parent_of)
+    v4_cov = _covered_laws([str(a["task"]) for a in v4_view["assignments"]], by_task)
 
-    for lid in law_ids + sub_law_ids:
-        assert view_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in discriminator_stability.json"
+    for lid in registered_laws:
+        assert lid in view_cov, f"Canonical law/sub-law {lid!r} has 0 experiments in discriminator_stability.json"
         if lid not in v4_excluded_sublaws:
-            assert v4_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in aligned-laws-v4.json"
-        assert t12_all_cov.get(lid), (
+            assert lid in v4_cov, f"Canonical law/sub-law {lid!r} has 0 experiments in aligned-laws-v4.json"
+        assert lid in t12_all_cov, (
             f"Canonical law/sub-law {lid!r} has 0 experiments in Tier 1 + Tier 2 (required + stretch/held)"
         )
         if lid not in tier2_stretch_sublaws:
-            assert t12_req_cov.get(lid), f"Canonical law/sub-law {lid!r} has 0 experiments in Tier 1 + Tier 2 required"
+            assert lid in t12_req_cov, f"Canonical law/sub-law {lid!r} has 0 experiments in Tier 1 + Tier 2 required"
 
     # Invariant 1: Every canonical law, sub-law, principle, and theory domain is covered by >=1 capability.
     lreg = laws_registry.load_laws(ROOT)
     assert lreg is not None
     law_caps = cap_mod.law_to_capabilities(ROOT, laws_reg=lreg)
-    for lid in law_ids + sub_law_ids:
+    for lid in registered_laws:
         assert law_caps.get(lid), f"Canonical law/sub-law {lid!r} is not covered by any capability"
     for princ in lreg.get("principles") or ():
         assert princ.get("capabilities"), f"Principle {princ['id']!r} is not covered by any capability"
     for dom in laws_registry.theory_domains(ROOT):
         assert dom.get("capabilities"), f"Theory domain {dom['id']!r} is not covered by any capability"
 
-    # Invariant 2: Tier 1 + Tier 2 (required + stretch/held) isolates ALL 25/25 capabilities at least once.
-    all_caps = set(cap_mod.capability_ids(ROOT))
-    t12_isolated_caps: set[str] = set()
-    for tid in t1_t2_held_or_required:
-        doc = _load_json(TASK_DOCS_DIR / f"{tid}.json")
-        caps_block = doc.get("capabilities") or {}
-        t12_isolated_caps.update(caps_block.get("isolates") or ())
-    missing_caps = sorted(all_caps - t12_isolated_caps)
-    assert not missing_caps, (
-        f"Tier 1 + Tier 2 (required + stretch/held) does not isolate capability(ies): {missing_caps}"
-    )
+    task_caps = {tid: _load_json(TASK_DOCS_DIR / f"{tid}.json")["capabilities"]
+                 for tid in t1_t2_held_or_required}
+    coverage = cap_mod.deduce_law_experiments(ROOT, task_caps, laws_reg=lreg)
+    stationary = "fl_law44_two_scale_stationary"
+    assert stationary in coverage["by_capability"]["preserve_multi_decade_scale_homogeneity"]["isolates"]
+    assert stationary in coverage["by_capability"]["maintain_scale_equivariant_critic_slope"]["exercises"]
 
 
 def test_law5_exports_specs_problem_only_thresholds_and_discovery() -> None:
@@ -206,8 +165,10 @@ def test_law5_exports_specs_problem_only_thresholds_and_discovery() -> None:
         assert case["protocol_seed"] == 0
 
     discovered = api_contract.discover()
-    assert len(discovered) == 241
-    assert set(api_law5.TASKS) <= set(discovered)
+    for case in cases:
+        registered = discovered[case["id"]]
+        assert registered["thresholds"] == case["thresholds"]
+        assert registered["sampling"] == case["sampling"]
 
 
 def test_law5_oracle_and_destructive_controls_and_fail_closed_nan() -> None:

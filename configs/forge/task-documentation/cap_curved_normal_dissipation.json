@@ -9,7 +9,8 @@
   ],
   "capabilities": {
     "isolates": [
-      "sustain_manifold_normal_dissipation"
+      "sustain_manifold_normal_dissipation",
+      "bound_critic_slope_and_logit_gauge"
     ],
     "exercises": [
       "maintain_scale_equivariant_critic_slope",
@@ -26,5 +27,12 @@
   "failure_mode": "Pure upper-cap penalties with mu_D = 0 below threshold kappa, global covariance-nullspace projectors (since ker(Sigma_Y) = {0} on curved S^1_R), or direct-OT crutches with an undamped critic fail eq_normal_grad_decay <= 0.65; dead collapsed critics fail critic_whitened_slope_med >= 0.005; undamped radial orbits fail normal_rms_tail or normal_harmonic_ptp.",
   "protocol_notes": "Public-API capability-gap probe (1,000 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "bound_critic_slope_and_logit_gauge": [
+      "critic_whitened_slope_med",
+      "critic_whitened_slope_p99",
+      "critic_logit_gauge_abs"
+    ]
+  }
 }

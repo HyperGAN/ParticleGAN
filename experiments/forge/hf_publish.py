@@ -1735,7 +1735,8 @@ def _deduce_laws_from_payload(caps_obj: dict, laws_list: list[dict] | None) -> l
     cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
     if not cap_set or not laws_list:
         return []
-    out: list[str] = []
+    matched_sub_laws: list[str] = []
+    parents: list[str] = []
     for law in laws_list:
         if not isinstance(law, dict) or not isinstance(law.get("id"), str):
             continue
@@ -1747,13 +1748,10 @@ def _deduce_laws_from_payload(caps_obj: dict, laws_list: list[dict] | None) -> l
             and isinstance(sub.get("id"), str)
             and (set(sub.get("capabilities") or []) & cap_set)
         ]
-        if matched_subs or (set(law.get("capabilities") or []) & cap_set):
-            if lid not in out:
-                out.append(lid)
-            for sid in matched_subs:
-                if sid not in out:
-                    out.append(sid)
-    return out
+        matched_sub_laws.extend(matched_subs)
+        if matched_subs or set(law.get("capabilities") or []) & cap_set:
+            parents.append(lid)
+    return parents + matched_sub_laws
 
 
 def _enrich_task_definitions(
@@ -1775,6 +1773,9 @@ def _enrich_task_definitions(
     """
     base = pages_base_url.rstrip("/")
     catalog = _load_experiment_docs_catalog(root, catalog=catalog)
+    has_bindings = any(node.get("capabilities") for law in laws_list or []
+                       for node in [law, *law.get("sub_laws", [])]) or any(
+        node.get("capabilities") for node in [*(principles or []), *(theory_domains or [])])
     tasks_dir = root / "configs/forge/tasks"
     task_docs_dir = root / "configs/forge/task-documentation"
     enriched: list[dict] = []
@@ -1826,8 +1827,7 @@ def _enrich_task_definitions(
                 sidecar_doc = {}
 
         inline_doc = task_json.get("documentation") if isinstance(task_json.get("documentation"), dict) else {}
-        # Priority: experiment_docs catalog -> sidecar task-documentation -> inline task["documentation"]
-        doc_block = {**inline_doc, **sidecar_doc}
+        doc_block = {**sidecar_doc, **inline_doc}
         execution = task_json.get("execution") if isinstance(task_json.get("execution"), dict) else {}
         evaluation = task_json.get("evaluation") if isinstance(task_json.get("evaluation"), dict) else {}
         host_def = execution.get("host_definition") if isinstance(execution.get("host_definition"), dict) else {}
@@ -1854,14 +1854,12 @@ def _enrich_task_definitions(
             derived_theory_domains = _clean_str_list(cat_entry["derived_theory_domains"])
         else:
             derived_theory_domains = _deduce_principles_from_payload(capabilities_obj, theory_domains)
-        laws = _clean_str_list(cat_entry.get("laws") or doc_block.get("laws"))
-        if not laws and (capabilities_obj["isolates"] or capabilities_obj["exercises"]):
-            if isinstance(cat_entry.get("derived_laws"), list) and cat_entry["derived_laws"]:
-                laws = _clean_str_list(
-                    list(cat_entry.get("derived_top_laws") or []) + list(cat_entry.get("derived_laws") or [])
-                )
-            else:
-                laws = _deduce_laws_from_payload(capabilities_obj, laws_list)
+        if isinstance(cat_entry.get("effective_laws"), list):
+            laws = _clean_str_list(list(cat_entry.get("derived_top_laws") or []) + cat_entry["effective_laws"])
+        elif has_bindings and isinstance(raw_caps, dict):
+            laws = _deduce_laws_from_payload(capabilities_obj, laws_list)
+        else:
+            laws = _clean_str_list(cat_entry.get("laws") or doc_block.get("laws"))
         edge_cases = _clean_str_list(cat_entry.get("edge_cases") or doc_block.get("edge_cases"))
         intuition = (
             _opt_str(cat_entry.get("intuition"))
