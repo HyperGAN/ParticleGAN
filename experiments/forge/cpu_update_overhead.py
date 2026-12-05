@@ -77,15 +77,21 @@ def grade(task, evidence, applied, candidate, directory, witnessed):
         validate_task(task)
         if not candidate or not directory or not evidence.get("artifact_hashes"):
             return "INCOMPLETE", "the frozen candidate, evaluator-owned attempt directory and artifacts are required"
+        if not isinstance(witnessed, dict) or not witnessed:
+            return "INCOMPLETE", "the worker CPU execution observation is required"
         recipe = context(task, candidate).recipe
         if (applied["execution_path"] != "public_components" or stable_hash(applied["recipe"]) != stable_hash(recipe.to_dict())
                 or evidence["recipe_hash"] != stable_hash(recipe.to_dict())
                 or evidence["optimizer_class"] != "torch.optim.Adam" or evidence["executed_scoring_weights"] != "live"
                 or evidence["runtime"]["threads"] != 1 or evidence["runtime"]["device"] != "cpu"
-                or (witnessed and (witnessed["resolved_recipe"] != applied["recipe"] or
-                        witnessed["compute"]["backend"] != "cpu" or witnessed["compute"]["threads"] != 1 or
-                        witnessed["execution"]["execution_path"] != "public_components" or
-                        witnessed["protocol"]["seed"] != 0 or witnessed["sampling"]["scoring_weights"] != "live"))):
+                or stable_hash(witnessed["resolved_recipe"]) != stable_hash(applied["recipe"])
+                or witnessed["compute"]["backend"] != "cpu" or witnessed["compute"]["threads"] != 1
+                or witnessed["compute"]["model"] != evidence["runtime"]["cpu"]
+                or witnessed["runtime"]["packages"]["torch"].split("+")[0] != evidence["runtime"]["torch"].split("+")[0]
+                or witnessed["execution"]["execution_path"] != "public_components" or witnessed["protocol"]["seed"] != 0
+                or witnessed["sampling"]["scoring_weights"] != "live"
+                or witnessed["sampling"]["sampling_law"] != PARAMETER_MEASUREMENT
+                or witnessed["sampling"]["eval_output_noise"] != "not_applied_to_measurement"):
             return "INVALID", "candidate, optimizer, CPU or executed live-weight contract differs"
         path = Path(directory)
         labels = [f"{s}-actual" for s in probe.CHECKS] + ["28-" + c for c in probe.CONTROLS]
