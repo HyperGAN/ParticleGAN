@@ -492,7 +492,8 @@ def _deduce_laws_stdlib(caps_obj: dict, laws_reg: dict) -> list[str]:
     cap_set = set(caps_obj.get("isolates") or []) | set(caps_obj.get("exercises") or [])
     if not cap_set or not isinstance(laws_reg, dict):
         return []
-    out: list[str] = []
+    matched_sub_laws: list[str] = []
+    parents: list[str] = []
     for law in laws_reg.get("laws") or []:
         if not isinstance(law, dict) or not isinstance(law.get("id"), str):
             continue
@@ -504,13 +505,10 @@ def _deduce_laws_stdlib(caps_obj: dict, laws_reg: dict) -> list[str]:
             and isinstance(sub.get("id"), str)
             and (set(sub.get("capabilities") or []) & cap_set)
         ]
-        if matched_subs or (set(law.get("capabilities") or []) & cap_set):
-            if lid not in out:
-                out.append(lid)
-            for sid in matched_subs:
-                if sid not in out:
-                    out.append(sid)
-    return out
+        matched_sub_laws.extend(matched_subs)
+        if matched_subs or set(law.get("capabilities") or []) & cap_set:
+            parents.append(lid)
+    return parents + matched_sub_laws
 
 
 def _load_hf_revision(root: Path) -> str:
@@ -1238,6 +1236,9 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
     exp_assets_dir = root / "reports/forge/experiments/assets"
     principles_payload = payload.get("principles") if isinstance(payload.get("principles"), list) else []
     theory_domains_payload = payload.get("theory_domains") if isinstance(payload.get("theory_domains"), list) else []
+    has_bindings = any(node.get("capabilities") for law in laws_reg.get("laws", [])
+                       for node in [law, *law.get("sub_laws", [])]) or any(
+        node.get("capabilities") for node in principles_payload + theory_domains_payload)
     for td in payload.get("task_definitions", []):
         tid = td.get("task_id", "")
         inline_doc: dict = {}
@@ -1258,7 +1259,7 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
                     sidecar_doc = loaded_tdoc
             except Exception:
                 sidecar_doc = {}
-        merged_doc = {**inline_doc, **sidecar_doc}
+        merged_doc = {**sidecar_doc, **inline_doc}
         if merged_doc:
             for key in ("title", "laws", "edge_cases", "intuition", "failure_mode", "protocol_notes"):
                 if key not in td and key in merged_doc:
@@ -1276,7 +1277,7 @@ def build_portal_leaderboard_payload(root: Path, *, prefer_stdlib: bool = False)
             td["derived_principles"] = _deduce_principles_stdlib(td["capabilities"], principles_payload)
         if "derived_theory_domains" not in td or not isinstance(td.get("derived_theory_domains"), list):
             td["derived_theory_domains"] = _deduce_principles_stdlib(td["capabilities"], theory_domains_payload)
-        if not td.get("laws") and (td["capabilities"]["isolates"] or td["capabilities"]["exercises"]):
+        if has_bindings and (td["capabilities"]["isolates"] or td["capabilities"]["exercises"]):
             td["laws"] = _deduce_laws_stdlib(td["capabilities"], laws_reg)
         svg_path = exp_assets_dir / f"{tid}.svg"
         if svg_path.is_file() and not td.get("svg_relpath"):

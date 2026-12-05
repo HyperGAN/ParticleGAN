@@ -203,6 +203,7 @@ def test_stdlib_leaderboard_fallback_matches_hf_publish():
     for tid in set(td_std_by_id) & set(td_full_by_id):
         assert td_std_by_id[tid]["capabilities"] == td_full_by_id[tid]["capabilities"], tid
         assert td_std_by_id[tid]["derived_principles"] == td_full_by_id[tid]["derived_principles"], tid
+        assert td_std_by_id[tid]["laws"] == td_full_by_id[tid]["laws"], tid
 
 
 def test_portal_javascript_syntax_and_helpers():
@@ -456,7 +457,7 @@ def test_stdlib_leaderboard_fallback_capabilities_principles_parity_synthetic(tm
         json.dumps(
             {
                 "title": "100-Mode Grid",
-                "laws": ["law4_cond"],
+                "laws": ["law4"],
                 "capabilities": {
                     "isolates": ["cap_scale_homog"],
                     "exercises": ["cap_deriv_faith"],
@@ -484,6 +485,7 @@ def test_stdlib_leaderboard_fallback_capabilities_principles_parity_synthetic(tm
 
     std_grid = next(t for t in std["task_definitions"] if t["task_id"] == "grid100")
     full_grid = next(t for t in full["task_definitions"] if t["task_id"] == "grid100")
+    assert std_grid["laws"] == full_grid["laws"] == ["law4", "law4_cond"]
     assert std_grid["capabilities"] == full_grid["capabilities"] == {
         "isolates": ["cap_scale_homog"],
         "exercises": ["cap_deriv_faith"],

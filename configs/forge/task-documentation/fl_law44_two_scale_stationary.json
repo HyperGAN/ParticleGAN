@@ -7,10 +7,11 @@
   ],
   "capabilities": {
     "isolates": [
-      "preserve_multi_decade_scale_homogeneity",
-      "maintain_scale_equivariant_critic_slope"
+      "preserve_multi_decade_scale_homogeneity"
     ],
-    "exercises": []
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
   },
   "edge_cases": [
     "extreme-scale-1e-5x",

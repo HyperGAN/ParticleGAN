@@ -327,6 +327,7 @@ EDITORIAL_FIELDS = frozenset({
     "title",
     "laws",
     "capabilities",
+    "isolation_metrics",
     "edge_cases",
     "intuition",
     "failure_mode",
@@ -897,19 +898,6 @@ def validate_task_documentation(
     cm = doc.get("custom_mermaid")
     if cm is not None and (not isinstance(cm, str) or not cm.strip()):
         raise ValueError("documentation.custom_mermaid must be a non-empty string or null")
-
-
-def _load_sidecar_documentation(root: Path) -> dict[str, tuple[dict[str, Any], str]]:
-    docs: dict[str, tuple[dict[str, Any], str]] = {}
-    doc_dir = root / TASK_DOCS_DIR_REL
-    if not doc_dir.is_dir():
-        return docs
-    for path in sorted(doc_dir.glob("*.json")):
-        payload = _read_json(path)
-        tid = str(payload.get("task_id") or path.stem)
-        rel = path.relative_to(root).as_posix()
-        docs[tid] = (payload, rel)
-    return docs
 
 
 def _load_views(root: Path) -> dict[str, dict[str, Any]]:
@@ -2385,7 +2373,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
     )
 
     tasks_dir = root / "configs/forge/tasks"
-    sidecar_docs = _load_sidecar_documentation(root)
+    sidecar_docs = _capabilities.load_task_sidecars(root)
     views = _load_views(root)
     problem_defs = _load_problem_definitions(root)
     family_results, scaling_by_task, hf_repo = _load_family_results(root)
@@ -2532,6 +2520,7 @@ def build_experiment_catalog(root: Path | str = ROOT) -> dict[str, Any]:
             valid_law_ids=valid_law_ids,
             valid_capability_ids=valid_cap_ids,
         )
+        _capabilities.isolation_metric_bindings(editorial, task)
 
         raw_caps = editorial.get("capabilities")
         task_caps: dict[str, list[str]] | None = (
@@ -2868,6 +2857,9 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
                     desc = str(cmeta.get("description") or "").strip()
                     desc_part = f" — {desc}" if desc else ""
                     lines.append(f"- **{cap_link} — {cmeta.get('title', cid)}**{scope_str}{t_part}{desc_part}")
+                    metrics = (doc.get("isolation_metrics") or {}).get(cid)
+                    if metrics:
+                        lines.append("  Declared gate metrics include " + ", ".join(f"`{m}`" for m in metrics) + ".")
                 else:
                     lines.append(f"- `{cid}`")
         else:
@@ -4055,7 +4047,9 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             "",
             "Experiments declare implementation-independent **problem-side capabilities** (`isolates` vs. `exercises`) "
             "from `configs/forge/capabilities.json`, and laws bind to capabilities in `configs/forge/laws.json` so "
-            f"experiment-to-law coverage is derived dynamically.{cap_guide_note}{cap_matrix_note}",
+            "experiment-to-law coverage is derived dynamically. An isolating count for a law means "
+            "the task isolates at least one capability linked to that law. The law's wider prediction "
+            f"requires its own discriminating controls.{cap_guide_note}{cap_matrix_note}",
             "",
         ])
         if cap_deduction is None:

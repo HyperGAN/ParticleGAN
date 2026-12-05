@@ -7,7 +7,7 @@
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 1.2](../LAWS_HUB.md#law1_chart) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold), [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) · **Exercises:** *(none)* |
+| **Problem Capabilities** | **Isolates:** [`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold), [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) · **Exercises:** [`preserve_codebook_recovery_across_noise_scales`](../LAWS_HUB.md#cap-preserve_codebook_recovery_across_noise_scales) |
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(isolates)* |
 | **Edge Cases** | `zero-sigma-particle-cloud` `curved-manifold-chords` `noisy-atomic-codebook` `chart-duality` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
@@ -30,11 +30,12 @@ Audited tri-arm probe testing Law 1.2 discrete-continuous chart duality simultan
 ### Isolates (Discriminating)
 
 - **[`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) — Smooth Curved-Manifold Tangent & Barycentric Interpolation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Maintain smooth tangent-chart and barycentric interpolation along connected curved manifolds and continuous spatial shifts without straight off-manifold chord ghosts or discrete granularity jumps.
-- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.
+- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Recover distinct atomic centers and their masses at the declared positive within-atom noise level, including low-frequency atoms on skewed codebooks.
+  Declared gate metrics include `noisy_atom_recall`, `noisy_mass_tv`.
 
 ### Exercises (Contextual)
 
-- *(None)*
+- **[`preserve_codebook_recovery_across_noise_scales`](../LAWS_HUB.md#cap-preserve_codebook_recovery_across_noise_scales) — Codebook Recovery Across Noise Scales** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Preserve codebook coverage and mass fidelity as observation noise increases from zero through small positive fractions of the inter-atom separation on the same target codebook.
 
 ## Laws & Edge Cases Targeted
 

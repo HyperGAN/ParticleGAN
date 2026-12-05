@@ -43,7 +43,10 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 | [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `recover_anisotropic_local_covariance` | `generative` | `law1_aniso` | `gauge-invariance` |
 | [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `preserve_highd_full_rank_covariance` | `generative` | `law1_highd_rank` | `plug-in-bias` |
 | [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `interpolate_smooth_curved_manifold` | `generative` | `law1_chart` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `recover_exact_discrete_codebook` | `generative` | `law1_chart` | — |
 | [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `resolve_noisy_discrete_atomic_support` | `generative` | `law1_chart` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `preserve_codebook_recovery_across_noise_scales` | `generative` | `law1_chart` | — |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `bound_critic_slope_and_logit_gauge` | `adversarial` | `law2_slope` | — |
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `maintain_scale_equivariant_critic_slope` | `adversarial` | `law2_slope` | `gauge-invariance` |
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `sustain_manifold_normal_dissipation` | `adversarial` | `law2_dissip` | — |
 | [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `preserve_mixed_derivative_faithfulness` | `adversarial` | `law2_deriv` | `plug-in-bias` |
@@ -65,8 +68,35 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 | [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | `resolve_multi_objective_pareto_conflict` | `adversarial` | `law4_game` | — |
 | [`energy-action`](theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting) | `minimize_per_step_compute_and_memory_overhead` | `variational_work` | `law5_step` | — |
 | [`energy-action`](theory-laws.md#41-formal-variational-objective-energy-action) | `minimize_finite_horizon_energy_to_quality` | `variational_work` | `law5_action` | — |
+| Open explanation | `recover_cost_conditioned_optima` | `generative` | — | — |
 
-## 5. Related References
+## 5. Audit the mapping
+
+```sh
+python -m experiments.forge alignment
+python -m experiments.forge alignment --check-crosswalk
+python -m experiments.forge alignment --details | jq '.by_task.global_minima_lp_polytope'
+python -m experiments.forge alignment --details | jq '.coverage.by_sub_law.law2_slope'
+python -m experiments.forge validate
+```
+
+The audit starts from the base declarations in `configs/forge/tasks`. It resolves inline editorial fields over their sidecars, retains the two task roles on every edge and checks sidecar identities against real tasks. The detailed JSON includes the inverse indexes and capabilities awaiting an explanation. The command exits nonzero for an unannotated task or invalid reference. With `--check-crosswalk`, a difference between a domain’s direct operational-law list and the laws reached through its capabilities also returns nonzero. Open scientific questions and differences from legacy tags appear as findings. Historical view assignments keep their original meaning.
+
+A sidecar can record `isolation_metrics` as an object mapping an isolated capability ID to metric names in that task’s `evaluation.thresholds` triples. Forge resolves each name to all its declared operators and bounds. This catches a renamed or removed gate and rejects a metric attached to an exercise-only capability. Omit the entry for an unreviewed pair or an evaluator using another gate format. A matching name establishes a declaration link. Attribution still requires inspecting what the scorer reads and which damaged controls fail.
+
+### Scope corrections from the 2026-12-05 review
+
+The starting catalog at `a118933b1` linked 90 base tasks to 26 capabilities and listed an isolator for each. Reviewing the following scorer controls changed what those links support.
+
+| Observation | Supported attribution | Remaining question |
+| --- | --- | --- |
+| Both ByteGAN scorers require 256 distinct valid bytes on a noiseless target. A collision fails complete recovery. | Exact codebook recovery. The jittered hexagonal tasks supply the noisy-atom probes. | The continuity claim has zero isolating probes. It needs the same codebook, weights and capacity at zero and positive jitter. [ByteGAN scorer](../benchmarks/toy_audit/api_bytegan.py) · [Noisy codebook task](../reports/forge/experiments/fl_law1_noisy_atomic_codebook_v2.md) |
+| The two-scale scorers consume generated samples. They can award full sample quality without receiving a critic. The sprite scorer rejects a dead or exploding critic at one scale. | Sample-scale homogeneity and fixed-scale slope/gauge bounds have separate witnesses. The full cross-scale critic-slope claim currently has zero isolating probes. | A matched rescaling control would need to measure the whitened slope and logit gauge on each arm. A damaged critic on one arm should fail with the generated samples held fixed. [Stationary scorer](../benchmarks/toy_audit/api_four_laws_4.py) · [Scale twins](../benchmarks/toy_audit/api_aligned_laws_45.py) · [Critic controls](../benchmarks/toy_audit/api_aligned_laws_123.py) |
+| Shuffling optimal vertices among cost vectors preserves both marginals and feasibility but fails the paired LP scorer. | Cost-conditioned optimum recovery has a discriminating control. The task also exercises support and dissipation capabilities. | The control identifies a wrong cost–solution pairing. It leaves open whether an existing conditional-fiber explanation predicts when training will recover it. [LP scorer and controls](../benchmarks/toy_audit/api_global_minima.py) |
+
+These are corrections to the interpretation of the base-task declarations at the reviewed revision. Per-recipe measurements, gates and historical receipts retain their source identities. The current capability matrix projects the corrected isolating links onto its selected active-suite cohorts. The Laws Hub also includes diagnostic tasks. [Capability matrix](../reports/forge/technique-inventory.md#capability-matrix) · [Laws Hub](../reports/forge/LAWS_HUB.md)
+
+## 6. Related References
 
 - **Working theory of adversarial learning.** [`docs/theory-laws.md`](theory-laws.md)
 - **GAN stabilization findings and open questions.** [`docs/theory-learnings.md`](theory-learnings.md)

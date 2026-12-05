@@ -317,6 +317,17 @@ def test_graceful_degradation_without_capabilities_registry(tmp_path):
     assert "Capability Matrix" not in md
 
 
+def test_inline_capability_override_matches_experiment_docs(tmp_path):
+    root, _ = _build_synthetic_workspace(tmp_path, {"fam_a": {"iso_alpha": "PASS"}})
+    path = root / "configs/forge/tasks/iso_alpha.json"
+    task = read_json(path)
+    task["documentation"] = {"capabilities": {"isolates": ["cap_beta"], "exercises": ["cap_alpha"]}}
+    atomic_json(path, task)
+    caps = {c["id"]: c for c in cm.load_capability_catalog(root)["capabilities"]}
+    assert "iso_alpha" not in caps["cap_alpha"]["isolating_tasks"]
+    assert "iso_alpha" in caps["cap_beta"]["isolating_tasks"]
+
+
 def test_committed_technique_inventory_capability_matrix_matches_registry_and_preserves_science():
     """Live publication reports every declared capability and selected family."""
     cap_reg = read_json(ROOT / "configs/forge/capabilities.json")
@@ -330,6 +341,7 @@ def test_committed_technique_inventory_capability_matrix_matches_registry_and_pr
     progress = inv_json["family_progress"]
     published_capabilities = progress["capability_catalog"]["capabilities"]
     assert [row["id"] for row in published_capabilities] == [cap["id"] for cap in cap_reg["capabilities"]]
+    assert published_capabilities == cm.load_capability_catalog(ROOT)["capabilities"]
 
     assert '<a name="capability-matrix"></a>' in inv_md
     assert "## Capability matrix" in inv_md

@@ -92,7 +92,9 @@
         "recover_anisotropic_local_covariance",
         "preserve_highd_full_rank_covariance",
         "interpolate_smooth_curved_manifold",
-        "resolve_noisy_discrete_atomic_support"
+        "recover_exact_discrete_codebook",
+        "resolve_noisy_discrete_atomic_support",
+        "preserve_codebook_recovery_across_noise_scales"
       ]
     },
     {
@@ -111,6 +113,7 @@
         "law2_gen"
       ],
       "capabilities": [
+        "bound_critic_slope_and_logit_gauge",
         "maintain_scale_equivariant_critic_slope",
         "sustain_manifold_normal_dissipation",
         "preserve_mixed_derivative_faithfulness",
@@ -317,7 +320,9 @@
           ],
           "capabilities": [
             "interpolate_smooth_curved_manifold",
-            "resolve_noisy_discrete_atomic_support"
+            "recover_exact_discrete_codebook",
+            "resolve_noisy_discrete_atomic_support",
+            "preserve_codebook_recovery_across_noise_scales"
           ]
         }
       ]
@@ -339,6 +344,7 @@
           "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
           "supersedes": [],
           "capabilities": [
+            "bound_critic_slope_and_logit_gauge",
             "maintain_scale_equivariant_critic_slope"
           ]
         },

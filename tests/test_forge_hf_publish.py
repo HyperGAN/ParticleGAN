@@ -820,7 +820,7 @@ def test_export_leaderboard_json_exports_capabilities_principles_and_derived_tas
         json.dumps(
             {
                 "title": "Ring-16 Mode Acquisition",
-                "laws": ["law1_aniso"],
+                "laws": ["law1"],
                 "capabilities": {
                     "isolates": ["recover_aniso_cov"],
                     "exercises": ["sustain_normal_dissip"],
@@ -845,6 +845,7 @@ def test_export_leaderboard_json_exports_capabilities_principles_and_derived_tas
     assert payload["laws"][0]["sub_laws"][0]["capabilities"] == ["recover_aniso_cov"]
 
     ring = next(t for t in payload["task_definitions"] if t["task_id"] == "ring16_acquisition_v2")
+    assert ring["laws"] == ["law1", "law1_aniso"]
     assert ring["capabilities"] == {
         "isolates": ["recover_aniso_cov"],
         "exercises": ["sustain_normal_dissip"],
