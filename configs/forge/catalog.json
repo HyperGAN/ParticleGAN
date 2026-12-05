@@ -9082,7 +9082,7 @@
     },
     {
       "family": "report/project",
-      "git_blob": "570e04f42799127581a433b51af736ef08345a48",
+      "git_blob": "c6137f447901019d4ac29685a76d9ab5ee1747fb",
       "path": "reports/astra-summary-2026-12-05.md",
       "role": "narrative",
       "suggested_tiers": []
