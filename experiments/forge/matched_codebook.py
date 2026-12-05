@@ -99,11 +99,12 @@ def _audit_trainer(trainer, samples):
 
     @wraps(sample)
     def recorded_sample(n, **kwargs):
-        if (kwargs.get("output_noise", False) or kwargs.get("ema", False) or kwargs.get("fixed_first_n", False)
+        weights = "ema" if kwargs.get("ema", False) else "live"
+        if (kwargs.get("output_noise", False) or weights != "live" or kwargs.get("fixed_first_n", False)
                 or kwargs.get("offset", 0) != 0 or trainer.policy._fast is not None):
             raise ValueError("matched codebook requires sampled clean live public prior")
         rng = kwargs.get("generator", trainer.eval_generator)
-        samples.append((n, state_digest(rng.get_state())))
+        samples.append((n, state_digest(rng.get_state()), weights))
         return sample(n, **kwargs)
 
     trainer.step, trainer.sample = recorded_step, recorded_sample
@@ -176,6 +177,7 @@ def run(request, task, output_dir, device):
                 "initial_parameters": initial["zero"], "aux_initial_parameters": {"jitter": initial["jitter"]},
                 "batch_sequence_sha256": fixture.batch_sequence_sha256, "matched_streams": matched,
                 "endpoints": fixture.endpoint_receipt(), "scoring_weights": "live",
+                "executed_scoring_weights": samples["zero"][0][2],
                 "guards": {**guards["zero"], "aux_trainers": {"jitter": guards["jitter"]},
                            "all_finite": _finite_tree(state),
                            "unintended_rng_deviations": sum(r["unintended_rng_deviations"] for r in rng_audits)},

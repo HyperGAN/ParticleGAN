@@ -36,6 +36,7 @@ def test_paired_receipt_through_forge(tmp_path, monkeypatch):
     result = adapters.run_task(request, {"task_id": KIND}, tmp_path, "cpu")
     assert grade_result(task, result)["status"] in {"PASS", "FAIL"}
     evidence = result["evidence"]
+    assert evidence["executed_scoring_weights"] == "live"
     assert len(evidence["endpoints"]["atoms"]["zero"]["counts"]) == 64
     assert evidence["guards"]["aux_trainers"]["jitter"]["completed_steps"] == 2
     assert (tmp_path / "goal.gif").is_file() and (tmp_path / "scored-frames.pt").is_file()
