@@ -20,8 +20,6 @@
 
 Calibrated 1,800-second wall-cap variant of `five_word_joint_smoke` testing whether public joint BiGAN training with 5 learned 2D particles acquires all five words and reconstructs every paired input at one independently confirmed state over 20,001 updates.
 
-[Research readout](../../axiom/axiom-v4-failure-analysis.md)
-
 > [!NOTE]
 > **Protocol notes:** Calibrated 1800s timeout variant preserving legacy `five_word_joint_smoke` at 900s byte-identical.
 
@@ -124,10 +122,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../../axiom/axiom-v4-failure-analysis.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks five_word_joint_smoke_1800s
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["five_word_joint_smoke_1800s"]'
 ```
 
 **Declaration & Source Files:**

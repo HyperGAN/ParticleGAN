@@ -21,8 +21,6 @@
 
 Learns 16 zero-sigma particles on continuously translated 2x2 unit-peak patches across an 8x8 image canvas and probes unseen latent k-NN midpoints. True manifold interpolation translates a single sharp peak (interp_peak >= 0.78).
 
-[Research readout](../particle-interpolation-stretch/README.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-2 required in discriminator_stability with 16 zero-sigma particles and a residual-upsample image generator.
 
@@ -127,10 +125,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../particle-interpolation-stretch/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks interp_img_patch_shift
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["interp_img_patch_shift"]'
 ```
 
 **Declaration & Source Files:**

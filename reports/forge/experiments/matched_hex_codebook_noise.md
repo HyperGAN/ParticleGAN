@@ -20,8 +20,6 @@
 
 Train two copies on identical hexagonal atom identities with zero and 2% within-atom jitter. Measure how many of the same atoms both recover and how closely their mass profiles agree.
 
-[Research readout](../matched-codebook-noise/README.md)
-
 > [!NOTE]
 > **Protocol notes:** One seed-0 paired diagnostic with 1,600 updates per arm and 4,096 clean live samples per observation. The final five of 24 observations must all meet the gates.
 
@@ -117,10 +115,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../matched-codebook-noise/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view matched_codebook_noise_diagnostic --candidate unified-v12 --tasks matched_hex_codebook_noise
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["matched_hex_codebook_noise"]'
 ```
 
 **Declaration & Source Files:**

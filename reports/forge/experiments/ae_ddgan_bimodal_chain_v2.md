@@ -21,8 +21,6 @@
 
 Clean oracle-free v2 AE-DDGAN bimodal chain coupling a learned particle autoencoder with four public DDGAN reverse steps under terminal_observations=1 and a calibrated 900s budget, with zero host-owned whitening, cluster tethering, or div_loss.
 
-[Research readout](../../axiom/axiom-v4-failure-analysis.md)
-
 > [!NOTE]
 > **Protocol notes:** Clean oracle-free v2 benchmark (5,000 updates, 900s timeout); preserves legacy model_ae_ddgan_bimodal_chain untouched.
 
@@ -172,10 +170,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../../axiom/axiom-v4-failure-analysis.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks ae_ddgan_bimodal_chain_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["ae_ddgan_bimodal_chain_v2"]'
 ```
 
 **Declaration & Source Files:**

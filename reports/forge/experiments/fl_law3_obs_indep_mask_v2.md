@@ -147,9 +147,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view aligned-laws-v3 --candidate unified-v12 --tasks fl_law3_obs_indep_mask_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law3_obs_indep_mask_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view aligned-laws-v3 --all-tiers | jq '.tasks[] | select(.task == "fl_law3_obs_indep_mask_v2")'
 ```
 
 **Declaration & Source Files:**

@@ -125,9 +125,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks cap_pure_adversarial_rotation
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["cap_pure_adversarial_rotation"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "cap_pure_adversarial_rotation")'
 ```
 
 **Declaration & Source Files:**

@@ -21,8 +21,6 @@
 
 Clean oracle-free v2 AE-DDGAN Gaussian chain coupling a learned particle autoencoder with four public DDGAN reverse steps under terminal_observations=1 and zero host-owned whitening, target-mean cluster tethering, or div_loss.
 
-[Research readout](../../axiom/axiom-v4-failure-analysis.md)
-
 > [!NOTE]
 > **Protocol notes:** Four Laws Adherence v2 Law 3 anchor (2,500 updates, 600s timeout); preserves legacy model_ae_ddgan_gaussian_chain untouched.
 
@@ -187,10 +185,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../../axiom/axiom-v4-failure-analysis.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks ae_ddgan_gaussian_chain_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["ae_ddgan_gaussian_chain_v2"]'
 ```
 
 **Declaration & Source Files:**

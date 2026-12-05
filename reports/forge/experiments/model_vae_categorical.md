@@ -20,8 +20,6 @@
 
 Tests a genuine particle VAE with categorical posterior routing on two separated modes: requires low reconstruction MSE (<= 0.05), high shuffle-reconstruction ratio (>= 5.0), non-collapsed mutual information (>= 0.30), calibrated posterior noise variance, and exact KL identity (<= 1e-5).
 
-[Research readout](../api-model-toys/vae.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task (1,200 updates).
 
@@ -134,10 +132,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../api-model-toys/vae.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_vae_categorical
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_vae_categorical"]'
 ```
 
 **Declaration & Source Files:**

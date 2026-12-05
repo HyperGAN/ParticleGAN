@@ -150,9 +150,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view aligned-laws-v5 --candidate unified-v12 --tasks model_misgan_four_mode_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_misgan_four_mode_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view aligned-laws-v5 --all-tiers | jq '.tasks[] | select(.task == "model_misgan_four_mode_v2")'
 ```
 
 **Declaration & Source Files:**

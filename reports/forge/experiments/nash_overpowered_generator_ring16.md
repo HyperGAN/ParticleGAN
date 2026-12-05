@@ -21,8 +21,6 @@
 
 A 2.2x-amplified, off-manifold generator (512x4) faces a tilted Fourier-1 critic (32x2) on a 16-mode ring. The generator has over 600 times the critic's parameter count.
 
-[Research readout](../studies/t4-imbalance-nash.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-2 stretch task (1,600 updates).
 
@@ -128,10 +126,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../studies/t4-imbalance-nash.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks nash_overpowered_generator_ring16
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["nash_overpowered_generator_ring16"]'
 ```
 
 **Declaration & Source Files:**

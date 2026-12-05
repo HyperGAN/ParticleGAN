@@ -21,8 +21,6 @@
 
 At matching locations x = s u, an unchanged dimensionless field has equal s times the physical gradient norm. Pairing each location detects local mismatches even when aggregate sample statistics agree.
 
-[Research readout](../paired-scale-critic/README.md)
-
 > [!NOTE]
 > **Protocol notes:** Research diagnostic with live pointwise 2D critics, coordinate factors 1 and 8, a fixed 289-location grid and clean public-prior samples. Three terminal checks across eight observations require bounded slopes, paired agreement and bounded mean logits. Normalization, attention and tensor reshape transfer remain open.
 
@@ -115,10 +113,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../paired-scale-critic/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view paired_scale_critic --candidate unified-v12 --tasks cap_paired_scale_critic
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["cap_paired_scale_critic"]'
 ```
 
 **Declaration & Source Files:**

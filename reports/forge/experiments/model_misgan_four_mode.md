@@ -21,8 +21,6 @@
 
 Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its block sensor-dropout mask law strictly from incomplete observations, plus a stochastic neural imputer verified on held-out queries.
 
-[Research readout](../misgan-bispf/README.md)
-
 > [!NOTE]
 > **Protocol notes:** Research diagnostic model-mode MisGAN task (4 modes on 8D Hadamard subspace).
 
@@ -167,10 +165,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../misgan-bispf/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_misgan_four_mode
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_misgan_four_mode"]'
 ```
 
 **Declaration & Source Files:**

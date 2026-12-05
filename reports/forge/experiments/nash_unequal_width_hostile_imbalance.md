@@ -21,8 +21,6 @@
 
 Combines >600x critic overcapacity and hostile off-manifold initialization with 4 unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}), testing whether Nash equilibration preserves per-mode scale fidelity.
 
-[Research readout](../studies/t4-imbalance-nash.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-2 stretch task (1,100 updates).
 
@@ -133,10 +131,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../studies/t4-imbalance-nash.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks nash_unequal_width_hostile_imbalance
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["nash_unequal_width_hostile_imbalance"]'
 ```
 
 **Declaration & Source Files:**

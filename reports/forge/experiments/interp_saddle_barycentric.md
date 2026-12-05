@@ -20,8 +20,6 @@
 
 Scores unseen latent triangle barycenters from 32 zero-sigma particles by their height on the saddle surface, their novelty and their spatial coverage.
 
-[Research readout](../particle-interpolation-stretch/README.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-2 required in discriminator_stability with 32 zero-sigma particles.
 
@@ -136,10 +134,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../particle-interpolation-stretch/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks interp_saddle_barycentric
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["interp_saddle_barycentric"]'
 ```
 
 **Declaration & Source Files:**

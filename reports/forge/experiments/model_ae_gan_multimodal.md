@@ -21,8 +21,6 @@
 
 Combines particle-AE reconstruction with adversarial generation on 4 corner Gaussians, requiring both accurate held-out reconstruction (recon_mse <= 0.025) and faithful independent sampling (4/4 modes, precision >= 0.90).
 
-[Research readout](../api-model-toys/ae.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task.
 
@@ -135,10 +133,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../api-model-toys/ae.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_ae_gan_multimodal
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_ae_gan_multimodal"]'
 ```
 
 **Declaration & Source Files:**

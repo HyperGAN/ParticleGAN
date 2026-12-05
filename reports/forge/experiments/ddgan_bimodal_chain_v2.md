@@ -21,8 +21,6 @@
 
 Clean oracle-free v2 DDGAN bimodal chain testing whether public conditional DDGAN reverse transitions preserve both bimodal branches and final ancestral distribution with calibrated terminal_observations=1 and zero host-owned target-variance div_loss.
 
-[Research readout](../../axiom/axiom-v4-failure-analysis.md)
-
 > [!NOTE]
 > **Protocol notes:** Clean oracle-free v2 benchmark (5,000 updates, 600s timeout); preserves legacy model_ddgan_bimodal_chain untouched.
 
@@ -156,10 +154,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../../axiom/axiom-v4-failure-analysis.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks ddgan_bimodal_chain_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["ddgan_bimodal_chain_v2"]'
 ```
 
 **Declaration & Source Files:**

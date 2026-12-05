@@ -21,8 +21,6 @@
 
 Pairs a tiny 0.08x-compressed off-manifold generator (32x2) against a >600x larger 512x4 Fourier-3 critic initialized with a hostile upside-down linear tilt (~ -30 logit margins) on a 16-mode ring.
 
-[Research readout](../studies/t4-imbalance-nash.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-2 stretch task and Four Laws Adherence Law 2 anchor (1,600 updates).
 
@@ -154,10 +152,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../studies/t4-imbalance-nash.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks nash_overpowered_critic_ring16
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["nash_overpowered_critic_ring16"]'
 ```
 
 **Declaration & Source Files:**

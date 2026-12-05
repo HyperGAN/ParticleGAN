@@ -21,8 +21,6 @@
 
 Tier-1 public-API model check: reconstruct four noisy corner Gaussians through deterministic particle-AE routing (recon_mse <= 0.025, mode_agreement >= 0.98) using an explicit reconstruction objective.
 
-[Research readout](../api-model-toys/ae.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task (64 particles, 2D latent).
 
@@ -122,10 +120,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../api-model-toys/ae.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_ae_reconstruction
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_ae_reconstruction"]'
 ```
 
 **Declaration & Source Files:**

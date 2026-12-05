@@ -20,8 +20,6 @@
 
 Hard-assignment counterpart to `model_vae_categorical`, testing whether discrete hard posterior routing still maintains reconstruction accuracy, posterior mutual information, calibrated posterior noise, and exact KL identity.
 
-[Research readout](../api-model-toys/vae.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-1 required public-API model task (1,200 updates).
 
@@ -134,10 +132,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../api-model-toys/vae.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_vae_hard
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_vae_hard"]'
 ```
 
 **Declaration & Source Files:**

@@ -20,8 +20,6 @@
 
 Scores how many unseen chord points lie on a 270-degree circular arc, how many arc bins the endpoints and interiors cover, and how far interiors lie from the 16 particle outputs.
 
-[Research readout](../particle-interpolation-stretch/README.md)
-
 > [!NOTE]
 > **Protocol notes:** Tier-1 required in discriminator_stability with a zero-sigma ParticlePrior.
 
@@ -135,10 +133,11 @@ flowchart LR
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../particle-interpolation-stretch/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks interp_sparse_arc
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["interp_sparse_arc"]'
 ```
 
 **Declaration & Source Files:**
