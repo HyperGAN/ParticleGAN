@@ -39,7 +39,7 @@ python -m benchmarks.toy_audit.lp_error_localization --samples /path/to/live.npy
 3. Before inspecting trained results, require at least ten rows in each disagreement band per observation. A rate difference of at least 0.20 in the same direction across all five checks supports that directional prediction for this cohort. An opposite difference of that size falsifies it. Sparse bands, poor prerequisite metrics, a small or changing difference, or a majority of misses in the two disagreement bands falling outside the runner-up category leave the mechanism unresolved. Report the denominators and all five differences. Repeated observations of one training trajectory do not supply independent confirmation.
 4. A directional match would justify a separately frozen geometry intervention. For example, uniform rescaling of the polygon by two preserves its normal cones and doubles its endpoint objective gaps. The angular hypothesis predicts unchanged confusion widths in radians. The fixed-regret hypothesis predicts widths of $\arcsin(g/(2L))$. Freeze the output metric, matched controls and sampling contract first, since rescaling also changes the joint data seen by the trainer.
 
-Only the scorer controls have been measured here. Assigning a law to `recover_cost_conditioned_optima` remains open. Historical training grades and the current leaderboard use the task's registered paired scorer. [Capability mapping](forge-capabilities.md#5-audit-the-mapping)
+At the initial review, scorer controls supplied the only discriminating observations. The structural observation-channel result and the later trained acquisition appear below. Historical training grades and the current leaderboard use the registered paired scorer. [Capability mapping](forge-capabilities.md#5-audit-the-mapping)
 
 ## Retained-run eligibility review
 
@@ -63,7 +63,7 @@ Each local path below is relative to `runs/` and contains the `api-global-minima
 | `global-minima-baseline/r1r2` | `b3566be22ecfc8f30034c55939b04af8b62da07a59738b05b3c2a238ae80459f` | No artifacts |
 | `global-minima-smoke` | `9c2011bef908ab1cefaff77a6380cb255705991d8a038a63ba256e2bed353cb6` | `ff2e4d3f834bd11d9e3d7bc57819c436af57777262dc89a12ad704a094156c3f` |
 
-The band counts and directional differences for these trained attempts are unmeasured. A future eligible run needs the complete joint draws at the five specified observations and passing cost and feasibility prerequisites.
+The band counts and directional differences for these archived attempts remain unmeasured.
 
 ## Frozen trained acquisition
 
@@ -71,6 +71,30 @@ Use the opt-in public `unified_v18` preset, the registered successor to Unified 
 
 ### What the observation channel identifies
 
-Let $C$ be uniform on the cost circle. Consider the joint laws of $(C,x^*(C))$ and $(C,x^*(-C))$. Since $C$ and $-C$ have the same law, both experiments expose the same cost marginal and the same feasible-vertex marginal. Yet the second law maximizes the objective at the original cost. Its excess over the minimum is the directional width of the full-dimensional polygon, strictly positive for every unit cost. Thus the operator that reports only the two marginals is noninjective on these joint laws. Observing the paired objective distinguishes them. This gives a structural instance of the population-injectivity condition of `law3_obs` with an explicit observation operator. The registered GAN already receives paired rows. Which training error pattern it produces remains a separate empirical question. [Observation identifiability](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)
+Let $`C`$ be uniform on the cost circle. Consider the joint laws of $`(C,x^*(C))`$ and $`(C,x^*(-C))`$. Since $`C`$ and $`-C`$ have the same law, both experiments expose the same cost marginal and the same feasible-vertex marginal. Yet the second law maximizes the objective at the original cost. Its excess over the minimum is the directional width of the full-dimensional polygon, strictly positive for every unit cost. Thus the operator that reports only the two marginals is noninjective on these joint laws. Observing the paired objective distinguishes them. This gives a structural instance of the population-injectivity condition of `law3_obs` with an explicit observation operator. The registered GAN already receives paired rows. Which training error pattern it produces remains a separate empirical question. [Observation identifiability](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)
 
 The CUDA acquisition shares its device with another compute process. Before the first terminal observation, at 1,750 updates in 182 seconds, we specified a resource recovery if and only if it expires before completing 3,000 updates. Retain the partial CUDA result, then use the task's allowed one-thread CPU cohort for one fresh 300-second acquisition with the same seed, initialization, recipe, target, cadence and capture. Adjudicate each cohort independently. A completed acquisition, including a numerical FAIL or an unresolved hypothesis, terminates acquisition.
+
+## Trained result
+
+**Unified v18 completed 3,000 updates on one CPU thread in 88.0 seconds. At each final check it recovered six vertices and passed eight of the nine registered gates. Cost-angle KS ranged from 0.1390 to 0.1437 against the 0.08 maximum.** The canonical task grade is numerical FAIL. The prior was a 128-particle MoG with four latent dimensions, sigma 0.1, and the preset's learned-prior policy. The original CPU receipt contains the initialization, batch-sequence and full resolved-recipe identities. Each archived panel exactly reproduces its nine original gate metrics. [CPU receipt and panel hashes](../reports/forge/lp-cost-pairing/unified-v18-cpu.json) · [Actual-training GIF](media/global-minima-lp/unified-v18-cpu.gif)
+
+| CPU step | Cost-angle KS | Cost-norm RMS | Mean / p95 feasibility violation | Angular-only wrong / rows | Regret-only wrong / rows | Rate difference |
+| ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| 2,500 | 0.1437 | 0.0756 | 0.00135 / 0.00574 | 0/0 | 0/0 | Undefined |
+| 2,625 | 0.1427 | 0.0766 | 0.00137 / 0.00583 | 0/0 | 0/1 | Undefined |
+| 2,750 | 0.1412 | 0.0756 | 0.00148 / 0.00572 | 0/0 | 0/3 | Undefined |
+| 2,875 | 0.1402 | 0.0756 | 0.00126 / 0.00541 | 0/0 | 0/0 | Undefined |
+| 3,000 | 0.1390 | 0.0759 | 0.00125 / 0.00561 | 0/0 | 0/3 | Undefined |
+
+The scored joint draws satisfy both primal-feasibility prerequisites and the cost-norm prerequisite throughout. Their cost directions leave the angular-only band empty in all five panels. Under uniform cost angles, the declared polygon and band widths imply expected counts of 18.1 angular-only and 36.8 regret-only per 4,096 draws. Each observed disagreement band falls below the frozen minimum of ten. **Neither localization hypothesis can be adjudicated.** A further geometry intervention would still need a generator that covers the disagreement bands under the registered joint sampling contract.
+
+The shared RTX A6000 reached the 300-second cap at update 2,966. Its execution status is INCOMPLETE. It retained the four scheduled 4,096-row panels at steps 2,500, 2,625, 2,750 and 2,875. All four fail the cost-angle gate (KS 0.1484, 0.1508, 0.1505 and 0.1486), pass cost norm and both feasibility gates, and contain zero rows in **both** disagreement bands. The fifth scheduled observation is missing. Its four measured points have undefined rate differences and supply no full-budget task grade. [CUDA receipt and panel hashes](../reports/forge/lp-cost-pairing/unified-v18-cuda.json)
+
+The CPU and CUDA acquisitions are separate diagnostic cohorts for one recipe. The JSON receipts include the exact per-step band breakdowns, SHA-256 identities of the original receipts and arrays, and acquisition source hashes. The panel arrays, raw event output and final trainer states are local artifacts. To verify these original local artifacts or reproduce the complete CPU acquisition in a fresh directory, run the corresponding command.
+
+```sh
+python -m benchmarks.toy_audit.lp_trained_readout runs/lp-trained/unified-v18 --replay --expected reports/forge/lp-cost-pairing/unified-v18-cuda.json
+python -m benchmarks.toy_audit.lp_trained_readout runs/lp-trained/unified-v18-cpu --replay --expected reports/forge/lp-cost-pairing/unified-v18-cpu.json
+python -u -m benchmarks.toy_audit.lp_trained_readout runs/lp-trained/fresh-cpu --device cpu
+```
