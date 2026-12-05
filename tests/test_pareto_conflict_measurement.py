@@ -22,3 +22,25 @@ def test_antiparallel_common_progress_is_ineligible_even_if_scalar_sum_falls():
     result = probe.score_step(weight, new_weight, gradients, before, after)
     assert result["status"] == "INELIGIBLE"
     assert result["fraction_of_attainable_margin"] is None
+
+
+def test_registered_grade_matches_weights_and_rejects_changing_the_report(tmp_path):
+    import json
+    from copy import deepcopy
+
+    from experiments.forge import pareto_conflict as adapter
+    from experiments.forge.views import grade_result
+
+    task = json.loads((probe.ROOT / "configs/forge/tasks/cap_pareto_conflict.json").read_text())
+    card = json.loads((probe.ROOT / probe.CANDIDATE).read_text())
+    result = adapter.run({"candidate": card, "protocol": {"seed": 0}}, task, tmp_path, "cpu")
+    assert grade_result(task, result)["status"] == "PASS"
+
+    for field, value in (("weight_after", [-1., 0.]), ("fraction_of_attainable_margin", 1.)):
+        corrupted = deepcopy(result)
+        corrupted["evidence"]["arm_steps"]["scale_1_4"][0][field] = value
+        assert grade_result(task, corrupted)["status"] == "INVALID"
+
+    missing = deepcopy(result)
+    missing["evidence"]["arm_steps"]["exact_opposition"].pop()
+    assert grade_result(task, missing)["status"] == "INCOMPLETE"
