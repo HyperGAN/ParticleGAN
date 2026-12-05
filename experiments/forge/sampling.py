@@ -65,6 +65,7 @@ ADAPTER_POLICIES = {
     "law5_probe": PUBLIC_PRIOR_CLEAN,
     "aligned_laws_v3": PUBLIC_PRIOR_CLEAN,
     "capability_probe": PUBLIC_PRIOR_CLEAN,
+    "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,
     "transfer_image": ENUMERATED_PRIOR_CLEAN,
