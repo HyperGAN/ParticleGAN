@@ -1055,6 +1055,7 @@ def _zero_tanh(task, evidence):
 
 STRETCH_EVALUATOR_KINDS = frozenset({
     "interp_paired_arc",
+    "cap_pareto_conflict",
     "cap_paired_scale_critic",
     "zero_tanh_rail_escape",
     "misgan_block_recovery",
@@ -1368,6 +1369,14 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     if task.get("adapter") == "paired_arc":
         from .paired_arc import grade as grade_paired_arc
         check = grade_paired_arc(task, evidence)
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "cap_pareto_conflict":
+        from .pareto_conflict import grade
+        try:
+            check = grade(task, evidence)
+        except (KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
+            return _verdict("INVALID", str(exc))
         if check is not None:
             return _verdict(*check)
     if task.get("adapter") == "paired_scale_critic":

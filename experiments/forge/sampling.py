@@ -71,6 +71,7 @@ ADAPTER_POLICIES = {
     "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,
+    "cap_pareto_conflict": PARAMETER_MEASUREMENT,
     "paired_scale_critic": PUBLIC_PRIOR_CLEAN,
     "word_joint": JOINT_WORDS_CLEAN,
     "transfer_vector": PUBLIC_PRIOR_CLEAN,

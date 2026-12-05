@@ -292,7 +292,7 @@ def task_formulation_context(candidate, task, protocol=None, *, device="cpu", ro
                       extension_recipe_bindings=context.bindings["recipe"])
     if context.recipe.constraint_geometry_mode != "none":
         if (context.execution_path == "public_components"
-                and task["adapter"] not in {"public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "t3_isolation", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima"}
+                and task["adapter"] not in {"cap_pareto_conflict", "public_api_model_toy", "public_api_model_toy_v2", "public_api_misgan_v2", "t3_isolation", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima"}
                 and task["execution"].get("host") not in COMPONENT_OBJECTIVE_HOSTS):
             raise CapabilityError(["constraint_geometry protected-loss hook is unavailable for this host"])
         if context.recipe.constraint_geometry_mode == "strict_progress" and (
