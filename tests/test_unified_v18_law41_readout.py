@@ -10,6 +10,7 @@ import torch.nn.functional as F
 from particlegan import get_recipe
 from particlegan._unified_v18.optimizer import (
     _CONV_CONTRACT_RATIO_FLOOR,
+    _CONV_EXPAND_RATIO_CEIL,
     _CRITIC_MARGIN_BRAKE_LO,
     _CRITIC_MARGIN_BRAKE_TEMP,
     quintic_orthogonalize_2d,
@@ -146,13 +147,18 @@ def test_starvation_gated_readout_flip_controller_degree0_non_interference_and_c
     g_ro = torch.randn((1, d), generator=gen)
     g_bb = torch.randn((d, d), generator=gen)
 
-    # 1. Healthy active backbone (hd/bb ~ 1x << 120x): even with alternating readout gradient, ro_flip_gain stays == 1.0.
+    # 1. Healthy active backbone (hd/bb ~ 1x << 250x) with moderate negative flip (cos ~ -0.40 > -0.55):
+    #    ro_flip_gain stays strictly == 1.0 (zero interference with healthy Zero-Norm DCGAN).
     d_healthy = nn.Sequential(nn.Linear(d, d, bias=False), nn.Linear(d, 1, bias=False))
     _, _, od_h = _make_v18_pair(nn.Linear(4, 4, bias=False), d_healthy, smoothing=0.0)
+    g_ro_u = g_ro / g_ro.norm()
+    g_ro_v = torch.randn((1, d), generator=gen)
+    g_ro_v = g_ro_v - (g_ro_v @ g_ro_u.T) * g_ro_u
+    g_ro_v = g_ro_v / g_ro_v.norm()
     for t in range(10):
         sign = 1.0 if (t % 2 == 0) else -1.0
         d_healthy[0].weight.grad = g_bb.clone()
-        d_healthy[1].weight.grad = sign * g_ro.clone()
+        d_healthy[1].weight.grad = (math.sqrt(0.30) * g_ro_u + sign * math.sqrt(0.70) * g_ro_v) * g_ro.norm()
         od_h.step()
     assert od_h._ema_func_gain == 1.0
 
@@ -309,7 +315,7 @@ def test_wide_rms_norm_readout_no_period2_limit_cycle_semantic_control() -> None
 
 
 def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> None:
-    """Wide DCGAN Linear(4096, 1) readout with active conv backbone stays at ro_gain=1.0 and recovers even when flip_cos < -0.5."""
+    """Wide DCGAN Linear(4096, 1) readout ignores mild flip (> -0.55), damps severe bang-bang (< -0.55), and recovers."""
     torch.set_num_threads(1)
     gen = torch.Generator().manual_seed(606)
     d_dcgan = nn.Sequential(
@@ -323,9 +329,25 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
     g_c0 = torch.randn(d_dcgan[0].weight.shape, generator=gen)
     g_c1 = torch.randn(d_dcgan[1].weight.shape, generator=gen)
     g_c2 = torch.randn(d_dcgan[2].weight.shape, generator=gen)
-    # 50x higher per-entry RMS on Linear(4096, 1) readout than conv backbone (healthy DCGAN regime, << 250x starvation).
+    # 50x higher per-entry RMS on Linear(4096, 1) readout than conv backbone (active DCGAN regime, << 250x starvation).
     g_ro = torch.randn(d_dcgan[4].weight.shape, generator=gen) * 50.0
+    g_ro_u = g_ro / g_ro.norm()
+    g_ro_v = torch.randn(d_dcgan[4].weight.shape, generator=gen)
+    g_ro_v = g_ro_v - (g_ro_v @ g_ro_u.T) * g_ro_u
+    g_ro_v = g_ro_v / g_ro_v.norm()
 
+    # 1. Healthy Zero-Norm regime (flip_cos ~ -0.40 > -0.55): strictly non-interfering (ro_gain == 1.0).
+    for t in range(15):
+        sign = 1.0 if (t % 2 == 0) else -1.0
+        d_dcgan[0].weight.grad = g_c0.clone()
+        d_dcgan[1].weight.grad = g_c1.clone()
+        d_dcgan[2].weight.grad = g_c2.clone()
+        d_dcgan[4].weight.grad = (math.sqrt(0.30) * g_ro_u + sign * math.sqrt(0.70) * g_ro_v) * g_ro.norm()
+        od.step()
+    assert -0.52 < od._ema_flip_cos < -0.20
+    assert od._ema_func_gain == 1.0, f"healthy DCGAN readout false-triggered: ro_gain={od._ema_func_gain}"
+
+    # 2. Severe unstarved BN-DCGAN period-2 bang-bang (flip_cos < -0.80): smoothly damps ro_gain < 1.0.
     for t in range(15):
         sign = 1.0 if (t % 2 == 0) else -1.0
         d_dcgan[0].weight.grad = g_c0.clone()
@@ -334,23 +356,21 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
         d_dcgan[4].weight.grad = sign * g_ro.clone()
         od.step()
     assert od._ema_flip_cos < -0.80
-    assert od._ema_func_gain == 1.0, f"healthy DCGAN readout false-triggered: ro_gain={od._ema_func_gain}"
+    assert 0.05 < od._ema_func_gain < 0.75, f"expected smooth bang-bang damping, got ro_gain={od._ema_func_gain}"
 
-    # Recovery control: if ro_gain was transiently pushed to 1/64, active backbone recovers to 1.0 even while flip_cos < -0.8.
-    od._ema_func_gain = 1.0 / 64.0
-    for t in range(250):
-        sign = 1.0 if (t % 2 == 0) else -1.0
+    # 3. Recovery control: once bang-bang stops (steady readout), active backbone recovers cleanly back to 1.0.
+    for _ in range(60):
         d_dcgan[0].weight.grad = g_c0.clone()
         d_dcgan[1].weight.grad = g_c1.clone()
         d_dcgan[2].weight.grad = g_c2.clone()
-        d_dcgan[4].weight.grad = sign * g_ro.clone()
+        d_dcgan[4].weight.grad = g_ro.clone()
         od.step()
-    assert od._ema_flip_cos < -0.80
-    assert od._ema_func_gain == 1.0, f"expected full unstarved recovery under negative flip_cos, got {od._ema_func_gain}"
+    assert od._ema_flip_cos > 0.0
+    assert od._ema_func_gain == 1.0, f"expected full unstarved recovery after bang-bang clears, got {od._ema_func_gain}"
 
 
 def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusions() -> None:
-    """Ungrouped m>=2 spatial conv/deconv use native (c0,-1) 2D Polar NS (0 S6, 0 B/p); DW and m=1 stay 0-NS Frob."""
+    """Ungrouped m>=2 spatial conv/deconv use native (c0,-1) 2D Polar NS (symmetric D ar<=2, deadband S6, 0 B/p)."""
     torch.set_num_threads(1)
     lr_g = 0.014
     d_lr_mult = 1.5
@@ -358,7 +378,7 @@ def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusio
     gen = torch.Generator().manual_seed(909)
 
     # 1. Generator contracting ConvTranspose2d(64, 32, 4) + RGB ConvTranspose2d(32, 3, 4) -> NS(c0, -1) * sqrt(ar_eff).
-    #    Discriminator spatial Conv2d(3, 16, 4) + Conv2d(16, 32, 4) -> NS(out, -1) * sqrt(ar_eff / k_eff), 0 S6, 0 B/p.
+    #    Discriminator spatial Conv2d(3, 16, 4) + Conv2d(16, 32, 4) -> NS(out, -1) * sqrt(min(2, ar_eff) / k_eff), 0 B/p.
     g_mod = nn.Sequential(
         nn.ConvTranspose2d(64, 32, 4, stride=2, padding=1, bias=False),
         nn.ConvTranspose2d(32, 3, 4, stride=2, padding=1, bias=False),
@@ -387,7 +407,7 @@ def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusio
     for st in od.state.values():
         assert all(not isinstance(v, torch.Tensor) for v in st.values())
 
-    # Exact formula check: G = -lr_g * sqrt(ar_eff) * NS(c0, -1), D = -lr_d * sqrt(ar_eff / k_eff) * NS(out, -1).
+    # Exact formula check: G = -lr_g * sqrt(ar_eff) * NS(c0, -1), D = -lr_d * sqrt(min(2, ar_eff) / k_eff) * NS(out, -1).
     for m, w0, gg in zip(g_mod, g_w0, g_grads):
         dw = m.weight.detach() - w0
         exp = (-lr_g * math.sqrt(_CONV_CONTRACT_RATIO_FLOOR)) * quintic_orthogonalize_2d(
@@ -395,7 +415,7 @@ def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusio
         ).reshape_as(gg)
         assert float((dw - exp).norm().item() / max(float(exp.norm().item()), 1e-12)) < 1e-5
 
-    d_factors = [math.sqrt((16.0 / 3.0) / 16.0), math.sqrt((32.0 / 16.0) / 16.0)]
+    d_factors = [math.sqrt(_CONV_EXPAND_RATIO_CEIL / 16.0), math.sqrt((32.0 / 16.0) / 16.0)]
     for m, w0, dg, fac in zip(d_mod, d_w0, d_grads, d_factors):
         dw = m.weight.detach() - w0
         exp = (-lr_d * fac) * quintic_orthogonalize_2d(
@@ -403,7 +423,7 @@ def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusio
         ).reshape_as(dg)
         assert float((dw - exp).norm().item() / max(float(exp.norm().item()), 1e-12)) < 1e-5
 
-    # 2. Exact fast-path vs slow-path (1e-25 gradient scale) parity on both G and D spatial convs (and 0 S6 on D).
+    # 2. Exact fast-path vs slow-path (1e-25 gradient scale) parity on both G and D spatial convs.
     g_slow = nn.Sequential(
         nn.ConvTranspose2d(64, 32, 4, stride=2, padding=1, bias=False),
         nn.ConvTranspose2d(32, 3, 4, stride=2, padding=1, bias=False),
@@ -443,3 +463,29 @@ def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusio
     od_e.step()
     assert od_e.critic_ns_calls == 0
     assert od_e.fast_path_updates == 2
+
+    # 4. Exact-deadband Schatten-6 spectral ceiling on oversized D spatial conv (||W||_2 > 5.66) and d_score (||W||_2 > 2.0),
+    #    with exact fast-vs-slow (1e-25) parity and un-crushed d_score.bias tracking under large conv gradients.
+    d_hi = nn.Sequential(nn.Conv2d(3, 16, 4, stride=2, padding=1, bias=False), nn.Flatten(), nn.Linear(64, 1, bias=True))
+    d_hi_s = nn.Sequential(nn.Conv2d(3, 16, 4, stride=2, padding=1, bias=False), nn.Flatten(), nn.Linear(64, 1, bias=True))
+    with torch.no_grad():
+        nn.init.orthogonal_(d_hi[0].weight.view(16, -1), gain=10.0)
+        d_hi[2].weight.fill_(3.5 / math.sqrt(64.0))
+        d_hi[2].bias.zero_()
+        d_hi_s.load_state_dict(d_hi.state_dict())
+    w_c0 = d_hi[0].weight.detach().clone()
+    w_r0 = d_hi[2].weight.detach().clone()
+    g_hi_c = torch.randn(w_c0.shape, generator=gen) * 50.0
+    g_hi_rw = torch.randn(w_r0.shape, generator=gen)
+    g_hi_rb = torch.tensor([0.35])
+    _, _, od_hi = _make_v18_pair(nn.Linear(4, 4, bias=False), d_hi, lr=lr_g, d_lr_mult=d_lr_mult, smoothing=0.0061)
+    _, _, od_his = _make_v18_pair(nn.Linear(4, 4, bias=False), d_hi_s, lr=lr_g, d_lr_mult=d_lr_mult, smoothing=0.0061)
+    d_hi[0].weight.grad, d_hi[2].weight.grad, d_hi[2].bias.grad = g_hi_c.clone(), g_hi_rw.clone(), g_hi_rb.clone()
+    d_hi_s[0].weight.grad, d_hi_s[2].weight.grad, d_hi_s[2].bias.grad = g_hi_c * 1e-25, g_hi_rw * 1e-25, g_hi_rb * 1e-25
+    od_hi.step()
+    od_his.step()
+    assert float(torch.linalg.matrix_norm(d_hi[0].weight.detach().view(16, -1), ord=2).item()) < 10.0 - 1e-2
+    assert float(d_hi[2].weight.detach().norm().item()) < 3.5 - 1e-2
+    assert abs(float(d_hi[2].bias.detach().item())) > 0.5 * lr_d  # Not crushed by large conv scale_ref_f
+    assert float((d_hi_s[0].weight.detach() - d_hi[0].weight.detach()).norm().item()) < 1e-4
+    assert float((d_hi_s[2].weight.detach() - d_hi[2].weight.detach()).norm().item()) < 1e-4

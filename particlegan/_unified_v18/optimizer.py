@@ -20,12 +20,15 @@ zero-SVD, zero-`pinv`, zero-`autograd.grad`, zero-extra-sync GPU efficiency:
      geometry (G 5-step Quintic NS, D spectral-safe Frobenius + exact-deadband Schatten-6
      with zero-sync Frobenius short-circuit).
    - Routes ungrouped spatial ``Conv2d`` / ``ConvTranspose2d`` with ``min(c0, c1 * kh * kw) >= 2``
-     through single-matrix native-layout ``(c0, c1 * kh * kw)`` 5-step Quintic Polar NS (0 Schatten-6,
-     0 B/param critic tensor state; Tikhonov ``post_settle=False``): G uses ``sqrt(ar_eff)`` when
-     contracting (``sqrt(max(1, out / (in * k_eff)))`` otherwise) and D uses ``sqrt(ar_eff / k_eff)``
-     with ``critic_dom_gate`` modulation, preventing rank-1 Frobenius collapse while keeping
-     grouped/depthwise convs (``groups > 1``, e.g. ConvNeXt ``7x7`` DW) and ``m_dim == 1`` heads
-     (e.g. PatchGAN readouts) on the 0-NS Frobenius ``_conv_metrics`` path.
+     through single-matrix native-layout ``(c0, c1 * kh * kw)`` 5-step Quintic Polar NS (0 B/param
+     critic tensor state; Tikhonov ``post_settle=False``): G uses ``sqrt(ar_eff)`` when contracting
+     (``sqrt(max(1, out / (in * k_eff)))`` otherwise) and D uses ``sqrt(ar_d / k_eff)`` with
+     symmetric channel-ratio bounds ``ar_d in [0.50, 2.0]``, ``critic_dom_gate`` modulation, and
+     exact-deadband Schatten-6 spectral ceiling ``tau * sqrt(max(1, ar_d)) * k_eff^0.25`` (plus
+     exact-deadband ``tau`` ceiling on contracting ``m_dim == 1`` critic readouts), preventing both
+     rank-1 Frobenius collapse and unbounded spectral drift while keeping grouped/depthwise convs
+     (``groups > 1``, e.g. ConvNeXt ``7x7`` DW) and ``m_dim == 1`` spatial heads (e.g. PatchGAN) on
+     the 0-NS Frobenius ``_conv_metrics`` path.
 4. **D-04 Smooth ``C^1`` Trust Band, Verified Iterative Backtracking & Mode-Matched Probes:**
    - Exact ``C^1``-smooth ``_band_scale`` with exact ``1.0`` deadband (``0`` extra forwards
      inside the deadband) and up to 4-step verified iterative backtracking whenever
@@ -89,6 +92,7 @@ _FAST_RATIO_HI = 2.00  # Huber-clamped upward ratio per step (1-step spike <= 2x
 _NONSTAT_PEAK_DECAY = 0.85  # Smooth downward peak relaxation gated strictly by non-magnitude shift/residual signals
 _SPIKE_LOCK_RATIO = 8.0  # Stationary off-manifold relaxation floor: cures 500x spike locks without erasing 1x..8x settling memory
 _CONV_CONTRACT_RATIO_FLOOR = 0.50  # Standard 2:1 decoder halving floor: avoids extreme >2:1 RGB-head contraction chokepoints
+_CONV_EXPAND_RATIO_CEIL = 2.00  # Symmetric 2:1 encoder doubling ceiling: avoids extreme >2:1 RGB-stem expansion overspeed on D
 _DEEP_CRITIC_MIN_LAYERS = 8  # Depth-gated Polar-Then-Settle threshold (0 Critic NS on shallow & spatial Conv2d critics)
 _DEEP_CRITIC_POLAR_MAX_M = 128  # Exact-FP32 narrow deep-MLP ceiling for critic NS; wider critics use 0-NS spectral-safe Frobenius
 _CRITIC_MARGIN_BRAKE_LO = 8.20  # Exact-deadband sigmoid-saturation brake knee (1.0 identically for ema_margin <= 8.2)
@@ -96,11 +100,14 @@ _CRITIC_MARGIN_BRAKE_TEMP = 1.00  # Exact logistic saturation temperature: 2 / (
 _CRITIC_RO_FLIP_LO = 0.15  # Closed-loop critic readout period-2 flip deadband when starved (1.0 for ema_flip_cos >= -0.15)
 _CRITIC_RO_FLIP_WIDTH = 0.30  # Smooth ramp over ema_flip_cos in [-0.45, -0.15]
 _CRITIC_RO_FLIP_DECAY = 1.20  # Rapid geometric contraction under backbone-starving period-2 readout flip
+_CRITIC_RO_UNSTARVED_FLIP_LO = 0.55  # Unstarved severe period-2 bang-bang deadband (1.0 for ema_flip_cos >= -0.55; clears Zero-Norm -0.44)
+_CRITIC_RO_UNSTARVED_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.80, -0.55] (catches BN-DCGAN -0.74..-0.91 slosh)
+_CRITIC_RO_UNSTARVED_FLIP_DECAY = 0.15  # Self-equilibrating geometric contraction for unstarved wide-readout bang-bang
 _CRITIC_RO_STARVE_RATIO = 250.0  # Readout/backbone per-entry grad-RMS starvation threshold (healthy DCGAN <= 16x, ViT <= 69x)
-_CRITIC_RO_REC_LO = -0.50  # Fast-recovery ramp start over ema_flip_cos in [-0.50, -0.10]
-_CRITIC_RO_REC_WIDTH = 0.40  # Smooth recovery ramp over ema_flip_cos in [-0.50, -0.10]
-_CRITIC_RO_REC_RATE = 0.10  # Fast recovery rate back toward 1.0 once backbone is active and non-flipping
-_CRITIC_RO_REC_MIN_RATE = 0.02  # Unconditional recovery floor when not starved (prevents lockup under benign DCGAN flip_cos < -0.5)
+_CRITIC_RO_REC_LO = -0.35  # Recovery ramp start over ema_flip_cos in [-0.35, -0.05] ([-0.55, -0.35] quiet settling band)
+_CRITIC_RO_REC_WIDTH = 0.30  # Smooth recovery ramp over ema_flip_cos in [-0.35, -0.05]
+_CRITIC_RO_REC_RATE = 0.08  # Smooth recovery rate back toward 1.0 once backbone is active and readout stops flipping
+_CRITIC_RO_BIAS_GAIN_FLOOR = 0.25  # Floor on scalar readout bias gain so bias keeps logit-mean tracking authority when weight damps
 _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gain (per-param floor is sqrt(1/fan_in))
 _GEN_FG_REC_HEADROOM = 1.20  # Relative unmasked headroom (free_ratio / ema_fg) required to recover generator ema_func_gain
 _GEN_FG_REC_MARGIN = 0.85  # Target 85% of unmasked free_ratio so recovery settles inside trust band without chatter
@@ -683,7 +690,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         self._dense_metrics_cache: Dict[int, Tuple[int, int, int, float, float]] = {}
         self._conv_metrics_cache: Dict[Tuple[int, Tuple[bool, int]], Tuple[float, float]] = {}
         self._conv_polar_metrics_cache: Dict[
-            Tuple[int, Tuple[bool, int], bool], Optional[Tuple[int, int, int, float, float, int]]
+            Tuple[int, Tuple[bool, int], bool], Optional[Tuple[int, int, int, float, float, int, float]]
         ] = {}
         self._scalar_geometries: Dict[int, Tuple[bool, int]] = {}
         self._fallback_ambient_width: Optional[int] = None
@@ -948,7 +955,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
 
     def _spatial_conv_polar_metrics(
         self, p: torch.Tensor, *, is_critic: bool
-    ) -> Optional[Tuple[int, int, int, float, float, int]]:
+    ) -> Optional[Tuple[int, int, int, float, float, int, float]]:
         """2D-reshaped Polar NS geometry for ungrouped spatial Conv2d/ConvTranspose2d (``m_dim >= 2``).
 
         Uses native contiguous ``(c0, c1 * kh * kw)`` layout (zero-copy for both ``Conv2d`` and
@@ -970,18 +977,22 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         ar_eff = max(_CONV_CONTRACT_RATIO_FLOOR, float(out_ch) / float(max(1, in_ch)))
         k_eff = float(max(1, (kh * kw) // 4)) if is_trans else float(max(1, kh * kw))
         if is_critic:
-            factor = math.sqrt(ar_eff / k_eff)
+            ar_d = min(_CONV_EXPAND_RATIO_CEIL, ar_eff)
+            factor = math.sqrt(ar_d / k_eff)
+            s6_scale = math.sqrt(max(1.0, ar_d)) * (k_eff ** 0.25)
         elif out_ch < in_ch:
             factor = math.sqrt(ar_eff)
+            s6_scale = 1.0
         else:
             factor = math.sqrt(max(1.0, float(out_ch) / (float(max(1, in_ch)) * k_eff)))
+            s6_scale = 1.0
         sv_denom_sqrt = math.sqrt(float(m_dim))
         conv_mg = max(1, min(out_ch, in_ch))
-        return r_d, c_d, m_dim, factor, sv_denom_sqrt, conv_mg
+        return r_d, c_d, m_dim, factor, sv_denom_sqrt, conv_mg, s6_scale
 
     def _cached_spatial_conv_polar_metrics(
         self, p: torch.Tensor, *, is_critic: bool
-    ) -> Optional[Tuple[int, int, int, float, float, int]]:
+    ) -> Optional[Tuple[int, int, int, float, float, int, float]]:
         layout = self._conv_layouts.get(id(p), (False, 1))
         key = (id(p), layout, is_critic)
         if key not in self._conv_polar_metrics_cache:
@@ -1247,12 +1258,12 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             is_scalar_bias, scalar_width = self._resolve_scalar_geometry(p)
             factor = 1.0 / math.sqrt(float(scalar_width))
             if is_critic_role and is_scalar_bias and critic_ro_flip_gain < 1.0:
-                factor = factor * critic_ro_flip_gain
+                factor = factor * max(_CRITIC_RO_BIAS_GAIN_FLOOR, critic_ro_flip_gain)
             sv_denom_sqrt = 1.0
         elif is_conv:
             polar_meta = self._cached_spatial_conv_polar_metrics(p, is_critic=is_critic_role)
             if polar_meta is not None:
-                r_d, c_d, m_dim, factor, sv_denom_sqrt, conv_mg_s = polar_meta
+                r_d, c_d, m_dim, factor, sv_denom_sqrt, conv_mg_s, aspect_factor = polar_meta
                 use_polar_2d = True
                 if is_critic_role and critic_dom_gate > 0.0 and conv_mg_s > 1:
                     factor = factor * (float(conv_mg_s) ** (-_CRITIC_DOM_MG_POW_DELTA * critic_dom_gate))
@@ -1302,7 +1313,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         has_smooth = s_base > 0.0
         if has_smooth:
             rel_mult = critic_rel_mult if is_critic_role else _REL_SMOOTH_GEN
-            if is_critic_role and use_polar_2d:
+            if is_critic_role and (use_polar_2d or is_scalar_bias):
                 s_eff_t = torch.minimum((rel_mult * s_base) * peak_new_t, _REL_SMOOTH_MAX * peak_new_t)
             else:
                 if scale_ref_f > 0.0:
@@ -1351,7 +1362,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 pending_dense.setdefault(m_key, []).append(
                     (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t)
                 )
-                if pending_s6 is not None and is_critic_role and (not is_conv) and s_therm > 0.0:
+                if pending_s6 is not None and is_critic_role and s_therm > 0.0:
                     s6_rate_val = rate_p * s_therm
                     s6_rate_t = (
                         s6_rate_val.to(device=gf_safe.device, dtype=gf_safe.dtype)
@@ -1386,7 +1397,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 and (not is_bcast_vec)
                 and (not is_scalar)
                 and p.ndim >= 2
-                and m_dim >= 2
+                and (m_dim >= 2 or (m_dim == 1 and r_d == 1 and c_d >= 2))
                 and s_therm > 0.0
             ):
                 s6_rate_val = rate_p * s_therm
@@ -1422,7 +1433,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             pending_dense.setdefault(m_key, []).append(
                 (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t)
             )
-            if pending_s6 is not None and is_critic_role and (not is_conv) and s_therm > 0.0:
+            if pending_s6 is not None and is_critic_role and s_therm > 0.0:
                 s6_rate_val = rate_p * s_therm
                 s6_rate_t = (
                     s6_rate_val.to(device=gf_safe.device, dtype=gf_safe.dtype)
@@ -1448,7 +1459,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             and (not is_bcast_vec)
             and (not is_scalar)
             and p.ndim >= 2
-            and m_dim >= 2
+            and (m_dim >= 2 or (m_dim == 1 and r_d == 1 and c_d >= 2))
             and s_therm > 0.0
         ):
             s6_rate_val = rate_p * s_therm
@@ -1546,7 +1557,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     elif is_conv:
                         polar_meta = self._cached_spatial_conv_polar_metrics(p, is_critic=True)
                         if polar_meta is not None:
-                            r_d, c_d, m_dim, factor, sv_denom_sqrt, _ = polar_meta
+                            r_d, c_d, m_dim, factor, sv_denom_sqrt, _, _ = polar_meta
                             use_conv_polar = True
                         else:
                             factor, sv_denom_sqrt = self._cached_conv_metrics(p)
@@ -1918,13 +1929,17 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         if is_conv:
                             polar_meta = self._cached_spatial_conv_polar_metrics(p, is_critic=is_critic_role)
                             if polar_meta is not None:
-                                r_d, c_d, _m_dim_c, factor, sv_denom_sqrt, conv_mg = polar_meta
+                                r_d, c_d, _m_dim_c, factor, sv_denom_sqrt, conv_mg, s6_scale = polar_meta
+                                s6_norm_idx = -1
+                                if is_critic_role and s_therm > 0.0:
+                                    s6_norm_idx = len(s6_norm_params)
+                                    s6_norm_params.append(p)
                                 dense2d_grads.append(grad)
                                 dense2d_meta.append(
                                     (
                                         p, grad, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
                                         c_rel, factor, sv_denom_sqrt, track_secant, r_d, c_d,
-                                        is_critic_role, -1, True, conv_mg,
+                                        is_critic_role, s6_norm_idx, True, conv_mg, s6_scale,
                                     )
                                 )
                             else:
@@ -1950,12 +1965,16 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         elif p.ndim >= 2:
                             r_d, c_d, m_dim, aspect_factor, sv_denom_sqrt = self._cached_dense_metrics(p)
                             if m_dim == 1:
+                                s6_norm_idx = -1
+                                if is_critic_role and r_d == 1 and c_d >= 2 and s_therm > 0.0:
+                                    s6_norm_idx = len(s6_norm_params)
+                                    s6_norm_params.append(p)
                                 fast_grads.append(grad)
                                 fast_meta.append(
                                     (
                                         p, grad, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
                                         c_rel, aspect_factor, sv_denom_sqrt, stiff_gate, track_secant,
-                                        is_critic_role, aspect_factor, r_d, c_d, m_dim, -1, 0, 0,
+                                        is_critic_role, aspect_factor, r_d, c_d, m_dim, s6_norm_idx, 0, 0,
                                     )
                                 )
                             elif is_critic_role:
@@ -1969,7 +1988,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                                         (
                                             p, grad, step_t, lr_p_no_v4, False, b2_eff,
                                             c_rel, aspect_factor, sv_denom_sqrt, False, r_d, c_d,
-                                            True, s6_norm_idx, False, 0,
+                                            True, s6_norm_idx, False, 0, aspect_factor,
                                         )
                                     )
                                 else:
@@ -1988,7 +2007,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                                     (
                                         p, grad, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
                                         c_rel, aspect_factor, sv_denom_sqrt, track_secant, r_d, c_d,
-                                        False, -1, False, 0,
+                                        False, -1, False, 0, aspect_factor,
                                     )
                                 )
                         else:
@@ -2149,13 +2168,21 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                                 ro_floor,
                                 float(self._ema_func_gain) * math.exp(-_CRITIC_RO_FLIP_DECAY * flip_ex_ro),
                             )
-                    elif self._ema_func_gain < 1.0:
-                        rec_ex_ro = _smoothstep01((self._ema_flip_cos - _CRITIC_RO_REC_LO) / _CRITIC_RO_REC_WIDTH)
-                        rec_rate = _CRITIC_RO_REC_MIN_RATE + (_CRITIC_RO_REC_RATE - _CRITIC_RO_REC_MIN_RATE) * rec_ex_ro
-                        self._ema_func_gain = min(
-                            1.0,
-                            float(self._ema_func_gain) * math.exp(rec_rate),
+                    else:
+                        flip_ex_unstarved = _smoothstep01(
+                            (-self._ema_flip_cos - _CRITIC_RO_UNSTARVED_FLIP_LO) / _CRITIC_RO_UNSTARVED_FLIP_WIDTH
                         )
+                        if flip_ex_unstarved > 0.0:
+                            self._ema_func_gain = max(
+                                ro_floor,
+                                float(self._ema_func_gain) * math.exp(-_CRITIC_RO_UNSTARVED_FLIP_DECAY * flip_ex_unstarved),
+                            )
+                        elif self._ema_func_gain < 1.0 and self._ema_flip_cos > _CRITIC_RO_REC_LO:
+                            rec_ex_ro = _smoothstep01((self._ema_flip_cos - _CRITIC_RO_REC_LO) / _CRITIC_RO_REC_WIDTH)
+                            self._ema_func_gain = min(
+                                1.0,
+                                float(self._ema_func_gain) * math.exp(_CRITIC_RO_REC_RATE * rec_ex_ro),
+                            )
                 self._prev_flip_sketch = ro_sk_u
             ro_flip_gain = float(self._ema_func_gain) if is_critic_opt else 1.0
 
@@ -2284,7 +2311,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 (
                     p, g, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
                     s_base_p, factor, sv_denom_sqrt, track_sec, r_d, c_d,
-                    is_critic_polar, s6_norm_idx, _is_sc_polar_u, _conv_mg_d_u,
+                    is_critic_polar, s6_norm_idx, _is_sc_polar_u, _conv_mg_d_u, _s6_scale_u,
                 ) = item_d
                 g_norm = all_norm_vals[n_fast + idx_d]
                 if not math.isfinite(g_norm) or g_norm < 1e-18 or g_norm > 1e18:
@@ -2465,7 +2492,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 (
                     p, g, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
                     s_base_p, factor, sv_denom_sqrt, track_sec, r_d, c_d,
-                    is_critic_polar, s6_norm_idx, is_spatial_conv_polar, conv_mg_d,
+                    is_critic_polar, s6_norm_idx, is_spatial_conv_polar, conv_mg_d, s6_scale_d,
                 ),
                 g_norm,
                 peak_new,
@@ -2503,11 +2530,11 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 )
                 if s6_norm_idx >= 0:
                     w_norm_before = all_norm_vals[n_fast + n_dense2d + s6_norm_idx]
-                    step_bound = 1.15 * rate_p * factor * sv_denom_sqrt
-                    if math.isfinite(w_norm_before) and (w_norm_before + step_bound) <= _CRITIC_SCHATTEN6_TAU * factor:
+                    step_bound = 1.15 * rate_p * factor_eff * sv_denom_sqrt
+                    if math.isfinite(w_norm_before) and (w_norm_before + step_bound) <= _CRITIC_SCHATTEN6_TAU * s6_scale_d:
                         self.s6_skipped_deadband += 1
                     else:
-                        _enqueue_s6(pending_s6, p, r_d, c_d, factor, g.new_full((), rate_p * s_therm))
+                        _enqueue_s6(pending_s6, p, r_d, c_d, s6_scale_d, g.new_full((), rate_p * s_therm))
 
             # 2. Zero-Sync Slow Path (stiff 2D NS on G, scalar 1D, extreme scales <1e-18 / >1e18 / NaN / non-FP32):
             slow_s_ref_t: Optional[torch.Tensor] = None
