@@ -100,15 +100,20 @@ _CRITIC_MARGIN_BRAKE_TEMP = 1.00  # Exact logistic saturation temperature: 2 / (
 _CRITIC_RO_FLIP_LO = 0.15  # Closed-loop critic readout period-2 flip deadband when starved (1.0 for ema_flip_cos >= -0.15)
 _CRITIC_RO_FLIP_WIDTH = 0.30  # Smooth ramp over ema_flip_cos in [-0.45, -0.15]
 _CRITIC_RO_FLIP_DECAY = 1.20  # Rapid geometric contraction under backbone-starving period-2 readout flip
-_CRITIC_RO_UNSTARVED_FLIP_LO = 0.55  # Unstarved severe period-2 bang-bang deadband (1.0 for ema_flip_cos >= -0.55; clears Zero-Norm -0.44)
-_CRITIC_RO_UNSTARVED_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.80, -0.55] (catches BN-DCGAN -0.74..-0.91 slosh)
-_CRITIC_RO_UNSTARVED_FLIP_DECAY = 0.15  # Self-equilibrating geometric contraction for unstarved wide-readout bang-bang
 _CRITIC_RO_STARVE_RATIO = 250.0  # Readout/backbone per-entry grad-RMS starvation threshold (healthy DCGAN <= 16x, ViT <= 69x)
-_CRITIC_RO_REC_LO = -0.35  # Recovery ramp start over ema_flip_cos in [-0.35, -0.05] ([-0.55, -0.35] quiet settling band)
-_CRITIC_RO_REC_WIDTH = 0.30  # Smooth recovery ramp over ema_flip_cos in [-0.35, -0.05]
-_CRITIC_RO_REC_RATE = 0.08  # Smooth recovery rate back toward 1.0 once backbone is active and readout stops flipping
+_CRITIC_RO_REC_LO = -0.50  # Fast-recovery ramp start over ema_flip_cos in [-0.50, -0.10]
+_CRITIC_RO_REC_WIDTH = 0.40  # Smooth recovery ramp over ema_flip_cos in [-0.50, -0.10]
+_CRITIC_RO_REC_RATE = 0.10  # Fast recovery rate back toward 1.0 once backbone is active and non-flipping
+_CRITIC_RO_REC_MIN_RATE = 0.02  # Unconditional readout recovery floor when unstarved (never latches d_score relative to backbone)
 _CRITIC_RO_BIAS_GAIN_FLOOR = 0.25  # Floor on scalar readout bias gain so bias keeps logit-mean tracking authority when weight damps
 _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gain (per-param floor is sqrt(1/fan_in))
+_CRITIC_WHOLE_FLIP_LO = 0.60  # Unstarved whole-critic period-2 bounce deadband (1.0 for ema_flip_cos >= -0.60; clears Zero-Norm -0.44)
+_CRITIC_WHOLE_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.85, -0.60] (catches -0.74..-0.98 backbone+readout bounce)
+_CRITIC_WHOLE_FLIP_DECAY = 0.08  # Gentle uniform whole-critic contraction (~15-20 steps; preserves 1:1 d_score:backbone ratio)
+_CRITIC_WHOLE_FLIP_FLOOR = 0.25  # Whole-critic bounce floor (keeps lr_d_eff >= 0.25*lr_d; cuts bounce 4x without stalling early speed)
+_CRITIC_WHOLE_REC_LO = -0.45  # Whole-critic recovery ramp start over [-0.45, -0.10] ([-0.60, -0.45] quiet settling band)
+_CRITIC_WHOLE_REC_WIDTH = 0.35  # Smooth whole-critic recovery ramp width
+_CRITIC_WHOLE_REC_RATE = 0.06  # Smooth whole-critic recovery rate back toward 1.0 once bounce clears
 _GEN_FG_REC_HEADROOM = 1.20  # Relative unmasked headroom (free_ratio / ema_fg) required to recover generator ema_func_gain
 _GEN_FG_REC_MARGIN = 0.85  # Target 85% of unmasked free_ratio so recovery settles inside trust band without chatter
 _GEN_FG_REC_BETA = 0.98  # Stationary recovery EMA (~50-step climb vs. 0.70 ~2-step contraction; 0.90 during shocks)
@@ -680,6 +685,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         self.s6_skipped_deadband: int = 0
         self._generator_free: bool = bool(generator_free)
         self._ema_flip_cos: float = 0.0
+        self._critic_flip_gain: float = 1.0
         self._prev_flip_sketch: Optional[torch.Tensor] = None
         self._g_peak_ref: float = 0.0
         self._g_peak_ref_t: Optional[torch.Tensor] = None
@@ -2168,20 +2174,34 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                                 ro_floor,
                                 float(self._ema_func_gain) * math.exp(-_CRITIC_RO_FLIP_DECAY * flip_ex_ro),
                             )
-                    else:
-                        flip_ex_unstarved = _smoothstep01(
-                            (-self._ema_flip_cos - _CRITIC_RO_UNSTARVED_FLIP_LO) / _CRITIC_RO_UNSTARVED_FLIP_WIDTH
-                        )
-                        if flip_ex_unstarved > 0.0:
-                            self._ema_func_gain = max(
-                                ro_floor,
-                                float(self._ema_func_gain) * math.exp(-_CRITIC_RO_UNSTARVED_FLIP_DECAY * flip_ex_unstarved),
+                        if self._critic_flip_gain < 1.0:
+                            self._critic_flip_gain = min(
+                                1.0,
+                                float(self._critic_flip_gain) * math.exp(_CRITIC_WHOLE_REC_RATE),
                             )
-                        elif self._ema_func_gain < 1.0 and self._ema_flip_cos > _CRITIC_RO_REC_LO:
+                    else:
+                        if self._ema_func_gain < 1.0:
                             rec_ex_ro = _smoothstep01((self._ema_flip_cos - _CRITIC_RO_REC_LO) / _CRITIC_RO_REC_WIDTH)
+                            rec_rate = _CRITIC_RO_REC_MIN_RATE + (_CRITIC_RO_REC_RATE - _CRITIC_RO_REC_MIN_RATE) * rec_ex_ro
                             self._ema_func_gain = min(
                                 1.0,
-                                float(self._ema_func_gain) * math.exp(_CRITIC_RO_REC_RATE * rec_ex_ro),
+                                float(self._ema_func_gain) * math.exp(rec_rate),
+                            )
+                        flip_ex_whole = _smoothstep01(
+                            (-self._ema_flip_cos - _CRITIC_WHOLE_FLIP_LO) / _CRITIC_WHOLE_FLIP_WIDTH
+                        )
+                        if flip_ex_whole > 0.0:
+                            self._critic_flip_gain = max(
+                                _CRITIC_WHOLE_FLIP_FLOOR,
+                                float(self._critic_flip_gain) * math.exp(-_CRITIC_WHOLE_FLIP_DECAY * flip_ex_whole),
+                            )
+                        elif self._critic_flip_gain < 1.0 and self._ema_flip_cos > _CRITIC_WHOLE_REC_LO:
+                            rec_ex_whole = _smoothstep01(
+                                (self._ema_flip_cos - _CRITIC_WHOLE_REC_LO) / _CRITIC_WHOLE_REC_WIDTH
+                            )
+                            self._critic_flip_gain = min(
+                                1.0,
+                                float(self._critic_flip_gain) * math.exp(_CRITIC_WHOLE_REC_RATE * rec_ex_whole),
                             )
                 self._prev_flip_sketch = ro_sk_u
             ro_flip_gain = float(self._ema_func_gain) if is_critic_opt else 1.0
@@ -2192,6 +2212,10 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
                     d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
                 d_couple_pending = False
+
+            # Uniform whole-critic period-2 bounce damping without double-braking on-manifold d_couple_f:
+            if is_critic_opt and self._critic_flip_gain < 1.0:
+                d_couple_f = min(d_couple_f, float(self._critic_flip_gain))
 
             # Law 4.3 zero-state, zero-sync, degree-0 exact logistic margin equilibrium brake:
             # restores the sigma(-m/2) adversarial self-braking cancelled by scale-normalized g/||g||,
@@ -2936,6 +2960,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             "last_step_gain": float(self.last_step_gain),
             "ema_func_gain": float(self._ema_func_gain),
             "ema_flip_cos": float(self._ema_flip_cos),
+            "critic_flip_gain": float(self._critic_flip_gain),
             "g_peak_ref": g_ref_out,
             "ema_ref_data_scale": float(self._ema_ref_data_scale),
             "prev_data_scale": float(self._prev_data_scale),
@@ -2982,6 +3007,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             "last_step_gain",
             "ema_func_gain",
             "ema_flip_cos",
+            "critic_flip_gain",
             "g_peak_ref",
             "ema_ref_data_scale",
             "prev_data_scale",
@@ -3026,6 +3052,14 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             or not (-1.0 <= float(ema_flip) <= 1.0)
         ):
             raise ValueError("invalid UnifiedV18Optimizer ema_flip_cos")
+        c_fg = meta["critic_flip_gain"]
+        if (
+            isinstance(c_fg, bool)
+            or not isinstance(c_fg, (int, float))
+            or not math.isfinite(c_fg)
+            or not (0.0 < float(c_fg) <= 1.0)
+        ):
+            raise ValueError("invalid UnifiedV18Optimizer critic_flip_gain")
         g_ref_v = meta["g_peak_ref"]
         if (
             isinstance(g_ref_v, bool)
@@ -3158,6 +3192,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         self.last_step_gain = float(meta["last_step_gain"])
         self._ema_func_gain = float(meta["ema_func_gain"])
         self._ema_flip_cos = float(meta["ema_flip_cos"])
+        self._critic_flip_gain = float(meta["critic_flip_gain"])
         g_ref_saved = float(meta["g_peak_ref"])
         self._g_peak_ref = g_ref_saved
         self._g_peak_ref_t = None

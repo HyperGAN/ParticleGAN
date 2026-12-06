@@ -13,6 +13,7 @@ from particlegan._unified_v18.optimizer import (
     _CONV_EXPAND_RATIO_CEIL,
     _CRITIC_MARGIN_BRAKE_LO,
     _CRITIC_MARGIN_BRAKE_TEMP,
+    _CRITIC_WHOLE_FLIP_FLOOR,
     quintic_orthogonalize_2d,
 )
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
@@ -315,7 +316,7 @@ def test_wide_rms_norm_readout_no_period2_limit_cycle_semantic_control() -> None
 
 
 def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> None:
-    """Wide DCGAN Linear(4096, 1) readout ignores mild flip (> -0.55), damps severe bang-bang (< -0.55), and recovers."""
+    """Unstarved DCGAN keeps ro_gain=1.0 (never freezes d_score), damps whole-critic bounce to 0.25 floor, and recovers."""
     torch.set_num_threads(1)
     gen = torch.Generator().manual_seed(606)
     d_dcgan = nn.Sequential(
@@ -336,7 +337,7 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
     g_ro_v = g_ro_v - (g_ro_v @ g_ro_u.T) * g_ro_u
     g_ro_v = g_ro_v / g_ro_v.norm()
 
-    # 1. Healthy Zero-Norm regime (flip_cos ~ -0.40 > -0.55): strictly non-interfering (ro_gain == 1.0).
+    # 1. Healthy Zero-Norm regime (flip_cos ~ -0.40 > -0.60): both ro_gain and critic_flip_gain stay strictly == 1.0.
     for t in range(15):
         sign = 1.0 if (t % 2 == 0) else -1.0
         d_dcgan[0].weight.grad = g_c0.clone()
@@ -344,11 +345,13 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
         d_dcgan[2].weight.grad = g_c2.clone()
         d_dcgan[4].weight.grad = (math.sqrt(0.30) * g_ro_u + sign * math.sqrt(0.70) * g_ro_v) * g_ro.norm()
         od.step()
-    assert -0.52 < od._ema_flip_cos < -0.20
+    assert -0.55 < od._ema_flip_cos < -0.20
     assert od._ema_func_gain == 1.0, f"healthy DCGAN readout false-triggered: ro_gain={od._ema_func_gain}"
+    assert od._critic_flip_gain == 1.0, f"healthy DCGAN whole-critic false-triggered: cfg={od._critic_flip_gain}"
 
-    # 2. Severe unstarved BN-DCGAN period-2 bang-bang (flip_cos < -0.80): smoothly damps ro_gain < 1.0.
-    for t in range(15):
+    # 2. Severe unstarved period-2 bounce (flip_cos < -0.80): ro_gain stays 1.0 (d_score never frozen relative to convs),
+    #    while whole-critic _critic_flip_gain contracts smoothly down to _CRITIC_WHOLE_FLIP_FLOOR (0.25) and checkpoints cleanly.
+    for t in range(30):
         sign = 1.0 if (t % 2 == 0) else -1.0
         d_dcgan[0].weight.grad = g_c0.clone()
         d_dcgan[1].weight.grad = g_c1.clone()
@@ -356,17 +359,38 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
         d_dcgan[4].weight.grad = sign * g_ro.clone()
         od.step()
     assert od._ema_flip_cos < -0.80
-    assert 0.05 < od._ema_func_gain < 0.75, f"expected smooth bang-bang damping, got ro_gain={od._ema_func_gain}"
+    assert od._ema_func_gain == 1.0, f"unstarved readout must not contract relative to backbone: {od._ema_func_gain}"
+    assert math.isclose(od._critic_flip_gain, _CRITIC_WHOLE_FLIP_FLOOR, rel_tol=1e-3)
 
-    # 3. Recovery control: once bang-bang stops (steady readout), active backbone recovers cleanly back to 1.0.
-    for _ in range(60):
+    # Checkpoint round-trip preserves critic_flip_gain and rejects tampered values.
+    sd = od.state_dict()
+    assert math.isclose(sd["unified_v18_equil"]["critic_flip_gain"], od._critic_flip_gain, rel_tol=1e-9)
+    _, _, od_ck = _make_v18_pair(nn.Linear(4, 4, bias=False), d_dcgan, smoothing=0.0)
+    od_ck.load_state_dict(sd)
+    assert od_ck._critic_flip_gain == od._critic_flip_gain
+
+    # 3. Unstarved readout recovery control: transiently low ro_gain recovers to 1.0 even while flip_cos < -0.80,
+    #    and whole-critic _critic_flip_gain recovers cleanly to 1.0 once bounce clears.
+    od._ema_func_gain = 1.0 / 64.0
+    for t in range(250):
+        sign = 1.0 if (t % 2 == 0) else -1.0
+        d_dcgan[0].weight.grad = g_c0.clone()
+        d_dcgan[1].weight.grad = g_c1.clone()
+        d_dcgan[2].weight.grad = g_c2.clone()
+        d_dcgan[4].weight.grad = sign * g_ro.clone()
+        od.step()
+    assert od._ema_func_gain == 1.0
+    assert math.isclose(od._critic_flip_gain, _CRITIC_WHOLE_FLIP_FLOOR, rel_tol=1e-3)
+
+    for _ in range(80):
         d_dcgan[0].weight.grad = g_c0.clone()
         d_dcgan[1].weight.grad = g_c1.clone()
         d_dcgan[2].weight.grad = g_c2.clone()
         d_dcgan[4].weight.grad = g_ro.clone()
         od.step()
     assert od._ema_flip_cos > 0.0
-    assert od._ema_func_gain == 1.0, f"expected full unstarved recovery after bang-bang clears, got {od._ema_func_gain}"
+    assert od._ema_func_gain == 1.0
+    assert od._critic_flip_gain == 1.0, f"expected full whole-critic recovery after bounce clears, got {od._critic_flip_gain}"
 
 
 def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusions() -> None:
