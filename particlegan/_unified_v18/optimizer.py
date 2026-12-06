@@ -98,9 +98,9 @@ _CRITIC_DOM_PUSH_HI = 0.35  # On-manifold critic dominance ramp on ema_push_res 
 _CRITIC_DOM_PUSH_WIDTH = 0.15
 _CRITIC_DOM_MARGIN_LO = -0.04  # On-manifold non-starvation critic dominance ramp on ema_margin (-0.04 -> 0.00)
 _CRITIC_DOM_MARGIN_WIDTH = 0.04
+_CRITIC_DOM_PMEM_LO = 0.02
+_CRITIC_DOM_PMEM_WIDTH = 0.06
 _CRITIC_DOM_MG_POW_DELTA = 0.25  # Uniformly shifts spatial Conv2d m_g exponent from 0.25 -> 0.00 (width-invariant)
-_CRITIC_DOM_CUBIC_WD = 5.20  # Scale-homogeneous RMS-SV^2 cubic capacity decay on spatial critic weights
-_CRITIC_DOM_DECAY_CAP = 0.25
 _REL_SMOOTH_GF_CRITIC = 14.0  # Per-param relative settling multiplier for generator-free critics
 _REL_SMOOTH_PRIOR_REF = 1.0  # Coupled prior scale reference multiplier on mean-Frobenius scale S_mean
 _CRITIC_SCHATTEN6_LAM = 0.25
@@ -1297,20 +1297,6 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     else gf_safe.new_full((), float(s6_rate_val))
                 )
                 _enqueue_s6(pending_s6, p, r_d, c_d, aspect_factor, torch.where(g_active, s6_rate_t, gf_safe.new_zeros(())))
-            if (
-                is_critic_role
-                and critic_dom_gate > 0.0
-                and s_therm > 0.0
-                and lr_base_p > 0.0
-                and (is_conv or ((not is_bcast_vec) and (not is_scalar) and p.ndim >= 2))
-            ):
-                m_cap_s = conv_m_min if is_conv else m_dim
-                rms_sv_sq_s = p.float().square().sum() * (1.0 / float(max(1, m_cap_s)))
-                decay_cs = (
-                    rms_sv_sq_s * (_CRITIC_DOM_CUBIC_WD * critic_dom_gate * lr_base_p * s_therm)
-                ).clamp_(0.0, _CRITIC_DOM_DECAY_CAP)
-                decay_cs = torch.where(torch.isfinite(decay_cs), decay_cs, decay_cs.new_zeros(()))
-                p.mul_((1.0 - decay_cs).to(dtype=p.dtype))
             return
 
         # Zero-state 1e-37-safe slow fallback (extreme scales <1e-18 / >1e18 / NaN / non-FP32):
@@ -1370,20 +1356,6 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 else gf_safe.new_full((), float(s6_rate_val))
             )
             _enqueue_s6(pending_s6, p, r_d, c_d, aspect_factor, torch.where(g_active, s6_rate_t, gf_safe.new_zeros(())))
-        if (
-            is_critic_role
-            and critic_dom_gate > 0.0
-            and s_therm > 0.0
-            and lr_base_p > 0.0
-            and (is_conv or ((not is_bcast_vec) and (not is_scalar) and p.ndim >= 2))
-        ):
-            m_cap_s = conv_m_min if is_conv else m_dim
-            rms_sv_sq_s = p.float().square().sum() * (1.0 / float(max(1, m_cap_s)))
-            decay_cs = (
-                rms_sv_sq_s * (_CRITIC_DOM_CUBIC_WD * critic_dom_gate * lr_base_p * s_therm)
-            ).clamp_(0.0, _CRITIC_DOM_DECAY_CAP)
-            decay_cs = torch.where(torch.isfinite(decay_cs), decay_cs, decay_cs.new_zeros(()))
-            p.mul_((1.0 - decay_cs).to(dtype=p.dtype))
 
     def _flush_pending_dense(
         self,
@@ -2161,11 +2133,13 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             ):
                 dom_m = float(getattr(rec, "ema_margin", 0.0))
                 dom_pr = float(getattr(rec, "ema_push_res", 1.0))
-                if math.isfinite(dom_m) and math.isfinite(dom_pr):
+                dom_pm = float(getattr(rec, "p_mem", 0.0))
+                if math.isfinite(dom_m) and math.isfinite(dom_pr) and math.isfinite(dom_pm):
                     critic_dom_gate = (
                         critic_spatial_cap
                         * _smoothstep01((_CRITIC_DOM_PUSH_HI - dom_pr) / _CRITIC_DOM_PUSH_WIDTH)
                         * _smoothstep01((dom_m - _CRITIC_DOM_MARGIN_LO) / _CRITIC_DOM_MARGIN_WIDTH)
+                        * _smoothstep01((dom_pm - _CRITIC_DOM_PMEM_LO) / _CRITIC_DOM_PMEM_WIDTH)
                     )
             critic_sv_floor = 1.0
             if is_critic_opt and critic_eq_gate > 0.0:
@@ -2237,19 +2211,6 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         self.s6_skipped_deadband += 1
                     else:
                         _enqueue_s6(pending_s6, p, r_d, c_d, aspect_factor, g.new_full((), rate_p * s_therm))
-                if (
-                    is_critic_role
-                    and critic_dom_gate > 0.0
-                    and s_therm > 0.0
-                    and (conv_m_min > 0 or (p.ndim >= 2 and m_dim >= 1))
-                ):
-                    m_cap_rank = conv_m_min if conv_m_min > 0 else m_dim
-                    rms_sv_sq = p.float().square().sum() * (1.0 / float(max(1, m_cap_rank)))
-                    decay_c = (
-                        rms_sv_sq * (_CRITIC_DOM_CUBIC_WD * critic_dom_gate * lr_p_no_v4 * s_therm)
-                    ).clamp_(0.0, _CRITIC_DOM_DECAY_CAP)
-                    decay_c = torch.where(torch.isfinite(decay_c), decay_c, decay_c.new_zeros(()))
-                    p.mul_((1.0 - decay_c).to(dtype=p.dtype))
                 if track_sec:
                     fast_secant_deltas.append((p, alpha_i))
                     fast_coh_count += 1

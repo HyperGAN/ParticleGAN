@@ -5,6 +5,7 @@ import ast
 import copy
 from dataclasses import asdict, fields
 import json
+import math
 from pathlib import Path
 import random
 import subprocess
@@ -173,6 +174,26 @@ def test_unified_v18_schema_rejects_v17_and_tampered_packets():
         else:
             raise AssertionError(f"UnifiedV18StepRecord must reject etc_phase={bad_phase!r}")
 
+    for bad_rt in (-1.1, 1.1, float("nan"), float("inf"), True):
+        tampered = copy.deepcopy(valid)
+        tampered["unified_v18"]["ema_rt"] = bad_rt
+        try:
+            rec.load_state_dict(tampered)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"UnifiedV18StepRecord must reject ema_rt={bad_rt!r}")
+
+    for bad_pm in (-0.1, 1.1, float("nan"), float("inf"), True):
+        tampered = copy.deepcopy(valid)
+        tampered["unified_v18"]["p_mem"] = bad_pm
+        try:
+            rec.load_state_dict(tampered)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"UnifiedV18StepRecord must reject p_mem={bad_pm!r}")
+
 
 def test_unified_v18_etc_invariants_and_hygiene():
     torch.use_deterministic_algorithms(True)
@@ -206,6 +227,15 @@ def test_unified_v18_etc_invariants_and_hygiene():
     g = torch.Generator().manual_seed(77)
     x4 = torch.randn(16, 3, 8, 8, generator=g)
     x2 = x4.reshape(16, -1).clone()
+
+    # Semantic control: p_mem == 0.0 (non-overfitting) keeps ETC completely inactive (0 cdist overhead)
+    rec4.p_mem = 0.0
+    rec2.p_mem = 0.0
+    rec4.prepare_step_etc(x4)
+    rec2.prepare_step_etc(x2)
+    assert (not rec4._etc_active) and (not rec2._etc_active)
+    rec4.p_mem = 1.0
+    rec2.p_mem = 1.0
 
     # Global RNG check across prepare_step_etc + forward
     cpu_before = torch.get_rng_state()
@@ -259,6 +289,8 @@ def test_unified_v18_etc_invariants_and_hygiene():
     _, opt_rb = recipe.make_optimizers(nn.Linear(4, 16), d_lin_b, prior_dummy)
     opt_ra.record.ema_push_res = 0.10
     opt_rb.record.ema_push_res = 0.10
+    opt_ra.record.p_mem = 1.0
+    opt_rb.record.p_mem = 1.0
     opt_ra.record.prepare_step_etc(x_rot_base)
     opt_rb.record.prepare_step_etc(x_rot_q)
     seen_a: list[torch.Tensor] = []
@@ -285,9 +317,52 @@ def test_unified_v18_etc_invariants_and_hygiene():
     assert float(rec4._etc_eff_rho.item()) == 0.0
     rec4.clear_step_etc()
 
-    # Law 4.1 dominance-gated spatial critic capacity control:
-    # non-spatial MLPs & narrow critics (max_spatial_m <= 48) have zero cubic decay;
-    # wide spatial critics (max_spatial_m >= 128) decay spatial Conv2d & head while keeping 0 B opt_d state.
+    # Law 2.3 Stage-2 Scale-Covariant R1 floor invariants:
+    # (a) narrow/MLP critic (_critic_spatial_cap == 0.0) -> identically 0.0 even at p_mem == 1.0;
+    # (b) p_mem <= 0.10 -> identically 0.0; (c) img_floor == 0.0 negative control -> identically 0.0;
+    # (d) wide spatial critic (_critic_spatial_cap == 1.0) at p_mem == 1.0 -> exact scale invariance
+    #     (x -> 10*x with D_s(10*x)=D(x)) and translation invariance (x -> x+5).
+    pen_v18 = recipe.make_critic_penalty(opt_d4)
+    reg_v18 = pen_v18.regularizer
+    s_base = torch.tensor(0.01, dtype=torch.float32)
+    rad_x4 = x4.detach().float().reshape(16, -1).var(dim=0, unbiased=False).sum()
+    rad_shift = (x4 + 5.0).detach().float().reshape(16, -1).var(dim=0, unbiased=False).sum()
+    rad_scaled = (x4 * 10.0).detach().float().reshape(16, -1).var(dim=0, unbiased=False).sum()
+    assert float(rec4._critic_spatial_cap) == 0.0
+    rec4.ema_push_res = 0.10
+    rec4.grad_sq_initialized = False
+    rec4.p_mem = 1.0
+    lam_narrow = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_x4)
+    assert math.isclose(float(lam_narrow.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
+    rec4._critic_spatial_cap = 1.0
+    rec4.grad_sq_initialized = False
+    rec4.p_mem = 0.01
+    lam_stage1 = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_x4)
+    assert math.isclose(float(lam_stage1.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
+    rec4.grad_sq_initialized = False
+    rec4.p_mem = 1.0
+    lam_flat = reg_v18._compute_zero_jensen_hill_lambda(torch.tensor(1e-5, dtype=torch.float32), img_floor=0.005, data_rad_sq=rad_x4)
+    assert math.isclose(float(lam_flat.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
+    lam_neg = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.0, data_rad_sq=rad_x4)
+    assert float(lam_neg.item()) == 0.0
+    rec4.grad_sq_initialized = False
+    lam_act = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_x4)
+    rec4.grad_sq_initialized = False
+    lam_shift = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_shift)
+    rec4.grad_sq_initialized = False
+    lam_scaled = reg_v18._compute_zero_jensen_hill_lambda(s_base * 0.01, img_floor=0.005, data_rad_sq=rad_scaled)
+    assert float(lam_act.item()) > 0.05
+    assert math.isclose(float(lam_act.item()), float(lam_shift.item()), rel_tol=1e-5, abs_tol=1e-6)
+    # Exact scale invariance of the covariant term: (lam_cov(s*x) * ||grad(s*x)||^2) == (lam_cov(x) * ||grad(x)||^2)
+    e_base = (float(lam_act.item()) - 0.005) * float(s_base.item())
+    e_scaled = (float(lam_scaled.item()) - 0.005) * float((s_base * 0.01).item())
+    assert math.isclose(e_base, e_scaled, rel_tol=1e-4, abs_tol=1e-6)
+    rec4._critic_spatial_cap = 0.0
+
+    # Law 4.1 Stage-2 gain-preserving spatial critic capacity control (ZERO shrink-to-zero WD):
+    # (a) non-spatial MLPs, narrow critics (max_spatial_m <= 48), and p_mem <= 0.28 stay untouched;
+    # (b) wide spatial critics (max_spatial_m >= 128) at p_mem == 1.0 shift spatial Conv2d m_g exponent
+    #     while preserving unit-gain weight norms (zero norm collapse) and 0 B/param opt_d state.
     wide_d = nn.Sequential(
         nn.Conv2d(3, 64, 3, padding=1),
         nn.SiLU(),
@@ -313,12 +388,19 @@ def test_unified_v18_etc_invariants_and_hygiene():
     for is_wide, mod_proto in ((True, wide_d), (False, narrow_d)):
         mod_dom = copy.deepcopy(mod_proto)
         mod_off = copy.deepcopy(mod_proto)
+        mod_pm0 = copy.deepcopy(mod_proto)
         _, opt_dom = recipe.make_optimizers(gen_dummy, mod_dom, prior_dummy)
         _, opt_off = recipe.make_optimizers(gen_dummy, mod_off, prior_dummy)
-        for opt_c, mod_c, em in ((opt_dom, mod_dom, 0.50), (opt_off, mod_off, -0.10)):
+        _, opt_pm0 = recipe.make_optimizers(gen_dummy, mod_pm0, prior_dummy)
+        for opt_c, mod_c, em, pm in (
+            (opt_dom, mod_dom, 0.50, 1.0),
+            (opt_off, mod_off, -0.10, 1.0),
+            (opt_pm0, mod_pm0, 0.50, 0.0),
+        ):
             opt_c.record.ema_push_res = 0.10
             opt_c.record.ema_margin = em
             opt_c.record.margin_initialized = True
+            opt_c.record.p_mem = pm
             opt_c.zero_grad()
             mod_c(x4).square().mean().backward()
             opt_c.step()
@@ -327,13 +409,21 @@ def test_unified_v18_etc_invariants_and_hygiene():
             if isinstance(p_c, torch.Tensor) and p_c.numel() > 1 and isinstance(st, dict):
                 tb = sum(v.numel() * v.element_size() for v in st.values() if isinstance(v, torch.Tensor))
                 assert tb == 0, f"multi-element critic weight allocated {tb} tensor state bytes"
-        # Semantic control: wide spatial critic activates Law 4.1 dominance decay; narrow (<=48) stays untouched
-        w_dom = mod_dom[-1].weight.detach()
-        w_off = mod_off[-1].weight.detach()
+        # Non-overfitting (p_mem == 0) is strictly identical to off-gate (zero unrequested perturbation)
+        for p_pm0, p_off in zip(mod_pm0.parameters(), mod_off.parameters()):
+            assert torch.equal(p_pm0, p_off)
+        # Wide spatial critic shifts spatial Conv2d step ratio without collapsing readout/conv norm; narrow stays untouched
+        conv_dom = mod_dom[2].weight.detach()
+        conv_off = mod_off[2].weight.detach()
+        head_dom = mod_dom[-1].weight.detach()
+        head_off = mod_off[-1].weight.detach()
         if is_wide:
-            assert float(w_dom.norm().item()) < float(w_off.norm().item())
+            assert not torch.equal(conv_dom, conv_off), "wide spatial Conv2d m_g shift must activate at p_mem=1.0"
+            assert float(conv_dom.norm().item()) >= 0.95 * float(mod_proto[2].weight.detach().norm().item())
+            assert torch.equal(head_dom, head_off), "zero shrink-to-zero WD on readout head"
         else:
-            assert torch.equal(w_dom, w_off)
+            assert torch.equal(conv_dom, conv_off)
+            assert torch.equal(head_dom, head_off)
 
 
 def test_unified_v18_step_determinism_and_fresh_process_continuation():
@@ -408,10 +498,13 @@ if mode == "ref":
     tr.opt_d.record.ema_push_res = 0.12
     tr.opt_d.record.ema_margin = 0.45
     tr.opt_d.record.margin_initialized = True
+    tr.opt_d.record.ema_rt = 0.42
+    tr.opt_d.record.p_mem = 0.75
     torch.save(tr.state_dict(), {str(ckpt_path)!r})
     for i in range(4, 8):
         tr.step(batches[i])
     assert tr.opt_d.record.etc_phase > 0.0
+    assert tr.opt_d.record.p_mem > 0.0
     torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
                  "opt_g": tr.opt_g.state_dict(), "opt_d": tr.opt_d.state_dict()}}, {str(ref_path)!r})
 else:

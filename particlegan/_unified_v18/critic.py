@@ -44,6 +44,24 @@ _ETC_RNN_WIDTH = 0.15
 _ETC_DUP_MAX = 0.05
 _ETC_FLAT_MAX_DIM = 8192
 
+# Clock-free equilibrium-bandpass ADA memorization controller (16 B persisted state: ema_rt + p_mem, 0 extra syncs):
+# Tracks symmetric sign accuracy r_t = 0.5*(E[sign(D_real)] + E[sign(-D_fake)]) strictly when on-manifold and settled,
+# driving Stage 1 (Law 2.4 ETC) first and Stage 2 (Law 2.3 Scale-Covariant R1 + Law 4.1 m_g shift) on severe memorization.
+_MEM_RT_EMA_BETA = 0.95
+_MEM_RT_TARGET = 0.25
+_MEM_MARGIN_KNEE = 0.75
+_MEM_MARGIN_SLOPE = 0.25
+_MEM_PUSH_HI = 0.22
+_MEM_PUSH_LO = 0.17
+_MEM_MARGIN_HI = 4.00
+_MEM_MARGIN_LO = 3.00
+_MEM_ETA_UP = 0.50
+_MEM_ETA_DOWN = 0.00005
+_MEM_OFF_RELAX = 0.01
+_MEM_ETC_GAIN = 12.5
+_MEM_STAGE2_LO = 0.02
+_MEM_STAGE2_WIDTH = 0.06
+
 _UNIFIED_V18_PACKET_KEYS = frozenset({
     *_T1C_PACKET_KEYS,
     "step_scale",
@@ -55,6 +73,8 @@ _UNIFIED_V18_PACKET_KEYS = frozenset({
     "grad_sq_initialized",
     "g_func_gain",
     "etc_phase",
+    "ema_rt",
+    "p_mem",
     "cond_fiber_bank",
 })
 
@@ -302,6 +322,24 @@ def _validate_unified_v18_packet(packet: Any) -> Dict[str, Any]:
         or float(etc_phase) >= 1.0
     ):
         raise ValueError("invalid unified_v18 etc_phase outside [0, 1)")
+    ema_rt = packet["ema_rt"]
+    if (
+        isinstance(ema_rt, bool)
+        or not isinstance(ema_rt, (int, float))
+        or not math.isfinite(ema_rt)
+        or float(ema_rt) < -1.0
+        or float(ema_rt) > 1.0
+    ):
+        raise ValueError("invalid unified_v18 ema_rt outside [-1, 1]")
+    p_mem = packet["p_mem"]
+    if (
+        isinstance(p_mem, bool)
+        or not isinstance(p_mem, (int, float))
+        or not math.isfinite(p_mem)
+        or float(p_mem) < 0.0
+        or float(p_mem) > 1.0
+    ):
+        raise ValueError("invalid unified_v18 p_mem outside [0, 1]")
     validate_v18_bank_packet(packet["cond_fiber_bank"])
     t1c_sub = {k: packet[k] for k in _T1C_PACKET_KEYS}
     if "atomic_ledger" in packet:
@@ -324,12 +362,16 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         self._margin_initialized_val: bool = False
         self._ema_grad_sq_val: float = 0.0
         self._grad_sq_initialized_val: bool = False
+        self._ema_rt_val: float = 0.0
+        self._p_mem_val: float = 0.0
         self._ema_margin_t: Optional[torch.Tensor] = None
         self._ema_data_scale_t: Optional[torch.Tensor] = None
         self._ema_push_res_t: Optional[torch.Tensor] = None
         self._margin_init_t: Optional[torch.Tensor] = None
         self._ema_grad_sq_t: Optional[torch.Tensor] = None
         self._grad_sq_init_t: Optional[torch.Tensor] = None
+        self._ema_rt_t: Optional[torch.Tensor] = None
+        self._p_mem_t: Optional[torch.Tensor] = None
         self._g_func_gain: float = 1.0
         self.etc_phase: float = 0.0
         self._etc_active: bool = False
@@ -339,6 +381,7 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         self._etc_shape: Optional[Tuple[int, ...]] = None
         self._etc_call_salt: int = 0
         self._etc_critic_ref: Optional[weakref.ReferenceType[nn.Module]] = None
+        self._critic_spatial_cap: float = 0.0
         self.cond_fiber_bank = UnifiedV18CondFiberBank()
         self._live_captures: List[List[Any]] = []
         self._last_probe_actual_input: Optional[torch.Tensor] = None
@@ -357,6 +400,8 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
             ("margin_initialized", "_margin_init_t"),
             ("ema_grad_sq", "_ema_grad_sq_t"),
             ("grad_sq_initialized", "_grad_sq_init_t"),
+            ("ema_rt", "_ema_rt_t"),
+            ("p_mem", "_p_mem_t"),
         ):
             t = getattr(self, attr, None)
             if t is not None:
@@ -384,6 +429,12 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
             elif k == "grad_sq_initialized":
                 self._grad_sq_initialized_val = bool(v > 0.5)
                 self._grad_sq_init_t = None
+            elif k == "ema_rt":
+                self._ema_rt_val = max(-1.0, min(1.0, float(v)))
+                self._ema_rt_t = None
+            elif k == "p_mem":
+                self._p_mem_val = max(0.0, min(1.0, float(v)))
+                self._p_mem_t = None
 
     def _flush_ema_scalars(self) -> None:
         keys, tens = self._take_pending_ema_tensors()
@@ -459,6 +510,28 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         self._grad_sq_init_t = None
 
     @property
+    def ema_rt(self) -> float:
+        if self._ema_rt_t is not None:
+            self._flush_ema_scalars()
+        return self._ema_rt_val
+
+    @ema_rt.setter
+    def ema_rt(self, val: float) -> None:
+        self._ema_rt_val = max(-1.0, min(1.0, float(val)))
+        self._ema_rt_t = None
+
+    @property
+    def p_mem(self) -> float:
+        if self._p_mem_t is not None:
+            self._flush_ema_scalars()
+        return self._p_mem_val
+
+    @p_mem.setter
+    def p_mem(self, val: float) -> None:
+        self._p_mem_val = max(0.0, min(1.0, float(val)))
+        self._p_mem_t = None
+
+    @property
     def ema_residual(self) -> float:
         base = super().ema_residual
         if self.margin_initialized:
@@ -520,6 +593,56 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
 
         if x_real is not None and x_real.numel() > 0:
             self.observe_scale(x_real, x_fake)
+
+        r_flat = real_logits.detach().float()
+        f_flat = fake_logits.detach().float()
+        r_vec = r_flat.reshape(r_flat.shape[0], -1).mean(dim=-1) if r_flat.ndim >= 1 else r_flat.reshape(-1)
+        f_vec = f_flat.reshape(f_flat.shape[0], -1).mean(dim=-1) if f_flat.ndim >= 1 else f_flat.reshape(-1)
+        rt_d = (0.5 * (torch.sign(r_vec).mean() + torch.sign(-f_vec).mean())).double()
+        fin_rt = torch.isfinite(rt_d)
+        if self._ema_rt_t is not None and self._ema_rt_t.device == dev:
+            prev_rt = self._ema_rt_t
+        else:
+            if self._ema_rt_t is not None:
+                self._flush_ema_scalars()
+            prev_rt = real_logits.new_full((), self._ema_rt_val, dtype=torch.float64)
+        if self._p_mem_t is not None and self._p_mem_t.device == dev:
+            prev_pm = self._p_mem_t
+        else:
+            if self._p_mem_t is not None:
+                self._flush_ema_scalars()
+            prev_pm = real_logits.new_full((), self._p_mem_val, dtype=torch.float64)
+        new_rt = torch.where(was_init, _MEM_RT_EMA_BETA * prev_rt + (1.0 - _MEM_RT_EMA_BETA) * rt_d, rt_d)
+        ema_rt = torch.where(fin_rt, new_rt.clamp(-1.0, 1.0), prev_rt)
+        self._ema_rt_t = ema_rt
+
+        pr_val = (
+            self._ema_push_res_t
+            if (self._ema_push_res_t is not None and self._ema_push_res_t.device == dev)
+            else real_logits.new_full((), self._ema_push_res_val, dtype=torch.float64)
+        )
+        m_val = (
+            self._ema_margin_t
+            if (self._ema_margin_t is not None and self._ema_margin_t.device == dev)
+            else real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
+        )
+        g_pr = torch.where(
+            torch.isfinite(pr_val),
+            _etc_smoothstep01_t((_MEM_PUSH_HI - pr_val) / (_MEM_PUSH_HI - _MEM_PUSH_LO)),
+            pr_val.new_zeros(()),
+        )
+        g_m = torch.where(
+            torch.isfinite(m_val),
+            _etc_smoothstep01_t((_MEM_MARGIN_HI - m_val.abs()) / (_MEM_MARGIN_HI - _MEM_MARGIN_LO)),
+            m_val.new_zeros(()),
+        )
+        g_eq = g_pr * g_m
+        r_target_eff = _MEM_RT_TARGET + _MEM_MARGIN_SLOPE * torch.relu(m_val.abs() - _MEM_MARGIN_KNEE)
+        err = ema_rt - r_target_eff
+        eta = torch.where(err >= 0.0, err.new_full((), _MEM_ETA_UP), err.new_full((), _MEM_ETA_DOWN))
+        dp = torch.where(g_eq > 0.0, g_eq * eta * err, -_MEM_OFF_RELAX * prev_pm)
+        new_pm = (prev_pm + dp).clamp(0.0, 1.0)
+        self._p_mem_t = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)
 
     @torch.no_grad()
     def observe_scale(
@@ -610,6 +733,8 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
             "grad_sq_initialized": bool(self.grad_sq_initialized),
             "g_func_gain": float(self._g_func_gain),
             "etc_phase": float(self.etc_phase),
+            "ema_rt": float(self.ema_rt),
+            "p_mem": float(self.p_mem),
             "cond_fiber_bank": self.cond_fiber_bank.to_packet(),
         }
 
@@ -631,6 +756,10 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         g_onman = _etc_smoothstep01((_ETC_PUSH_HI - ema_pr) / (_ETC_PUSH_HI - _ETC_PUSH_LO))
         if g_onman <= 0.0:
             return
+        pm_val = float(self._p_mem_val) if self._p_mem_t is None else float(self.p_mem)
+        if not math.isfinite(pm_val) or pm_val <= 0.0:
+            return
+        p_etc = min(1.0, _MEM_ETC_GAIN * pm_val)
         with torch.no_grad():
             b = int(x_real.shape[0])
             half = b // 2
@@ -652,7 +781,7 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
             g_a = torch.where(ok_a, _etc_smoothstep01_t((rnn_a - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_a.new_zeros(()))
             g_b = torch.where(ok_b, _etc_smoothstep01_t((rnn_b - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_b.new_zeros(()))
             g_sp = 0.5 * (g_a + g_b)
-            eff_rho_t = torch.where(both_ok, g_sp * (_ETC_BASE_RHO * g_onman), g_sp.new_zeros(()))
+            eff_rho_t = torch.where(both_ok, g_sp * (_ETC_BASE_RHO * g_onman * p_etc), g_sp.new_zeros(()))
             self._etc_v_a = torch.where(both_ok, v_a, torch.zeros_like(v_a))
             self._etc_v_b = torch.where(both_ok, v_b, torch.zeros_like(v_b))
             self._etc_eff_rho = eff_rho_t
@@ -696,6 +825,8 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         self.grad_sq_initialized = bool(packet["grad_sq_initialized"])
         self._g_func_gain = float(packet["g_func_gain"])
         self.etc_phase = float(packet["etc_phase"])
+        self.ema_rt = float(packet["ema_rt"])
+        self.p_mem = float(packet["p_mem"])
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
         self._t1c_disc_gate = 0.0
         self._simplicial_step = False
@@ -718,6 +849,8 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         dup.grad_sq_initialized = self.grad_sq_initialized
         dup._g_func_gain = self._g_func_gain
         dup.etc_phase = float(self.etc_phase)
+        dup.ema_rt = float(self.ema_rt)
+        dup.p_mem = float(self.p_mem)
         dup.cond_fiber_bank = self.cond_fiber_bank.copy()
         dup._t1c_disc_gate = 0.0
         dup._simplicial_step = False
@@ -728,6 +861,7 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         dup._in_probe = False
         dup._enable_secant_probe = self._enable_secant_probe
         dup._etc_critic_ref = None
+        dup._critic_spatial_cap = float(getattr(self, "_critic_spatial_cap", 0.0))
         dup.clear_step_etc()
 
 
@@ -1219,6 +1353,35 @@ def _attach_fp32_readout_guards(critic: nn.Module) -> None:
         mod.forward = _FP32ReadoutForward(mod, mod.forward)  # type: ignore[method-assign]
 
 
+def _compute_critic_spatial_cap(critic: nn.Module) -> float:
+    """Deterministic spatial Conv2d capacity ramp (0 on MLPs & narrow D<=48; 1 on wide D>=128)."""
+    conv_layouts: Dict[int, Tuple[bool, int]] = {}
+    for mod in critic.modules():
+        if isinstance(mod, (nn.Conv2d, nn.ConvTranspose2d)):
+            w = getattr(mod, "weight", None)
+            if isinstance(w, torch.Tensor):
+                conv_layouts[id(w)] = (
+                    isinstance(mod, nn.ConvTranspose2d),
+                    max(1, int(getattr(mod, "groups", 1))),
+                )
+    max_spatial_m = 0
+    for p in critic.parameters():
+        if p.ndim != 4:
+            continue
+        c0, c1, kh, kw = (int(s) for s in p.shape)
+        if kh <= 1 and kw <= 1:
+            continue
+        is_trans, groups_c = conv_layouts.get(id(p), (False, 1))
+        out_ch = c1 * groups_c if is_trans else c0
+        in_ch = c0 if is_trans else c1 * groups_c
+        m_g = max(1, min(out_ch // groups_c, in_ch // groups_c))
+        if m_g > max_spatial_m:
+            max_spatial_m = m_g
+    if max_spatial_m <= 0:
+        return 0.0
+    return _etc_smoothstep01((float(max_spatial_m) - 48.0) / 80.0)
+
+
 def _attach_unified_v18_critic_hook(critic: nn.Module | None, record: CriticStepRecord) -> None:
     """Attach instance-local unified_v18 forward hook to ``critic`` (zero global state)."""
     if not hasattr(record, "_in_penalty"):
@@ -1246,6 +1409,7 @@ def _attach_unified_v18_critic_hook(critic: nn.Module | None, record: CriticStep
         for m in critic.modules()
     )
     record._etc_critic_ref = weakref.ref(critic)
+    record._critic_spatial_cap = _compute_critic_spatial_cap(critic)
     _attach_fp32_readout_guards(critic)
     if getattr(critic, "_unified_v18_hook_registered", False):
         return
