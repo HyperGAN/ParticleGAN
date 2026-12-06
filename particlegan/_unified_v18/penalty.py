@@ -66,6 +66,21 @@ _ATTN_FWAD_ELEM_BUDGET: int = 393_216     # 128 * 3072 (CIFAR-10 chunk_b=128)
 _ATTN_FWAD_MAX_CHUNK_B: int = 128         # hard per-chunk batch cap for attention critics
 _ATTN_SDPA_MAX_BLOCK_ELEMS: int = 16_777_216  # 64 MiB per FP32 score block
 
+# Law 2.3 Stage-2 energy-bounded scale-covariant on-manifold R1/R2 floor for wide spatial critics (dim > 16):
+# R_data^2 * E[||grad_x D||^2] is strictly invariant to input scaling x -> s*x, translation x -> x+c,
+# orthogonal rotations Q*x, and 2D-vs-4D tensor layout; gated causally on-device by ADA memorization
+# smoothstep((p_mem - 0.02) / 0.06), deterministic spatial critic capacity cap (0 on MLPs & narrow D<=48),
+# and dimensionless Lipschitz floor smoothstep((||grad_x D||*R_data - 0.35)/0.25) so non-overfitting & narrow
+# critics see identically 0.0 and wide critics never over-flatten asymptotically (0 extra forwards/syncs/state/WD).
+_COV_R1_FLOOR: float = 0.0120
+_COV_R1_ENERGY_CAP: float = 0.30
+_COV_R1_PUSH_HI: float = 0.35
+_COV_R1_PUSH_WIDTH: float = 0.15
+_COV_R1_PMEM_LO: float = 0.02
+_COV_R1_PMEM_WIDTH: float = 0.06
+_COV_R1_LIP_LO: float = 0.35
+_COV_R1_LIP_WIDTH: float = 0.25
+
 _OOM_EXCEPTIONS: Tuple[type[BaseException], ...] = tuple(
     dict.fromkeys(
         exc
@@ -1895,6 +1910,7 @@ class _UnifiedV18PenaltyKernel(_UnifiedPenaltyKernel):
         s_batch: torch.Tensor,
         *,
         img_floor: float,
+        data_rad_sq: Optional[torch.Tensor] = None,
         alpha_ema: float = 0.35,
     ) -> torch.Tensor:
         """Strictly causal, zero-Jensen Anticipatory C^1 Hill-Cap ``lam_eff`` (0 host syncs).
@@ -1942,7 +1958,32 @@ class _UnifiedV18PenaltyKernel(_UnifiedPenaltyKernel):
         excess = torch.relu(r_bar - onset)
         ex2 = excess * excess
         lam_cap = ex2 / (ex2 + half_w * half_w)
-        lam_eff = (lam_cap + float(img_floor)).to(dtype=torch.float32).detach()
+        cov_floor = s_det.new_zeros(())
+        spatial_cap = float(getattr(rec, "_critic_spatial_cap", 0.0))
+        if img_floor > 0.0 and _COV_R1_FLOOR > 0.0 and spatial_cap > 0.0 and data_rad_sq is not None:
+            pr_t = getattr(rec, "_ema_push_res_t", None)
+            if pr_t is not None and pr_t.device == dev:
+                pr_val = pr_t
+            else:
+                pr_val = s_det.new_full((), float(getattr(rec, "_ema_push_res_val", getattr(rec, "ema_push_res", 1.0))))
+            pm_t = getattr(rec, "_p_mem_t", None)
+            if pm_t is not None and pm_t.device == dev:
+                pm_val = pm_t
+            else:
+                pm_val = s_det.new_full((), float(getattr(rec, "_p_mem_val", getattr(rec, "p_mem", 0.0))))
+            u_pr = ((_COV_R1_PUSH_HI - pr_val) / _COV_R1_PUSH_WIDTH).clamp(0.0, 1.0)
+            g_onman = torch.where(torch.isfinite(pr_val), u_pr * u_pr * (3.0 - 2.0 * u_pr), pr_val.new_zeros(()))
+            u_pm = ((pm_val - _COV_R1_PMEM_LO) / _COV_R1_PMEM_WIDTH).clamp(0.0, 1.0)
+            g_stage2 = torch.where(torch.isfinite(pm_val), u_pm * u_pm * (3.0 - 2.0 * u_pm), pm_val.new_zeros(()))
+            rad_d = data_rad_sq.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
+            s_cap_ref = torch.where(was_init, s_ref, torch.where(fin_s, s_det, s_det.new_zeros(())))
+            lip_data = (s_cap_ref.clamp_min(0.0) * rad_d).sqrt()
+            u_lip = ((lip_data - _COV_R1_LIP_LO) / _COV_R1_LIP_WIDTH).clamp(0.0, 1.0)
+            g_lip = torch.where(torch.isfinite(lip_data), u_lip * u_lip * (3.0 - 2.0 * u_lip), lip_data.new_zeros(()))
+            raw_cov = (float(_COV_R1_FLOOR) * spatial_cap * g_onman * g_stage2 * g_lip) * rad_d
+            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / float(_COV_R1_ENERGY_CAP)))
+            cov_floor = torch.where(torch.isfinite(rad_d) & torch.isfinite(cov_bounded), cov_bounded, cov_floor)
+        lam_eff = (lam_cap + float(img_floor) + cov_floor).to(dtype=torch.float32).detach()
 
         updated_s = torch.where(was_init, (1.0 - alpha_ema) * prev_s + alpha_ema * s_det, s_det)
         if hasattr(rec, "_ema_grad_sq_t") and hasattr(rec, "_grad_sq_init_t"):
@@ -3156,7 +3197,21 @@ class _UnifiedV18PenaltyKernel(_UnifiedPenaltyKernel):
                         if self.fake_weight > 0.0:
                             sq_weighted = sq_weighted + self.fake_weight * sq_f_raw.mean()
                         s_batch = sq_weighted / w_sum
-                        lam_eff = self._compute_zero_jensen_hill_lambda(s_batch, img_floor=img_floor)
+                        data_rad_sq: Optional[torch.Tensor] = None
+                        if img_floor > 0.0 and _COV_R1_FLOOR > 0.0:
+                            if b_r >= 2:
+                                xr_flat = x_real.detach().float().reshape(b_r, -1)
+                                data_rad_sq = xr_flat.var(dim=0, unbiased=False).sum().double().clamp_min(0.0)
+                            else:
+                                ds_t = getattr(self.record, "_ema_data_scale_t", None)
+                                if ds_t is not None and ds_t.device == x_real.device:
+                                    data_rad_sq = ds_t.detach().double().square()
+                                else:
+                                    ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
+                                    data_rad_sq = x_real.new_full((), ds_v * ds_v, dtype=torch.float64)
+                        lam_eff = self._compute_zero_jensen_hill_lambda(
+                            s_batch, img_floor=img_floor, data_rad_sq=data_rad_sq
+                        )
                         total = lam_eff * sq_weighted
                         norm_stat = (s_batch.detach().clamp_min(0.0) + 1e-12).sqrt()
                     else:
