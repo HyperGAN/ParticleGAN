@@ -115,11 +115,11 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
     ]
     assert len(smoke) == 11
-    # Rev 25 adds global_minima_algebraic_net and global_minima_lp_polytope to Tier 2 stretch; rev 24 is archived byte-for-byte.
-    assert stability["revision"] == 25 and stability["previous_revision"]["revision"] == 24
+    # Revision 26 adds one Tier 2 speed stretch with two deadlines.
+    assert stability["revision"] == 26 and stability["previous_revision"]["revision"] == 25
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 11, 0, 12])):
+    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 12, 0, 12])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())

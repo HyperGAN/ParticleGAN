@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **102 tasks**; **102 assigned** to at least one view; **0 unassigned**. Showing **34/34 views**.
+Catalog: **103 tasks**; **103 assigned** to at least one view; **0 unassigned**. Showing **34/34 views**.
 
-Declared priors across the catalog: **82 MoGParticlePrior**, **20 ParticlePrior** (including **4 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **83 MoGParticlePrior**, **20 ParticlePrior** (including **4 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -45,7 +45,7 @@ This report follows changing declarations and published evidence; it selects no 
 | [coupled_player_balance](../../configs/forge/views/coupled_player_balance.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [cpu_step_resources](../../configs/forge/views/cpu_step_resources.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
-| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 25 | 11 required, 4 stretch | 28 required, 11 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
+| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 26 | 11 required, 4 stretch | 28 required, 12 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
 | [encoder_posterior_odds](../../configs/forge/views/encoder_posterior_odds.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
@@ -581,7 +581,7 @@ No tasks assigned.
 
 ## discriminator_stability
 
-Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 25; goal: `discriminator_stability`.
+Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 26; goal: `discriminator_stability`.
 
 Declared calibration status: **provisional**.
 
@@ -613,7 +613,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 2: quality
 
-28 required, 11 stretch, 1 diagnostic.
+28 required, 12 stretch, 1 diagnostic.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -657,6 +657,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [global_minima_algebraic_net](../../configs/forge/tasks/global_minima_algebraic_net.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-algebraic-net) | global_minima / global_minima_algebraic_net | 3000 | 300 | — |
 | [global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-lp-polytope) | global_minima / global_minima_lp_polytope | 3000 | 300 | — |
 | [precision_gaussian_fp32](../../configs/forge/tasks/precision_gaussian_fp32.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
+| [grid25_convergence_efficiency](../../configs/forge/tasks/grid25_convergence_efficiency.json) | [stretch: frontier stretch benchmark beyond the required suite](../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid25-energy-to-quality) | grid25_energy_to_quality / grid25_energy_to_quality | 1000 | 240 | — |
 
 ### Tier 3: endurance
 
@@ -3951,13 +3952,31 @@ Related public-API demonstrations, with their own recorded contracts:
 
 ### Experiment: grid25-energy-to-quality
 
-Measure gross GPU joules through the fifth passing check of the final uninterrupted quality streak on a single 25-mode grid.
+Confirm sustained clean 25-mode quality by update 250 within 6,000 gross GPU J on an RTX A6000. Record confirmation by 209 as the secondary target on the same complete 1,000-update run.
 
 Explanation, interpretation and reproduction: [experiment readout](grid25-energy/README.md).
 
-Forge declarations: [grid25_energy_to_quality](../../configs/forge/tasks/grid25_energy_to_quality.json).
+Forge declarations: [grid25_convergence_efficiency](../../configs/forge/tasks/grid25_convergence_efficiency.json), [grid25_energy_to_quality](../../configs/forge/tasks/grid25_energy_to_quality.json).
 
 Declared Forge numerical gates and sampling:
+
+[grid25_convergence_efficiency](../../configs/forge/tasks/grid25_convergence_efficiency.json)
+
+| Metric | Required bound |
+| --- | --- |
+| sustained_quality | == 1 |
+| gross_joules_to_quality | <= 6000 |
+| confirmation_step | <= 250 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
 
 [grid25_energy_to_quality](../../configs/forge/tasks/grid25_energy_to_quality.json)
 
@@ -5435,6 +5454,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `cd293ab09ed7834ec9e87e074efdff0f25528e0507533cd05b96e238f7136d33`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `d183f2ec7e71614bef43792e94cdac443e3392b79f088b1fe55761507e14e9fc`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `930b64ae59d2840768f418fda79135586263086cbf694fb35a96edd8fe62ee1c`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `3b8e1bc0e65b21448c31ec3b39caf3a505f867cc5a3a325dc7deaf9c22913029`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

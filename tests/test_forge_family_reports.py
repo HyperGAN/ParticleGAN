@@ -1107,8 +1107,8 @@ def test_real_selected_bispf_headline_keeps_all_eleven_failures_after_restoring_
     cohort = next(cohort for family, cohort in _selected_cohorts(progress) if family["id"] == "bispf")
     counts = full_suite_outcomes(cohort, full_suite_tasks(progress))
     # Unmeasured higher-tier tasks remain UNKNOWN in bispf's ordinary rev-23 L4 cohort
-    # (diagnostic or incompatible-source receipts never fill unmeasured cells; rev 24 adds 1, rev 25 adds 2 stretch tasks).
-    assert counts == {"passed": 6, "failed": 9, "other": {"UNKNOWN": 54}, "total": 69}
+    # (diagnostic or incompatible-source receipts never fill unmeasured cells; rev 24 adds 1, rev 25 adds 2 and rev 26 adds 1 stretch task).
+    assert counts == {"passed": 6, "failed": 9, "other": {"UNKNOWN": 55}, "total": 70}
     definitions = json.loads((root / "reports/forge/problem-definitions.json").read_text())
     described = {item["task"] for item in definitions["problems"]}
     held = {a["task"] for view in progress["views"] for a in view["assignments"]

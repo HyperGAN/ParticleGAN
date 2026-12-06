@@ -2,7 +2,7 @@
   "automation_digest": "975631e907a1ca668dde96bd2837db3d6c54dadeacaf628069d8333c4539ee33",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "aa6efe2f4b1476d54b24ac0059665810704f8fa216a72c4e43ea8024ccfd073d",
+  "input_digest": "d017956c690fa76b0276a58df5178c74fe9f9fe37a20e8be89cef0b0df2f0bb6",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -1722,6 +1722,7 @@
     "configs/forge/task-documentation/grid100_mlp16_10k.json": "17a706b335d8bb6e7b615d895c4f2a569ad657048406095493910bf7d30ca2aa",
     "configs/forge/task-documentation/grid100_res16_scaled_tanh_v2.json": "7aa6a3afea05ed13d13ba97e4b1936b8007d10da2e46def1e53c431cdf918eeb",
     "configs/forge/task-documentation/grid100_res16_tanh.json": "cac129e7127e31df76f0bd5e4412b6362e476ace79084ae14fe87a0e956fe4f0",
+    "configs/forge/task-documentation/grid25_convergence_efficiency.json": "b8a96c78d0f4005e1bf1f3750b9d068785b767a6a6b2f6a8bf9578bb70effcbf",
     "configs/forge/task-documentation/grid25_energy_to_quality.json": "7f9ca808f1ca0c42924ccf5e1ee0c5ff677590b9549da3d4d2b6779f3c982156",
     "configs/forge/task-documentation/img_bars4.json": "213f611abe8e0f6a0c45d9f0dca053b4a7ee4f93bfb6422cf86133399b629f01",
     "configs/forge/task-documentation/img_bars4_residual16_v2.json": "324cf7319c2de2d4586d3fabc3c578ea9a9b9485dd8061f10d07c6dea4bf86ae",
@@ -1824,7 +1825,8 @@
     "configs/forge/tasks/grid100_mlp16_10k.json": "bb6fd18c579b82a36300d971b0cd466071a4d5d9edfa12f3e66817c71f68d39b",
     "configs/forge/tasks/grid100_res16_scaled_tanh_v2.json": "78d55db3c1230bd4b9d288117e039d12e96b688b83df0b9f823b756c46e9d767",
     "configs/forge/tasks/grid100_res16_tanh.json": "16038bf7fbff4f5883bc32c05221d0e78383be1e6f7843acc9e68ad521069911",
-    "configs/forge/tasks/grid25_energy_to_quality.json": "7e010267ae6222782050fbc8b1bf2cf737d204828d1332e2b4b5a53c4c59d3e2",
+    "configs/forge/tasks/grid25_convergence_efficiency.json": "cac8d64c9059ff45752a6792b4b497ccbe5de430a3bf3b55bc39fb7e5d014d43",
+    "configs/forge/tasks/grid25_energy_to_quality.json": "30fa599c921bdd4b7fe11658de95c25ab413ff67a81938eaee8937331b382391",
     "configs/forge/tasks/img_bars4.json": "4786360fc4e66be0bbd1bdee42b3fcb924555d2bd0ee2a8d9198a72a5ba909e1",
     "configs/forge/tasks/img_bars4_residual16_v2.json": "04a9e8883456f9b3dc31ee2adf2a8a97016c21d8dfd2f7af1dbe166a0c282c7d",
     "configs/forge/tasks/img_blobs4.json": "1dad4afb589ce9d342d3ab334d8dd6c25b74be2cbbc7df31f3d0a0d0ae92cacb",
@@ -1899,6 +1901,7 @@
     "configs/forge/view-history/discriminator_stability-v22.json": "08f9a880d0d5386c0776efe695d7d7b56c28ceeb586ec576466b9f0b5d45745a",
     "configs/forge/view-history/discriminator_stability-v23.json": "fe8467546138c95febe6d80bac5b667b61a1ddf65614c61dcc43220355250987",
     "configs/forge/view-history/discriminator_stability-v24.json": "4224bdcb97618bb31d1a06da5f6dfeef2ea26185af6581b28ec4b46096d26ec3",
+    "configs/forge/view-history/discriminator_stability-v25.json": "b6328944d7732087464ce89d0a78442f006eea330da2a196e32fbdb7f1fae371",
     "configs/forge/view-history/discriminator_stability-v3.json": "007660b1a48ed597ffe4a9b3bdfc33ed50fe3aa8086502908a2a4ca63f24d48b",
     "configs/forge/view-history/discriminator_stability-v7.json": "5dee961803741452be1a2af5476a4e29159d43eef05a1cf991af2988e6dcff0e",
     "configs/forge/view-history/discriminator_stability-v9.json": "ed5ac311ad96ea48bd7ce0f219bc4c83b849baa3c87b62140495d765999db7b3",
@@ -1944,7 +1947,7 @@
     "configs/forge/views/coupled_player_balance.json": "ac8ef36cd8e56c9b404e58ecfc0bf5401fb6277a68d01d74726cb64f82389a6e",
     "configs/forge/views/cpu_step_resources.json": "fac10f0c1b43368ede42f185416cacfcfce7f3e07a37e7e41aa16bdd141f446b",
     "configs/forge/views/dcgan_performance.json": "d00decd4090b98b5488498bc6173bce6619b8248cb96538efc87f71e79b95956",
-    "configs/forge/views/discriminator_stability.json": "b6328944d7732087464ce89d0a78442f006eea330da2a196e32fbdb7f1fae371",
+    "configs/forge/views/discriminator_stability.json": "383c04e419cdd466d86d5d5a828733bd519effea7c9ca8d1e3e26bc0977b2986",
     "configs/forge/views/encoder_posterior_odds.json": "77af11d658e7e272e1d8ebf5e7a088e164ed3b0157bcfde88fe0569a67dd7975",
     "configs/forge/views/formulation_comparison.json": "34ab3bff6ff16d848b8410eb3e6d4aca44a4720c3dffc8610018f84f6ece72de",
     "configs/forge/views/four-laws-adherence-v2.json": "2bdc8ced7d9823c6b93f66b40637f55adbc22fbd563a3660d3ef42be02a412c9",
@@ -3050,8 +3053,8 @@
     "reports/forge/technique-evidence/e09c650155820e13454549d67238e1ea27df10061265a297c3311087afbcf921.json": "539fdf0b580d66d867d810b7f9a0b70f3cd813d348b3b50a7c576b0c9d6eab8a",
     "reports/forge/technique-evidence/e7168ac1d2dd06709caed2f522ca3171c2ec7848bed6cc81142a6acb95ed5bea.json": "7723027f188e1be6f889f3e27e7a4801f03bfa471c03a571b818f6d42e2196eb",
     "reports/forge/technique-evidence/manifest.json": "4cf33a6bed89ba45dd892ef0d0abd078a5eaf2033eafa7021470f2e45d339032",
-    "reports/forge/technique-inventory.json": "7fdf0787f26e21e0029535022af98a046ca0d8904e33525dbd67f9fc05eaace5",
-    "reports/forge/technique-inventory.md": "1598f55b657bc4e5916faedd8e07a2a99fb8c0a51ef90468093d50cacba5b544",
+    "reports/forge/technique-inventory.json": "c1a60c23494aefed9d1ca02f6a1e5e2329d70f57be604dc7ea8cdf63829b32ea",
+    "reports/forge/technique-inventory.md": "e9c2d0599a21ca2f29472960776b28dbf2b59dda63b57b318d9bdbf8771fe948",
     "reports/forge/technique-receipts/0000da2707494cd0b52441446fd56224.json": "f5303055750ce84c89750323d9568c3d18c9b75edcb1864fb5da70d0f0f7eada",
     "reports/forge/technique-receipts/00036eec052c4171a5fb2605ac861505.json": "05afcb362b92a23b41a4d7e6feeb788dabd18106bce4373020f2d5634864a766",
     "reports/forge/technique-receipts/0005f3b366c641ae99094f253e5bf962.json": "bb7054c2be19725601eb20f8397b7fe8e4d9d011c67b565039ad2b3795f23b6f",
@@ -8573,15 +8576,17 @@
   },
   "inventory_coverage": {
     "declared_count": 9023,
-    "missing": [],
+    "missing": [
+      "reports/convergence-efficiency-2026-12-05.md"
+    ],
     "stale": [],
-    "tracked_count": 9023,
+    "tracked_count": 9024,
     "unclassified": [],
-    "valid": true
+    "valid": false
   },
   "operational_lifecycle_digest": "a9af4314073c4377eb6fc81c5cb20417930f4e0c3e36165961fca921a04ab15b",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "03025173f8aced2e8e4890b5eb68ca632f496bd94a4fa15c06b6dedacbceeefc",
+    "reports/forge/EXPERIMENT_MEMORY.md": "5aa33b7248956c9b7dab163f6955c1759528494bda16a7280172cad0dd4d54a1",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],

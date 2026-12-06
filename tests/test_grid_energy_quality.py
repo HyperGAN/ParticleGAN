@@ -144,6 +144,69 @@ def test_contract_preflight_for_registered_recipe():
     assert raw["gate_status"] == "BLOCKED"
 
 
+@pytest.mark.parametrize(
+    ("bad_checks", "joules_per_check", "confirmation", "primary", "secondary", "energy"),
+    [
+        ([], 1200, 209, 1, 1, 1),              # exactly 6,000 J
+        ([0], 1000, 250, 1, 0, 1),             # primary boundary
+        ([0, 1], 500, 292, 0, 0, 1),           # still passes the energy diagnostic
+        ([17], 100, 959, 0, 0, 1),             # late relapse erases early credit
+        ([23], 100, None, 0, 0, 0),            # final miss
+        ([], 1201, 209, 0, 0, 0),              # on time but over budget
+    ],
+)
+def test_convergence_stretch(bad_checks, joules_per_check, confirmation, primary, secondary, energy):
+    root = Path(__file__).resolve().parents[1]
+    task = read_json(root / "configs/forge/tasks/grid25_convergence_efficiency.json")
+    good = quality.quality(np.resize(quality.CENTERS, (quality.SAMPLES, 2)))
+    bad = quality.quality(np.zeros((quality.SAMPLES, 2)))
+    curve = [dict(bad if i in bad_checks else good, step=step) for i, step in enumerate(quality.SCHEDULE)]
+    meter = meter_trace()
+    for i, reading in enumerate(meter["checkpoints"], 1):
+        reading["millijoules"] = meter["start"]["millijoules"] + 1000 * i * joules_per_check
+    metrics = grid_energy.measured_metrics(task, curve, meter, idle_w=50)
+    result = grid_energy.grade(task, {"live": metrics})
+    assert result["status"] == ("PASS" if primary else "FAIL")
+    assert result["metrics"]["energy_quality_pass"] == energy
+    assert result["metrics"]["confirmed_by_250"] == primary
+    assert result["metrics"]["confirmed_by_209"] == secondary
+    assert metrics["confirmation_step"] == confirmation
+    assert metrics["terminal_quality"] == curve[-1]
+    if confirmation is None:
+        assert metrics["sustained_from_step"] is None
+        assert metrics["seconds_to_confirmation"] is None
+    else:
+        i = quality.SCHEDULE.index(confirmation)
+        assert metrics["sustained_from_step"] == quality.SCHEDULE[i - 4]
+        assert metrics["seconds_to_confirmation"] == i + 1
+    with pytest.raises(ValueError, match="schedule"):
+        grid_energy.measured_metrics(task, curve[:-1], meter, idle_w=50)
+
+
+def test_convergence_stretch_contract_and_view():
+    from experiments.forge.adapters import adapter_preflight
+    from experiments.forge.views import load_view, view_fingerprint
+
+    root = Path(__file__).resolve().parents[1]
+    task = read_json(root / "configs/forge/tasks/grid25_convergence_efficiency.json")
+    physical = read_json(root / "configs/forge/tasks/grid25_energy_to_quality.json")
+    assert task["execution"] == physical["execution"]
+    assert task["resources"] == physical["resources"]
+    candidate = read_json(root / "configs/forge/ideas/unified-v16.json")
+    assert adapter_preflight(task, candidate, root=root) == []
+    for key in ("thresholds", "secondary_thresholds"):
+        changed = deepcopy(task)
+        changed["evaluation"][key][-1][-1] += 1
+        assert adapter_preflight(changed, candidate, root=root)
+    assert grid_energy.run({"candidate": candidate, "protocol": {"seed": 0}}, task, root, "cpu")["gate_status"] == "BLOCKED"
+    view = load_view(root, "discriminator_stability")
+    before = read_json(root / view["previous_revision"]["archive"])
+    assert view_fingerprint(before) == view["previous_revision"]["policy_fingerprint"]
+    added = [a for a in view["assignments"] if a["task"] == task["id"]]
+    assert [(a["qualification_tier"], a["importance"]) for a in added] == [(2, "stretch")]
+    assert [a for a in view["assignments"] if a not in added] == before["assignments"]
+
+
 def test_cpu_trainer_checkpoint_rejects_a_substituted_gpu_meter(tmp_path):
     """A GPU trace and worker label cannot change where the saved trainer ran."""
     import torch
