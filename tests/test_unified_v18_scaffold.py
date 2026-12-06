@@ -659,3 +659,72 @@ def test_unified_v18_no_forbidden_primitives_and_forge_wiring():
         check=False,
     )
     assert proc.returncode == 0, f"forge validate failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+
+
+def test_unified_v18_gen_func_gain_recovery_escapes_floor_and_preserves_stiff_guards():
+    """Generator ema_func_gain recovers cleanly from 0.05 floor on active headroom while guarding stiff/eq/flip regimes."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    eye4 = torch.eye(4, dtype=torch.float32)
+    x_p = torch.ones((4, 4), dtype=torch.float32)
+
+    def _run_probe_steps(
+        *,
+        lr_g: float,
+        steps: int,
+        s_therm: float = 1.0,
+        ema_push_res: float = 0.10,
+        ema_margin: float = 0.80,
+        init_flip_cos: float = 0.0,
+    ) -> tuple[float, float, float]:
+        g_lin = nn.Linear(4, 4, bias=False)
+        d_dummy = nn.Linear(4, 1, bias=False)
+        prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+        recipe = get_recipe("unified_v18").replace(
+            lr=lr_g,
+            z_dim=4,
+            num_particles=16,
+            prior_kind="mog",
+            optimizer_smoothing=0.0,
+            constraint_geometry_mode="none",
+            training_precision="float32",
+            total_steps=100,
+        )
+        opt_g, opt_d = recipe.make_optimizers(g_lin, d_dummy, prior)
+        rec = opt_d.record
+        rec.ema_data_scale = 2.0  # coord_scale = 2.0 / sqrt(4) = 1.0
+        rec.ema_push_res = ema_push_res
+        rec.ema_margin = ema_margin
+        rec.margin_initialized = True
+        rec._thermal_scale = s_therm
+        opt_g._ema_func_gain = 0.05
+        opt_g._ema_flip_cos = init_flip_cos
+        for _ in range(steps):
+            with torch.no_grad():
+                g_lin.weight.copy_(0.5 * eye4)
+                y_pre = g_lin(x_p).float()
+            rec._g_probe_cache = (g_lin, (x_p,), {}, y_pre)
+            g_lin.weight.grad = eye4.clone()
+            opt_g.step()
+        return float(opt_g._ema_func_gain), float(opt_g.current_stiff_gate()), float(rec._g_func_gain)
+
+    # 1. High-headroom regime (Zero-Norm DCGAN 25k: delta_rel ~ 0.0038 < 0.012, free_ratio = 0.80):
+    fg_hi, sg_hi, pub_hi = _run_probe_steps(lr_g=0.061 / 0.80, steps=80)
+    assert fg_hi > 0.45, f"expected recovery from 0.05 floor on 0.80 headroom, got {fg_hi}"
+    assert sg_hi == 0.0 and math.isclose(pub_hi, fg_hi, rel_tol=1e-5)
+
+    # 2. Moderate-headroom regime (BN-DCGAN 35k: free_ratio = 0.083 -> exits 0.056 stiff_gate & 20:1 D:G decouple):
+    fg_bn, sg_bn, pub_bn = _run_probe_steps(lr_g=0.061 / 0.083, steps=80)
+    assert fg_bn > 0.060, f"expected BN-DCGAN recovery cleanly above 0.056 stiff_gate, got {fg_bn}"
+    assert sg_bn == 0.0 and pub_bn < 0.10, f"expected balanced rec._g_func_gain, got sg={sg_bn}, pub={pub_bn}"
+
+    # 3. Truly stiff overshooting generator (ConvNeXt 4.5M / 16L MLP: free_ratio = 0.03 < 0.05): stays clamped at floor
+    fg_stiff, sg_stiff, _ = _run_probe_steps(lr_g=0.061 / 0.03, steps=20)
+    assert fg_stiff <= 0.051 and sg_stiff == 1.0
+
+    # 4. Guards: cooled thermal (s_therm < 0.5), active period-2 flip (flip_cos <= -0.45), and deep-Nash eq block recovery
+    fg_cool, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=10, s_therm=0.10)
+    fg_flip, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=1, init_flip_cos=-0.60)
+    fg_eq, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=10, ema_push_res=0.01, ema_margin=0.001)
+    assert fg_cool <= 0.05 and fg_flip <= 0.05 and fg_eq <= 0.05

@@ -96,6 +96,9 @@ _CRITIC_RO_REC_WIDTH = 0.40  # Smooth recovery ramp over ema_flip_cos in [-0.50,
 _CRITIC_RO_REC_RATE = 0.10  # Fast recovery rate back toward 1.0 once backbone is active and non-flipping
 _CRITIC_RO_REC_MIN_RATE = 0.02  # Unconditional recovery floor when not starved (prevents lockup under benign DCGAN flip_cos < -0.5)
 _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gain (per-param floor is sqrt(1/fan_in))
+_GEN_FG_REC_HEADROOM = 1.20  # Relative unmasked headroom (free_ratio / ema_fg) required to recover generator ema_func_gain
+_GEN_FG_REC_MARGIN = 0.85  # Target 85% of unmasked free_ratio so recovery settles inside trust band without chatter
+_GEN_FG_REC_BETA = 0.98  # Stationary recovery EMA (~50-step climb vs. 0.70 ~2-step contraction; 0.90 during shocks)
 _REL_SMOOTH_MAX = 0.50
 _REL_SMOOTH_GEN = 1.0  # Two-player mean-Frobenius settling multiplier for generators/encoders
 _REL_SMOOTH_CRITIC = 2.5  # Two-player mean-Frobenius settling multiplier for neural-G critics
@@ -2622,7 +2625,9 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         coh_eff = max(0.05, mean_coh)
                         if math.isfinite(delta_rel) and delta_rel > 1e-12:
                             free_ratio = (delta_g_max / delta_rel) * pre_gain_f * coh_eff
-                        step_active_probe = math.isfinite(delta_rel) and delta_rel >= 0.012
+                        step_active_probe = math.isfinite(delta_rel) and delta_rel >= max(
+                            1e-5, 0.012 * pre_gain_f * coh_eff
+                        )
 
                         # Verified iterative backtracking when contracting strongly (<0.80) or amplifying (>1.0):
                         alpha_cur = 1.0
@@ -2680,10 +2685,16 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     elif stiff_gate_raw > 0.0 and s_therm >= 0.5 and free_ratio < self._ema_func_gain:
                         target_fg = max(fg_floor, min(1.0, free_ratio))
                         self._ema_func_gain = float(0.70 * self._ema_func_gain + 0.30 * target_fg)
-                    elif s_therm >= 0.5 and step_active_probe and free_ratio > 1.5:
-                        target_fg = max(fg_floor, min(1.0, free_ratio))
+                    elif (
+                        s_therm >= 0.5
+                        and gen_eq_gate == 0.0
+                        and float(self._ema_flip_cos) > -0.45
+                        and step_active_probe
+                        and free_ratio > _GEN_FG_REC_HEADROOM * self._ema_func_gain
+                    ):
+                        target_fg = max(fg_floor, min(1.0, _GEN_FG_REC_MARGIN * free_ratio))
                         if target_fg > self._ema_func_gain:
-                            rec_beta = 0.90 if shock_gate > 0.5 else 0.999
+                            rec_beta = 0.90 if shock_gate > 0.5 else _GEN_FG_REC_BETA
                             self._ema_func_gain = float(rec_beta * self._ema_func_gain + (1.0 - rec_beta) * target_fg)
                 if rec is not None:
                     g_stiff_post = self.current_stiff_gate()
