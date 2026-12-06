@@ -26,5 +26,12 @@
   "failure_mode": "Recipes lacking either equilibrium dissipation or explicit game-contractive updates (extragradient, OGDA, negative momentum), or using excessive positive momentum that shrinks the Schur-Cohn rotational stability ceiling, orbit indefinitely or diverge on the zero-OT rotational arm (failing rot_radius_ratio, rot_tail_ptp, or rot_final_theta_err) even when direct data-space OT solves the live arm.",
   "protocol_notes": "Public-API capability-gap probe (800 updates, B=128, P=128, MoG prior sigma=0.05, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "contract_pure_adversarial_rotation": [
+      "rot_radius_ratio",
+      "rot_tail_ptp",
+      "rot_final_theta_err"
+    ]
+  }
 }

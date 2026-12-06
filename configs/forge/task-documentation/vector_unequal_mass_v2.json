@@ -24,5 +24,13 @@
   "failure_mode": "Rare clusters receive sparse minibatch signal and get absorbed into major modes (failing min_mass_ratio), over-equalized (failing mass_tv), collapsed into degenerate lines (failing component_core_min_eigen_ratio), or bridged across quadrants (failing max_component_spill).",
   "protocol_notes": "Tier-2 transfer-vector task (v2) with P=512, Protocol v4 core+spill gates (component_core_covariance_error <= 0.5, component_core_min_eigen_ratio >= 0.15, max_component_spill <= 0.05), min_mass_ratio >= 0.25, 24 observations, 5-check terminal sustain, and recipe_owned_v1 prior contract.",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "represent_disconnected_multimodal_support": [
+      "min_mass_ratio",
+      "mass_tv",
+      "hq",
+      "max_component_spill"
+    ]
+  }
 }

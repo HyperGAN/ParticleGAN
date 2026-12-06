@@ -1,18 +1,17 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Aligned Law 2.2 Probe (v2): Codim-1 Pure-Adversarial Circle with Non-Canceling Normal Dissipation (`fl_law2_dissip_codim1_v2`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.2](../LAWS_HUB.md#law1_chart) *(exercises)* · [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 2.2](../LAWS_HUB.md#law2_dissip) *(exercises)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation), [`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation), [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) |
-| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
+| **Laws Tested** | [Law 1.2](../LAWS_HUB.md#law1_chart) *(exercises)* · [Law 2.1](../LAWS_HUB.md#law2_slope) *(isolates)* · [Law 2.2](../LAWS_HUB.md#law2_dissip) *(exercises)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** [`bound_critic_slope_and_logit_gauge`](../LAWS_HUB.md#cap-bound_critic_slope_and_logit_gauge) · **Exercises:** [`sustain_manifold_normal_dissipation`](../LAWS_HUB.md#cap-sustain_manifold_normal_dissipation), [`contract_pure_adversarial_rotation`](../LAWS_HUB.md#cap-contract_pure_adversarial_rotation), [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(isolates)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `codimension-1-manifold` `mean-canceling-orbit` `dead-critic-loophole` `logit-gauge-drift` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
-| **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law2_dissip_codim1_v2` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
@@ -31,7 +30,8 @@ Repaired Law 2.2 falsification probe on a zero-thickness 2D circle (R=1.5) with 
 
 ### Isolates (Discriminating)
 
-- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
+- **[`bound_critic_slope_and_logit_gauge`](../LAWS_HUB.md#cap-bound_critic_slope_and_logit_gauge) — Bounded Critic Slope and Logit Gauge at a Fixed Scale** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Maintain an informative median input gradient, bounded upper-tail gradient and bounded average logit offset on the sampled critic inputs at the declared data scale.
+  Declared gate metrics include `critic_whitened_slope_med`, `critic_whitened_slope_p99`, `critic_logit_gauge_abs`.
 
 ### Exercises (Contextual)
 
@@ -42,12 +42,12 @@ Repaired Law 2.2 falsification probe on a zero-thickness 2D circle (R=1.5) with 
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Exercises` ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 2.2: Dimension-Independent Equilibrium Normal Dissipation](../LAWS_HUB.md#law2_dissip)** — `Exercises` ([Law 2.2 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Exercises` ([Law 1.2 theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Isolates` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 2.2: Dimension-Independent Equilibrium Normal Dissipation](../LAWS_HUB.md#law2_dissip)** — `Exercises` ([Law 2.2 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Isolates` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Symplectic Multi-Player and Multi-Objective Game Dynamics](../LAWS_HUB.md#domain-symplectic-game)** (`symplectic-game`) — `Exercises` ([symplectic-game theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `codimension-1-manifold`, `mean-canceling-orbit`, `dead-critic-loophole`, `logit-gauge-drift`
@@ -158,9 +158,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view aligned-laws-v3 --candidate unified-v12 --tasks fl_law2_dissip_codim1_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law2_dissip_codim1_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view aligned-laws-v3 --all-tiers | jq '.tasks[] | select(.task == "fl_law2_dissip_codim1_v2")'
 ```
 
 **Declaration & Source Files:**

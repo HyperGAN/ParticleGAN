@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "axiom-operator-parity-reproduction-v1",
+  "status": "ready",
+  "candidate": "axiom-v1",
+  "control": {
+    "candidate_id": "axiom-v1",
+    "task_map": {
+      "operator_parity_residual_rmsnorm_v1": "fl_law4_cond_resbn_conv1x1_v3"
+    }
+  },
+  "hypothesis": "The unchanged Axiom recipe keeps corresponding Linear and 1x1 Conv2d layer increments within 0.05 relative RMS error across eight paired updates under the registered residual RMSNorm contract.",
+  "competing_explanation": "Both models can generate the same marginal samples while their hidden or output increments disagree at matched query points. The earlier 500-update control task scores distribution quality. The paired task checks corresponding increments, nonzero motion for both players, and a deliberately shuffled negative control.",
+  "scope": {
+    "view": "operator_realization_diagnostic",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "axiom-operator-parity-reproduction-v1",
+    "candidate_budget_seconds": 120,
+    "budget_seconds": 120
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/law4-observable-controls/registered_operator_parity_result.json",
+      "selector": [],
+      "identity": {
+        "task": "operator_parity_residual_rmsnorm_v1",
+        "candidate": "axiom-v1",
+        "task_file_sha256": "ec7dd75b4230030f47d4bfeaf53a01c4c366764b9913b532d4e6914028a464b0"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "operator_parity_residual_rmsnorm_v1",
+    "metric": "max_relative_step_error",
+    "op": "<=",
+    "threshold": 0.05,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "operator_parity_residual_rmsnorm_v1",
+    "metric": "max_relative_step_error",
+    "op": ">",
+    "threshold": 0.05,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

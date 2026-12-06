@@ -1,4 +1,14 @@
-# Project: Formulaic Tier Evaluation Baseline, Tier 1 Resolution, and Family Progress
+# Formulaic tier evaluation campaign plan
+
+This is the November 2026 plan for the formulaic tier-evaluation campaign.
+The milestone statuses below are the November 3 snapshot. Forge retired the
+formulaic executor on November 8 and preserved its results as diagnostic
+evidence under their original sources. For new research, start with the
+[agent research loop](../docs/forge-hill-climb-process.md) and the
+[Forge workflow](../EXPERIMENTATION.md). For the campaign and its subsequent
+scope correction, see the [original plan](https://github.com/HyperGAN/ParticleGAN/blob/bb786472918b605c5f609165721e2ec7fbc2895f/PROJECT.md),
+[baseline report](baseline_formulaic_tier_evaluation_report.md) and
+[correction registry](forge/evidence-corrections-2026-11-08.json).
 
 ## Architecture
 - **Benchmarking & Evaluation Framework**: ParticleGAN Forge (`experiments/forge/`, `configs/forge/views/`, `configs/forge/tasks/`)
@@ -6,7 +16,7 @@
 - **Family Abstractions**:
   - BISPF: Born-Infeld Sinkhorn Particle Flow (`particlegan/bispf.py`, `particlegan/_bispf/`, `particlegan/recipes.py`)
   - Atlas: Particle-Normal Prior, DV12 stationarity policy, birth/death feature cell guard, KA2 de-clocked anchor (`particlegan/policy.py`, `particlegan/birth_death.py`, `particlegan/feature_cells.py`)
-  - BCAP: recipes built on the fixed one-sided L2 critic input-gradient cap `b_cap`; no recorded acronym expansion. See the [research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names) (`particlegan/grad_regularizers.py`, `particlegan/optim/dualnorm.py`).
+  - BCAP: recipes built on the fixed one-sided L2 critic input-gradient cap `b_cap`; no recorded acronym expansion. See the [research glossary](../RESEARCH_GLOSSARY.md#acronyms-and-short-names) (`particlegan/grad_regularizers.py`, `particlegan/optim/dualnorm.py`).
 - **Version Control & Integration**: Git PR workflow into `develop` using `gh pr create` and clean incremental merges.
 
 ## Feature Inventory
@@ -31,9 +41,9 @@
 
 ## Interface Contracts
 ### Evaluation Views ↔ Tasks
-- `configs/forge/views/*.json` define `assignments` containing `task`, `qualification_tier`, `importance` (`required`, `held`, or `diagnostic`), and `order`. Held tests retain their results in full-suite comparisons while remaining outside qualification, as defined in the [research glossary](RESEARCH_GLOSSARY.md).
-- Tasks own the problem, initial prior distribution and capacity, architecture, sampling, budget and gates; recipes own prior updates and regularization. Use the [field ownership contract](docs/forge-field-boundaries.md) and [task/study guide](docs/forge-studies.md).
-- Toy tests follow the [public ParticleGAN API contract](reports/toy_audit/api_contract/README.md), including a numerical pass/fail metric and an actual-training GIF. Concluded scientific records live in `reports/forge/records/`; execution receipts bind original request/result/evidence envelopes. Retained receipt locations and [artifact restoration](docs/forge-artifact-resolver.md) preserve those identities separately from compact records.
+- `configs/forge/views/*.json` define `assignments` containing `task`, `qualification_tier`, `importance` (`required`, `held`, or `diagnostic`), and `order`. Held tests retain their results in full-suite comparisons while remaining outside qualification, as defined in the [research glossary](../RESEARCH_GLOSSARY.md).
+- Tasks own the problem, initial prior distribution and capacity, architecture, sampling, budget and gates; recipes own prior updates and regularization. Use the [field ownership contract](../docs/forge-field-boundaries.md) and [task/study guide](../docs/forge-studies.md).
+- Toy tests follow the [public ParticleGAN API contract](toy_audit/api_contract/README.md), including a numerical pass/fail metric and an actual-training GIF. Concluded scientific records live in `reports/forge/records/`; execution receipts bind original request/result/evidence envelopes. Retained receipt locations and [artifact restoration](../docs/forge-artifact-resolver.md) preserve those identities separately from compact records.
 
 ### Reporting ↔ Leaderboard Index
 - Standalone reports under `reports/` must not conflict with `reports/leaderboard-index.json`. Avoid `# ... leaderboard` title headers on non-indexed reports.

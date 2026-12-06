@@ -7,11 +7,12 @@
   ],
   "capabilities": {
     "isolates": [
-      "preserve_mixed_derivative_faithfulness"
+      "bound_critic_slope_and_logit_gauge"
     ],
     "exercises": [
       "maintain_scale_equivariant_critic_slope",
-      "preserve_operator_and_norm_realization_parity"
+      "preserve_operator_and_norm_realization_parity",
+      "preserve_mixed_derivative_faithfulness"
     ]
   },
   "edge_cases": [
@@ -21,8 +22,15 @@
     "smooth-silu-sdpa"
   ],
   "intuition": "Standalone Law 2.3 mixed-derivative faithfulness probe on a smooth SiLU+GELU ResNet+GroupNorm+Patch-4 ViT critic (eliminating LeakyReLU finite-difference kink confounding and decoupled from Law 2.1 sprite convergence): verifies K=32 stateless forked-RNG cosine alignment between the critic regularizer's parameter gradients and exact RoR (penalty_grad_cos_ror >= 0.90) with finite, bounded whitened slopes.",
-  "failure_mode": "Biased mixed-AD approximations, broken critic-penalty module bindings, uncalibrated secant perturbations, or silent fallback to zero penalty diverge from exact RoR gradients and fail penalty_grad_cos_ror >= 0.90.",
+  "failure_mode": "A directionally wrong or inactive penalty can fail penalty_grad_cos_ror >= 0.90. Multiplying an exact penalty gradient by 100 preserves its direction and passes the cosine gate.",
   "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 600 updates, B=32, P=64, K=32 stateless RoR gradient alignment).",
   "diagram_kind": "rgb_sprites_32x32",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "bound_critic_slope_and_logit_gauge": [
+      "critic_whitened_slope_med",
+      "critic_whitened_slope_p99",
+      "critic_logit_gauge_abs"
+    ]
+  }
 }

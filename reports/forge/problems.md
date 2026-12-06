@@ -69,6 +69,10 @@ Passer summaries reflect the evidence audit dated **2026-10-15**. Selected-resul
 | [Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup](problems.md#cap_temporal_shock_and_cold_wakeup) | Isolates online temporal filtering under abrupt non-stationarity: Arm A drops a 4-corner 2D Gaussian scale 1000x (10.0 -> 0.01) at step 401 (requiring 4/4 modes, shock_hq >= 0.85, shock_var_ratio_err <= 0.30); Arm B holds x_2 silent for 400 steps before activating symmetrically at step 401 (requiring 4/4 modes, wakeup_hq >= 0.85, wakeup_excursion_ratio <= 3.5). | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
 | [Law 4.2 (v2): Shallow 3L G + Deep 16L Critic with Trajectory-Peak Core-vs-Valley AUC](problems.md#fl_law4_cond_swap_deep_critic_v2) | Isolates deep-critic spectral conditioning on an 8-mode 2D ring (8/8 modes, hq >= 0.85, mass_tv <= 0.12, valley_fraction <= 0.05) with a 3L generator and 16L skip-free LeakyReLU critic while requiring the critic itself to reach core-vs-valley separation during training (peak_critic_valley_auc >= 0.85), closing dead-critic bypasses without penalizing Bayes-Nash D* -> const decay at convergence. | Selected recorded PASS: WFR-Core. |
 | [Law 5.1 / 5.2: Finite-Action Energy & State-Bandwidth Frontier (25-Grid + 64x64 Conv2d)](problems.md#fl_law5_energy_action_frontier) | Isolates finite-action physical work efficiency and optimizer state bandwidth: Arm A requires fast convergence on a 25-mode 5x5 Gaussian grid (25/25 modes, hq >= 0.90, mass_tv <= 0.12, first_pass_step_fraction <= 0.60) under cohort-isolated NVML J-to-PASS budgets; Arm B checks 64x64x3 Conv2d optimizer state bandwidth <= 8.0 B/param and per-step energy. | Selected recorded PASS: Axiom, Unified. |
+| [Law 2.4 Capability Probe: Finite-Sample Overcapacity Critic Memorization (32x32x3 RGB)](problems.md#cap_finite_sample_critic_memorization) | Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 with >12,000 params/sample) isolating finite-sample critic generalization without empirical-support memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_critic_slope_med >= 0.01) while preserving Arm A (<= 45) and Arm B (<= 55) feature FID. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Global Minima Probe: Minimal 42-Parameter 4-ReLU Algebraic Set-Operations Manifold](problems.md#global_minima_algebraic_net) | Tests whether unmodified GANTrainer with a provably minimal 42-parameter 2-layer ReLU generator (Linear(2,4)->ReLU->Linear(4,6), exact planted oracle error = 0.0) converges to the exact continuous 6D manifold X = (u1, u2, u1+u2, max(u1,u2), min(u1,u2), \|u1-u2\|) for u ~ N(0, I_2) across five final clean live checks. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Law 3.1 Global Minima Probe: Cost-Conditioned 6-Vertex LP Polytope Optimum Manifold](problems.md#global_minima_lp_polytope) | Tests whether unmodified GANTrainer learns the HiGHS-verified LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 over a strictly convex asymmetric 6-vertex polytope, grading exact primal feasibility violation, LP optimality gap, 6/6 vertex recovery, and normal-cone mass TV across five final clean live checks. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
+| [Law 5 Convergence Efficiency Stretch: Sustained 25-Mode Grid by Update 250 / 209 (RTX A6000 NVML)](problems.md#grid25_convergence_efficiency) | Confirm sustained clean 25-mode Gaussian grid quality by update 250 within 6,000 gross GPU joules on a dedicated NVIDIA RTX A6000 NVML energy counter, while recording secondary confirmation by update 209 on the same complete 1,000-update run. | No selected recorded PASS; see exact outcomes and dated diagnostic evidence below. |
 
 <a name="vector_unequal_width"></a>
 
@@ -2232,3 +2236,151 @@ Test: `fl_law5_energy_action_frontier` · Held for qualification; included in fu
 **Recommendation from the dated diagnosis.** Reduce convergence steps and per-step energy on WFR-Core and other lagging families while keeping state bandwidth <= 8 B/param.
 
 Evidence: [Experiment page](experiments/fl_law5_energy_action_frontier.md) · [Task declaration](../../configs/forge/tasks/fl_law5_energy_action_frontier.json).
+
+
+<a name="cap_finite_sample_critic_memorization"></a>
+
+## Law 2.4 Capability Probe: Finite-Sample Overcapacity Critic Memorization (32x32x3 RGB)
+
+Test: `cap_finite_sample_critic_memorization` · Held for qualification; included in full-suite results.
+
+**What it tests.** Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 with >12,000 params/sample) isolating finite-sample critic generalization without empirical-support memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_critic_slope_med >= 0.01) while preserving Arm A (<= 45) and Arm B (<= 55) feature FID.
+
+**Historical diagnosis (2026-10-15).** Overparameterized spatial critics on small fixed training sets (N=256) memorize empirical examples (high overfitting ratio r_v and train-vs-heldout accuracy gap), collapsing generator generalization even when the same critic converges cleanly on streaming N=inf data and a smaller critic succeeds on N=256.
+
+**Historical passer evidence.** Pending rev-26 NVIDIA L4 Forge sweep across selected families.
+
+- Pending rev-26 NVIDIA L4 cohort measurement.
+
+**Selected recipes' recorded results:**
+
+| Selected recipe | Result |
+| --- | --- |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/unified.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+| [WFR-Core](families/wfr_core.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) |
+
+**Recommendation from the dated diagnosis.** Measure unified-v18 and matched family baselines on discriminator_stability rev-26 to verify whether finite-sample critic generalization holds without sacrificing fresh-data convergence.
+
+Evidence: [Experiment page](experiments/cap_finite_sample_critic_memorization.md) · [Task declaration](../../configs/forge/tasks/cap_finite_sample_critic_memorization.json).
+
+
+<a name="global_minima_algebraic_net"></a>
+
+## Global Minima Probe: Minimal 42-Parameter 4-ReLU Algebraic Set-Operations Manifold
+
+Test: `global_minima_algebraic_net` · Held for qualification; included in full-suite results.
+
+**What it tests.** Tests whether unmodified GANTrainer with a provably minimal 42-parameter 2-layer ReLU generator (Linear(2,4)->ReLU->Linear(4,6), exact planted oracle error = 0.0) converges to the exact continuous 6D manifold X = (u1, u2, u1+u2, max(u1,u2), min(u1,u2), |u1-u2|) for u ~ N(0, I_2) across five final clean live checks.
+
+**Historical diagnosis (2026-10-15).** Because the generator has zero spare ReLU units, dead or misaligned hyperplanes and adversarial optimization noise trap training in suboptimal local minima instead of reaching the exact zero-error algebraic manifold.
+
+**Historical passer evidence.** Pending rev-26 NVIDIA L4 Forge sweep across selected families.
+
+- Pending rev-26 NVIDIA L4 cohort measurement.
+
+**Selected recipes' recorded results:**
+
+| Selected recipe | Result |
+| --- | --- |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/unified.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+| [WFR-Core](families/wfr_core.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) |
+
+**Recommendation from the dated diagnosis.** Measure unified-v18 and matched family baselines on discriminator_stability rev-26.
+
+Evidence: [Experiment page](experiments/global_minima_algebraic_net.md) · [Task declaration](../../configs/forge/tasks/global_minima_algebraic_net.json).
+
+
+<a name="global_minima_lp_polytope"></a>
+
+## Law 3.1 Global Minima Probe: Cost-Conditioned 6-Vertex LP Polytope Optimum Manifold
+
+Test: `global_minima_lp_polytope` · Held for qualification; included in full-suite results.
+
+**What it tests.** Tests whether unmodified GANTrainer learns the HiGHS-verified LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 over a strictly convex asymmetric 6-vertex polytope, grading exact primal feasibility violation, LP optimality gap, 6/6 vertex recovery, and normal-cone mass TV across five final clean live checks.
+
+**Historical diagnosis (2026-10-15).** Generators that smooth across piecewise-constant normal-cone boundaries produce infeasible interior averages with large LP optimality gaps or miss sharp polytope vertices.
+
+**Historical passer evidence.** Pending rev-26 NVIDIA L4 Forge sweep across selected families.
+
+- Pending rev-26 NVIDIA L4 cohort measurement.
+
+**Selected recipes' recorded results:**
+
+| Selected recipe | Result |
+| --- | --- |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/unified.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+| [WFR-Core](families/wfr_core.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) |
+
+**Recommendation from the dated diagnosis.** Measure unified-v18 and matched family baselines on discriminator_stability rev-26.
+
+Evidence: [Experiment page](experiments/global_minima_lp_polytope.md) · [Task declaration](../../configs/forge/tasks/global_minima_lp_polytope.json).
+
+
+<a name="grid25_convergence_efficiency"></a>
+
+## Law 5 Convergence Efficiency Stretch: Sustained 25-Mode Grid by Update 250 / 209 (RTX A6000 NVML)
+
+Test: `grid25_convergence_efficiency` · Held for qualification; included in full-suite results.
+
+**What it tests.** Confirm sustained clean 25-mode Gaussian grid quality by update 250 within 6,000 gross GPU joules on a dedicated NVIDIA RTX A6000 NVML energy counter, while recording secondary confirmation by update 209 on the same complete 1,000-update run.
+
+**Historical diagnosis (2026-10-15).** Slow early acquisition or high per-step energy delays sustained 25-mode convergence past update 250 or exceeds the 6,000 J budget; non-RTX A6000 hosts honestly report BLOCKED because the task binds to a direct RTX A6000 NVML counter.
+
+**Historical passer evidence.** Pending rev-26 measurement (BLOCKED on NVIDIA L4 hosts; requires dedicated NVIDIA RTX A6000 NVML cohort).
+
+- Requires dedicated NVIDIA RTX A6000 NVML cohort (honestly BLOCKED on Colab NVIDIA L4).
+
+**Selected recipes' recorded results:**
+
+| Selected recipe | Result |
+| --- | --- |
+| [Atlas](families/atlas.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/atlas.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [Axiom](families/axiom.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/axiom.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [BCAP](families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [BISPF](families/bispf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/bispf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [E22](families/e22.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/e22.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [EMPF](families/empf.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/empf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [K3P](families/k3p.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/k3p.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [KA2](families/ka2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/ka2.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [R1/R2](families/r1r2.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [RHBI](families/rhbi.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [Unified](families/unified.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/unified.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+| [WFR-Core](families/wfr_core.md#cohort-cuda-09ccd56831f0) | [NOT MEASURED](families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) |
+
+**Recommendation from the dated diagnosis.** Record honest hardware-bound BLOCKED receipts on Colab NVIDIA L4 rev-26 runs and evaluate on a dedicated RTX A6000 cohort when available.
+
+Evidence: [Experiment page](experiments/grid25_convergence_efficiency.md) · [Task declaration](../../configs/forge/tasks/grid25_convergence_efficiency.json).

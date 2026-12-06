@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "encoder_posterior_odds",
+  "revision": 1,
+  "goal": "encoder_posterior_odds",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure posterior odds against the exact live decoder likelihood on the categorical VAE's retained states. This is a separate diagnostic of the model posterior.",
+  "assignments": [
+    {
+      "task": "cap_encoder_posterior_odds",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

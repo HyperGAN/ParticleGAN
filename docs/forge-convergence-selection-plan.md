@@ -181,7 +181,7 @@ adoption still requires accepted calibration and the separate robustness stage.
 The round must declare the target task or fixed target suite, numerical accuracy
 and coverage predicates, observation cadence, confirmation window, acquisition
 deadline, subsequent stability window, and full execution budget. The existing
-[ring hold declaration](../configs/forge/tasks/ring_hold.json) illustrates
+[archived ring hold declaration](https://github.com/HyperGAN/ParticleGAN/blob/bea1feee731ffb25189b7c91c38cd3d28f41e8d5/configs/forge/tasks/ring_hold.json) illustrates
 first confirmed acquisition followed by uninterrupted hold. Preserve each task's
 actual evaluator; a later attractive window cannot replace a failed first hold.
 

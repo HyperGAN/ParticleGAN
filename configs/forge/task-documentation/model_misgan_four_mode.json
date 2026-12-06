@@ -8,13 +8,12 @@
     "law3_cond_fiber"
   ],
   "capabilities": {
-    "isolates": [
-      "recover_partially_observed_distribution",
-      "deconfound_conditional_fiber_and_tails"
-    ],
+    "isolates": [],
     "exercises": [
       "represent_disconnected_multimodal_support",
-      "maintain_two_player_timescale_balance"
+      "maintain_two_player_timescale_balance",
+      "deconfound_conditional_fiber_and_tails",
+      "recover_partially_observed_distribution"
     ]
   },
   "edge_cases": [
@@ -23,7 +22,7 @@
     "8d-subspace"
   ],
   "intuition": "Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its block sensor-dropout mask law strictly from incomplete observations, plus a stochastic neural imputer verified on held-out queries.",
-  "failure_mode": "Leaking mask gradients into data generation or collapsing imputer uncertainty produces off-plane points or overwrites observed coordinates.",
+  "failure_mode": "An imputer can collapse to one branch or overwrite observed entries. Complete-mode centroids and two-atom conditional draws retain enough spread between modes to pass despite losing within-mode variation.",
   "protocol_notes": "Research diagnostic model-mode MisGAN task (4 modes on 8D Hadamard subspace).",
   "diagram_kind": "misgan_masked",
   "custom_mermaid": null

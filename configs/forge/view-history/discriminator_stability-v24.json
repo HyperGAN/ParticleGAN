@@ -1,0 +1,574 @@
+{
+  "schema_version": 1,
+  "id": "discriminator_stability",
+  "revision": 24,
+  "goal": "discriminator_stability",
+  "assignments": [
+    {
+      "task": "clockfree_audit_measurement_v1",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 0
+    },
+    {
+      "task": "t3_iso_scale_mass_8x",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 1
+    },
+    {
+      "task": "model_ae_gan_multimodal",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 2
+    },
+    {
+      "task": "model_vae_categorical",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 3
+    },
+    {
+      "task": "interp_sparse_arc",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 4
+    },
+    {
+      "task": "ring16_acquisition_v2",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 5
+    },
+    {
+      "task": "img_stripes2",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 6
+    },
+    {
+      "task": "model_vae_hard",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 7
+    },
+    {
+      "task": "model_ae_reconstruction",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 8
+    },
+    {
+      "task": "gaussian1d_smoke_v2",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 9
+    },
+    {
+      "task": "zero_tanh_smoke",
+      "qualification_tier": 1,
+      "importance": "required",
+      "order": 10
+    },
+    {
+      "task": "t3_iso_beyond_horizon_init",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "order": 11,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1."
+      }
+    },
+    {
+      "task": "cap_curved_normal_dissipation",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Curved S^1_R circle manifold (ker(Sigma_Y)={0}) paired with an equilibrium normal-bundle critic arm isolating sustain_manifold_normal_dissipation (Law 2.2 / potential-force).",
+        "graduation": "Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 12
+    },
+    {
+      "task": "cap_temporal_shock_and_cold_wakeup",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering).",
+        "graduation": "Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 13
+    },
+    {
+      "task": "cap_pure_adversarial_rotation",
+      "qualification_tier": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Live 2D Gaussian GANTrainer paired with a zero-OT bilinear rotational arm isolating contract_pure_adversarial_rotation (Law 4.3 / symplectic-game).",
+        "graduation": "Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 14
+    },
+    {
+      "task": "vector_unequal_width",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 0
+    },
+    {
+      "task": "vector_anisotropic",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 1
+    },
+    {
+      "task": "vector_overlap",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 2
+    },
+    {
+      "task": "vector_unequal_mass_v2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 3
+    },
+    {
+      "task": "vector_spiral",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 4
+    },
+    {
+      "task": "img_bars4",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 5
+    },
+    {
+      "task": "img_intensity2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 6
+    },
+    {
+      "task": "img_blobs4",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 7
+    },
+    {
+      "task": "grid100",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 8
+    },
+    {
+      "task": "rotated100",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 9
+    },
+    {
+      "task": "staggered100",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 10
+    },
+    {
+      "task": "nash_overpowered_generator_ring16",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 11
+    },
+    {
+      "task": "nash_overpowered_critic_ring16",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 12
+    },
+    {
+      "task": "fl_law2_pure_adversarial_codim1",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 13
+    },
+    {
+      "task": "bytegan_hypercube8",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 14
+    },
+    {
+      "task": "interp_img_patch_shift",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 15
+    },
+    {
+      "task": "interp_saddle_barycentric",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 16
+    },
+    {
+      "task": "bn_dcgan_rgb32_b256_diagnostic",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 17
+    },
+    {
+      "task": "five_word_joint_smoke_1800s",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 18
+    },
+    {
+      "task": "ddgan_gaussian_chain_v2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 19
+    },
+    {
+      "task": "ddgan_bimodal_chain_v2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 20
+    },
+    {
+      "task": "ae_ddgan_gaussian_chain_v2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 21
+    },
+    {
+      "task": "fl_law1_noisy_atomic_codebook_v2",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 22
+    },
+    {
+      "task": "fl_law41_trust_rare1pct_tanh",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 23
+    },
+    {
+      "task": "fl_law42_swap_deep_critic_16l",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 24
+    },
+    {
+      "task": "fl_law44_two_scale_stationary",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 25
+    },
+    {
+      "task": "fl_law5a_masked_obs_recovery",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 26
+    },
+    {
+      "task": "fl_law5b_intrinsic_subspace_d64",
+      "qualification_tier": 2,
+      "importance": "required",
+      "order": 27
+    },
+    {
+      "task": "ae_ddgan_bimodal_chain_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "order": 28,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe.",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers."
+      }
+    },
+    {
+      "task": "fl_law1_highd_rank_d32_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "order": 29,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching."
+      }
+    },
+    {
+      "task": "fl_law42_deep_resbn_and_conv1x1_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "order": 30,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015."
+      }
+    },
+    {
+      "task": "precision_gaussian_mxfp8",
+      "qualification_tier": 2,
+      "order": 31,
+      "importance": "stretch",
+      "stretch": {
+        "reason": "frontier",
+        "summary": "Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format MXFP8 software-reference training arithmetic?",
+        "explanation": "reports/forge/precision-stretch/README.md#precision-stretch",
+        "graduation": "Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass."
+      }
+    },
+    {
+      "task": "precision_gaussian_nvfp4",
+      "qualification_tier": 2,
+      "order": 32,
+      "importance": "stretch",
+      "stretch": {
+        "reason": "frontier",
+        "summary": "Can one unchanged family recipe learn the scalar Gaussian with Blackwell-format NVFP4 software-reference training arithmetic?",
+        "explanation": "reports/forge/precision-stretch/README.md#precision-stretch",
+        "graduation": "Consider counted status only after native parity, independent calibration and a global recipe that retains every counted pass."
+      }
+    },
+    {
+      "task": "fl_law2_deriv_smooth_vit",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Aligned Law 2.3 smooth ViT critic probe (600 steps) isolating preserve_mixed_derivative_faithfulness (Law 2.3 / potential-force).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 33
+    },
+    {
+      "task": "fl_law4_cond_swap_deep_critic_v2",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Aligned Law 4.2 16-layer skip-free deep critic probe with peak trajectory valley ROC-AUC (800 steps) isolating recover_deep_spectral_conditioning (Law 4.2 / pullback-geometry).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 34
+    },
+    {
+      "task": "fl_law5_energy_action_frontier",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Aligned Law 5 energy-to-quality and per-step overhead frontier probe (1000 steps) isolating minimize_per_step_compute_and_memory_overhead and minimize_finite_horizon_energy_to_quality (Law 5 / energy-action).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 35
+    },
+    {
+      "task": "cap_finite_sample_critic_memorization",
+      "qualification_tier": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization).",
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers."
+      },
+      "order": 36
+    },
+    {
+      "task": "precision_gaussian_fp32",
+      "qualification_tier": 2,
+      "importance": "diagnostic",
+      "order": 37
+    },
+    {
+      "task": "ring_extension_v2",
+      "qualification_tier": 3,
+      "importance": "required",
+      "order": 0
+    },
+    {
+      "task": "five_word_joint_hold_v2",
+      "qualification_tier": 3,
+      "importance": "required",
+      "order": 1
+    },
+    {
+      "task": "grid100_14k",
+      "qualification_tier": 3,
+      "importance": "required",
+      "order": 2
+    },
+    {
+      "task": "fl_law3_highd_orphan_d32_v2",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 0,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary Haar-rotated R^32 target with 8% distant orphan isolating Law 3A high-dimensional transport."
+      }
+    },
+    {
+      "task": "nash_unequal_width_hostile_imbalance",
+      "qualification_tier": 4,
+      "order": 1,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization?",
+        "explanation": "reports/forge/studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance",
+        "graduation": "Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass."
+      }
+    },
+    {
+      "task": "bytegan_bigan_dictionary",
+      "qualification_tier": 4,
+      "order": 2,
+      "importance": "stretch",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Can a joint BiGAN (G, E, D) with 256 zero-sigma ParticlePrior codes learn a bidirectional 1-to-1 byte dictionary over {-1, +1}^8 with exact generation, byte reconstruction, and particle indexing?",
+        "explanation": "reports/forge/bytegan-stretch/README.md#bytegan_bigan_dictionary",
+        "graduation": "Consider counted status only after independent calibration and one global recipe that passes bidirectional 256-byte dictionary lookup while retaining every counted pass."
+      }
+    },
+    {
+      "task": "grid100_mlp16_10k",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 3,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Calibrated 10,000-step 16-layer skip-free unnormalized MLP generator on the 100-mode grid100 target."
+      }
+    },
+    {
+      "task": "grid100_res16_tanh",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 4,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Unscaled identity-skip 16-layer residual MLP with bounded 5.25*tanh output on the 100-mode grid100 target.",
+        "explanation": "reports/forge/test-dispositions-20261015/README.md#unresolved"
+      }
+    },
+    {
+      "task": "fl_law2_groupnorm_and_vit_sprites_v2",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 5,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 32x32x3 RGB 4-class sprites with ResNet+GroupNorm generator and ViT SDPA critic over 1,600 steps."
+      }
+    },
+    {
+      "task": "fl_law1_aniso_unequal_modes",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 6,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 8-mode 10:1 rotated anisotropic ellipses with 4:1 mass skew and batch size 16 testing Law 1A local metric."
+      }
+    },
+    {
+      "task": "grid100_res16_scaled_tanh_v2",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 7,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Clean un-neutered 1/sqrt(14) branch-scaled 16-layer ResNet with LayerNorm and exact-autograd TanhRailGuard on grid100."
+      }
+    },
+    {
+      "task": "img_bars4_residual16_v2",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 8,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 4-bar 8x8 Conv2d image task with nearest-upsample residual16 architecture transfer sentinel."
+      }
+    },
+    {
+      "importance": "stretch",
+      "order": 9,
+      "qualification_tier": 4,
+      "task": "cgan_overlapping_classes",
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Mirza-Osindero concat vs Miyato-Koyama projection cGAN on 4 overlapping annular rings testing class separability.",
+        "explanation": "reports/forge/test-dispositions-20261015/README.md#unresolved"
+      }
+    },
+    {
+      "task": "model_misgan_four_mode",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 10,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5)."
+      }
+    },
+    {
+      "task": "ring16_bigan_continuous",
+      "qualification_tier": 4,
+      "importance": "stretch",
+      "order": 11,
+      "stretch": {
+        "schema": "forge_stretch_v1",
+        "reason": "frontier",
+        "summary": "Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction.",
+        "explanation": "reports/forge/test-dispositions-20261015/README.md#unresolved"
+      }
+    }
+  ],
+  "eligibility": {},
+  "calibration": {
+    "status": "provisional",
+    "adoption_blocker": "Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities."
+  },
+  "ranking": {
+    "policy": "qualified_tier_only_with_raw_metrics",
+    "compare_compatible_cohorts": true,
+    "cost_separate": true
+  },
+  "policy_change_reason": "2026-12-04 Finite-Sample Critic Memorization Capability Probe (rev 24): archive rev 23 byte-for-byte; preserve every Tier 1-3 required assignment untouched; add the 3-curve 32x32x3 RGB continuous-manifold probe (cap_finite_sample_critic_memorization) to Tier 2 stretch so Tier 1 + Tier 2 (required + stretch/held) isolates all 26/26 canonical problem-side capabilities including resist_finite_sample_critic_memorization (Law 2.4 / Principle C empirical-generalization).",
+  "previous_revision": {
+    "revision": 23,
+    "archive": "configs/forge/view-history/discriminator_stability-v23.json",
+    "policy_fingerprint": "63a8b21dc77bd94519b69069d486a88da3d585bea5ee700bde0c3589bcede34b"
+  }
+}

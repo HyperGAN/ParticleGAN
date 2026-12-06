@@ -8,10 +8,16 @@ the independent-particle statistics in [`e22`](e22.md). It makes no claim that
 the original equal-mass density, split-conformal or Benjamini–Hochberg laws
 apply to a dense conditional blend.
 
-The [penalty, represented-mass and noisy-game guide](e22_routed_game.md)
-documents the current DV12 law, token penalty convention and checkpoint
-compatibility. Structural evidence remains a clean paired-feature diagnostic;
-its instantaneous gains do not establish adversarial game repair.
+This is the integration contract for applications binding `RoutedRows` to a
+conditional model. Start with [binding the conditional forward](#binding-the-conditional-forward).
+For a bank shared across layers, follow the [sequential routing sites](e22_routed_sites.md)
+guide. The [penalty and noisy-game guide](e22_routed_game.md) specifies the DV12
+law, token penalty units and checkpoint compatibility. An accepted row move
+records a clean paired-feature gain. The noisy adversarial game has its own
+quality gate. The [synchronization
+guide](e22_routed_readbacks.md) describes the cost of reading diagnostics at
+many sites. For evidence on caption transfer, see the
+[historical caption and convergence studies](#historical-caption-and-convergence-studies).
 
 The runnable [`e22_routed_paired.py`](../examples/e22_routed_paired.py) trains a
 paired-edit task using source and time inputs. A frozen BF16 host runs beside
@@ -305,3 +311,19 @@ For multiple sequential token sites sharing one bank, see the
 [complete-model example and matched comparison](e22_routed_sites.md). Its
 second-site queries depend on the first-site output, and every conditional
 probe or guard reruns the full conditioned model.
+
+## Historical caption and convergence studies
+
+Each record below uses the task, controls and gate named in its protocol.
+In particular, untied output heads improved held-out accuracy in a generated
+caption fixture. The follow-up on actual captions missed its required
+improvement over ordinary LoRA. The links distinguish these two measurements.
+
+| Question | Protocols and recorded outcomes |
+| --- | --- |
+| How did the original routed game behave? | [Quality diagnosis at `03e6d705`](e22_routed_debug.md), [learned-game convergence](e22_routed_convergence.md), [signed particle-use gate correction](e22_routed_convergence_signed_gate.md) |
+| Does convergence depend on the guidance pair, teacher or noise? | [Shared guidance pair](e22_routed_convergence_guided_pair.md), [rotated teacher](e22_routed_convergence_rotated_teacher.md), [local stationarity against a frozen critic](e22_routed_game_stationarity.md), [antithetic variance probe](e22_routed_antithetic_variance.md) |
+| Does a clean generator forward help? | [Portable convergence study](e22_routed_g_clean.md), [actual-caption verification](e22_routed_g_clean_caption_results.md) |
+| Do untied heads improve caption accuracy? | [Generated caption baseline](e22_routed_caption_accuracy.md), [untied-head fixture and result](e22_routed_caption_untied.md), [actual-caption verification](e22_routed_untied_caption_results.md) |
+| Which features of the generated fixture affect the result? | Game normalization ([protocol](e22_routed_caption_normalization.md), [result](e22_routed_caption_normalization_results.md)), cross-time correlation ([protocol](e22_routed_caption_flow.md), [result](e22_routed_caption_flow_results.md)), frozen-host statistics ([protocol](e22_routed_caption_frozen_stats.md), [result](e22_routed_caption_frozen_stats_results.md)) |
+| Does the generated result persist through the later penalty phases? | [Extended protocol](e22_routed_caption_late_phase.md), [recorded result](e22_routed_caption_late_phase_results.md), [CI orchestration correction](e22_routed_caption_late_phase_ci.md) |

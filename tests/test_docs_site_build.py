@@ -113,6 +113,7 @@ def test_build_docs_site_skip_mkdocs_stages_portal_and_leaves_repo_clean(tmp_pat
     docs = build_dir / "docs"
     expected_files = [
         docs / "index.md",
+        docs / "research-loop/index.md",
         docs / "leaderboard.md",
         docs / "technique-inventory.md",
         docs / "laws/index.md",
@@ -148,7 +149,8 @@ def test_build_docs_site_skip_mkdocs_stages_portal_and_leaves_repo_clean(tmp_pat
     assert len(payload["families"]) >= 10
     assert len(payload["tasks"]) > 100
     assert len(payload["energy_benchmarks"]) > 0
-    assert len(payload["laws"]) >= 4
+    declared_laws = portal.load_laws_registry(ROOT)["laws"]
+    assert [law["id"] for law in payload["laws"]] == [law["id"] for law in declared_laws]
     assert payload["laws_meta"]["epistemic_status"] == "provisional_evolving"
     assert payload["caveats"]
 
@@ -156,6 +158,10 @@ def test_build_docs_site_skip_mkdocs_stages_portal_and_leaves_repo_clean(tmp_pat
     mkdocs_text = (build_dir / "mkdocs.yml").read_text(encoding="utf-8")
     assert "!!python/name:pymdownx.superfences.fence_code_format" in mkdocs_text
     assert "pymdownx.arithmatex:" in mkdocs_text
+    loop_nav = '"The agent research loop for GAN stabilization": "research-loop/index.md"'
+    assert mkdocs_text.index(loop_nav) < mkdocs_text.index('"Leaderboard":')
+    assert '"Experiments, capabilities and working theory":' in mkdocs_text
+    assert "laws/four-laws.md" not in mkdocs_text
     assert '"Families":' in mkdocs_text
     assert '"Active Selected Families":' in mkdocs_text
     assert '"Historical & Ablation Families":' in mkdocs_text
@@ -197,6 +203,7 @@ def test_stdlib_leaderboard_fallback_matches_hf_publish():
     for tid in set(td_std_by_id) & set(td_full_by_id):
         assert td_std_by_id[tid]["capabilities"] == td_full_by_id[tid]["capabilities"], tid
         assert td_std_by_id[tid]["derived_principles"] == td_full_by_id[tid]["derived_principles"], tid
+        assert td_std_by_id[tid]["laws"] == td_full_by_id[tid]["laws"], tid
 
 
 def test_portal_javascript_syntax_and_helpers():
@@ -242,8 +249,10 @@ def test_portal_javascript_syntax_and_helpers():
         "if (lTheory !== '../laws/theory-laws/#law-1') throw new Error('bad theory law href: ' + lTheory);"
         "const lLegacy = m.resolveLawDocHref('../', 'law-1', 'docs/four-laws.md');"
         "if (lLegacy !== '../laws/four-laws/#law-1') throw new Error('bad legacy law href: ' + lLegacy);"
+        "const oldSnapshot = m.resolveLawDocHref('../', 'law-1--representational--chart-economy');"
+        "if (oldSnapshot !== '../laws/four-laws/#law-1--representational--chart-economy') throw new Error('broken legacy fragment');"
         "const lFallback = m.resolveLawDocHref('../', 'law-1', undefined);"
-        "if (lFallback !== '../laws/four-laws/#law-1') throw new Error('bad fallback law href: ' + lFallback);"
+        "if (lFallback !== '../laws/theory-laws/#law-1') throw new Error('bad fallback law href: ' + lFallback);"
     )
     subprocess.run([node, "-e", helper_check], check=True)
 
@@ -269,9 +278,30 @@ def test_mkdocs_strict_build_when_installed(tmp_path):
         cwd=str(ROOT),
         check=True,
     )
-    assert (site_dir / "index.html").is_file()
+    from html.parser import HTMLParser
+
+    class HeroLinks(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.hrefs = []
+
+        def handle_starttag(self, tag, attrs):
+            attr = dict(attrs)
+            if tag == "a" and "md-button" in attr.get("class", "").split():
+                self.hrefs.append(attr["href"])
+
+    links = HeroLinks()
+    links.feed((site_dir / "index.html").read_text(encoding="utf-8"))
+    assert links.hrefs[0] == "research-loop/"
+    loop_html = (site_dir / links.hrefs[0] / "index.html").read_text(encoding="utf-8")
+    assert 'id="the-agent-research-loop-for-gan-stabilization"' in loop_html
     assert (site_dir / "leaderboard/index.html").is_file()
-    assert (site_dir / "laws/four-laws/index.html").is_file()
+    legacy_html = (site_dir / "laws/four-laws/index.html").read_text(encoding="utf-8")
+    assert 'id="law-1--representational--chart-economy"' in legacy_html
+    theory_html = (site_dir / "laws/theory-laws/index.html").read_text(encoding="utf-8")
+    for law in portal.load_laws_registry(ROOT)["laws"]:
+        for section in [law, *law.get("sub_laws", [])]:
+            assert f'id="{section["doc_anchor"]}"' in theory_html
     assert (site_dir / "families/unified/index.html").is_file()
     assert (site_dir / "assets/data/leaderboard.json").is_file()
     lb_html = (site_dir / "leaderboard/index.html").read_text(encoding="utf-8")
@@ -427,7 +457,7 @@ def test_stdlib_leaderboard_fallback_capabilities_principles_parity_synthetic(tm
         json.dumps(
             {
                 "title": "100-Mode Grid",
-                "laws": ["law4_cond"],
+                "laws": ["law4"],
                 "capabilities": {
                     "isolates": ["cap_scale_homog"],
                     "exercises": ["cap_deriv_faith"],
@@ -455,6 +485,7 @@ def test_stdlib_leaderboard_fallback_capabilities_principles_parity_synthetic(tm
 
     std_grid = next(t for t in std["task_definitions"] if t["task_id"] == "grid100")
     full_grid = next(t for t in full["task_definitions"] if t["task_id"] == "grid100")
+    assert std_grid["laws"] == full_grid["laws"] == ["law4", "law4_cond"]
     assert std_grid["capabilities"] == full_grid["capabilities"] == {
         "isolates": ["cap_scale_homog"],
         "exercises": ["cap_deriv_faith"],
@@ -488,7 +519,11 @@ def test_laws_hub_fallback_links_theory_laws_learnings_and_capabilities():
         has_theory_learnings=True,
         has_capabilities_doc=True,
     )
+    assert "# Experiments, capabilities and working theory" in rendered
+    assert "(four-laws.md)" not in rendered
     assert "(theory-laws.md)" in rendered
     assert "(theory-learnings.md)" in rendered
     assert "(capabilities.md)" in rendered
     assert "(theory-laws.md#31-representational-chart)" in rendered
+    partial = portal._render_laws_hub_fallback(laws_reg, [], has_legacy_doc=True)
+    assert "(four-laws.md#31-representational-chart)" not in partial

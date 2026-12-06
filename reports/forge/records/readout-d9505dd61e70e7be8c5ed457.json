@@ -1,0 +1,197 @@
+{
+  "attempt_ids": [
+    "dc2edbc9b7b5413eb027afd534f3cb6c"
+  ],
+  "candidate_id": "bispf-optimized-v1",
+  "candidate_revision": "1444fd56f74afa7dac87fc65d7cb672a34c5788fdc3e639e14c76e9738425776",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "The compound AE-GAN result had no angle requirement. This diagnostic measures the optimizer in isolation. The loss-scale swap and analytic scorer controls leave full-game transfer open.",
+  "conclusion": "The prespecified missed-gate prediction was falsified. All 16 eligible component updates improved both bounded losses at the frozen angle and scales. Exact opposition admitted no strict direction and produced zero motion.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "dc2edbc9b7b5413eb027afd534f3cb6c"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "b8d45067d46ea04d9b87c004929613b9506c532e7e945b7de0d470ae509e750f",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "stop_revision",
+      "observed": {
+        "falsifier": {
+          "satisfied": true,
+          "value": 1.511928861892905
+        },
+        "prediction": {
+          "satisfied": false,
+          "value": 1.511928861892905
+        }
+      },
+      "outcome": "falsified",
+      "provenance": [
+        {
+          "attempt_id": "dc2edbc9b7b5413eb027afd534f3cb6c",
+          "producer_request_id": "abf0e00fab8b9fb66b07327f",
+          "producer_study_id": "bispf-pareto-conflict-v1",
+          "result_hash": "ec647891963b2706cd4e81e1c711f4b8f87e95b041439c4d411f1f4574c71e02",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "df19ec949eb96e01f3f6c72192b1eabf9a3ebb41920e7b64342f90faed163fd2",
+        "contract_sha256": "b8d45067d46ea04d9b87c004929613b9506c532e7e945b7de0d470ae509e750f",
+        "control_binding_sha256": "85ddec9e0fffa97047973dbdc104164a1af03130a73e38431a6cda5dca8b5881",
+        "policy_fingerprint": "147156f8c66c54568decf15d9a9948408877ab0b018621f64da47bdbc1eccefa",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "9b8ba0f26f3588c93824b5bf07c14e2b74e4436697ac3f00c40ce6efa59a5032"
+      },
+      "study_id": "bispf-pareto-conflict-v1",
+      "study_sha256": "9b8ba0f26f3588c93824b5bf07c14e2b74e4436697ac3f00c40ce6efa59a5032"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "pareto_conflict",
+  "hypothesis": "At least one protected loss misses either the absolute finite progress floor or half of the attainable common-descent margin in at least one update at loss scales (1,4) or (4,1). This translates the eight-step hypothesis frozen in reports/forge/pareto-conflict/protocol.md at 25916e345 into a Forge replay.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Measure the incidence and severity of comparable conflicts on actual shared decoder updates before attributing composite-host failures to Pareto stalls.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "dc2edbc9b7b5413eb027afd534f3cb6c",
+        "result_hash": "ec647891963b2706cd4e81e1c711f4b8f87e95b041439c4d411f1f4574c71e02",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-d9505dd61e70e7be8c5ed457",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/dc2edbc9b7b5413eb027afd534f3cb6c/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 60,
+      "candidate_budget_seconds": 60,
+      "id": "bispf-pareto-conflict-v1"
+    },
+    "candidate": "bispf-optimized-v1",
+    "competing_explanation": "The unchanged dense generator optimizer can make sufficient simultaneous finite progress across all sixteen eligible updates. A compound AE-GAN outcome provides motivation and does not demonstrate that any near-antiparallel gradients occurred.",
+    "control": {
+      "candidate_id": "bispf-optimized-quintic-v1",
+      "task_map": {
+        "cap_pareto_conflict": "model_ae_gan_multimodal"
+      }
+    },
+    "falsifier": {
+      "metric": "worst_gate_ratio_to_date",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "cap_pareto_conflict",
+      "threshold": 1.0
+    },
+    "hypothesis": "At least one protected loss misses either the absolute finite progress floor or half of the attainable common-descent margin in at least one update at loss scales (1,4) or (4,1). This translates the eight-step hypothesis frozen in reports/forge/pareto-conflict/protocol.md at 25916e345 into a Forge replay.",
+    "id": "bispf-pareto-conflict-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "worst_gate_ratio_to_date",
+      "op": "<",
+      "phase": "final",
+      "task_id": "cap_pareto_conflict",
+      "threshold": 1.0
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "_attempt_id": "a90dcd247bfe41d8835b203587ace920",
+          "compatibility_key": "4e1a28d6aa692eb178a83845ee3ce0672ab0912d1b33659426acbff705f6f690",
+          "gate_status": "PASS",
+          "task_id": "model_ae_gan_multimodal"
+        },
+        "path": "reports/forge/records/readout-143d85d4540548b0ecec1604.json",
+        "selector": [
+          "task_results",
+          11
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "pareto_conflict"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "bispf-pareto-conflict-v1",
+  "study_sha256": "9b8ba0f26f3588c93824b5bf07c14e2b74e4436697ac3f00c40ce6efa59a5032",
+  "task_results": [
+    {
+      "compatibility_key": "e348fedc897e40aa78a255a79b23dda91652adf7bb685df2b809e74eeee746b4",
+      "cost": {
+        "adapter_loop_seconds": 0.08089866675436497,
+        "adapter_seconds": 1.7938016359694302,
+        "charged_task": "cap_pareto_conflict",
+        "completed_steps": 8,
+        "device": "cpu",
+        "execution_seconds": 9.245844445656985,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "generator": 24
+        },
+        "runner_seconds": 2.799533500801772,
+        "wall_seconds": 9.245844445656985
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.511928861892905,
+        "minimum_stable_checks": 8,
+        "passed": true,
+        "suffix_min_margin": 0.511928861892905,
+        "terminal_passed": 8
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.511928861892905,
+        "min_finite_progress": 0.0005998867836015921,
+        "min_margin": 0.511928861892905,
+        "min_margin_fraction": 0.7559644309464525,
+        "step": 8,
+        "suffix_min_margin": 0.511928861892905,
+        "worst_gate_ratio_to_date": 1.511928861892905
+      },
+      "raw_status": "completed",
+      "reason": "recomputed cap_pareto_conflict gates (8/8 terminal checks passed)",
+      "task_id": "cap_pareto_conflict"
+    }
+  ]
+}

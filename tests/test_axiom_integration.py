@@ -291,9 +291,9 @@ def test_axiom_v6_ast_hygiene_dag_and_complexity() -> None:
 
 def test_recipe_invariants_179_fields_default_and_torch_free() -> None:
     assert len(dataclasses.fields(pg.Recipe)) == 179
-    assert pg.DEFAULT_RECIPE == "unified_v17"
-    assert pg.get_recipe() == pg.get_recipe("unified_v17")
-    assert pg.get_recipe("gan") == pg.get_recipe("unified_v17")
+    assert pg.DEFAULT_RECIPE == "unified_v18"
+    assert pg.get_recipe() == pg.get_recipe("unified_v18")
+    assert pg.get_recipe("gan") == pg.get_recipe("unified_v18")
 
     rec = pg.get_recipe("axiom")
     assert rec.critic_formulation == "axiom"
@@ -315,7 +315,7 @@ def test_recipe_invariants_179_fields_default_and_torch_free() -> None:
                 "m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m); "
                 "assert 'torch' not in sys.modules; "
                 "assert len(dataclasses.fields(m.Recipe)) == 179; "
-                "assert m.DEFAULT_RECIPE == 'unified_v17'; "
+                "assert m.DEFAULT_RECIPE == 'unified_v18'; "
                 "assert m.get_recipe_fields('axiom')['critic_formulation'] == 'axiom'"
             ),
         ],

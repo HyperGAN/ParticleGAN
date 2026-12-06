@@ -1,0 +1,67 @@
+{
+  "schema_version": 1,
+  "id": "r1r2-mixed-derivative-fidelity-v1",
+  "status": "ready",
+  "candidate": "recipe-prior-refactor-r1r2-v1",
+  "control": {
+    "candidate_id": "recipe-prior-refactor-r1r2-v1",
+    "task_map": {
+      "mixed_derivative_r1r2": "fl_law2_deriv_smooth_vit"
+    }
+  },
+  "hypothesis": "After 32 updates of the frozen public trainer on this CPU diagnostic, the relative vector error of the R1/R2 penalty gradient is at most 0.005 against a double-precision reverse-over-reverse reference with the same effective penalty coefficient. The task separately grades direction, magnitude, the independent reference check and the three terminal observations.",
+  "competing_explanation": "A gradient can point in the correct direction while a coefficient or derivative scaling error changes its magnitude. The earlier smooth-ViT cosine gate accepts even a hundredfold gain error. A symmetric secant of first parameter derivatives checks the reference separately on the same critic. The earlier host is a design control. Only the new task is trained.",
+  "scope": {
+    "view": "mixed_derivative_fidelity",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "r1r2-mixed-derivative-fidelity-v1",
+    "candidate_budget_seconds": 180,
+    "budget_seconds": 180
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+      "selector": ["decisions", 17],
+      "identity": {
+        "task": "fl_law2_deriv_smooth_vit",
+        "capability": "preserve_mixed_derivative_faithfulness",
+        "role": "exercises"
+      },
+      "use": "motivation_only"
+    },
+    {
+      "path": "reports/forge/records/readout-4073c1be2458b0743355360e.json",
+      "selector": ["task_results", 4],
+      "identity": {
+        "task_id": "fl_law2_deriv_smooth_vit",
+        "gate_status": "PASS",
+        "compatibility_key": "61f003385801974f3c17f6b9ec74c1bf79b12a63cc38decb70a0cdf1bd14e8c8"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "mixed_derivative_r1r2",
+    "metric": "relative_gradient_error",
+    "op": "<=",
+    "threshold": 0.005,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "mixed_derivative_r1r2",
+    "metric": "relative_gradient_error",
+    "op": ">",
+    "threshold": 0.005,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

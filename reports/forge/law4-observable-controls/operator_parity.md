@@ -1,0 +1,9 @@
+# Linear and 1x1 Conv2d update parity
+
+Axiom passed the eight-update CPU diagnostic. Across both players, eight residual blocks and the output head, the largest relative RMS disagreement in a single update was **0.0000678**, below the prespecified **0.05** limit. Permuting Conv query correspondence on a matched reference trajectory preserved its sample marginals and produced **1.342**, which fails the same gate. [Frozen protocol](operator_parity_protocol.json) · [Exact measurements and source hashes](operator_parity_result.json) · [Actual training GIF](../../../docs/media/law4-observable-controls/operator_parity.gif)
+
+Each arm started with the same prior, recipe and training RNG states. The initial maximum absolute feature difference was 0.000000358. Each update consumed the same real minibatch in both arms. The observer passed 64 fixed initial-prior latents to each generator and 64 fixed target vectors to each critic. It compared corresponding changes at every layer on the same query. The largest discrepancy occurred in the critic's first residual block at update seven. Restoring both trainers at update four in a new fixture reproduced every final scored activation and the final training state exactly.
+
+The result supports local functional update parity for width-32 branch-RMSNorm Linear and 1x1 Conv2d twins under this Axiom recipe. The original 500-update task measures generated-distribution quality. Strided convolutions, BatchNorm running statistics, other optimizers and long-horizon parity remain open. A wider claim would need matched activations from those operators under their own sampling and budget contracts.
+
+Run `python -u -m benchmarks.toy_audit.operator_parity` from the repository root. Each update prints its maximum relative error. By default the checkpoint, numerical receipt and GIF are written under `runs/law4-observable-controls/operator/`.

@@ -1,0 +1,55 @@
+{
+  "attempt_id": "0fea9f0f101445fab211044ef4e93940",
+  "request_id": "e1d6e43c92f81d856ae11836",
+  "study": "bispf-categorical-posterior-odds-v1",
+  "task_id": "cap_encoder_posterior_odds",
+  "candidate_revision": "47727df3c601a873b5cf5fd0be0572b4f44ac704b8f792d5da5845129c19cbd2",
+  "original_scope": "Forge research diagnostic",
+  "original_gate": "FAIL",
+  "original_task_key": "073951d53629ad3ac0e50527b5aa5606c4e9a8017fe80fbc20ee9c8186a7b43b",
+  "original_task_source": "7f920c279ccc4f7833e8c0dd71a75b3ae882d2ec",
+  "original_sampling_law": "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing",
+  "inputs_sha256": {
+    "result.json": "5bb0d5e3e1045f1c3d5bee60006b328947de2b55970afa8c2fd71778f361a5c6",
+    "raw-result.json": "7bea7852893c2a5628333a318ab70b46392512c6313106c8729dc3f0e4c9d05f",
+    "graded-result.json": "5dec447b5d18b65a5af1080c7bfd99f2a55a9651c621c035ced29ab9f9790e8e",
+    "adapter-receipt.json": "36db7594151fb67117cc72f167250834f2d23dab3f5d65fd1c2146a8321a9056",
+    "categorical-vae/adapter-receipt.json": "722798a8cf1319870480d19bec4b20d8fece523cad363c27005b63cb95a48f29",
+    "categorical-vae/api/receipt.json": "f7438f5345b5baf5275ed94fc1b4fa9fbd9376f545099b15c4d4863a42044554"
+  },
+  "cost": {
+    "adapter_loop_seconds": 12.748457906302065,
+    "adapter_seconds": 17.020935285836458,
+    "charged_task": "cap_encoder_posterior_odds",
+    "completed_steps": 1200,
+    "device": "cpu",
+    "execution_seconds": 28.131991060916334,
+    "flops": {
+      "kind": "unavailable",
+      "value": null
+    },
+    "optimizer_updates": {
+      "discriminator": 1200,
+      "encoder": 1200,
+      "generator": 1200,
+      "prior": 1200
+    },
+    "posterior_eval_seconds": 0.6189211350865662,
+    "runner_seconds": 18.241076150443405,
+    "wall_seconds": 28.131991060916334
+  },
+  "verified_compact_receipt_sha256": "32b62cfd1dc5a95c58f02e99897e8f5442407fe8f44278f6fdefddf58bb41177",
+  "verified_gate": "FAIL",
+  "verified_failed_bounds": [
+    "different_rows_mean_tv <= 0.10"
+  ],
+  "replay_updates": 0,
+  "preliminary_integration_attempt": {
+    "outcome": "ERROR before posterior grade",
+    "reason": "CPU runtime has no cuda_device_model field",
+    "training_updates": 1200,
+    "training_seconds": 10.098275256808847,
+    "api_receipt_sha256": "f7188811accf700dd1d27ff72bfe07dcc3b706efbb5aff973fe9094fca885a24",
+    "source_commit": "ee7dc0bfaa08dfc41fbbef84a18ddc5b562c535b"
+  }
+}

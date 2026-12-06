@@ -7,13 +7,12 @@
     "law4_game"
   ],
   "capabilities": {
-    "isolates": [
-      "control_functional_trust_and_kreiss_transients"
-    ],
+    "isolates": [],
     "exercises": [
       "maintain_two_player_timescale_balance",
       "preserve_multi_decade_scale_homogeneity",
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "control_functional_trust_and_kreiss_transients"
     ]
   },
   "edge_cases": [
@@ -21,8 +20,8 @@
     "rare-1pct-tanh-rail",
     "kreiss-transient-control"
   ],
-  "intuition": "Standalone Law 4.1a functional realization probe pairing a narrow 64-wide 3*tanh generator against a wide 256-wide discriminator (16x Kreiss mismatch) on 4 major modes plus a 1% rare saturated rail mode at (0, 2.94), decoupled from BatchNorm Conv2d stability.",
-  "failure_mode": "Width-blind uniform learning rates or overly aggressive global trust clipping starve narrow generators before reaching the 1% saturated tanh rail, while unguarded Kreiss transients destabilize mass balance.",
+  "intuition": "A width-64 saturating tanh generator faces a width-256 critic. The target puts 1% of its mass at (0, 2.94), near the generator's output rail. The gates require five modes, rare recall of at least 0.45 and mass TV of at most 0.12.",
+  "failure_mode": "Removing the rail mode fails rare recall while preserving all four major modes. The scorer receives generated points and cannot measure transient growth in the updates.",
   "protocol_notes": "Aligned Laws v4 standalone probe (`aligned-laws-v4`, 600 updates, B=128, P=256; decoupled from BN-DCGAN stability).",
   "diagram_kind": "nash_imbalance",
   "custom_mermaid": null

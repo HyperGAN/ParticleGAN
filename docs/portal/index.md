@@ -8,28 +8,25 @@ hide:
 <section class="portal-hero">
 <div class="portal-hero-grid">
   <div class="portal-hero-copy">
-    <div class="portal-eyebrow">
-      <span class="portal-pill portal-pill-accent">PyTorch 2.13+</span>
-      <span class="portal-pill">MIT License</span>
-      <span class="portal-pill">Forge Reproducible Research</span>
-    </div>
     <h1 class="portal-hero-title">ParticleGAN Research Portal</h1>
     <p class="portal-hero-lead">
-      <strong>Learnable particle priors, composable GAN/DDGAN recipes, and an evolving scientific framework for stable, energy-optimal adversarial learning.</strong>
+      <strong>What lets a GAN reach stable sample quality with less energy?</strong>
     </p>
     <p class="portal-hero-sub">
-      Replace fixed Gaussian latent noise with a learnable table of latent particles optimized alongside your PyTorch generator, evaluated across matched deterministic Forge protocols with hardware NVML energy telemetry and streamed training media.
+      A critic can learn to recognize its training examples and still fail on fresh data.
+      Forge agents isolate the missing capability, test competing explanations and change
+      the training recipe. A surprising result can revise the experiment or the theory.
+      We compare recipes by the joules they need to reach and sustain quality on matched hardware.
     </p>
     <div class="portal-cta-row">
-      <a class="md-button md-button--primary" href="leaderboard/">Interactive Leaderboard &amp; Pareto</a>
-      <a class="md-button" href="laws/">Explore Evolving Laws</a>
-      <a class="md-button" href="https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard" target="_blank" rel="noopener">HF Leaderboard Space ↗</a>
+      <a class="md-button md-button--primary" href="research-loop/">The agent research loop for GAN stabilization</a>
+      <a class="md-button" href="leaderboard/">Interactive leaderboard</a>
     </div>
   </div>
   <div class="portal-hero-media">
     <figure class="portal-hero-figure">
       <img src="assets/images/particlegan-hero.png" alt="ParticleGAN — conceptual artwork of luminous particles flowing into distinct clusters" loading="eager" />
-      <figcaption>Learnable latent particles organizing into distinct target modes under constant learning rates.</figcaption>
+      <figcaption>Illustration of a learnable particle prior.</figcaption>
     </figure>
   </div>
 </div>
@@ -38,38 +35,25 @@ hide:
 ## Start Exploring
 
 <div class="portal-card-grid">
-  <a class="portal-card" href="leaderboard/">
-    <div class="portal-card-kicker">Benchmarks &amp; Telemetry</div>
-    <h3>Interactive Leaderboard &amp; Energy Pareto</h3>
-    <p>Sortable family scores across the 66-test active full suite and 107 view requirements, NVML <code>J-to-PASS</code> Pareto scatter plots, Law coverage heatmap, and side-by-side training GIFs streamed from Hugging Face.</p>
-    <span class="portal-card-link">Open Leaderboard →</span>
-  </a>
-
-  <a class="portal-card" href="laws/">
-    <div class="portal-card-kicker">Living Theoretical Framework</div>
-    <h3>Evolving Laws of GAN Learning</h3>
-    <p>Implementation-independent formalization of Representational Geometry, Potential Geometry, Transport Identifiability, and Functional &amp; Game Dynamics — backed by ten adversarial mathematical audits (P0–P10).</p>
-    <span class="portal-card-link">Read the Laws Hub →</span>
-  </a>
-
-  <a class="portal-card" href="families/">
-    <div class="portal-card-kicker">Formulations &amp; Receipts</div>
-    <h3>Family Formulations</h3>
-    <p>Mathematical equations, update-loop diagrams, law-mechanism tables, and per-task receipts across Unified, Axiom, Minimal, RHBI, EMPF, BISPF, BCAP, Atlas, E22, K3P, KA2, R1/R2, and historical baselines.</p>
-    <span class="portal-card-link">Compare Families →</span>
-  </a>
-
   <a class="portal-card" href="experiments/">
-    <div class="portal-card-kicker">Protocols &amp; Failure Modes</div>
-    <h3>Experiment Atlas &amp; Studies</h3>
-    <p>Per-experiment target-geometry schematics, protocol diagrams, exact numerical pass/fail gates, unresolved problems, and controlled ablation studies (including Occam's Razor and Law-4 energy studies).</p>
-    <span class="portal-card-link">Browse Experiments →</span>
+    <h3>Experiments</h3>
+    <p>Inspect the training setup, isolating controls and numerical gates behind an observed failure.</p>
+  </a>
+  <a class="portal-card" href="laws/">
+    <h3>Experiments, capabilities and working theory</h3>
+    <p>Find which probes isolate a capability and which explanations they can distinguish.</p>
+  </a>
+  <a class="portal-card" href="families/">
+    <h3>Recipe families</h3>
+    <p>Follow a proposed training mechanism to its published results and energy measurements.</p>
   </a>
 </div>
 
-## 10-Line PyTorch Quickstart
+<span id="10-line-pytorch-quickstart"></span>
 
-Supply ordinary `torch.nn.Module` networks. `GANTrainer` binds the recipe's optimizers, critic regularizer, and particle-prior update rule without mutating your architecture or weights.
+## PyTorch quickstart
+
+Supply the generator and critic as ordinary PyTorch modules. The model family specifies what they learn. The trainer preset chooses the update rule, and `GANTrainer` runs the resolved recipe.
 
 === "PyTorch Training Loop"
 
@@ -82,7 +66,7 @@ Supply ordinary `torch.nn.Module` networks. `GANTrainer` binds the recipe's opti
         angle = torch.randint(8, (n, 1)) * torch.pi / 4
         return torch.cat([angle.cos(), angle.sin()], 1) + 0.05 * torch.randn(n, 2)
 
-    recipe = get_recipe(total_steps=2000)  # default: "unified_v17" (unified-v17 Five-Laws research default)
+    recipe = get_recipe(total_steps=2000)
     G = nn.Sequential(nn.Linear(recipe.z_dim, 128), nn.LeakyReLU(0.2), nn.Linear(128, 2))
     D = nn.Sequential(nn.Linear(2, 128), nn.LeakyReLU(0.2), nn.Linear(128, 1))
     init.deterministic_orthogonal_(G, seed=0)
@@ -111,35 +95,29 @@ Supply ordinary `torch.nn.Module` networks. `GANTrainer` binds the recipe's opti
     ```python
     from particlegan import get_recipe
 
-    default = get_recipe()                # unified_v17 (Five-Laws capability-complete default: 17/17 aligned-laws-v5, 10/10 four-laws-v2, 63/67 rev-23 L4)
-    v16 = get_recipe("unified_v16")       # explicit 0.15.0 Unified-v16 preset (15/17 aligned-laws-v4, 60/67 rev-23 L4)
-    axiom = get_recipe("axiom")           # Axiom (axiom-v6: clean-slate 9-module core, schema-2 checkpoints, ME-Adam)
-    wfr = get_recipe("wfr_core")          # WFR-Core (clean-slate RpGAN + fwAD/MATH-SDPA RoR + Sharp Sinkhorn + ME-Adam)
-    v15 = get_recipe("unified_v15")       # Unified-v15 (rev-22 pinned screening cohort)
-    v12 = get_recipe("unified_v12")       # explicit 0.12.0 Unified-v12 preset
-    fast_core = get_recipe("minimal")     # compact zero-Newton-Schulz fast core
-    v11 = get_recipe("unified_v11")       # explicit 0.11.x Unified preset
-    rhbi = get_recipe("rhbi_optimized")   # Relativistic Hellinger-Born-Infeld transport
-    empf = get_recipe("empf")             # Exponential Moving Prototype Flow
-    bispf = get_recipe("bispf_optimized") # Born-Infeld Sinkhorn Particle Flow
+    default = get_recipe()                    # Research default for the GAN model
+    autoencoder = get_recipe("ae_gan", trainer="ka2")
+    pinned = get_recipe("unified_v18")        # Explicit trainer preset
     ```
 
-## How the Research Ecosystem Connects
+<span id="how-the-research-ecosystem-connects"></span>
+
+## From a surprising result to the next study
 
 ```mermaid
-flowchart LR
-    API["particlegan API<br/>(Recipes, Priors, GANTrainer)"] --> Forge["ParticleGAN Forge<br/>(Deterministic Protocols & Gates)"]
-    Laws["Evolving Laws Framework<br/>(Mathematical Audits P0-P10)"] -. informs & falsifies .-> API
-    Laws -. shapes challenge tasks .-> Forge
-    Forge --> Receipts["Committed Receipts & Studies<br/>(Git: reports/forge/)"]
-    Forge --> HFData["HF Evidence Dataset<br/>(Parquet, Archives, Training GIFs)"]
-    Receipts --> Portal["GitHub Pages Research Portal<br/>(Docs, Laws, Families, Experiments)"]
-    HFData --> Space["HF Static Leaderboard Space<br/>(Full Receipt & GIF Explorer)"]
-    HFData -. live GIF streaming .-> Portal
+flowchart TD
+    Result["Unexpected outcome or weak margin on a passing control"] --> Probe["Find or design a probe that isolates the demand"]
+    Probe --> Theory["Check whether the working theory predicts the contrast"]
+    Theory --> Study["State competing predictions and the capabilities to preserve"]
+    Study --> Recipe["Test one global recipe against the controls"]
+    Recipe --> Readout["Read the margins and joules to sustained quality"]
+    Readout -->|Prediction misses| Probe
+    Readout -->|Prediction holds| Target["Check the prediction on an untouched task"]
+    Target -->|New observation| Result
 ```
 
 !!! important "Scientific Governance & Provisional Evidence"
-    - **Research-preview default, not a qualified winner:** `DEFAULT_RECIPE = "unified_v17"` (matching `unified-v17`) is the current research-preview default. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
+    - **Research-preview default, not a qualified winner:** `DEFAULT_RECIPE = "unified_v18"` (matching `unified-v18`) is the current research-preview default. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
     - **Single-seed screening disclosure:** Forge screening runs use protocol `seed = 0` with deterministic orthogonal initialization across synthetic distributions, discrete visual benchmarks, and mock-noise DCGAN speed/energy workloads. Multi-seed and natural-image FID/Recall confirmation remain open.
     - **Failures and gaps remain visible:** Numerical `FAIL`, `BLOCKED`, `INCOMPATIBLE`, and `NOT MEASURED` outcomes stay distinct and are never dropped from fixed full-suite denominators. Tuning budgets and adaptive selection lineage are disclosed on every leaderboard row.
     - **Canonical source of truth:** See the [Canonical Forge Leaderboard](technique-inventory.md), [Unresolved Problems](studies/problems.md), and the [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard).

@@ -1,0 +1,73 @@
+{
+  "actual_training_gif_sha256": "afefa15218520d3644e7646768840b149794b6b4076f2bc542d1630b2b64dd41",
+  "candidate": "bispf-optimized-quintic-v1",
+  "case": "api-model-ae-gan-multimodal",
+  "diagnostic": {
+    "exact_opposition": 0,
+    "median_cosine": 0.6667702360884183,
+    "minimum_cosine": -0.7705202691206787,
+    "near_by_quarter": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "near_opposition": 0,
+    "negative_cosine_steps": 79,
+    "outcome": "INSUFFICIENT_EXPOSURE",
+    "progress_fraction_on_near_steps": null,
+    "progress_on_near_steps": 0,
+    "updates": 1200,
+    "zero_gradient": 0
+  },
+  "full_receipts_sha256": {
+    "observed": "a757cec1f80d330ef44d6e3192db844b8d0d65e5d258686df5dfc4ce0d5a7f66",
+    "replay": "9112d09a7d4ae1502441d56b00235d9ad6eb0f11ce2439cfcbe358d41710aa24"
+  },
+  "numerical_task_verdict": "FAIL",
+  "observer_sha256": "bc6de464ac1648fd1d386d2a3750802a83f7162fc0b51ff22b1e6ad7a2969071",
+  "protocol_sha256": "651cc3c5290772ef2962fde06c976b1121a06ca0cf470654c585a59f8fbc2ec2",
+  "qualification_input": false,
+  "replay_digests": {
+    "observed": {
+      "batches": "7f8954cf9a23a52f8deeb07925035eb19f07dd61a5f9ce6604eee971ddaf1432",
+      "checkpoint": "d4533b7d4b5e3a987de7a7263c41de0bb57d51d51e8a6030be0be3e115bafe6e",
+      "initial_state": "8d8372f3ef5e860920afc35c195b406871cc840f969b265f4b156f38084867b3",
+      "recipe": "ce7fac7b3938fdca5a6e6119a82012ad0396d879ba101608358ceab59ea02148",
+      "scores": "234d5bb3ac2af5fc08a14635d9ed6428c328f9db47b06e8b974dde12b3af160c"
+    },
+    "replay": {
+      "batches": "7f8954cf9a23a52f8deeb07925035eb19f07dd61a5f9ce6604eee971ddaf1432",
+      "checkpoint": "d4533b7d4b5e3a987de7a7263c41de0bb57d51d51e8a6030be0be3e115bafe6e",
+      "initial_state": "8d8372f3ef5e860920afc35c195b406871cc840f969b265f4b156f38084867b3",
+      "recipe": "ce7fac7b3938fdca5a6e6119a82012ad0396d879ba101608358ceab59ea02148",
+      "scores": "234d5bb3ac2af5fc08a14635d9ed6428c328f9db47b06e8b974dde12b3af160c"
+    }
+  },
+  "runtime": {
+    "autograd_multithreading_enabled": false,
+    "cuda": "13.2",
+    "cudnn_benchmark": false,
+    "cudnn_tf32": false,
+    "deterministic_algorithms": true,
+    "device": "cpu",
+    "matmul_tf32": false,
+    "python": "3.12.14",
+    "torch": "2.15.0+cu132",
+    "torch_threads": 1
+  },
+  "sampling": "Clean live G(MoG): 64 uniform learned locations in R2, fixed sigma=.025, standardize=False. Reconstruction uses deterministic public AE routing and bounded local offsets; no output noise, EMA or best-checkpoint selection.",
+  "seed": 0,
+  "source_commit": "b4e27f8395752f99e5701ce28483da3f063a470d",
+  "terminal_task_metrics": {
+    "component_center_rms_sigma": 0.8686161087309542,
+    "component_max_eigen_ratio": 1.0494447946548462,
+    "component_min_eigen_ratio": 0.07961685210466385,
+    "mass_tv": 0.043701171875,
+    "modes": 4,
+    "precision": 0.991943359375,
+    "reconstruction_mode_agreement": 0.998046875,
+    "reconstruction_mse": 0.011322364211082458,
+    "sample_count": 4096
+  }
+}

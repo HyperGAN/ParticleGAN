@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "id": "bispf-categorical-posterior-odds-v1",
+  "status": "ready",
+  "candidate": "bispf-optimized-quintic-v1",
+  "control": {
+    "candidate_id": "bispf-optimized-quintic-v1",
+    "task_map": {
+      "cap_encoder_posterior_odds": "model_vae_categorical"
+    }
+  },
+  "hypothesis": "The unchanged default categorical VAE baseline has final mean absolute between-row branch probability error above 0.10 on the frozen informative panel.",
+  "competing_explanation": "The trained routing distribution could match the live conditional decoder odds after ordinary categorical VAE training. Reduced between-row error can coexist with an error inside each row.",
+  "scope": {
+    "view": "encoder_posterior_odds",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "bispf-categorical-posterior-odds-v1",
+    "budget_seconds": 300,
+    "candidate_budget_seconds": 300
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/records/readout-7b017c8ed900b677ebf6bf55.json",
+      "selector": [
+        "task_results",
+        6
+      ],
+      "identity": {
+        "task_id": "model_vae_categorical",
+        "compatibility_key": "ddb464e0f7a96218922bef3482a12ec1b271ea0911f2c79171ee2d7cb660c215",
+        "gate_status": "FAIL"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "cap_encoder_posterior_odds",
+    "metric": "different_rows_mean_tv",
+    "op": ">",
+    "threshold": 0.1,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "cap_encoder_posterior_odds",
+    "metric": "different_rows_mean_tv",
+    "op": "<=",
+    "threshold": 0.1,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

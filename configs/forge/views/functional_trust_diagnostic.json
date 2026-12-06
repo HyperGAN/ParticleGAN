@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "functional_trust_diagnostic",
+  "revision": 1,
+  "goal": "functional_trust_diagnostic",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure realized function steps and finite impulse amplification through eight updates in matched and imbalanced critic widths.",
+  "assignments": [
+    {
+      "task": "functional_trust_trajectory",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

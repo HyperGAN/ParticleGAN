@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "task_id": "mixed_derivative_r1r2",
+  "title": "Direction and magnitude of the live R1/R2 penalty gradient",
+  "laws": [
+    "law2_deriv"
+  ],
+  "capabilities": {
+    "isolates": [
+      "preserve_mixed_derivative_faithfulness"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "preserve_mixed_derivative_faithfulness": [
+      "gradient_cosine",
+      "gradient_norm_ratio",
+      "relative_gradient_error"
+    ]
+  },
+  "edge_cases": [
+    "same-direction-gain-damage",
+    "sign-reversal",
+    "zero-gradient",
+    "groupnorm-vit-critic"
+  ],
+  "intuition": "Compare every parameter derivative of the public R1/R2 training scalar with the mathematical reference at the same weights and real/fake inputs. A cosine alone stays high when every derivative is multiplied by 100.",
+  "failure_mode": "Sign reversal corrupts the angle. A missing mean, coefficient, or factor of one half can preserve the angle while changing magnitude. A detached loss produces a zero vector.",
+  "protocol_notes": "Six observed updates on a smooth sprite critic with math attention. Three terminal checks require direction, magnitude and relative vector error to agree with a separately verified FP64 reference. Other regularizers and statistical unbiasedness remain open.",
+  "diagram_kind": "rgb_sprites_32x32",
+  "custom_mermaid": null
+}

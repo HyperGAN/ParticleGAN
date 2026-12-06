@@ -141,7 +141,13 @@ def _validate_measurement_contract(task):
         # parent must still satisfy the referenced evaluator's constants.
         measured = validate(task)
         fixed["scoring_weights"] = "state_selected"
-    if kind in {"gaussian_smoke", "gaussian_stability"}:
+    if kind == "functional_trust_trajectory" or measured.get("adapter") == "functional_trust_trajectory":
+        from .functional_trust_contract import validate_task
+        validate_task(measured)
+    elif kind == "operator_parity_residual_rmsnorm_v1" or measured.get("adapter") == "operator_parity":
+        from .operator_parity_contract import validate_task
+        validate_task(measured)
+    elif kind in {"gaussian_smoke", "gaussian_stability"}:
         from .gaussian_tasks import validate_task
         validate_task(measured)
     elif kind in {"word_smoke", "word_hold"}:
@@ -233,6 +239,27 @@ def _validate_measurement_contract(task):
         with torch.random.fork_rng(devices=[]):
             validate_task(task)
         fixed.update(evaluator="experiments.forge.bn_dcgan_guard:grade")
+    elif kind == "mixed_derivative_r1r2":
+        from .mixed_derivative import validate_task
+        validate_task(task)
+    elif kind == "encoder_posterior_odds":
+        from .encoder_posterior_odds import validate_declaration as validate_posterior
+        validate_posterior(task)
+    elif kind == "two_player_balance_windows":
+        from .two_player_balance import validate_task
+        validate_task(task)
+    elif kind == "grid25_energy_to_quality":
+        from .grid_energy import validate_task
+        validate_task(task)
+    elif kind == "rotated_critic_mode_recovery":
+        from .rotated_critic import validate_task
+        validate_task(task)
+    elif kind == "matched_hex_codebook_noise":
+        from .matched_codebook import validate_task
+        validate_task(task)
+    elif kind == "interp_paired_arc":
+        from .paired_arc import validate_task
+        validate_task(task)
     elif kind == "zero_tanh_smoke":
         # The implemented point-mass adapter draws 4,096 clean live samples.
         # This task has final bounds, without a sustained-suffix requirement.
@@ -1048,6 +1075,14 @@ def _zero_tanh(task, evidence):
 
 
 STRETCH_EVALUATOR_KINDS = frozenset({
+    "functional_trust_trajectory",
+    "interp_paired_arc",
+    "cap_pareto_conflict",
+    "cpu_update_overhead",
+    "mixed_derivative_r1r2",
+    "cap_paired_scale_critic",
+    "operator_parity_residual_rmsnorm_v1",
+    "two_player_balance_windows",
     "zero_tanh_rail_escape",
     "misgan_block_recovery",
     "misgan_block_neural_imputer",
@@ -1122,6 +1157,15 @@ CAPABILITY_PROBE_EVALUATOR_KINDS = frozenset({
     "cap_curved_normal_dissipation",
     "cap_temporal_shock_and_cold_wakeup",
     "cap_pure_adversarial_rotation",
+})
+
+FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS = frozenset({
+    "cap_finite_sample_critic_memorization",
+})
+
+GLOBAL_MINIMA_EVALUATOR_KINDS = frozenset({
+    "global_minima_algebraic_net",
+    "global_minima_lp_polytope",
 })
 
 ALIGNED_LAWS_V3_EVALUATOR_KINDS = frozenset({
@@ -1259,7 +1303,44 @@ def _stretch_thresholds(task, evidence):
                                       "final_min_margin": final_min_margin})
 
 
-def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
+def _rotated_critic_applied_grade(task, result, evidence):
+    """Cross-check the executed cohort against the two observed initial models."""
+    applied = result.get("applied", result)
+    if not isinstance(applied, dict):
+        return "INCOMPLETE", "missing applied rotated-critic cohort"
+    try:
+        recipe = applied["recipe"]
+        execution = task["execution"]
+        prior = execution["prior"]
+        hashes = evidence["initialization"]["arm_hashes"]
+        init = applied["initialization"]
+        transform = execution["host_definition"]["intervention"]
+        if (any(recipe[k] != v for k, v in execution["resources"].items())
+                or recipe["serve_average"] != 0 or recipe["prior_kind"] != prior["kind"]
+                or applied["initial_prior"] != prior
+                or any(applied["prior"][k] != v for k, v in prior.items())
+                or applied["prior"]["learnable"] != evidence["prior_policy"]["trainable_locations"]
+                or applied["rng"]["seed"] != 0 or applied["initializer"] != execution["initializer"]
+                or applied["execution_path"] != execution["execution_path"]
+                or applied["prior_contract"] != execution["prior_contract"]
+                or applied["host_adaptation"]["host_definition"] != execution["host_definition"]
+                or init["generator"]["initial_state_sha256"] != hashes["weak"]["G"]
+                or init["discriminator"]["initial_state_sha256"] != hashes["weak"]["D"]
+                or init["discriminator"]["public_base_state_sha256"] != hashes["healthy"]["D"]
+                or init["discriminator"]["task_initialization_transform"] != {
+                    "layer": transform["layer"], "right_basis": transform["basis"],
+                    "attenuations": transform["attenuations"]}):
+            return "INVALID", "applied recipe, prior, initialization or observed arm identities differ"
+        observed = result.get("observed_contract")
+        if observed is not None and (observed["resolved_recipe"] != recipe or observed["execution"] != execution
+                or observed["evaluation"] != task["evaluation"] or observed["protocol"]["seed"] != 0):
+            return "INVALID", "independent worker contract differs from applied spectral measurement"
+    except (KeyError, TypeError):
+        return "INCOMPLETE", "missing applied or observed rotated-critic cohort fields"
+    return None
+
+
+def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_dir=None, candidate=None) -> dict:
     """Independently grade compatible raw evidence, without changing it."""
     try:
         _validate_measurement_contract(task)
@@ -1328,6 +1409,33 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         bigan_check = bigan_continuous_grade(task, evidence)
         if bigan_check is not None:
             return _verdict(*bigan_check)
+    if task.get("adapter") == "two_player_balance_windows":
+        from .two_player_balance_grading import grade as balance_grade
+        try:
+            checked = balance_grade(task, result, candidate=candidate, artifact_dir=artifact_dir)
+        except KeyError as error:
+            return _verdict("INCOMPLETE", f"two-player evidence is missing {error}")
+        except (IndexError, ValueError, TypeError, AttributeError, OSError, RuntimeError) as error:
+            return _verdict("INVALID", str(error))
+        if checked is not None:
+            return _verdict(*checked)
+    if task.get("adapter") == "grid25_energy_to_quality":
+        from .grid_energy import Unavailable, verify
+        try:
+            check = verify(task, result, evidence, candidate, artifact_dir)
+        except Unavailable as exc:
+            return _verdict("BLOCKED", str(exc))
+        except (FileNotFoundError, KeyError) as exc:
+            return _verdict("INCOMPLETE", f"missing energy evidence {exc}")
+        except (ValueError, TypeError, IndexError, RuntimeError, OSError) as exc:
+            return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "rotated_critic":
+        from .rotated_critic import grade as grade_rotated_critic
+        check = grade_rotated_critic(task, evidence) or _rotated_critic_applied_grade(task, result, evidence)
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "four_laws":
         from .four_laws import grade as four_laws_grade
         four_laws_check = four_laws_grade(task, evidence)
@@ -1348,11 +1456,114 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
         aligned_v3_check = aligned_laws_v3_grade(task, evidence)
         if aligned_v3_check is not None:
             return _verdict(*aligned_v3_check)
+    if task.get("adapter") == "paired_arc":
+        from .paired_arc import grade as grade_paired_arc
+        from particlegan import Recipe
+        try:
+            serialized = applied["recipe"]
+            resolved = Recipe.from_dict(serialized)
+            expected = {**task["execution"]["resources"], "prior_code_law": "table",
+                        "prior_kind": "particles", "standardize": False, "sigma_rel": 0.0,
+                        "continuous_policy": None, "serve_average": 0.0}
+            fields = applied["field_ownership"]["recipe_fields"]
+            for name, value in expected.items():
+                if getattr(resolved, name) != value or fields[name]["value"] != value:
+                    return _verdict("INVALID", f"paired arc requires the measured {name} contract")
+            if "observed_contract" in applied and applied["observed_contract"]["resolved_recipe"] != serialized:
+                return _verdict("INVALID", "paired arc recipe differs from the observed execution contract")
+        except KeyError as exc:
+            return _verdict("INCOMPLETE", f"missing paired arc recipe evidence {exc}")
+        except (TypeError, ValueError, AttributeError) as exc:
+            return _verdict("INVALID", str(exc))
+        check = grade_paired_arc(task, evidence)
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "cpu_update_overhead":
+        from .cpu_update_overhead import grade as overhead_grade
+        check = overhead_grade(task, evidence, applied, candidate, artifact_dir, result.get("observed_contract"))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "cap_pareto_conflict":
+        from .pareto_conflict import grade
+        try:
+            check = grade(task, evidence, applied, result.get("observed_contract"), artifact_dir=artifact_dir)
+        except (KeyError, ValueError, TypeError, AttributeError, IndexError) as exc:
+            return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "mixed_derivative":
+        from .mixed_derivative import check_recipe, grade as mixed_derivative_grade
+        try:
+            from particlegan import Recipe
+            serialized = applied["recipe"]
+            restored = Recipe.from_dict(serialized)
+            check_recipe(restored)
+            # The public writer canonicalizes legacy arms. A changed nominal label can still
+            # construct the same effective optimizer while disagreeing with its actual receipt.
+            if _hash(restored.to_dict()) != _hash(serialized):
+                return _verdict("INVALID", "serialized recipe differs from the public trainer's canonical recipe")
+            if "observed_contract" in applied and applied["observed_contract"]["resolved_recipe"] != serialized:
+                return _verdict("INVALID", "serialized recipe differs from the observed execution contract")
+            weights = {}
+            for name in ("reg_real_weight", "reg_fake_weight"):
+                field = applied["field_ownership"]["recipe_fields"][name]
+                weights[name] = getattr(restored, name)
+                if field["status"] != "effective" or field["value"] != weights[name]:
+                    return _verdict("INVALID", f"recorded {name} differs from its effective public recipe value")
+            check = mixed_derivative_grade(task, evidence, {**serialized, **weights})
+        except KeyError as exc:
+            return _verdict("INCOMPLETE", f"missing mixed-derivative evidence {exc}")
+        except (TypeError, ValueError, AttributeError, OverflowError) as exc:
+            return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "functional_trust_trajectory":
+        from .functional_trust_grading import grade as grade_trust
+        check = grade_trust(task, evidence, applied, candidate=candidate, artifact_dir=artifact_dir,
+                            observed=result.get("observed_contract"))
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "operator_parity":
+        from .operator_parity_grading import grade as parity_grade
+        check = parity_grade(task, evidence, applied, candidate=candidate)
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "paired_scale_critic":
+        from .paired_scale_critic import grade as paired_scale_grade
+        fingerprints = evidence.get("initial_parameters_by_arm")
+        if not isinstance(fingerprints, list) or len(fingerprints) != 2 or any(
+            not isinstance(arm, dict) or set(arm) != {"generator", "discriminator", "prior"}
+            or not all(_digest(value) for value in arm.values()) for arm in fingerprints
+        ):
+            return _verdict("INCOMPLETE", "both arms must record generator, discriminator and prior digests")
+        if evidence.get("final_rng_positions_equal") is not True:
+            return _verdict("INVALID", "matching final named RNG positions are required for the paired contrast")
+        try:
+            check = paired_scale_grade(task, evidence)
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
+            return _verdict("INVALID", str(exc))
+        if check is not None:
+            return _verdict(*check)
     if task.get("adapter") == "capability_probe":
         from .capability_probe_adapter import grade as capability_probe_grade
         cap_check = capability_probe_grade(task, evidence)
         if cap_check is not None:
             return _verdict(*cap_check)
+    if task.get("adapter") == "finite_sample_memorization":
+        from .finite_sample_memorization_adapter import grade as finite_sample_memorization_grade
+        fsm_check = finite_sample_memorization_grade(task, evidence)
+        if fsm_check is not None:
+            return _verdict(*fsm_check)
+    if task.get("adapter") == "matched_codebook":
+        from .matched_codebook import grade as grade_matched_codebook
+        check = grade_matched_codebook(task, evidence)
+        if check is not None:
+            return _verdict(*check)
+    if task.get("adapter") == "global_minima":
+        from .global_minima_adapter import grade as global_minima_grade
+        gm_check = global_minima_grade(task, evidence)
+        if gm_check is not None:
+            return _verdict(*gm_check)
     if task.get("adapter") == "public_api_misgan_v2":
         from .misgan_v2_adapter import grade as misgan_v2_grade
         misgan_v2_check = misgan_v2_grade(task, evidence)
@@ -1375,6 +1586,8 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
     from .word_hold_v2 import grade as word_hold_v2_grade
     from .scaling_adapter import grade as performance_grade
     from .bn_dcgan_guard import grade as bn_dcgan_guard_grade
+    from .grid_energy import grade as grid_energy_grade
+    from .encoder_posterior_odds import grade as posterior_grade
     graders = {"gaussian_smoke": gaussian_grade, "gaussian_stability": gaussian_grade,
                "word_smoke": word_grade, "word_hold": word_grade, "word_hold_v2": word_hold_v2_grade,
                "transfer_sustained": _transfer, "native_accuracy": _native,
@@ -1383,12 +1596,18 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False) -> dict:
                "image_training_performance": performance_grade,
                "bn_dcgan_rgb32_b256_diagnostic": bn_dcgan_guard_grade,
                "zero_tanh_smoke": _zero_tanh_smoke,
+               "grid25_energy_to_quality": grid_energy_grade,
+               "encoder_posterior_odds": posterior_grade,
+               "rotated_critic_mode_recovery": _stretch_thresholds,
+               "matched_hex_codebook_noise": _stretch_thresholds,
                **{kind: _stretch_thresholds for kind in STRETCH_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FOUR_LAWS_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in LAW5_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_V3_EVALUATOR_KINDS},
-               **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS}}
+               **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in GLOBAL_MINIMA_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:
         return _verdict("BLOCKED", f"unsupported evaluator {task['evaluation']['kind']}")

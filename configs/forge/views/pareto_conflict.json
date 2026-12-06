@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "pareto_conflict",
+  "revision": 1,
+  "goal": "pareto_conflict",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure attainable common-descent direction and absolute finite loss progress on an optimizer component.",
+  "assignments": [
+    {
+      "task": "cap_pareto_conflict",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

@@ -1,0 +1,97 @@
+{
+  "schema_version": 1,
+  "id": "cpu_update_overhead",
+  "description": "Can the warmed generator optimizer fit the CPU time, matrix work and tensor memory budgets on a fixed dense regression step?",
+  "adapter": "cpu_update_overhead",
+  "retained_question_ids": [
+    "capability-minimize_per_step_compute_and_memory_overhead"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "cpu_update_overhead",
+    "steps": 28,
+    "original_schedule_horizon": 7000,
+    "protocol": "screening",
+    "prior_contract": "recipe_owned_v1",
+    "prior_applicability": "not_sampled",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.025,
+      "standardize": false
+    },
+    "execution_path": "public_components",
+    "produces_state": false,
+    "host_source": "benchmarks/toy_audit/cpu_update_overhead.py",
+    "host_definition": {
+      "component": "Recipe.make_generator_optimizer",
+      "width": 128,
+      "batch": 128,
+      "objective": "Gaussian cyclic linear regression",
+      "warmup": 4,
+      "block": 8,
+      "population_mse_ratio_eligibility": 0.9,
+      "cpu_dtype": "float32"
+    },
+    "resources": {
+      "batch_size": 128
+    }
+  },
+  "evaluation": {
+    "kind": "cpu_update_overhead",
+    "sampling_contract_version": 1,
+    "sampling_law": "learned_parameter_measurement",
+    "eval_output_noise": "not_applied_to_measurement",
+    "scoring_weights": "live",
+    "observations": 3,
+    "minimum_stable_checks": 3,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator"
+      ],
+      "exact_optimizer_updates": true
+    },
+    "thresholds": [
+      [
+        "optimizer_cpu_ratio",
+        "<=",
+        1.0
+      ],
+      [
+        "dense_mm_ratio",
+        "<=",
+        1.0
+      ],
+      [
+        "peak_extra_bytes_per_param",
+        "<=",
+        8.1
+      ],
+      [
+        "optimizer_state_bytes_per_param",
+        "<=",
+        8.1
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/cpu_update_overhead.py": "490fb16e867c8bf26fe7c3b8ec74c57b67f58b2ba4678564fe0b2d707ca6b5cf",
+      "experiments/forge/cpu_update_overhead.py": "46654b153bdbbb3ff9cfa460c7f2d9f1bd07d5a7fd3803f3f8bcffb1a91719de"
+    }
+  },
+  "resources": {
+    "cpu_threads": 1,
+    "gpus": 0,
+    "gpu_memory_mb": 0,
+    "timeout_seconds": 120,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "study": "configs/forge/studies/r1r2-cpu-update-overhead-v1.json",
+    "readout": "reports/forge/cpu-update-overhead/README.md"
+  }
+}

@@ -1,10 +1,11 @@
 # Fast GAN Convergence: Transferable Notes
 
-These notes describe historical toy campaigns. The
-[100-Gaussian example](../examples/100gaussians.py) explicitly pins
-`get_recipe("ka2")` to preserve its recorded configuration. The current package
-default is `bispf_optimized`; current results and qualification limits are in the
-[technique inventory](../reports/forge/technique-inventory.md).
+These notes began with the August 2026 toy campaign. The 100-Gaussian example
+pins `get_recipe("ka2")` for replay. The October 2026 releases selected
+`bispf_optimized` as the package default in 0.9.0 and 0.9.1. For the current
+package default, see `DEFAULT_RECIPE` in the selector. [Example](../examples/100gaussians.py) ·
+[Release history](../CHANGELOG.md) · [Recipe selector](../particlegan/recipes.py) ·
+[Results and qualification limits](../reports/forge/technique-inventory.md)
 
 Notes from a ~300-run optimization campaign on the `examples/100gaussians.py`
 benchmark (100-mode Gaussian grid, σ=0.03, learnable particle prior). The
@@ -196,8 +197,8 @@ core width — 100/100 modes and hq 0.986 at 7k steps, core σ ratio 0.866,
 zero collapses over 5 seeds, bar (100 modes & hq ≥ 0.9) crossed by ~5.5k.
 The example explicitly selects `get_recipe("ka2")`, whose critic penalty starts as RMS
 R1 plus a fake-side cap and then blends in one-sided caps with an EMA-critic
-anchor. This KA2 runner retains 7k steps and a delayed cosine anneal; it is
-separate from the cap-only study above and the current BISPF default.
+anchor. This KA2 runner retains 7k steps and a delayed cosine anneal. The
+cap-only study above used its own historical recipe.
 
 | Ingredient | Value | Why |
 |---|---|---|

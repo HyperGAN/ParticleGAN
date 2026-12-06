@@ -191,6 +191,7 @@ const sample = {
   task_definitions: [{ task_id: "ae_gan_hold", tier: 1, role: "required", summary: "Hold AE-GAN" }]
 };
 app.normalizeDataset(sample, "fee560f60b75df2bb0c286ae2dfb7ec5770403a9");
+assert.strictEqual(app.state.lawsMeta.doc_path, "docs/theory-laws.md");
 assert.strictEqual(app.state.meta.hfRevision, "fee560f60b75df2bb0c286ae2dfb7ec5770403a9");
 assert.strictEqual(app.state.meta.fullSuiteList, "technique-inventory-full-suite-2026-11-18");
 assert.strictEqual(app.state.meta.backfillAttempted, 1109);
@@ -298,7 +299,8 @@ def test_index_includes_upgraded_research_sections_and_dynamic_laws():
     js = (SPACE_DIR / "app.js").read_text(encoding="utf-8")
 
     # Research Portal link, Laws Matrix, Pareto Scatter, Law/Edge Filters, and Experiment Deep-Dive Modal
-    assert 'id="link-pages-portal"' in html
+    assert html.index('id="link-research-loop"') < html.index('id="link-pages-portal"')
+    assert "https://hypergan.github.io/ParticleGAN/research-loop/" in html
     assert "https://hypergan.github.io/ParticleGAN/" in html
     assert 'id="laws-section"' in html
     assert 'id="laws-epistemic-banner"' in html
@@ -458,6 +460,7 @@ const enriched = {
 app.normalizeDataset(enriched, "abc123");
 assert.strictEqual(app.state.laws.length, 2);
 assert.strictEqual(app.state.lawsMeta.epistemic_note, "Living framework note.");
+assert.strictEqual(app.state.lawsMeta.doc_path, enriched.laws_meta.doc_path);
 assert.strictEqual(app.state.families[0].law_mechanisms.law1.status, "addressed");
 assert.strictEqual(app.state.families[0].quickstart.preset, "unified_v11");
 

@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 172800,
+    "candidate_budget_seconds": 172800,
+    "id": "wfr-core-rev26-l4"
+  },
+  "candidate": "wfr-core",
+  "competing_explanation": "If wfr-core fails any numerical gate on discriminator_stability rev-26 under the matched NVIDIA L4 cohort, the affected task records a faithful numerical FAIL.",
+  "control": {
+    "candidate_id": "unified-v18",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "modes",
+    "op": "<",
+    "phase": "final",
+    "task_id": "ring16_acquisition_v2",
+    "threshold": 16
+  },
+  "hypothesis": "Unchanged global wfr-core: ordinary discriminator_stability rev-26 screening through Tier 4 on Colab NVIDIA L4 (protocol seed 0).",
+  "id": "wfr-core-rev26-l4",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "modes",
+    "op": ">=",
+    "phase": "final",
+    "task_id": "ring16_acquisition_v2",
+    "threshold": 16
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA L4",
+    "execution_backend": "cuda",
+    "through_tier": 4,
+    "view": "discriminator_stability"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

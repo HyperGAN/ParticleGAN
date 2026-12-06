@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "task_id": "cap_paired_scale_critic",
+  "title": "Paired-scale critic slope and logit gauge",
+  "laws": [
+    "law2_slope"
+  ],
+  "capabilities": {
+    "isolates": [
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "exercises": [
+      "bound_critic_slope_and_logit_gauge"
+    ]
+  },
+  "isolation_metrics": {
+    "maintain_scale_equivariant_critic_slope": [
+      "min_arm_median_scaled_slope",
+      "max_arm_p99_scaled_slope",
+      "p90_paired_log2_slope_error",
+      "max_abs_mean_logit",
+      "paired_mean_logit_gap"
+    ]
+  },
+  "edge_cases": [
+    "paired-unit-change",
+    "one-arm-gain-damage",
+    "additive-gauge-shift"
+  ],
+  "intuition": "At matching locations x = s u, an unchanged dimensionless field has equal s times the physical gradient norm. Pairing each location detects local mismatches even when aggregate sample statistics agree.",
+  "failure_mode": "Unscaled forces can disappear or grow in the new units. A collapsed critic can agree across scales at zero, and an additive offset can leave every gradient intact. The slope floor, tail and gauge gates test these cases separately.",
+  "protocol_notes": "Research diagnostic with live pointwise 2D critics, coordinate factors 1 and 8, a fixed 289-location grid and clean public-prior samples. Three terminal checks across eight observations require bounded slopes, paired agreement and bounded mean logits. Normalization, attention and tensor reshape transfer remain open.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

@@ -1,0 +1,203 @@
+{
+  "attempt_ids": [
+    "0fea9f0f101445fab211044ef4e93940"
+  ],
+  "candidate_id": "bispf-optimized-quintic-v1",
+  "candidate_revision": "47727df3c601a873b5cf5fd0be0572b4f44ac704b8f792d5da5845129c19cbd2",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "The within-row result was 0.055869 at the endpoint. The different-row panel contained 1107 ambiguous pairs at the endpoint. Both eligibility prerequisites held throughout the terminal suffix.",
+  "conclusion": "The unchanged categorical VAE passed its original model task and failed conditional posterior assignment across different latent rows at all five terminal observations. Final mean binary total variation was 0.221472 against 0.10.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "0fea9f0f101445fab211044ef4e93940"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "db43beb1636e39f4bbb16460b1cad334926f517e74e483443c787187fd886d8e",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 0.22147189516025165
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 0.22147189516025165
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "0fea9f0f101445fab211044ef4e93940",
+          "producer_request_id": "e1d6e43c92f81d856ae11836",
+          "producer_study_id": "bispf-categorical-posterior-odds-v1",
+          "result_hash": "a1a8477826217f35bdcde3d944eb79f81fdabc3053319bb439b24e0a06275b78",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "591c2c44bc737f0697ad0c90681624c40ff34f607561f825355601a65ef2b720",
+        "contract_sha256": "db43beb1636e39f4bbb16460b1cad334926f517e74e483443c787187fd886d8e",
+        "control_binding_sha256": "4c20ca01107ea92abbec50bd918f02633ce10fb208fb27ede88000a478d4279f",
+        "policy_fingerprint": "54e81dce020493a27689c9994eeb7537b9e4b08cea9d6cee838d3cdc2d9e2cca",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "15039b5d1272ee3210f1c0d762d7a5d2c0fb5f18f50126b9a0ab62d317dbea8c"
+      },
+      "study_id": "bispf-categorical-posterior-odds-v1",
+      "study_sha256": "15039b5d1272ee3210f1c0d762d7a5d2c0fb5f18f50126b9a0ab62d317dbea8c"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "encoder_posterior_odds",
+  "hypothesis": "The unchanged default categorical VAE baseline has final mean absolute between-row branch probability error above 0.10 on the frozen informative panel.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Retain the measured inverse error and compare prospective fiber tests with the original recipe and bound source.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "0fea9f0f101445fab211044ef4e93940",
+        "result_hash": "a1a8477826217f35bdcde3d944eb79f81fdabc3053319bb439b24e0a06275b78",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-95c72b1e3c87e9cec0afa3cc",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/0fea9f0f101445fab211044ef4e93940/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 300,
+      "candidate_budget_seconds": 300,
+      "id": "bispf-categorical-posterior-odds-v1"
+    },
+    "candidate": "bispf-optimized-quintic-v1",
+    "competing_explanation": "The trained routing distribution could match the live conditional decoder odds after ordinary categorical VAE training. Reduced between-row error can coexist with an error inside each row.",
+    "control": {
+      "candidate_id": "bispf-optimized-quintic-v1",
+      "task_map": {
+        "cap_encoder_posterior_odds": "model_vae_categorical"
+      }
+    },
+    "falsifier": {
+      "metric": "different_rows_mean_tv",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "cap_encoder_posterior_odds",
+      "threshold": 0.1
+    },
+    "hypothesis": "The unchanged default categorical VAE baseline has final mean absolute between-row branch probability error above 0.10 on the frozen informative panel.",
+    "id": "bispf-categorical-posterior-odds-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "different_rows_mean_tv",
+      "op": ">",
+      "phase": "final",
+      "task_id": "cap_encoder_posterior_odds",
+      "threshold": 0.1
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "compatibility_key": "ddb464e0f7a96218922bef3482a12ec1b271ea0911f2c79171ee2d7cb660c215",
+          "gate_status": "FAIL",
+          "task_id": "model_vae_categorical"
+        },
+        "path": "reports/forge/records/readout-7b017c8ed900b677ebf6bf55.json",
+        "selector": [
+          "task_results",
+          6
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "encoder_posterior_odds"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "bispf-categorical-posterior-odds-v1",
+  "study_sha256": "15039b5d1272ee3210f1c0d762d7a5d2c0fb5f18f50126b9a0ab62d317dbea8c",
+  "task_results": [
+    {
+      "compatibility_key": "073951d53629ad3ac0e50527b5aa5606c4e9a8017fe80fbc20ee9c8186a7b43b",
+      "cost": {
+        "adapter_loop_seconds": 12.748457906302065,
+        "adapter_seconds": 17.020935285836458,
+        "charged_task": "cap_encoder_posterior_odds",
+        "completed_steps": 1200,
+        "device": "cpu",
+        "execution_seconds": 28.131991060916334,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "encoder": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "posterior_eval_seconds": 0.6189211350865662,
+        "runner_seconds": 18.241076150443405,
+        "wall_seconds": 28.131991060916334
+      },
+      "evaluator_summary": {
+        "final_min_margin": -1.2147189516025163,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -1.4404664890546588,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "different_rows_ambiguous_count": 1107,
+        "different_rows_mean_tv": 0.22147189516025165,
+        "different_rows_oracle_departure": 0.4087364251653689,
+        "final_min_margin": -1.2147189516025163,
+        "min_margin": -1.4404664890546588,
+        "same_row_ambiguous_count": 4058,
+        "same_row_mean_tv": 0.055869350482370184,
+        "same_row_oracle_departure": 0.055869350482370184,
+        "step": 1200,
+        "suffix_min_margin": -1.4404664890546588
+      },
+      "raw_status": "completed",
+      "reason": "failed encoder_posterior_odds thresholds: different_rows_mean_tv <= 0.1",
+      "task_id": "cap_encoder_posterior_odds"
+    }
+  ]
+}

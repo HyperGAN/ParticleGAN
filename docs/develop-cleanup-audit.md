@@ -219,8 +219,9 @@ it duplicates earlier behavior.
 
 ### C10 Project overview disagrees with the canonical terminology
 
-[PROJECT.md](../PROJECT.md), line 9, expands BCAP as “Bounded Critic Alignment
-Penalty,” while [RESEARCH_GLOSSARY.md](../RESEARCH_GLOSSARY.md) records no
+At the [audited revision, line 9](https://github.com/HyperGAN/ParticleGAN/blob/a1e8073ae8352d3aff25f04bb51446454e873d90/PROJECT.md#L9),
+the [formulaic campaign plan](../reports/formulaic-tier-evaluation-plan.md)
+expanded BCAP as “Bounded Critic Alignment Penalty,” while [RESEARCH_GLOSSARY.md](../RESEARCH_GLOSSARY.md) records no
 expansion. Lines 34–35 omit held importance and conflate scientific records with
 execution receipts.
 

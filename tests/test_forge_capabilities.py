@@ -263,54 +263,54 @@ def _synthetic_laws_v2(*, split_cond: bool = False, include_extra_principle: boo
 
 
 def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
-    cap_summary = capabilities.validate_capabilities_registry(ROOT)
-    assert cap_summary == {
+    cap_by_id = capabilities.capabilities_by_id(ROOT)
+    registry = json.loads((ROOT / capabilities.CAPABILITIES_REGISTRY).read_text())
+    assert set(cap_by_id) == {entry["id"] for entry in registry["capabilities"]}
+    assert capabilities.validate_capabilities_registry(ROOT) == {
         "status": "valid",
         "schema_version": 1,
         "epistemic_status": "provisional_evolving",
-        "capabilities": 25,
+        "capabilities": len(registry["capabilities"]),
     }
-    law_summary = laws_registry.validate_laws_registry(ROOT)
-    assert law_summary == {
-        "status": "valid",
-        "schema_version": 2,
-        "epistemic_status": "provisional_evolving",
-        "laws": 5,
-        "sub_laws": 16,
-    }
-
-    cap_by_id = capabilities.capabilities_by_id(ROOT)
-    assert len(cap_by_id) == 25
-    assert "invert_bidirectional_encoder_fibers" in cap_by_id
 
     # Curved-manifold vs affine normal-bundle caveat explicitly recorded
     normal_cap = cap_by_id["sustain_manifold_normal_dissipation"]
     risks_joined = " ".join(normal_cap["bypass_risks"]).lower()
     assert "ker(sigma_y)" in risks_joined and "direct data-space transport" in risks_joined
 
-    # Every capability is bound to at least one law/sub-law
+    # Finite-sample memorization bypass risks cover logit-scale compression, endpoint blindness & discrete atomic duality
+    mem_cap = cap_by_id["resist_finite_sample_critic_memorization"]
+    mem_risks = " ".join(mem_cap["bypass_risks"]).lower()
+    assert "logit-scale compression" in mem_risks and "r_v" in mem_risks
+    assert "discrete atomic" in mem_risks and "endpoints" in mem_risks
+
+    # Verify forward and reverse mappings, including empty bindings for unexplained demands.
+    laws = json.loads((ROOT / laws_registry.LAWS_REGISTRY).read_text())
     c2l = capabilities.capability_to_laws(ROOT)
     assert set(c2l) == set(cap_by_id)
-    for cid, binding in c2l.items():
-        assert binding["laws"], f"capability {cid} is not bound to any top-level law"
-        assert binding["sub_laws"], f"capability {cid} is not bound to any sub-law"
-
-    # law4_cond spans both pullback-geometry spectral and temporal-filtering capabilities
     l2c = capabilities.law_to_capabilities(ROOT)
-    assert l2c["law4_cond"] == [
-        "recover_deep_spectral_conditioning",
-        "preserve_multi_decade_scale_homogeneity",
-        "filter_nonstationary_shocks_and_cold_wakeups",
-        "preserve_clockfree_restart_invariance",
-        "tolerate_low_precision_quantization_noise",
-    ]
-    assert set(l2c["law4_cond"]).issubset(set(l2c["law4"]))
-
-    # Both cross-cutting principles are bound across multiple laws
     p2c = capabilities.principle_to_capabilities(ROOT)
-    assert list(p2c) == ["gauge-invariance", "plug-in-bias"]
-    assert len(p2c["gauge-invariance"]) == 7
-    assert len(p2c["plug-in-bias"]) == 5
+    d2c = capabilities.theory_domain_to_capabilities(ROOT)
+    assert p2c == {p["id"]: p["capabilities"] for p in laws["principles"]}
+    assert d2c == {d["id"]: d["capabilities"] for d in laws["theory_domains"]}
+    for law in laws["laws"]:
+        declared = set(law.get("capabilities", []))
+        for sub in law["sub_laws"]:
+            sub_caps = sub.get("capabilities", [])
+            assert l2c.get(sub["id"], []) == sub_caps
+            declared.update(sub_caps)
+        assert set(l2c.get(law["id"], [])) == declared
+    # The two documented case studies must retain their scientific meaning.
+    assert {
+        "recover_deep_spectral_conditioning", "filter_nonstationary_shocks_and_cold_wakeups"
+    } <= set(l2c["law4_cond"])
+    assert "resist_finite_sample_critic_memorization" in l2c["law2_gen"]
+    assert "resist_finite_sample_critic_memorization" in p2c["empirical-generalization"]
+    for cid, binding in c2l.items():
+        assert set(binding["laws"] + binding["sub_laws"]) == {lid for lid, caps in l2c.items() if cid in caps}
+        assert set(binding["principles"]) == {pid for pid, caps in p2c.items() if cid in caps}
+        assert set(binding["theory_domains"]) == {did for did, caps in d2c.items() if cid in caps}
+        assert len(binding["theory_domains"]) <= 1, f"{cid} has overlapping theory domain assignments"
 
     # Verify every relative link and anchor in docs/forge-capabilities.md resolves cleanly
     text = CAP_GUIDE.read_text(encoding="utf-8")
@@ -727,12 +727,43 @@ def test_blind_spot_detection_surfaces_unisolated_and_unexercised_capabilities(t
     assert report["compound_multi_law_tasks"] == ["t_spectral"]
 
 
-def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: Path) -> None:
+def test_observed_capability_can_precede_an_explanation_and_an_isolating_probe(tmp_path: Path) -> None:
+    _write_synthetic_docs(tmp_path)
+    catalog = _synthetic_capabilities_doc()
+    cid = "recover_after_condition_reversal"
+    catalog["capabilities"].append({
+        "id": cid,
+        "title": "Recovery after a condition reversal",
+        "description": "Recover held-out quality after the condition changes.",
+        "domain_scope": "generative",
+        "primary_observables": ["updates_to_sustained_recovery"],
+        "bypass_risks": [],
+        "theory_anchors": [],
+    })
+    atomic_json(tmp_path / capabilities.CAPABILITIES_REGISTRY, catalog)
+    laws = _synthetic_laws_v2()
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, laws)
+    assert capabilities.validate_capabilities_registry(tmp_path)["status"] == "valid"
+    assert not any(capabilities.capability_to_laws(tmp_path)[cid].values())
+    report = capabilities.deduce_law_experiments(tmp_path, {"conditional": {"isolates": [], "exercises": [cid]}})
+    assert report["by_capability"][cid] == {"isolates": [], "exercises": ["conditional"]}
+    assert cid in report["unisolated_capabilities"]
+
+    # Establishing an explanatory binding also requires a source for the explanation.
+    laws["laws"][0]["sub_laws"][0]["capabilities"].append(cid)
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, laws)
+    with pytest.raises(ValueError, match="requires a theory_anchor"):
+        capabilities.validate_capabilities_registry(tmp_path)
+
+
+def test_audit_task_capability_law_alignment_reports_divergent_and_unannotated_tasks(tmp_path: Path) -> None:
     _write_synthetic_docs(tmp_path)
     atomic_json(tmp_path / capabilities.CAPABILITIES_REGISTRY, _synthetic_capabilities_doc())
     atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, _synthetic_laws_v2(split_cond=True))
 
     sidecar_dir = tmp_path / capabilities.TASK_DOCUMENTATION_DIR
+    for tid in ("t_aligned", "t_divergent", "t_legacy_only", "t_without_sidecar"):
+        atomic_json(tmp_path / f"configs/forge/tasks/{tid}.json", {"id": tid})
     atomic_json(
         sidecar_dir / "t_aligned.json",
         {
@@ -767,9 +798,13 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     )
 
     audit = capabilities.audit_task_capability_law_alignment(tmp_path)
-    assert audit["total_tasks"] == 3
+    assert audit["total_tasks"] == 4
     assert audit["annotated_tasks"] == 2
-    assert audit["unannotated_tasks"] == ["t_legacy_only"]
+    assert audit["summary"]["unbound_isolation_pairs"] == {
+        "t_aligned": ["recover_deep_spectral_conditioning"],
+        "t_divergent": ["preserve_multi_decade_scale_homogeneity"],
+    }
+    assert audit["unannotated_tasks"] == ["t_legacy_only", "t_without_sidecar"]
     assert audit["aligned_tasks"] == ["t_aligned"]
     assert list(audit["divergent_tasks"]) == ["t_divergent"]
     assert audit["divergent_tasks"]["t_divergent"]["added_sub_laws"] == ["sub_scale"]
@@ -778,77 +813,149 @@ def test_audit_task_capability_law_alignment_synthetic_and_committed(tmp_path: P
     with pytest.raises(ValueError, match="missing required 'capabilities'"):
         capabilities.audit_task_capability_law_alignment(tmp_path, require_all_annotated=True)
 
-    # Also runs cleanly on the live repository with complete 25/25 capability & 7-domain coverage!
-    repo_audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
-    assert repo_audit["total_tasks"] == 87
-    assert repo_audit["annotated_tasks"] == 87
-    assert repo_audit["unannotated_tasks"] == []
-    cov = repo_audit["coverage"]
-    assert len(cov["by_capability"]) == 25
-    assert cov["unisolated_capabilities"] == []
-    assert cov["unexercised_capabilities"] == []
-
-    # Verify all 7 canonical refactored theory domains form a complete disjoint partition of all 25 capabilities
-    domains = laws_registry.theory_domains(ROOT)
-    assert [d["id"] for d in domains] == [
-        "representational-chart",
-        "potential-force",
-        "identifiability",
-        "pullback-geometry",
-        "temporal-filtering",
-        "symplectic-game",
-        "energy-action",
-    ]
-    domain_cap_lists = [d["capabilities"] for d in domains]
-    flat_domain_caps = [cid for sub in domain_cap_lists for cid in sub]
-    assert len(flat_domain_caps) == len(set(flat_domain_caps)) == 25
-    assert set(flat_domain_caps) == set(capabilities.capability_ids(ROOT))
-    for dom in domains:
-        assert len(cov["by_theory_domain"][dom["id"]]["isolates"]) >= 1
-
-    # Verify every operational law, sub-law, principle, and theory domain is described by >= 1 capability
-    lreg = laws_registry.load_laws(ROOT)
-    assert lreg is not None
-    law_caps = capabilities.law_to_capabilities(ROOT, laws_reg=lreg)
-    for law in lreg["laws"]:
-        assert law_caps.get(law["id"]), f"law {law['id']} lacks capabilities"
-        for sub in law["sub_laws"]:
-            assert sub.get("capabilities"), f"sub-law {sub['id']} lacks capabilities"
-    for princ in lreg.get("principles") or ():
-        assert princ.get("capabilities"), f"principle {princ['id']} lacks capabilities"
+    # A sidecar cannot steal another task's identity or create a phantom probe.
+    atomic_json(sidecar_dir / "extra.json", {"task_id": "t_aligned"})
+    with pytest.raises(ValueError, match="task_id must match the filename"):
+        capabilities.audit_task_capability_law_alignment(tmp_path)
+    atomic_json(sidecar_dir / "extra.json", {"task_id": "extra"})
+    with pytest.raises(ValueError, match="without a declared base task.*extra"):
+        capabilities.audit_task_capability_law_alignment(tmp_path)
 
 
-def test_discriminator_stability_tier1_tier2_covers_every_capability_and_law() -> None:
-    """Tier 1 + Tier 2 (required + stretch/held) isolates all 25/25 capabilities and every law/domain."""
-    view = json.loads((ROOT / "configs/forge/views/discriminator_stability.json").read_text(encoding="utf-8"))
-    t12_tasks = [
-        str(row["task"])
-        for row in view["assignments"]
-        if int(row["qualification_tier"]) in (1, 2) and row["importance"] in {"required", "stretch", "held"}
-    ]
-    assert len(t12_tasks) >= 25
+def test_alignment_resolves_gate_rows_and_rejects_contextual_or_missing_witnesses():
+    task = {"id": "t", "evaluation": {"thresholds": [["gain", ">=", 1], ["gain", "<=", 2]]}}
+    doc = {"capabilities": {"isolates": ["a"], "exercises": ["b"]},
+           "isolation_metrics": {"a": ["gain"]}}
+    assert capabilities.isolation_metric_bindings(doc, task) == {"a": task["evaluation"]["thresholds"]}
+    for witness, error in [({"a": ["typo"]}, "missing declared gate metrics"),
+                           ({"b": ["gain"]}, "not an isolated capability"),
+                           ({"a": []}, "nonempty list")]:
+        with pytest.raises(ValueError, match=error):
+            capabilities.isolation_metric_bindings({**doc, "isolation_metrics": witness}, task)
 
-    t12_iso_caps: set[str] = set()
-    t12_iso_laws: set[str] = set()
-    t12_iso_sub_laws: set[str] = set()
-    t12_iso_principles: set[str] = set()
-    t12_iso_domains: set[str] = set()
-    for tid in t12_tasks:
-        doc = json.loads((ROOT / f"configs/forge/task-documentation/{tid}.json").read_text(encoding="utf-8"))
-        iso = set((doc.get("capabilities") or {}).get("isolates") or ())
-        t12_iso_caps |= iso
-        deduced = capabilities.deduce_task_laws(ROOT, doc.get("capabilities"))
-        t12_iso_laws.update(deduced["isolated_laws"])
-        t12_iso_sub_laws.update(deduced["isolated_sub_laws"])
-        t12_iso_principles.update(deduced["isolated_principles"])
-        t12_iso_domains.update(deduced["isolated_theory_domains"])
 
-    all_caps = set(capabilities.capability_ids(ROOT))
-    assert t12_iso_caps == all_caps, f"Missing T1+T2 isolated capabilities: {sorted(all_caps - t12_iso_caps)}"
+def test_native_and_clock_gate_bindings_follow_their_declared_predicates():
+    for task, names, expected in [
+        ({"coverage_thresholds": {"min_modes": 100}, "accuracy_limits": {"mass_tv": .06}},
+         ["coverage.min_modes", "accuracy.mass_tv"], [["coverage.min_modes", ">=", 100], ["accuracy.mass_tv", "<=", .06]]),
+        ({"kind": "clockfree_parity", "conditions": ["restart"]},
+         ["parity.restart"], [["parity.restart", "==", "exact state hash"]]),
+    ]:
+        doc = {"capabilities": {"isolates": ["a"], "exercises": []}, "isolation_metrics": {"a": names}}
+        assert capabilities.isolation_metric_bindings(doc, {"id": "t", "evaluation": task}) == {"a": expected}
+        with pytest.raises(ValueError, match="missing declared gate metrics"):
+            capabilities.isolation_metric_bindings(doc, {"id": "t", "evaluation": {}})
 
-    lreg = laws_registry.load_laws(ROOT)
-    assert lreg is not None
-    assert {law["id"] for law in lreg["laws"]} <= t12_iso_laws
-    assert {sub["id"] for law in lreg["laws"] for sub in law["sub_laws"]} <= t12_iso_sub_laws
-    assert {p["id"] for p in (lreg.get("principles") or ())} <= t12_iso_principles
-    assert {d["id"] for d in laws_registry.theory_domains(ROOT)} <= t12_iso_domains
+
+def test_alignment_command_rejects_unbound_isolate_and_accepts_its_gate(tmp_path, capsys):
+    from experiments.forge.__main__ import main
+
+    _write_synthetic_docs(tmp_path)
+    atomic_json(tmp_path / capabilities.CAPABILITIES_REGISTRY, _synthetic_capabilities_doc())
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, _synthetic_laws_v2())
+    cid = "recover_deep_spectral_conditioning"
+    path = tmp_path / "configs/forge/tasks/example.json"
+    task = {"id": "example", "evaluation": {"thresholds": [["gain", ">=", .1]]},
+            "documentation": {"capabilities": {"isolates": [cid], "exercises": []}}}
+    atomic_json(path, task)
+    command = ["--root", str(tmp_path), "alignment"]
+    assert main(command) == 1
+    assert json.loads(capsys.readouterr().out)["unbound_isolation_pairs"] == {"example": [cid]}
+    task["documentation"]["isolation_metrics"] = {cid: ["gain"]}
+    atomic_json(path, task)
+    assert main(command) == 0
+    assert json.loads(capsys.readouterr().out)["unbound_isolation_pairs"] == {}
+
+    catalog = _synthetic_capabilities_doc()["capabilities"]
+    others = [cap["id"] for cap in catalog if cap["id"] != cid]
+    task["documentation"]["capabilities"]["exercises"] = others
+    atomic_json(path, task)
+    assert main([*command, "--require-isolation"]) == 1
+    assert set(json.loads(capsys.readouterr().out)["unisolated_capabilities"]) == set(others)
+
+    task["documentation"]["capabilities"] = {"isolates": [cid, *others], "exercises": []}
+    for cap in catalog:
+        if cap["id"] != cid:
+            metric = cap["primary_observables"][0]
+            task["evaluation"]["thresholds"].append([metric, "<=", 1])
+            task["documentation"]["isolation_metrics"][cap["id"]] = [metric]
+    atomic_json(path, task)
+    assert main([*command, "--require-isolation"]) == 0
+    assert json.loads(capsys.readouterr().out)["unisolated_capabilities"] == []
+
+
+def test_alignment_reports_a_valid_id_wired_to_the_wrong_theory_domain(tmp_path, capsys):
+    from experiments.forge.__main__ import main
+    registry = json.loads((ROOT / laws_registry.LAWS_REGISTRY).read_text())
+    domain = next(d for d in registry["theory_domains"] if d["id"] == "temporal-filtering")
+    domain["operational_laws"] = ["law4", "law4_game"]
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, registry)
+    atomic_json(tmp_path / capabilities.CAPABILITIES_REGISTRY, capabilities.load_capabilities(ROOT))
+    atomic_json(tmp_path / "configs/forge/tasks/example.json", {
+        "id": "example", "documentation": {"capabilities": {"isolates": [], "exercises": domain["capabilities"]}},
+    })
+    assert main(["--root", str(tmp_path), "alignment", "--check-crosswalk"]) == 1
+    assert json.loads(capsys.readouterr().out)["domain_crosswalk_differences"] == {
+        "temporal-filtering": {"only_via_capabilities": ["law4_cond"], "only_direct": ["law4_game"]},
+    }
+
+
+def test_current_attributions_preserve_the_measured_objects():
+    audit = capabilities.audit_task_capability_law_alignment(ROOT)
+    by_cap = audit["coverage"]["by_capability"]
+    for tid in ("fl_law44_two_scale_stationary", "fl_law4_cond_scale_shock_and_nvfp4",
+                "fl_law2_deriv_gn_vit_sprites_v3"):
+        assert tid in by_cap["maintain_scale_equivariant_critic_slope"]["exercises"]
+    for tid in ("bytegan_hypercube8", "bytegan_bigan_dictionary"):
+        assert tid not in by_cap["resolve_noisy_discrete_atomic_support"]["isolates"]
+        metrics = audit["by_task"][tid]["isolation_metrics"]["recover_exact_discrete_codebook"]
+        assert ["valid_unique_bytes", "==", 256] in metrics
+    lp = "recover_cost_conditioned_optima"
+    assert "global_minima_lp_polytope" in by_cap[lp]["isolates"]
+    lp_theory = audit["by_task"]["global_minima_lp_polytope"]["theory"]
+    assert lp_theory["isolated_sub_laws"] == ["law3_obs"]
+    assert lp_theory["isolated_theory_domains"] == ["identifiability"]
+    assert audit["summary"]["domain_crosswalk_differences"] == {}
+
+
+def _assert_coverage_matches_declarations(coverage, task_caps):
+    """Independently reconstruct the expected isolating and contextual task sets."""
+    capability_ids = set(capabilities.capability_ids(ROOT))
+    expected = {cid: {"isolates": [], "exercises": []} for cid in capability_ids}
+    for task_id, block in sorted(task_caps.items()):
+        for role in ("isolates", "exercises"):
+            for cid in block[role]:
+                expected[cid][role].append(task_id)
+    assert coverage["by_capability"] == expected
+    assert set(coverage["unisolated_capabilities"]) == {cid for cid, tasks in expected.items() if not tasks["isolates"]}
+    assert set(coverage["unexercised_capabilities"]) == {
+        cid for cid, tasks in expected.items() if not tasks["isolates"] and not tasks["exercises"]
+    }
+
+
+def test_current_task_coverage_reports_all_declared_capabilities_and_gaps() -> None:
+    sidecars = (ROOT / capabilities.TASK_DOCUMENTATION_DIR).glob("*.json")
+    task_caps = {p.stem: json.loads(p.read_text())["capabilities"] for p in sidecars}
+    audit = capabilities.audit_task_capability_law_alignment(ROOT, require_all_annotated=True)
+    assert audit["total_tasks"] == audit["annotated_tasks"] == len(task_caps)
+    assert audit["unannotated_tasks"] == []
+    assert audit["summary"]["unbound_isolation_pairs"] == {}
+    _assert_coverage_matches_declarations(audit["coverage"], task_caps)
+
+
+def test_discriminator_stability_early_tiers_report_their_own_coverage() -> None:
+    view = json.loads((ROOT / "configs/forge/views/discriminator_stability.json").read_text())
+    task_ids = {
+        row["task"] for row in view["assignments"]
+        if row["qualification_tier"] in (1, 2) and row["importance"] in {"required", "stretch", "held"}
+    }
+    task_caps = {
+        tid: json.loads((ROOT / capabilities.TASK_DOCUMENTATION_DIR / f"{tid}.json").read_text())["capabilities"]
+        for tid in task_ids
+    }
+    coverage = capabilities.deduce_law_experiments(ROOT, task_caps)
+    _assert_coverage_matches_declarations(coverage, task_caps)
+    for domain in laws_registry.theory_domains(ROOT):
+        demanded = set(domain["capabilities"])
+        expected = {tid for tid, block in task_caps.items() if demanded.intersection(block["isolates"])}
+        assert set(coverage["by_theory_domain"][domain["id"]]["isolates"]) == expected

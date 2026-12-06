@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "id": "bispf-pareto-conflict-v1",
+  "status": "ready",
+  "candidate": "bispf-optimized-v1",
+  "control": {
+    "candidate_id": "bispf-optimized-quintic-v1",
+    "task_map": {
+      "cap_pareto_conflict": "model_ae_gan_multimodal"
+    }
+  },
+  "hypothesis": "At least one protected loss misses either the absolute finite progress floor or half of the attainable common-descent margin in at least one update at loss scales (1,4) or (4,1). This translates the eight-step hypothesis frozen in reports/forge/pareto-conflict/protocol.md at 25916e345 into a Forge replay.",
+  "competing_explanation": "The unchanged dense generator optimizer can make sufficient simultaneous finite progress across all sixteen eligible updates. A compound AE-GAN outcome provides motivation and does not demonstrate that any near-antiparallel gradients occurred.",
+  "scope": {
+    "view": "pareto_conflict",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "bispf-pareto-conflict-v1",
+    "candidate_budget_seconds": 60,
+    "budget_seconds": 60
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/records/readout-143d85d4540548b0ecec1604.json",
+      "selector": [
+        "task_results",
+        11
+      ],
+      "identity": {
+        "task_id": "model_ae_gan_multimodal",
+        "_attempt_id": "a90dcd247bfe41d8835b203587ace920",
+        "compatibility_key": "4e1a28d6aa692eb178a83845ee3ce0672ab0912d1b33659426acbff705f6f690",
+        "gate_status": "PASS"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "cap_pareto_conflict",
+    "metric": "worst_gate_ratio_to_date",
+    "op": "<",
+    "threshold": 1.0,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "cap_pareto_conflict",
+    "metric": "worst_gate_ratio_to_date",
+    "op": ">=",
+    "threshold": 1.0,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

@@ -7,11 +7,10 @@
     "law1_aniso"
   ],
   "capabilities": {
-    "isolates": [
-      "recover_deep_spectral_conditioning"
-    ],
+    "isolates": [],
     "exercises": [
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "recover_deep_spectral_conditioning"
     ]
   },
   "edge_cases": [
@@ -19,8 +18,8 @@
     "16-layer-mlp",
     "100-modes"
   ],
-  "intuition": "Calibrated 10,000-step accuracy budget for the 16-layer skip-free MLP `grid100` benchmark, separating steady-state Law 4.2 deep spectral conditioning from the tighter 7,000-step speed diagnostic (`grid100_mlp16`).",
-  "failure_mode": "Without pathology-driven spectral equilibration, singular-value contraction across 16 skip-free linear layers prevents full 100-mode acquisition even over 10,000 updates.",
+  "intuition": "This 10,000-update task scores grid coverage and accuracy for a 16-layer skip-free generator.",
+  "failure_mode": "Singular-direction collapse is one possible cause of missed clusters. The gate observes the generated distribution.",
   "protocol_notes": "Four Laws Adherence v2 Law 4 anchor (10,000 updates, 5400s timeout); preserves legacy `grid100_mlp16` at 7,000 steps.",
   "diagram_kind": "deep_spectral_flow",
   "custom_mermaid": null

@@ -21,5 +21,13 @@
   "failure_mode": "Scheduled baselines (e.g., cosine decay or lazy penalty intervals) diverge across horizon and step-label perturbations, exposing non-stationary clock dependence.",
   "protocol_notes": "Tier-1 diagnostic and Four Laws Adherence Law 4 anchor; pins `clockfree_audit.json` verbatim.",
   "diagram_kind": "clockfree_audit",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "preserve_clockfree_restart_invariance": [
+      "parity.step_label",
+      "parity.horizon",
+      "parity.evaluation_cadence",
+      "parity.restart"
+    ]
+  }
 }

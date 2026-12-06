@@ -1,10 +1,11 @@
 # Creating a new Forge experiment
 
-Use this guide when adding a new research question to the runnable suite. Start
-with [EXPERIMENTATION.md](../EXPERIMENTATION.md), the
-[compiled memory](../reports/forge/EXPERIMENT_MEMORY.md), and the
-[public-API toy contract](../reports/toy_audit/api_contract/README.md). They define
-the current gates, budgets, evidence rules and provisional calibration status.
+Use this guide to turn a research question into a runnable Forge task. If an
+unexpected result prompted the question, the agent research loop helps decide
+which competing explanations the task should discriminate. Search prior work
+with `python -m experiments.forge recall --query "<observed behavior>"` before
+adding a probe. [Agent research loop](forge-hill-climb-process.md) ·
+[Forge workflow](../EXPERIMENTATION.md) · [Public-API toy contract](../reports/toy_audit/api_contract/README.md)
 
 Three worked examples show the process:
 
@@ -22,7 +23,9 @@ Three worked examples show the process:
 | What you want to change | Forge declaration | Example |
 | --- | --- | --- |
 | The question, target, host or measurement protocol | Task in `configs/forge/tasks/` | Acquire sixteen Gaussian clusters within 400 updates |
-| The proposed solution or complete training configuration | Idea in `configs/forge/ideas/` | A substantive formulation change evaluated on existing tasks |
+| The observable demand exposed by the problem | Capability and task documentation sidecar | Resist memorization of a finite dataset with a high-capacity critic |
+| The proposed solution or complete training configuration | Candidate | A substantive recipe change evaluated on existing tasks |
+| The comparison and its decision rule | Study in `configs/forge/studies/` | Specify the control, prediction, falsifier and budget for testing that change |
 | Which tasks support a claim, their tiers and required/diagnostic roles | Existing view in `configs/forge/views/` | Add ordinary acquisition tasks to Tier 1 of `discriminator_stability` |
 
 Solutions are reusable candidates in a formulation family. Apply one global
@@ -37,13 +40,12 @@ the [generic current mapping](../configs/forge/selections/family-current-v1.json
 A replacement becomes a configured standard only after all required Tier 1
 tasks pass; calibration and independent confirmation still apply to defaults.
 
-`python -m experiments.forge new` scaffolds a schema-v2 idea with a draft
-[hypothesis-to-decision contract](forge-decision-contract.md). It cannot enter
-ordinary execution until its evidence, actual delta, task/runtime bindings,
-numerical prediction, falsifier and one-round budget are reviewed and ready.
-Task and view registration require editing their declarations; the worked
-examples show those files and any necessary adapter changes. Their historical
-v1 cards retain their original identity and do not replace the new contract.
+`python -m experiments.forge new` creates a reusable schema-v3 candidate
+and a separate draft study. Declare the recipe change and its execution
+prerequisites on the candidate. Record the hypothesis, predicted measurement,
+falsifier and bounded next action in the study. The worked examples also
+show how to register tasks and views and extend their adapters.
+[Study guide](forge-studies.md) · [Historical decision contracts](forge-decision-contract.md)
 
 Search existing tasks, API cases, readouts and memory before adding a task.
 An example can have useful successful evidence while lacking Forge registration;
@@ -120,7 +122,7 @@ target and protocol. Do not inherit execution settings invisibly at runtime.
 | File or binding | What it owns |
 | --- | --- |
 | Task JSON | Description, host and steps, explicit prior, evaluation/sampling contract, source bindings, resources, capabilities and dependencies |
-| View JSON | Goal, required/ranking/diagnostic assignments, tier order, eligibility and provisional calibration policy |
+| View JSON | Goal, required/stretch/diagnostic assignments, tier order, eligibility and calibration policy |
 | Adapter and sampling registry, when needed | Public execution, supported mechanisms, recorded sampling law and raw evidence for independent grading |
 | API caller or scoped reproduction script | Runnable numerical test and actual observed training states |
 | Idea and campaign, when needed | Complete candidate configuration and bounded reservation policy for ordinary execution |
@@ -166,10 +168,9 @@ python -m experiments.forge plan k3p --view discriminator_stability \
 ```
 
 Both commands are read-only. The plan shows blockers, compatible reuse,
-prerequisites and worst-case reserved cost; it launches no training. This example
-plans all six required Tier 1 tasks for an existing candidate and does not
-authorize executing them. Inspect every task's compatibility and the full
-reservation ceiling before choosing a campaign.
+prerequisites and worst-case reserved cost for the view revision in the checkout.
+Inspect every task's compatibility and the full reservation ceiling before
+choosing a campaign.
 
 For a new schema-v3 candidate, declare its separate study and use
 `plan CANDIDATE --study STUDY`. Inspect `study_binding.actual_bindings`, the
