@@ -85,8 +85,8 @@ _SPIKE_LOCK_RATIO = 8.0  # Stationary off-manifold relaxation floor: cures 500x 
 _CONV_CONTRACT_RATIO_FLOOR = 0.50  # Standard 2:1 decoder halving floor: avoids extreme >2:1 RGB-head contraction chokepoints
 _DEEP_CRITIC_MIN_LAYERS = 8  # Depth-gated Polar-Then-Settle threshold (0 Critic NS on shallow & spatial Conv2d critics)
 _DEEP_CRITIC_POLAR_MAX_M = 128  # Exact-FP32 narrow deep-MLP ceiling for critic NS; wider critics use 0-NS spectral-safe Frobenius
-_CRITIC_MARGIN_BRAKE_LO = 2.00  # Exact-deadband logistic margin brake threshold (1.0 identically for ema_margin <= 2.0)
-_CRITIC_MARGIN_BRAKE_TEMP = 2.00  # Exact BCE logistic temperature: 2 / (1 + exp((ema_margin - lo) / 2.0)) in (0, 1]
+_CRITIC_MARGIN_BRAKE_LO = 8.20  # Exact-deadband sigmoid-saturation brake knee (1.0 identically for ema_margin <= 8.2)
+_CRITIC_MARGIN_BRAKE_TEMP = 1.00  # Exact logistic saturation temperature: 2 / (1 + exp((ema_margin - lo) / 1.0)) in (0, 1]
 _CRITIC_RO_FLIP_LO = 0.15  # Closed-loop critic readout period-2 flip deadband when starved (1.0 for ema_flip_cos >= -0.15)
 _CRITIC_RO_FLIP_WIDTH = 0.30  # Smooth ramp over ema_flip_cos in [-0.45, -0.15]
 _CRITIC_RO_FLIP_DECAY = 1.20  # Rapid geometric contraction under backbone-starving period-2 readout flip
