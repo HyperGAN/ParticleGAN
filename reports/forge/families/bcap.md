@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `bcap--08689a73c551728cc82434ac9601a06d1a9f3efa1a3999d5a3ec9e69746cc212` |
-| Distinct full-suite outcomes | **0 PASS** · **1 FAIL** · 65 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
+| Distinct full-suite outcomes | **0 PASS** · **1 FAIL** · 69 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 0/28 (26 not run) · Tier 2: 0/72 (72 not run) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 0/107 (105 not run) |
 | DCGAN r256 speed | unknown |
 | Screening status | Measured (1 fail) |
@@ -4421,7 +4421,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
@@ -10189,7 +10189,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>

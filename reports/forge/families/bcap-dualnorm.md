@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `recipe-prior-refactor-bcap-pure-v1` |
-| Distinct full-suite outcomes | **7 PASS** · **8 FAIL** · 51 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
+| Distinct full-suite outcomes | **7 PASS** · **8 FAIL** · 55 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 16/28 · Tier 2: 0/72 (72 not run) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 16/107 (79 not run) |
 | DCGAN r256 speed | [3,116.94 ms/step](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bcap-dualnorm-dcgan_performance_r256-cc9cb926156132e3.json) |
 | Screening status | Measured (8 fails) |
@@ -4597,7 +4597,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
@@ -10562,7 +10562,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
@@ -16316,7 +16316,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>

@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `axiom-v6` |
-| Distinct full-suite outcomes | **32 PASS** · **32 FAIL** · 2 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
+| Distinct full-suite outcomes | **32 PASS** · **32 FAIL** · 6 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 14/28 · Tier 2: 36/72 (1 not run) · Tier 3: 7/7 · Tier 4: 0/0 · Total: 57/107 (1 not run) |
 | DCGAN r256 speed | 41.93 ms/step |
 | Screening status | Measured (32 fails) |
@@ -5308,7 +5308,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>

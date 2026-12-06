@@ -79,7 +79,7 @@ A model family selects what is being trained. A trainer preset supplies its
 losses, optimizers, penalties and prior update rule. For example,
 `get_recipe("ae_gan", trainer="ka2")` selects an autoencoder GAN with KA2
 updates in a caller-owned loop. For the unconditional scalar GAN above,
-`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v17.
+`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v18.
 [Recipe selector](particlegan/recipes.py) · [Recipe settings](docs/api.md#recipes-and-defaults) · [Unified family results](reports/forge/families/unified.md)
 
 Without `prior=`, the trainer builds a randomly drawn particle table. Networks
@@ -106,7 +106,7 @@ quality metrics and checkpoint continuation.
 
 A finite-sample experiment illustrates how a passing result can raise a new
 question. A large critic learned to recognize its 256 training examples. In
-the recorded RTX A6000 probe, switching from Unified-v17 to the opt-in v18
+the recorded RTX A6000 probe, switching from Unified-v17 to Unified-v18
 reduced the critic’s overfitting ratio from 2.03 to 0.226. The same change
 worsened feature FID on the fresh-data control from 18.2 to 41.13, still within
 its limit of 45. The resulting prediction for a larger task includes an
@@ -244,9 +244,9 @@ qualification and review of the winner. The
 acquisition, settling, endurance and recovery required again.
 
 **Changing the default.** A promotion changes one line in
-[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v17"`.
+[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v18"`.
 All model-family factories inherit that trainer preset. Explicit presets such as
-`get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
+`get_recipe("unified_v17")`, `get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
 `get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
 `get_recipe("ka2")` remain available. This is the owner-selected research default;
 Forge calibration remains provisional (`BLOCKED`), Tier 2/3 qualification is incomplete,

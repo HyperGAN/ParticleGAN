@@ -37,25 +37,25 @@ Backfill coverage: **1109/1109 distinct recipe/test pairs attempted (selected an
 
 ## Full-suite results — failures included
 
-**66 tests from the fixed test list `technique-inventory-full-suite-2026-12-02` (dated 2026-12-02)**: [list](../../configs/forge/leaderboards/technique-inventory-full-suite-2026-12-02.json), sha256 `73778cac0e1c`. The denominator never shrinks: every listed test counts in every row, including tests that a view now holds or removed from its count. Each test counts once. A held FAIL is still a failure in this table. Only duplicate questions and phases already included in another test are excluded. These are recorded results for the selected recipe and source, not new measurements or current-source qualification.
+**70 tests from the fixed test list `technique-inventory-full-suite-2026-12-06` (dated 2026-12-06)**: [list](../../configs/forge/leaderboards/technique-inventory-full-suite-2026-12-06.json), sha256 `a1adca033bfa`. The denominator never shrinks: every listed test counts in every row, including tests that a view now holds or removed from its count. Each test counts once. A held FAIL is still a failure in this table. Only duplicate questions and phases already included in another test are excluded. These are recorded results for the selected recipe and source, not new measurements or current-source qualification.
 
 [Problem list: what each test asks, what fails, and which configurations have passed](problems.md).
 
 | Family / selected recipe | PASS | FAIL | Not measured | Other outcomes | Held or not counted (of these) | Total tests | Tuning budget and selection |
 | --- | ---: | ---: | ---: | --- | --- | ---: | --- |
-| [Atlas](families/atlas.md) | 5 | **5** | 29 | 27 blocked | 24: 0 PASS, 0 FAIL, 8 not measured, 16 other | 66 | no registered configuration search; 5 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [Axiom](families/axiom.md) | 32 | **32** | 2 | 0 | 24: 8 PASS, 15 FAIL, 1 not measured | 66 | no registered configuration search; 5 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | 7 | **8** | 51 | 0 | 24: 0 PASS, 4 FAIL, 20 not measured | 66 | 85 registered searches (175 grid configurations); 473 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [BISPF](families/bispf.md) | 6 | **9** | 51 | 0 | 24: 0 PASS, 4 FAIL, 20 not measured | 66 | no registered configuration search; 19 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [E22](families/e22.md) | 0 | **0** | 0 | 66 blocked | 24: 0 PASS, 0 FAIL, 0 not measured, 24 other | 66 | untuned: no registered configuration search; 1 declared candidate card; selected recipe declared directly (no selecting search in its lineage) |
-| [EMPF](families/empf.md) | 8 | **7** | 51 | 0 | 24: 1 PASS, 3 FAIL, 20 not measured | 66 | no registered configuration search; 8 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md) | 6 | **9** | 51 | 0 | 24: 0 PASS, 4 FAIL, 20 not measured | 66 | 10 registered searches (16 grid configurations); 8 declared candidate cards; selected recipe descends from `release07-gan-v3-mog-family-defaults-round1-v1` (tuned on Tier ≤3) |
-| [K3P](families/k3p.md) | 7 | **8** | 46 | 5 blocked | 24: 1 PASS, 3 FAIL, 18 not measured, 2 other | 66 | 15 registered searches (50 grid configurations); 46 declared candidate cards; selected recipe descends from `k3p-family-defaults-round1-v1` (tuned on Tier ≤3) |
-| [KA2](families/ka2.md) | 7 | **8** | 46 | 5 blocked | 24: 1 PASS, 3 FAIL, 18 not measured, 2 other | 66 | 11 registered searches (18 grid configurations); 9 declared candidate cards; selected recipe descends from `ka2-family-defaults-round1-v1` (tuned on Tier ≤3) |
-| [R1/R2](families/r1r2.md) | 7 | **8** | 51 | 0 | 24: 2 PASS, 2 FAIL, 20 not measured | 66 | 12 registered searches (34 grid configurations); 21 declared candidate cards; selected recipe descends from `r1r2-modern-family-round1-v1` (tuned on Tier ≤3) |
-| [RHBI](families/rhbi.md) | 6 | **9** | 51 | 0 | 24: 0 PASS, 4 FAIL, 20 not measured | 66 | no registered configuration search; 12 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [Unified](families/unified.md) | 62 | **4** | 0 | 0 | 24: 21 PASS, 3 FAIL, 0 not measured | 66 | no registered configuration search; 40 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
-| [WFR-Core](families/wfr_core.md) | 20 | **39** | 6 | 1 incomplete | 24: 5 PASS, 14 FAIL, 4 not measured, 1 other | 66 | untuned: no registered configuration search; 1 declared candidate card; selected recipe declared directly (no selecting search in its lineage) |
+| [Atlas](families/atlas.md) | 5 | **5** | 33 | 27 blocked | 28: 0 PASS, 0 FAIL, 12 not measured, 16 other | 70 | no registered configuration search; 5 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [Axiom](families/axiom.md) | 32 | **32** | 6 | 0 | 28: 8 PASS, 15 FAIL, 5 not measured | 70 | no registered configuration search; 5 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | 7 | **8** | 55 | 0 | 28: 0 PASS, 4 FAIL, 24 not measured | 70 | 85 registered searches (175 grid configurations); 473 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [BISPF](families/bispf.md) | 6 | **9** | 55 | 0 | 28: 0 PASS, 4 FAIL, 24 not measured | 70 | no registered configuration search; 19 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [E22](families/e22.md) | 0 | **0** | 4 | 66 blocked | 28: 0 PASS, 0 FAIL, 4 not measured, 24 other | 70 | untuned: no registered configuration search; 1 declared candidate card; selected recipe declared directly (no selecting search in its lineage) |
+| [EMPF](families/empf.md) | 8 | **7** | 55 | 0 | 28: 1 PASS, 3 FAIL, 24 not measured | 70 | no registered configuration search; 8 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md) | 6 | **9** | 55 | 0 | 28: 0 PASS, 4 FAIL, 24 not measured | 70 | 10 registered searches (16 grid configurations); 8 declared candidate cards; selected recipe descends from `release07-gan-v3-mog-family-defaults-round1-v1` (tuned on Tier ≤3) |
+| [K3P](families/k3p.md) | 7 | **8** | 50 | 5 blocked | 28: 1 PASS, 3 FAIL, 22 not measured, 2 other | 70 | 15 registered searches (50 grid configurations); 46 declared candidate cards; selected recipe descends from `k3p-family-defaults-round1-v1` (tuned on Tier ≤3) |
+| [KA2](families/ka2.md) | 7 | **8** | 50 | 5 blocked | 28: 1 PASS, 3 FAIL, 22 not measured, 2 other | 70 | 11 registered searches (18 grid configurations); 9 declared candidate cards; selected recipe descends from `ka2-family-defaults-round1-v1` (tuned on Tier ≤3) |
+| [R1/R2](families/r1r2.md) | 7 | **8** | 55 | 0 | 28: 2 PASS, 2 FAIL, 24 not measured | 70 | 12 registered searches (34 grid configurations); 21 declared candidate cards; selected recipe descends from `r1r2-modern-family-round1-v1` (tuned on Tier ≤3) |
+| [RHBI](families/rhbi.md) | 6 | **9** | 55 | 0 | 28: 0 PASS, 4 FAIL, 24 not measured | 70 | no registered configuration search; 12 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [Unified](families/unified.md) | 62 | **4** | 4 | 0 | 28: 21 PASS, 3 FAIL, 4 not measured | 70 | no registered configuration search; 40 declared candidate cards; selected recipe declared directly (no selecting search in its lineage) |
+| [WFR-Core](families/wfr_core.md) | 20 | **39** | 10 | 1 incomplete | 28: 5 PASS, 14 FAIL, 8 not measured, 1 other | 70 | untuned: no registered configuration search; 1 declared candidate card; selected recipe declared directly (no selecting search in its lineage) |
 
 Not measured and other outcomes are not scientific failures and earn no pass credit. Separate diagnostic and historical passes remain on the problem and family pages; they do not replace a selected recipe's result. Tuning budgets count the family's registered configuration searches (declared grid sizes) and every declared candidate card (ideas and configurations, including hand-declared variants); a family with no search and a single card is labelled untuned. Rows with different budgets are not equally tuned comparisons.
 
@@ -66,27 +66,25 @@ Selection versus holdout for recipes that descend from a registered search:
 - **KA2:** Selected on Tier ≤3; holdout none: 0/0 PASS — no untuned holdout tier is declared. Tuning-tier passes are selection evidence, not independent confirmation.
 - **R1/R2:** Selected on Tier ≤3; holdout none: 0/0 PASS — no untuned holdout tier is declared. Tuning-tier passes are selection evidence, not independent confirmation.
 
-Tests added to the views after 2026-12-02 (outside this fixed denominator; a new dated list adds them): `cap_finite_sample_critic_memorization`, `global_minima_algebraic_net`, `global_minima_lp_polytope`, `grid25_convergence_efficiency`.
-
 ## Executive scorecard
 
 At-a-glance snapshot combining distinct full-suite counts, per-tier view requirements, separate DCGAN `r256` median update latency (when measured for that exact recipe), and honest screening status. Rows retain their individual sources and tuning budgets; timing receipts confer no scientific qualification or default adoption.
 
 | Family / selected recipe | Distinct PASS / FAIL / Not measured | Tier views (T1 / T2 / T3 / T4) | DCGAN r256 ms/step | Screening status |
 | --- | ---: | ---: | ---: | --- |
-| [Atlas](families/atlas.md) | **5** / 5 / 29 (of 66) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [265.83 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) | Measured (5 fails) |
-| [Axiom](families/axiom.md) | **32** / 32 / 2 (of 66) | T1: 14/28 · T2: 36/72 · T3: 7/7 · T4: 0/0 | 41.93 ms | Measured (32 fails) |
-| [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | **7** / 8 / 51 (of 66) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [3,116.94 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bcap-dualnorm-dcgan_performance_r256-cc9cb926156132e3.json) | Measured (8 fails) |
-| [BISPF](families/bispf.md) | **6** / 9 / 51 (of 66) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [341.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bispf-dcgan_performance_r256-e57db770fedc1f01.json) | Measured (9 fails) |
-| [E22](families/e22.md) | **0** / 0 / 0 (of 66) | T1: 0/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [270.46 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/e22-dcgan_performance_r256-f24d5f4adfdb369f.json) | Incomplete (66 unmeasured) |
-| [EMPF](families/empf.md) | **8** / 7 / 51 (of 66) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [129.72 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/empf-dcgan_performance_r256-d4effd0f8863d6ca.json) | Measured (7 fails) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md) | **6** / 9 / 51 (of 66) | T1: 10/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [252.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/release07-gan-v3-dcgan_performance_r256-69dad7c16b6bec97.json) | Measured (9 fails) |
-| [K3P](families/k3p.md) | **7** / 8 / 46 (of 66) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [254.57 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/k3p-dcgan_performance_r256-46b107e45b3c208c.json) | Measured (8 fails) |
-| [KA2](families/ka2.md) | **7** / 8 / 46 (of 66) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [255.34 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/ka2-dcgan_performance_r256-7c993dab9fb711a1.json) | Measured (8 fails) |
-| [R1/R2](families/r1r2.md) | **7** / 8 / 51 (of 66) | T1: 13/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [253.88 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/r1r2-dcgan_performance_r256-94517517174fcfdd.json) | Measured (8 fails) |
-| [RHBI](families/rhbi.md) | **6** / 9 / 51 (of 66) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [590.59 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/rhbi-dcgan_performance_r256-25269c11b4a157e4.json) | Measured (9 fails) |
-| [Unified](families/unified.md) | **62** / 4 / 0 (of 66) | T1: 27/28 · T2: 72/72 · T3: 7/7 · T4: 0/0 | [47.01 ms](records/readout-4073c1be2458b0743355360e.json) | Measured (4 fails) |
-| [WFR-Core](families/wfr_core.md) | **20** / 39 / 6 (of 66) | T1: 18/28 · T2: 29/72 · T3: 1/7 · T4: 0/0 | 41.67 ms | Measured (39 fails) |
+| [Atlas](families/atlas.md) | **5** / 5 / 33 (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [265.83 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) | Measured (5 fails) |
+| [Axiom](families/axiom.md) | **32** / 32 / 6 (of 70) | T1: 14/28 · T2: 36/72 · T3: 7/7 · T4: 0/0 | 41.93 ms | Measured (32 fails) |
+| [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | **7** / 8 / 55 (of 70) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [3,116.94 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bcap-dualnorm-dcgan_performance_r256-cc9cb926156132e3.json) | Measured (8 fails) |
+| [BISPF](families/bispf.md) | **6** / 9 / 55 (of 70) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [341.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bispf-dcgan_performance_r256-e57db770fedc1f01.json) | Measured (9 fails) |
+| [E22](families/e22.md) | **0** / 0 / 4 (of 70) | T1: 0/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [270.46 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/e22-dcgan_performance_r256-f24d5f4adfdb369f.json) | Incomplete (70 unmeasured) |
+| [EMPF](families/empf.md) | **8** / 7 / 55 (of 70) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [129.72 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/empf-dcgan_performance_r256-d4effd0f8863d6ca.json) | Measured (7 fails) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md) | **6** / 9 / 55 (of 70) | T1: 10/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [252.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/release07-gan-v3-dcgan_performance_r256-69dad7c16b6bec97.json) | Measured (9 fails) |
+| [K3P](families/k3p.md) | **7** / 8 / 50 (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [254.57 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/k3p-dcgan_performance_r256-46b107e45b3c208c.json) | Measured (8 fails) |
+| [KA2](families/ka2.md) | **7** / 8 / 50 (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [255.34 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/ka2-dcgan_performance_r256-7c993dab9fb711a1.json) | Measured (8 fails) |
+| [R1/R2](families/r1r2.md) | **7** / 8 / 55 (of 70) | T1: 13/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [253.88 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/r1r2-dcgan_performance_r256-94517517174fcfdd.json) | Measured (8 fails) |
+| [RHBI](families/rhbi.md) | **6** / 9 / 55 (of 70) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [590.59 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/rhbi-dcgan_performance_r256-25269c11b4a157e4.json) | Measured (9 fails) |
+| [Unified](families/unified.md) | **62** / 4 / 4 (of 70) | T1: 27/28 · T2: 72/72 · T3: 7/7 · T4: 0/0 | [47.01 ms](records/readout-4073c1be2458b0743355360e.json) | Measured (4 fails) |
+| [WFR-Core](families/wfr_core.md) | **20** / 39 / 10 (of 70) | T1: 18/28 · T2: 29/72 · T3: 1/7 · T4: 0/0 | 41.67 ms | Measured (39 fails) |
 
 <a name="capability-matrix"></a>
 
@@ -786,5 +784,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `212b0756fc12bc04ad32ba1dc396f80d94afa405f7f53bdd3d6ce05a1e5b0c89`.
+Publication input digest `6cc927584e40fcf852b6828523a8b68080138c31a06f428ac2833f4d3fb7c438`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.

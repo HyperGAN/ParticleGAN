@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `bispf-optimized-quintic-v1` |
-| Distinct full-suite outcomes | **6 PASS** · **9 FAIL** · 51 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
+| Distinct full-suite outcomes | **6 PASS** · **9 FAIL** · 55 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 15/28 · Tier 2: 0/72 (72 not run) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 15/107 (79 not run) |
 | DCGAN r256 speed | [341.38 ms/step](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bispf-dcgan_performance_r256-e57db770fedc1f01.json) |
 | Screening status | Measured (9 fails) |
@@ -4658,7 +4658,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>

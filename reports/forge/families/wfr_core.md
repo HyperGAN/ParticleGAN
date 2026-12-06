@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `wfr-core` |
-| Distinct full-suite outcomes | **20 PASS** · **39 FAIL** · 6 not measured (of 66 distinct tests; fixed list `technique-inventory-full-suite-2026-12-02`) |
+| Distinct full-suite outcomes | **20 PASS** · **39 FAIL** · 10 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 18/28 · Tier 2: 29/72 (1 not run) · Tier 3: 1/7 (2 not run) · Tier 4: 0/0 · Total: 48/107 (3 not run) |
 | DCGAN r256 speed | 41.67 ms/step |
 | Screening status | Measured (39 fails) |
@@ -5162,7 +5162,7 @@ Dependencies: grid100 (gate).
 
 ### grid25_convergence_efficiency
 
-**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json).
+**grid25_convergence_efficiency: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/grid25_convergence_efficiency.json) · [Experiment page](../experiments/grid25_convergence_efficiency.md).
 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>

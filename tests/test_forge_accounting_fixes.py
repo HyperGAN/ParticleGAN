@@ -541,6 +541,9 @@ def test_pareto_occam_excludes_incomplete_timeouts_with_transparent_count(tmp_pa
 
 def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inventory_exports):
     fixed = leaderboard_contract.load_fixed_test_list(ROOT)
+    prev_1202 = leaderboard_contract.load_fixed_test_list(
+        ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-02.json"
+    )
     prev_1129 = leaderboard_contract.load_fixed_test_list(
         ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-29.json"
     )
@@ -553,13 +556,14 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
     prev_1123 = leaderboard_contract.load_fixed_test_list(
         ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-23.json"
     )
-    assert fixed is not None and prev_1129 is not None and prev_1128 is not None and prev_1125 is not None and prev_1123 is not None
+    assert fixed is not None and prev_1202 is not None and prev_1129 is not None and prev_1128 is not None and prev_1125 is not None and prev_1123 is not None
     assert prev_1125["dated"] == "2026-11-25" and len(prev_1125["tests"]) == 59 and len(prev_1125["unimplemented_backlog"]) == 12
     assert set(prev_1125["tests"]) | set(prev_1125["unimplemented_backlog"]) == set(prev_1123["tests"])
     assert prev_1128["dated"] == "2026-11-28" and len(prev_1128["tests"]) == 58 and prev_1128["unimplemented_backlog"] == []
     assert prev_1129["dated"] == "2026-11-29" and len(prev_1129["tests"]) == 60 and prev_1129["unimplemented_backlog"] == []
-    assert fixed["dated"] == "2026-12-02"
-    assert len(fixed["tests"]) == 66
+    assert prev_1202["dated"] == "2026-12-02" and len(prev_1202["tests"]) == 66 and prev_1202["unimplemented_backlog"] == []
+    assert fixed["dated"] == "2026-12-06"
+    assert len(fixed["tests"]) == 70
     assert fixed["unimplemented_backlog"] == []
     assert set(fixed["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
     assert not (set(fixed["tests"]) & set(fixed["unimplemented_backlog"]))
@@ -578,9 +582,9 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
 
     exports = _live_inventory_exports
     lb = exports["leaderboard_json"]
-    assert lb["summary"]["full_suite_tests"] == 66
+    assert lb["summary"]["full_suite_tests"] == 70
     assert lb["summary"]["unimplemented_backlog_tests"] == 0
-    assert lb["full_suite_list"]["count"] == 66
+    assert lb["full_suite_list"]["count"] == 70
     assert lb["full_suite_list"]["unimplemented_backlog_count"] == 0
     assert set(lb["full_suite_list"]["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
 

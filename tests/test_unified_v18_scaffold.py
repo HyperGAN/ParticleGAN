@@ -84,7 +84,7 @@ def _assert_state_equal(a: dict, b: dict, path: str = "") -> None:
 
 
 def test_unified_v18_preset_idea_and_exports():
-    assert DEFAULT_RECIPE == "unified_v17"
+    assert DEFAULT_RECIPE == "unified_v18"
     assert len(fields(Recipe)) == 179
     assert get_recipe_fields("unified_v18") == asdict(get_recipe("unified_v18"))
 

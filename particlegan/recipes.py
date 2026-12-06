@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "unified_v17"
+DEFAULT_RECIPE = "unified_v18"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -3172,19 +3172,22 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"unified_v17"`` is the selected Five-Laws capability-complete default
-    (``DEFAULT_RECIPE``, matching ``unified-v17``): an isolated, strictly
-    clock-free core (``particlegan/_unified_v17/``, schema-validated
+    ``"unified_v18"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v18``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v18/``, schema-validated
     checkpoints, zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``)
-    extending ``unified_v16`` with exact analytical BCE half-curvature-thresholded
-    logit gauge conservation (``Delta_half = 4*ln(1+sqrt(2))``) and element-budgeted
-    orthogonal spatial probes (Law 2), contracting spatial-conv ratio floor
-    (``0.50`` at ``0.0 B/param`` 4D Conv2d state), multi-objective peak relaxation,
-    and zero-sync Deep-Nash equilibrium settling with depth-gated deep-generator
-    Polar-Then-Settle (Law 4/5, ``optimizer_family="unified_v17_equil"``,
-    ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``,
-    ``prior_lr_mult=2.9``, ``prior_reg=0.02``, ``ebi_beta=12.0``,
-    ``optimizer_smoothing=0.0061``).
+    extending ``unified_v17`` with ADA-gated deterministic ``phi``-keyed
+    Empirical-Tangent Gaussian Convolution and scale-covariant Law 2.3 R1
+    (Law 2.4), plus native 2D-reshaped Polar NS for ungrouped spatial convs,
+    symmetric D spatial-conv ratio capping, spectral-safe critic Frobenius
+    scaling, logistic margin saturation braking, and starvation-gated readout
+    flip control split from uniform whole-critic flip damping (Law 4/5,
+    ``optimizer_family="unified_v18_equil"``, ``bf16_channels_last``,
+    ``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``, ``prior_reg=0.02``,
+    ``ebi_beta=12.0``, ``optimizer_smoothing=0.0061``).
+    ``"unified_v17"`` retains the explicit 0.16.x Five-Laws capability-complete
+    preset (matching ``unified-v17``, ``particlegan/_unified_v17/``,
+    ``optimizer_family="unified_v17_equil"``).
     ``"unified_v16"`` retains the explicit 0.15.0 Five-Laws capability-complete
     preset (matching ``unified-v16``, ``particlegan/_unified_v16/``,
     ``optimizer_family="unified_v16_equil"``).
