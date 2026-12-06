@@ -30,7 +30,7 @@ from particlegan import (
     get_recipe_fields,
     init,
 )
-from particlegan._unified_v18.critic import _etc_splitmix_randn
+from particlegan._unified_v18.critic import _compute_critic_spatial_cap, _etc_splitmix_randn
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -317,47 +317,115 @@ def test_unified_v18_etc_invariants_and_hygiene():
     assert float(rec4._etc_eff_rho.item()) == 0.0
     rec4.clear_step_etc()
 
-    # Law 2.3 Stage-2 Scale-Covariant R1 floor invariants:
+    # Law 2.3 Stage-2 Resolution-Invariant Per-Coordinate Scale-Covariant R1 floor invariants:
     # (a) narrow/MLP critic (_critic_spatial_cap == 0.0) -> identically 0.0 even at p_mem == 1.0;
-    # (b) p_mem <= 0.10 -> identically 0.0; (c) img_floor == 0.0 negative control -> identically 0.0;
-    # (d) wide spatial critic (_critic_spatial_cap == 1.0) at p_mem == 1.0 -> exact scale invariance
-    #     (x -> 10*x with D_s(10*x)=D(x)) and translation invariance (x -> x+5).
+    # (b) Stage-1 p_mem <= 0.25 -> identically 0.0; (c) collapsed |ema_margin| <= 0.30 -> identically 0.0;
+    # (d) img_floor == 0.0 negative control -> identically 0.0;
+    # (e) wide spatial critic (_critic_spatial_cap == 1.0) at p_mem == 1.0 -> exact scale invariance
+    #     (x -> 10*x with D_s(10*x)=D(x)), translation invariance (x -> x+5), and resolution invariance (32^2 vs 64^2).
     pen_v18 = recipe.make_critic_penalty(opt_d4)
     reg_v18 = pen_v18.regularizer
-    s_base = torch.tensor(0.01, dtype=torch.float32)
-    rad_x4 = x4.detach().float().reshape(16, -1).var(dim=0, unbiased=False).sum()
-    rad_shift = (x4 + 5.0).detach().float().reshape(16, -1).var(dim=0, unbiased=False).sum()
-    rad_scaled = (x4 * 10.0).detach().float().reshape(16, -1).var(dim=0, unbiased=False).sum()
+    s_base = torch.tensor(0.25, dtype=torch.float32)
+    var_x4 = x4.detach().float().reshape(16, -1).var(dim=0, unbiased=False).mean()
+    var_shift = (x4 + 5.0).detach().float().reshape(16, -1).var(dim=0, unbiased=False).mean()
+    var_scaled = (x4 * 10.0).detach().float().reshape(16, -1).var(dim=0, unbiased=False).mean()
     assert float(rec4._critic_spatial_cap) == 0.0
     rec4.ema_push_res = 0.10
+    rec4.ema_margin = 1.0
+    rec4.margin_initialized = True
     rec4.grad_sq_initialized = False
     rec4.p_mem = 1.0
-    lam_narrow = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_x4)
+    lam_narrow = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_x4)
     assert math.isclose(float(lam_narrow.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
     rec4._critic_spatial_cap = 1.0
     rec4.grad_sq_initialized = False
-    rec4.p_mem = 0.01
-    lam_stage1 = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_x4)
+    rec4.p_mem = 0.20
+    lam_stage1 = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_x4)
     assert math.isclose(float(lam_stage1.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
     rec4.grad_sq_initialized = False
     rec4.p_mem = 1.0
-    lam_flat = reg_v18._compute_zero_jensen_hill_lambda(torch.tensor(1e-5, dtype=torch.float32), img_floor=0.005, data_rad_sq=rad_x4)
+    rec4.ema_margin = 0.20
+    lam_low_margin = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_x4)
+    assert math.isclose(float(lam_low_margin.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
+    rec4.ema_margin = 1.0
+    rec4.grad_sq_initialized = False
+    lam_flat = reg_v18._compute_zero_jensen_hill_lambda(torch.tensor(1e-4, dtype=torch.float32), img_floor=0.005, coord_var=var_x4)
     assert math.isclose(float(lam_flat.item()), 0.005, rel_tol=1e-5, abs_tol=1e-6)
-    lam_neg = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.0, data_rad_sq=rad_x4)
+    lam_neg = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.0, coord_var=var_x4)
     assert float(lam_neg.item()) == 0.0
     rec4.grad_sq_initialized = False
-    lam_act = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_x4)
+    lam_act = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_x4)
     rec4.grad_sq_initialized = False
-    lam_shift = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, data_rad_sq=rad_shift)
+    lam_shift = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_shift)
     rec4.grad_sq_initialized = False
-    lam_scaled = reg_v18._compute_zero_jensen_hill_lambda(s_base * 0.01, img_floor=0.005, data_rad_sq=rad_scaled)
-    assert float(lam_act.item()) > 0.05
+    lam_scaled = reg_v18._compute_zero_jensen_hill_lambda(s_base * 0.01, img_floor=0.005, coord_var=var_scaled)
+    assert 0.05 < float(lam_act.item()) < 1.0
     assert math.isclose(float(lam_act.item()), float(lam_shift.item()), rel_tol=1e-5, abs_tol=1e-6)
     # Exact scale invariance of the covariant term: (lam_cov(s*x) * ||grad(s*x)||^2) == (lam_cov(x) * ||grad(x)||^2)
     e_base = (float(lam_act.item()) - 0.005) * float(s_base.item())
     e_scaled = (float(lam_scaled.item()) - 0.005) * float((s_base * 0.01).item())
     assert math.isclose(e_base, e_scaled, rel_tol=1e-4, abs_tol=1e-6)
+    # Resolution invariance: 32x32 vs 64x64 at identical per-coordinate variance produce identical cov_floor (no O(C*H*W) blowup)
+    g_res = torch.Generator().manual_seed(88)
+    x32 = torch.randn(8, 3, 32, 32, generator=g_res)
+    x64 = torch.randn(8, 3, 64, 64, generator=g_res)
+    x32 = (x32 - x32.mean(dim=0, keepdim=True)) / x32.reshape(8, -1).var(dim=0, unbiased=False).mean().sqrt()
+    x64 = (x64 - x64.mean(dim=0, keepdim=True)) / x64.reshape(8, -1).var(dim=0, unbiased=False).mean().sqrt()
+    var_32 = x32.reshape(8, -1).var(dim=0, unbiased=False).mean()
+    var_64 = x64.reshape(8, -1).var(dim=0, unbiased=False).mean()
+    rec4.grad_sq_initialized = False
+    lam_32 = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_32)
+    rec4.grad_sq_initialized = False
+    lam_64 = reg_v18._compute_zero_jensen_hill_lambda(s_base, img_floor=0.005, coord_var=var_64)
+    assert math.isclose(float(lam_32.item()), float(lam_64.item()), rel_tol=1e-5, abs_tol=1e-6)
     rec4._critic_spatial_cap = 0.0
+
+    # Symmetric ADA p_mem unwind (no 80k-step one-way latch) & collapsed-margin relaxation controls:
+    rec_ada = UnifiedV18StepRecord()
+    rec_ada.ema_push_res = 0.10
+    rec_ada.ema_margin = 0.90
+    rec_ada.margin_initialized = True
+    rec_ada.ema_rt = 0.0
+    rec_ada.p_mem = 1.0
+    r_zero_rt = torch.tensor([[1.0], [1.0], [-0.1], [-0.1]], dtype=torch.float32)
+    f_zero_rt = torch.tensor([[-1.0], [-1.0], [0.1], [0.1]], dtype=torch.float32)
+    for _ in range(400):
+        rec_ada.observe_margin_and_scale(r_zero_rt, f_zero_rt)
+    assert rec_ada.p_mem < 0.05, f"expected p_mem to unwind cleanly within 400 steps, got {rec_ada.p_mem}"
+
+    rec_flat = UnifiedV18StepRecord()
+    rec_flat.ema_push_res = 0.10
+    rec_flat.ema_margin = 0.05
+    rec_flat.margin_initialized = True
+    rec_flat.ema_rt = 1.0
+    rec_flat.p_mem = 1.0
+    r_flat_m = torch.full((4, 1), 0.025, dtype=torch.float32)
+    f_flat_m = torch.full((4, 1), -0.025, dtype=torch.float32)
+    for _ in range(300):
+        rec_flat.observe_margin_and_scale(r_flat_m, f_flat_m)
+    assert rec_flat.p_mem < 0.10, f"expected collapsed-margin relaxation of p_mem, got {rec_flat.p_mem}"
+
+    # Depthwise ConvNeXt spatial capacity detection: wide depthwise 7x7 + 1x1 -> 1.0, narrow -> 0.0
+    convnext_wide = nn.Sequential(
+        nn.Conv2d(3, 128, 4, stride=2, padding=1),
+        nn.Conv2d(128, 128, 7, padding=3, groups=128),
+        nn.Conv2d(128, 512, 1),
+        nn.Conv2d(512, 128, 1),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(128, 1),
+    )
+    convnext_narrow = nn.Sequential(
+        nn.Conv2d(3, 48, 4, stride=2, padding=1),
+        nn.Conv2d(48, 48, 7, padding=3, groups=48),
+        nn.Conv2d(48, 192, 1),
+        nn.Conv2d(192, 48, 1),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(48, 1),
+    )
+    assert math.isclose(_compute_critic_spatial_cap(convnext_wide), 1.0, abs_tol=1e-6)
+    assert math.isclose(_compute_critic_spatial_cap(convnext_narrow), 0.0, abs_tol=1e-6)
 
     # Law 4.1 Stage-2 gain-preserving spatial critic capacity control (ZERO shrink-to-zero WD):
     # (a) non-spatial MLPs, narrow critics (max_spatial_m <= 48), and p_mem <= 0.28 stay untouched;

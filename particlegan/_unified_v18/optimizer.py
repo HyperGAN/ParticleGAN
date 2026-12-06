@@ -90,10 +90,11 @@ _CRITIC_MARGIN_BRAKE_TEMP = 1.00  # Exact logistic saturation temperature: 2 / (
 _CRITIC_RO_FLIP_LO = 0.15  # Closed-loop critic readout period-2 flip deadband when starved (1.0 for ema_flip_cos >= -0.15)
 _CRITIC_RO_FLIP_WIDTH = 0.30  # Smooth ramp over ema_flip_cos in [-0.45, -0.15]
 _CRITIC_RO_FLIP_DECAY = 1.20  # Rapid geometric contraction under backbone-starving period-2 readout flip
-_CRITIC_RO_STARVE_RATIO = 120.0  # Readout/backbone SV-RMS starvation threshold (healthy DCGAN/GN critics <= 65x)
-_CRITIC_RO_REC_LO = -0.50  # Recovery deadband: hold damped gain while still flipping (ema_flip_cos <= -0.50)
+_CRITIC_RO_STARVE_RATIO = 250.0  # Readout/backbone per-entry grad-RMS starvation threshold (healthy DCGAN <= 16x, ViT <= 69x)
+_CRITIC_RO_REC_LO = -0.50  # Fast-recovery ramp start over ema_flip_cos in [-0.50, -0.10]
 _CRITIC_RO_REC_WIDTH = 0.40  # Smooth recovery ramp over ema_flip_cos in [-0.50, -0.10]
-_CRITIC_RO_REC_RATE = 0.10  # Smooth recovery rate back toward 1.0 once backbone is active and non-flipping
+_CRITIC_RO_REC_RATE = 0.10  # Fast recovery rate back toward 1.0 once backbone is active and non-flipping
+_CRITIC_RO_REC_MIN_RATE = 0.02  # Unconditional recovery floor when not starved (prevents lockup under benign DCGAN flip_cos < -0.5)
 _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gain (per-param floor is sqrt(1/fan_in))
 _REL_SMOOTH_MAX = 0.50
 _REL_SMOOTH_GEN = 1.0  # Two-player mean-Frobenius settling multiplier for generators/encoders
@@ -109,8 +110,8 @@ _CRITIC_DOM_PUSH_HI = 0.35  # On-manifold critic dominance ramp on ema_push_res 
 _CRITIC_DOM_PUSH_WIDTH = 0.15
 _CRITIC_DOM_MARGIN_LO = -0.04  # On-manifold non-starvation critic dominance ramp on ema_margin (-0.04 -> 0.00)
 _CRITIC_DOM_MARGIN_WIDTH = 0.04
-_CRITIC_DOM_PMEM_LO = 0.02
-_CRITIC_DOM_PMEM_WIDTH = 0.06
+_CRITIC_DOM_PMEM_LO = 0.25
+_CRITIC_DOM_PMEM_WIDTH = 0.40
 _CRITIC_DOM_MG_POW_DELTA = 0.25  # Uniformly shifts spatial Conv2d m_g exponent from 0.25 -> 0.00 (width-invariant)
 _REL_SMOOTH_GF_CRITIC = 14.0  # Per-param relative settling multiplier for generator-free critics
 _REL_SMOOTH_PRIOR_REF = 1.0  # Coupled prior scale reference multiplier on mean-Frobenius scale S_mean
@@ -1722,25 +1723,29 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 n_deep_critic = 0
                 max_deep_critic_m = 0
                 has_spatial_critic_conv = False
-                max_spatial_m_g = 0
+                max_spatial_cap_w = 0
                 for grp_c in self.param_groups:
                     if self._player(grp_c["role"]) != "critic":
                         continue
                     for p_c in grp_c["params"]:
                         if self._is_spatial_conv(p_c):
                             has_spatial_critic_conv = True
-                            m_g_c, _ = self._spatial_conv_capacity_ranks(p_c)
-                            if m_g_c > max_spatial_m_g:
-                                max_spatial_m_g = m_g_c
+                            c0_c, c1_c, _, _ = (int(s) for s in p_c.shape)
+                            is_tr_c, grp_cnt_c = self._conv_layouts.get(id(p_c), (False, 1))
+                            out_ch_c = c1_c * grp_cnt_c if is_tr_c else c0_c
+                            in_ch_c = c0_c if is_tr_c else c1_c * grp_cnt_c
+                            cap_w_c = max(1, min(out_ch_c, in_ch_c))
+                            if cap_w_c > max_spatial_cap_w:
+                                max_spatial_cap_w = cap_w_c
                         elif (not self._is_broadcast_vector(p_c)) and p_c.numel() > 1 and p_c.ndim >= 2:
                             _, _, m_c_dim, _, _ = self._cached_dense_metrics(p_c)
                             if m_c_dim >= 2:
                                 n_deep_critic += 1
                                 if m_c_dim > max_deep_critic_m:
                                     max_deep_critic_m = m_c_dim
-                if has_spatial_critic_conv and max_spatial_m_g > 0:
+                if has_spatial_critic_conv and max_spatial_cap_w > 0:
                     critic_spatial_cap = _smoothstep01(
-                        (float(max_spatial_m_g) - _CRITIC_DOM_SPATIAL_M_LO) / _CRITIC_DOM_SPATIAL_M_WIDTH
+                        (float(max_spatial_cap_w) - _CRITIC_DOM_SPATIAL_M_LO) / _CRITIC_DOM_SPATIAL_M_WIDTH
                     )
                 if (
                     (not has_spatial_critic_conv)
@@ -2012,34 +2017,32 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
 
             ro_starved = False
             if ro_sk_u is not None:
-                ro_sv_vals: List[float] = []
-                bb_sv_vals: List[float] = []
+                ro_rms_vals: List[float] = []
+                bb_rms_vals: List[float] = []
                 for idx_f_r, it_f_r in enumerate(fast_meta):
                     if not it_f_r[11]:
                         continue
                     p_r = it_f_r[0]
-                    sv_r = float(it_f_r[8])
                     gn_r = float(all_norm_vals[idx_f_r]) if idx_f_r < len(all_norm_vals) else 0.0
                     if math.isfinite(gn_r):
                         if self._is_contracting_critic_readout(p_r):
-                            ro_sv_vals.append(gn_r / max(sv_r, 1e-30))
+                            ro_rms_vals.append(gn_r / math.sqrt(float(max(1, p_r.numel()))))
                         elif p_r.ndim >= 2 and p_r.numel() > 1:
-                            bb_sv_vals.append(gn_r / max(sv_r, 1e-30))
+                            bb_rms_vals.append(gn_r / math.sqrt(float(max(1, p_r.numel()))))
                 for idx_d_r, it_d_r in enumerate(dense2d_meta):
                     if not it_d_r[12]:
                         continue
                     p_r = it_d_r[0]
-                    sv_r = float(it_d_r[8])
                     gn_r = float(all_norm_vals[n_fast + idx_d_r]) if (n_fast + idx_d_r) < len(all_norm_vals) else 0.0
                     if math.isfinite(gn_r) and p_r.ndim >= 2 and p_r.numel() > 1:
-                        bb_sv_vals.append(gn_r / max(sv_r, 1e-30))
-                if ro_sv_vals:
-                    ro_sv_m = sum(ro_sv_vals) / float(len(ro_sv_vals))
-                    if not bb_sv_vals:
+                        bb_rms_vals.append(gn_r / math.sqrt(float(max(1, p_r.numel()))))
+                if ro_rms_vals:
+                    ro_rms_m = sum(ro_rms_vals) / float(len(ro_rms_vals))
+                    if not bb_rms_vals:
                         ro_starved = True
                     else:
-                        bb_sv_m = sum(bb_sv_vals) / float(len(bb_sv_vals))
-                        ro_starved = (bb_sv_m <= 1e-38) or (ro_sv_m > _CRITIC_RO_STARVE_RATIO * bb_sv_m)
+                        bb_rms_m = sum(bb_rms_vals) / float(len(bb_rms_vals))
+                        ro_starved = (bb_rms_m <= 1e-38) or (ro_rms_m > _CRITIC_RO_STARVE_RATIO * bb_rms_m)
                 elif not any(
                     it_s_r[9]
                     and (not self._is_contracting_critic_readout(it_s_r[0]))
@@ -2063,11 +2066,11 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                             )
                     elif self._ema_func_gain < 1.0:
                         rec_ex_ro = _smoothstep01((self._ema_flip_cos - _CRITIC_RO_REC_LO) / _CRITIC_RO_REC_WIDTH)
-                        if rec_ex_ro > 0.0:
-                            self._ema_func_gain = min(
-                                1.0,
-                                float(self._ema_func_gain) * math.exp(_CRITIC_RO_REC_RATE * rec_ex_ro),
-                            )
+                        rec_rate = _CRITIC_RO_REC_MIN_RATE + (_CRITIC_RO_REC_RATE - _CRITIC_RO_REC_MIN_RATE) * rec_ex_ro
+                        self._ema_func_gain = min(
+                            1.0,
+                            float(self._ema_func_gain) * math.exp(rec_rate),
+                        )
                 self._prev_flip_sketch = ro_sk_u
             ro_flip_gain = float(self._ema_func_gain) if is_critic_opt else 1.0
 

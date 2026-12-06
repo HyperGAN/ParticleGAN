@@ -46,21 +46,24 @@ _ETC_FLAT_MAX_DIM = 8192
 
 # Clock-free equilibrium-bandpass ADA memorization controller (16 B persisted state: ema_rt + p_mem, 0 extra syncs):
 # Tracks symmetric sign accuracy r_t = 0.5*(E[sign(D_real)] + E[sign(-D_fake)]) strictly when on-manifold and settled,
-# driving Stage 1 (Law 2.4 ETC) first and Stage 2 (Law 2.3 Scale-Covariant R1 + Law 4.1 m_g shift) on severe memorization.
+# driving Stage 1 (Law 2.4 ETC, p_mem in [0, 0.50]) first and Stage 2 (Law 2.3 Per-Coord Scale-Covariant R1 +
+# Law 4.1 m_g shift, p_mem in [0.25, 0.65]) smoothly on sustained memorization without one-way latching.
 _MEM_RT_EMA_BETA = 0.95
-_MEM_RT_TARGET = 0.25
-_MEM_MARGIN_KNEE = 0.75
-_MEM_MARGIN_SLOPE = 0.25
+_MEM_RT_TARGET = 0.55
+_MEM_MARGIN_KNEE = 1.00
+_MEM_MARGIN_SLOPE = 0.15
 _MEM_PUSH_HI = 0.22
 _MEM_PUSH_LO = 0.17
+_MEM_MARGIN_LO_FLOOR = 0.25
+_MEM_MARGIN_LO_WIDTH = 0.20
 _MEM_MARGIN_HI = 4.00
 _MEM_MARGIN_LO = 3.00
-_MEM_ETA_UP = 0.50
-_MEM_ETA_DOWN = 0.00005
+_MEM_ETA_UP = 0.010
+_MEM_ETA_DOWN = 0.005
 _MEM_OFF_RELAX = 0.01
-_MEM_ETC_GAIN = 12.5
-_MEM_STAGE2_LO = 0.02
-_MEM_STAGE2_WIDTH = 0.06
+_MEM_ETC_GAIN = 2.0
+_MEM_STAGE2_LO = 0.25
+_MEM_STAGE2_WIDTH = 0.40
 
 _UNIFIED_V18_PACKET_KEYS = frozenset({
     *_T1C_PACKET_KEYS,
@@ -631,16 +634,24 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
             _etc_smoothstep01_t((_MEM_PUSH_HI - pr_val) / (_MEM_PUSH_HI - _MEM_PUSH_LO)),
             pr_val.new_zeros(()),
         )
-        g_m = torch.where(
+        g_m_hi = torch.where(
             torch.isfinite(m_val),
             _etc_smoothstep01_t((_MEM_MARGIN_HI - m_val.abs()) / (_MEM_MARGIN_HI - _MEM_MARGIN_LO)),
             m_val.new_zeros(()),
         )
-        g_eq = g_pr * g_m
+        g_m_lo = torch.where(
+            torch.isfinite(m_val),
+            _etc_smoothstep01_t((m_val.abs() - _MEM_MARGIN_LO_FLOOR) / _MEM_MARGIN_LO_WIDTH),
+            m_val.new_zeros(()),
+        )
+        g_eq = g_pr * g_m_hi
         r_target_eff = _MEM_RT_TARGET + _MEM_MARGIN_SLOPE * torch.relu(m_val.abs() - _MEM_MARGIN_KNEE)
         err = ema_rt - r_target_eff
-        eta = torch.where(err >= 0.0, err.new_full((), _MEM_ETA_UP), err.new_full((), _MEM_ETA_DOWN))
-        dp = torch.where(g_eq > 0.0, g_eq * eta * err, -_MEM_OFF_RELAX * prev_pm)
+        dp_up = g_eq * g_m_lo * (_MEM_ETA_UP * err)
+        dp_dn = g_eq * (_MEM_ETA_DOWN * err)
+        dp_flat = (1.0 - g_m_lo) * (-_MEM_OFF_RELAX * prev_pm)
+        dp_in = torch.where(err >= 0.0, dp_up + dp_flat, torch.minimum(dp_dn, dp_flat))
+        dp = torch.where(g_eq > 0.0, dp_in, -_MEM_OFF_RELAX * prev_pm)
         new_pm = (prev_pm + dp).clamp(0.0, 1.0)
         self._p_mem_t = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)
 
@@ -1374,9 +1385,9 @@ def _compute_critic_spatial_cap(critic: nn.Module) -> float:
         is_trans, groups_c = conv_layouts.get(id(p), (False, 1))
         out_ch = c1 * groups_c if is_trans else c0
         in_ch = c0 if is_trans else c1 * groups_c
-        m_g = max(1, min(out_ch // groups_c, in_ch // groups_c))
-        if m_g > max_spatial_m:
-            max_spatial_m = m_g
+        cap_w = max(1, min(out_ch, in_ch))
+        if cap_w > max_spatial_m:
+            max_spatial_m = cap_w
     if max_spatial_m <= 0:
         return 0.0
     return _etc_smoothstep01((float(max_spatial_m) - 48.0) / 80.0)

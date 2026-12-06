@@ -305,3 +305,44 @@ def test_wide_rms_norm_readout_no_period2_limit_cycle_semantic_control() -> None
     assert alt_v18 < 0.25 and dr_v18 < 0.025 and m_v18 > 0.015 and gain_v18 < 0.10, (
         f"expected v18 breakout, got alt={alt_v18}, |dr|={dr_v18}, m={m_v18}, gain={gain_v18}"
     )
+
+
+def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> None:
+    """Wide DCGAN Linear(4096, 1) readout with active conv backbone stays at ro_gain=1.0 and recovers even when flip_cos < -0.5."""
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(606)
+    d_dcgan = nn.Sequential(
+        nn.Conv2d(3, 64, 4, stride=2, padding=1, bias=False),
+        nn.Conv2d(64, 128, 4, stride=2, padding=1, bias=False),
+        nn.Conv2d(128, 256, 4, stride=2, padding=1, bias=False),
+        nn.Flatten(),
+        nn.Linear(4096, 1, bias=False),
+    )
+    _, _, od = _make_v18_pair(nn.Linear(4, 4, bias=False), d_dcgan, smoothing=0.0)
+    g_c0 = torch.randn(d_dcgan[0].weight.shape, generator=gen)
+    g_c1 = torch.randn(d_dcgan[1].weight.shape, generator=gen)
+    g_c2 = torch.randn(d_dcgan[2].weight.shape, generator=gen)
+    # 50x higher per-entry RMS on Linear(4096, 1) readout than conv backbone (healthy DCGAN regime, << 250x starvation).
+    g_ro = torch.randn(d_dcgan[4].weight.shape, generator=gen) * 50.0
+
+    for t in range(15):
+        sign = 1.0 if (t % 2 == 0) else -1.0
+        d_dcgan[0].weight.grad = g_c0.clone()
+        d_dcgan[1].weight.grad = g_c1.clone()
+        d_dcgan[2].weight.grad = g_c2.clone()
+        d_dcgan[4].weight.grad = sign * g_ro.clone()
+        od.step()
+    assert od._ema_flip_cos < -0.80
+    assert od._ema_func_gain == 1.0, f"healthy DCGAN readout false-triggered: ro_gain={od._ema_func_gain}"
+
+    # Recovery control: if ro_gain was transiently pushed to 1/64, active backbone recovers to 1.0 even while flip_cos < -0.8.
+    od._ema_func_gain = 1.0 / 64.0
+    for t in range(250):
+        sign = 1.0 if (t % 2 == 0) else -1.0
+        d_dcgan[0].weight.grad = g_c0.clone()
+        d_dcgan[1].weight.grad = g_c1.clone()
+        d_dcgan[2].weight.grad = g_c2.clone()
+        d_dcgan[4].weight.grad = sign * g_ro.clone()
+        od.step()
+    assert od._ema_flip_cos < -0.80
+    assert od._ema_func_gain == 1.0, f"expected full unstarved recovery under negative flip_cos, got {od._ema_func_gain}"
