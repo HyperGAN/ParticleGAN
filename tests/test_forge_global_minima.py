@@ -214,8 +214,11 @@ def test_short_software_prefixes_render_gifs_isolate_rng_and_exact_continuation(
 
 def test_view_chain_global_minima_stretch_and_dispatch():
     view = load_view(ROOT, "discriminator_stability")
-    assert view["revision"] == 25
-    prev24 = view["previous_revision"]
+    prev25 = view["previous_revision"]
+    v25 = json.loads((ROOT / prev25["archive"]).read_text())
+    assert view["revision"] == 26 and v25["revision"] == 25
+    assert view_fingerprint(v25) == prev25["policy_fingerprint"]
+    prev24 = v25["previous_revision"]
     assert prev24["revision"] == 24
     assert prev24["archive"] == "configs/forge/view-history/discriminator_stability-v24.json"
     v24 = json.loads((ROOT / prev24["archive"]).read_text(encoding="utf-8"))

@@ -164,7 +164,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     task_paths = _all_base_task_paths()
     task_ids = {path.stem for path in task_paths}
     assert POST_AUDIT_DIAGNOSTICS <= task_ids
-    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 90
+    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 91
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -180,6 +180,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
             or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
             or path.stem in REVIEW_20261205_GLOBAL_MINIMA_STRETCH
+            or path.stem == "grid25_convergence_efficiency"
             or path.stem in POST_AUDIT_DIAGNOSTICS
         ):
             continue

@@ -21,6 +21,7 @@ from .interpolation import _render_training_gif
 from .state import state_digest
 
 TASK = "grid25_energy_to_quality"
+SPEED_TASK = "grid25_convergence_efficiency"
 RESOURCES = {"num_particles": 256, "z_dim": 2, "batch_size": 128}
 PRIOR = {"kind": "mog", "sigma": 0.05, "standardize": False}
 HOST = {
@@ -52,9 +53,12 @@ GUARDS = {
 
 def validate_task(task, root=None):
     x, e = task["execution"], task["evaluation"]
+    speed = task["id"] == SPEED_TASK
+    thresholds = THRESHOLDS + ([["confirmation_step", "<=", 250]] if speed else [])
     if (
-        task["id"] != TASK
+        task["id"] not in {TASK, SPEED_TASK}
         or task["adapter"] != TASK
+        or e["kind"] != TASK
         or x["host"] != TASK
         or x["host_definition"] != HOST
         or x["resources"] != RESOURCES
@@ -66,7 +70,8 @@ def validate_task(task, root=None):
         or e["observations"] != q.CHECKS
         or e["minimum_stable_checks"] != q.STREAK
         or e["eval_samples"] != q.SAMPLES
-        or e["thresholds"] != THRESHOLDS
+        or e["thresholds"] != thresholds
+        or e.get("secondary_thresholds") != ([["confirmation_step", "<=", 209]] if speed else None)
         or e["guards"] != GUARDS
         or e["scoring_weights"] != "live"
         or e["sampling_law"] != "public_prior_without_output_noise"
@@ -215,10 +220,10 @@ def trajectory(request, task, output, device, counter=None):
                     raise Unavailable(counter.error)
             curve.append(dict(metrics, step=step))
             panels.append(samples)
-            _event("observation", step=step, task=TASK, metrics=metrics)
+            _event("observation", step=step, task=task["id"], metrics=metrics)
     if counter:
         idle_w = audit(meter, q.SCHEDULE)
-        summary = q.result(curve, meter, idle_w)
+        summary = measured_metrics(task, curve, meter, idle_w)
         atomic_json(output / "meter.json", meter)
     else:
         summary = None
@@ -354,7 +359,7 @@ def verify(task, result, evidence, candidate, artifact_dir):
     idle_w = audit(meter, q.SCHEDULE)
     if (
         curve != evidence["observations"]
-        or q.result(curve, meter, idle_w) != evidence["live"]
+        or measured_metrics(task, curve, meter, idle_w) != evidence["live"]
     ):
         return (
             "INVALID",
@@ -363,12 +368,46 @@ def verify(task, result, evidence, candidate, artifact_dir):
     return None
 
 
+def measured_metrics(task, curve, meter, idle_w):
+    metrics = q.result(curve, meter, idle_w)
+    if task["id"] == SPEED_TASK:
+        step = metrics["confirmation_step"]
+        metrics.update(
+            first_pass_step=next((p["step"] for p in curve if q.passes(p)), None),
+            sustained_from_step=None,
+            seconds_to_confirmation=None,
+            terminal_quality=curve[-1],
+        )
+        if step is not None:
+            index = q.SCHEDULE.index(step)
+            metrics["sustained_from_step"] = curve[index - q.STREAK + 1]["step"]
+            metrics["seconds_to_confirmation"] = (
+                meter["checkpoints"][index]["seconds"] - meter["start"]["seconds"]
+            )
+    return metrics
+
+
 def grade(task, evidence):
     from .views import _verdict
 
     observed = evidence["live"]
     cost = observed["gross_joules_to_quality"]
     passed = observed["sustained_quality"] == 1 and cost <= q.CEILING
+    if task.get("id") == SPEED_TASK:
+        step = observed["confirmation_step"]
+        deadline = task["evaluation"]["thresholds"][-1][2]
+        earliest = task["evaluation"]["secondary_thresholds"][0][2]
+        on_time = passed and step <= deadline
+        return _verdict(
+            "PASS" if on_time else "FAIL",
+            f"sustained grid quality by update {deadline} within the RTX A6000 energy budget",
+            metrics={
+                **observed,
+                "energy_quality_pass": int(passed),
+                "confirmed_by_250": int(on_time),
+                "confirmed_by_209": int(passed and step <= earliest),
+            },
+        )
     return _verdict(
         "PASS" if passed else "FAIL",
         "quality and RTX A6000 gross joules at confirmation",
