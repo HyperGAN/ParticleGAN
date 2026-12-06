@@ -12,6 +12,7 @@ from particlegan._unified_v18.optimizer import (
     _CONV_CONTRACT_RATIO_FLOOR,
     _CRITIC_MARGIN_BRAKE_LO,
     _CRITIC_MARGIN_BRAKE_TEMP,
+    quintic_orthogonalize_2d,
 )
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
 
@@ -346,3 +347,99 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
         od.step()
     assert od._ema_flip_cos < -0.80
     assert od._ema_func_gain == 1.0, f"expected full unstarved recovery under negative flip_cos, got {od._ema_func_gain}"
+
+
+def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusions() -> None:
+    """Ungrouped m>=2 spatial conv/deconv use native (c0,-1) 2D Polar NS (0 S6, 0 B/p); DW and m=1 stay 0-NS Frob."""
+    torch.set_num_threads(1)
+    lr_g = 0.014
+    d_lr_mult = 1.5
+    lr_d = lr_g * d_lr_mult
+    gen = torch.Generator().manual_seed(909)
+
+    # 1. Generator contracting ConvTranspose2d(64, 32, 4) + RGB ConvTranspose2d(32, 3, 4) -> NS(c0, -1) * sqrt(ar_eff).
+    #    Discriminator spatial Conv2d(3, 16, 4) + Conv2d(16, 32, 4) -> NS(out, -1) * sqrt(ar_eff / k_eff), 0 S6, 0 B/p.
+    g_mod = nn.Sequential(
+        nn.ConvTranspose2d(64, 32, 4, stride=2, padding=1, bias=False),
+        nn.ConvTranspose2d(32, 3, 4, stride=2, padding=1, bias=False),
+    )
+    d_mod = nn.Sequential(
+        nn.Conv2d(3, 16, 4, stride=2, padding=1, bias=False),
+        nn.Conv2d(16, 32, 4, stride=2, padding=1, bias=False),
+    )
+    g_w0 = [m.weight.detach().clone() for m in g_mod]
+    d_w0 = [m.weight.detach().clone() for m in d_mod]
+    g_grads = [torch.randn(m.weight.shape, generator=gen) for m in g_mod]
+    d_grads = [torch.randn(m.weight.shape, generator=gen) for m in d_mod]
+
+    _, og, od = _make_v18_pair(g_mod, d_mod, lr=lr_g, d_lr_mult=d_lr_mult, smoothing=0.0)
+    og.zero_grad(set_to_none=True)
+    loss_g = sum((m.weight * gg).sum() for m, gg in zip(g_mod, g_grads))
+    constraint_geometry_backward(loss_g, og, (loss_g,))
+    og.step()
+    for m, dg in zip(d_mod, d_grads):
+        m.weight.grad = dg.clone()
+    od.step()
+
+    assert og.ns_5step_calls == 2
+    assert od.critic_ns_calls == 2
+    # Zero tensor state on multi-element critic weights (0 B/p fast path).
+    for st in od.state.values():
+        assert all(not isinstance(v, torch.Tensor) for v in st.values())
+
+    # Exact formula check: G = -lr_g * sqrt(ar_eff) * NS(c0, -1), D = -lr_d * sqrt(ar_eff / k_eff) * NS(out, -1).
+    for m, w0, gg in zip(g_mod, g_w0, g_grads):
+        dw = m.weight.detach() - w0
+        exp = (-lr_g * math.sqrt(_CONV_CONTRACT_RATIO_FLOOR)) * quintic_orthogonalize_2d(
+            gg.reshape(gg.shape[0], -1), steps=5, smoothing=0.0
+        ).reshape_as(gg)
+        assert float((dw - exp).norm().item() / max(float(exp.norm().item()), 1e-12)) < 1e-5
+
+    d_factors = [math.sqrt((16.0 / 3.0) / 16.0), math.sqrt((32.0 / 16.0) / 16.0)]
+    for m, w0, dg, fac in zip(d_mod, d_w0, d_grads, d_factors):
+        dw = m.weight.detach() - w0
+        exp = (-lr_d * fac) * quintic_orthogonalize_2d(
+            dg.reshape(dg.shape[0], -1), steps=5, smoothing=0.0
+        ).reshape_as(dg)
+        assert float((dw - exp).norm().item() / max(float(exp.norm().item()), 1e-12)) < 1e-5
+
+    # 2. Exact fast-path vs slow-path (1e-25 gradient scale) parity on both G and D spatial convs (and 0 S6 on D).
+    g_slow = nn.Sequential(
+        nn.ConvTranspose2d(64, 32, 4, stride=2, padding=1, bias=False),
+        nn.ConvTranspose2d(32, 3, 4, stride=2, padding=1, bias=False),
+    )
+    d_slow = nn.Sequential(
+        nn.Conv2d(3, 16, 4, stride=2, padding=1, bias=False),
+        nn.Conv2d(16, 32, 4, stride=2, padding=1, bias=False),
+    )
+    with torch.no_grad():
+        for ms, w0 in zip(g_slow, g_w0):
+            ms.weight.copy_(w0)
+        for ms, w0 in zip(d_slow, d_w0):
+            ms.weight.copy_(w0)
+    _, og_s, od_s = _make_v18_pair(g_slow, d_slow, lr=lr_g, d_lr_mult=d_lr_mult, smoothing=0.0)
+    og_s.zero_grad(set_to_none=True)
+    loss_gs = sum((m.weight * (gg * 1e-25)).sum() for m, gg in zip(g_slow, g_grads))
+    constraint_geometry_backward(loss_gs, og_s, (loss_gs,))
+    og_s.step()
+    for m, dg in zip(d_slow, d_grads):
+        m.weight.grad = dg * 1e-25
+    od_s.step()
+    for mf, ms, w0 in zip(g_mod, g_slow, g_w0):
+        dwf, dws = mf.weight.detach() - w0, ms.weight.detach() - w0
+        assert float((dws - dwf).norm().item() / max(float(dwf.norm().item()), 1e-12)) < 1e-5
+    for mf, ms, w0 in zip(d_mod, d_slow, d_w0):
+        dwf, dws = mf.weight.detach() - w0, ms.weight.detach() - w0
+        assert float((dws - dwf).norm().item() / max(float(dwf.norm().item()), 1e-12)) < 1e-5
+
+    # 3. Depthwise (groups > 1, e.g. ConvNeXt 7x7 DW) and m_dim == 1 (PatchGAN head) stay on 0-NS Frobenius path.
+    d_excl = nn.Sequential(
+        nn.Conv2d(32, 32, 7, padding=3, groups=32, bias=False),
+        nn.Conv2d(32, 1, 3, padding=1, bias=False),
+    )
+    _, _, od_e = _make_v18_pair(nn.Linear(4, 4, bias=False), d_excl, smoothing=0.0)
+    for m in d_excl:
+        m.weight.grad = torch.randn(m.weight.shape, generator=gen)
+    od_e.step()
+    assert od_e.critic_ns_calls == 0
+    assert od_e.fast_path_updates == 2
