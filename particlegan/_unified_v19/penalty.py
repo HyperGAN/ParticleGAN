@@ -433,7 +433,6 @@ class _ExactFwADSDPA(torch.autograd.Function):
         ctx.scale_factor = scale_factor
         ctx.calc_dtype = calc_dtype
         ctx.q_blk = q_blk
-        ctx.save_for_backward(qp, qt, kp, kt, vp, vt, attn_mask)
 
         dt = qp.dtype
         l_len, s_len = int(qp.size(-2)), int(kp.size(-2))
@@ -447,7 +446,7 @@ class _ExactFwADSDPA(torch.autograd.Function):
         kt_T = kt.transpose(-2, -1) if kt is not None else None
 
         if q_blk >= l_len:
-            p, _, pt = _sdpa_block_scores_and_probs(
+            p, u, pt = _sdpa_block_scores_and_probs(
                 qp,
                 qt,
                 kp_T,
@@ -461,6 +460,10 @@ class _ExactFwADSDPA(torch.autograd.Function):
                 attn_mask=attn_mask,
                 l_len=l_len,
             )
+            if p.numel() <= 4_194_304:
+                ctx.save_for_backward(qp, qt, kp, kt, vp, vt, attn_mask, p, u, pt)
+            else:
+                ctx.save_for_backward(qp, qt, kp, kt, vp, vt, attn_mask, None, None, None)
             p_m = p.to(dtype=dt)
             out_p = torch.matmul(p_m, vp)
             out_t: Optional[torch.Tensor] = None
@@ -472,6 +475,8 @@ class _ExactFwADSDPA(torch.autograd.Function):
             if out_t is None:
                 out_t = torch.zeros_like(out_p)
             return out_p, out_t
+
+        ctx.save_for_backward(qp, qt, kp, kt, vp, vt, attn_mask, None, None, None)
 
         out_p = qp.new_empty(out_batch_shape + (l_len, d_v))
         out_t = qp.new_empty(out_batch_shape + (l_len, d_v))
@@ -527,7 +532,7 @@ class _ExactFwADSDPA(torch.autograd.Function):
     ]:
         if grad_op is None and grad_ot is None:
             return (None,) * 11
-        qp, qt, kp, kt, vp, vt, attn_mask = ctx.saved_tensors
+        qp, qt, kp, kt, vp, vt, attn_mask, saved_p, saved_u, saved_pt = ctx.saved_tensors
         is_causal: bool = ctx.is_causal
         scale_factor: float = ctx.scale_factor
         calc_dtype: torch.dtype = ctx.calc_dtype
@@ -565,20 +570,23 @@ class _ExactFwADSDPA(torch.autograd.Function):
             gopc = gop[..., s:e, :] if gop is not None else None
             gotc = got[..., s:e, :] if got is not None else None
 
-            p, u, pt = _sdpa_block_scores_and_probs(
-                qpc,
-                qtc,
-                kp_T,
-                kt_T,
-                scale_factor=scale_factor,
-                calc_dtype=calc_dtype,
-                is_causal=is_causal,
-                q_start=s,
-                q_end=e,
-                s_len=s_len,
-                attn_mask=attn_mask,
-                l_len=l_len,
-            )
+            if saved_p is not None and s == 0 and e == l_len:
+                p, u, pt = saved_p, saved_u, saved_pt
+            else:
+                p, u, pt = _sdpa_block_scores_and_probs(
+                    qpc,
+                    qtc,
+                    kp_T,
+                    kt_T,
+                    scale_factor=scale_factor,
+                    calc_dtype=calc_dtype,
+                    is_causal=is_causal,
+                    q_start=s,
+                    q_end=e,
+                    s_len=s_len,
+                    attn_mask=attn_mask,
+                    l_len=l_len,
+                )
             p_m = p.to(dtype=dt)
             pt_m = pt.to(dtype=dt) if pt is not None else None
 
@@ -1509,7 +1517,76 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
         chunk_b = _attn_chunk_batch_size(b_p, dim) if can_slice_batch else b_p
 
         if use_attn_mode:
-            use_ckpt = bool(torch.is_grad_enabled() and (k_eff > 1 or chunk_b < b_p or prefer_checkpoint))
+            total_elems = k_eff * b_p * dim
+            use_ckpt = bool(
+                torch.is_grad_enabled()
+                and (
+                    chunk_b < b_p
+                    or total_elems > (2 * _ATTN_FWAD_ELEM_BUDGET)
+                    or (prefer_checkpoint and total_elems > _ATTN_FWAD_ELEM_BUDGET)
+                )
+            )
+            max_stack_b = (
+                max(1, min(2 * _ATTN_FWAD_MAX_CHUNK_B, max(16, (2 * _ATTN_FWAD_ELEM_BUDGET) // max(1, dim))))
+                if not use_ckpt
+                else max(1, min(_ATTN_FWAD_MAX_CHUNK_B, max(16, _ATTN_FWAD_ELEM_BUDGET // max(1, dim))))
+            )
+            g_stack = (
+                min(k_eff, max(1, max_stack_b // max(1, b_p)))
+                if (can_stack_probes and not has_batchnorm and k_eff > 1 and live_rep is not None and chunk_b >= b_p)
+                else 1
+            )
+            if not use_ckpt and chunk_b >= b_p:
+                bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
+                    critic_module,
+                    has_batchnorm=has_batchnorm,
+                    has_instancenorm=has_instancenorm,
+                    attach_bf16_dual_hook=use_bf16_dual_hook,
+                )
+                try:
+                    sq_acc = x_det.new_zeros((b_p,), dtype=torch.float32)
+                    if g_stack > 1 and live_rep is not None:
+                        tail_ones = (1,) * (x_in.ndim - 1)
+                        for s_k in range(0, k_eff, g_stack):
+                            sub_probes = probes[s_k : s_k + g_stack]
+                            g_cur = len(sub_probes)
+                            x_rep = x_in.repeat((g_cur,) + tail_ones) if g_cur > 1 else x_in
+                            if is_cl:
+                                u_rep = torch.cat(
+                                    [u.to(dtype=in_dtype, memory_format=torch.channels_last) for u in sub_probes],
+                                    dim=0,
+                                )
+                            else:
+                                u_rep = torch.cat([u.to(dtype=in_dtype) for u in sub_probes], dim=0)
+                            _, jvp_g = self._run_fwad_call(
+                                (lambda z_d, _m=g_cur: live_rep(z_d, _m)) if g_cur > 1 else live,
+                                x_rep,
+                                u_rep,
+                                critic_module=critic_module,
+                                use_attn_mode=True,
+                            )
+                            j2d_g = _format_logits_2d(jvp_g.float(), g_cur * b_p)
+                            sq_acc = sq_acc + j2d_g.square().mean(dim=-1).reshape(g_cur, b_p).sum(dim=0)
+                    else:
+                        for u_k in probes:
+                            u_in = (
+                                u_k.to(dtype=in_dtype, memory_format=torch.channels_last)
+                                if is_cl
+                                else u_k.to(dtype=in_dtype)
+                            )
+                            _, jvp_k = self._run_fwad_call(
+                                live,
+                                x_in,
+                                u_in,
+                                critic_module=critic_module,
+                                use_attn_mode=True,
+                            )
+                            j2d_k = _format_logits_2d(jvp_k.float(), b_p)
+                            sq_acc = sq_acc + j2d_k.square().mean(dim=-1)
+                    return (float(dim) / float(k_eff)) * sq_acc
+                finally:
+                    self._exit_bn_eval_and_hooks(bn_modes, bn_hooks)
+
             slice_fn = live_slice if live_slice is not None else (lambda z_d, _s, _e: live(z_d))
 
             def _run_attn_chunk(
@@ -1674,12 +1751,22 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
         k_eff = len(probes)
         use_attn_mode = self._should_use_fwad_attn_mode(critic_module)
         chunk_b = _attn_chunk_batch_size(b_p, dim) if can_slice_batch else b_p
+        total_sec_elems = 2 * k_eff * b_p * dim
         large_secant = bool(
-            use_attn_mode
-            or (dim > 16 and (2 * k_eff * b_p > _ATTN_FWAD_MAX_CHUNK_B or chunk_b < b_p or prefer_checkpoint))
+            chunk_b < b_p
+            or total_sec_elems > (2 * _ATTN_FWAD_ELEM_BUDGET)
+            or (prefer_checkpoint and total_sec_elems > _ATTN_FWAD_ELEM_BUDGET)
+            or (use_attn_mode and (2 * k_eff * b_p > _ATTN_FWAD_MAX_CHUNK_B))
         )
         if large_secant and (k_eff > 1 or chunk_b < b_p or prefer_checkpoint):
-            use_ckpt = torch.is_grad_enabled()
+            use_ckpt = bool(
+                torch.is_grad_enabled()
+                and (
+                    chunk_b < b_p
+                    or total_sec_elems > (2 * _ATTN_FWAD_ELEM_BUDGET)
+                    or (prefer_checkpoint and total_sec_elems > _ATTN_FWAD_ELEM_BUDGET)
+                )
+            )
             slice_fn = live_slice if live_slice is not None else (lambda z_d, _s, _e: live(z_d))
 
             def _run_sec_chunk_with_y(
