@@ -102,7 +102,10 @@ _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gai
 _CRITIC_WHOLE_FLIP_LO = 0.60  # Unstarved whole-critic period-2 bounce deadband (1.0 for ema_flip_cos >= -0.60; clears Zero-Norm -0.44)
 _CRITIC_WHOLE_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.85, -0.60] (catches -0.74..-0.98 backbone+readout bounce)
 _CRITIC_WHOLE_FLIP_DECAY = 0.08  # Gentle uniform whole-critic contraction (~15-20 steps; preserves 1:1 d_score:backbone ratio)
-_CRITIC_WHOLE_FLIP_FLOOR = 0.50  # Zero-state scalar whole-critic LR floor (0 B/param, preserves 100% foreach fast path & beta1=0)
+_CRITIC_WHOLE_FLIP_FLOOR = 0.50  # Zero-state scalar whole-critic LR floor for moderate bounce (cos >= -0.92; preserves fast wakeup)
+_CRITIC_WHOLE_SEVERE_LO = 0.92  # Severe antipodal period-2 bang-bang onset (0.50 identically for ema_flip_cos >= -0.92)
+_CRITIC_WHOLE_SEVERE_WIDTH = 0.06  # Smooth log-floor ramp over ema_flip_cos in [-0.98, -0.92] (cures high-scale & smooth_vit bounce)
+_CRITIC_WHOLE_SEVERE_FLOOR = 0.10  # Zero-state scalar floor under sustained pure antipodal bounce (0 B/param, 100% fast path)
 _CRITIC_WHOLE_REC_LO = -0.45  # Whole-critic recovery ramp start over [-0.45, -0.10] ([-0.60, -0.45] quiet settling band)
 _CRITIC_WHOLE_REC_WIDTH = 0.35  # Smooth whole-critic recovery ramp width
 _CRITIC_WHOLE_REC_RATE = 0.06  # Smooth whole-critic recovery rate back toward 1.0 once bounce clears
@@ -2165,10 +2168,22 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                             (-self._ema_flip_cos - _CRITIC_WHOLE_FLIP_LO) / _CRITIC_WHOLE_FLIP_WIDTH
                         )
                         if flip_ex_whole > 0.0:
-                            self._critic_flip_gain = max(
-                                _CRITIC_WHOLE_FLIP_FLOOR,
-                                float(self._critic_flip_gain) * math.exp(-_CRITIC_WHOLE_FLIP_DECAY * flip_ex_whole),
+                            sev_ex = _smoothstep01(
+                                (-self._ema_flip_cos - _CRITIC_WHOLE_SEVERE_LO) / _CRITIC_WHOLE_SEVERE_WIDTH
                             )
+                            whole_floor = _CRITIC_WHOLE_FLIP_FLOOR * (
+                                (_CRITIC_WHOLE_SEVERE_FLOOR / _CRITIC_WHOLE_FLIP_FLOOR) ** sev_ex
+                            )
+                            if self._critic_flip_gain > whole_floor:
+                                self._critic_flip_gain = max(
+                                    whole_floor,
+                                    float(self._critic_flip_gain) * math.exp(-_CRITIC_WHOLE_FLIP_DECAY * flip_ex_whole),
+                                )
+                            elif self._critic_flip_gain < whole_floor:
+                                self._critic_flip_gain = min(
+                                    whole_floor,
+                                    float(self._critic_flip_gain) * math.exp(_CRITIC_WHOLE_REC_RATE),
+                                )
                         elif self._critic_flip_gain < 1.0 and self._ema_flip_cos > _CRITIC_WHOLE_REC_LO:
                             rec_ex_whole = _smoothstep01(
                                 (self._ema_flip_cos - _CRITIC_WHOLE_REC_LO) / _CRITIC_WHOLE_REC_WIDTH
