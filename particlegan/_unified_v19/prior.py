@@ -428,27 +428,13 @@ def _sinkhorn_barycenter_fast(
     b: int,
     out_dtype: torch.dtype,
 ) -> torch.Tensor:
-    """10-iteration log-domain Sinkhorn barycenter reusing one pre-allocated ``[B, K]`` workspace."""
-    buf = torch.empty_like(L_xp)
-    m0 = L_xp.amax(dim=0, keepdim=True)
-    torch.sub(L_xp, m0, out=buf)
-    buf.exp_()
-    v = log_b - (m0.squeeze(0) + buf.sum(dim=0).log_())
-    torch.add(L_xp, v.unsqueeze(0), out=buf)
-    m1 = buf.amax(dim=1, keepdim=True)
-    buf.sub_(m1).exp_()
-    u = log_a - (m1.squeeze(1) + buf.sum(dim=1).log_())
+    """10-iteration log-domain Sinkhorn barycenter using fused ``logsumexp`` kernels."""
+    v = log_b - torch.logsumexp(L_xp, dim=0)
+    u = log_a - torch.logsumexp(L_xp + v.unsqueeze(0), dim=1)
     for _ in range(9):
-        torch.add(L_xp, u.unsqueeze(1), out=buf)
-        m0 = buf.amax(dim=0, keepdim=True)
-        buf.sub_(m0).exp_()
-        v = log_b - (m0.squeeze(0) + buf.sum(dim=0).log_())
-        torch.add(L_xp, v.unsqueeze(0), out=buf)
-        m1 = buf.amax(dim=1, keepdim=True)
-        buf.sub_(m1).exp_()
-        u = log_a - (m1.squeeze(1) + buf.sum(dim=1).log_())
-    torch.add(L_xp, u.unsqueeze(1), out=buf)
-    buf.add_(v.unsqueeze(0)).exp_().mul_(float(b))
+        v = log_b - torch.logsumexp(L_xp + u.unsqueeze(1), dim=0)
+        u = log_a - torch.logsumexp(L_xp + v.unsqueeze(0), dim=1)
+    buf = (L_xp + u.unsqueeze(1) + v.unsqueeze(0)).exp_().mul_(float(b))
     buf.div_(buf.sum(dim=1, keepdim=True).clamp_min_(1e-12))
     return (buf @ c_bar_all).to(out_dtype)
 
