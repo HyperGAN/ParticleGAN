@@ -98,6 +98,7 @@ _CRITIC_RO_REC_WIDTH = 0.40  # Smooth recovery ramp over ema_flip_cos in [-0.50,
 _CRITIC_RO_REC_RATE = 0.10  # Fast recovery rate back toward 1.0 once backbone is active and non-flipping
 _CRITIC_RO_REC_MIN_RATE = 0.02  # Unconditional readout recovery floor when unstarved (never latches d_score relative to backbone)
 _CRITIC_RO_BIAS_GAIN_FLOOR = 0.25  # Floor on scalar readout bias gain so bias keeps logit-mean tracking authority when weight damps
+_SCALAR_BIAS_COH_FLOOR = 0.20  # Minimum coherence floor on scalar logit bias under local peak_new smoothing (live near-Nash tracking without wobble)
 _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gain (per-param floor is sqrt(1/fan_in))
 _CRITIC_WHOLE_FLIP_LO = 0.60  # Unstarved whole-critic period-2 bounce deadband (1.0 for ema_flip_cos >= -0.60; clears Zero-Norm -0.44)
 _CRITIC_WHOLE_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.85, -0.60] (catches -0.74..-0.98 backbone+readout bounce)
@@ -1394,7 +1395,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 st, p, gf_safe, g_max, finite, g_active, step_t, b1_use, b2_eff
             )
             if is_scalar:
-                coh = raw_coh
+                coh = raw_coh.clamp(_SCALAR_BIAS_COH_FLOOR, 1.0) if is_scalar_bias else raw_coh
             elif stiff_gate > 0.0:
                 coh = (1.0 - stiff_gate) + stiff_gate * raw_coh
             else:
