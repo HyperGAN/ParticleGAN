@@ -168,19 +168,56 @@ def _select_probe_indices(ref: torch.Tensor, b_full: int, b_probe: int) -> Optio
         return None
     flat = ref.detach().reshape(b_full, -1).float()
     dev_sq = (flat - flat.mean(dim=0, keepdim=True)).square().sum(dim=1)
-    order = torch.argsort(dev_sq, stable=True)
+    vals, order = torch.sort(dev_sq, stable=True)
     idx = torch.arange(b_probe, device=ref.device, dtype=torch.long)
     i95 = min(b_full - 1, int(round(0.95 * float(b_full - 1))))
     i99 = max(0, b_full - max(1, b_full // 100))
-    v95 = dev_sq[order[i95]]
-    v99 = dev_sq[order[i99]]
-    vmax = dev_sq[order[-1]]
+    v95 = vals[i95]
+    v99 = vals[i99]
+    vmax = vals[-1]
     is_extreme = (v95 > 0.0) & (vmax > (4.0 * v95))
     is_rare_cluster = (v95 > 0.0) & (v99 > (1.60 * v95))
     tail_idx = torch.where(is_extreme, order[-1], order[i99])
     use_tail = (is_extreme | is_rare_cluster) & (tail_idx >= b_probe)
     idx[-1] = torch.where(use_tail, tail_idx, idx[-1])
     return idx
+
+
+def _detach_probe_arg(val: Any) -> Any:
+    if isinstance(val, torch.Tensor):
+        return val.detach()
+    if isinstance(val, dict):
+        return {k: _detach_probe_arg(v) for k, v in val.items()}
+    if isinstance(val, tuple):
+        return tuple(_detach_probe_arg(v) for v in val)
+    if isinstance(val, list):
+        return [_detach_probe_arg(v) for v in val]
+    return val
+
+
+def _materialize_v19_generator_probe(
+    pending: Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor],
+    record: Any,
+) -> Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]]:
+    module, args, kwargs, raw_out = pending
+    b_full = int(raw_out.shape[0])
+    out_dim = max(1, int(raw_out[0].numel()))
+    b_p = _probe_batch_count(b_full, out_dim)
+    p_idx = _select_probe_indices(raw_out, b_full, b_p)
+    p_args = tuple(_index_probe_arg(a, b_full, p_idx) for a in args)
+    p_kwargs = {k: _index_probe_arg(v, b_full, p_idx) for k, v in kwargs.items()}
+    raw_slice = (
+        raw_out.index_select(0, p_idx.to(device=raw_out.device)).to(dtype=torch.float32)
+        if p_idx is not None
+        else raw_out.to(dtype=torch.float32)
+    )
+    if _module_needs_eval_probe_baseline(module, p_args, p_kwargs, raw_slice, record):
+        y_pre = _eval_v19_probe_forward(module, p_args, p_kwargs, record)
+        if y_pre is None:
+            return None
+    else:
+        y_pre = raw_slice
+    return (module, p_args, p_kwargs, y_pre)
 
 
 def _index_probe_arg(val: Any, b_full: int, idx: Optional[torch.Tensor]) -> Any:
@@ -390,9 +427,23 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         self._live_captures: List[List[Any]] = []
         self._last_probe_actual_input: Optional[torch.Tensor] = None
         self._d_probe_list: List[Tuple[Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = []
-        self._g_probe_cache: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = None
+        self._g_probe_cache_val: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = None
+        self._g_probe_pending: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = None
         self._in_probe: bool = False
         self._enable_secant_probe: bool = True
+
+    @property
+    def _g_probe_cache(self) -> Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]]:
+        pending = getattr(self, "_g_probe_pending", None)
+        if pending is not None:
+            self._g_probe_pending = None
+            self._g_probe_cache_val = _materialize_v19_generator_probe(pending, self)
+        return getattr(self, "_g_probe_cache_val", None)
+
+    @_g_probe_cache.setter
+    def _g_probe_cache(self, val: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]]) -> None:
+        self._g_probe_pending = None
+        self._g_probe_cache_val = val
 
     def _take_pending_ema_tensors(self) -> Tuple[List[str], List[torch.Tensor]]:
         keys: List[str] = []
@@ -571,8 +622,24 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
             return
         dev = real_logits.device
-        r_m = real_logits.detach().float().mean().double()
-        f_m = fake_logits.detach().float().mean().double()
+        r_flat = real_logits.detach().float()
+        f_flat = fake_logits.detach().float()
+        if r_flat.ndim == 1 or (r_flat.ndim == 2 and int(r_flat.shape[1]) == 1):
+            r_vec = r_flat.reshape(-1)
+            r_mean_f = r_vec.mean()
+            r_m = r_mean_f.double()
+        else:
+            r_vec = r_flat.reshape(r_flat.shape[0], -1).mean(dim=-1) if r_flat.ndim >= 1 else r_flat.reshape(-1)
+            r_mean_f = r_vec.mean()
+            r_m = r_flat.mean().double()
+        if f_flat.ndim == 1 or (f_flat.ndim == 2 and int(f_flat.shape[1]) == 1):
+            f_vec = f_flat.reshape(-1)
+            f_mean_f = f_vec.mean()
+            f_m = f_mean_f.double()
+        else:
+            f_vec = f_flat.reshape(f_flat.shape[0], -1).mean(dim=-1) if f_flat.ndim >= 1 else f_flat.reshape(-1)
+            f_mean_f = f_vec.mean()
+            f_m = f_flat.mean().double()
         margin = (r_m - f_m).clamp(-50.0, 50.0)
         fin_m = torch.isfinite(margin)
 
@@ -598,11 +665,7 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         if x_real is not None and x_real.numel() > 0:
             self.observe_scale(x_real, x_fake)
 
-        r_flat = real_logits.detach().float()
-        f_flat = fake_logits.detach().float()
-        r_vec = r_flat.reshape(r_flat.shape[0], -1).mean(dim=-1) if r_flat.ndim >= 1 else r_flat.reshape(-1)
-        f_vec = f_flat.reshape(f_flat.shape[0], -1).mean(dim=-1) if f_flat.ndim >= 1 else f_flat.reshape(-1)
-        mid = 0.5 * (r_vec.mean() + f_vec.mean())
+        mid = 0.5 * (r_mean_f + f_mean_f)
         rt_d = (0.5 * (torch.sign(r_vec - mid).mean() + torch.sign(-(f_vec - mid)).mean())).double()
         fin_rt = torch.isfinite(rt_d)
         if self._ema_rt_t is not None and self._ema_rt_t.device == dev:
@@ -626,28 +689,27 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
             if (self._ema_push_res_t is not None and self._ema_push_res_t.device == dev)
             else real_logits.new_full((), self._ema_push_res_val, dtype=torch.float64)
         )
-        m_val = (
-            self._ema_margin_t
-            if (self._ema_margin_t is not None and self._ema_margin_t.device == dev)
-            else real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
-        )
+        m_val = self._ema_margin_t
+        z64 = prev_pm.new_zeros(())
+        m_abs = m_val.abs()
+        m_fin = torch.isfinite(m_val)
         g_pr = torch.where(
             torch.isfinite(pr_val),
             _etc_smoothstep01_t((_MEM_PUSH_HI - pr_val) / (_MEM_PUSH_HI - _MEM_PUSH_LO)),
-            pr_val.new_zeros(()),
+            z64,
         )
         g_m_hi = torch.where(
-            torch.isfinite(m_val),
-            _etc_smoothstep01_t((_MEM_MARGIN_HI - m_val.abs()) / (_MEM_MARGIN_HI - _MEM_MARGIN_LO)),
-            m_val.new_zeros(()),
+            m_fin,
+            _etc_smoothstep01_t((_MEM_MARGIN_HI - m_abs) / (_MEM_MARGIN_HI - _MEM_MARGIN_LO)),
+            z64,
         )
         g_m_lo = torch.where(
-            torch.isfinite(m_val),
-            _etc_smoothstep01_t((m_val.abs() - _MEM_MARGIN_LO_FLOOR) / _MEM_MARGIN_LO_WIDTH),
-            m_val.new_zeros(()),
+            m_fin,
+            _etc_smoothstep01_t((m_abs - _MEM_MARGIN_LO_FLOOR) / _MEM_MARGIN_LO_WIDTH),
+            z64,
         )
         g_eq = g_pr * g_m_hi
-        r_target_eff = _MEM_RT_TARGET + _MEM_MARGIN_SLOPE * torch.relu(m_val.abs() - _MEM_MARGIN_KNEE)
+        r_target_eff = _MEM_RT_TARGET + _MEM_MARGIN_SLOPE * torch.relu(m_abs - _MEM_MARGIN_KNEE)
         err = ema_rt - r_target_eff
         dp_up = g_eq * g_m_lo * (_MEM_ETA_UP * err)
         dp_dn = g_eq * (_MEM_ETA_DOWN * err)
@@ -1205,24 +1267,19 @@ def record_unified_v19_generator_probe(
     import torch.autograd.forward_ad as fwAD
     if fwAD.unpack_dual(raw_out).tangent is not None:
         return False
-    b_full = int(raw_out.shape[0])
-    out_dim = max(1, int(raw_out[0].numel()))
-    b_p = _probe_batch_count(b_full, out_dim)
-    p_idx = _select_probe_indices(raw_out, b_full, b_p)
-    p_args = tuple(_index_probe_arg(a, b_full, p_idx) for a in args)
-    p_kwargs = {k: _index_probe_arg(v, b_full, p_idx) for k, v in kwargs.items()}
-    raw_slice = (
-        raw_out.detach().index_select(0, p_idx.to(device=raw_out.device)).to(dtype=torch.float32)
-        if p_idx is not None
-        else raw_out.detach().to(dtype=torch.float32)
-    )
-    if _module_needs_eval_probe_baseline(module, p_args, p_kwargs, raw_slice, record):
-        y_pre = _eval_v19_probe_forward(module, p_args, p_kwargs, record)
-        if y_pre is None:
-            return False
-    else:
-        y_pre = raw_slice
-    record._g_probe_cache = (module, p_args, p_kwargs, y_pre)
+    if (
+        isinstance(record, _UnifiedV19RecordMixin)
+        and raw_out.numel() <= 16384
+        and getattr(module, "_unified_v19_gen_has_bn", None) is False
+        and getattr(module, "_unified_v19_eval_verified", None) is False
+    ):
+        record._g_probe_cache_val = None
+        record._g_probe_pending = (module, _detach_probe_arg(args), _detach_probe_arg(kwargs), raw_out.detach())
+        return True
+    materialized = _materialize_v19_generator_probe((module, args, kwargs, raw_out.detach()), record)
+    if materialized is None:
+        return False
+    record._g_probe_cache = materialized
     return True
 
 

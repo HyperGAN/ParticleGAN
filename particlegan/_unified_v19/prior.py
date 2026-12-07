@@ -70,17 +70,24 @@ _PRIOR_V19_KEYS = frozenset({
 })
 
 
+def _quantile_1d_sorted(s: torch.Tensor, q: float) -> torch.Tensor:
+    """Bit-exact 1D linear-interpolation quantile on an already-sorted 1D tensor."""
+    n = int(s.numel())
+    if n <= 1:
+        return s.reshape(()) if n == 1 else s.new_zeros(())
+    qf = struct.unpack("f", struct.pack("f", float(q)))[0] if s.dtype == torch.float32 else float(q)
+    pos = qf * float(n - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    return s[lo] if lo == hi else torch.lerp(s[lo], s[hi], pos - float(lo))
+
+
 def _quantile_1d_fast(x: torch.Tensor, q: float) -> torch.Tensor:
     """Bit-exact 1D linear-interpolation quantile matching ``torch.quantile``."""
     n = int(x.numel())
     if n <= 1:
         return x.reshape(()) if n == 1 else x.new_zeros(())
-    s = x.reshape(-1).sort().values
-    qf = struct.unpack("f", struct.pack("f", float(q)))[0] if x.dtype == torch.float32 else float(q)
-    pos = qf * float(n - 1)
-    lo = int(math.floor(pos))
-    hi = int(math.ceil(pos))
-    return s[lo] if lo == hi else torch.lerp(s[lo], s[hi], pos - float(lo))
+    return _quantile_1d_sorted(x.reshape(-1).sort().values, q)
 
 
 @torch.no_grad()
@@ -351,8 +358,9 @@ def _compute_pythagorean_smoothed_cells_v19(
     in_sibling.fill_diagonal_(True)
 
     adj = in_sibling.float()
-    # 6 squarings -> exact transitive closure up to 2^6 = 64 hops (covers any isolated mode in K <= 256).
-    for _ in range(6):
+    # Exact transitive closure in ceil(log2(k)) squarings (2^n_sq >= k - 1 hops).
+    n_sq = max(1, (k - 1).bit_length())
+    for _ in range(n_sq):
         adj = ((adj @ adj) > 0).float()
     comp_size = adj.sum(dim=1)
     cand_coalesce = (comp_size >= 1.0) & (comp_size < float(k))
@@ -372,7 +380,7 @@ def _compute_pythagorean_smoothed_cells_v19(
         scale_compat = sig_tr_max <= (2.2 * sig_tr_min)
         halo_absorb = (d_cc <= (2.6 * sqrt_d * sig_dir_p1)) & ((comp_size >= 1.5) & cand_coalesce).unsqueeze(0) & scale_compat
         adj = ((adj > 0.5) | halo_absorb | halo_absorb.transpose(0, 1)).float()
-        for _ in range(6):
+        for _ in range(n_sq):
             adj = ((adj @ adj) > 0).float()
         comp_size = adj.sum(dim=1)
         cand_coalesce = (comp_size >= 1.0) & (comp_size < float(k))
@@ -401,7 +409,7 @@ def _compute_pythagorean_smoothed_cells_v19(
     else:
         cand_var = torch.diagonal(cand_cov, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(1e-24)
         # Directional external isolation check (reduces bit-exact to ext_d >= 4.2*sqrt(D)*cand_sig when isotropic):
-        sig_ext_dir = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt()
+        sig_ext_dir = (torch.bmm(u_cc, cand_cov) * u_cc).sum(dim=-1).clamp_min(1e-24).sqrt()
         ext_ratio = (d_cc / (4.2 * sqrt_d * sig_ext_dir).clamp_min(1e-12)).masked_fill(adj > 0.5, float("inf")).min(dim=1).values
         node_isolated = ext_ratio >= 1.0
         comp_isolated = (adj @ (~node_isolated).float()) < 0.5
@@ -1043,7 +1051,8 @@ class UnifiedV19PriorRegularizer(nn.Module):
         # distinguishes whole-batch transient scale spikes (e.g., 1e4x scale shock) from single
         # uncovered-mode outliers or same-scale mode shifts without breaking scale equivariance.
         x_med = x.sort(dim=0).values[b // 2 : b // 2 + 1]
-        r_batch_rob = _quantile_1d_fast((x - x_med).norm(dim=-1), 0.5).clamp_min(1e-12)
+        x_rad_s = (x - x_med).norm(dim=-1).sort().values
+        r_batch_rob = _quantile_1d_sorted(x_rad_s, 0.5).clamp_min(1e-12)
         c_med = c_prev.sort(dim=0).values[k // 2 : k // 2 + 1]
         r_proto_rob = torch.maximum(
             _quantile_1d_fast((c_prev - c_med).norm(dim=-1), 0.5),
@@ -1053,7 +1062,7 @@ class UnifiedV19PriorRegularizer(nn.Module):
         # Symmetric causal downward scale-drop detector (95th-percentile batch radius vs prototype
         # cloud radius): fires only when the entire batch contracts >= 8x (never on stationary
         # multi-scale mixtures whose 95th percentile spans the large-scale modes).
-        r_batch_q95 = _quantile_1d_fast((x - x_med).norm(dim=-1), 0.95).clamp_min(1e-12)
+        r_batch_q95 = _quantile_1d_sorted(x_rad_s, 0.95).clamp_min(1e-12)
         is_scale_drop_t = has_spread_t & ((r_batch_q95 / r_proto_rob) < 0.12)
 
         r2p_t = torch.where(has_spread_t, torch.sqrt(d2_min.mean() / pair_spread).double(), raw_spread.new_zeros((), dtype=torch.float64))
@@ -1121,9 +1130,10 @@ class UnifiedV19PriorRegularizer(nn.Module):
         med_v = self.proto_var.median().clamp_min(var_floor)
         if dim == 2:
             lam_max_k = _sym_eig2x2_exact(self.proto_cov)[0]
+            v_loc_max = torch.maximum(lam_max_k[assign], lam_max_k.median().clamp_min(var_floor))
         else:
-            lam_max_k = self.proto_var.clamp_min(var_floor)
-        v_loc_max = torch.maximum(lam_max_k[assign], lam_max_k.median().clamp_min(var_floor))
+            lam_max_k = self.proto_var
+            v_loc_max = torch.maximum(lam_max_k[assign], med_v)
 
         mean_w = 1.0 / float(k)
         dead = self.proto_w < (0.04 * mean_w)

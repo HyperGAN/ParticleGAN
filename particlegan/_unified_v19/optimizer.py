@@ -628,11 +628,10 @@ def _enqueue_s6(
 def _sketch_grad_67(grad: torch.Tensor, roll: int) -> torch.Tensor:
     """Deterministic, degree-0 scale-invariant prime-67 signed CountSketch of a gradient tensor."""
     gf = grad.detach().float().reshape(-1)
-    finite = torch.isfinite(gf).all()
-    gf_safe = torch.where(finite, gf, torch.zeros_like(gf))
-    g_max = gf_safe.abs().amax()
-    safe_sc = torch.where(g_max > 1e-38, g_max, torch.ones_like(g_max))
-    gf_u = torch.where(g_max > 1e-38, gf_safe / safe_sc, torch.zeros_like(gf_safe))
+    g_max = gf.abs().amax()
+    active = torch.isfinite(g_max) & (g_max > 1e-38)
+    safe_sc = torch.where(active, g_max, g_max.new_ones(()))
+    gf_u = torch.where(active, gf / safe_sc, gf.new_zeros(()))
     n = int(gf_u.numel())
     rem = n % _FLIP_SKETCH_DIM
     if rem:
@@ -1667,11 +1666,11 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             gen_probe_active = (
                 (not is_critic_opt)
                 and rec is not None
-                and getattr(rec, "_g_probe_cache", None) is not None
                 and getattr(rec, "_enable_secant_probe", True)
                 and not is_simp
                 and not is_cond_fiber
                 and (self._protected is None or int(self._protected.shape[0]) < 2)
+                and getattr(rec, "_g_probe_cache", None) is not None
             )
 
             # Mode-matched eval() y_pre baseline before updating generator weights (lazy 1-step check -> 0 steady-state overhead on standard MLPs & BN DCGAN):
@@ -1853,11 +1852,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     is_bcast_vec = (not is_conv) and self._is_broadcast_vector(p)
                     if is_critic_role and self._is_contracting_critic_readout(p):
                         ro_min_aspect = min(ro_min_aspect, 1.0 / math.sqrt(float(max(1, p.numel()))))
-                        g_ro_f = grad.detach().float()
-                        g_ro_max = g_ro_f.abs().amax()
-                        g_ro_ok = torch.isfinite(g_ro_max) & (g_ro_max > 1e-38)
-                        g_ro_u = torch.where(g_ro_ok, g_ro_f / g_ro_max.clamp_min(1e-38), torch.zeros_like(g_ro_f))
-                        sk_ro_l = _sketch_grad_67(g_ro_u, (ro_sk_idx * 13) % _FLIP_SKETCH_DIM)
+                        sk_ro_l = _sketch_grad_67(grad, (ro_sk_idx * 13) % _FLIP_SKETCH_DIM)
                         ro_sk_sum = sk_ro_l if ro_sk_sum is None else (ro_sk_sum + sk_ro_l)
                         ro_sk_idx += 1
 
@@ -2853,7 +2848,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             # 5. Strictly Zero-pinv Analytic Non-Ascent Projection on multi-objective conflict steps:
             if self.direction_blend and originals is not None and self._protected is not None and all_params is not None:
                 normals = self._protected.double()
-                displacement = torch.cat([(p - old).reshape(-1) for p, old in zip(all_params, originals)])
+                displacement = torch.cat([d.reshape(-1) for d in torch._foreach_sub(all_params, originals)])
                 disp64 = displacement.double()
                 before = normals @ disp64
                 stats = self.constraint_geometry_stats
