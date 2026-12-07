@@ -1551,11 +1551,13 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
                             sub_probes = probes[s_k : s_k + g_stack]
                             g_cur = len(sub_probes)
                             x_rep = x_in.repeat((g_cur,) + tail_ones) if g_cur > 1 else x_in
+                            if is_cl and g_cur > 1:
+                                x_rep = x_rep.contiguous(memory_format=torch.channels_last)
                             if is_cl:
                                 u_rep = torch.cat(
                                     [u.to(dtype=in_dtype, memory_format=torch.channels_last) for u in sub_probes],
                                     dim=0,
-                                )
+                                ).contiguous(memory_format=torch.channels_last)
                             else:
                                 u_rep = torch.cat([u.to(dtype=in_dtype) for u in sub_probes], dim=0)
                             _, jvp_g = self._run_fwad_call(
@@ -1681,7 +1683,13 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
             if can_stack_probes and not has_batchnorm and k_eff > 1 and live_rep is not None:
                 tail_ones = (1,) * (x_in.ndim - 1)
                 x_rep = x_in.repeat((k_eff,) + tail_ones)
-                u_rep = torch.cat([u.to(dtype=in_dtype) for u in probes], dim=0)
+                if is_cl:
+                    x_rep = x_rep.contiguous(memory_format=torch.channels_last)
+                    u_rep = torch.cat(
+                        [u.to(dtype=in_dtype, memory_format=torch.channels_last) for u in probes], dim=0
+                    ).contiguous(memory_format=torch.channels_last)
+                else:
+                    u_rep = torch.cat([u.to(dtype=in_dtype) for u in probes], dim=0)
                 _, jvp_rep = self._run_fwad_call(
                     lambda z_d: live_rep(z_d, k_eff),
                     x_rep,
@@ -2988,7 +2996,10 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
         if dim <= 1024:
             k_probes = 8
         elif dim <= 8192:
-            k_probes = max(2, min(8, 786_432 // max(1, (b_r + b_f) * dim)))
+            # Law 5 constant-element-budget schedule (393_216 = 128 * 3072) for Zero-Jensen Linear EBI:
+            # keeps k=8 at b_r+b_f=8 (smooth_vit eval exact parity), k=2 at b_r+b_f=64 (128 probes),
+            # and k=1 full-batch at b_r+b_f>=128 (128..512 independent probes/step, 2x faster on 32x32 RGB).
+            k_probes = max(1, min(8, _ATTN_FWAD_ELEM_BUDGET // max(1, (b_r + b_f) * dim)))
         else:
             k_probes = 1
 
