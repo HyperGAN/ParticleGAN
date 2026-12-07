@@ -2516,10 +2516,10 @@
   ],
   "historical_import_complete": true,
   "inventory_coverage": {
-    "declared_count": 8984,
+    "declared_count": 9024,
     "missing": [],
     "stale": [],
-    "tracked_count": 8984,
+    "tracked_count": 9024,
     "unclassified": [],
     "valid": true
   },

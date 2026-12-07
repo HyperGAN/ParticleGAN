@@ -11,7 +11,7 @@
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* |
 | **Edge Cases** | `latent-interpolation` `3d-curved-surface` `zero-sigma-prior` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `particle_interpolation` / `interp_saddle_barycentric` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -101,7 +101,6 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v17` | **PASS** | recomputed interp_saddle_barycentric gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/interp_saddle_barycentric.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_surface_mae <= 0.09, barycenter_hq | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/interp_saddle_barycentric.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -113,6 +112,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v18` | **FAIL** | failed interp_saddle_barycentric thresholds: barycenter_hq >= 0.72 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/interp_saddle_barycentric.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | failed interp_saddle_barycentric thresholds: endpoint_surface_mae <= 0.08, barycenter_surf | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/interp_saddle_barycentric.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -123,8 +123,9 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.120` | 1.21 kJ (J-to-PASS) | barycenter_hq=0.8065, barycenter_novelty=0.5151, barycenter_surface_mae=0.06583, edge_midpoint_surface_mae=0.05742 | [3ba793f8570c465bab553b2e4aa42ba0.json](../technique-receipts/3ba793f8570c465bab553b2e4aa42ba0.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.120` | 1.05 kJ (J-to-PASS) | barycenter_hq=0.8065, barycenter_novelty=0.5151, barycenter_surface_mae=0.06583, edge_midpoint_surface_mae=0.05742 | [38bf5e09b23d46f7811bff6d3f4decf6.json](../technique-receipts/38bf5e09b23d46f7811bff6d3f4decf6.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.066` | 4.78 kJ | barycenter_hq=0.7667, barycenter_novelty=0.7984, barycenter_surface_mae=0.08857, edge_midpoint_surface_mae=0.06244 | [05d1ad19f702422a8226b3dc3e02e4c6.json](../technique-receipts/05d1ad19f702422a8226b3dc3e02e4c6.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.876` | 1.59 kJ | barycenter_hq=0.4947, barycenter_novelty=0.6485, barycenter_surface_mae=0.1546, edge_midpoint_surface_mae=0.1139 | [f82c13a6775246f5bb2877228f8e7f58.json](../technique-receipts/f82c13a6775246f5bb2877228f8e7f58.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.029` | 3.83 kJ | barycenter_hq=0.7125, barycenter_novelty=0.5516, barycenter_surface_mae=0.07338, edge_midpoint_surface_mae=0.06419 | [08e99b8a8f53411c93794415b9c04c3c.json](../technique-receipts/08e99b8a8f53411c93794415b9c04c3c.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.066` | 4.15 kJ | barycenter_hq=0.7667, barycenter_novelty=0.7984, barycenter_surface_mae=0.08857, edge_midpoint_surface_mae=0.06244 | [e6754f955fc549fabbe5ce2919adee06.json](../technique-receipts/e6754f955fc549fabbe5ce2919adee06.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | `-0.876` | 1.61 kJ | barycenter_hq=0.4947, barycenter_novelty=0.6485, barycenter_surface_mae=0.1546, edge_midpoint_surface_mae=0.1139 | [09aec326a08c40aea0a8fe9669e4d504.json](../technique-receipts/09aec326a08c40aea0a8fe9669e4d504.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **FAIL** | — | 18.63 kJ | barycenter_hq=0.7639, barycenter_novelty=0.5804, barycenter_surface_mae=0.0694, edge_midpoint_surface_mae=0.06456 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **FAIL** | — | 7.96 kJ | barycenter_hq=0.7553, barycenter_novelty=0.542, barycenter_surface_mae=0.07243, edge_midpoint_surface_mae=0.06318 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **FAIL** | — | 2.23 kJ | barycenter_hq=0.6522, barycenter_novelty=0.6344, barycenter_surface_mae=0.082, edge_midpoint_surface_mae=0.07357 | [dccbfd61d443451ca06efb1811dd1a3d.json](../technique-receipts/dccbfd61d443451ca06efb1811dd1a3d.json) |

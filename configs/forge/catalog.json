@@ -65,7 +65,7 @@
       "report/paired_error_2d": 1,
       "report/prior-ablation-2026-10-25": 3,
       "report/prior-comparison": 3,
-      "report/project": 21,
+      "report/project": 22,
       "report/r1-integrations": 2,
       "report/readme-100gaussians": 9,
       "report/releases": 1,
@@ -115,20 +115,20 @@
       "frozen_driver": 28,
       "frozen_evaluator_or_audit": 2,
       "frozen_support": 28,
-      "narrative": 1002,
+      "narrative": 1003,
       "structured_evidence": 4413,
       "support": 1595,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 9023
+    "files": 9024
   },
   "coverage": {
-    "declared_count": 9023,
+    "declared_count": 9024,
     "missing": [],
     "stale": [],
-    "tracked_count": 9023,
+    "tracked_count": 9024,
     "unclassified": [],
     "valid": true
   },
@@ -8128,7 +8128,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "4294394f619aedc70ace5afb4ab47fc9d8095fc9",
+      "git_blob": "34e7b23bfcfd21a312639c3f6ec846ef24515f18",
       "path": "experiments/forge/grid_energy.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8226,7 +8226,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "ceb051476e2ff56f161ec294d197599b74554033",
+      "git_blob": "fb88bc3eced9ee7023bb1b9b13891edf5e5a7d1b",
       "path": "experiments/forge/leaderboard_contract.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -13233,6 +13233,13 @@
       "git_blob": "18c3bfad84c45fac69cbc6fd4a08f71c4436427c",
       "path": "reports/cifar-particle-ddgan/pilots.json",
       "role": "structured_evidence",
+      "suggested_tiers": []
+    },
+    {
+      "family": "report/project",
+      "git_blob": "fc1765380629cf6f3b53c7813e33c69726aa6002",
+      "path": "reports/convergence-efficiency-2026-12-05.md",
+      "role": "narrative",
       "suggested_tiers": []
     },
     {

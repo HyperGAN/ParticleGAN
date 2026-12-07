@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `disconnected-support` `100-modes` `staggered-lattice` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `native100` / `native_accuracy` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `7000` steps |
@@ -114,7 +114,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | sustained live accuracy and independent holdout pass | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/staggered100.gif) |
-| **Unified** | `unified-v17` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/staggered100.gif) |
+| **Unified** | `unified-v18` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/staggered100.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/recipe-prior-refactor/publication/media/bcap-pure-ordinary-staggered100.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/bispf-optimized/quality-media/staggered100.gif) |
@@ -134,7 +134,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 69.11 kJ | abs_cov_trace_bias=0.05485, accuracy_score=0.4587, center_max_sigma=0.1635, center_rms_sigma=0.06944 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | — | 12.74 kJ (J-to-PASS) | abs_cov_trace_bias=0.001537, accuracy_score=0.2101, center_max_sigma=0.1607, center_rms_sigma=0.06054 | [3b6f3cdd845e4767a41370973ad15384.json](../technique-receipts/3b6f3cdd845e4767a41370973ad15384.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | — | 12.37 kJ (J-to-PASS) | abs_cov_trace_bias=0.001537, accuracy_score=0.2101, center_max_sigma=0.1607, center_rms_sigma=0.06054 | [fc18e18411e4402a8f0f6fe73082d44a.json](../technique-receipts/fc18e18411e4402a8f0f6fe73082d44a.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 30.05 kJ (J-to-PASS) | abs_cov_trace_bias=0.01338, accuracy_score=0.2602, center_max_sigma=0.1733, center_rms_sigma=0.06297 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 18.90 kJ | abs_cov_trace_bias=0.03871, accuracy_score=0.4476, center_max_sigma=0.2325, center_rms_sigma=0.09043 | [22c9dc76c68843e5b38c21ee871e2c1d.json](../technique-receipts/22c9dc76c68843e5b38c21ee871e2c1d.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **PASS** | — | 26.81 kJ | abs_cov_trace_bias=0.01851, accuracy_score=0.3363, center_max_sigma=0.2252, center_rms_sigma=0.06795 | [5c7ee8b637954c2eb32d909e9f882540.json](../technique-receipts/5c7ee8b637954c2eb32d909e9f882540.json) |
@@ -142,7 +142,8 @@ flowchart LR
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 6.62 kJ (J-to-PASS) | abs_cov_trace_bias=0.01082, accuracy_score=0.3137, center_max_sigma=0.3051, center_rms_sigma=0.07878 | [973d0c2c0dfc4b94b2309e254381e068.json](../technique-receipts/973d0c2c0dfc4b94b2309e254381e068.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 6.48 kJ (J-to-PASS) | abs_cov_trace_bias=0.01314, accuracy_score=0.3129, center_max_sigma=0.1475, center_rms_sigma=0.07041 | [12c107107aa045c381a223edd679c28a.json](../technique-receipts/12c107107aa045c381a223edd679c28a.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 5.65 kJ (J-to-PASS) | abs_cov_trace_bias=0.01144, accuracy_score=0.3165, center_max_sigma=0.1601, center_rms_sigma=0.0719 | [87052bc9f9c14daf8047ab5495291463.json](../technique-receipts/87052bc9f9c14daf8047ab5495291463.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 8.45 kJ | abs_cov_trace_bias=0.794, accuracy_score=5.231, center_max_sigma=1.611, center_rms_sigma=0.6974 | [d60734ffe41a4027bcaf3ae04db1b4fe.json](../technique-receipts/d60734ffe41a4027bcaf3ae04db1b4fe.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 7.17 kJ (J-to-PASS) | abs_cov_trace_bias=0.01338, accuracy_score=0.3323, center_max_sigma=0.195, center_rms_sigma=0.1022 | [042c071e1e86460db6b5df6c6a776497.json](../technique-receipts/042c071e1e86460db6b5df6c6a776497.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 7.77 kJ | abs_cov_trace_bias=0.794, accuracy_score=5.231, center_max_sigma=1.611, center_rms_sigma=0.6974 | [47a6d10806844f62b5050c9796deb279.json](../technique-receipts/47a6d10806844f62b5050c9796deb279.json) |
 
 ## Reproduce This Experiment
 

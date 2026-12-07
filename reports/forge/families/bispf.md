@@ -208,14 +208,14 @@ Task prior: particle_cloud, sigma 0.0, 256 initial locations. The common finite-
 
 Runtime: **cuda**. Selected configuration: [bispf-optimized-quintic-v1](../../../configs/forge/ideas/bispf-optimized-quintic-v1.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 23. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 26, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 23 until new ordinary evidence is registered.
+Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
 
-Source digest: `c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6`. Candidate revision: `fbac75141f69ab56873dab4774c1170e4edd062c91f25d8ea4c94f4bb74b7b46`. Runtime cohort: `7cda52df5675ad7220bb707268bb40f4ccb5afe0a8374b2e252b7f57de1cc70d`.
+Source digest: `bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8`. Candidate revision: `11c437fcd8e69370b232f884b579fc3be0e5fa111b01e257bbad770e33c53a4e`. Runtime cohort: `f142cb7ddc618e10b22d7c0d466779a077635d87e16467ae65797880af7cf6cc`.
 
-[Frozen numerical evidence](../technique-evidence/57edc432bfe7df9895c47c7f4da17c617fdaa54e5f27f123ab18495327332ce6.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
+[Frozen numerical evidence](../technique-evidence/c4000402c6e0bd3b3f983a08429a0f69a604588ec03dd49049fb49b058843f43.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
 Selection: current_measurement. Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
 
@@ -310,15 +310,15 @@ Held at this tier (measured and shown, not counted):
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](bispf.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
-| [cap_finite_sample_critic_memorization](bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_finite_sample_critic_memorization](bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law1_highd_rank_d32_v2](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law2_deriv_smooth_vit](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law42_deep_resbn_and_conv1x1_v2](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law4_cond_swap_deep_critic_v2](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law5_energy_action_frontier](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
-| [global_minima_algebraic_net](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [global_minima_lp_polytope](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
-| [grid25_convergence_efficiency](bispf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [global_minima_lp_polytope](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [grid25_convergence_efficiency](bispf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [precision_gaussian_mxfp8](bispf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_mxfp8) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [precision_gaussian_nvfp4](bispf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_nvfp4) | [discriminator_stability](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 
@@ -1051,11 +1051,11 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [fl_law2_deriv_smooth_vit](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [fl_law4_cond_swap_deep_critic_v2](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law4_cond_swap_deep_critic_v2) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [fl_law5_energy_action_frontier](bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law5_energy_action_frontier) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
-| [cap_finite_sample_critic_memorization](bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [global_minima_algebraic_net](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
-| [global_minima_lp_polytope](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_finite_sample_critic_memorization](bispf.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [global_minima_algebraic_net](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
+| [global_minima_lp_polytope](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [precision_gaussian_fp32](bispf.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | matches recorded run |
-| [grid25_convergence_efficiency](bispf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | [stretch: frontier stretch benchmark beyond the required suite](../../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | UNKNOWN | recorded definition unavailable |
+| [grid25_convergence_efficiency](bispf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | [stretch: frontier stretch benchmark beyond the required suite](../../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -1337,8 +1337,8 @@ Calibration: **provisional**. Two global-minima stretch toys do not establish wh
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
-| [global_minima_algebraic_net](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | diagnostic | UNKNOWN | recorded definition unavailable |
-| [global_minima_lp_polytope](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [global_minima_algebraic_net](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | diagnostic | UNKNOWN | matches recorded run |
+| [global_minima_lp_polytope](bispf.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | diagnostic | UNKNOWN | matches recorded run |
 
 </details>
 
@@ -2442,7 +2442,7 @@ Recorded final metrics:
 | step | 1000 |
 | suffix_min_margin | -0.0904227 |
 
-[Compact metrics and receipt provenance](../technique-receipts/c49d533e79e44b12bcb2b606f20c96c4.json)
+[Compact metrics and receipt provenance](../technique-receipts/43aed5ebc49f4b5b9c5f08217039664c.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2510,11 +2510,13 @@ Current measurement: mog prior (sigma 0.025); paired_latent_candidates_with_deco
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [discriminator_stability / Tier 2](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -2646,7 +2648,7 @@ Recorded final metrics:
 | step | 800 |
 | suffix_min_margin | -1.57474 |
 
-[Compact metrics and receipt provenance](../technique-receipts/ddba5d7a4aad49618f5e69212d9d1eb1.json)
+[Compact metrics and receipt provenance](../technique-receipts/73e18891e76040cbb2dace5ec3f84bc5.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2702,7 +2704,7 @@ Recorded final metrics:
 | wakeup_hq | 0.743164 |
 | wakeup_modes | 4 |
 
-[Compact metrics and receipt provenance](../technique-receipts/a9a4dfc3ec5c49d9b186f5e5a7138db2.json)
+[Compact metrics and receipt provenance](../technique-receipts/f67496f314aa490a953b12bd3da74293.json)
 
 Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2785,7 +2787,7 @@ Recorded final metrics:
 | --- | ---: |
 | parity_comparisons | 4 |
 
-[Compact metrics and receipt provenance](../technique-receipts/c5a201eac3324fa9b516725db42bcccf.json)
+[Compact metrics and receipt provenance](../technique-receipts/d2afdd10c0bf47aebe472a2622ab392d.json)
 
 Recorded conditions: mog prior (sigma 0.025); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4317,7 +4319,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/e39073945d214de7936dbad8815c8b13.json)
+[Compact metrics and receipt provenance](../technique-receipts/ccd9817757364b389bbc134c5cc8a6ca.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -4351,11 +4353,13 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [discriminator_stability / Tier 2](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](bispf.md#cohort-cuda-09ccd56831f0-global_minima_stretch-tier-1).
+
+Recorded conditions: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -4387,11 +4391,13 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [discriminator_stability / Tier 2](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [global_minima_stretch / Tier 1](bispf.md#cohort-cuda-09ccd56831f0-global_minima_stretch-tier-1).
+
+Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -4663,11 +4669,13 @@ Dependencies: grid100 (gate).
 <details>
 <summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
 
-Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+Test definition: **matches recorded run**. Test definition matches the recorded conditions. no compatible result
 
 Execution: **not run**.
 
 Used by: [discriminator_stability / Tier 2](bispf.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2).
+
+Recorded conditions: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
 
 Current pass criteria:
 
@@ -4875,7 +4883,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **6**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/2919b016c2b547f0bfa455e2a5d42f2f.json)
+[Compact metrics and receipt provenance](../technique-receipts/1e3a38a107e0494095333fae436bb7d3.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -5044,7 +5052,7 @@ Recorded final metrics:
 | step | 900 |
 | suffix_min_margin | -0.677419 |
 
-[Compact metrics and receipt provenance](../technique-receipts/f8f3675763354c699232bad49a8a8f20.json)
+[Compact metrics and receipt provenance](../technique-receipts/973c6c2a16214b3089e4ab301c4b93a4.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); enumerated_prior_without_output_noise; weights live; output noise clean.
 
@@ -5171,7 +5179,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **1**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/a1160a18c89c429890695799818ff422.json)
+[Compact metrics and receipt provenance](../technique-receipts/d7efccc787d74199843a47c62a84635d.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -5224,7 +5232,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **24**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/f42323944701463d9d74dede62443fa5.json)
+[Compact metrics and receipt provenance](../technique-receipts/be0fc84bc78443a98e32c58e17dad206.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -5369,7 +5377,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **8**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/b625bb379b3b4318bdb04542b487f144.json)
+[Compact metrics and receipt provenance](../technique-receipts/d9d3737bdb564115bba6c6922719f646.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -5437,7 +5445,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **13**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/c4be3a60158542f59abf89152a3f43f5.json)
+[Compact metrics and receipt provenance](../technique-receipts/667e941503b247cf80450ab827f27228.json)
 
 Recorded conditions: mog prior (sigma 0.025); task_model_kernel_and_posterior_without_serving_noise; weights live; output noise clean.
 
@@ -5768,7 +5776,7 @@ Recorded final metric checks:
 
 Recorded terminal passing observations: **0**; required: 5.
 
-[Compact metrics and receipt provenance](../technique-receipts/9acda0dd5e8c4b458a8f0fa40398762e.json)
+[Compact metrics and receipt provenance](../technique-receipts/c9aeece0efd74c3c8b435e899da32c70.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -6024,7 +6032,7 @@ Recorded final metrics:
 | step | 800 |
 | suffix_min_margin | -3.16667 |
 
-[Compact metrics and receipt provenance](../technique-receipts/86a96995f99445bc91b130194a4a11cd.json)
+[Compact metrics and receipt provenance](../technique-receipts/c68828348fa54282bca3d52d841daa43.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -6080,7 +6088,7 @@ Recorded final metrics:
 | step | 800 |
 | suffix_min_margin | -7.08276 |
 
-[Compact metrics and receipt provenance](../technique-receipts/d24ec6b01235465ab90e58cbe8ece909.json)
+[Compact metrics and receipt provenance](../technique-receipts/467d782968f34211a5209e6685a44d47.json)
 
 Recorded conditions: particle_cloud prior (sigma 0); learned_particles_and_critic_gradient; weights live; output noise not_applied_to_measurement.
 
@@ -6345,7 +6353,7 @@ Recorded final metric checks:
 | rms_error | 0.00350592 | <= 0.01 | PASS |
 | saturated_fraction | 0 | == 0 | PASS |
 
-[Compact metrics and receipt provenance](../technique-receipts/714b3d1a3da54b3ebbe5410d9b3a98ee.json)
+[Compact metrics and receipt provenance](../technique-receipts/783a629ed41344069809acd1944e7b5d.json)
 
 Recorded conditions: mog prior (sigma 0.1); public_prior_without_output_noise; weights unavailable; output noise clean.
 

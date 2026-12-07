@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `curved-codim1-normal-bundle` `zero-covariance-nullspace` `direct-ot-bypass-closed` `mean-canceling-orbit` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `capability_probe` / `cap_curved_normal_dissipation` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -114,7 +114,7 @@ flowchart LR
 | **Axiom** | `axiom-v6` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_curved_normal_dissipation.gif) |
 | **EMPF** | `empf-v8` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/cap_curved_normal_dissipation.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/cap_curved_normal_dissipation.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/cap_curved_normal_dissipation.gif) |
+| **Unified** | `unified-v18` | **PASS** | recomputed cap_curved_normal_dissipation gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/cap_curved_normal_dissipation.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | capability_probe task cap_curved_normal_dissipation requires effective mog(sigma=0.05, sta | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_harmonic_ptp <= 0.14, eq_normal_gr | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/cap_curved_normal_dissipation.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed cap_curved_normal_dissipation thresholds: normal_rms_tail <= 0.08, normal_harmonic_ | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/cap_curved_normal_dissipation.gif) |

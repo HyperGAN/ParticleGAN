@@ -34,7 +34,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert payload["dataset_repo"] == DEFAULT_HF_REPO
     assert payload["summary"]["selected_families"] == len(exports["leaderboard_rows"])
     assert payload["summary"]["selected_families"] >= 10
-    assert payload["summary"]["full_suite_tests"] == 66
+    assert payload["summary"]["full_suite_tests"] == 70
     assert payload["summary"]["counted_view_requirements"] == 107
     assert len(exports["receipt_rows"]) > 100
     assert len(exports["attempt_rows"]) > 100
@@ -160,26 +160,40 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert u17_l4["r256_joules_per_step"] == pytest.approx(6.46452, rel=1e-3)
     assert u17_l4["r256_ms_per_step"] == pytest.approx(92.189, rel=1e-2)
 
+    # Verify new uncontended Colab NVIDIA L4 energy benchmark for unified-v18.
+    u18_l4 = next(
+        row
+        for row in exports["energy_rows"]
+        if row["candidate_id"] == "unified-v18"
+        and row["hardware_gpu"] == "NVIDIA L4"
+        and row["evidence_scope"] == "study_energy_benchmark"
+    )
+    assert u18_l4["family_id"] == "unified"
+    assert u18_l4["contended"] is False
+    assert u18_l4["occam_pass"] == 14 and u18_l4["occam_executed"] == 14 and u18_l4["occam_timeouts"] == 0
+    assert u18_l4["r256_joules_per_step"] == pytest.approx(11.342, rel=1e-2)
+    assert u18_l4["r256_ms_per_step"] == pytest.approx(131.66, rel=1e-2)
+
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
-    assert unified["candidate_id"] == "unified-v17"
+    assert unified["candidate_id"] == "unified-v18"
     assert unified["tier1_pass"] == 27 and unified["tier1_total"] == 28
-    assert unified["total_pass"] == 106 and unified["total_required"] == 107
-    assert unified["full_suite_pass"] == 62 and unified["full_suite_total"] == 66
-    assert unified["stretch_total_pass"] == 21 and unified["stretch_total"] == 28
+    assert unified["total_pass"] == 99 and unified["total_required"] == 107
+    assert unified["full_suite_pass"] == 58 and unified["full_suite_total"] == 70
+    assert unified["stretch_total_pass"] == 20 and unified["stretch_total"] == 28
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] == pytest.approx(6.46452, rel=1e-3)
+    assert unified["r256_joules_per_step"] == pytest.approx(11.342, rel=1e-2)
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 
     axiom = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "axiom")
     assert axiom["candidate_id"] == "axiom-v6"
     assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
-    assert axiom["total_pass"] == 57 and axiom["total_required"] == 107
-    assert axiom["full_suite_pass"] == 32 and axiom["full_suite_total"] == 66
+    assert axiom["total_pass"] == 56 and axiom["total_required"] == 107
+    assert axiom["full_suite_pass"] == 31 and axiom["full_suite_total"] == 70
     assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 28
     assert axiom["stale"] is False
-    # Axiom moved to the rev-23 NVIDIA L4 cohort; RTX A6000 study energy must not cross hardware cohorts.
+    # Axiom is on the rev-26 NVIDIA L4 cohort; RTX A6000 study energy must not cross hardware cohorts.
     assert axiom["r256_joules_per_step"] is None
     assert axiom["grid100_j_to_pass"] is not None
 

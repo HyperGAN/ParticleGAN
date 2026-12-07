@@ -1381,8 +1381,15 @@ recipes. Explicit presets and `Recipe.from_dict(saved_fields)` remain independen
 it. Save resolved recipes, rather than resolving the current default when
 resuming. The selected recipe matches the complete
 [`unified-v18` candidate](../configs/forge/ideas/unified-v18.json) (implemented in
-`particlegan/_unified_v18/`, schema-validated fail-closed checkpoints,
-strictly zero `autograd.grad`/SVD/`eigh`/`pinv`). Explicit
+`particlegan/_unified_v18/`, schema-validated fail-closed checkpoints, strictly zero
+`autograd.grad`/SVD/`eigh`/`pinv`; rev-26 NVIDIA L4 at `ff1aacf48df6`: `59/71` total / `58/70`
+active = `82.9%` PASS, `14/15` Tier-1 PASS including first-ever
+`cap_temporal_shock_and_cold_wakeup` PASS, `14/14` L4 Occam PASS, `10/10` L4
+`four-laws-adherence-v2` PASS, `15/16` measured L4 `aligned-laws-v5` probes PASS, and
+`131.66 ms/step` / `74.4 img/s` / `11.342 J/step` / `903.6 MiB` / `89.25 MB` lazy critic EMA state
+on uncontended Colab L4 `dcgan_r256` in
+[`l4-unified-v18-energy-benchmark.json`](../reports/forge/studies/l4-unified-v18-energy-benchmark.json)).
+Explicit
 `get_recipe("unified_v17")` retains the 0.16.x [`unified-v17` candidate](../configs/forge/ideas/unified-v17.json)
 (`particlegan/_unified_v17/`, `17/17` (100%) RTX A6000 `aligned-laws-v5` PASS at
 `0.00 kJ` wasted / `7.57 kJ/PASS`, `16/17` RTX A6000 `aligned-laws-v4` PASS, `3/3` standalone `cap_*`
@@ -1496,7 +1503,7 @@ and fields are rejected. Restore a complete saved configuration with
 | Name | Components and dimensions |
 | --- | --- |
 | `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2, no sampling noise (inherits `DEFAULT_RECIPE = "unified_v18"`) |
-| `unified_v18` | Selected research default (`unified-v18`, `particlegan/_unified_v18/`); extends `unified_v17` with ADA-gated Law 2.4 ETC, scale-covariant Law 2.3 R1, native 2D-reshaped Polar NS for ungrouped spatial convs, symmetric D spatial-conv ratio cap, logistic margin saturation brake, and starvation-gated readout flip control; zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v18_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
+| `unified_v18` | Selected research default (`unified-v18`, `particlegan/_unified_v18/`); `59/71` (`58/70` active = `82.9%`, `14/15` Tier-1 incl. `cap_temporal_shock_and_cold_wakeup` PASS) rev-26 L4 `discriminator_stability`, `15/16` measured L4 `aligned-laws-v5` probes, `10/10` L4 `four-laws-adherence-v2`, `14/14` L4 Occam, `131.66 ms/step` / `11.342 J/step` / `903.6 MiB` L4 `dcgan_r256`; extends `unified_v17` with shift-invariant Law 2.4 ETC, scale-covariant Law 2.3 R1, native 2D-reshaped Polar NS for ungrouped spatial convs, symmetric D spatial-conv ratio cap, logistic margin saturation brake, and flip-gated critic bounce filter; zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v18_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
 | `unified_v17` | Explicit 0.16.x preset (`unified-v17`, `particlegan/_unified_v17/`); `17/17` (100%) RTX A6000 `aligned-laws-v5`, `16/17` `aligned-laws-v4`, `3/3` `cap_*`, `10/10` L4 `four-laws-adherence-v2`, `63/67` (`62/66` active = `93.9%`) rev-23 L4 `discriminator_stability`, `45.68 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v17_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
 | `unified_v16` | Explicit 0.15.0 preset (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, `unified_v16_equil` ([family report](../reports/forge/families/unified.md)) |
 | `axiom` | Explicit clean-slate 9-module preset (`axiom-v6`, schema-2 checkpoints, 0.14.0 default); `AxiomGANLoss`/`AxiomTransportLoss`/`AxiomCondFiberBank`, zero-`autograd.grad` `fwAD` + capability-based secant `AxiomCriticPenalty`, anisotropic LTC `PrototypeAtlas` + Whitened Burg Log-Det `AxiomPriorRegularizer`, `AxiomOptimizer` (`ME-Adam`, zero SVD/`eigh`/`pinv`, single-backward `direction_blend`), `prior_reg=.02`, `bf16_channels_last`, and constant rates ([v6 study](../reports/axiom/axiom-v6-study.md), [family report](../reports/forge/families/axiom.md)) |

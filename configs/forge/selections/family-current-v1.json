@@ -865,34 +865,34 @@
     "selection_scope": "seven_visible_selected_leaders",
     "source_digest": "a5eafc73e4c4a995cc388b9be00bea5aec289fd35863099e369008e7def0ab14"
   },
-  "policy_fingerprint": "63a8b21dc77bd94519b69069d486a88da3d585bea5ee700bde0c3589bcede34b",
+  "policy_fingerprint": "724dd0f23b2c96797be9c03579f50e67d6f0afd37a8cf3610edbe0a428216cb4",
   "previous_selection": {
-    "path": "configs/forge/selections/history/family-current-a06225dde453185c4bce6bcaea165d6ec10d6544101db6d3003383bf04ced35a.json",
-    "sha256": "a06225dde453185c4bce6bcaea165d6ec10d6544101db6d3003383bf04ced35a"
+    "path": "configs/forge/selections/history/family-current-8c67ceb034adf085474606875cd04cdd23207cf25a9522a983640901a3638d51.json",
+    "sha256": "8c67ceb034adf085474606875cd04cdd23207cf25a9522a983640901a3638d51"
   },
   "schema_version": 1,
   "scope": "whole_candidate_family_current",
   "selections": [
     {
       "candidate_id": "atlas-particle-normal-v4",
-      "candidate_revision": "f14607edd00dd02cba7d7a040ced9d65f04994e1dcbb431dd621721716c62f1f",
-      "cohort": "5b975c0ef862913b9f871937cf37c188705ba5ffe15bee41803c60f998d9bd23",
+      "candidate_revision": "9ebf18a931638a0698ffad833ad1e24a47d1fdfd83030886fbe2944a444234f1",
+      "cohort": "e682a6230fc95479b62f26a74820ec2b55380fc775d149f54037569919a8e26f",
       "execution_backend": "cuda",
       "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
       "reason": "Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.",
       "recipe_sha256": "f9d4a3b5831c97f686b677df3e168253084b4ac366526c6fc1ee5a6212c11ace",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "3dfe719cea6f026c3a39bf66152548faf72e2232e5e80f949de27b5aeead4672",
+      "scientific_row_sha256": "bd088839b16a727d7bdf958136b4514307aab7b96b1073462b124f606a598d10",
       "selection_kind": "historical_incumbent",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "bc1767098f0e0d865e46f42dd2f9f0f6e2b68c899628f29e6da93d6495dd8e70",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "350979670fc9dd2ac5266ecb5b938280c3494512d26d1979baa0f524384689c5",
       "trainer_family": "atlas"
     },
     {
       "candidate_id": "axiom-v6",
-      "candidate_revision": "f359da9fcd231bfea15d7ae7a1d6e904db67f8b1f35f076382e0f569d1cb8ae7",
-      "cohort": "082e810ce0cf70ddedc4d62951f6dad8c0fb1a8fd00189fc190e4d3863522ba9",
+      "candidate_revision": "c8eb538f66cef5e0152d87dc43101e4a9c720dc4d8fc29f4864cf1c2f57c76ca",
+      "cohort": "7ce8ebb83f629c1a2b9fe5a5dbd165e5a267f46f52e1a9defef057653309adfa",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -902,16 +902,16 @@
       "recipe_sha256": "57e81a1e50fe98a8f20c1fd58f245fecf9dc84c3030778919fbe3d53df5efa18",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "b54571dea7cb0814b2a8fc2f0bf593af0e829bd8e486733a418a638343ab5d39",
+      "scientific_row_sha256": "8f52a00638b48a8d7143409d6c3915be644ee4ba6c31aaaf878e1dc929a99ec7",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "ed07e65a1e99edb16ec003ab01b28a61473f3db00ccc9f3e64f81947755a1f47",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "f14b4a6f7266c15fd64b157d2e3cb9575544020ef917758e2004d394dd205b3e",
       "trainer_family": "axiom"
     },
     {
       "candidate_id": "recipe-prior-refactor-bcap-pure-v1",
-      "candidate_revision": "baa34bf59fffc80158ee4b221a872b79e593757d038a22b4959108bf170b9517",
-      "cohort": "c1dcf0c0ebf8d925de63a711678a6307c560ba18a788faecff8c215b88a53558",
+      "candidate_revision": "ca786846ff26e39ff08b7232dd2b46eb0601f4201417d49bc0be270cdb120b48",
+      "cohort": "ff90c07119c880d2aeac5ae5465524ef1e42e26f363882fb3f9fa5d2ef81ef95",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -921,16 +921,16 @@
       "recipe_sha256": "f4f09445335233fbfa34899087d85d5e89291ef5d6938fcd0127f80c9025c348",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "4a304ef96b13a5f0255e7c23ffa1e08d6859dbee2868e6d6bc3a8633876c6866",
+      "scientific_row_sha256": "87b0378cc249a1fe7e44abab33eb9c441dda883c1cff5d6e6e0e0f75f4d658f7",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "caa67be7f3827580767e6b2cb5771b53c2dab1f8a4c37be7b4e3194c6891f701",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "16ebd0eb947298a3040f74232aef069358e7a0af8fd513d9c9934e36bb4be29f",
       "trainer_family": "bcap-dualnorm"
     },
     {
       "candidate_id": "bispf-optimized-quintic-v1",
-      "candidate_revision": "fbac75141f69ab56873dab4774c1170e4edd062c91f25d8ea4c94f4bb74b7b46",
-      "cohort": "7cda52df5675ad7220bb707268bb40f4ccb5afe0a8374b2e252b7f57de1cc70d",
+      "candidate_revision": "11c437fcd8e69370b232f884b579fc3be0e5fa111b01e257bbad770e33c53a4e",
+      "cohort": "f142cb7ddc618e10b22d7c0d466779a077635d87e16467ae65797880af7cf6cc",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -940,32 +940,32 @@
       "recipe_sha256": "2f70f22b376c5baa22d168d5086d7beba4b17a4373677a0f4dc60b1ef0e1cecd",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "b3a8eadd5c9592a191942aeefbf8dc214ead1d06c089ffc54cb003bce490ef89",
+      "scientific_row_sha256": "22a1da3e2fb2a90b552e4587bac9a6f30deb9e4378445de030e9e666e4ecbd91",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "b3d21868c3c87c78de5ab9fa1298ae96583e22413ee73a60ecdccfc0a92ac713",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "98eab64a8dc71b71966b7ec455e6ee13aa2284597fb68487e66c61248e6629a3",
       "trainer_family": "bispf"
     },
     {
       "candidate_id": "e22",
-      "candidate_revision": "22b65faa59b06e883c88b2670ea21b6120f83fc2afc36267a42a16ec6d64d58e",
-      "cohort": "6d1757f0c60bcbcbd73ea1cc4a5d06b5f15f9926b49f0ef6dd172dbbbe6361a0",
+      "candidate_revision": "12d9752429580f8d9b22fa7d7552dedb3d3f34e73cf827c603fd7dc02e8b8025",
+      "cohort": "42d86e81b856e4c99ea737ef0ed9174583d7afdbe05e9bf6a14ad461c657b747",
       "execution_backend": "cuda",
       "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
       "reason": "Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.",
       "recipe_sha256": "dffa1efb212dbd124fe202601d8c2870709d5f3478944967ca0c46ec5b479f80",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "3de7005afeb71a781fa5d6a42ab5bf33baadc8818502efb8d2662c9b61f2a032",
+      "scientific_row_sha256": "4f909b5d9316c6311b0f3c010609e9613b598cf811d0b12c7c2d8db77e77cae3",
       "selection_kind": "historical_incumbent",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "a921d6e2ce31fa74a37dd73af3300c25947a1f786260ce23df8033bd1a8cb1ef",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "efc70b9eb728b156ae92705205b435676799807a83510cec83b7cb702b3c6bef",
       "trainer_family": "e22"
     },
     {
       "candidate_id": "empf-v8",
-      "candidate_revision": "28028174e37622b94816ca61fac64f025126c5954049ed3f29b249beec2e30fd",
-      "cohort": "5833f5c04ea900f2cbf4d493685165880c62a59f9332daf39e62fd3c6aa15a36",
+      "candidate_revision": "76feffb0688b593c3694d4ba5f6c5929548a7b256e519d5726dbc30d91bb55f5",
+      "cohort": "0df93eff9916edd85fdd460c7741a601648bb74cbab5cf9b82601b76b61ce024",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -975,16 +975,16 @@
       "recipe_sha256": "44a6c851837524c1b65578505e393fd3e2a43b7df94e10ba0fd707812a2505d7",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "38b225e5db70609835a07220bf439dac5cd3c9f073b2836014f9d8ba1e78112f",
+      "scientific_row_sha256": "8083722d62834fa5fed9808c4de27881db97f54cddadd125a5aed0c7688f5f11",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "913363e426e66f838317efbd455ab1834d5d878362dd306485667361d5d36ae9",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "840a0c580a7a4ddc2b492fa218d0ac0972819773c1a9909e8b59e99b567ed389",
       "trainer_family": "empf"
     },
     {
       "candidate_id": "recipe-prior-refactor-k3p-v1",
-      "candidate_revision": "77b7ab1391ded8ff24f6142fbba583b32af61003fef673923ddde3f037125d45",
-      "cohort": "51f00a5d8982b59d5ce63b1947ecb0b594b7f7dba70dfb5eb9fcf0de3a763149",
+      "candidate_revision": "e21d6f121d06249d63d44a45fc330e1ad93e0361d21398451d1bb3faac74dd6f",
+      "cohort": "6bc4d4cb4e2a13c8341094e07a527616d5633a13e08f977e2160c02370633ed6",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -994,16 +994,16 @@
       "recipe_sha256": "08c2adfb3186fda88c916be52bb7f5164074d90602edeb52ef6171aaf1e15092",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "fee1b647602157729fa9d1661a5f98b1cfe6d5f3d65e71fb581691957a5e006f",
+      "scientific_row_sha256": "84b3df1907a9bd2b74a6af2b22cc831bb69b2746128874743a1d34a61f956cf9",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "07c9e4c84f910c912da5d5369ebe9709d81571c733f1fd9fb9a999d3e96d1e6e",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "f3010c9ec7665a60894e506570aa2c9b24c3a1542b38d56650db581b7a88c48a",
       "trainer_family": "k3p"
     },
     {
       "candidate_id": "recipe-prior-refactor-ka2-v1",
-      "candidate_revision": "d79616ee8292f860adeb50e7044c93aec1806b61c213ec4de70a94ad9fe5be6e",
-      "cohort": "a58e4d4ef5f87ccea3622aafcee0914da3821faa4ac13bba97a83930326b9036",
+      "candidate_revision": "657d9ab473831e5823374d62b5aeee63f060c89f29faac0b3414ad8ca7a8a76f",
+      "cohort": "33abc0d7f18b66b16c46cb8375e6bca42608d02d56211403f432fc959a66a035",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -1013,16 +1013,16 @@
       "recipe_sha256": "bc787cbf320acce04352874cbaa02951b2fb4e0291764e1a6a1705ad0e3f077e",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "7993a899495cba8830ac167734ccc8904312e77a72ed0eed55b7968ec9db7c0a",
+      "scientific_row_sha256": "46f7c3be940ffbe72066927e5ed73395fc7794c8d0d5b21319cbf26c118b36b6",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "add0170fd4e79eb932cf7c77672c3f5cc351448a5ee958a1b323fc9e553fe80f",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "27f8d2c79de67b00f1f9c17c8cead39e4d32a16b0a909843f2900f8e0f29d29d",
       "trainer_family": "ka2"
     },
     {
       "candidate_id": "recipe-prior-refactor-r1r2-v1",
-      "candidate_revision": "40f0b1f9fd315ce625fa84c2ab0e2ee14feeec476002dd98455a7313281d8609",
-      "cohort": "4d775775a7a0cb8e695664159ce46c305af525188e78018cf101547063c1f42f",
+      "candidate_revision": "ecbbb7505d410d050020a93eaf8d5dd8cf15d332672ffb64fc3c1d233d232e3b",
+      "cohort": "68f20720c3820355c940055a374a9a5048d381399566cd0e1eb2309878a42b35",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -1032,16 +1032,16 @@
       "recipe_sha256": "729b1da8184454983faa4c92272cbac56447a5cd905d2def03ea176e8bbc3a00",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "ea12dbfc5183723fdfbc5bb1799c5890269f69317f318b85adfccec0d82fffcf",
+      "scientific_row_sha256": "4c9631d982976b12c2efb1bba7f1df798d8b7ae97dc16b9f2596ee526b3db177",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "8a2015bbf0efbd2eccc0ebf7b74fa4751368e58880a54dd4c173cc4914f514bc",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "503f2948edadbffe9a2a8d15d9fd3a63ea35440d063b468d2d674b05eabc5f4e",
       "trainer_family": "r1r2"
     },
     {
       "candidate_id": "recipe-prior-refactor-release07-gan-v3-v1",
-      "candidate_revision": "fe53d0c45dc7b64e08fb3f646da57a58ec0b679b117dda68215c10cc40064cec",
-      "cohort": "797e3870e9ae3002d62bbf3b4431c09e331afaff9e0def203fd28d32f56c5bcf",
+      "candidate_revision": "3af0805e54eb1802e3af0fab040c0a6ec16d40afe97f959721554e821d9011e8",
+      "cohort": "56635066675311b1cc6ec6f59a332206818d8db83d12badb277eabbff920e743",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -1051,16 +1051,16 @@
       "recipe_sha256": "f08f61e86dddd4597c4a3912bcbfdd0be498582664f6914ac05d9e49c42ff4a4",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "8148a655e7ac6d7f416a62f08cef726bd5489169c1501fdd47b6b8c50ee36316",
+      "scientific_row_sha256": "7cd898bba6e509611332f14c931d67364fe38cbe7adedd3a7b537ca740312306",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "9e02f777932c054be873331dbd64b17b15676288fcb821803b6497f79a10adfc",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "8f384516115f0e4cd2a8f1cf6a99825aeae517d82e3e5c46f4909ed8371d8c9e",
       "trainer_family": "release07-gan-v3"
     },
     {
       "candidate_id": "rhbi-v12",
-      "candidate_revision": "a50f980792d9616ce93af0322eabdfcedc214a189e88e772a98c9d7bef40345f",
-      "cohort": "49f44161452e306cc7b26c29baefe9e6a912830c4f806fa878c5ab06442daa5f",
+      "candidate_revision": "b45913bb8104d947bae6c0914ab6e567964b5e9fa92cabae91fed1e27b316ae3",
+      "cohort": "6f8cc33112076be596b95a06f665209ababc24c5c981a635aa790477431e7211",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -1070,35 +1070,35 @@
       "recipe_sha256": "ab89c6a687101d3f9f1f5254151632a18ea9ab6c0a4c5567815c34ce55c0f249",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "ac34a9e8b4dd312a7a6223ae4ce51917b92ab4c0543da5494e7072671c16fbe3",
+      "scientific_row_sha256": "4b07ce74891c9eac1428a4456d72bcb03b26901c3db673b4c3b2fc88b9c7d3a3",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "d17f2f27e87d657482bd3da4a3d46f0cdab605993714b6096180834e63efeb79",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "f466398fd0cd7a1f92b4e520f7174af961081f4b9a97f74126e007062ff21840",
       "trainer_family": "rhbi"
     },
     {
-      "candidate_id": "unified-v17",
-      "candidate_revision": "db4612e6658bf73dcfa05f02c55dca6fe54236a820766237ca43ce8bcc2b831d",
-      "cohort": "a17780487cca936968e22eab9ff8ab143c919abd52d1789914ce0b16ce6f5904",
+      "candidate_id": "unified-v18",
+      "candidate_revision": "ca4944add547f8d3eda222ecedef97f39c929aaa13a4a7df6b6bbd6f1351c7cc",
+      "cohort": "7f093e3d46101ad621f71d99a4664a8b94a5f4806759f58c5658697d7dcb74f5",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
       ],
       "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
-      "reason": "Promote unified-v17 as the selected unified configuration following ordinary clean-commit discriminator_stability CUDA measurement on NVIDIA L4 (10/11 Tier 1 PASS; 63/67 executed tasks PASS; honest numerical failures: cap_temporal_shock_and_cold_wakeup, fl_law4_cond_swap_deep_critic_v2, model_ae_gan_multimodal, model_misgan_four_mode). Actual executed-policy qualification retains its exact source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
-      "recipe_sha256": "35c0e608d9452431ca7e77c6f52c631542b7229c84e6ba45d194d9157340ef14",
+      "reason": "Promote unified-v18 as the selected unified configuration following ordinary clean-commit discriminator_stability CUDA measurement on NVIDIA L4 (10/11 Tier 1 PASS; 59/70 executed tasks PASS; honest numerical failures: ae_ddgan_gaussian_chain_v2, fl_law4_cond_swap_deep_critic_v2, global_minima_algebraic_net, grid100_res16_tanh, interp_saddle_barycentric, model_ae_gan_multimodal, model_misgan_four_mode, vector_spiral; incomplete/timeout: cap_finite_sample_critic_memorization, global_minima_lp_polytope). Actual executed-policy qualification retains its exact source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
+      "recipe_sha256": "96f79dd7fba56cb3c026e5c3b66a1ecdb8ddee1dd91f28a47fa63825ff03c958",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "b2f055c583c35160f874dd938698adb0ef3a78b2a44682d7cba03f8aa1d62412",
+      "scientific_row_sha256": "dcdad70ae417f56cdd1669f1b8a6965a011208ab7489c10f0216a7c2ca1a81fe",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "1bda0d87b1530b8abcd6ff6850bb2e4cc55a3c1538570168fd88e9b9ca9992f4",
+      "source_digest": "0696b08082fd85bc642a510f9c8c3f12343a683428182349c61c3d927927897c",
+      "task_keys_sha256": "bfba001fc3cd480402fae2b06f2abf212202bcd998121456386f50c27a26e1c2",
       "trainer_family": "unified"
     },
     {
       "candidate_id": "wfr-core",
-      "candidate_revision": "905f4e97d3b66bd6f6f766bf4a0d52de8ded319316b2df77f743d87b17eb068a",
-      "cohort": "dcd4cf0516c9895451ecb95eb457d7328ed9c0a9d016444f168e6bf009f07e5a",
+      "candidate_revision": "30a996c196ba1714c909c7b7fb3a33e5d78a8ea0050a6b759a72540ba9f4b61f",
+      "cohort": "cd109226a7a215e3fa6a973ec8073ef6f242e513c4445b73db653747f14a473e",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
@@ -1108,10 +1108,10 @@
       "recipe_sha256": "3d5eac34dd780fb6795b6c480902ba73f7ae021b1c14929873a8dab33f5a540d",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "a7aa7d945e9291595539f23d08d8b9e25eb03276f07b678a72f1e7f89a167a27",
+      "scientific_row_sha256": "112379aeb2e774e579954508f20c07e3cbcf28b96ec4487bd4bc8a271a8977b5",
       "selection_kind": "current_measurement",
-      "source_digest": "c50b9254b61510f9c65d47269ff96cf6433bf5733cad8c1b44d9443ddacacad6",
-      "task_keys_sha256": "9ac89b35fa72f190232094f551827987c17ce127abd0245af5d6714a84e6d47c",
+      "source_digest": "bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8",
+      "task_keys_sha256": "d1a3d1507adf016c2d9639eb0047ae171273bd7fd60517a8db7e8c57436b5b04",
       "trainer_family": "wfr_core"
     }
   ],

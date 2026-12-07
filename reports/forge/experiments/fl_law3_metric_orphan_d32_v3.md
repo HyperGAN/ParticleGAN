@@ -113,7 +113,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v17` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law3_metric_orphan_d32_v3.gif) |
+| **Unified** | `unified-v18` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law3_metric_orphan_d32_v3.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -123,6 +123,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 1.37 kJ (J-to-PASS) | core_scale_ratio_err=0.06781, final_min_margin=0.1763, finite_fraction=1, mass_tv=0.008151 | [d266bae367e8483e909e8ca08aa998ab.json](../technique-receipts/d266bae367e8483e909e8ca08aa998ab.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.176` | 1.44 kJ (J-to-PASS) | core_scale_ratio_err=0.07517, final_min_margin=0.1763, finite_fraction=1, mass_tv=0.01247 | [23e87bc5c5d143c9b7295b4f88f49034.json](../technique-receipts/23e87bc5c5d143c9b7295b4f88f49034.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.176` | 1.57 kJ (J-to-PASS) | core_scale_ratio_err=0.08002, final_min_margin=0.1759, finite_fraction=1, mass_tv=0.01313 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
@@ -132,6 +133,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 1.37 kJ (J-to-PASS) | core_scale_ratio_err=0.06781, final_min_margin=0.1763, finite_fraction=1, mass_tv=0.008151 | [d266bae367e8483e909e8ca08aa998ab.json](../technique-receipts/d266bae367e8483e909e8ca08aa998ab.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.176` | 1.44 kJ (J-to-PASS) | core_scale_ratio_err=0.07517, final_min_margin=0.1763, finite_fraction=1, mass_tv=0.01247 | [23e87bc5c5d143c9b7295b4f88f49034.json](../technique-receipts/23e87bc5c5d143c9b7295b4f88f49034.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.176` | 1.62 kJ (J-to-PASS) | core_scale_ratio_err=0.08002, final_min_margin=0.1759, finite_fraction=1, mass_tv=0.01313 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.176` | 1.57 kJ (J-to-PASS) | core_scale_ratio_err=0.08002, final_min_margin=0.1759, finite_fraction=1, mass_tv=0.01313 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.161` | 2.22 kJ (J-to-PASS) | core_scale_ratio_err=0.2876, final_min_margin=0.161, finite_fraction=1, mass_tv=0.008861 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
@@ -146,6 +148,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 1.37 kJ (J-to-PASS) | core_scale_ratio_err=0.06781, final_min_margin=0.1763, finite_fraction=1, mass_tv=0.008151 | [d266bae367e8483e909e8ca08aa998ab.json](../technique-receipts/d266bae367e8483e909e8ca08aa998ab.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.176` | 1.44 kJ (J-to-PASS) | core_scale_ratio_err=0.07517, final_min_margin=0.1763, finite_fraction=1, mass_tv=0.01247 | [23e87bc5c5d143c9b7295b4f88f49034.json](../technique-receipts/23e87bc5c5d143c9b7295b4f88f49034.json) |
 
 ## Reproduce This Experiment
 

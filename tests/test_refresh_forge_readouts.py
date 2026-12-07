@@ -1575,7 +1575,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
         ("bcap-pure", "BCAP", "recipe-prior-refactor-bcap-pure-v1"),
         ("empf", "EMPF", "empf-v8"),
         ("rhbi", "RHBI", "rhbi-v12"),
-        ("unified", "Unified", "unified-v17"),
+        ("unified", "Unified", "unified-v18"),
         ("axiom", "Axiom", "axiom-v6"),
         ("wfr_core", "WFR-Core", "wfr-core"),
         ("e22", "E22", "e22"),
@@ -1604,7 +1604,7 @@ def test_live_repository_forge_readouts_are_current_uncontended_and_surface_tier
         "| [BCAP](families/bcap-pure.md) | [`recipe-prior-refactor-bcap-pure-v1`]",
         "| [EMPF](families/empf.md) | [`empf-v8`]",
         "| [RHBI](families/rhbi.md) | [`rhbi-v12`]",
-        "| [Unified](families/unified.md) | [`unified-v17`]",
+        "| [Unified](families/unified.md) | [`unified-v18`]",
         "| [Axiom](families/axiom.md) | [`axiom-v6`]",
         "| [WFR-Core](families/wfr_core.md) | [`wfr-core`]",
         "| [E22](families/e22.md) | [`e22`]",
@@ -2038,6 +2038,16 @@ def _restore_recorded_source_cohort(root: Path) -> str:
             or name.startswith("configs/") and "forge" not in Path(name).parts))}
     for name in current - desired:
         (root / name).unlink()
+    v14_tasks = {
+        a["task"]
+        for a in read_json(ROOT / "configs/forge/view-history/discriminator_stability-v14.json")["assignments"]
+    }
+    for subdir in ("configs/forge/tasks", "configs/forge/task-variants"):
+        d = root / subdir
+        if d.is_dir():
+            for p in d.rglob("*.json"):
+                if p.relative_to(root).as_posix() not in desired and p.stem not in v14_tasks:
+                    p.unlink()
     data = subprocess.check_output(["git", "archive", revision, "--", *sorted(desired)], cwd=ROOT)
     with tarfile.open(fileobj=io.BytesIO(data)) as archive:
         archive.extractall(root, filter="data")

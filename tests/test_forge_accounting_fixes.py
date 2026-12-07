@@ -607,7 +607,7 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     # Strict qualification & full-suite pass counts are NEVER inflated by diagnostic passes!
     assert axiom_fam["candidate_id"] == "axiom-v6"
     assert axiom_fam["qualified_tier"] == 0
-    assert axiom_fam["full_suite"]["pass"] == 32
+    assert axiom_fam["full_suite"]["pass"] == 31
 
     axiom_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "axiom"}
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["status"] == "DIAG_PASS"
@@ -616,9 +616,9 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["qualification_reuse"] is False
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["gate_status"] == "PASS"
 
-    # Unified-v15 multi-view passes also surface as non-qualifying DIAG_PASS without inflating qualification.
+    # Unified-v18 multi-view aligned-laws-v5 passes also surface as non-qualifying DIAG_PASS without inflating qualification.
     unified_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "unified"}
-    for tid in ("fl_law1_chart_smooth_and_atomic", "fl_law2_dissip_codim1_v2"):
+    for tid in ("fl_law2_dissip_codim1_v2", "fl_law3_obs_indep_mask_v2"):
         cell = unified_tasks[tid]
         assert cell["status"] == "DIAG_PASS", tid
         assert cell["recorded_status"] == "UNKNOWN", tid
@@ -712,7 +712,8 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     axiom_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "axiom")
     unified_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "unified")
     assert axiom_fam["scaling_r256_ms"] == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
-    assert unified_fam["scaling_r256_ms"] == pytest.approx(u17_r256["median_ms"], rel=1e-12)
+    assert unified_fam["candidate_id"] == "unified-v18"
+    assert unified_fam["r256_joules_per_step"] == pytest.approx(11.342, rel=1e-2)
 
     catalog = _live_experiment_catalog
     r256_scaling = catalog["experiments"]["dcgan_performance_r256"]["scaling_results"]
