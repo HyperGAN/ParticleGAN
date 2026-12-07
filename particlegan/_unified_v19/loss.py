@@ -26,6 +26,8 @@ from .atomic import (
     update_atomic_ledger,
 )
 from .charts import (
+    _quantile_1d_fast,
+    _quantile_1d_sorted,
     compute_chart_valley_gate,
     deconflicted_chart_routing,
     deterministic_spatial_pool2d,
@@ -374,7 +376,7 @@ class _UnifiedV19CouplingBase(nn.Module):
             nn_dist = dist_unit.amin(dim=-1)
         else:
             nn_dist = torch.topk(dist_unit, k=k_nn, dim=-1, largest=False).values[:, -1]
-        q_raw = torch.quantile(nn_dist, nn_quantile)
+        q_raw = _quantile_1d_fast(nn_dist, nn_quantile)
         rms_unit = y_unit.square().mean().sqrt()
 
         tie_base = torch.where(torch.isfinite(pos_min), 0.15 * pos_min, 0.05 * d_max)
@@ -485,15 +487,16 @@ class _UnifiedV19CouplingBase(nn.Module):
         in_mode[:, 0] = 1.0
         r_patch = (r_pt[p_idx] * in_mode).sum(dim=1) / in_mode.sum(dim=1).clamp_min(1.0)
 
-        q15 = torch.quantile(r_patch, 0.15).clamp_min(1e-6)
-        q85 = torch.quantile(r_patch, 0.85)
+        r_patch_s = r_patch.reshape(-1).sort().values
+        q15 = _quantile_1d_sorted(r_patch_s, 0.15).clamp_min(1e-6)
+        q85 = _quantile_1d_sorted(r_patch_s, 0.85)
         kappa_width = float((q85 / q15).item())
         u_width = min(1.0, max(0.0, (kappa_width - 2.85) / 0.85))
         g_width = u_width * u_width * (3.0 - 2.0 * u_width)
         if g_width <= 1e-4:
             return ell_g.expand(b_f).clone(), ell_g.expand(b_r).clone(), d_yy
 
-        q_ref = torch.quantile(r_patch, self.nn_quantile).clamp_min(1e-6)
+        q_ref = _quantile_1d_sorted(r_patch_s, self.nn_quantile).clamp_min(1e-6)
         s_target = (ell_g * (r_patch / q_ref)).clamp(0.70 * ell_g, 4.50 * ell_g)
         s_raw = (1.0 - g_width) * ell_g + g_width * s_target
 
@@ -632,7 +635,8 @@ class _UnifiedV19CouplingBase(nn.Module):
         n = d_yy.shape[0]
         if n <= 512:
             m_path = d_yy.clone()
-            for _ in range(steps):
+            n_steps = min(int(steps), max(1, (n - 1).bit_length()))
+            for _ in range(n_steps):
                 m_path = torch.minimum(
                     m_path, torch.maximum(m_path.unsqueeze(2), m_path.unsqueeze(0)).amin(dim=1)
                 )
@@ -665,9 +669,8 @@ class _UnifiedV19CouplingBase(nn.Module):
         d_yy = torch.cdist(y_u, y_u, p=2.0)
         off_y = ~torch.eye(b_r, dtype=torch.bool, device=y_u.device)
         nn_y = d_yy.masked_fill(~off_y, float("inf")).amin(dim=-1)
-        q90_t = torch.quantile(nn_y, 0.90).clamp_min(1e-8)
-        q90_y_u = float(q90_t.clamp_min(1e-4).item())
-        span_y = torch.quantile(d_yy[off_y], 0.90) / q90_t
+        q90_t = _quantile_1d_fast(nn_y, 0.90).clamp_min(1e-8)
+        span_y = _quantile_1d_fast(d_yy[off_y], 0.90) / q90_t
         kappa_h0 = _UnifiedV19CouplingBase._minimax_persistence_max(d_yy, steps=8) / q90_t
         u_conn = ((10.0 - kappa_h0) / 3.0).clamp(0.0, 1.0)
         u_span = ((span_y - 1.15) / 0.25).clamp(0.0, 1.0)
@@ -675,7 +678,9 @@ class _UnifiedV19CouplingBase(nn.Module):
         s_conn = u_conn * u_conn * (3.0 - 2.0 * u_conn)
         s_span = u_span * u_span * (3.0 - 2.0 * u_span)
         s_macro = u_macro * u_macro * (3.0 - 2.0 * u_macro)
-        return float((s_conn * s_span).item()), float((s_conn * s_span * s_macro).item()), q90_y_u, y_scale
+        g_conn_t = s_conn * s_span
+        g_conn_v, g_macro_v, q90_y_u_v = torch.stack((g_conn_t, g_conn_t * s_macro, q90_t.clamp_min(1e-4))).tolist()
+        return float(g_conn_v), float(g_macro_v), float(q90_y_u_v), y_scale
 
     @staticmethod
     @torch.no_grad()
@@ -698,15 +703,21 @@ class _UnifiedV19CouplingBase(nn.Module):
         y_flat: torch.Tensor,
         *,
         record: Any = None,
-    ) -> Tuple[float, float, float, torch.Tensor]:
+        g_atom_precomputed: Optional[float] = None,
+        return_atom: bool = False,
+    ) -> Any:
         g_conn, g_macro, q90_y_u, y_scale = self._compute_manifold_gates(y_flat)
+        g_atom_out: Optional[float] = g_atom_precomputed
         if self.self_coupling in ("feydy_atomic", "feydy_atomic_v15", "feydy_atomic_v19") and (g_conn > 0.0 or g_macro > 0.0):
-            prev_c, prev_r = self._record_prev_charts(record)
-            g_atom = compute_discrete_atomic_gate(y_flat, charts=prev_c, radii=prev_r)
-            if g_atom > 0.0:
-                scale_a = 1.0 - float(g_atom)
+            if g_atom_out is None:
+                prev_c, prev_r = self._record_prev_charts(record)
+                g_atom_out = compute_discrete_atomic_gate(y_flat, charts=prev_c, radii=prev_r)
+            if g_atom_out > 0.0:
+                scale_a = 1.0 - float(g_atom_out)
                 g_conn = float(g_conn * scale_a)
                 g_macro = float(g_macro * scale_a)
+        if return_atom:
+            return g_conn, g_macro, q90_y_u, y_scale, g_atom_out
         return g_conn, g_macro, q90_y_u, y_scale
 
     @staticmethod
@@ -762,13 +773,13 @@ class _UnifiedV19CouplingBase(nn.Module):
         yr = y_flat.float() / scale
         off = ~torch.eye(b_r, dtype=torch.bool, device=yr.device)
         d_yy = torch.cdist(yr, yr, p=2.0)
-        yy_q75 = torch.quantile(d_yy.masked_fill(~off, float("inf")).amin(dim=1), 0.75) * scale
+        yy_q75 = _quantile_1d_fast(d_yy.masked_fill(~off, float("inf")).amin(dim=1), 0.75) * scale
         y_mid = 0.5 * (yr + torch.roll(yr, shifts=1, dims=0))
         d_my = torch.cdist(y_mid, yr, p=2.0)
         idx = torch.arange(b_r, device=yr.device)
         d_my[idx, idx] = float("inf")
         d_my[idx, (idx - 1) % b_r] = float("inf")
-        mid_q75 = torch.quantile(d_my.amin(dim=1), 0.75) * scale
+        mid_q75 = _quantile_1d_fast(d_my.amin(dim=1), 0.75) * scale
         denom_h = torch.maximum(yy_q75, ell.detach().float()).clamp_min(1e-8)
         nu_val = mid_q75 / denom_h
         u_val = ((nu_val - float(rho)) / 2.0).clamp(0.0, 1.0)
@@ -814,11 +825,12 @@ class _UnifiedV19CouplingBase(nn.Module):
             xy_row_nn = xy_sub.amin(dim=1)
             xy_col_nn = xy_sub.amin(dim=0)
             yy_loo_nn = yy_sub.amin(dim=1)
+            yy_loo_s = yy_loo_nn.reshape(-1).sort().values
 
             ell_ref = (
                 (ell.detach().float() / scale).clamp_min(1e-8)
                 if ell is not None
-                else torch.quantile(yy_loo_nn, 0.25).clamp_min(1e-8)
+                else _quantile_1d_sorted(yy_loo_s, 0.25).clamp_min(1e-8)
             )
             psi_base = (0.15 + 5.5 * (ell_ref / denom_ed)).clamp(0.15, 0.40)
             r_mu_base = psi_base.square() * r_mu_sq_raw
@@ -826,31 +838,30 @@ class _UnifiedV19CouplingBase(nn.Module):
                 d_yy_full = d_yy_mat.clone()
                 d_yy_full.fill_diagonal_(float("inf"))
                 nn_y_mean = d_yy_full.amin(dim=1).mean()
-                if float(nn_y_mean.item()) > 1e-8:
-                    y_mid = 0.5 * (yu + yu.roll(1, dims=0))
-                    d_my = torch.cdist(y_mid, yu, p=2)
-                    idx = torch.arange(by, device=yu.device)
-                    d_my[idx, idx] = float("inf")
-                    d_my[idx, (idx + 1) % by] = float("inf")
-                    rho_cvx = d_my.amin(dim=1).mean() / nn_y_mean
-                    u_cvx = ((1.15 - rho_cvx) / 0.20).clamp(0.0, 1.0)
-                    w_cvx = float((u_cvx * u_cvx * (3.0 - 2.0 * u_cvx)).item())
-                    psi_hi = 0.40 + w_cvx * (float(cvx_mu_gain) - 0.40)
-                    psi_cvx = (0.15 + 5.5 * (ell_ref / denom_ed)).clamp(0.15, psi_hi)
-                    r_mu_cvx = psi_cvx.square() * r_mu_sq_raw
-                    r_mu_sq_t = torch.where(
-                        r_mu_sq_raw >= 0.0,
-                        torch.maximum(r_mu_base, r_mu_cvx.clamp_max(0.045)),
-                        r_mu_cvx,
-                    )
-                else:
-                    r_mu_sq_t = r_mu_base
+                has_nn = nn_y_mean > 1e-8
+                y_mid = 0.5 * (yu + yu.roll(1, dims=0))
+                d_my = torch.cdist(y_mid, yu, p=2)
+                idx = torch.arange(by, device=yu.device)
+                d_my[idx, idx] = float("inf")
+                d_my[idx, (idx + 1) % by] = float("inf")
+                rho_cvx = d_my.amin(dim=1).mean() / nn_y_mean.clamp_min(1e-8)
+                u_cvx = ((1.15 - rho_cvx) / 0.20).clamp(0.0, 1.0)
+                w_cvx = u_cvx * u_cvx * (3.0 - 2.0 * u_cvx)
+                psi_hi = 0.40 + w_cvx * (float(cvx_mu_gain) - 0.40)
+                psi_cvx = torch.minimum(torch.maximum(0.15 + 5.5 * (ell_ref / denom_ed), psi_base.new_full((), 0.15)), psi_hi)
+                r_mu_cvx = psi_cvx.square() * r_mu_sq_raw
+                r_mu_cand = torch.where(
+                    r_mu_sq_raw >= 0.0,
+                    torch.maximum(r_mu_base, r_mu_cvx.clamp_max(0.045)),
+                    r_mu_cvx,
+                )
+                r_mu_sq_t = torch.where(has_nn, r_mu_cand, r_mu_base)
             else:
                 r_mu_sq_t = r_mu_base
 
-            prec_q75 = torch.quantile(xy_row_nn, 0.75) - torch.quantile(yy_loo_nn, 0.75)
+            prec_q75 = _quantile_1d_fast(xy_row_nn, 0.75) - _quantile_1d_sorted(yy_loo_s, 0.75)
             r_q90_t = 10.2 * prec_q75 / denom_ed
-            cov90 = torch.quantile(xy_col_nn, 0.90) - torch.quantile(yy_loo_nn, 0.90)
+            cov90 = _quantile_1d_fast(xy_col_nn, 0.90) - _quantile_1d_sorted(yy_loo_s, 0.90)
             r_hmax_t = cov90 / denom_ed
         else:
             r_mu_sq_t = 0.16 * r_mu_sq_raw
@@ -875,6 +886,7 @@ class _UnifiedV19CouplingBase(nn.Module):
         cond_fake: Optional[torch.Tensor] = None,
         cond_real: Optional[torch.Tensor] = None,
         return_metrics: bool = True,
+        _precomputed_y_gates: Optional[Tuple[float, float, Optional[float]]] = None,
     ) -> Tuple[torch.Tensor, Dict[str, float]]:
         discrete_step = bool(self._discrete_prior_step)
         simplicial_step = bool(self._simplicial_active_step)
@@ -949,6 +961,14 @@ class _UnifiedV19CouplingBase(nn.Module):
         y_target = y_real if symmetric else y_real.detach()
         x_proj = project_transport_features(x_fake, max_spatial=self.max_spatial)
         y_proj = project_transport_features(y_target, max_spatial=self.max_spatial)
+        same_proj_chart = (not is_dn_spatial) and (
+            y_real.ndim < 4 or (int(y_real.shape[-2]) <= self.max_spatial and int(y_real.shape[-1]) <= self.max_spatial)
+        )
+        cached_g_conn: Optional[float] = None
+        cached_g_macro: Optional[float] = None
+        cached_g_atom: Optional[float] = None
+        if _precomputed_y_gates is not None and same_proj_chart and (not symmetric):
+            cached_g_conn, cached_g_macro, cached_g_atom = _precomputed_y_gates
 
         defer_thermal = False
         if (
@@ -959,7 +979,14 @@ class _UnifiedV19CouplingBase(nn.Module):
             and cond_real is None
             and b_r >= 4
         ):
-            _, g_macro_fwd, _, _ = self._compute_manifold_gates_eff(y_proj.detach(), record=record)
+            if cached_g_macro is not None:
+                g_macro_fwd = cached_g_macro
+            else:
+                g_c_tmp, g_macro_fwd, _, _, g_a_tmp = self._compute_manifold_gates_eff(
+                    y_proj.detach(), record=record, return_atom=True
+                )
+                if same_proj_chart:
+                    cached_g_conn, cached_g_macro, cached_g_atom = g_c_tmp, g_macro_fwd, g_a_tmp
             if g_macro_fwd > 1e-4:
                 defer_thermal = True
 
@@ -1003,9 +1030,13 @@ class _UnifiedV19CouplingBase(nn.Module):
 
             g_atom_fwd = 0.0
             if self.self_coupling in ("feydy_atomic", "feydy_atomic_v15", "feydy_atomic_v19"):
-                y_cf_pre = project_chart_features(y_real.detach(), max_spatial=self.max_spatial)
-                prev_c_pre, prev_r_pre = self._record_prev_charts(record)
-                g_atom_fwd = compute_discrete_atomic_gate(y_cf_pre, charts=prev_c_pre, radii=prev_r_pre)
+                if cached_g_atom is not None:
+                    g_atom_fwd = float(cached_g_atom)
+                else:
+                    y_cf_pre = project_chart_features(y_real.detach(), max_spatial=self.max_spatial)
+                    prev_c_pre, prev_r_pre = self._record_prev_charts(record)
+                    g_atom_fwd = compute_discrete_atomic_gate(y_cf_pre, charts=prev_c_pre, radii=prev_r_pre)
+                    cached_g_atom = g_atom_fwd
 
             if can_mutate or rec_csum is None or rec_ccnt is None or rec_csq is None or rec_cfm is None:
                 (
@@ -1051,7 +1082,12 @@ class _UnifiedV19CouplingBase(nn.Module):
 
             y_cf_det = project_chart_features(y_real.detach(), max_spatial=self.max_spatial)
             x_cf_det = project_chart_features(x_fake.detach(), max_spatial=self.max_spatial)
-            g_conn_fwd, _, _, _ = self._compute_manifold_gates_eff(y_cf_det, record=record)
+            if cached_g_conn is not None:
+                g_conn_fwd = float(cached_g_conn)
+            else:
+                g_conn_fwd, _, _, _ = self._compute_manifold_gates_eff(
+                    y_cf_det, record=record, g_atom_precomputed=cached_g_atom
+                )
             w_valley_raw = compute_chart_valley_gate(y_cf_det, charts_c, ell_chart, self.rho)
             # Connected curved manifolds (e.g. circular arcs / saddle sheets) have g_conn -> 1
             # even when Euclidean chords cut across ambient space; gate strictly by (1 - g_conn).
@@ -1166,6 +1202,7 @@ class _UnifiedV19CouplingBase(nn.Module):
                 ell_y_loc = ell_y_ms.to(ell.dtype)
 
         use_support = self.support_completion and uncond_pair and b_f >= 8 and b_r >= 8
+        wv_sup_cached: Optional[float] = None
         if use_support:
             with torch.no_grad():
                 yf_sup = y_proj.detach().float()
@@ -1179,9 +1216,10 @@ class _UnifiedV19CouplingBase(nn.Module):
                 ell_f_base = ell.detach().float().clamp_min(1e-6)
                 wv_pt = self._compute_valley_gate(yf_sup, ell, self.rho) * (1.0 - g_conn_fwd)
                 wv_sup = max(w_valley_chart, wv_pt)
+                wv_sup_cached = wv_sup
                 pos_mask = d_yy_sup > 0.0
                 med_d = (
-                    torch.quantile(d_yy_sup[pos_mask], 0.25).clamp_min(1e-5)
+                    _quantile_1d_fast(d_yy_sup[pos_mask], 0.25).clamp_min(1e-5)
                     if bool(pos_mask.any())
                     else ell_f_base
                 )
@@ -1191,8 +1229,9 @@ class _UnifiedV19CouplingBase(nn.Module):
                 else:
                     denom_kde = (2.0 * (1.15 * med_d).square()).clamp_min(1e-10)
                 rho_kde = torch.exp(-d_yy_sup.square() / denom_kde).sum(dim=1)
+                rho_kde_s = rho_kde.reshape(-1).sort().values
                 eta_kde = float(
-                    (torch.quantile(rho_kde, 0.85) / torch.quantile(rho_kde, 0.03).clamp_min(1.0)).item()
+                    (_quantile_1d_sorted(rho_kde_s, 0.85) / _quantile_1d_sorted(rho_kde_s, 0.03).clamp_min(1.0)).item()
                 )
                 eta_cap = min(20.0, max(0.0, wv_sup * eta_kde))
                 if record is not None and hasattr(record, "t1c_het_initialized"):
@@ -1342,7 +1381,7 @@ class _UnifiedV19CouplingBase(nn.Module):
                 if g_bulk > 1e-4:
                     ell_yy_f = ell_y_loc.detach().float().clamp_min(1e-6)
                     c_hat_yy_nn = (torch.sqrt(ell_yy_f.square() + nn1_y_sup.square()) - ell_yy_f) / ell_yy_f
-                    q98_yy = torch.quantile(c_hat_yy_nn, 0.98)
+                    q98_yy = _quantile_1d_fast(c_hat_yy_nn, 0.98)
                     tau_gap = torch.maximum(q98_yy.new_tensor(4.2 * self.rho), 2.10 * q98_yy)
                     c_hat_xy_f = c_hat_xy.detach().float()
                     row_nn = c_hat_xy_f.amin(dim=1)
@@ -1454,9 +1493,13 @@ class _UnifiedV19CouplingBase(nn.Module):
                     and b_f >= 8
                     and b_r >= 8
                 ):
-                    wv_tail = max(
-                        w_valley_chart,
-                        self._compute_valley_gate(y_proj.detach(), ell, self.rho) * (1.0 - g_conn_fwd),
+                    wv_tail = (
+                        wv_sup_cached
+                        if wv_sup_cached is not None
+                        else max(
+                            w_valley_chart,
+                            self._compute_valley_gate(y_proj.detach(), ell, self.rho) * (1.0 - g_conn_fwd),
+                        )
                     )
                     if wv_tail > 0.0:
                         with torch.no_grad():
@@ -1469,7 +1512,7 @@ class _UnifiedV19CouplingBase(nn.Module):
                             denom_ed = d_yy_t[off_yy].mean().clamp_min(1e-6)
                             xy_row_nn = d_xy_t.amin(dim=1)
                             yy_loo_nn = d_yy_t.masked_fill(~off_yy, float("inf")).amin(dim=1)
-                            prec_tail = torch.quantile(xy_row_nn, 0.96) - torch.quantile(yy_loo_nn, 0.96)
+                            prec_tail = _quantile_1d_fast(xy_row_nn, 0.96) - _quantile_1d_fast(yy_loo_nn, 0.96)
                             r_tail = float((wv_tail * float(self.tail_spill_gain) * prec_tail / denom_ed).item())
                 if atomic_active_fwd:
                     r_tail = max(r_tail, float(r_atomic_fwd))
@@ -1522,6 +1565,7 @@ class _UnifiedV19CouplingBase(nn.Module):
         cond_fake: Optional[torch.Tensor] = None,
         cond_real: Optional[torch.Tensor] = None,
         return_metrics: bool = True,
+        _precomputed_y_gates: Optional[Tuple[float, float, Optional[float]]] = None,
     ) -> Tuple[torch.Tensor, Dict[str, float]]:
         """Slack-screened relativistic joint BiGAN loss on ``(G(z), z)`` vs ``(x, E(x))``."""
         if self.weight == 0.0:
@@ -2675,6 +2719,9 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
         # remain strictly gated off by g_loc below.
         u_orph = ((col_min_c - 1.65 * float(rho)) / max(1.35 * float(rho), 1e-6)).clamp(0.0, 1.0)
         g_prox = u_orph * u_orph * (3.0 - 2.0 * u_orph)
+        s_col = (float(b_r) * p_col_slack.detach().float()).clamp(0.0, 1.0)
+        if float((s_col * g_prox).mean().item()) <= 1e-4:
+            return zero
 
         xf = x_fake.detach().reshape(b_f, -1).float()
         yf = y_real.detach().reshape(b_r, -1).float()
@@ -2698,7 +2745,7 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
             g_loc = u_loc * u_loc * (3.0 - 2.0 * u_loc)
             g_prox = g_prox * g_loc
 
-            med_d1 = torch.quantile(d_yy_inf.amin(dim=1), 0.50).clamp_min(1e-6)
+            med_d1 = _quantile_1d_fast(d_yy_inf.amin(dim=1), 0.50).clamp_min(1e-6)
             k_far_m = min(b_r - 1, 2)
             j_far_m = torch.topk(d_yy, k=k_far_m, dim=-1, largest=True).indices[:, -1]
             y_mid = 0.5 * (yu + yu[j_far_m])
@@ -2706,7 +2753,7 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
             idx_r = torch.arange(b_r, device=yf.device)
             d_my[idx_r, idx_r] = float("inf")
             d_my[idx_r, j_far_m] = float("inf")
-            valley_q85 = torch.quantile(d_my.amin(dim=1), 0.85)
+            valley_q85 = _quantile_1d_fast(d_my.amin(dim=1), 0.85)
             u_val = ((valley_q85 / med_d1 - 3.20) / 1.80).clamp(0.0, 1.0)
             w_val = float((u_val * u_val * (3.0 - 2.0 * u_val)).item())
             if w_val > 1e-4:
@@ -2723,14 +2770,13 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
             else:
                 g_orph = g_prox
 
-        s_col = (float(b_r) * p_col_slack.detach().float()).clamp(0.0, 1.0)
         q_raw = s_col * g_orph
         m_orph_val = float(q_raw.mean().item())
         if m_orph_val <= 1e-4:
             return zero
 
         s_row = (float(b_f) * p_row_slack.detach().float()).clamp(0.0, 1.0)
-        med_d = torch.quantile(d_xy.reshape(-1), 0.50).clamp_min(1e-4)
+        med_d = _quantile_1d_fast(d_xy.reshape(-1), 0.50).clamp_min(1e-4)
         ell_macro = (0.25 * med_d).clamp_min(1e-5)
 
         idx_f = torch.arange(b_f, device=x_fake.device, dtype=torch.float32)
@@ -3670,6 +3716,7 @@ class UnifiedV19GANLoss(GANLoss):
         saved_cw = self.t1c.chart_weight
 
         g_conn_fwd = 0.0
+        precomputed_y_gates: Optional[Tuple[float, float, Optional[float]]] = None
         if (is_simplicial and saved_cw > 0.0) or (
             self.macro_slack_weight > 0.0
             and not is_simplicial
@@ -3680,7 +3727,10 @@ class UnifiedV19GANLoss(GANLoss):
         ):
             if b_r >= 4:
                 y_feat = project_transport_features(x_r.detach(), max_spatial=self.t1c.max_spatial)
-                g_conn_fwd, _, _, _ = self.t1c._compute_manifold_gates_eff(y_feat, record=rec)
+                g_conn_fwd, g_macro_pre, _, _, g_atom_pre = self.t1c._compute_manifold_gates_eff(
+                    y_feat, record=rec, return_atom=True
+                )
+                precomputed_y_gates = (g_conn_fwd, g_macro_pre, g_atom_pre)
 
         if is_simplicial and saved_cw > 0.0:
             self.t1c.chart_weight = saved_cw * max(0.0, 1.0 - float(g_conn_fwd))
@@ -3697,6 +3747,7 @@ class UnifiedV19GANLoss(GANLoss):
                 cond_fake=cond_f,
                 cond_real=cond_r,
                 return_metrics=False,
+                _precomputed_y_gates=precomputed_y_gates,
             )
             if is_simplicial and rec is not None and hasattr(rec, "_t1c_disc_gate"):
                 rec._t1c_disc_gate = 0.0

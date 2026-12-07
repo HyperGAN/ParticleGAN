@@ -734,6 +734,22 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             raise ValueError("nonfinite direction_blend protected gradient")
         self._protected = stacked
 
+    def backward_with_protected(
+        self,
+        loss_gan: torch.Tensor,
+        aux_loss: Optional[torch.Tensor] = None,
+    ) -> None:
+        """Single-backward ``loss_gan`` + optional ``aux_loss`` with exact ``direction_blend`` protection."""
+        if not isinstance(loss_gan, torch.Tensor) or loss_gan.ndim != 0 or not loss_gan.requires_grad:
+            raise ValueError("one active scalar protected loss required")
+        if self.direction_blend and self._protected is not None:
+            raise ValueError("unified_v19 direction_blend losses already pending")
+        loss_gan.backward()
+        if self.direction_blend:
+            self.bind_protected_from_grads()
+        if isinstance(aux_loss, torch.Tensor) and aux_loss.ndim == 0 and aux_loss.requires_grad:
+            aux_loss.backward()
+
     def bind_protected_losses(self, losses: Iterable[torch.Tensor], *, protected_evaluator: Any = None) -> None:
         """Compute protected-loss normals for 1 or 2 losses using ``.backward(..., inputs=...)`` (`0` `autograd.grad`)."""
         del protected_evaluator

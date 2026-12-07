@@ -53,7 +53,8 @@ def compute_discrete_atomic_gate(
     dim = int(yf.shape[1])
     yf_c = yf - yf.mean(dim=0, keepdim=True)
     y_scale = yf_c.abs().amax()
-    if not bool(torch.isfinite(y_scale)) or float(y_scale.item()) <= 1e-30:
+    y_scale_val = float(y_scale.item())
+    if not math.isfinite(y_scale_val) or y_scale_val <= 1e-30:
         return 0.0
 
     # Deterministic strided subsample caps pairwise O(B^2) work at B_eff <= 256.
@@ -67,17 +68,19 @@ def compute_discrete_atomic_gate(
 
     d_yy = torch.cdist(y_u, y_u, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
     d_yy.fill_diagonal_(0.0)
-    d_max = float(d_yy.amax().item())
-    if not math.isfinite(d_max) or d_max <= 1e-12:
-        return 0.0
+    d_max_t = d_yy.amax()
     d_yy_inf = d_yy.clone()
     d_yy_inf.fill_diagonal_(float("inf"))
     nn_y = d_yy_inf.amin(dim=-1)
 
     # Branch 1: exact / machine-precision discrete atoms (sigma == 0, e.g. ByteGAN / five_word).
+    is_atom = nn_y <= (1e-6 * d_max_t)
+    d_max_v, n_atom_v = torch.stack((d_max_t, is_atom.sum().float())).tolist()
+    d_max = float(d_max_v)
+    if not math.isfinite(d_max) or d_max <= 1e-12:
+        return 0.0
     tau_0 = 1e-6 * d_max
-    is_atom = nn_y <= tau_0
-    n_atom = int(is_atom.sum().item())
+    n_atom = int(round(n_atom_v))
     if n_atom >= 2:
         pos_nn = nn_y[~is_atom]
         d_pos = float(torch.median(pos_nn).item()) if pos_nn.numel() > 0 else d_max

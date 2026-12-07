@@ -1540,7 +1540,7 @@ class GANTrainer:
                             if rec is not None:
                                 rec._in_protected_probe = prev_probe
                 use_axiom_single_bw = (
-                    recipe.optimizer_family in ("axiom", "axiom_v7", "wfr_core")
+                    recipe.optimizer_family in ("axiom", "axiom_v7", "wfr_core", "unified_v19_equil")
                     and recipe.constraint_geometry_mode == "direction_blend"
                     and hasattr(self.opt_g, "backward_with_protected")
                     and not self._prior_penalty

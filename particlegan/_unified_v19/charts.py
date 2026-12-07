@@ -10,6 +10,7 @@ averaging (0.5-ghosts / inter-mode filaments) or single-batch multinomial jitter
 from __future__ import annotations
 
 import math
+import struct
 from typing import Optional, Tuple
 
 import torch
@@ -19,6 +20,26 @@ from .._stats import pairwise_sq_dist
 
 _PHI1 = 0.6180339887498949
 _PHI2 = 0.7548776662466927
+
+
+def _quantile_1d_sorted(s: torch.Tensor, q: float) -> torch.Tensor:
+    """Bit-exact 1D linear-interpolation quantile on an already-sorted 1D tensor."""
+    n = int(s.numel())
+    if n <= 1:
+        return s.reshape(()) if n == 1 else s.new_zeros(())
+    qf = struct.unpack("f", struct.pack("f", float(q)))[0] if s.dtype == torch.float32 else float(q)
+    pos = qf * float(n - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    return s[lo] if lo == hi else torch.lerp(s[lo], s[hi], pos - float(lo))
+
+
+def _quantile_1d_fast(x: torch.Tensor, q: float) -> torch.Tensor:
+    """Bit-exact 1D linear-interpolation quantile matching ``torch.quantile``."""
+    n = int(x.numel())
+    if n <= 1:
+        return x.reshape(()) if n == 1 else x.new_zeros(())
+    return _quantile_1d_sorted(x.reshape(-1).sort().values, q)
 
 
 def deterministic_spatial_pool2d(x: torch.Tensor, max_spatial: int = 8) -> Tuple[torch.Tensor, float]:
@@ -93,7 +114,7 @@ def _batch_nn_scale_u(y_u: torch.Tensor, quantile: float = 0.25) -> torch.Tensor
     pos_min = torch.where(pos_mask, d_yy, float("inf")).amin()
     d_yy.fill_diagonal_(float("inf"))
     nn_d = d_yy.amin(dim=-1)
-    q_raw = torch.quantile(nn_d, quantile)
+    q_raw = _quantile_1d_fast(nn_d, quantile)
     tie_base = torch.where(torch.isfinite(pos_min), 0.15 * pos_min, 0.05 * d_max)
     return torch.where(q_raw <= thresh, tie_base, q_raw).clamp_min(1e-5)
 
@@ -489,10 +510,10 @@ def compute_chart_valley_gate(
     y_u = y_feat.float() / scale
     c_u = charts.float() / scale
     d_yc = torch.cdist(y_u, c_u, p=2.0)
-    yc_q75 = torch.quantile(d_yc.amin(dim=1), 0.75) * scale
+    yc_q75 = _quantile_1d_fast(d_yc.amin(dim=1), 0.75) * scale
     y_mid_u = 0.5 * (y_u + torch.roll(y_u, shifts=1, dims=0))
     d_mc = torch.cdist(y_mid_u, c_u, p=2.0)
-    mid_q75 = torch.quantile(d_mc.amin(dim=1), 0.75) * scale
+    mid_q75 = _quantile_1d_fast(d_mc.amin(dim=1), 0.75) * scale
     denom = torch.maximum(yc_q75, ell_chart.detach().float()).clamp_min((1e-6 * scale).clamp_min(1e-15))
     nu_val = mid_q75 / denom
     u_val = ((nu_val - 0.85 * float(rho)) / 1.50).clamp(0.0, 1.0)
