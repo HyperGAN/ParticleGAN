@@ -102,10 +102,7 @@ _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gai
 _CRITIC_WHOLE_FLIP_LO = 0.60  # Unstarved whole-critic period-2 bounce deadband (1.0 for ema_flip_cos >= -0.60; clears Zero-Norm -0.44)
 _CRITIC_WHOLE_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.85, -0.60] (catches -0.74..-0.98 backbone+readout bounce)
 _CRITIC_WHOLE_FLIP_DECAY = 0.08  # Gentle uniform whole-critic contraction (~15-20 steps; preserves 1:1 d_score:backbone ratio)
-_CRITIC_WHOLE_FLIP_FLOOR = 0.50  # Whole-critic LR floor paired with bounce-gated EMA+coh filter (avoids double-braking g_signal)
-_CRITIC_WHOLE_FLIP_MOM_WIDTH = 0.35  # Smooth critic bounce-filter ramp over critic_flip_gain in [0.65, 1.00] (0.0 at 1.00 -> 0 B/p)
-_CRITIC_WHOLE_FLIP_B1 = 0.75  # Period-2 bounce EMA filter on critic (suppresses (-1)^t bounce 7x while passing 100% of g_signal)
-_CRITIC_WHOLE_FLIP_B2 = 0.95  # Fast 20-step second-moment adaptation so raw_coh rebounds promptly once bounce decays
+_CRITIC_WHOLE_FLIP_FLOOR = 0.50  # Zero-state scalar whole-critic LR floor (0 B/param, preserves 100% foreach fast path & beta1=0)
 _CRITIC_WHOLE_REC_LO = -0.45  # Whole-critic recovery ramp start over [-0.45, -0.10] ([-0.60, -0.45] quiet settling band)
 _CRITIC_WHOLE_REC_WIDTH = 0.35  # Smooth whole-critic recovery ramp width
 _CRITIC_WHOLE_REC_RATE = 0.06  # Smooth whole-critic recovery rate back toward 1.0 once bounce clears
@@ -1639,11 +1636,6 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             ema_fg = 1.0 if is_critic_opt else float(self._ema_func_gain)
             ema_fg_rel = min(1.0, ema_fg / ds_drop_pre)
             stiff_gate_raw = 0.0 if is_critic_opt else self.current_stiff_gate()
-            critic_flip_gate_raw = (
-                _smoothstep01((1.0 - float(self._critic_flip_gain)) / _CRITIC_WHOLE_FLIP_MOM_WIDTH)
-                if is_critic_opt
-                else 0.0
-            )
             pre_gain_base = (
                 1.0
                 if (is_critic_opt or ema_fg >= 0.75)
@@ -1808,8 +1800,6 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 player = self._player(role)
                 is_critic_role = player == "critic"
                 stiff_gate = stiff_gate_raw if player == "generator" else 0.0
-                critic_flip_gate = critic_flip_gate_raw if is_critic_role else 0.0
-                coh_gate = critic_flip_gate if is_critic_role else stiff_gate
                 b1, b2 = grp["betas"]
                 fg_damp = fg_damp_raw if player == "generator" else 0.0
                 s_base = self.smoothing * (1.0 - max(stiff_gate, fg_damp))
@@ -1820,15 +1810,9 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     b1_eff = max(float(b1), 0.75) if self._v4_prior_scale < 1.0 else float(b1)
                 elif stiff_gate > 0.0:
                     b1_eff = max(float(b1), 0.75 * stiff_gate)
-                elif critic_flip_gate > 0.0:
-                    b1_eff = max(float(b1), _CRITIC_WHOLE_FLIP_B1 * critic_flip_gate)
                 else:
                     b1_eff = float(b1)
-                b2_eff = (
-                    _CRITIC_WHOLE_FLIP_B2
-                    if critic_flip_gate > 0.0
-                    else min(max(float(b2), 0.95), 0.999)
-                )
+                b2_eff = min(max(float(b2), 0.95), 0.999)
 
                 if player == "generator":
                     pre_gain_applied = pre_g_tensor if pre_g_tensor is not None else pre_g_float
@@ -1876,7 +1860,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
 
                     if (
                         b1_eff == 0.0
-                        and coh_gate == 0.0
+                        and stiff_gate == 0.0
                         and not is_scalar
                         and p.dtype == torch.float32
                         and grad.dtype == torch.float32
@@ -1962,7 +1946,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         slow_queue.append(
                             (
                                 p, grad, step_t, lr_p_no_v4, is_gen_v4, b1_eff, b2_eff,
-                                c_rel, coh_gate, is_critic_role, track_secant,
+                                c_rel, stiff_gate, is_critic_role, track_secant,
                             )
                         )
 
