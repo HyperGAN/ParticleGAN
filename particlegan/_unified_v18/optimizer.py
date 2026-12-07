@@ -110,10 +110,17 @@ _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gai
 _CRITIC_WHOLE_FLIP_LO = 0.60  # Unstarved whole-critic period-2 bounce deadband (1.0 for ema_flip_cos >= -0.60; clears Zero-Norm -0.44)
 _CRITIC_WHOLE_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.85, -0.60] (catches -0.74..-0.98 backbone+readout bounce)
 _CRITIC_WHOLE_FLIP_DECAY = 0.08  # Gentle uniform whole-critic contraction (~15-20 steps; preserves 1:1 d_score:backbone ratio)
-_CRITIC_WHOLE_FLIP_FLOOR = 0.25  # Whole-critic bounce floor (keeps lr_d_eff >= 0.25*lr_d; cuts bounce 4x without stalling early speed)
+_CRITIC_WHOLE_FLIP_FLOOR = 0.50  # Whole-critic LR floor paired with bounce-gated EMA+coh filter (avoids double-braking g_signal)
+_CRITIC_WHOLE_FLIP_MOM_WIDTH = 0.35  # Smooth critic bounce-filter ramp over critic_flip_gain in [0.65, 1.00] (0.0 at 1.00 -> 0 B/p)
+_CRITIC_WHOLE_FLIP_B1 = 0.75  # Period-2 bounce EMA filter on critic (suppresses (-1)^t bounce 7x while passing 100% of g_signal)
+_CRITIC_WHOLE_FLIP_B2 = 0.95  # Fast 20-step second-moment adaptation so raw_coh rebounds promptly once bounce decays
 _CRITIC_WHOLE_REC_LO = -0.45  # Whole-critic recovery ramp start over [-0.45, -0.10] ([-0.60, -0.45] quiet settling band)
 _CRITIC_WHOLE_REC_WIDTH = 0.35  # Smooth whole-critic recovery ramp width
 _CRITIC_WHOLE_REC_RATE = 0.06  # Smooth whole-critic recovery rate back toward 1.0 once bounce clears
+_GEN_FG_FLOOR = 0.005  # Uncensored generator functional-gain floor (below 0.05 so smooth high-Jacobian nets avoid self-lock)
+_GEN_STIFF_ABS_HI = 0.015  # Severe floor-overshoot stiffness ramp start (0.0 at ema_fg_rel >= 0.015, 1.0 at <= 0.010)
+_GEN_STIFF_ABS_WIDTH = 0.005  # Smooth ramp width over ema_fg_rel in [0.010, 0.015] matching stiff pre_gain * raw_coh handoff
+_GEN_STIFF_PRE_FLOOR = 0.035  # Stiff-mode pre-gain floor compensating coh ~ 0.28 so stiff steps stay near delta_g_max
 _GEN_FG_REC_HEADROOM = 1.20  # Relative unmasked headroom (free_ratio / ema_fg) required to recover generator ema_func_gain
 _GEN_FG_REC_MARGIN = 0.85  # Target 85% of unmasked free_ratio so recovery settles inside trust band without chatter
 _GEN_FG_REC_BETA = 0.98  # Stationary recovery EMA (~50-step climb vs. 0.70 ~2-step contraction; 0.90 during shocks)
@@ -853,7 +860,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         """Floor-overshoot or sustained period-2 flip stiffness gate (scale-equivariant under downward shocks)."""
         ds_drop = max(1e-4, min(1.0, float(self._ds_drop)))
         ema_fg = min(1.0, float(self._ema_func_gain) / ds_drop)
-        g_abs = _smoothstep01((0.056 - ema_fg) / 0.006)
+        g_abs = _smoothstep01((_GEN_STIFF_ABS_HI - ema_fg) / _GEN_STIFF_ABS_WIDTH)
         g_flip = _smoothstep01((0.60 - ema_fg) / 0.30) * _smoothstep01((-float(self._ema_flip_cos) - 0.50) / 0.15)
         return max(g_abs, g_flip)
 
@@ -861,7 +868,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         """Zero-B/param (268 B total) prime-67 CountSketch closed-loop Period-2 Flip-Bifurcation controller."""
         ds_drop = max(1e-4, min(1.0, float(self._ds_drop)))
         ema_fg = min(1.0, float(self._ema_func_gain) / ds_drop)
-        fg_floor = max(1e-4, 0.05 * ds_drop)
+        fg_floor = max(1e-4, _GEN_FG_FLOOR * ds_drop)
         if ema_fg < 0.60 and s_therm >= 0.5:
             sk_sum: Optional[torch.Tensor] = None
             idx_l = 0
@@ -1341,7 +1348,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 st, p, gf_safe, g_max, finite, g_active, step_t, b1_use, b2_eff
             )
             if is_scalar:
-                coh = raw_coh.clamp(0.35, 1.0) if is_scalar_bias else raw_coh
+                coh = raw_coh
             elif stiff_gate > 0.0:
                 coh = (1.0 - stiff_gate) + stiff_gate * raw_coh
             else:
@@ -1704,10 +1711,20 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
             if not is_critic_opt:
                 self._update_period2_flip_feedback(s_therm=s_therm)
 
+            ds_drop_pre = max(1e-4, min(1.0, float(self._ds_drop)))
             ema_fg = 1.0 if is_critic_opt else float(self._ema_func_gain)
-            ema_fg_rel = min(1.0, ema_fg / max(1e-4, min(1.0, float(self._ds_drop))))
+            ema_fg_rel = min(1.0, ema_fg / ds_drop_pre)
             stiff_gate_raw = 0.0 if is_critic_opt else self.current_stiff_gate()
-            pre_gain_base = 1.0 if (is_critic_opt or ema_fg >= 0.75) else ema_fg
+            critic_flip_gate_raw = (
+                _smoothstep01((1.0 - float(self._critic_flip_gain)) / _CRITIC_WHOLE_FLIP_MOM_WIDTH)
+                if is_critic_opt
+                else 0.0
+            )
+            pre_gain_base = (
+                1.0
+                if (is_critic_opt or ema_fg >= 0.75)
+                else max(ema_fg, _GEN_STIFF_PRE_FLOOR * ds_drop_pre * stiff_gate_raw)
+            )
 
             # Bandpass on-manifold two-player critic coupling (zero extra syncs):
             d_couple_f: float = 1.0
@@ -1867,6 +1884,8 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 player = self._player(role)
                 is_critic_role = player == "critic"
                 stiff_gate = stiff_gate_raw if player == "generator" else 0.0
+                critic_flip_gate = critic_flip_gate_raw if is_critic_role else 0.0
+                coh_gate = critic_flip_gate if is_critic_role else stiff_gate
                 b1, b2 = grp["betas"]
                 fg_damp = fg_damp_raw if player == "generator" else 0.0
                 s_base = self.smoothing * (1.0 - max(stiff_gate, fg_damp))
@@ -1877,9 +1896,15 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     b1_eff = max(float(b1), 0.75) if self._v4_prior_scale < 1.0 else float(b1)
                 elif stiff_gate > 0.0:
                     b1_eff = max(float(b1), 0.75 * stiff_gate)
+                elif critic_flip_gate > 0.0:
+                    b1_eff = max(float(b1), _CRITIC_WHOLE_FLIP_B1 * critic_flip_gate)
                 else:
                     b1_eff = float(b1)
-                b2_eff = min(max(float(b2), 0.95), 0.999)
+                b2_eff = (
+                    _CRITIC_WHOLE_FLIP_B2
+                    if critic_flip_gate > 0.0
+                    else min(max(float(b2), 0.95), 0.999)
+                )
 
                 if player == "generator":
                     pre_gain_applied = pre_g_tensor if pre_g_tensor is not None else pre_g_float
@@ -1927,7 +1952,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
 
                     if (
                         b1_eff == 0.0
-                        and stiff_gate == 0.0
+                        and coh_gate == 0.0
                         and not is_scalar
                         and p.dtype == torch.float32
                         and grad.dtype == torch.float32
@@ -2029,7 +2054,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         slow_queue.append(
                             (
                                 p, grad, step_t, lr_p_no_v4, is_gen_v4, b1_eff, b2_eff,
-                                c_rel, stiff_gate, is_critic_role, track_secant,
+                                c_rel, coh_gate, is_critic_role, track_secant,
                             )
                         )
 
@@ -2120,10 +2145,35 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                             d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
                         d_couple_pending = False
             elif ro_nrm_t is not None:
-                if ro_dot_t is not None:
-                    ro_nrm_val, ro_dot_val = torch.stack((ro_nrm_t, ro_dot_t)).tolist()
-                else:
-                    ro_nrm_val = float(ro_nrm_t.item())
+                ref_dev_r = ro_nrm_t.device
+                ro_pack: List[torch.Tensor] = [ro_nrm_t.to(dtype=torch.float32)]
+                has_ro_dot_p = ro_dot_t is not None
+                if has_ro_dot_p:
+                    ro_pack.append(ro_dot_t.to(device=ref_dev_r, dtype=torch.float32))
+                dc_keys_r: List[str] = []
+                idx_dc_r = -1
+                if rec is not None and hasattr(rec, "_take_pending_ema_tensors"):
+                    dc_k_r, dc_t_r = rec._take_pending_ema_tensors()
+                    if dc_t_r and all(t.device == ref_dev_r for t in dc_t_r):
+                        idx_dc_r = len(ro_pack)
+                        dc_keys_r = dc_k_r
+                        for t_e in dc_t_r:
+                            ro_pack.append(t_e.to(device=ref_dev_r, dtype=torch.float32))
+                vals_r = torch.stack(ro_pack).tolist()
+                ro_nrm_val = float(vals_r[0])
+                if has_ro_dot_p:
+                    ro_dot_val = float(vals_r[1])
+                if idx_dc_r >= 0 and rec is not None:
+                    rec._apply_flushed_ema_values(
+                        dc_keys_r,
+                        [float(v) for v in vals_r[idx_dc_r : idx_dc_r + len(dc_keys_r)]],
+                    )
+                    if d_couple_pending:
+                        if getattr(rec, "margin_initialized", False):
+                            ema_m = float(getattr(rec, "ema_margin", 0.0))
+                            m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
+                            d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
+                        d_couple_pending = False
 
             ro_starved = False
             if ro_sk_u is not None:
@@ -2815,11 +2865,13 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         alpha_gain = alpha_cur
                 if probe_ran:
                     ds_drop_post = max(1e-4, min(1.0, float(self._ds_drop)))
-                    fg_floor = max(1e-4, 0.05 * ds_drop_post)
-                    if alpha_gain < 1.0:
+                    fg_floor = max(1e-4, _GEN_FG_FLOOR * ds_drop_post)
+                    if alpha_gain < 1.0 and (stiff_gate_raw == 0.0 or free_ratio <= self._ema_func_gain):
                         raw_fg = pre_gain_f * alpha_gain
                         if stiff_gate_raw > 0.0 and s_therm >= 0.5:
                             raw_fg = min(raw_fg, free_ratio)
+                        if s_therm < 0.5:
+                            raw_fg = min(raw_fg, float(self._ema_func_gain))
                         target_fg = max(fg_floor, min(1.0, raw_fg))
                         self._ema_func_gain = float(0.70 * self._ema_func_gain + 0.30 * target_fg)
                     elif stiff_gate_raw > 0.0 and s_therm >= 0.5 and free_ratio < self._ema_func_gain:

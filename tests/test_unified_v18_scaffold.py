@@ -405,6 +405,48 @@ def test_unified_v18_etc_invariants_and_hygiene():
         rec_flat.observe_margin_and_scale(r_flat_m, f_flat_m)
     assert rec_flat.p_mem < 0.10, f"expected collapsed-margin relaxation of p_mem, got {rec_flat.p_mem}"
 
+    # Midpoint-centered shift-invariance of r_t & p_mem (ConvNeXt 55k blind-spot fix):
+    # Asymmetric offset (D_real=+0.144+-0.834, D_fake=-1.471+-0.602, mid=-0.6635) yields identical ema_rt & p_mem
+    # across arbitrary constant shifts D -> D + c, engages p_mem cleanly on genuine memorization, and stays 0.0 on
+    # shifted equal-distribution logits.
+    g_mem = torch.Generator().manual_seed(202612)
+    r_asym = 0.144 + 0.834 * torch.randn((256, 1), generator=g_mem)
+    f_asym = -1.471 + 0.602 * torch.randn((256, 1), generator=g_mem)
+    rec_base = UnifiedV18StepRecord()
+    rec_shift = UnifiedV18StepRecord()
+    for rec_m in (rec_base, rec_shift):
+        rec_m.ema_push_res = 0.10
+        rec_m.ema_margin = 1.615
+        rec_m.margin_initialized = True
+    for _ in range(600):
+        rec_base.observe_margin_and_scale(r_asym, f_asym)
+        rec_shift.observe_margin_and_scale(r_asym + 12.5, f_asym + 12.5)
+    assert math.isclose(rec_base.ema_rt, rec_shift.ema_rt, rel_tol=1e-5, abs_tol=1e-5)
+    assert math.isclose(rec_base.p_mem, rec_shift.p_mem, rel_tol=1e-5, abs_tol=1e-5)
+    assert rec_base.ema_rt > 0.70, f"expected shift-invariant midpoint r_t > 0.70, got {rec_base.ema_rt}"
+    assert rec_base.p_mem > 0.25, f"expected p_mem engagement on memorized shifted critic, got {rec_base.p_mem}"
+
+    # Healthy early non-memorizing critic (Tiny/Pure Transformer 2.5k-12.5k: margin ~0.40, ema_rt ~0.68): p_mem stays 0.0.
+    rec_early = UnifiedV18StepRecord()
+    rec_early.ema_push_res = 0.10
+    rec_early.ema_margin = 0.40
+    rec_early.margin_initialized = True
+    r_early = 0.20 + 0.20 * torch.randn((256, 1), generator=g_mem)
+    f_early = -0.20 + 0.20 * torch.randn((256, 1), generator=g_mem)
+    for _ in range(300):
+        rec_early.observe_margin_and_scale(r_early, f_early)
+    assert rec_early.p_mem == 0.0, f"healthy early modest-margin critic falsely engaged p_mem={rec_early.p_mem}"
+
+    # Negative control: shifted equal-distribution logits (zero separation) keep p_mem == 0.0.
+    rec_eq_shift = UnifiedV18StepRecord()
+    rec_eq_shift.ema_push_res = 0.10
+    rec_eq_shift.ema_margin = 0.80
+    rec_eq_shift.margin_initialized = True
+    z_same = -2.0 + torch.randn((256, 1), generator=g_mem)
+    for _ in range(100):
+        rec_eq_shift.observe_margin_and_scale(z_same, z_same.flip(0))
+    assert abs(rec_eq_shift.ema_rt) < 1e-6 and rec_eq_shift.p_mem == 0.0
+
     # Depthwise ConvNeXt spatial capacity detection: wide depthwise 7x7 + 1x1 -> 1.0, narrow -> 0.0
     convnext_wide = nn.Sequential(
         nn.Conv2d(3, 128, 4, stride=2, padding=1),
@@ -662,7 +704,7 @@ def test_unified_v18_no_forbidden_primitives_and_forge_wiring():
 
 
 def test_unified_v18_gen_func_gain_recovery_escapes_floor_and_preserves_stiff_guards():
-    """Generator ema_func_gain recovers cleanly from 0.05 floor on active headroom while guarding stiff/eq/flip regimes."""
+    """Generator ema_func_gain tracks smooth ~0.05 nets without stiff_gate self-lock while guarding severe overshoot."""
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(1)
 
@@ -673,11 +715,13 @@ def test_unified_v18_gen_func_gain_recovery_escapes_floor_and_preserves_stiff_gu
         *,
         lr_g: float,
         steps: int,
+        init_fg: float = 0.05,
         s_therm: float = 1.0,
         ema_push_res: float = 0.10,
         ema_margin: float = 0.80,
         init_flip_cos: float = 0.0,
-    ) -> tuple[float, float, float]:
+        noisy_grad: bool = False,
+    ) -> tuple[float, float, float, float, bool]:
         g_lin = nn.Linear(4, 4, bias=False)
         d_dummy = nn.Linear(4, 1, bias=False)
         prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
@@ -698,33 +742,66 @@ def test_unified_v18_gen_func_gain_recovery_escapes_floor_and_preserves_stiff_gu
         rec.ema_margin = ema_margin
         rec.margin_initialized = True
         rec._thermal_scale = s_therm
-        opt_g._ema_func_gain = 0.05
+        opt_g._ema_func_gain = init_fg
         opt_g._ema_flip_cos = init_flip_cos
+        g_rng = torch.Generator().manual_seed(31415)
+        last_delta_rel = 0.0
         for _ in range(steps):
             with torch.no_grad():
                 g_lin.weight.copy_(0.5 * eye4)
                 y_pre = g_lin(x_p).float()
             rec._g_probe_cache = (g_lin, (x_p,), {}, y_pre)
-            g_lin.weight.grad = eye4.clone()
+            if noisy_grad:
+                # Independent orthogonal-like stochastic batches with small positive drift (raw_coh ~ 0.35):
+                g_lin.weight.grad = 0.05 * eye4 + torch.randn((4, 4), generator=g_rng)
+            else:
+                g_lin.weight.grad = eye4.clone()
             opt_g.step()
-        return float(opt_g._ema_func_gain), float(opt_g.current_stiff_gate()), float(rec._g_func_gain)
+            with torch.no_grad():
+                y_post = g_lin(x_p).float()
+                last_delta_rel = float((y_post - y_pre).square().mean().sqrt().item())
+        has_m = "m_unit" in opt_g.state[g_lin.weight]
+        return (
+            float(opt_g._ema_func_gain),
+            float(opt_g.current_stiff_gate()),
+            float(rec._g_func_gain),
+            last_delta_rel,
+            has_m,
+        )
 
-    # 1. High-headroom regime (Zero-Norm DCGAN 25k: delta_rel ~ 0.0038 < 0.012, free_ratio = 0.80):
-    fg_hi, sg_hi, pub_hi = _run_probe_steps(lr_g=0.061 / 0.80, steps=80)
-    assert fg_hi > 0.45, f"expected recovery from 0.05 floor on 0.80 headroom, got {fg_hi}"
+    # 1. High-headroom regime (Zero-Norm DCGAN 25k: free_ratio = 0.80) escapes deep stiff floor (0.01 -> >0.45):
+    fg_hi, sg_hi, pub_hi, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=120, init_fg=0.01)
+    assert fg_hi > 0.45, f"expected recovery from 0.01 stiff floor on 0.80 headroom, got {fg_hi}"
     assert sg_hi == 0.0 and math.isclose(pub_hi, fg_hi, rel_tol=1e-5)
 
-    # 2. Moderate-headroom regime (BN-DCGAN 35k: free_ratio = 0.083 -> exits 0.056 stiff_gate & 20:1 D:G decouple):
-    fg_bn, sg_bn, pub_bn = _run_probe_steps(lr_g=0.061 / 0.083, steps=80)
-    assert fg_bn > 0.060, f"expected BN-DCGAN recovery cleanly above 0.056 stiff_gate, got {fg_bn}"
+    # 2. Moderate-headroom regime (BN-DCGAN 35k: free_ratio = 0.083) escapes deep stiff floor cleanly:
+    fg_bn, sg_bn, pub_bn, _, _ = _run_probe_steps(lr_g=0.061 / 0.083, steps=120, init_fg=0.01)
+    assert fg_bn > 0.060, f"expected BN-DCGAN recovery cleanly above 0.060, got {fg_bn}"
     assert sg_bn == 0.0 and pub_bn < 0.10, f"expected balanced rec._g_func_gain, got sg={sg_bn}, pub={pub_bn}"
 
-    # 3. Truly stiff overshooting generator (ConvNeXt 4.5M / 16L MLP: free_ratio = 0.03 < 0.05): stays clamped at floor
-    fg_stiff, sg_stiff, _ = _run_probe_steps(lr_g=0.061 / 0.03, steps=20)
-    assert fg_stiff <= 0.051 and sg_stiff == 1.0
+    # 3. Zero-Norm Tiny Transformer regime (natural trust gain ~0.023..0.050, G_flip > 0, noisy grads):
+    #    No stiff_gate cliff or coh_eff self-lock -> stays on fast path (0 m_unit) and uses full delta_g_max budget.
+    fg_zn, sg_zn, pub_zn, drel_zn, has_m_zn = _run_probe_steps(
+        lr_g=0.061 / 0.0229, steps=20, init_fg=0.0229, init_flip_cos=0.110, noisy_grad=True
+    )
+    assert sg_zn == 0.0 and (not has_m_zn), f"Zero-Norm ~0.023 net must not fire stiff_gate: sg={sg_zn}, has_m={has_m_zn}"
+    assert 0.016 < fg_zn < 0.045 and math.isclose(pub_zn, fg_zn, rel_tol=1e-5)
+    assert drel_zn > 0.045, f"expected full trust-band step (~0.061), got under-stepped delta_rel={drel_zn}"
 
-    # 4. Guards: cooled thermal (s_therm < 0.5), active period-2 flip (flip_cos <= -0.45), and deep-Nash eq block recovery
-    fg_cool, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=10, s_therm=0.10)
-    fg_flip, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=1, init_flip_cos=-0.60)
-    fg_eq, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=10, ema_push_res=0.01, ema_margin=0.001)
-    assert fg_cool <= 0.05 and fg_flip <= 0.05 and fg_eq <= 0.05
+    # 4. Severe floor-overshoot regime (ultra-stiff ConvNeXt / 16L MLP: free_ratio = 0.008 << 0.015):
+    #    ema_fg drops to <= 0.010, engaging stiff_gate == 1.0 (momentum + coh) while compensating pre_gain so step stays active.
+    fg_stiff, sg_stiff, pub_stiff, drel_stiff, has_m_stiff = _run_probe_steps(
+        lr_g=0.061 / 0.008, steps=35, init_fg=0.0496, noisy_grad=True
+    )
+    assert fg_stiff <= 0.010 and sg_stiff == 1.0 and has_m_stiff, (
+        f"severe stiff net (free_ratio=0.008) must engage stiff_gate: fg={fg_stiff}, sg={sg_stiff}, has_m={has_m_stiff}"
+    )
+    assert math.isclose(pub_stiff, 1.0, rel_tol=1e-5)
+    assert drel_stiff > 0.030, f"stiff-mode pre_gain compensation should keep step active, got delta_rel={drel_stiff}"
+
+    # 5. Guards: cooled thermal (s_therm < 0.5, both un-stiff & stiff overshoot), period-2 flip, and deep-Nash eq block recovery
+    fg_cool, _, _, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=10, init_fg=0.05, s_therm=0.10)
+    fg_cool_stiff, _, _, _, _ = _run_probe_steps(lr_g=0.061 / 0.03, steps=10, init_fg=0.01, s_therm=0.10)
+    fg_flip, _, _, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=1, init_fg=0.05, init_flip_cos=-0.60)
+    fg_eq, _, _, _, _ = _run_probe_steps(lr_g=0.061 / 0.80, steps=10, init_fg=0.05, ema_push_res=0.01, ema_margin=0.001)
+    assert fg_cool <= 0.05 and fg_cool_stiff <= 0.01 and fg_flip <= 0.05 and fg_eq <= 0.05

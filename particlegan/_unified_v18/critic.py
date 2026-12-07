@@ -45,17 +45,18 @@ _ETC_DUP_MAX = 0.05
 _ETC_FLAT_MAX_DIM = 8192
 
 # Clock-free equilibrium-bandpass ADA memorization controller (16 B persisted state: ema_rt + p_mem, 0 extra syncs):
-# Tracks symmetric sign accuracy r_t = 0.5*(E[sign(D_real)] + E[sign(-D_fake)]) strictly when on-manifold and settled,
-# driving Stage 1 (Law 2.4 ETC, p_mem in [0, 0.50]) first and Stage 2 (Law 2.3 Per-Coord Scale-Covariant R1 +
-# Law 4.1 m_g shift, p_mem in [0.25, 0.65]) smoothly on sustained memorization without one-way latching.
+# Tracks midpoint-centered, shift-invariant sign accuracy r_t = 0.5*(E[sign(D_real - mid)] + E[sign(-(D_fake - mid))])
+# strictly when on-manifold and settled, driving Stage 1 (Law 2.4 ETC, p_mem in [0, 0.50]) first and Stage 2
+# (Law 2.3 Per-Coord Scale-Covariant R1 + Law 4.1 m_g shift, p_mem in [0.25, 0.65]) smoothly on sustained memorization
+# without one-way latching.
 _MEM_RT_EMA_BETA = 0.95
-_MEM_RT_TARGET = 0.55
+_MEM_RT_TARGET = 0.69
 _MEM_MARGIN_KNEE = 1.00
-_MEM_MARGIN_SLOPE = 0.15
+_MEM_MARGIN_SLOPE = 0.00
 _MEM_PUSH_HI = 0.22
 _MEM_PUSH_LO = 0.17
-_MEM_MARGIN_LO_FLOOR = 0.25
-_MEM_MARGIN_LO_WIDTH = 0.20
+_MEM_MARGIN_LO_FLOOR = 0.70
+_MEM_MARGIN_LO_WIDTH = 0.25
 _MEM_MARGIN_HI = 4.00
 _MEM_MARGIN_LO = 3.00
 _MEM_ETA_UP = 0.010
@@ -601,7 +602,8 @@ class _UnifiedV18RecordMixin(_T1CouplingRecordMixin):
         f_flat = fake_logits.detach().float()
         r_vec = r_flat.reshape(r_flat.shape[0], -1).mean(dim=-1) if r_flat.ndim >= 1 else r_flat.reshape(-1)
         f_vec = f_flat.reshape(f_flat.shape[0], -1).mean(dim=-1) if f_flat.ndim >= 1 else f_flat.reshape(-1)
-        rt_d = (0.5 * (torch.sign(r_vec).mean() + torch.sign(-f_vec).mean())).double()
+        mid = 0.5 * (r_vec.mean() + f_vec.mean())
+        rt_d = (0.5 * (torch.sign(r_vec - mid).mean() + torch.sign(-(f_vec - mid)).mean())).double()
         fin_rt = torch.isfinite(rt_d)
         if self._ema_rt_t is not None and self._ema_rt_t.device == dev:
             prev_rt = self._ema_rt_t

@@ -348,9 +348,11 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
     assert -0.55 < od._ema_flip_cos < -0.20
     assert od._ema_func_gain == 1.0, f"healthy DCGAN readout false-triggered: ro_gain={od._ema_func_gain}"
     assert od._critic_flip_gain == 1.0, f"healthy DCGAN whole-critic false-triggered: cfg={od._critic_flip_gain}"
+    assert "m_unit" not in od.state[d_dcgan[4].weight], "healthy DCGAN must stay on 0 B/param fast path"
 
     # 2. Severe unstarved period-2 bounce (flip_cos < -0.80): ro_gain stays 1.0 (d_score never frozen relative to convs),
-    #    while whole-critic _critic_flip_gain contracts smoothly down to _CRITIC_WHOLE_FLIP_FLOOR (0.25) and checkpoints cleanly.
+    #    while whole-critic _critic_flip_gain contracts smoothly down to _CRITIC_WHOLE_FLIP_FLOOR (0.50), engaging
+    #    bounce-gated critic EMA+coh filtering and checkpointing cleanly.
     for t in range(30):
         sign = 1.0 if (t % 2 == 0) else -1.0
         d_dcgan[0].weight.grad = g_c0.clone()
@@ -361,6 +363,7 @@ def test_wide_dcgan_readout_non_interference_and_unstarved_flip_recovery() -> No
     assert od._ema_flip_cos < -0.80
     assert od._ema_func_gain == 1.0, f"unstarved readout must not contract relative to backbone: {od._ema_func_gain}"
     assert math.isclose(od._critic_flip_gain, _CRITIC_WHOLE_FLIP_FLOOR, rel_tol=1e-3)
+    assert "m_unit" in od.state[d_dcgan[4].weight], "severe unstarved bounce must engage critic EMA+coh filter"
 
     # Checkpoint round-trip preserves critic_flip_gain and rejects tampered values.
     sd = od.state_dict()
