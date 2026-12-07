@@ -468,6 +468,91 @@ def _schatten6_spectral_decay_scalar(
     return torch.where(finite_ok, out, torch.zeros_like(out))
 
 
+_CRITIC_FROB_RANK1_LO = 0.002  # Off-rank-1 energy ||G_perp||_F/||G||_32 deadband (0.0 on rank-1 ViT [CLS] -> exact 1.0x)
+_CRITIC_FROB_RANK1_WIDTH = 0.018  # Smooth rank-1 guard ramp over ||G_perp||_F/||G||_32 in [0.002, 0.020] (jitter-free on MLPs)
+_CRITIC_FROB_WIDTH_LO = 128.0  # Full per-neuron RMS-to-RMS sqrt(m) up to _DEEP_CRITIC_POLAR_MAX_M=128
+_CRITIC_FROB_WIDTH_SPAN = 128.0  # Smooth taper over m in [128, 256] back to spectral-safe ||G||_F/||G||_32 for wide ViTs
+
+
+def _schatten32_inv_ratio_t(mat_u: torch.Tensor) -> torch.Tensor:
+    """On-device zero-sync ``||G||_F / ||G||_32`` in ``[1.0, sqrt(m)]`` for unit-Frobenius 2D ``mat_u``.
+
+    Uses 4 renormalized Gram squarings so intermediate norms stay ``1.0`` (zero FP32 underflow for any
+    width ``m``). Since ``||G||_32 >= ||G||_2`` identically, ``||G||_F / ||G||_32`` is ``1.0`` on exact
+    rank-1 matrices (e.g. ViT ``[CLS]``) and measures multi-rank spectral spread with 0 SVD/eigh/state/syncs.
+    """
+    r_d, c_d = int(mat_u.shape[0]), int(mat_u.shape[1])
+    gram = (mat_u @ mat_u.T) if r_d <= c_d else (mat_u.T @ mat_u)
+    n1 = gram.norm()
+    ok = torch.isfinite(n1) & (n1 > 1e-30)
+    a1 = gram / n1.clamp_min(1e-30)
+    a2 = a1 @ a1
+    n2 = a2.norm()
+    a2 = a2 / n2.clamp_min(1e-30)
+    a4 = a2 @ a2
+    n3 = a4.norm()
+    a4 = a4 / n3.clamp_min(1e-30)
+    n4 = (a4 @ a4).norm()
+    n32 = (
+        n1.clamp_min(1e-30).sqrt()
+        * n2.clamp_min(1e-30).pow(0.25)
+        * n3.clamp_min(1e-30).pow(0.125)
+        * n4.clamp_min(1e-30).pow(0.0625)
+    )
+    ok = ok & torch.isfinite(n32) & (n32 > 1e-12)
+    m_ceil = math.sqrt(float(min(r_d, c_d)))
+    ratio = (1.0 / n32.clamp_min(1e-12)).clamp(1.0, m_ceil)
+    return torch.where(ok, ratio, mat_u.new_ones(()))
+
+
+def _critic_frob_equil_mult(
+    r_eff: float, m_dim: int, critic_flip_gain: float, ema_flip_cos: float
+) -> float:
+    """Rank-1-guarded, width-tapered, severe-bounce-safe RMS-to-RMS multiplier for non-deep 2D critic weights.
+
+    - Exact rank-1 gradients (``||G_perp||_F/||G||_32 <= 0.002``, e.g. ViT ``[CLS]``): exact ``1.0``
+      (strict ``||Delta W||_2 <= lr * aspect``).
+    - Wide matrices (``m >= 256``, e.g. ViT ``d=256/384/512``) or severe antipodal bounce
+      (``ema_flip_cos <= -0.98`` or ``critic_flip_gain <= 0.10``): spectral-safe ``||G||_F / ||G||_32``
+      (strict ``||Delta W||_2 <= lr * aspect``).
+    - Healthy multi-rank narrow MLPs (``m <= 128``, ``ema_flip_cos >= -0.92``, ``critic_flip_gain >= 0.50``):
+      full per-neuron RMS-to-RMS equilibration ``sqrt(m)`` matching the Polar-NS generator.
+    """
+    if not math.isfinite(r_eff) or r_eff <= 1.0 or m_dim < 2:
+        return 1.0
+    m_ceil = math.sqrt(float(m_dim))
+    r_c = min(r_eff, m_ceil)
+    r_perp = math.sqrt(max(0.0, r_c * r_c - 1.0))
+    g_rank = _smoothstep01((r_perp - _CRITIC_FROB_RANK1_LO) / _CRITIC_FROB_RANK1_WIDTH)
+    g_w = _smoothstep01(((_CRITIC_FROB_WIDTH_LO + _CRITIC_FROB_WIDTH_SPAN) - float(m_dim)) / _CRITIC_FROB_WIDTH_SPAN)
+    severe_ex = _smoothstep01((-float(ema_flip_cos) - _CRITIC_WHOLE_SEVERE_LO) / _CRITIC_WHOLE_SEVERE_WIDTH)
+    g_bounce = (1.0 - severe_ex) * _smoothstep01(
+        (float(critic_flip_gain) - _CRITIC_WHOLE_SEVERE_FLOOR)
+        / (_CRITIC_WHOLE_FLIP_FLOOR - _CRITIC_WHOLE_SEVERE_FLOOR)
+    )
+    return float(r_c + (g_rank * g_w * g_bounce) * (m_ceil - r_c))
+
+
+def _critic_frob_equil_mult_t(
+    r_eff_t: torch.Tensor, m_dim: int, critic_flip_gain: float, ema_flip_cos: float
+) -> torch.Tensor:
+    """Tensor mirror of ``_critic_frob_equil_mult`` for exact 1e-25..1e+25 slow-path parity (0 syncs)."""
+    if m_dim < 2:
+        return r_eff_t.new_ones(())
+    m_ceil = math.sqrt(float(m_dim))
+    r_c = r_eff_t.clamp(1.0, m_ceil)
+    r_perp = (r_c * r_c - 1.0).clamp_min(0.0).sqrt()
+    t_rank = ((r_perp - _CRITIC_FROB_RANK1_LO) / _CRITIC_FROB_RANK1_WIDTH).clamp(0.0, 1.0)
+    g_rank = t_rank * t_rank * (3.0 - 2.0 * t_rank)
+    g_w = _smoothstep01(((_CRITIC_FROB_WIDTH_LO + _CRITIC_FROB_WIDTH_SPAN) - float(m_dim)) / _CRITIC_FROB_WIDTH_SPAN)
+    severe_ex = _smoothstep01((-float(ema_flip_cos) - _CRITIC_WHOLE_SEVERE_LO) / _CRITIC_WHOLE_SEVERE_WIDTH)
+    g_bounce = (1.0 - severe_ex) * _smoothstep01(
+        (float(critic_flip_gain) - _CRITIC_WHOLE_SEVERE_FLOOR)
+        / (_CRITIC_WHOLE_FLIP_FLOOR - _CRITIC_WHOLE_SEVERE_FLOOR)
+    )
+    return r_c + (g_rank * (g_w * g_bounce)) * (m_ceil - r_c)
+
+
 _STANDARD_SCALAR_OWNERS = (
     nn.Linear,
     nn.modules.conv._ConvNd,
@@ -1293,6 +1378,16 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
 
         use_moments = (b1_eff > 0.0) or (stiff_gate > 0.0) or is_scalar
 
+        use_critic_spec32 = (
+            is_critic_role
+            and (not is_conv)
+            and (not is_bcast_vec)
+            and (not is_scalar)
+            and p.ndim >= 2
+            and m_dim >= 2
+            and (not use_polar_2d)
+        )
+
         if use_moments:
             b1_use = max(b1_eff, 0.80) if is_scalar else b1_eff
             m_hat, m_norm, raw_coh, sc = _update_scale_safe_moments(
@@ -1336,7 +1431,17 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             s_scaled = (s_eff_t * sv_smooth) / sc.clamp_min(1e-38)
             denom_m = torch.hypot(m_norm, s_scaled).clamp_min(1e-30) if has_smooth else m_norm.clamp_min(1e-30)
             unit_m = torch.where(g_active & (m_norm > 1e-30), m_hat / denom_m, torch.zeros_like(m_hat))
-            delta_m = (unit_m * ((-rate_p * factor) * coh)).to(p.dtype)
+            factor_m: float | torch.Tensor = factor
+            if use_critic_spec32:
+                mat_u_m = torch.where(
+                    g_active & (m_norm > 1e-30),
+                    m_hat / m_norm.clamp_min(1e-30),
+                    torch.zeros_like(m_hat),
+                ).reshape(r_d, c_d)
+                factor_m = factor * _critic_frob_equil_mult_t(
+                    _schatten32_inv_ratio_t(mat_u_m), m_dim, float(self._critic_flip_gain), float(self._ema_flip_cos)
+                )
+            delta_m = (unit_m * ((-rate_p * factor_m) * coh)).to(p.dtype)
             p.add_(delta_m)
             if track_secant:
                 applied_deltas.append((p, delta_m))
@@ -1406,7 +1511,17 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
         else:
             denom = scaled_norm.clamp_min(1e-30)
         unit_g = torch.where(g_active & (scaled_norm > 1e-30), g_unit_scaled / denom, torch.zeros_like(g_unit_scaled))
-        delta_g = (unit_g * (-rate_p * factor)).to(p.dtype)
+        factor_g: float | torch.Tensor = factor
+        if use_critic_spec32:
+            mat_u_g = torch.where(
+                g_active & (scaled_norm > 1e-30),
+                g_unit_scaled / scaled_norm.clamp_min(1e-30),
+                torch.zeros_like(g_unit_scaled),
+            ).reshape(r_d, c_d)
+            factor_g = factor * _critic_frob_equil_mult_t(
+                _schatten32_inv_ratio_t(mat_u_g), m_dim, float(self._critic_flip_gain), float(self._ema_flip_cos)
+            )
+        delta_g = (unit_g * (-rate_p * factor_g)).to(p.dtype)
         p.add_(delta_g)
         if track_secant:
             applied_deltas.append((p, delta_g))
@@ -1730,6 +1845,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
 
             fast_grads: List[torch.Tensor] = []
             fast_meta: List[Tuple[Any, ...]] = []
+            spec32_fast_entries: List[Tuple[int, int, int]] = []
             dense2d_grads: List[torch.Tensor] = []
             dense2d_meta: List[Tuple[Any, ...]] = []
             s6_norm_params: List[torch.Tensor] = []
@@ -1930,6 +2046,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                                     )
                                 else:
                                     factor_d = aspect_factor
+                                    spec32_fast_entries.append((len(fast_grads), r_d, c_d))
                                     fast_grads.append(grad)
                                     fast_meta.append(
                                         (
@@ -1969,6 +2086,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             n_fast = len(fast_grads)
             n_dense2d = len(dense2d_grads)
             all_norm_vals: List[float] = []
+            spec32_fast_ratios: Dict[int, float] = {}
             v4_g_scale_f: Optional[float] = None if isinstance(self._v4_g_scale, torch.Tensor) else float(self._v4_g_scale)
             v4_pre_g_f: Optional[float] = None if pre_g_tensor is not None else pre_g_float
             g_pub_t_rec: Optional[torch.Tensor] = (
@@ -2003,6 +2121,12 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 idx_gs = idx_pg = idx_gpub = idx_ro_nrm = idx_ro_dot = -1
                 dc_ema_keys: List[str] = []
                 idx_dc_ema = -1
+                idx_spec32 = -1
+                if spec32_fast_entries:
+                    idx_spec32 = len(norms) + len(extra_t)
+                    for idx_f_s32, r_s32, c_s32 in spec32_fast_entries:
+                        mat_u_f = fast_grads[idx_f_s32].reshape(r_s32, c_s32) / norms[idx_f_s32].clamp_min(1e-30)
+                        extra_t.append(_schatten32_inv_ratio_t(mat_u_f).to(device=ref_dev, dtype=torch.float32))
                 if isinstance(self._v4_g_scale, torch.Tensor):
                     idx_gs = len(norms) + len(extra_t)
                     extra_t.append(self._v4_g_scale.to(device=ref_dev, dtype=torch.float32))
@@ -2053,6 +2177,10 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                             extra_t.append(fk_t.to(dtype=torch.float32))
                 packed = torch.stack((*norms, *extra_t)).tolist()
                 all_norm_vals = packed[: len(norms)]
+                if idx_spec32 >= 0:
+                    for k_s32, (idx_f_s32, _, _) in enumerate(spec32_fast_entries):
+                        rv_s32 = float(packed[idx_spec32 + k_s32])
+                        spec32_fast_ratios[idx_f_s32] = rv_s32 if (math.isfinite(rv_s32) and rv_s32 >= 1.0) else 1.0
                 for pid_m, idx_m, is_pk_m in peak_pack_ids:
                     if is_pk_m:
                         packed_peak_vals[pid_m] = float(packed[idx_m])
@@ -2331,7 +2459,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
                 peak_frob_vals_f.append(peak_new * sv_denom_sqrt)
-                fast_ready.append((item_f, g_norm, peak_new))
+                fast_ready.append((item_f, g_norm, peak_new, spec32_fast_ratios.get(idx_f, 1.0)))
 
             for idx_d, item_d in enumerate(dense2d_meta):
                 (
@@ -2472,6 +2600,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 ),
                 g_norm,
                 peak_new,
+                spec32_r,
             ) in fast_ready:
                 rate_p = (
                     lr_p_no_v4
@@ -2498,6 +2627,10 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     if (is_critic_role and conv_mg > 1 and critic_dom_gate > 0.0)
                     else factor
                 )
+                if spec32_r > 1.0:
+                    factor_eff = factor_eff * _critic_frob_equil_mult(
+                        spec32_r, m_dim, float(self._critic_flip_gain), float(self._ema_flip_cos)
+                    )
                 if is_critic_role and ro_flip_gain < 1.0 and self._is_contracting_critic_readout(p):
                     factor_eff = factor_eff * ro_flip_gain
                 alpha_i = -(rate_p * factor_eff) / denom
