@@ -207,6 +207,18 @@ from ._unified_v18 import (
     bind_unified_v18_record,
     record_unified_v18_generator_probe,
 )
+from ._unified_v19 import (
+    UnifiedV19CondFiberBank,
+    UnifiedV19CouplingLoss,
+    UnifiedV19CriticAdam,
+    UnifiedV19CriticPenalty,
+    UnifiedV19GANLoss,
+    UnifiedV19Optimizer,
+    UnifiedV19PriorRegularizer,
+    UnifiedV19StepRecord,
+    bind_unified_v19_record,
+    record_unified_v19_generator_probe,
+)
 from .cond_fiber import (
     CondFiberBank,
     CondFiberCriticAdam,
@@ -289,6 +301,7 @@ __all__ = [
     "UnifiedV16CondFiberBank", "UnifiedV16CouplingLoss", "UnifiedV16CriticAdam", "UnifiedV16CriticPenalty", "UnifiedV16GANLoss", "UnifiedV16Optimizer", "UnifiedV16PriorRegularizer", "UnifiedV16StepRecord", "bind_unified_v16_record", "record_unified_v16_generator_probe",
     "UnifiedV17CondFiberBank", "UnifiedV17CouplingLoss", "UnifiedV17CriticAdam", "UnifiedV17CriticPenalty", "UnifiedV17GANLoss", "UnifiedV17Optimizer", "UnifiedV17PriorRegularizer", "UnifiedV17StepRecord", "bind_unified_v17_record", "record_unified_v17_generator_probe",
     "UnifiedV18CondFiberBank", "UnifiedV18CouplingLoss", "UnifiedV18CriticAdam", "UnifiedV18CriticPenalty", "UnifiedV18GANLoss", "UnifiedV18Optimizer", "UnifiedV18PriorRegularizer", "UnifiedV18StepRecord", "bind_unified_v18_record", "record_unified_v18_generator_probe",
+    "UnifiedV19CondFiberBank", "UnifiedV19CouplingLoss", "UnifiedV19CriticAdam", "UnifiedV19CriticPenalty", "UnifiedV19GANLoss", "UnifiedV19Optimizer", "UnifiedV19PriorRegularizer", "UnifiedV19StepRecord", "bind_unified_v19_record", "record_unified_v19_generator_probe",
     "CondFiberBank", "CondFiberCriticAdam", "CondFiberCriticPenalty", "CondFiberGANLoss", "CondFiberStepRecord", "bind_cond_fiber_record",
     "MinimalConstraintGeneratorOptimizer", "MinimalCriticOptimizer", "MinimalCriticPenalty", "MinimalGeneratorOptimizer", "MinimalLoss", "MinimalPriorRegularizer", "MinimalStepRecord", "bind_minimal_record",
     "AxiomCondFiberBank", "AxiomCriticPenalty", "AxiomGANLoss", "AxiomOptimizer", "AxiomPenaltyKernel", "AxiomPriorRegularizer", "AxiomStepRecord", "AxiomTransportLoss", "bind_axiom_record",
