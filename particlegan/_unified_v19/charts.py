@@ -551,34 +551,34 @@ def laguerre_hard_commitment(
         # Exact quota-respecting Monge assignment with proximity-aware, index-unbiased
         # tie-breaking (closes D-06 B_f < K deterministic index-bias eviction without
         # distorting unequal-mass Hamilton remainders).
-        w_cpu = w.detach().cpu()
+        prox_k_dev = torch.exp(-norm_cost.amin(dim=0))
+        packed_cpu = torch.cat((w.unsqueeze(0), prox_k_dev.unsqueeze(0), log_pi), dim=0).detach().cpu()
+        w_cpu = packed_cpu[0]
+        prox_k = packed_cpu[1]
+        s_cpu = packed_cpu[2:]
         raw_q = w_cpu * float(b_f)
         quotas = torch.floor(raw_q).to(dtype=torch.long)
         rem = int(b_f - int(quotas.sum().item()))
         if rem > 0:
             frac = raw_q - quotas.to(dtype=torch.float32)
-            prox_k = torch.exp(-norm_cost.amin(dim=0)).detach().cpu()
             weyl_k = torch.remainder((torch.arange(k, dtype=torch.float32, device="cpu") + 0.5) * _PHI1, 1.0)
             rem_score = frac + 1e-4 * prox_k + 1e-7 * weyl_k
             top_rem = torch.topk(rem_score, k=min(rem, k), largest=True).indices
             quotas[top_rem] += 1
-        s_cpu = log_pi.detach().cpu()
         top2 = torch.topk(s_cpu, k=2, dim=1, largest=True).values
         weyl_b = torch.remainder((torch.arange(b_f, dtype=torch.float32, device="cpu") + 0.5) * _PHI1, 1.0)
         margins = top2[:, 0] - top2[:, 1] + 1e-7 * weyl_b
         order = torch.argsort(margins, descending=True)
-        win_cpu = torch.empty(b_f, dtype=torch.long, device="cpu")
-        neg_inf = float("-inf")
-        s_work = s_cpu.clone()
-        s_work[:, quotas <= 0] = neg_inf
+        row_order = torch.argsort(s_cpu, dim=1, descending=True, stable=True).tolist()
         q_list = quotas.tolist()
+        win_list = [0] * b_f
         for idx_i in order.tolist():
-            c_win = int(s_work[idx_i].argmax().item())
-            win_cpu[idx_i] = c_win
-            q_list[c_win] -= 1
-            if q_list[c_win] <= 0:
-                s_work[:, c_win] = neg_inf
-        win_idx = win_cpu.to(device=xf.device)
+            for c_win in row_order[idx_i]:
+                if q_list[c_win] > 0:
+                    win_list[idx_i] = c_win
+                    q_list[c_win] -= 1
+                    break
+        win_idx = torch.tensor(win_list, dtype=torch.long, device=xf.device)
     else:
         win_idx = log_pi.argmax(dim=1)
     return cf[win_idx], chart_radii.detach().float()[win_idx], win_idx
