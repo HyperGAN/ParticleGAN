@@ -1980,6 +1980,8 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     ro_dot_t = (ro_sk_u * prev_ro_sk).sum()
                     ro_has_prev = True
 
+            packed_peak_vals: Dict[int, float] = {}
+            packed_fast_vals: Dict[int, float] = {}
             if all_norm_tensors:
                 norms = torch._foreach_norm(all_norm_tensors)
                 ref_dev = all_norm_tensors[0].device
@@ -2010,8 +2012,38 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         dc_ema_keys = dc_keys_cand
                         for t_e in dc_tens_cand:
                             extra_t.append(t_e.to(device=ref_dev, dtype=torch.float32))
+                peak_pack_ids: List[Tuple[int, int, bool]] = []
+                for it_m in fast_meta:
+                    p_m = it_m[0]
+                    st_m = self.state.get(p_m)
+                    if st_m:
+                        pk_t = st_m.get("peak_rms")
+                        if isinstance(pk_t, torch.Tensor) and pk_t.device == ref_dev:
+                            peak_pack_ids.append((id(p_m), len(norms) + len(extra_t), True))
+                            extra_t.append(pk_t.to(dtype=torch.float32))
+                        fk_t = st_m.get("fast_rms")
+                        if isinstance(fk_t, torch.Tensor) and fk_t.device == ref_dev:
+                            peak_pack_ids.append((id(p_m), len(norms) + len(extra_t), False))
+                            extra_t.append(fk_t.to(dtype=torch.float32))
+                for it_m in dense2d_meta:
+                    p_m = it_m[0]
+                    st_m = self.state.get(p_m)
+                    if st_m:
+                        pk_t = st_m.get("peak_rms")
+                        if isinstance(pk_t, torch.Tensor) and pk_t.device == ref_dev:
+                            peak_pack_ids.append((id(p_m), len(norms) + len(extra_t), True))
+                            extra_t.append(pk_t.to(dtype=torch.float32))
+                        fk_t = st_m.get("fast_rms")
+                        if isinstance(fk_t, torch.Tensor) and fk_t.device == ref_dev:
+                            peak_pack_ids.append((id(p_m), len(norms) + len(extra_t), False))
+                            extra_t.append(fk_t.to(dtype=torch.float32))
                 packed = torch.stack((*norms, *extra_t)).tolist()
                 all_norm_vals = packed[: len(norms)]
+                for pid_m, idx_m, is_pk_m in peak_pack_ids:
+                    if is_pk_m:
+                        packed_peak_vals[pid_m] = float(packed[idx_m])
+                    else:
+                        packed_fast_vals[pid_m] = float(packed[idx_m])
                 if idx_gs >= 0:
                     v4_g_scale_f = float(packed[idx_gs])
                 if idx_pg >= 0:
@@ -2259,11 +2291,13 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 cur_sv = g_norm / sv_denom_sqrt
                 peak_prev = float(st.get("peak_rms_val", 0.0))
                 if "peak_rms" in st:
-                    peak_prev = max(peak_prev, float(st["peak_rms"].item()))
+                    pk_v = packed_peak_vals.get(id(p))
+                    peak_prev = max(peak_prev, pk_v if pk_v is not None else float(st["peak_rms"].item()))
                     del st["peak_rms"]
                 fast_prev = float(st.get("fast_rms_val", peak_prev))
                 if "fast_rms" in st:
-                    fast_prev = float(st["fast_rms"].item())
+                    fk_v = packed_fast_vals.get(id(p))
+                    fast_prev = fk_v if fk_v is not None else float(st["fast_rms"].item())
                     del st["fast_rms"]
                 peak_new, fast_new = _update_scale_envelope_f(
                     peak_prev, fast_prev, cur_sv, p_dec, relax_gate, 0.0 if is_critic_opt else off_gate
@@ -2292,11 +2326,13 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 cur_sv = g_norm / sv_denom_sqrt
                 peak_prev = float(st.get("peak_rms_val", 0.0))
                 if "peak_rms" in st:
-                    peak_prev = max(peak_prev, float(st["peak_rms"].item()))
+                    pk_v = packed_peak_vals.get(id(p))
+                    peak_prev = max(peak_prev, pk_v if pk_v is not None else float(st["peak_rms"].item()))
                     del st["peak_rms"]
                 fast_prev = float(st.get("fast_rms_val", peak_prev))
                 if "fast_rms" in st:
-                    fast_prev = float(st["fast_rms"].item())
+                    fk_v = packed_fast_vals.get(id(p))
+                    fast_prev = fk_v if fk_v is not None else float(st["fast_rms"].item())
                     del st["fast_rms"]
                 peak_new, fast_new = _update_scale_envelope_f(
                     peak_prev, fast_prev, cur_sv, p_dec, relax_gate, 0.0 if is_critic_opt else off_gate
@@ -2808,7 +2844,9 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 stats = self.constraint_geometry_stats
                 blend = self.direction_blend_stats
                 projected = False
-                if bool((before > 0.0).any()):
+                before_max = float(before.max().item()) if before.numel() > 0 else float("-inf")
+                has_conflict = (before_max > 0.0) if math.isfinite(before_max) else bool((before > 0.0).any())
+                if has_conflict:
                     blend["conflict_steps"] += 1
                     a_nrm = normals.norm(dim=1)
                     a_unit = normals[a_nrm > 0] / a_nrm[a_nrm > 0, None]
@@ -2830,16 +2868,19 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         else torch.zeros_like(disp64)
                     )
                     projected = not torch.equal(applied64, disp64)
-                    disp_nrm = float(disp64.norm().item())
-                    ratio = float(applied64.norm().item()) / disp_nrm if disp_nrm > 0.0 else 0.0
+                    disp_nrm_v, app_nrm_v, after_max_v = torch.stack(
+                        (disp64.norm(), applied64.norm(), (normals @ applied64).max())
+                    ).tolist()
+                    disp_nrm = float(disp_nrm_v)
+                    ratio = float(app_nrm_v) / disp_nrm if disp_nrm > 0.0 else 0.0
                     blend["retained_norm_ratio_sum"] += ratio
                     blend["max_retained_norm_ratio"] = max(blend["max_retained_norm_ratio"], ratio)
-                    after_max = float((normals @ applied64).max().item())
+                    after_max = float(after_max_v)
                 else:
-                    after_max = float(before.max().item())
+                    after_max = before_max
                 stats["steps"] += 1
                 stats["projected_steps"] += int(projected)
-                stats["max_derivative_before"] = max(stats["max_derivative_before"], float(before.max().item()))
+                stats["max_derivative_before"] = max(stats["max_derivative_before"], before_max)
                 stats["max_derivative_after"] = max(stats["max_derivative_after"], after_max)
 
             # 5b. Law 4.1/4.2 Covariant Scale Gauge Transport strictly on confirmed downward target-scale shifts

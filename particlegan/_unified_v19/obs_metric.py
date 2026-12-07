@@ -178,6 +178,69 @@ def extract_complete_mask_conditioned_pair(
     return xf_d, xr_d, mf.detach(), mr.detach()
 
 
+def extract_masked_or_complete_pair(
+    x_f: torch.Tensor,
+    parts_f: Optional[Tuple[torch.Tensor, ...]],
+    x_r: torch.Tensor,
+    parts_r: Optional[Tuple[torch.Tensor, ...]],
+    *,
+    allow_complete: bool = True,
+) -> Tuple[
+    Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]],
+    Optional[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]],
+]:
+    """Single-sync joint detection of Law 3.1 zero-imputed masked vs complete mask-conditioned pairs."""
+    if (
+        (parts_f is None or len(parts_f) == 1)
+        and (parts_r is None or len(parts_r) == 1)
+        and isinstance(x_f, torch.Tensor)
+        and isinstance(x_r, torch.Tensor)
+        and x_f.ndim == 2
+        and x_r.ndim == 2
+        and x_f.shape[1] == x_r.shape[1]
+        and x_f.shape[1] >= 4
+        and (int(x_f.shape[1]) % 2) == 0
+        and x_f.shape[0] >= 2
+        and x_r.shape[0] >= 2
+        and x_f.is_floating_point()
+        and x_r.is_floating_point()
+    ):
+        half = int(x_f.shape[1]) // 2
+        xf_d, mf = x_f[:, :half], x_f[:, half:]
+        xr_d, mr = x_r[:, :half], x_r[:, half:]
+        with torch.no_grad():
+            mf_det, mr_det = mf.detach(), mr.detach()
+            xf_det, xr_det = xf_d.detach(), xr_d.detach()
+            bin_f = ((mf_det == 0.0) | (mf_det == 1.0)).all()
+            bin_r = ((mr_det == 0.0) | (mr_det == 1.0)).all()
+            mf_sum = mf_det.sum()
+            mr_sum = mr_det.sum()
+            mix_f = (mf_sum > 0.5) & (mf_sum < float(mf_det.numel()) - 0.5)
+            mix_r = (mr_sum > 0.5) & (mr_sum < float(mr_det.numel()) - 0.5)
+            non_bin_f = ((xf_det != 0.0) & (xf_det != 1.0)).any()
+            non_bin_r = ((xr_det != 0.0) & (xr_det != 1.0)).any()
+            base_ok = bin_f & bin_r & mix_f & mix_r & non_bin_f & non_bin_r
+            res_f = ((1.0 - mf_det) * xf_det).abs().amax()
+            res_r = ((1.0 - mr_det) * xr_det).abs().amax()
+            masked_ok = base_ok & (res_f <= 1e-6) & (res_r <= 1e-6)
+            can_complete = bool(allow_complete and x_f.shape[0] >= 4 and x_r.shape[0] >= 4)
+            complete_ok = base_ok & (res_f > 1e-4) & (res_r > 1e-4) if can_complete else masked_ok.new_zeros(())
+            m_flag, c_flag = torch.stack((masked_ok.to(dtype=torch.int8), complete_ok.to(dtype=torch.int8))).tolist()
+            if m_flag:
+                return (xf_d, mf, xr_d, mr), None
+            if c_flag:
+                same_pat = (mf_det.unsqueeze(1) == mr_det.unsqueeze(0)).all(dim=-1)
+                if bool((same_pat.any(dim=1).float().mean() >= 0.50).item()):
+                    return None, (xf_d, xr_d, mf_det, mr_det)
+        return None, None
+
+    masked = extract_masked_pair(x_f, parts_f, x_r, parts_r)
+    if masked is not None:
+        return masked, None
+    complete = extract_complete_mask_conditioned_pair(x_f, parts_f, x_r, parts_r) if allow_complete else None
+    return None, complete
+
+
 def co_observed_sq_dist(
     x_a: torch.Tensor,
     m_a: torch.Tensor,
@@ -1326,6 +1389,7 @@ __all__ = [
     "estimate_intrinsic_subspace",
     "extract_complete_mask_conditioned_pair",
     "extract_masked_observation",
+    "extract_masked_or_complete_pair",
     "extract_masked_pair",
     "is_strict_binary_mask",
     "mask_conditioned_fiber_transport_loss",

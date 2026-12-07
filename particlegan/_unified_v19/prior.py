@@ -292,13 +292,13 @@ def _is_masked_observation_pair(real: torch.Tensor) -> bool:
     half = int(real.shape[1]) // 2
     x_obs = real[:, :half].detach().float()
     mask = real[:, half:].detach().float()
-    if not bool(((mask == 0.0) | (mask == 1.0)).all().item()):
-        return False
-    if not (bool((mask == 0.0).any().item()) and bool((mask == 1.0).any().item())):
-        return False
-    if float(((1.0 - mask) * x_obs).abs().amax().item()) > 1e-6:
-        return False
-    return bool(((x_obs != 0.0) & (x_obs != 1.0)).any().item())
+    is_bin = ((mask == 0.0) | (mask == 1.0)).all().float()
+    has_zero = (mask == 0.0).any().float()
+    has_one = (mask == 1.0).any().float()
+    masked_err = ((1.0 - mask) * x_obs).abs().amax()
+    has_cont = ((x_obs != 0.0) & (x_obs != 1.0)).any().float()
+    b_bin, b_z, b_o, m_err, b_c = torch.stack((is_bin, has_zero, has_one, masked_err, has_cont)).tolist()
+    return (b_bin > 0.5) and (b_z > 0.5) and (b_o > 0.5) and (m_err <= 1e-6) and (b_c > 0.5)
 
 
 @torch.no_grad()
@@ -338,7 +338,7 @@ def _compute_pythagorean_smoothed_cells_v19(
     cov_for_dir = _cov_shrink_mp(proto_cov, hits) if dim > 2 else proto_cov
 
     # Directional std along inter-centroid vector u_ij (identically sqrt(v_i) when isotropic):
-    v_dir_i = torch.einsum("ijd,ide,ije->ij", u_cc, cov_for_dir, u_cc).clamp_min(1e-24)
+    v_dir_i = (torch.bmm(u_cc, cov_for_dir) * u_cc).sum(dim=-1).clamp_min(1e-24)
     sig_dir_i = v_dir_i.sqrt()
     sig_dir_j = sig_dir_i.transpose(0, 1)
     sig_dir_max = torch.maximum(sig_dir_i, sig_dir_j)
@@ -362,13 +362,13 @@ def _compute_pythagorean_smoothed_cells_v19(
     cand_w.div_(cand_w.sum(dim=1, keepdim=True).clamp_min(1e-12))
     cand_c = cand_w @ proto_c
     cand_diff = proto_c.unsqueeze(0) - cand_c.unsqueeze(1)  # [K, K, D]
-    within_cov = torch.einsum("ij,jde->ide", cand_w, proto_cov)
-    between_cov = torch.einsum("ij,ijd,ije->ide", cand_w, cand_diff, cand_diff)
+    within_cov = (cand_w @ proto_cov.reshape(k, dim * dim)).reshape(k, dim, dim)
+    between_cov = torch.bmm((cand_w.unsqueeze(-1) * cand_diff).transpose(1, 2), cand_diff)
     cand_cov = within_cov + between_cov
 
     if dim > 2:
         # Pass 2: absorb halo sub-prototypes using pass-1 coalesced directional covariance.
-        sig_dir_p1 = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt().transpose(0, 1)
+        sig_dir_p1 = (torch.bmm(u_cc, cand_cov) * u_cc).sum(dim=-1).clamp_min(1e-24).sqrt().transpose(0, 1)
         scale_compat = sig_tr_max <= (2.2 * sig_tr_min)
         halo_absorb = (d_cc <= (2.6 * sqrt_d * sig_dir_p1)) & ((comp_size >= 1.5) & cand_coalesce).unsqueeze(0) & scale_compat
         adj = ((adj > 0.5) | halo_absorb | halo_absorb.transpose(0, 1)).float()
@@ -381,11 +381,13 @@ def _compute_pythagorean_smoothed_cells_v19(
         cand_w.div_(cand_w.sum(dim=1, keepdim=True).clamp_min(1e-12))
         cand_c = cand_w @ proto_c
         cand_diff = proto_c.unsqueeze(0) - cand_c.unsqueeze(1)
-        cand_cov = torch.einsum("ij,jde->ide", cand_w, proto_cov) + torch.einsum("ij,ijd,ije->ide", cand_w, cand_diff, cand_diff)
+        cand_cov = (cand_w @ proto_cov.reshape(k, dim * dim)).reshape(k, dim, dim) + torch.bmm(
+            (cand_w.unsqueeze(-1) * cand_diff).transpose(1, 2), cand_diff
+        )
         cand_cov = 0.5 * (cand_cov + cand_cov.transpose(-2, -1))
 
         # Dimension-free 1D Fisher inter-component isolation + intra-component diameter check.
-        sig_ext_dir = torch.einsum("ijd,ide,ije->ij", u_cc, cand_cov, u_cc).clamp_min(1e-24).sqrt()
+        sig_ext_dir = (torch.bmm(u_cc, cand_cov) * u_cc).sum(dim=-1).clamp_min(1e-24).sqrt()
         q_intra = d_cc / (4.2 * sqrt_d * sig_ext_dir).clamp_min(1e-12)
         q_inter = d_cc / (6.0 * sig_ext_dir).clamp_min(1e-12)
         intra_ok = (adj @ (~((q_intra * adj).amax(dim=1) <= 1.0)).float()) < 0.5
@@ -1399,31 +1401,25 @@ def _update_isolated_component_ledger(
     prev_t = torch.where(reg.row_valid[:, 1] & (d_t_min <= match_tol), prev_t, prev_t.new_full((), -1))
 
     pos_valid_mask = reg.row_valid[:, 0]
-    if bool(pos_valid_mask.any()):
-        d_valid_min = d_pc[pos_valid_mask].amin(dim=0)
-        aff_scale = nn_comp.clamp_max(float(scale.item())) if m_comp >= 2 else comp_sig.clamp_min(1e-12)
-        chart_aff = torch.exp(-(d_valid_min / aff_scale.clamp_min(1e-12))).detach().cpu()
-    else:
-        chart_aff = None
-    quotas = compute_atomic_quotas(p_total, comp_w, chart_affinity=chart_aff)
+    d_valid_min = torch.where(pos_valid_mask.unsqueeze(1), d_pc, d_pc.new_full((), float("inf"))).amin(dim=0)
+    aff_scale = nn_comp.clamp_max(scale) if m_comp >= 2 else comp_sig.clamp_min(1e-12)
+    chart_aff_dev = torch.exp(-(d_valid_min / aff_scale.clamp_min(1e-12)))
+
+    # Batch all small per-particle and per-component transfers into 2 packed D2H copies (0 per-field syncs):
+    int_meta_cpu = torch.stack((pos_valid_mask.to(dtype=torch.long), near_c, prev_t), dim=0).detach().cpu()
+    flt_meta_cpu = torch.cat((scale.reshape(1), d_near, comp_w, chart_aff_dev), dim=0).detach().cpu()
+    scale_f = float(flt_meta_cpu[0].item())
+    dn_list = flt_meta_cpu[1 : 1 + p_total].tolist()
+    comp_w_cpu = flt_meta_cpu[1 + p_total : 1 + p_total + m_comp]
+    chart_aff_cpu = flt_meta_cpu[1 + p_total + m_comp :]
+    pv_list = [bool(v) for v in int_meta_cpu[0].tolist()]
+    nc_list = int_meta_cpu[1].tolist()
+    pt_list = int_meta_cpu[2].tolist()
+    pv_count = sum(1 for v in pv_list if v)
+    chart_aff = chart_aff_cpu if pv_count > 0 else None
+
+    quotas = compute_atomic_quotas(p_total, comp_w_cpu, chart_affinity=chart_aff)
     q_list = quotas.tolist()
-
-    if need_whiten and m_comp >= 4 and int(pos_valid_mask.sum().item()) >= 4:
-        vp = reg.row_pos[pos_valid_mask]
-        vp_mean = vp.mean(dim=0, keepdim=True)
-        vp_std = vp.std(dim=0, unbiased=False, keepdim=True).clamp_min(1e-12)
-        c_mean = (comp_w.unsqueeze(1) * comp_c).sum(dim=0, keepdim=True)
-        c_std = ((comp_w.unsqueeze(1) * (comp_c - c_mean).square()).sum(dim=0, keepdim=True)).sqrt().clamp_min(1e-12)
-        d_assign_cpu = torch.cdist((reg.row_pos - vp_mean) / vp_std, (comp_c - c_mean) / c_std, p=2.0).detach().cpu()
-        tie_scale = 1e-6
-    else:
-        d_assign_cpu = d_pc.detach().cpu()
-        tie_scale = 1e-6 * float(scale.item())
-
-    pv_list = pos_valid_mask.detach().cpu().tolist()
-    nc_list = near_c.detach().cpu().tolist()
-    dn_list = d_near.detach().cpu().tolist()
-    pt_list = prev_t.detach().cpu().tolist()
 
     members: list[list[int]] = [[] for _ in range(m_comp)]
     for pid, cid in enumerate(pt_list):
@@ -1434,7 +1430,7 @@ def _update_isolated_component_ledger(
     # Hysteresis-guarded quota enforcement: immediately rescue any 0-occupancy component with q>=1,
     # and only evict established particles for mass rebalancing when excess/deficit exceeds the
     # minibatch EMA jitter band (prevents B < P rounding-boundary particle thrashing).
-    cw_list = comp_w.detach().cpu().tolist()
+    cw_list = comp_w_cpu.tolist()
     n_exp = [float(p_total) * cw_list[c] for c in range(m_comp)]
     # Exact Binomial-EMA standard error of proto_w (alpha_w=0.02) at batch size real_batch_size:
     # prevents B < P minibatch weight jitter from evicting settled particles across the space.
@@ -1483,6 +1479,17 @@ def _update_isolated_component_ledger(
 
     unassigned = [pid for pid in range(p_total) if pv_list[pid] and pt_list[pid] < 0]
     if unassigned:
+        if need_whiten and m_comp >= 4 and pv_count >= 4:
+            vp = reg.row_pos[pos_valid_mask]
+            vp_mean = vp.mean(dim=0, keepdim=True)
+            vp_std = vp.std(dim=0, unbiased=False, keepdim=True).clamp_min(1e-12)
+            c_mean = (comp_w.unsqueeze(1) * comp_c).sum(dim=0, keepdim=True)
+            c_std = ((comp_w.unsqueeze(1) * (comp_c - c_mean).square()).sum(dim=0, keepdim=True)).sqrt().clamp_min(1e-12)
+            d_assign_cpu = torch.cdist((reg.row_pos - vp_mean) / vp_std, (comp_c - c_mean) / c_std, p=2.0).detach().cpu()
+            tie_scale = 1e-6
+        else:
+            d_assign_cpu = d_pc.detach().cpu()
+            tie_scale = 1e-6 * scale_f
         unassigned.sort(key=lambda pid: (dn_list[pid], pid))
         # Prioritize zero-occupancy components first, then deficit components below q_list, then any below eff_cap.
         tie_c = tie_scale * _weyl_tie(m_comp, device="cpu")
@@ -1514,10 +1521,10 @@ def _update_isolated_component_ledger(
     reg.row_valid[:, 1] = valid_assign
 
     # Synchronize reg.w_fake_ema to the exact discrete component occupancy (sum == 1.0).
-    occ_t = torch.tensor(occ, device=dev, dtype=torch.float32)
-    occ_sum = occ_t.sum()
-    if float(occ_sum.item()) > 0.0:
-        comp_wf = occ_t / occ_sum
+    occ_sum_i = sum(occ)
+    if occ_sum_i > 0:
+        occ_t = torch.tensor(occ, device=dev, dtype=torch.float32)
+        comp_wf = occ_t / float(occ_sum_i)
         proto_share = reg.proto_w.float() / comp_w[inv_k].clamp_min(1e-12)
         wf_new = comp_wf[inv_k] * proto_share
         reg.w_fake_ema = wf_new / wf_new.sum().clamp_min(1e-12)
@@ -1532,9 +1539,10 @@ def _update_isolated_component_ledger(
 def _is_point_mass_batch(real: torch.Tensor) -> bool:
     """Scale-invariant point-mass predicate (never false-triggers on 1e-5x continuous clouds)."""
     xf = real.detach().float().reshape(len(real), -1)
-    raw_var = float(xf.var(dim=0, unbiased=False).sum().item())
-    ref_sq = float(xf.square().sum(dim=-1).mean().item())
-    return raw_var <= 1e-11 * max(ref_sq, 1e-24)
+    raw_var_t = xf.var(dim=0, unbiased=False).sum()
+    ref_sq_t = xf.square().sum(dim=-1).mean()
+    raw_var, ref_sq = torch.stack((raw_var_t, ref_sq_t)).tolist()
+    return float(raw_var) <= 1e-11 * max(float(ref_sq), 1e-24)
 
 
 def should_use_unified_v19_pullback(

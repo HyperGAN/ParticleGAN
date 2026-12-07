@@ -45,8 +45,7 @@ from .fibers import (
 from .obs_metric import (
     compute_spatial_contrast_confidence,
     estimate_intrinsic_subspace,
-    extract_complete_mask_conditioned_pair,
-    extract_masked_pair,
+    extract_masked_or_complete_pair,
     mask_conditioned_fiber_transport_loss,
     masked_observation_transport_loss,
     subspace_split_transport_loss,
@@ -3343,11 +3342,16 @@ class UnifiedV19GANLoss(GANLoss):
         x_f, x_r, cond_f, cond_r, rec, has_cont_cond, parts_f, parts_r, captured = self._resolve_pair_parts(
             fake_logits, real_logits
         )
-        masked_pair = extract_masked_pair(x_f, parts_f, x_r, parts_r) if captured else None
-        complete_mask_pair = (
-            extract_complete_mask_conditioned_pair(x_f, parts_f, x_r, parts_r)
-            if (captured and masked_pair is None and not has_cont_cond and cond_f is None and cond_r is None)
-            else None
+        masked_pair, complete_mask_pair = (
+            extract_masked_or_complete_pair(
+                x_f,
+                parts_f,
+                x_r,
+                parts_r,
+                allow_complete=(not has_cont_cond and cond_f is None and cond_r is None),
+            )
+            if captured
+            else (None, None)
         )
         eff_cont_cond = has_cont_cond and masked_pair is None
         if rec is not None and hasattr(rec, "observe_margin_and_scale") and not eff_cont_cond:
@@ -3524,8 +3528,14 @@ class UnifiedV19GANLoss(GANLoss):
         b_r = real_logits.shape[0]
         allow_ell = torch.is_grad_enabled() and not getattr(rec, "_in_protected_probe", False)
 
-        # 0. Law 3.1 partial/masked observation co-observed transport (BEFORE fiber/ambient routing):
-        masked_pair = extract_masked_pair(x_f, parts_f, x_r, parts_r)
+        # 0. Law 3.1 partial/masked observation & complete mask-conditioned transport (single-sync joint check):
+        masked_pair, complete_mask_pair = extract_masked_or_complete_pair(
+            x_f,
+            parts_f,
+            x_r,
+            parts_r,
+            allow_complete=(not has_cont_cond and cond_f is None and cond_r is None),
+        )
         if masked_pair is not None:
             self.t1c._discrete_prior_step = False
             self.t1c._simplicial_active_step = False
@@ -3544,25 +3554,23 @@ class UnifiedV19GANLoss(GANLoss):
             )
 
         # 0b. Law 3.1 / 3.3a complete mask-conditioned imputation transport ([x_complete, m]):
-        if not has_cont_cond and cond_f is None and cond_r is None:
-            complete_mask_pair = extract_complete_mask_conditioned_pair(x_f, parts_f, x_r, parts_r)
-            if complete_mask_pair is not None:
-                self.t1c._discrete_prior_step = False
-                self.t1c._simplicial_active_step = False
-                if rec is not None and hasattr(rec, "_simplicial_step"):
-                    rec._simplicial_step = False
-                return mask_conditioned_fiber_transport_loss(
-                    self.t1c,
-                    complete_mask_pair[0],
-                    complete_mask_pair[1],
-                    complete_mask_pair[2],
-                    complete_mask_pair[3],
-                    fake_logits,
-                    real_logits,
-                    record=rec,
-                    allow_ell_update=allow_ell,
-                    macro_slack_weight=self.macro_slack_weight,
-                )
+        if complete_mask_pair is not None:
+            self.t1c._discrete_prior_step = False
+            self.t1c._simplicial_active_step = False
+            if rec is not None and hasattr(rec, "_simplicial_step"):
+                rec._simplicial_step = False
+            return mask_conditioned_fiber_transport_loss(
+                self.t1c,
+                complete_mask_pair[0],
+                complete_mask_pair[1],
+                complete_mask_pair[2],
+                complete_mask_pair[3],
+                fake_logits,
+                real_logits,
+                record=rec,
+                allow_ell_update=allow_ell,
+                macro_slack_weight=self.macro_slack_weight,
+            )
 
         # 1. Continuous-conditioned fibers (DDGAN / AE-DDGAN / residual_student):
         if self.conditional_fibre == "calibrated" and has_cont_cond:

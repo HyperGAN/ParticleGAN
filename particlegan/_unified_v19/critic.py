@@ -1093,37 +1093,6 @@ def _unified_v19_critic_forward_hook(
             captures.append(entry)
             _trim_live_captures(captures)
 
-        if (
-            getattr(rec, "_enable_secant_probe", True)
-            and x_first.ndim >= 2
-            and not _has_spatial_dims(x_first)
-            and x_first.shape[0] >= 1
-            and len(clean_args) == 1
-            and not kwargs
-        ):
-            b_full = int(x_first.shape[0])
-            in_dim = max(1, int(x_first[0].numel()))
-            b_p = _probe_batch_count(b_full, in_dim)
-            p_idx = _select_probe_indices(x_first, b_full, b_p)
-            p_args = tuple(_index_probe_arg(a, b_full, p_idx) for a in clean_args)
-            raw_slice = (
-                raw_target.detach().index_select(0, p_idx.to(device=raw_target.device)).to(dtype=torch.float32)
-                if p_idx is not None
-                else raw_target.detach().to(dtype=torch.float32)
-            )
-            if _module_needs_eval_probe_baseline(module, p_args, {}, raw_slice, rec):
-                d_pre = _eval_v19_probe_forward(module, p_args, {}, rec)
-            else:
-                d_pre = raw_slice
-            if d_pre is not None:
-                probes = getattr(rec, "_d_probe_list", None)
-                if probes is None:
-                    probes = []
-                    rec._d_probe_list = probes
-                probes.append((p_args, {}, d_pre))
-                if len(probes) > _MAX_D_PROBES:
-                    del probes[: len(probes) - _MAX_D_PROBES]
-
     modified = False
     target = raw_target
     if rec is not None and torch.is_grad_enabled():
@@ -1180,9 +1149,10 @@ def _module_needs_eval_probe_baseline(
     record: Any = None,
 ) -> bool:
     cached = getattr(module, "_unified_v19_has_bn", getattr(module, "_unified_v19_gen_has_bn", None))
-    if cached is True:
-        return True
-    if any(
+    if isinstance(cached, bool):
+        if cached:
+            return True
+    elif any(
         isinstance(m, (torch.nn.modules.batchnorm._BatchNorm, torch.nn.modules.dropout._DropoutNd))
         for m in module.modules()
     ):
