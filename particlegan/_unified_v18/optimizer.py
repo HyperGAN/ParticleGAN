@@ -66,6 +66,12 @@ zero-SVD, zero-`pinv`, zero-`autograd.grad`, zero-extra-sync GPU efficiency:
      settling on deep non-stiff low-``ema_fg`` generators via depth-gated Polar-Then-Settle
      (``n_deep >= 8`` non-spatial ``m >= 2`` layers, preventing compounded Tikhonov minor-axis
      singular-value pinching while keeping shallow networks and spatial Conv2d DCGAN nets untouched).
+   - Relaxes spike-locked ``peak_rms`` envelopes smoothly back toward ``_SPIKE_LOCK_RATIO * fast_rms``
+     (``8.0 * fast_rms``) across critics, generators, and priors whenever active non-Nash signals hold
+     (``ema_push_res > 0.15`` or ``|ema_margin| > 0.025`` with ``s_therm >= 0.5``), curing permanent
+     transient R1/logit spike-locks on frozen high-Lipschitz pretrained backbones (e.g. MAE / DINOv3)
+     while keeping exact ``0.0`` deadband at deep/near-Nash equilibrium, exact ``1x..8x`` settling memory,
+     exact fast/slow envelope handoff, zero extra syncs, and ``0 B/param`` fast-path tensor state.
 """
 from __future__ import annotations
 
@@ -91,6 +97,11 @@ _FAST_RATIO_LO = 0.50  # Huber-clamped downward ratio per step (0.5^10 = 1/1024 
 _FAST_RATIO_HI = 2.00  # Huber-clamped upward ratio per step (1-step spike <= 2x, 2-step 1e9 spike <= 4x vs v15 16x)
 _NONSTAT_PEAK_DECAY = 0.85  # Smooth downward peak relaxation gated strictly by non-magnitude shift/residual signals
 _SPIKE_LOCK_RATIO = 8.0  # Stationary off-manifold relaxation floor: cures 500x spike locks without erasing 1x..8x settling memory
+_SPIKE_LOCK_GATE_SCALE = 0.40  # Non-equilibrium spike-lock gate scale (1 - 0.15*0.40 = 0.94/step -> 500x relaxes to 8x in ~67 steps)
+_SPIKE_LOCK_PUSH_LO = 0.15  # Clears B=128 zero-mean Nash MC floor (~0.125) while catching natural-image ema_push_res (~0.20)
+_SPIKE_LOCK_PUSH_WIDTH = 0.10  # Smooth ramp over ema_push_res in [0.15, 0.25]
+_SPIKE_LOCK_MARGIN_LO = 0.025  # Clears deep-Nash |ema_margin| < 0.020 (_CRITIC_EQ_MARGIN_HI) with exact 0.0 deadband
+_SPIKE_LOCK_MARGIN_WIDTH = 0.075  # Smooth ramp over |ema_margin| in [0.025, 0.100]
 _CONV_CONTRACT_RATIO_FLOOR = 0.50  # Standard 2:1 decoder halving floor: avoids extreme >2:1 RGB-head contraction chokepoints
 _CONV_EXPAND_RATIO_CEIL = 2.00  # Symmetric 2:1 encoder doubling ceiling: avoids extreme >2:1 RGB-stem expansion overspeed on D
 _DEEP_CRITIC_MIN_LAYERS = 8  # Depth-gated Polar-Then-Settle threshold (0 Critic NS on shallow & spatial Conv2d critics)
@@ -1094,6 +1105,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         g_ref_t: Optional[torch.Tensor],
         p_dec: float,
         relax_gate: float = 0.0,
+        off_gate: float = 0.0,
         sampled_req: bool,
     ) -> None:
         """Zero-sync scale-homogeneous, spike-immune row-normalized update for particle prior tables."""
@@ -1179,7 +1191,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         if "fast_rms" not in st:
             st["fast_rms"] = st["peak_rms"].clone()
         peak_r, fast_r = _update_scale_envelope_t(
-            st["peak_rms"], st["fast_rms"], cur_row_rms, torch.isfinite(cur_row_rms), p_dec, relax_gate
+            st["peak_rms"], st["fast_rms"], cur_row_rms, torch.isfinite(cur_row_rms), p_dec, relax_gate, off_gate
         )
         st["peak_rms"].copy_(peak_r)
         st["fast_rms"].copy_(fast_r)
@@ -1306,11 +1318,20 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
         else:
             cur_sv_rms_t = (scaled_norm * safe_scale) / sv_denom_sqrt
             if "peak_rms" not in st:
-                init_peak = float(st.get("peak_rms_val", 0.0))
+                init_peak = float(st.pop("peak_rms_val", 0.0))
                 st["peak_rms"] = gf_safe.new_full((), init_peak)
-            if "fast_rms" not in st:
-                init_fast = float(st.get("fast_rms_val", float(st.get("peak_rms_val", 0.0))))
-                st["fast_rms"] = gf_safe.new_full((), init_fast)
+                if "fast_rms" not in st:
+                    init_fast = float(st.pop("fast_rms_val", init_peak))
+                    st["fast_rms"] = gf_safe.new_full((), init_fast)
+            else:
+                st.pop("peak_rms_val", None)
+                if "fast_rms" not in st:
+                    if "fast_rms_val" in st:
+                        st["fast_rms"] = gf_safe.new_full((), float(st.pop("fast_rms_val")))
+                    else:
+                        st["fast_rms"] = st["peak_rms"].clone()
+                else:
+                    st.pop("fast_rms_val", None)
             peak_new_t, fast_new_t = _update_scale_envelope_t(
                 st["peak_rms"],
                 st["fast_rms"],
@@ -1318,7 +1339,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 finite & torch.isfinite(cur_sv_rms_t),
                 p_dec,
                 relax_gate,
-                0.0 if is_critic_role else off_gate,
+                off_gate,
             )
             st["peak_rms"].copy_(peak_new_t)
             st["fast_rms"].copy_(fast_new_t)
@@ -2313,18 +2334,30 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                 if s_therm >= 0.5:
                     cur_pr = float(getattr(rec, "ema_push_res", 0.0))
                     pr_gate = _smoothstep01((cur_pr - 0.30) / 0.25) if math.isfinite(cur_pr) else 0.0
+                    pr_spike = (
+                        _smoothstep01((cur_pr - _SPIKE_LOCK_PUSH_LO) / _SPIKE_LOCK_PUSH_WIDTH)
+                        if math.isfinite(cur_pr)
+                        else 0.0
+                    )
                     if getattr(rec, "margin_initialized", False):
                         cur_m = abs(float(getattr(rec, "ema_margin", 0.0)))
                         mg_gate = _smoothstep01((cur_m - 1.00) / 0.50) if math.isfinite(cur_m) else 0.0
+                        mg_spike = (
+                            _smoothstep01((cur_m - _SPIKE_LOCK_MARGIN_LO) / _SPIKE_LOCK_MARGIN_WIDTH)
+                            if math.isfinite(cur_m)
+                            else 0.0
+                        )
                     else:
                         mg_gate = 0.0
+                        mg_spike = 0.0
+                    spike_off = _SPIKE_LOCK_GATE_SCALE * max(pr_spike, mg_spike)
                     if is_multi_obj and (not is_cond_fiber) and (not is_simp) and (not is_critic_opt):
                         # Multi-objective steps disable the single-objective secant trust band (gen_probe_active=False),
                         # so relax initial auxiliary-loss gradient peaks cleanly whenever off-manifold.
-                        off_gate = 0.0
+                        off_gate = spike_off
                         relax_gate = max(shock_gate, pr_gate, mg_gate)
                     else:
-                        off_gate = max(pr_gate, mg_gate)
+                        off_gate = max(pr_gate, mg_gate, spike_off)
                         relax_gate = shock_gate
                 else:
                     relax_gate = shock_gate
@@ -2365,16 +2398,16 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     continue
                 st = self.state[p]
                 cur_sv = g_norm / sv_denom_sqrt
-                peak_prev = float(st.get("peak_rms_val", 0.0))
                 if "peak_rms" in st:
-                    peak_prev = max(peak_prev, float(st["peak_rms"].item()))
-                    del st["peak_rms"]
-                fast_prev = float(st.get("fast_rms_val", peak_prev))
+                    peak_prev = float(st.pop("peak_rms").item())
+                else:
+                    peak_prev = float(st.get("peak_rms_val", 0.0))
                 if "fast_rms" in st:
-                    fast_prev = float(st["fast_rms"].item())
-                    del st["fast_rms"]
+                    fast_prev = float(st.pop("fast_rms").item())
+                else:
+                    fast_prev = float(st.get("fast_rms_val", peak_prev))
                 peak_new, fast_new = _update_scale_envelope_f(
-                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, 0.0 if is_critic_opt else off_gate
+                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, off_gate
                 )
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
@@ -2398,16 +2431,16 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     continue
                 st = self.state[p]
                 cur_sv = g_norm / sv_denom_sqrt
-                peak_prev = float(st.get("peak_rms_val", 0.0))
                 if "peak_rms" in st:
-                    peak_prev = max(peak_prev, float(st["peak_rms"].item()))
-                    del st["peak_rms"]
-                fast_prev = float(st.get("fast_rms_val", peak_prev))
+                    peak_prev = float(st.pop("peak_rms").item())
+                else:
+                    peak_prev = float(st.get("peak_rms_val", 0.0))
                 if "fast_rms" in st:
-                    fast_prev = float(st["fast_rms"].item())
-                    del st["fast_rms"]
+                    fast_prev = float(st.pop("fast_rms").item())
+                else:
+                    fast_prev = float(st.get("fast_rms_val", peak_prev))
                 peak_new, fast_new = _update_scale_envelope_f(
-                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, 0.0 if is_critic_opt else off_gate
+                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, off_gate
                 )
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
@@ -2636,14 +2669,23 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                         sv_s = 1.0
                     csv_s = (gu_s.norm() * sc_s) / sv_s
                     if "peak_rms" not in st_s:
-                        st_s["peak_rms"] = gfs_safe.new_full((), float(st_s.get("peak_rms_val", 0.0)))
-                    if "fast_rms" not in st_s:
-                        st_s["fast_rms"] = gfs_safe.new_full(
-                            (), float(st_s.get("fast_rms_val", float(st_s.get("peak_rms_val", 0.0))))
-                        )
+                        init_pk_s = float(st_s.pop("peak_rms_val", 0.0))
+                        st_s["peak_rms"] = gfs_safe.new_full((), init_pk_s)
+                        if "fast_rms" not in st_s:
+                            init_fk_s = float(st_s.pop("fast_rms_val", init_pk_s))
+                            st_s["fast_rms"] = gfs_safe.new_full((), init_fk_s)
+                    else:
+                        st_s.pop("peak_rms_val", None)
+                        if "fast_rms" not in st_s:
+                            if "fast_rms_val" in st_s:
+                                st_s["fast_rms"] = gfs_safe.new_full((), float(st_s.pop("fast_rms_val")))
+                            else:
+                                st_s["fast_rms"] = st_s["peak_rms"].clone()
+                        else:
+                            st_s.pop("fast_rms_val", None)
                     pk_s, fk_s = _update_scale_envelope_t(
                         st_s["peak_rms"], st_s["fast_rms"], csv_s, fin_s & torch.isfinite(csv_s), p_dec,
-                        relax_gate, 0.0 if is_critic_opt else off_gate,
+                        relax_gate, off_gate,
                     )
                     st_s["peak_rms"].copy_(pk_s)
                     st_s["fast_rms"].copy_(fk_s)
@@ -2734,6 +2776,7 @@ class UnifiedV18Optimizer(UnifiedV11EquilibratedOptimizer):
                     g_ref_t=slow_g_ref_t,
                     p_dec=p_dec,
                     relax_gate=shock_gate,
+                    off_gate=off_gate,
                     sampled_req=sampled_req_pr,
                 )
 
