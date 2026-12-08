@@ -4,7 +4,7 @@
   "files": {
     "README.md": {
       "bytes": 4162,
-      "sha256": "9af78a38b471fc775cf3c0c385a693a1a24d86ac6d5559fcd711ccc6e1a6721a"
+      "sha256": "819f85d478427f5cfd7c4d589004eb0f22a48b9258b004197bf35731f67a976e"
     },
     "data/attempts.parquet": {
       "bytes": 58245,
@@ -12,31 +12,31 @@
       "sha256": "4da9ed7dec1a7daf8528c53f70bb148e5b8b8b7742cab2194eb637b78c36a6c3"
     },
     "data/energy.parquet": {
-      "bytes": 13283,
-      "rows": 67,
-      "sha256": "809df19485391cbee9e8766e090d632409adbc7b9a0fe6148acf9b6000fa2dd5"
+      "bytes": 13420,
+      "rows": 69,
+      "sha256": "afbb71d117b0db24ac6b34dab8c1e16ed45a3280c8bad8215813a302a02cfdd3"
     },
     "data/leaderboard.json": {
-      "bytes": 2989925,
+      "bytes": 3017612,
       "families": 13,
-      "sha256": "67d57dad37f9b6deadf37957c1aa77ce1c7a4a00fc3f3aca31bbcd619d4a0c81",
+      "sha256": "96519f23af4711b180ae0c67e650ee80795e9460d8a9f252dd1ceecb390dfa6e",
       "tasks": 1339
     },
     "data/leaderboard.parquet": {
-      "bytes": 27340,
+      "bytes": 27324,
       "rows": 13,
-      "sha256": "7d0587f60c86361af6b955ed14ecd4844e23f42f505aef668188db913d0d052e"
+      "sha256": "037018e26cbb797138d5c0cf0acb1d03b0fb8b167033169b817ff888d986ea03"
     },
     "data/receipts.parquet": {
-      "bytes": 1307709,
-      "rows": 5881,
-      "sha256": "28435f7acba09fd0ae591d4d462989cdfdf2b1177283c8d1ac12820200171f98"
+      "bytes": 1327301,
+      "rows": 5952,
+      "sha256": "2d35fd92f904eb3375e76a2f2193753079af0b7b93d6511529d1ead08ba8685e"
     }
   },
-  "git_source_commit": "ff1aacf48df65dde94eef5e320df4a37e7c11c03",
-  "hf_revision": "a7a471145629a7fb835acd664667ed7a77a7f6b7",
+  "git_source_commit": "195dae2d54e94655ba1e15c2c3bac65f48779210",
+  "hf_revision": "acee2aae75d16b669183d09d334ba87dc8f5d381",
   "inventory": true,
-  "published_at": "2026-12-07T17:58:09Z",
+  "published_at": "2026-12-08T09:15:34Z",
   "qualification_input": false,
   "qualification_reuse": false,
   "repo": "HyperGAN/particlegan-forge-evidence",
