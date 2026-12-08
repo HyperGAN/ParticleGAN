@@ -39,6 +39,7 @@ from ..particle_prior import MoGParticlePrior
 from ..priors import unwrap_prior
 from .atomic import _weyl_tie, compute_atomic_quotas
 from .loss import _principal_axis_power_zerosync
+from .obs_metric import is_singular_local_manifold_batch
 
 _PHI1 = 0.6180339887498949
 
@@ -1570,6 +1571,8 @@ def should_use_unified_v19_pullback(
     if _is_masked_observation_pair(real):
         return False
     if dim >= 2 and _has_positive_prior_sigma(trainer.prior):
+        if dim >= 3 and is_singular_local_manifold_batch(real, record=getattr(trainer.opt_d, "record", None)):
+            return False
         return True
     is_pm = _is_point_mass_batch(real)
     reg = getattr(trainer, "prior_regularizer", None)

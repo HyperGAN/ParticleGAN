@@ -48,14 +48,19 @@ from .obs_metric import (
     compute_spatial_contrast_confidence,
     estimate_intrinsic_subspace,
     extract_masked_or_complete_pair,
+    is_singular_local_manifold_batch,
     mask_conditioned_fiber_transport_loss,
     masked_observation_transport_loss,
+    singular_submanifold_normal_bi_loss,
     subspace_split_transport_loss,
 )
 
 
 _PHI1 = 0.6180339887498949
 _PHI2 = 0.7548776662466927
+_SINGULAR_NORMAL_BI_BASE = 0.75
+_SINGULAR_NORMAL_BI_CONN_GAIN = 1.75
+_SINGULAR_DISC_Q90_SCALE = 0.36
 
 
 @torch.no_grad()
@@ -1347,6 +1352,13 @@ class _UnifiedV19CouplingBase(nn.Module):
         if absent_shield is not None:
             p_slack_eff = p_slack_eff * (1.0 - absent_shield.to(p_slack_eff.dtype))
 
+        singular_manifold = (
+            uncond_pair
+            and not is_dn_spatial
+            and (y_real.ndim == 2 or (y_real.ndim >= 3 and all(int(s) == 1 for s in y_real.shape[2:])))
+            and (3 <= int(y_real.shape[1]) <= 64)
+            and is_singular_local_manifold_batch(y_real, record=record)
+        )
         if self.relativistic_weight > 0.0:
             active_rel = (
                 P_xy_act * F.softplus(d_real_tilde.unsqueeze(0) - d_fake_tilde.unsqueeze(1))
@@ -1366,6 +1378,11 @@ class _UnifiedV19CouplingBase(nn.Module):
         debias_xx = -0.5 * (P_xx_eff * c_phys_xx).sum()
 
         coord_total = transport_xy + debias_xx
+        if singular_manifold and x_fake.requires_grad:
+            w_norm = _SINGULAR_NORMAL_BI_BASE + _SINGULAR_NORMAL_BI_CONN_GAIN * float(g_conn_fwd)
+            coord_total = coord_total + singular_submanifold_normal_bi_loss(
+                x_fake, y_real, weight=w_norm
+            )
 
         # Differentiable C^1 halo-screened single-chart Laguerre commitment
         if (
@@ -1531,11 +1548,12 @@ class _UnifiedV19CouplingBase(nn.Module):
                             r_tail = float((wv_tail * float(self.tail_spill_gain) * prec_tail / denom_ed).item())
                 if atomic_active_fwd:
                     r_tail = max(r_tail, float(r_atomic_fwd))
+                r_q90_obs = (_SINGULAR_DISC_Q90_SCALE * r_q90) if (singular_manifold and g_conn_fwd <= 0.5) else r_q90
                 s_obs = record.observe_t1c_thermal(
                     r_ed,
                     r_mu_sq,
                     r_spread,
-                    r_q90,
+                    r_q90_obs,
                     r_hmax,
                     self.thermal_tau,
                     shock_mu_ratio=self.thermal_shock_mu,

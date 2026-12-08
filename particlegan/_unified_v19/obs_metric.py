@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import math
 from typing import Any, Callable, NamedTuple, Optional, Tuple
+import weakref
 
 import torch
 import torch.nn.functional as F
@@ -1382,6 +1383,160 @@ def subspace_split_transport_loss(
     return t1c.weight * total
 
 
+@torch.no_grad()
+def local_manifold_det_ratio(real: torch.Tensor) -> float:
+    """Float64-centered local tangent determinant ratio ``median(det(Sigma_loc / (tr/d))^(1/d))``.
+
+    Strictly invariant to orthogonal rotations ``Q @ x``, uniform scaling ``s * x``,
+    translations ``x + c``, and singleton spatial reshaping ``(B, D) <-> (B, D, 1, 1)``,
+    using only ``cdist`` + ``bmm`` + ``cholesky_ex`` (0 ``eigh``/``svd``/``pinv``, 0 RNG).
+    Returns ``1.0`` outside vector-like ``3 <= d <= 64`` continuous batches (including
+    collapsed point masses and discrete atomic codebooks) and ``~1e-8..1e-6`` on
+    codimension-positive zero-thickness submanifolds.
+    """
+    is_vec = real.ndim == 2 or (real.ndim >= 3 and all(int(s) == 1 for s in real.shape[2:]))
+    if not is_vec:
+        return 1.0
+    n = int(real.shape[0])
+    d = int(real.shape[1])
+    if not (3 <= d <= 64) or n < d + 4:
+        return 1.0
+    xf_src = real.detach().reshape(n, d)
+    if n > 128:
+        idx = (torch.arange(128, device=xf_src.device, dtype=_LONG) * n) // 128
+        xf_src = xf_src.index_select(0, idx)
+        n = 128
+    # Single small D2H transfer (<= 32 KiB) so float64 cdist/bmm/cholesky_ex runs in ~0.25 ms on CPU
+    # with zero GPU FP64 cuSOLVER overhead and only 1 sync instead of 5.
+    xf = xf_src.to(device="cpu", dtype=_F64)
+    xc = xf - xf.mean(dim=0, keepdim=True)
+    rms = xc.square().mean().sqrt()
+    if not bool(torch.isfinite(rms).item()) or float(rms.item()) <= 1e-30:
+        return 1.0
+    xn = xc / rms
+    k = min(max(d + 2, 8), n - 1)
+    m = min(16, n)
+    c_idx = (torch.arange(m, dtype=_LONG) * n) // m
+    centers = xn.index_select(0, c_idx)
+    dist = torch.cdist(centers, xn, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
+    row_arange = torch.arange(m, dtype=_LONG)
+    dist[row_arange, c_idx] = _INF
+    _, nn_idx = torch.topk(dist, k=k, dim=1, largest=False)
+    nbrs = xn.index_select(0, nn_idx.reshape(-1)).reshape(m, k, d)
+    nbrs_c = nbrs - nbrs.mean(dim=1, keepdim=True)
+    cov = torch.bmm(nbrs_c.transpose(1, 2), nbrs_c) / float(k)
+    tr = cov.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
+    valid_tr = torch.isfinite(tr) & (tr > 1e-18)
+    if int(valid_tr.sum().item()) < max(1, m // 2):
+        return 1.0
+    cov_v = cov[valid_tr]
+    scale_v = (tr[valid_tr] / float(d)).unsqueeze(-1).unsqueeze(-1)
+    cov_n = cov_v / scale_v
+    eye = torch.eye(d, dtype=_F64).unsqueeze(0)
+    chol, info = torch.linalg.cholesky_ex(cov_n + 1e-12 * eye)
+    ok = info == 0
+    if not bool(ok.any().item()):
+        return 0.0
+    diag = chol[ok].diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
+    ratios = (2.0 * diag.log().mean(dim=-1)).exp()
+    return float(ratios.median().item())
+
+
+def is_singular_local_manifold_batch(
+    real: torch.Tensor, *, threshold: float = 1e-3, record: Any = None
+) -> bool:
+    """True when a ``3 <= d <= 64`` continuous batch lies on a codimension-positive singular submanifold."""
+    th = float(threshold)
+    ver = int(getattr(real, "_version", 0))
+    shape = tuple(real.shape)
+    if record is not None:
+        cached = getattr(record, "_singular_manifold_cache", None)
+        if cached is not None:
+            ref, c_ver, c_shape, c_th, c_res = cached
+            if ref() is real and c_ver == ver and c_shape == shape and c_th == th:
+                return bool(c_res)
+    res = local_manifold_det_ratio(real) < th
+    if record is not None:
+        try:
+            ref_new = weakref.ref(real)
+        except TypeError:
+            record._singular_manifold_cache = None
+        else:
+            record._singular_manifold_cache = (ref_new, ver, shape, th, res)
+    return res
+
+
+def singular_submanifold_normal_bi_loss(
+    x_fake: torch.Tensor,
+    y_real: torch.Tensor,
+    *,
+    weight: float = 2.0,
+    reg_rel: float = 1e-4,
+    ell_frac: float = 0.05,
+) -> torch.Tensor:
+    """Scale-equivariant, shift- and ``O(d)``-invariant zero-``eigh`` local-tangent normal Born-Infeld loss.
+
+    Projects ``x_i - y_{nn(i)}`` onto the detached local normal complement
+    ``P_perp = lam * (Sigma_loc + lam * I)^{-1}`` estimated from the ``k`` nearest real neighbors of
+    ``x_i`` (computed via tiny ``d x d`` float64 Cholesky solve on CPU; ``0`` ``eigh``/``svd``/``pinv``,
+    ``0`` RNG, ``0`` state) and applies an overflow-safe ``C^inf`` Born-Infeld cost. Eliminates
+    sub-horizon normal errors off zero-thickness singular submanifolds without inward tangent bias.
+    """
+    b_f = int(x_fake.shape[0])
+    b_r = int(y_real.shape[0])
+    xf = x_fake.reshape(b_f, -1)
+    yf = y_real.detach().reshape(b_r, -1)
+    d = int(yf.shape[1])
+    if b_f < 1 or b_r < d + 4 or not (3 <= d <= 64) or float(weight) <= 0.0:
+        return xf[:0].sum()
+    with torch.no_grad():
+        both_cpu = torch.cat((xf.detach(), yf), dim=0).to(device="cpu", dtype=_F64)
+        xf_cpu = both_cpu[:b_f]
+        yf_cpu = both_cpu[b_f:]
+        mu_g = yf_cpu.mean(dim=0, keepdim=True)
+        yc = yf_cpu - mu_g
+        xc = xf_cpu - mu_g
+        sc = yc.square().mean().sqrt()
+        if not bool(torch.isfinite(sc).item()):
+            return xf[:0].sum()
+        sc_f = float(sc.item())
+        if sc_f <= 1e-30:
+            return xf[:0].sum()
+        yu = yc / sc_f
+        xu = xc / sc_f
+        k = min(max(d + 2, 10), b_r - 1)
+        dist = torch.cdist(xu, yu, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
+        idx = torch.topk(dist, k=k, dim=1, largest=False).indices
+        nb_u = yu.index_select(0, idx.reshape(-1)).reshape(b_f, k, d)
+        y0_u = nb_u[:, 0, :]
+        delta = nb_u - y0_u.unsqueeze(1)
+        cov = torch.bmm(delta.transpose(1, 2), delta) / float(k)
+        tr = cov.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
+        valid = torch.isfinite(tr) & (tr > 1e-18)
+        lam = (float(reg_rel) * tr.clamp_min(1e-18) / float(d)).view(b_f, 1, 1)
+        eye = torch.eye(d, dtype=_F64).unsqueeze(0).expand(b_f, d, d)
+        chol, info = torch.linalg.cholesky_ex(cov + lam * eye)
+        ok = valid & (info == 0)
+        inv_reg = torch.cholesky_solve(eye, chol)
+        p_perp_cpu = torch.where(ok.view(b_f, 1, 1), lam * inv_reg, torch.zeros_like(inv_reg))
+        y0_cpu = yf_cpu.index_select(0, idx[:, 0])
+        packed_dev = torch.cat((p_perp_cpu.reshape(b_f, d * d), y0_cpu), dim=1).to(
+            device=xf.device, dtype=torch.float32
+        )
+        p_perp_dev = packed_dev[:, : d * d].reshape(b_f, d, d)
+        y0_dev = packed_dev[:, d * d :]
+    inv_sc = 1.0 / sc_f
+    ell_u = float(ell_frac)
+    diff_u = (xf.float() - y0_dev) * inv_sc
+    v_perp_u = torch.bmm(p_perp_dev, diff_u.unsqueeze(-1)).squeeze(-1)
+    sq_u = v_perp_u.square().sum(dim=-1)
+    rad_u = torch.sqrt(ell_u * ell_u + sq_u)
+    bi_u = sq_u / (rad_u + ell_u).clamp_min(1e-30)
+    fmax = torch.finfo(xf.dtype).max * (0.25 / math.sqrt(float(d) + 1.0))
+    bi = (bi_u * sc_f).clamp_max(fmax).to(dtype=xf.dtype)
+    return float(weight) * bi.mean()
+
+
 __all__ = [
     "IntrinsicSubspace",
     "co_observed_born_infeld_cost",
@@ -1393,8 +1548,11 @@ __all__ = [
     "extract_masked_observation",
     "extract_masked_or_complete_pair",
     "extract_masked_pair",
+    "is_singular_local_manifold_batch",
     "is_strict_binary_mask",
+    "local_manifold_det_ratio",
     "mask_conditioned_fiber_transport_loss",
     "masked_observation_transport_loss",
+    "singular_submanifold_normal_bi_loss",
     "subspace_split_transport_loss",
 ]

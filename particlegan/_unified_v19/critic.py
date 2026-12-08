@@ -910,6 +910,7 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         self._live_captures = []
         self._d_probe_list = []
         self._g_probe_cache = None
+        self._singular_manifold_cache = None
         self._last_probe_actual_input = None
         self._in_probe = False
 
@@ -932,6 +933,7 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         dup._live_captures = []
         dup._d_probe_list = []
         dup._g_probe_cache = None
+        dup._singular_manifold_cache = None
         dup._last_probe_actual_input = None
         dup._in_probe = False
         dup._enable_secant_probe = self._enable_secant_probe
