@@ -1342,19 +1342,40 @@ def _is_standard_readout_candidate(mod: nn.Module) -> bool:
 
 
 def _find_fp32_readout_modules(critic: nn.Module) -> List[nn.Module]:
-    """Identify scalar (and fallback terminal) readout layers in ``critic`` for FP32 autocast protection."""
+    """Identify scalar (and fallback terminal) readout layers in ``critic`` for FP32 autocast protection.
+
+    Prefers trainable readout heads (``weight.requires_grad``) so frozen internal 1-output gates inside
+    pretrained backbones are not forced out of BF16 autocast, falling back to all candidates if frozen.
+    """
+    trainable_heads: List[nn.Module] = []
     scalar_heads: List[nn.Module] = []
+    last_trainable: Optional[nn.Module] = None
     last_candidate: Optional[nn.Module] = None
     for mod in critic.modules():
         if not _is_standard_readout_candidate(mod):
             continue
+        w = getattr(mod, "weight", None)
+        is_trainable = isinstance(w, torch.Tensor) and bool(w.requires_grad)
         last_candidate = mod
-        if isinstance(mod, nn.Linear) and int(mod.out_features) == 1:
+        if is_trainable:
+            last_trainable = mod
+        if (
+            (isinstance(mod, nn.Linear) and int(mod.out_features) == 1)
+            or (
+                isinstance(mod, (nn.Conv1d, nn.Conv2d, nn.Conv3d))
+                and int(mod.out_channels) == 1
+                and int(mod.groups) == 1
+            )
+        ):
             scalar_heads.append(mod)
-        elif isinstance(mod, (nn.Conv1d, nn.Conv2d, nn.Conv3d)) and int(mod.out_channels) == 1 and int(mod.groups) == 1:
-            scalar_heads.append(mod)
+            if is_trainable:
+                trainable_heads.append(mod)
+    if trainable_heads:
+        return trainable_heads
     if scalar_heads:
         return scalar_heads
+    if last_trainable is not None:
+        return [last_trainable]
     return [last_candidate] if last_candidate is not None else []
 
 
@@ -1367,7 +1388,7 @@ def _attach_fp32_readout_guards(critic: nn.Module) -> None:
 
 
 def _compute_critic_spatial_cap(critic: nn.Module) -> float:
-    """Deterministic spatial Conv2d capacity ramp (0 on MLPs & narrow D<=48; 1 on wide D>=128)."""
+    """Deterministic trainable spatial Conv2d capacity ramp (0 on MLPs, frozen conv backbones & narrow D<=48; 1 on wide D>=128)."""
     conv_layouts: Dict[int, Tuple[bool, int]] = {}
     for mod in critic.modules():
         if isinstance(mod, (nn.Conv2d, nn.ConvTranspose2d)):
@@ -1379,7 +1400,7 @@ def _compute_critic_spatial_cap(critic: nn.Module) -> float:
                 )
     max_spatial_m = 0
     for p in critic.parameters():
-        if p.ndim != 4:
+        if not p.requires_grad or p.ndim != 4:
             continue
         c0, c1, kh, kw = (int(s) for s in p.shape)
         if kh <= 1 and kw <= 1:

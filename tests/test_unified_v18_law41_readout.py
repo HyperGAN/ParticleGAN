@@ -8,12 +8,17 @@ from torch import nn
 import torch.nn.functional as F
 
 from particlegan import get_recipe
+from particlegan._unified_v18.critic import (
+    _compute_critic_spatial_cap,
+    _find_fp32_readout_modules,
+)
 from particlegan._unified_v18.optimizer import (
     _CONV_CONTRACT_RATIO_FLOOR,
     _CONV_EXPAND_RATIO_CEIL,
     _CRITIC_MARGIN_BRAKE_LO,
     _CRITIC_MARGIN_BRAKE_TEMP,
     _CRITIC_WHOLE_FLIP_FLOOR,
+    _SPIKE_LOCK_RATIO,
     quintic_orthogonalize_2d,
 )
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
@@ -516,3 +521,229 @@ def test_spatial_conv_2d_polar_ns_geometry_parity_and_depthwise_readout_exclusio
     assert abs(float(d_hi[2].bias.detach().item())) > 0.5 * lr_d  # Not crushed by large conv scale_ref_f
     assert float((d_hi_s[0].weight.detach() - d_hi[0].weight.detach()).norm().item()) < 1e-4
     assert float((d_hi_s[2].weight.detach() - d_hi[2].weight.detach()).norm().item()) < 1e-4
+
+
+def test_critic_peak_rms_spike_lock_relaxation_preserves_nash_settling_degree0_and_ckpt() -> None:
+    """Critic 10-step 500x R1 transient relaxes smoothly while 1x..8x & Nash settling, degree-0, and frozen backbones stay clean."""
+    torch.set_num_threads(1)
+
+    def _make_head_and_basis() -> tuple[nn.Sequential, list[tuple[torch.Tensor, torch.Tensor]]]:
+        d_mod = nn.Sequential(
+            nn.Linear(64, 32, bias=False),
+            nn.Linear(32, 32, bias=False),
+            nn.Linear(32, 1, bias=False),
+        )
+        gen = torch.Generator().manual_seed(1801)
+        with torch.no_grad():
+            for m in d_mod:
+                nn.init.orthogonal_(m.weight, gain=0.05)
+        targets = (0.10 * math.sqrt(32.0), 0.01 * math.sqrt(32.0), 0.50)
+        basis: list[tuple[torch.Tensor, torch.Tensor]] = []
+        for m, target_norm in zip(d_mod, targets):
+            u = torch.randn(m.weight.shape, generator=gen)
+            u = u / u.norm().clamp_min(1e-12)
+            v = torch.randn(m.weight.shape, generator=gen)
+            v = v - (v * u).sum() * u
+            v = v / v.norm().clamp_min(1e-12)
+            basis.append((u * target_norm, v * target_norm))
+        return d_mod, basis
+
+    def _apply_step_grads(
+        d_mod: nn.Sequential,
+        basis: list[tuple[torch.Tensor, torch.Tensor]],
+        step_idx: int,
+        mult: float,
+    ) -> None:
+        c_t = math.cos(0.7 * float(step_idx))
+        s_t = math.sin(0.7 * float(step_idx))
+        for m, (u_b, v_b) in zip(d_mod, basis):
+            m.weight.grad = (c_t * u_b + s_t * v_b) * mult
+
+    def _peak_fast(opt_d, param: torch.Tensor) -> tuple[float, float]:
+        st = opt_d.state[param]
+        pk = float(st["peak_rms"].item()) if "peak_rms" in st else float(st["peak_rms_val"])
+        fk = float(st["fast_rms"].item()) if "fast_rms" in st else float(st["fast_rms_val"])
+        return pk, fk
+
+    # 1. Pretrained-ViT regime (ema_push_res=0.20, |ema_margin|=0.25 -> legacy off_gate==0 and shock_gate==0):
+    #    10-step 500x R1 transient followed by stationary grads relaxes peak/fast back to _SPIKE_LOCK_RATIO (8x)
+    #    within ~50-200 steps, unfreezing hidden d_block with 0 B/param tensor state and zero extra EMA flushes.
+    d_mod, basis = _make_head_and_basis()
+    rec, _, od = _make_v18_pair(nn.Linear(4, 4, bias=False), d_mod, lr=0.014, d_lr_mult=1.5, smoothing=0.0061)
+    rec.margin_initialized = True
+    rec.ema_push_res = 0.20
+    rec.ema_margin = 0.25
+    rec._thermal_scale = 1.0
+
+    for t in range(5):
+        _apply_step_grads(d_mod, basis, t, 1.0)
+        od.step()
+    for t in range(5, 15):
+        _apply_step_grads(d_mod, basis, t, 500.0)
+        od.step()
+
+    block_step_early = 0.0
+    block_step_relaxed = 0.0
+    ratio_after_10 = 0.0
+    for k in range(120):
+        t = 15 + k
+        w_before = d_mod[1].weight.detach().clone()
+        _apply_step_grads(d_mod, basis, t, 1.0)
+        od.step()
+        if k == 9:
+            pk_10, fk_10 = _peak_fast(od, d_mod[1].weight)
+            ratio_after_10 = pk_10 / max(fk_10, 1e-38)
+            block_step_early = float((d_mod[1].weight.detach() - w_before).norm().item())
+        elif k == 119:
+            block_step_relaxed = float((d_mod[1].weight.detach() - w_before).norm().item())
+
+    assert ratio_after_10 > 100.0, f"expected >100x spike-lock immediately after 10-step 500x transient, got {ratio_after_10}"
+    for m in d_mod:
+        pk_f, fk_f = _peak_fast(od, m.weight)
+        ratio_f = pk_f / max(fk_f, 1e-38)
+        assert math.isclose(ratio_f, _SPIKE_LOCK_RATIO, rel_tol=1e-4), (
+            f"expected critic peak/fast relaxation to {_SPIKE_LOCK_RATIO}, got {ratio_f}"
+        )
+    assert block_step_relaxed > 15.0 * block_step_early, (
+        f"hidden critic block failed to unfreeze: early={block_step_early:.6e}, relaxed={block_step_relaxed:.6e}"
+    )
+    t_bytes = sum(
+        v.numel() * v.element_size()
+        for st in od.state.values()
+        for v in st.values()
+        if isinstance(v, torch.Tensor)
+    )
+    assert t_bytes == 0, f"fast-path critic allocated {t_bytes} B tensor state"
+
+    # 2. Healthy 1x..8x settling memory stays bit-exact untouched under ema_push_res=0.20, |ema_margin|=0.25.
+    d_mem, basis_mem = _make_head_and_basis()
+    rec_mem, _, od_mem = _make_v18_pair(nn.Linear(4, 4, bias=False), d_mem, smoothing=0.0061)
+    rec_mem.margin_initialized = True
+    rec_mem.ema_push_res = 0.20
+    rec_mem.ema_margin = 0.25
+    rec_mem._thermal_scale = 1.0
+    for t in range(5):
+        _apply_step_grads(d_mem, basis_mem, t, 1.0)
+        od_mem.step()
+    peaks_before = [_peak_fast(od_mem, m.weight)[0] for m in d_mem]
+    for t in range(5, 65):
+        _apply_step_grads(d_mem, basis_mem, t, 0.15)
+        od_mem.step()
+    for m, pk0 in zip(d_mem, peaks_before):
+        pk1, fk1 = _peak_fast(od_mem, m.weight)
+        assert pk1 == pk0, f"1x..8x settling memory was eroded: {pk1} != {pk0}"
+        assert math.isclose(pk1 / fk1, 1.0 / 0.15, rel_tol=1e-4)
+
+    # 3. Deep-Nash (|m|=0.005, pr=0.015) and B=128 near-Nash circle (|m|=0.010, pr=0.130) preserve unbounded settling.
+    for eq_m, eq_pr in ((0.005, 0.015), (0.010, 0.130)):
+        d_eq, basis_eq = _make_head_and_basis()
+        rec_eq, _, od_eq = _make_v18_pair(nn.Linear(4, 4, bias=False), d_eq, smoothing=0.0061)
+        rec_eq.margin_initialized = True
+        rec_eq.ema_push_res = eq_pr
+        rec_eq.ema_margin = eq_m
+        rec_eq._thermal_scale = 1.0
+        for t in range(5):
+            _apply_step_grads(d_eq, basis_eq, t, 1.0)
+            od_eq.step()
+        peaks_eq0 = [_peak_fast(od_eq, m.weight)[0] for m in d_eq]
+        for t in range(5, 65):
+            _apply_step_grads(d_eq, basis_eq, t, 0.01)
+            od_eq.step()
+        for m, pk0 in zip(d_eq, peaks_eq0):
+            pk1, fk1 = _peak_fast(od_eq, m.weight)
+            assert pk1 == pk0, f"Nash settling peak eroded at (m={eq_m}, pr={eq_pr}): {pk1} != {pk0}"
+            assert pk1 / max(fk1, 1e-38) >= 99.0
+
+    # 4. Exact 24-decade degree-0 parity (1e-25 slow path vs 1.0 fast path vs 1e12 fast path) and bit-exact ckpt split.
+    def _run_scaled(grad_scale: float, split_step: int | None = None) -> tuple[list[torch.Tensor], list[float]]:
+        d_s, basis_s = _make_head_and_basis()
+        rec_s, _, od_s = _make_v18_pair(nn.Linear(4, 4, bias=False), d_s, smoothing=0.0061)
+        rec_s.margin_initialized = True
+        rec_s.ema_push_res = 0.20
+        rec_s.ema_margin = 0.25
+        rec_s._thermal_scale = 1.0
+        for t in range(53):
+            if split_step is not None and t == split_step:
+                sd_m = {k: v.detach().clone() for k, v in d_s.state_dict().items()}
+                sd_o = od_s.state_dict()
+                d_s, _ = _make_head_and_basis()
+                d_s.load_state_dict(sd_m)
+                rec_s, _, od_s = _make_v18_pair(nn.Linear(4, 4, bias=False), d_s, smoothing=0.0061)
+                od_s.load_state_dict(sd_o)
+                rec_s._thermal_scale = 1.0
+            mult = 500.0 if 3 <= t < 13 else 1.0
+            _apply_step_grads(d_s, basis_s, t, mult * grad_scale)
+            od_s.step()
+        ratios = [_peak_fast(od_s, m.weight)[0] / max(_peak_fast(od_s, m.weight)[1], 1e-38) for m in d_s]
+        return [m.weight.detach().clone() for m in d_s], ratios
+
+    w_ref, r_ref = _run_scaled(1.0)
+    w_lo, r_lo = _run_scaled(1e-25)
+    w_hi, r_hi = _run_scaled(1e12)
+    w_ck, r_ck = _run_scaled(1.0, split_step=25)
+    for wr, wl, wh, wc in zip(w_ref, w_lo, w_hi, w_ck):
+        denom = max(float(wr.norm().item()), 1e-12)
+        assert float((wl - wr).norm().item()) / denom < 1e-4
+        assert float((wh - wr).norm().item()) / denom < 1e-4
+        assert torch.equal(wc, wr)
+    for rr, rl, rh, rc in zip(r_ref, r_lo, r_hi, r_ck):
+        assert math.isclose(rl, rr, rel_tol=1e-4)
+        assert math.isclose(rh, rr, rel_tol=1e-4)
+        assert rc == rr
+
+    # 5. Fast -> Slow -> Fast envelope handoff must not revert relaxed peak_rms back to stale peak_rms_val.
+    d_hs = nn.Linear(32, 32, bias=False)
+    with torch.no_grad():
+        nn.init.orthogonal_(d_hs.weight, gain=0.05)
+    gen_hs = torch.Generator().manual_seed(1802)
+    u_hs = torch.randn((32, 32), generator=gen_hs)
+    u_hs = u_hs / u_hs.norm()
+    v_hs = torch.randn((32, 32), generator=gen_hs)
+    v_hs = v_hs - (v_hs * u_hs).sum() * u_hs
+    v_hs = v_hs / v_hs.norm()
+    rec_hs, _, od_hs = _make_v18_pair(nn.Linear(4, 4, bias=False), d_hs, smoothing=0.0061)
+    rec_hs.margin_initialized = True
+    rec_hs.ema_push_res = 0.20
+    rec_hs.ema_margin = 0.25
+    rec_hs._thermal_scale = 1.0
+    for t in range(23):
+        mult = 500.0 if 3 <= t < 13 else 1.0
+        d_hs.weight.grad = (math.cos(0.7 * t) * u_hs + math.sin(0.7 * t) * v_hs) * mult
+        od_hs.step()
+    peak_before_slow = float(od_hs.state[d_hs.weight]["peak_rms_val"])
+    od_hs._critic_flip_gain = 0.70  # Forces slow_queue path cleanly
+    for t in range(23, 53):
+        d_hs.weight.grad = (math.cos(0.7 * t) * u_hs + math.sin(0.7 * t) * v_hs)
+        od_hs.step()
+    st_hs = od_hs.state[d_hs.weight]
+    assert "peak_rms" in st_hs and "peak_rms_val" not in st_hs
+    peak_on_slow = float(st_hs["peak_rms"].item())
+    assert peak_on_slow < 0.25 * peak_before_slow
+    od_hs._critic_flip_gain = 1.0  # Returns to fast path
+    d_hs.weight.grad = math.cos(0.7 * 53) * u_hs + math.sin(0.7 * 53) * v_hs
+    od_hs.step()
+    assert "peak_rms" not in st_hs and "peak_rms_val" in st_hs
+    assert float(st_hs["peak_rms_val"]) < peak_on_slow
+
+    # 6. Frozen pretrained Conv2d backbone hygiene: spatial_cap ignores frozen convs and FP32 readout guard
+    #    targets trainable heads rather than internal frozen 1-output gates.
+    class _FrozenConvBackboneCritic(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.backbone = nn.Sequential(
+                nn.Conv2d(3, 128, 3, padding=1, bias=False),
+                nn.Conv2d(128, 128, 3, padding=1, bias=False),
+            )
+            self.internal_gate = nn.Conv2d(128, 1, 1, bias=False)
+            for p_f in (*self.backbone.parameters(), *self.internal_gate.parameters()):
+                p_f.requires_grad_(False)
+            self.head = nn.Linear(128, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            h = self.backbone(x)
+            h = h * torch.sigmoid(self.internal_gate(h))
+            return self.head(h.mean(dim=(-2, -1)))
+
+    frozen_critic = _FrozenConvBackboneCritic()
+    assert _compute_critic_spatial_cap(frozen_critic) == 0.0
+    assert _find_fp32_readout_modules(frozen_critic) == [frozen_critic.head]
