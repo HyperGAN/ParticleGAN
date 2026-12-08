@@ -97,7 +97,7 @@ Supply the generator and critic as ordinary PyTorch modules. The model family sp
 
     default = get_recipe()                    # Research default for the GAN model
     autoencoder = get_recipe("ae_gan", trainer="ka2")
-    pinned = get_recipe("unified_v18")        # Explicit trainer preset
+    pinned = get_recipe("unified_v19")        # Explicit trainer preset
     ```
 
 <span id="how-the-research-ecosystem-connects"></span>
@@ -117,7 +117,7 @@ flowchart TD
 ```
 
 !!! important "Scientific Governance & Provisional Evidence"
-    - **Research-preview default, not a qualified winner:** `DEFAULT_RECIPE = "unified_v18"` (matching `unified-v18`) is the current research-preview default. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
+    - **Research-preview default, not a qualified winner:** `DEFAULT_RECIPE = "unified_v19"` (matching `unified-v19`) is the current research-preview default. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
     - **Single-seed screening disclosure:** Forge screening runs use protocol `seed = 0` with deterministic orthogonal initialization across synthetic distributions, discrete visual benchmarks, and mock-noise DCGAN speed/energy workloads. Multi-seed and natural-image FID/Recall confirmation remain open.
     - **Failures and gaps remain visible:** Numerical `FAIL`, `BLOCKED`, `INCOMPATIBLE`, and `NOT MEASURED` outcomes stay distinct and are never dropped from fixed full-suite denominators. Tuning budgets and adaptive selection lineage are disclosed on every leaderboard row.
     - **Canonical source of truth:** See the [Canonical Forge Leaderboard](technique-inventory.md), [Unresolved Problems](studies/problems.md), and the [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard).

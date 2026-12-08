@@ -333,7 +333,7 @@ def test_p8_governance_calibration_and_unseen_failures(tmp_path: pathlib.Path) -
     # Governance gap: DEFAULT_RECIPE is unified_v19 while calibration remains BLOCKED & default_adoption is False
     assert particlegan.DEFAULT_RECIPE == "unified_v19"
     assert v12["selection_pin_governance"]["default_adoption"] is False
-    assert v12["selection_pin_governance"]["pinned_unified_candidate"] == "unified-v18"
+    assert v12["selection_pin_governance"]["pinned_unified_candidate"] == "unified-v19"
     assert p8["calibration_adoption"] == "BLOCKED"
 
     # Substantial iterative tuning budget across unified-v1..v12 and law4-*

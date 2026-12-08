@@ -105,7 +105,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v18` | **PASS** | recomputed fl_law1_aniso_unequal_modes gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law1_aniso_unequal_modes.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law1_aniso_unequal_modes gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law1_aniso_unequal_modes.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law1_aniso_unequal_modes requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed fl_law1_aniso_unequal_modes thresholds: mode_recall >= 1.0, precision >= 0.85, min_ | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law1_aniso_unequal_modes.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -126,6 +126,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.161` | 3.05 kJ (J-to-PASS) | final_min_margin=0.1607, finite_fraction=1, mass_tv=0.01978, max_cov_eig_ratio=1.113 | [0226302326a64b8197172a9799ccae2a.json](../technique-receipts/0226302326a64b8197172a9799ccae2a.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.158` | 3.07 kJ (J-to-PASS) | final_min_margin=0.1578, finite_fraction=1, mass_tv=0.021, max_cov_eig_ratio=1.284 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.157` | 2.65 kJ (J-to-PASS) | final_min_margin=0.1569, finite_fraction=1, mass_tv=0.02197, max_cov_eig_ratio=1.091 | [cec4faa382e44947bbad8b5d05728c35.json](../technique-receipts/cec4faa382e44947bbad8b5d05728c35.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.156` | 4.01 kJ (J-to-PASS) | final_min_margin=0.1555, finite_fraction=1, mass_tv=0.02173, max_cov_eig_ratio=1.117 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
@@ -154,6 +155,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.161` | 3.05 kJ (J-to-PASS) | final_min_margin=0.1607, finite_fraction=1, mass_tv=0.01978, max_cov_eig_ratio=1.113 | [0226302326a64b8197172a9799ccae2a.json](../technique-receipts/0226302326a64b8197172a9799ccae2a.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.158` | 3.04 kJ (J-to-PASS) | final_min_margin=0.1578, finite_fraction=1, mass_tv=0.021, max_cov_eig_ratio=1.284 | [d6e5e31244344bedb4237187a9214000.json](../technique-receipts/d6e5e31244344bedb4237187a9214000.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.157` | 2.93 kJ (J-to-PASS) | final_min_margin=0.1569, finite_fraction=1, mass_tv=0.02197, max_cov_eig_ratio=1.091 | [bd10d856691049719f3b391f033eb30c.json](../technique-receipts/bd10d856691049719f3b391f033eb30c.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.157` | 2.65 kJ (J-to-PASS) | final_min_margin=0.1569, finite_fraction=1, mass_tv=0.02197, max_cov_eig_ratio=1.091 | [cec4faa382e44947bbad8b5d05728c35.json](../technique-receipts/cec4faa382e44947bbad8b5d05728c35.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | `+0.000` | 2.90 kJ (J-to-PASS) | finite_fraction=1, mass_tv=0.02271, max_cov_eig_ratio=1.138, mean_aspect_ratio=9.71 | [08e44cc12ffe4da885ae657d3cc515f0.json](../technique-receipts/08e44cc12ffe4da885ae657d3cc515f0.json) |

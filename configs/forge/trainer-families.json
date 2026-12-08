@@ -720,9 +720,10 @@
         "unified-v14",
         "unified-v15",
         "unified-v17",
-        "unified-v18"
+        "unified-v18",
+        "unified-v19"
       ],
-      "canonical_candidate": "unified-v18",
+      "canonical_candidate": "unified-v19",
       "id": "unified",
       "label": "Unified",
       "rationale": "Unified 4-Law Zero-SVD / Zero-eigh / Zero-pinv / Zero-autograd.grad Formulation: combines Law 1 (streaming Laguerre-Pythagorean prototype quantization, orthogonal pullback covariance isometry, and fwAD rail-escape weighting), Law 2 (first-order Born-Infeld secant critic regularization with zero-mean logit gauge and zero torch.autograd.grad), Law 3 (scale-invariant k=4 density-ratio orphan macro-transport, core-ball Burg covariance matching, and zero-eigh cyclic-Jacobi cross-batch conditional fiber operator bank), and Law 4 (fused Z=[X,Y] Quintic Tikhonov polar equilibration with dynamic-1e-38 Marchenko-Pastur scaling, realized generator pushforward secant trust band, and zero-autograd.grad / zero-pinv analytic 1x1/2x2 non-ascent direction_blend projection) under constant learning rates.",

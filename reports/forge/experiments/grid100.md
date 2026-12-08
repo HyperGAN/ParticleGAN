@@ -117,7 +117,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | sustained live accuracy and independent holdout pass | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/grid100.gif) |
-| **Unified** | `unified-v18` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/grid100.gif) |
+| **Unified** | `unified-v19` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/grid100.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/recipe-prior-refactor/publication/media/bcap-pure-ordinary-grid100.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/bispf-optimized/quality-media/grid100.gif) |
@@ -139,6 +139,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 5.01 kJ (J-to-PASS) | abs_cov_trace_bias=0.01394, accuracy_score=0.336, center_max_sigma=0.2112, center_rms_sigma=0.1035 | [c87eccb00a194943af15909944daa818.json](../technique-receipts/c87eccb00a194943af15909944daa818.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 10.15 kJ (J-to-PASS) | abs_cov_trace_bias=0.008576, accuracy_score=0.304, center_max_sigma=0.1747, center_rms_sigma=0.08288 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 7.19 kJ (J-to-PASS) | abs_cov_trace_bias=0.01394, accuracy_score=0.3565, center_max_sigma=0.2226, center_rms_sigma=0.1074 | [352a1996f1af416ab60cfa159b2cec63.json](../technique-receipts/352a1996f1af416ab60cfa159b2cec63.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | — | 6.88 kJ (J-to-PASS) | abs_cov_trace_bias=0.01173, accuracy_score=0.345, center_max_sigma=0.1983, center_rms_sigma=0.1106 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 

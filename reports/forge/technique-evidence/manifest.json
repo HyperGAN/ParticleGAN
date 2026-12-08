@@ -1765,6 +1765,14 @@
       "json_sha256": "fcfebe636b83d8cd2db6bbb6c739c578dc4babc67805c540d75f89b434a83e51",
       "snapshot": "reports/forge/technique-evidence/b03bd1a30392da6b87c22c9eaa8835564952ae260901b454a359c53ebf684b3d.json",
       "source_commit": "ff1aacf48df65dde94eef5e320df4a37e7c11c03"
+    },
+    {
+      "candidates": {
+        "unified-v19": "2026-12-08T08:42:10.514+00:00"
+      },
+      "json_sha256": "a553b4c83de13dd5d162872518fb30d90841ec3771d0076856d24cb1e479cf39",
+      "snapshot": "reports/forge/technique-evidence/3a497abdd39913e308bf2976d7c5790a438faa06aca8a26d5ec66ab9e4fadd31.json",
+      "source_commit": "98ecdf47c2b316a7504b0dac4c6b36fc31fb406e"
     }
   ],
   "note": "Numerical evidence/provenance only. The sole current technique leaderboard is reports/forge/technique-inventory.md; snapshots cannot qualify the latest checkout.",

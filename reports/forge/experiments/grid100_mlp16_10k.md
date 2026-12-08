@@ -114,7 +114,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v18` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v19` | **PASS** | sustained live accuracy and independent holdout pass | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | coverage, sustained live accuracy, or independent holdout failed | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -137,6 +137,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 14.53 kJ (J-to-PASS) | abs_cov_trace_bias=0.02209, accuracy_score=0.3495, center_max_sigma=0.1296, center_rms_sigma=0.05917 | [42b5ed8d2ba446459652c9cebf9200d9.json](../technique-receipts/42b5ed8d2ba446459652c9cebf9200d9.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 23.21 kJ (J-to-PASS) | abs_cov_trace_bias=0.02222, accuracy_score=0.3401, center_max_sigma=0.1355, center_rms_sigma=0.05829 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 12.24 kJ (J-to-PASS) | abs_cov_trace_bias=0.02609, accuracy_score=0.3611, center_max_sigma=0.1247, center_rms_sigma=0.05688 | [8b74bca9a34043f980d97b051860c4e1.json](../technique-receipts/8b74bca9a34043f980d97b051860c4e1.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | — | 12.43 kJ (J-to-PASS) | abs_cov_trace_bias=0.02423, accuracy_score=0.3648, center_max_sigma=0.1763, center_rms_sigma=0.05905 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
