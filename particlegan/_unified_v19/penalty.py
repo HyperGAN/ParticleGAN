@@ -71,8 +71,10 @@ _ATTN_SDPA_MAX_BLOCK_ELEMS: int = 16_777_216  # 64 MiB per FP32 score block
 # input scaling x -> s*x, translation x -> x+c, orthogonal rotations Q*x, 2D-vs-4D tensor layout, AND spatial pixel count C*H*W;
 # gated causally on-device by anti-windup ADA memorization smoothstep((p_mem - 0.18) / 0.27), deterministic spatial critic
 # capacity cap (0 on MLPs & narrow D<=48), dimensionless per-coordinate slope floor smoothstep((||grad_x D||*sigma_coord -
-# 0.006)/0.0045), and starved-negative-margin guard (1 - smoothstep((-ema_margin - 0.02)/0.03)) so non-overfitting, narrow,
-# starved (margin<=-0.05), or already-flat critics see identically 0.0 while memorizing critics hold Stage 2 cleanly.
+# 0.006)/0.0045), and starved-negative-margin guard (1 - smoothstep((-ema_margin - 0.02)/0.03)) on non-BN critics.
+# For BatchNorm critics (has_batchnorm=True), fwAD evaluates under BN.eval() (detaching running_var and breaking BN.train()
+# scale invariance), so Stage 2 uses a bounded negative-feedback ceiling (_COV_R1_FLOOR_BN=0.60, _COV_R1_ENERGY_CAP_BN=0.20,
+# lip floor 0.12/0.12, positive-margin non-collapse floor 0.30/0.25) to prevent O(lam/gamma) upstream BN radial shrinkage.
 _COV_R1_FLOOR: float = 52.0
 _COV_R1_ENERGY_CAP: float = 0.32
 _COV_R1_PUSH_HI: float = 0.35
@@ -83,6 +85,14 @@ _COV_R1_LIP_LO: float = 0.0060
 _COV_R1_LIP_WIDTH: float = 0.0045
 _COV_R1_STARVED_MARGIN_LO: float = 0.02
 _COV_R1_STARVED_MARGIN_WIDTH: float = 0.03
+_COV_R1_FLOOR_BN: float = 0.60
+_COV_R1_ENERGY_CAP_BN: float = 0.20
+_COV_R1_PMEM_LO_BN: float = 0.25
+_COV_R1_PMEM_WIDTH_BN: float = 0.40
+_COV_R1_LIP_LO_BN: float = 0.12
+_COV_R1_LIP_WIDTH_BN: float = 0.12
+_COV_R1_MARGIN_LO_BN: float = 0.30
+_COV_R1_MARGIN_WIDTH_BN: float = 0.25
 
 _OOM_EXCEPTIONS: Tuple[type[BaseException], ...] = tuple(
     dict.fromkeys(
@@ -1998,6 +2008,7 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
         img_floor: float,
         coord_var: Optional[torch.Tensor] = None,
         alpha_ema: float = 0.35,
+        has_batchnorm: bool = False,
     ) -> torch.Tensor:
         """Strictly causal, zero-Jensen Anticipatory C^1 Hill-Cap ``lam_eff`` (0 host syncs).
 
@@ -2046,7 +2057,8 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
         lam_cap = ex2 / (ex2 + half_w * half_w)
         cov_floor = s_det.new_zeros(())
         spatial_cap = float(getattr(rec, "_critic_spatial_cap", 0.0))
-        if img_floor > 0.0 and _COV_R1_FLOOR > 0.0 and spatial_cap > 0.0 and coord_var is not None:
+        cov_r1_floor = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
+        if img_floor > 0.0 and cov_r1_floor > 0.0 and spatial_cap > 0.0 and coord_var is not None:
             pr_t = getattr(rec, "_ema_push_res_t", None)
             if pr_t is not None and pr_t.device == dev:
                 pr_val = pr_t
@@ -2070,21 +2082,37 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
                 m_val = s_det.new_full((), float(getattr(rec, "_ema_margin_val", getattr(rec, "ema_margin", 0.0))))
             u_pr = ((_COV_R1_PUSH_HI - pr_val) / _COV_R1_PUSH_WIDTH).clamp(0.0, 1.0)
             g_onman = torch.where(torch.isfinite(pr_val), u_pr * u_pr * (3.0 - 2.0 * u_pr), pr_val.new_zeros(()))
-            u_pm = ((pm_val - _COV_R1_PMEM_LO) / _COV_R1_PMEM_WIDTH).clamp(0.0, 1.0)
-            g_stage2 = torch.where(torch.isfinite(pm_val), u_pm * u_pm * (3.0 - 2.0 * u_pm), pm_val.new_zeros(()))
-            u_st = ((-m_val - _COV_R1_STARVED_MARGIN_LO) / _COV_R1_STARVED_MARGIN_WIDTH).clamp(0.0, 1.0)
-            g_margin = torch.where(
-                m_init & torch.isfinite(m_val),
-                1.0 - u_st * u_st * (3.0 - 2.0 * u_st),
-                m_val.new_zeros(()),
-            )
+            if has_batchnorm:
+                cov_energy_cap = float(_COV_R1_ENERGY_CAP_BN)
+                u_pm = ((pm_val - _COV_R1_PMEM_LO_BN) / _COV_R1_PMEM_WIDTH_BN).clamp(0.0, 1.0)
+                g_stage2 = torch.where(torch.isfinite(pm_val), u_pm * u_pm * (3.0 - 2.0 * u_pm), pm_val.new_zeros(()))
+                u_mg = ((m_val - _COV_R1_MARGIN_LO_BN) / _COV_R1_MARGIN_WIDTH_BN).clamp(0.0, 1.0)
+                g_margin = torch.where(
+                    m_init & torch.isfinite(m_val),
+                    u_mg * u_mg * (3.0 - 2.0 * u_mg),
+                    m_val.new_zeros(()),
+                )
+                cov_lip_lo = _COV_R1_LIP_LO_BN
+                cov_lip_width = _COV_R1_LIP_WIDTH_BN
+            else:
+                cov_energy_cap = float(_COV_R1_ENERGY_CAP)
+                u_pm = ((pm_val - _COV_R1_PMEM_LO) / _COV_R1_PMEM_WIDTH).clamp(0.0, 1.0)
+                g_stage2 = torch.where(torch.isfinite(pm_val), u_pm * u_pm * (3.0 - 2.0 * u_pm), pm_val.new_zeros(()))
+                u_st = ((-m_val - _COV_R1_STARVED_MARGIN_LO) / _COV_R1_STARVED_MARGIN_WIDTH).clamp(0.0, 1.0)
+                g_margin = torch.where(
+                    m_init & torch.isfinite(m_val),
+                    1.0 - u_st * u_st * (3.0 - 2.0 * u_st),
+                    m_val.new_zeros(()),
+                )
+                cov_lip_lo = _COV_R1_LIP_LO
+                cov_lip_width = _COV_R1_LIP_WIDTH
             var_d = coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
             s_cap_ref = torch.where(was_init, s_ref, torch.where(fin_s, s_det, s_det.new_zeros(())))
             lip_coord = (s_cap_ref.clamp_min(0.0) * var_d).sqrt()
-            u_lip = ((lip_coord - _COV_R1_LIP_LO) / _COV_R1_LIP_WIDTH).clamp(0.0, 1.0)
+            u_lip = ((lip_coord - cov_lip_lo) / cov_lip_width).clamp(0.0, 1.0)
             g_lip = torch.where(torch.isfinite(lip_coord), u_lip * u_lip * (3.0 - 2.0 * u_lip), lip_coord.new_zeros(()))
-            raw_cov = (float(_COV_R1_FLOOR) * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
-            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / float(_COV_R1_ENERGY_CAP)))
+            raw_cov = (cov_r1_floor * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
+            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / cov_energy_cap))
             cov_floor = torch.where(torch.isfinite(var_d) & torch.isfinite(cov_bounded), cov_bounded, cov_floor)
         lam_eff = (lam_cap + float(img_floor) + cov_floor).to(dtype=torch.float32).detach()
 
@@ -3304,7 +3332,8 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
                             sq_weighted = sq_weighted + self.fake_weight * sq_f_raw.mean()
                         s_batch = sq_weighted / w_sum
                         coord_var: Optional[torch.Tensor] = None
-                        if img_floor > 0.0 and _COV_R1_FLOOR > 0.0:
+                        cov_r1_floor_chk = _COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR
+                        if img_floor > 0.0 and cov_r1_floor_chk > 0.0:
                             if b_r >= 2:
                                 xr_flat = x_real.detach().float().reshape(b_r, -1)
                                 coord_var = xr_flat.var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
@@ -3317,7 +3346,7 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
                                     ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
                                     coord_var = x_real.new_full((), (ds_v * ds_v) * inv_dim, dtype=torch.float64)
                         lam_eff = self._compute_zero_jensen_hill_lambda(
-                            s_batch, img_floor=img_floor, coord_var=coord_var
+                            s_batch, img_floor=img_floor, coord_var=coord_var, has_batchnorm=has_batchnorm
                         )
                         total = lam_eff * sq_weighted
                         norm_stat = (s_batch.detach().clamp_min(0.0) + 1e-12).sqrt()

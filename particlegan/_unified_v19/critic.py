@@ -435,6 +435,7 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         self._etc_call_salt: int = 0
         self._etc_critic_ref: Optional[weakref.ReferenceType[nn.Module]] = None
         self._critic_spatial_cap: float = 0.0
+        self._critic_has_batchnorm: bool = False
         self.cond_fiber_bank = UnifiedV19CondFiberBank()
         self._live_captures: List[List[Any]] = []
         self._last_probe_actual_input: Optional[torch.Tensor] = None
@@ -1017,6 +1018,7 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         dup._enable_secant_probe = self._enable_secant_probe
         dup._etc_critic_ref = None
         dup._critic_spatial_cap = float(getattr(self, "_critic_spatial_cap", 0.0))
+        dup._critic_has_batchnorm = bool(getattr(self, "_critic_has_batchnorm", False))
         dup.clear_step_etc()
 
 
@@ -1530,6 +1532,10 @@ def _attach_unified_v19_critic_hook(critic: nn.Module | None, record: CriticStep
     )
     record._etc_critic_ref = weakref.ref(critic)
     record._critic_spatial_cap = _compute_critic_spatial_cap(critic)
+    record._critic_has_batchnorm = any(
+        isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
+        for m in critic.modules()
+    )
     _attach_fp32_readout_guards(critic)
     if getattr(critic, "_unified_v19_hook_registered", False):
         return
