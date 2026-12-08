@@ -234,8 +234,22 @@ def test_scalar_bias_live_tracking_and_wide_rms_norm_readout_breakout() -> None:
         od.step()
     bias_move = abs(float(d_mod.head.bias.detach().item()))
     aux_move = abs(float(d_mod.aux_scalar.detach().item()))
-    assert bias_move > 0.008, f"scalar logit bias froze near Nash: |bias|={bias_move}"
-    assert bias_move > aux_move * 1.35, f"expected bias live floor > unclamped scalar: {bias_move} vs {aux_move}"
+    assert bias_move > 0.012, f"scalar logit bias froze near Nash: |bias|={bias_move}"
+    assert bias_move > aux_move * 2.0, f"expected bias live floor > unclamped scalar: {bias_move} vs {aux_move}"
+
+    # 1b. Cross-layer ref_t smoothing capped at 0.50*peak_new still keeps d_score.bias un-crushed under 50x conv gradients.
+    d_conv = nn.Sequential(nn.Conv2d(3, 16, 4, stride=2, padding=1, bias=False), nn.Flatten(), nn.Linear(64, 1, bias=True))
+    with torch.no_grad():
+        nn.init.orthogonal_(d_conv[0].weight.view(16, -1), gain=10.0)
+        d_conv[2].weight.fill_(3.5 / math.sqrt(64.0))
+        d_conv[2].bias.zero_()
+    g_c = torch.Generator().manual_seed(909)
+    _, od_c = _make_v19_critic_opt(d_conv, lr=0.014, d_lr_mult=1.5, smoothing=0.0061)
+    d_conv[0].weight.grad = torch.randn(d_conv[0].weight.shape, generator=g_c) * 50.0
+    d_conv[2].weight.grad = torch.randn(d_conv[2].weight.shape, generator=g_c)
+    d_conv[2].bias.grad = torch.tensor([0.35])
+    od_c.step()
+    assert abs(float(d_conv[2].bias.detach().item())) > 0.5 * 0.021
 
     # 2. Wide rms_norm -> Linear(384, 1, bias=True) readout still breaks out of period-2 bang-bang cleanly.
     d = 384

@@ -98,7 +98,7 @@ _CRITIC_RO_REC_WIDTH = 0.40  # Smooth recovery ramp over ema_flip_cos in [-0.50,
 _CRITIC_RO_REC_RATE = 0.10  # Fast recovery rate back toward 1.0 once backbone is active and non-flipping
 _CRITIC_RO_REC_MIN_RATE = 0.02  # Unconditional readout recovery floor when unstarved (never latches d_score relative to backbone)
 _CRITIC_RO_BIAS_GAIN_FLOOR = 0.25  # Floor on scalar readout bias gain so bias keeps logit-mean tracking authority when weight damps
-_SCALAR_BIAS_COH_FLOOR = 0.20  # Minimum coherence floor on scalar logit bias under local peak_new smoothing (live near-Nash tracking without wobble)
+_SCALAR_BIAS_COH_FLOOR = 0.35  # Scalar logit-bias coherence floor paired with cross-layer ref_t smoothing (capped at 0.50*peak_new, matching v17 & gen-free path)
 _CRITIC_RO_GAIN_FLOOR = 1e-4  # Absolute safety lower bound on readout trust gain (per-param floor is sqrt(1/fan_in))
 _CRITIC_WHOLE_FLIP_LO = 0.60  # Unstarved whole-critic period-2 bounce deadband (1.0 for ema_flip_cos >= -0.60; clears Zero-Norm -0.44)
 _CRITIC_WHOLE_FLIP_WIDTH = 0.25  # Smooth ramp over ema_flip_cos in [-0.85, -0.60] (catches -0.74..-0.98 backbone+readout bounce)
@@ -1363,7 +1363,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
         has_smooth = s_base > 0.0
         if has_smooth:
             rel_mult = critic_rel_mult if is_critic_role else _REL_SMOOTH_GEN
-            if is_critic_role and (use_polar_2d or is_scalar_bias):
+            if is_critic_role and use_polar_2d:
                 s_eff_t = torch.minimum((rel_mult * s_base) * peak_new_t, _REL_SMOOTH_MAX * peak_new_t)
             else:
                 if scale_ref_f > 0.0:
