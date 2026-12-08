@@ -44,27 +44,39 @@ _ETC_RNN_WIDTH = 0.15
 _ETC_DUP_MAX = 0.05
 _ETC_FLAT_MAX_DIM = 8192
 
-# Clock-free equilibrium-bandpass ADA memorization controller (16 B persisted state: ema_rt + p_mem, 0 extra syncs):
+# Clock-free anti-windup equilibrium-bandpass ADA memorization controller (16 B persisted state: ema_rt + p_mem, 0 extra syncs):
 # Tracks midpoint-centered, shift-invariant sign accuracy r_t = 0.5*(E[sign(D_real - mid)] + E[sign(-(D_fake - mid))])
-# strictly when on-manifold and settled, driving Stage 1 (Law 2.4 ETC, p_mem in [0, 0.50]) first and Stage 2
-# (Law 2.3 Per-Coord Scale-Covariant R1 + Law 4.1 m_g shift, p_mem in [0.25, 0.65]) smoothly on sustained memorization
-# without one-way latching.
+# strictly when on-manifold with positive real>fake entry margin (m_val in [0.055, 0.100]), synchronizing Stage 2
+# (Law 2.3 Per-Coord Scale-Covariant R1, p_mem in [0.18, 0.45]) ahead of full Stage 1 (Law 2.4 ETC, p_mem in [0, 0.80])
+# so ETC never blurs ema_rt into starving Stage 2 on memorizing critics, while high-margin transients (|m|>0.75) and
+# settled N=inf critics (e.g. BN-DCGAN) unwind cleanly without 12.5x integrator windup or one-way latching.
 _MEM_RT_EMA_BETA = 0.95
-_MEM_RT_TARGET = 0.69
-_MEM_MARGIN_KNEE = 1.00
-_MEM_MARGIN_SLOPE = 0.00
+_MEM_RT_TARGET = 0.27
+_MEM_RT_HOLD_LO = 0.05
+_MEM_MARGIN_KNEE = 0.75
+_MEM_MARGIN_SLOPE = 0.70
 _MEM_PUSH_HI = 0.22
 _MEM_PUSH_LO = 0.17
-_MEM_MARGIN_LO_FLOOR = 0.70
-_MEM_MARGIN_LO_WIDTH = 0.25
+_MEM_BN_EVAL_PUSH_HI = 0.26
+_MEM_BN_EVAL_MAX_B = 64
+# Canonical Karras ADA (r_t=0.60) target for shared-statistic D.eval() observability on batch-coupled (BN) critics:
+# during active N=inf convergence, lagged BN running stats induce transient D.eval() separation (r_t ~ 0.35-0.45),
+# whereas genuine finite-sample BN memorization drives D.eval() r_t -> 0.85-1.00; non-BN critics stay bit-exact on 0.27/0.05.
+_MEM_BN_RT_TARGET = 0.60
+_MEM_BN_RT_HOLD_LO = 0.25
+_MEM_MARGIN_LO_FLOOR = 0.055
+_MEM_MARGIN_LO_WIDTH = 0.045
+_MEM_STARVED_MARGIN_LO = 0.02
+_MEM_STARVED_MARGIN_WIDTH = 0.03
 _MEM_MARGIN_HI = 4.00
 _MEM_MARGIN_LO = 3.00
-_MEM_ETA_UP = 0.010
-_MEM_ETA_DOWN = 0.005
+_MEM_ETA_UP = 0.20
+_MEM_ETA_DOWN_HOLD = 0.0005
+_MEM_ETA_DOWN_FAST = 0.030
 _MEM_OFF_RELAX = 0.01
-_MEM_ETC_GAIN = 2.0
-_MEM_STAGE2_LO = 0.25
-_MEM_STAGE2_WIDTH = 0.40
+_MEM_ETC_GAIN = 1.25
+_MEM_STAGE2_LO = 0.18
+_MEM_STAGE2_WIDTH = 0.27
 
 _UNIFIED_V19_PACKET_KEYS = frozenset({
     *_T1C_PACKET_KEYS,
@@ -662,11 +674,62 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         self._ema_margin_t = torch.where(fin_m, updated_m, prev_m)
         self._margin_init_t = torch.where(fin_m, prev_init.new_full((), 1.0), prev_init)
 
+        # For batch-coupled critics (BatchNorm/Dropout), separate real/fake train-mode passes confound D_real vs D_fake
+        # with mini-batch statistics; once approaching the manifold (prev_pr < 0.26; 0 calls off-manifold / on dcgan_r256),
+        # measure unconfounded shared-statistic D.eval() logits without mutating BN running buffers or RNG state.
+        critic_ref = getattr(self, "_etc_critic_ref", None)
+        critic_mod = critic_ref() if critic_ref is not None else None
+        use_bn_eval = (
+            critic_mod is not None
+            and bool(getattr(critic_mod, "_unified_v19_has_bn", False))
+            and critic_mod.training
+            and isinstance(x_real, torch.Tensor)
+            and isinstance(x_fake, torch.Tensor)
+            and x_real.ndim >= 2
+            and tuple(x_fake.shape) == tuple(x_real.shape)
+            and int(x_real.shape[0]) >= 2
+        )
+        bn_eval_pair: Optional[Tuple[torch.Tensor, torch.Tensor]] = None
+        if use_bn_eval:
+            prev_pr_host = (
+                float(self._ema_push_res_val)
+                if self._ema_push_res_t is None
+                else float(self.ema_push_res)
+            )
+            if math.isfinite(prev_pr_host) and prev_pr_host < _MEM_BN_EVAL_PUSH_HI:
+                n_bn = min(_MEM_BN_EVAL_MAX_B, int(x_real.shape[0]))
+                try:
+                    out_ev = _eval_v19_probe_forward(
+                        critic_mod,
+                        (torch.cat((x_real[:n_bn].detach(), x_fake[:n_bn].detach()), dim=0),),
+                        {},
+                        self,
+                    )
+                except Exception:
+                    out_ev = None
+                if (
+                    isinstance(out_ev, torch.Tensor)
+                    and out_ev.ndim >= 1
+                    and int(out_ev.shape[0]) == 2 * n_bn
+                ):
+                    r_ev = out_ev[:n_bn].reshape(n_bn, -1).mean(dim=-1)
+                    f_ev = out_ev[n_bn:].reshape(n_bn, -1).mean(dim=-1)
+                    bn_eval_pair = (r_ev, f_ev)
+
         if x_real is not None and x_real.numel() > 0:
             self.observe_scale(x_real, x_fake)
 
-        mid = 0.5 * (r_mean_f + f_mean_f)
-        rt_d = (0.5 * (torch.sign(r_vec - mid).mean() + torch.sign(-(f_vec - mid)).mean())).double()
+        if bn_eval_pair is not None:
+            r_rt, f_rt = bn_eval_pair
+            r_rt_m = r_rt.mean()
+            f_rt_m = f_rt.mean()
+            mid = 0.5 * (r_rt_m + f_rt_m)
+            rt_d = (0.5 * (torch.sign(r_rt - mid).mean() + torch.sign(-(f_rt - mid)).mean())).double()
+            m_mem_raw = (r_rt_m - f_rt_m).double().clamp(-50.0, 50.0)
+        else:
+            mid = 0.5 * (r_mean_f + f_mean_f)
+            rt_d = (0.5 * (torch.sign(r_vec - mid).mean() + torch.sign(-(f_vec - mid)).mean())).double()
+            m_mem_raw = None
         fin_rt = torch.isfinite(rt_d)
         if self._ema_rt_t is not None and self._ema_rt_t.device == dev:
             prev_rt = self._ema_rt_t
@@ -689,7 +752,12 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
             if (self._ema_push_res_t is not None and self._ema_push_res_t.device == dev)
             else real_logits.new_full((), self._ema_push_res_val, dtype=torch.float64)
         )
-        m_val = self._ema_margin_t
+        m_ema = (
+            self._ema_margin_t
+            if (self._ema_margin_t is not None and self._ema_margin_t.device == dev)
+            else real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
+        )
+        m_val = m_mem_raw if m_mem_raw is not None else m_ema
         z64 = prev_pm.new_zeros(())
         m_abs = m_val.abs()
         m_fin = torch.isfinite(m_val)
@@ -705,16 +773,26 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         )
         g_m_lo = torch.where(
             m_fin,
-            _etc_smoothstep01_t((m_abs - _MEM_MARGIN_LO_FLOOR) / _MEM_MARGIN_LO_WIDTH),
+            _etc_smoothstep01_t((m_val - _MEM_MARGIN_LO_FLOOR) / _MEM_MARGIN_LO_WIDTH),
+            z64,
+        )
+        g_starved = torch.where(
+            m_fin,
+            _etc_smoothstep01_t((-m_val - _MEM_STARVED_MARGIN_LO) / _MEM_STARVED_MARGIN_WIDTH),
             z64,
         )
         g_eq = g_pr * g_m_hi
-        r_target_eff = _MEM_RT_TARGET + _MEM_MARGIN_SLOPE * torch.relu(m_abs - _MEM_MARGIN_KNEE)
-        err = ema_rt - r_target_eff
-        dp_up = g_eq * g_m_lo * (_MEM_ETA_UP * err)
-        dp_dn = g_eq * (_MEM_ETA_DOWN * err)
-        dp_flat = (1.0 - g_m_lo) * (-_MEM_OFF_RELAX * prev_pm)
-        dp_in = torch.where(err >= 0.0, dp_up + dp_flat, torch.minimum(dp_dn, dp_flat))
+        rt_target_base = _MEM_BN_RT_TARGET if bn_eval_pair is not None else _MEM_RT_TARGET
+        rt_hold_lo = _MEM_BN_RT_HOLD_LO if bn_eval_pair is not None else _MEM_RT_HOLD_LO
+        r_target_eff = rt_target_base + _MEM_MARGIN_SLOPE * torch.relu(m_abs - _MEM_MARGIN_KNEE)
+        err_up = ema_rt - r_target_eff
+        err_lo = ema_rt - rt_hold_lo
+        dp_up = g_eq * g_m_lo * (_MEM_ETA_UP * err_up)
+        dp_dn_hold = g_eq * (_MEM_ETA_DOWN_HOLD * err_up)
+        dp_dn_fast = g_eq * (_MEM_ETA_DOWN_FAST * err_lo)
+        dp_dn = torch.where(err_lo < 0.0, dp_dn_hold + dp_dn_fast, dp_dn_hold)
+        dp_starved = g_starved * (-_MEM_OFF_RELAX * prev_pm)
+        dp_in = torch.where(err_up >= 0.0, dp_up + dp_starved, torch.minimum(dp_dn, dp_starved))
         dp = torch.where(g_eq > 0.0, dp_in, -_MEM_OFF_RELAX * prev_pm)
         new_pm = (prev_pm + dp).clamp(0.0, 1.0)
         self._p_mem_t = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)

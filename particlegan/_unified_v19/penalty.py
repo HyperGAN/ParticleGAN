@@ -69,20 +69,20 @@ _ATTN_SDPA_MAX_BLOCK_ELEMS: int = 16_777_216  # 64 MiB per FP32 score block
 # Law 2.3 Stage-2 energy-bounded, resolution-invariant, scale-covariant on-manifold R1/R2 floor for wide spatial critics (dim > 16):
 # sigma_coord^2 * E[||grad_x D||^2] (where sigma_coord^2 = var(x, dim=0).mean() = tr(Sigma)/D) is strictly invariant to
 # input scaling x -> s*x, translation x -> x+c, orthogonal rotations Q*x, 2D-vs-4D tensor layout, AND spatial pixel count C*H*W;
-# gated causally on-device by ADA memorization smoothstep((p_mem - 0.25) / 0.40), deterministic spatial critic capacity cap
-# (0 on MLPs & narrow D<=48), dimensionless per-coordinate slope floor smoothstep((||grad_x D||*sigma_coord - 0.12)/0.12),
-# and critic margin non-collapse guard smoothstep((|ema_margin| - 0.30)/0.25) so non-overfitting, narrow, or already-flat
-# critics see identically 0.0 and wide critics never lock into over-flattened margins (0 extra forwards/syncs/state/WD).
-_COV_R1_FLOOR: float = 0.60
-_COV_R1_ENERGY_CAP: float = 0.20
+# gated causally on-device by anti-windup ADA memorization smoothstep((p_mem - 0.18) / 0.27), deterministic spatial critic
+# capacity cap (0 on MLPs & narrow D<=48), dimensionless per-coordinate slope floor smoothstep((||grad_x D||*sigma_coord -
+# 0.006)/0.0045), and starved-negative-margin guard (1 - smoothstep((-ema_margin - 0.02)/0.03)) so non-overfitting, narrow,
+# starved (margin<=-0.05), or already-flat critics see identically 0.0 while memorizing critics hold Stage 2 cleanly.
+_COV_R1_FLOOR: float = 52.0
+_COV_R1_ENERGY_CAP: float = 0.32
 _COV_R1_PUSH_HI: float = 0.35
 _COV_R1_PUSH_WIDTH: float = 0.15
-_COV_R1_PMEM_LO: float = 0.25
-_COV_R1_PMEM_WIDTH: float = 0.40
-_COV_R1_LIP_LO: float = 0.12
-_COV_R1_LIP_WIDTH: float = 0.12
-_COV_R1_MARGIN_LO: float = 0.30
-_COV_R1_MARGIN_WIDTH: float = 0.25
+_COV_R1_PMEM_LO: float = 0.18
+_COV_R1_PMEM_WIDTH: float = 0.27
+_COV_R1_LIP_LO: float = 0.0060
+_COV_R1_LIP_WIDTH: float = 0.0045
+_COV_R1_STARVED_MARGIN_LO: float = 0.02
+_COV_R1_STARVED_MARGIN_WIDTH: float = 0.03
 
 _OOM_EXCEPTIONS: Tuple[type[BaseException], ...] = tuple(
     dict.fromkeys(
@@ -2072,8 +2072,12 @@ class _UnifiedV19PenaltyKernel(_UnifiedPenaltyKernel):
             g_onman = torch.where(torch.isfinite(pr_val), u_pr * u_pr * (3.0 - 2.0 * u_pr), pr_val.new_zeros(()))
             u_pm = ((pm_val - _COV_R1_PMEM_LO) / _COV_R1_PMEM_WIDTH).clamp(0.0, 1.0)
             g_stage2 = torch.where(torch.isfinite(pm_val), u_pm * u_pm * (3.0 - 2.0 * u_pm), pm_val.new_zeros(()))
-            u_mg = ((m_val.abs() - _COV_R1_MARGIN_LO) / _COV_R1_MARGIN_WIDTH).clamp(0.0, 1.0)
-            g_margin = torch.where(m_init & torch.isfinite(m_val), u_mg * u_mg * (3.0 - 2.0 * u_mg), m_val.new_zeros(()))
+            u_st = ((-m_val - _COV_R1_STARVED_MARGIN_LO) / _COV_R1_STARVED_MARGIN_WIDTH).clamp(0.0, 1.0)
+            g_margin = torch.where(
+                m_init & torch.isfinite(m_val),
+                1.0 - u_st * u_st * (3.0 - 2.0 * u_st),
+                m_val.new_zeros(()),
+            )
             var_d = coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
             s_cap_ref = torch.where(was_init, s_ref, torch.where(fin_s, s_det, s_det.new_zeros(())))
             lip_coord = (s_cap_ref.clamp_min(0.0) * var_d).sqrt()
