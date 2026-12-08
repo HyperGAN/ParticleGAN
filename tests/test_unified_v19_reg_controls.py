@@ -358,3 +358,53 @@ else:
             assert torch.equal(p_full["d"][k], p_res["d"][k]), f"param mismatch at {k}"
         assert p_full["od"]["unified_v19_equil"] == p_res["od"]["unified_v19_equil"]
         assert p_full["od"]["unified_v19_equil"]["critic_flip_gain"] < 0.50
+
+
+def test_spatial_critic_1x1_skip_conv_equilibrated_with_spatial_convs() -> None:
+    """Inside spatial-conv ResNet critics (e.g. LeanGNResCritic32 Arm B/C), 1x1 skip convs stay 1.0x (not sqrt(m))."""
+    torch.set_num_threads(1)
+    lr_d = 0.021
+    gen = torch.Generator().manual_seed(707)
+
+    for base_ch in (24, 128):
+        class _MiniResCritic(nn.Module):
+            def __init__(self) -> None:
+                super().__init__()
+                self.c1 = nn.Conv2d(base_ch, 2 * base_ch, 3, stride=2, padding=1, bias=False)
+                self.skip = nn.Conv2d(base_ch, 2 * base_ch, 1, stride=2, bias=False)
+                self.head = nn.Linear(2 * base_ch, 1, bias=True)
+
+        d_fast = _MiniResCritic()
+        d_slow = _MiniResCritic()
+        with torch.no_grad():
+            nn.init.orthogonal_(d_fast.c1.weight.view(2 * base_ch, -1), gain=0.05)
+            nn.init.orthogonal_(d_fast.skip.weight.view(2 * base_ch, -1), gain=0.05)
+            d_fast.head.weight.zero_()
+            d_fast.head.bias.zero_()
+            d_slow.load_state_dict(d_fast.state_dict())
+
+        w_skip0 = d_fast.skip.weight.detach().clone()
+        g_c1 = torch.randn(d_fast.c1.weight.shape, generator=gen)
+        g_skip = torch.randn(d_fast.skip.weight.shape, generator=gen)
+        g_hw = torch.randn(d_fast.head.weight.shape, generator=gen)
+        g_hb = torch.tensor([0.35])
+
+        _, od_f = _make_v19_critic_opt(d_fast, lr=lr_d / 1.5, d_lr_mult=1.5, smoothing=0.0)
+        _, od_s = _make_v19_critic_opt(d_slow, lr=lr_d / 1.5, d_lr_mult=1.5, smoothing=0.0)
+        d_fast.c1.weight.grad, d_fast.skip.weight.grad = g_c1.clone(), g_skip.clone()
+        d_fast.head.weight.grad, d_fast.head.bias.grad = g_hw.clone(), g_hb.clone()
+        d_slow.c1.weight.grad, d_slow.skip.weight.grad = g_c1 * 1e-25, g_skip * 1e-25
+        d_slow.head.weight.grad, d_slow.head.bias.grad = g_hw * 1e-25, g_hb * 1e-25
+        od_f.step()
+        od_s.step()
+
+        dw_f = d_fast.skip.weight.detach() - w_skip0
+        dw_s = d_slow.skip.weight.detach() - w_skip0
+        expected = lr_d * math.sqrt(2.0)  # Exact 1.0x aspect, NOT sqrt(base_ch) = 4.90x / 11.31x!
+        for p_multi in (d_fast.c1.weight, d_fast.skip.weight, d_fast.head.weight):
+            assert all(not isinstance(v, torch.Tensor) for v in od_f.state[p_multi].values())
+        assert math.isclose(float(dw_f.norm().item()), expected, rel_tol=1e-5), (
+            f"base_ch={base_ch} 1x1 skip blew up: got {float(dw_f.norm().item())}, expected {expected}"
+        )
+        assert float((dw_s - dw_f).norm().item() / max(expected, 1e-12)) < 1e-5
+

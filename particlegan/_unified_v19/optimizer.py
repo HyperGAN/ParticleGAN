@@ -1278,6 +1278,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
         is_critic_role: bool,
         deep_critic_polar: bool = False,
         deep_gen_polar: bool = False,
+        has_spatial_critic_conv: bool = False,
         critic_rel_mult: float = _REL_SMOOTH_CRITIC,
         critic_sv_floor: float = 1.0,
         critic_dom_gate: float = 0.0,
@@ -1363,7 +1364,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
         has_smooth = s_base > 0.0
         if has_smooth:
             rel_mult = critic_rel_mult if is_critic_role else _REL_SMOOTH_GEN
-            if is_critic_role and use_polar_2d:
+            if is_critic_role and (use_polar_2d or (is_scalar_bias and has_spatial_critic_conv)):
                 s_eff_t = torch.minimum((rel_mult * s_base) * peak_new_t, _REL_SMOOTH_MAX * peak_new_t)
             else:
                 if scale_ref_f > 0.0:
@@ -1387,6 +1388,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             and p.ndim >= 2
             and m_dim >= 2
             and (not use_polar_2d)
+            and (not (has_spatial_critic_conv and (id(p) in self._conv_layouts)))
         )
 
         if use_moments:
@@ -1395,7 +1397,11 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 st, p, gf_safe, g_max, finite, g_active, step_t, b1_use, b2_eff
             )
             if is_scalar:
-                coh = raw_coh.clamp(_SCALAR_BIAS_COH_FLOOR, 1.0) if is_scalar_bias else raw_coh
+                coh = (
+                    raw_coh.clamp(_SCALAR_BIAS_COH_FLOOR, 1.0)
+                    if (is_scalar_bias and not (is_critic_role and has_spatial_critic_conv))
+                    else raw_coh
+                )
             elif stiff_gate > 0.0:
                 coh = (1.0 - stiff_gate) + stiff_gate * raw_coh
             else:
@@ -1877,10 +1883,10 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             use_deep_gen_polar = False
             d_depth_sc = 1.0
             critic_spatial_cap = 0.0
+            has_spatial_critic_conv = False
             if is_critic_opt:
                 n_deep_critic = 0
                 max_deep_critic_m = 0
-                has_spatial_critic_conv = False
                 max_spatial_cap_w = 0
                 for grp_c in self.param_groups:
                     if self._player(grp_c["role"]) != "critic":
@@ -2047,7 +2053,8 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                                     )
                                 else:
                                     factor_d = aspect_factor
-                                    spec32_fast_entries.append((len(fast_grads), r_d, c_d))
+                                    if not (has_spatial_critic_conv and (id(p) in self._conv_layouts)):
+                                        spec32_fast_entries.append((len(fast_grads), r_d, c_d))
                                     fast_grads.append(grad)
                                     fast_meta.append(
                                         (
@@ -2790,6 +2797,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     is_critic_role=is_critic_role,
                     deep_critic_polar=(is_critic_role and use_deep_critic_polar),
                     deep_gen_polar=((not is_critic_role) and use_deep_gen_polar),
+                    has_spatial_critic_conv=(is_critic_role and has_spatial_critic_conv),
                     critic_rel_mult=critic_rel_eff,
                     critic_sv_floor=critic_sv_floor,
                     critic_dom_gate=critic_dom_gate,
