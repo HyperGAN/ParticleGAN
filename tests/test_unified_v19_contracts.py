@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import copy
 from dataclasses import asdict
+import gc
 import json
 import math
 from pathlib import Path
@@ -17,6 +18,12 @@ import torch
 from torch import nn
 
 import particlegan as pg
+import particlegan._unified_v19.critic as c19
+from particlegan._unified_v19.obs_metric import (
+    is_singular_local_manifold_batch,
+    local_manifold_det_ratio,
+    singular_submanifold_normal_bi_loss,
+)
 from experiments.forge import adapters, clockfree, planning, techniques, views
 from experiments.forge.scaling_benchmark import DCGANCritic, DCGANGenerator
 from experiments.law4_optimizer_profiler import _state_bytes_for_optimizer
@@ -180,6 +187,7 @@ def measure_synthetic_dcgan_opt_state_bytes(
 
 
 def test_unified_v19_recipe_resolution_public_api_and_forge_wiring():
+    assert pg.DEFAULT_RECIPE == "unified_v19"
     recipe = get_recipe("unified_v19")
     assert get_recipe_fields("unified_v19") == asdict(recipe)
 
@@ -575,6 +583,275 @@ def test_unified_v19_synthetic_dcgan_opt_state_bytes_helper():
         )
         assert math.isfinite(report["d_bytes_per_param"]) and report["d_bytes_per_param"] >= 0.0
         assert math.isfinite(report["projected_dcgan_r256_d_mb"]) and report["projected_dcgan_r256_d_mb"] >= 0.0
+    assert healthy["d_total_state_bytes"] == 0
+    assert healthy["total_state_bytes"] == 8
+    assert bounce["d_total_state_bytes"] == 0
+    assert bounce["projected_dcgan_r256_d_bytes"] == 0
+
+
+def test_unified_v19_singular_manifold_weakref_cache_and_continuation():
+    """Verify weakref singular-manifold cache (no id reuse), O(d)/shift/scale symmetries, and fresh-process ckpt parity."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    g = torch.Generator().manual_seed(2026)
+    t_full = torch.randn(32, 6, generator=g)
+    t_base = torch.randn(32, 2, generator=g)
+    t_sing = torch.cat(
+        (t_base, t_base[:, :1] + t_base[:, 1:2], t_base[:, :1] - t_base[:, 1:2], 2.0 * t_base[:, :1], -t_base[:, 1:2]),
+        dim=1,
+    )
+
+    recipe = get_recipe("unified_v19").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    tr = GANTrainer(
+        recipe,
+        nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 6)),
+        nn.Sequential(nn.Linear(6, 16), nn.SiLU(), nn.Linear(16, 1)),
+        prior=MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05),
+        seed=0,
+    )
+    record = tr.opt_d.record
+
+    assert is_singular_local_manifold_batch(t_sing, record=record) is True
+    assert is_singular_local_manifold_batch(t_full, record=record) is False
+
+    # GC address-recycling stress test + in-place mutation invalidation + restore/deepcopy clear
+    for step in range(12):
+        if step % 2 == 0:
+            u = torch.randn(32, 2, generator=g)
+            x_tmp = torch.cat((u, u * 2.0, -u), dim=1)
+            assert is_singular_local_manifold_batch(x_tmp, record=record) is True
+        else:
+            x_tmp = torch.randn(32, 6, generator=g)
+            assert is_singular_local_manifold_batch(x_tmp, record=record) is False
+        del x_tmp
+        gc.collect()
+
+    buf = t_sing.clone()
+    assert is_singular_local_manifold_batch(buf, record=record) is True
+    buf.copy_(t_full)
+    assert is_singular_local_manifold_batch(buf, record=record) is False
+    assert record._singular_manifold_cache is not None
+    assert getattr(copy.deepcopy(record), "_singular_manifold_cache", None) is None
+    record.load_state_dict(record.state_dict())
+    assert record._singular_manifold_cache is None
+
+    # O(d), shift, scale, and 4D-singleton invariance
+    q, _ = torch.linalg.qr(torch.randn(6, 6, generator=g))
+    shift = torch.randn(1, 6, generator=g) * 100.0
+    r0 = local_manifold_det_ratio(t_sing)
+    assert r0 < 1e-4
+    assert abs(r0 - local_manifold_det_ratio(t_sing @ q.T)) < 1e-6
+    assert abs(r0 - local_manifold_det_ratio(t_sing * 1e3 + shift)) < 1e-6
+    assert abs(r0 - local_manifold_det_ratio(t_sing.view(32, 6, 1, 1))) < 1e-6
+
+    xf = torch.randn(16, 6, generator=g, requires_grad=True)
+    l0 = singular_submanifold_normal_bi_loss(xf, t_sing, weight=2.0)
+    l_rot = singular_submanifold_normal_bi_loss(xf @ q.T, t_sing @ q.T, weight=2.0)
+    l_sh = singular_submanifold_normal_bi_loss(xf + shift, t_sing + shift, weight=2.0)
+    l_sc = singular_submanifold_normal_bi_loss(xf * 100.0, t_sing * 100.0, weight=2.0)
+    assert abs(float(l0.item()) - float(l_rot.item())) / max(float(l0.item()), 1e-8) < 1e-4
+    assert abs(float(l0.item()) - float(l_sh.item())) / max(float(l0.item()), 1e-8) < 1e-4
+    assert abs(float(l_sc.item()) / float(l0.item()) - 100.0) < 1e-3
+
+    # Fresh-process exact checkpoint continuation across singular 2D-in-R^6 submanifold
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        bp, cp, rp, sp = tmp / "b.pt", tmp / "c.pt", tmp / "r.pt", tmp / "s.pt"
+        bs = []
+        for _ in range(8):
+            u = torch.randn(32, 2, generator=g)
+            bs.append(torch.cat((u, u[:, :1] + u[:, 1:2], u[:, :1] - u[:, 1:2], 0.5 * u[:, :1], -0.5 * u[:, 1:2]), dim=1))
+        torch.save(bs, bp)
+        driver = f"""
+import sys, torch
+from torch import nn
+from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+def mk(seed):
+    g_m = nn.Sequential(nn.Linear(4, 24), nn.SiLU(), nn.Linear(24, 6))
+    d_m = nn.Sequential(nn.Linear(6, 24), nn.SiLU(), nn.Linear(24, 1))
+    pr = MoGParticlePrior(num_particles=32, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(g_m, seed=seed)
+    init.deterministic_orthogonal_(d_m, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    r = get_recipe("unified_v19").replace(z_dim=4, num_particles=32, prior_kind="mog", training_precision="float32", total_steps=50)
+    return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
+
+bs = torch.load({str(bp)!r}, weights_only=True)
+if sys.argv[1] == "ref":
+    tr = mk(0)
+    for i in range(4):
+        tr.step(bs[i])
+    torch.save(tr.state_dict(), {str(cp)!r})
+    for i in range(4, 8):
+        tr.step(bs[i])
+    torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+                 "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}}, {str(rp)!r})
+else:
+    tr = mk(99)
+    tr.load_state_dict(torch.load({str(cp)!r}, weights_only=False))
+    for i in range(4, 8):
+        tr.step(bs[i])
+    torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+                 "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}}, {str(sp)!r})
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, p1.stderr
+        p2 = subprocess.run([sys.executable, "-c", driver, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, p2.stderr
+        ra, rb = torch.load(rp, weights_only=False), torch.load(sp, weights_only=False)
+        for k in ("G", "D", "prior", "og", "od"):
+            _assert_state_equal(ra[k], rb[k], f"singular.{k}")
+
+
+def test_unified_v19_bn_eval_probe_zero_mutation_and_continuation(monkeypatch):
+    """Verify BN D.eval() probe: 0 calls off-manifold, 0 BN/RNG mutation, canonical Karras 0.60/0.25 gating, & fresh-process ckpt parity."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    gen = DCGANGenerator(32, 16, 16, 64)
+    disc = DCGANCritic(32, 16, 64)
+    prior = MoGParticlePrior(num_particles=32, z_dim=16, sigma=0.05)
+    init.deterministic_orthogonal_(gen, seed=0)
+    init.deterministic_orthogonal_(disc, seed=1)
+    init.deterministic_orthogonal_(prior, seed=2)
+    recipe = get_recipe("unified_v19").replace(
+        z_dim=16, num_particles=32, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+    tr = GANTrainer(recipe, gen, disc, prior=prior, seed=0)
+
+    disc_eval_calls = [0]
+    orig_eval = c19._eval_v19_probe_forward
+
+    def _wrapped_eval(mod, *args, **kwargs):
+        if mod is disc:
+            disc_eval_calls[0] += 1
+        return orig_eval(mod, *args, **kwargs)
+
+    monkeypatch.setattr(c19, "_eval_v19_probe_forward", _wrapped_eval)
+
+    rng = torch.Generator().manual_seed(42)
+    real = torch.empty(8, 3, 32, 32).uniform_(-1.0, 1.0, generator=rng)
+    for _ in range(5):
+        assert tr.opt_d.record._ema_push_res_t is None
+        tr.step(real)
+    assert tr.opt_d.record.ema_push_res > 0.26
+    assert disc_eval_calls[0] == 0, "BN D.eval() probe must not fire off-manifold (pr >= 0.26)"
+
+    # Active pr < 0.26 probe: verify zero BN buffer mutation & zero RNG mutation
+    tr.opt_d.record.ema_push_res = 0.15
+    fake = gen(prior.z[:8].detach()).detach()
+    disc.train()
+    rl = disc(real).detach()
+    fl = disc(fake).detach()
+    bn_before = {
+        name: (m.running_mean.clone(), m.running_var.clone(), int(m.num_batches_tracked.item()), m.training)
+        for name, m in disc.named_modules()
+        if isinstance(m, nn.BatchNorm2d)
+    }
+    assert bn_before
+    cpu_rng_b = torch.get_rng_state()
+    py_rng_b = random.getstate()
+    tr.opt_d.record.observe_margin_and_scale(rl, fl, x_real=real, x_fake=fake)
+    assert disc_eval_calls[0] == 1
+    for name, m in disc.named_modules():
+        if isinstance(m, nn.BatchNorm2d):
+            rm, rv, nbt, tr_flag = bn_before[name]
+            assert torch.equal(m.running_mean, rm)
+            assert torch.equal(m.running_var, rv)
+            assert int(m.num_batches_tracked.item()) == nbt
+            assert m.training == tr_flag
+    assert torch.equal(cpu_rng_b, torch.get_rng_state())
+    assert py_rng_b == random.getstate()
+
+    # Semantic control for 13652ec51 BN canonical Karras threshold (0.60/0.25):
+    # On-manifold (fake_onman close to real so ema_push_res stays < 0.26):
+    # moderate transient eval separation (r_t = 0.50 > non-BN 0.27, < BN 0.60) keeps p_mem == 0.0,
+    # whereas genuine memorization (r_t = 1.0 > 0.60) drives p_mem > 0.50.
+    rec_bn = tr.opt_d.record
+    rec_bn.ema_push_res = 0.14
+    rec_bn.ema_margin = 0.30
+    rec_bn.margin_initialized = True
+    rec_bn.ema_rt = 0.0
+    rec_bn.p_mem = 0.0
+    fake_onman = real + 0.05 * torch.empty_like(real).uniform_(-1.0, 1.0, generator=rng)
+    n_bn = int(real.shape[0])
+    r_tr = torch.cat((torch.full((6, 1), 0.25), torch.full((n_bn - 6, 1), -0.25)), dim=0)  # r_t = (6-2)/8 = 0.50
+    f_tr = -r_tr
+    monkeypatch.setattr(c19, "_eval_v19_probe_forward", lambda _m, _a, _k, _r: torch.cat((r_tr, f_tr), dim=0))
+    for _ in range(40):
+        rec_bn.observe_margin_and_scale(rl, fl, x_real=real, x_fake=fake_onman)
+    assert rec_bn.ema_rt > 0.35, f"BN eval probe did not feed ema_rt: {rec_bn.ema_rt}"
+    assert rec_bn.p_mem == 0.0, f"BN transient r_t=0.50 falsely latched p_mem={rec_bn.p_mem}"
+
+    r_mem = torch.full((n_bn, 1), 0.35)
+    f_mem = torch.full((n_bn, 1), -0.35)
+    monkeypatch.setattr(c19, "_eval_v19_probe_forward", lambda _m, _a, _k, _r: torch.cat((r_mem, f_mem), dim=0))
+    for _ in range(30):
+        rec_bn.observe_margin_and_scale(rl, fl, x_real=real, x_fake=fake_onman)
+    assert rec_bn.p_mem > 0.50, f"genuine BN memorization failed to climb: p_mem={rec_bn.p_mem}"
+    monkeypatch.setattr(c19, "_eval_v19_probe_forward", orig_eval)
+
+    # Fresh-process exact checkpoint continuation on BN DCGANCritic across pr < 0.26 boundary
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        bp, cp, rp, sp = tmp / "b.pt", tmp / "c.pt", tmp / "r.pt", tmp / "s.pt"
+        bs = [torch.empty(8, 3, 32, 32).uniform_(-1.0, 1.0, generator=rng) for _ in range(8)]
+        torch.save(bs, bp)
+        driver = f"""
+import sys, torch
+from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+from experiments.forge.scaling_benchmark import DCGANCritic, DCGANGenerator
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+def mk(seed):
+    g_m = DCGANGenerator(32, 16, 16, 64)
+    d_m = DCGANCritic(32, 16, 64)
+    pr = MoGParticlePrior(num_particles=32, z_dim=16, sigma=0.05)
+    init.deterministic_orthogonal_(g_m, seed=seed)
+    init.deterministic_orthogonal_(d_m, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    r = get_recipe("unified_v19").replace(z_dim=16, num_particles=32, prior_kind="mog", training_precision="float32", total_steps=50)
+    return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
+
+bs = torch.load({str(bp)!r}, weights_only=True)
+if sys.argv[1] == "ref":
+    tr = mk(0)
+    for i in range(4):
+        tr.step(bs[i])
+    tr.opt_d.record.ema_push_res = 0.14
+    tr.opt_d.record.ema_margin = 0.35
+    tr.opt_d.record.margin_initialized = True
+    tr.opt_d.record.ema_rt = 0.45
+    tr.opt_d.record.p_mem = 0.60
+    torch.save(tr.state_dict(), {str(cp)!r})
+    for i in range(4, 8):
+        tr.step(bs[i])
+    torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+                 "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}}, {str(rp)!r})
+else:
+    tr = mk(99)
+    tr.load_state_dict(torch.load({str(cp)!r}, weights_only=False))
+    for i in range(4, 8):
+        tr.step(bs[i])
+    torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+                 "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}}, {str(sp)!r})
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, p1.stderr
+        p2 = subprocess.run([sys.executable, "-c", driver, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, p2.stderr
+        ra, rb = torch.load(rp, weights_only=False), torch.load(sp, weights_only=False)
+        for k in ("G", "D", "prior", "og", "od"):
+            _assert_state_equal(ra[k], rb[k], f"bn_dcgan.{k}")
 
 
 if __name__ == "__main__":

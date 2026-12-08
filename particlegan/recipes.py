@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "unified_v18"
+DEFAULT_RECIPE = "unified_v19"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -3302,23 +3302,23 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"unified_v19"`` provides the isolated Five-Laws v19 research preset
-    (matching ``unified-v19``, ``particlegan/_unified_v19/``,
-    ``optimizer_family="unified_v19_equil"``), cloned cleanly from
-    ``unified_v18`` as a strictly clock-free, schema-isolated baseline.
-    ``"unified_v18"`` is the selected Five-Laws capability-complete default
-    (``DEFAULT_RECIPE``, matching ``unified-v18``): an isolated, strictly
-    clock-free core (``particlegan/_unified_v18/``, schema-validated
+    ``"unified_v19"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v19``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v19/``, schema-validated
     checkpoints, zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``)
-    extending ``unified_v17`` with ADA-gated deterministic ``phi``-keyed
-    Empirical-Tangent Gaussian Convolution and scale-covariant Law 2.3 R1
-    (Law 2.4), plus native 2D-reshaped Polar NS for ungrouped spatial convs,
-    symmetric D spatial-conv ratio capping, spectral-safe critic Frobenius
-    scaling, logistic margin saturation braking, and starvation-gated readout
-    flip control split from uniform whole-critic flip damping (Law 4/5,
-    ``optimizer_family="unified_v18_equil"``, ``bf16_channels_last``,
+    extending ``unified_v18`` with zero-state cosine-tiered critic bounce
+    control (``0 B`` critic state, ``8 B`` total), 0-NS spatial Conv2d Frob-MP,
+    single-backward ``direction_blend``, batched attention ``fwAD`` & Sinkhorn
+    (Law 5), rank-1-guarded width-tapered Schatten-32 2D critic equilibration
+    and cross-layer scalar-bias tracking (Law 4), zero-``eigh`` singular
+    submanifold normal Born-Infeld transport (Law 1/3), and anti-windup
+    hysteresis ADA with zero-mutation shared-statistic BN eval observability
+    (Law 2.4, ``optimizer_family="unified_v19_equil"``, ``bf16_channels_last``,
     ``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``, ``prior_reg=0.02``,
     ``ebi_beta=12.0``, ``optimizer_smoothing=0.0061``).
+    ``"unified_v18"`` retains the explicit Five-Laws v18 preset (matching
+    ``unified-v18``, ``particlegan/_unified_v18/``,
+    ``optimizer_family="unified_v18_equil"``).
     ``"unified_v17"`` retains the explicit 0.16.x Five-Laws capability-complete
     preset (matching ``unified-v17``, ``particlegan/_unified_v17/``,
     ``optimizer_family="unified_v17_equil"``).
