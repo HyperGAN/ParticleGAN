@@ -93,50 +93,9 @@ def compute_discrete_atomic_gate(
             if g_exact > 0.0:
                 return g_exact
 
-    # Branch 2: noise-tolerant separated discrete clusters via empty pairwise log-gap & sigma/Delta.
-    if b_eff >= 16:
-        iu, ju = torch.triu_indices(b_eff, b_eff, offset=1, device=y_u.device)
-        pd = d_yy[iu, ju].sort().values
-        min_in = max(4, b_eff // 8)
-        lo_idx = torch.nonzero((pd > tau_0) & (pd < 0.20 * d_max), as_tuple=False).squeeze(-1)
-        if lo_idx.numel() > 0:
-            valid_i = lo_idx[(lo_idx >= (min_in - 1)) & (lo_idx < (pd.numel() - 1))]
-            if valid_i.numel() > 0:
-                ratios = pd[valid_i + 1] / pd[valid_i].clamp_min(1e-12)
-                best_r, best_pos = ratios.max(dim=0)
-                gap_ratio = float(best_r.item())
-                if gap_ratio >= 2.2:
-                    split_i = int(valid_i[int(best_pos.item())].item())
-                    # Require high effective codebook cardinality (Simpson K_eff = 1 / intra_frac >= 8)
-                    # on noisy (sigma > 0) clusters so low-K continuous Gaussian mixtures (e.g. 4-mode
-                    # mixtures with small sigma/Delta) never false-trigger discrete-atomic locking;
-                    # low-K exact zero-noise tasks (e.g. five_word) are handled by Branch 1 above.
-                    intra_frac = float(split_i + 1) / float(max(1, int(pd.numel())))
-                    k_eff = 1.0 / max(intra_frac, 1e-6)
-                    a_cut = float(pd[split_i].item())
-                    b_cut = float(pd[split_i + 1].item())
-                    if k_eff >= 7.0 and int((nn_y <= a_cut).sum().item()) >= max(4, b_eff // 4):
-                        far_mat = torch.where(d_yy >= b_cut, d_yy, float("inf"))
-                        inter_nn = far_mat.amin(dim=-1)
-                        inter_fin = inter_nn[torch.isfinite(inter_nn)]
-                        if inter_fin.numel() >= b_eff // 2:
-                            delta_est = float(torch.quantile(inter_fin, 0.25).item())
-                            if delta_est > 3.0 * a_cut:
-                                in_pairs = pd[: split_i + 1]
-                                sig_coord = math.sqrt(float(in_pairs.square().mean().item()) / (2.0 * float(dim)))
-                                ratio_sd = sig_coord / max(delta_est, 1e-12)
-                                u_sd = min(1.0, max(0.0, (0.0265 - ratio_sd) / 0.0035))
-                                u_gap = min(1.0, max(0.0, (gap_ratio - 2.2) / 1.3))
-                                u_k = min(1.0, max(0.0, (k_eff - 7.0) / 5.0))
-                                s_sd = u_sd * u_sd * (3.0 - 2.0 * u_sd)
-                                s_gap = u_gap * u_gap * (3.0 - 2.0 * u_gap)
-                                s_k = u_k * u_k * (3.0 - 2.0 * u_k)
-                                g_noisy = float(s_sd * s_gap * s_k)
-                                if g_noisy > 0.0:
-                                    return g_noisy
-
-    # Branch 3: persistent sharp/tight-cluster fallback for rare zero-duplicate batches when K >> B.
-    if (
+    # Branch 2 (branchless, zero-nonzero) & Branch 3: pack scalar checks into 1 sync when both eligible.
+    has_b2 = b_eff >= 16
+    has_b3 = (
         charts is not None
         and radii is not None
         and charts.ndim == 2
@@ -144,22 +103,85 @@ def compute_discrete_atomic_gate(
         and charts.shape[1] == dim
         and radii.ndim == 1
         and radii.shape[0] == charts.shape[0]
-    ):
-        cf = charts.detach().float().to(device=yf.device)
+    )
+    pd: Optional[torch.Tensor] = None
+    min_in = max(4, b_eff // 8)
+    best_r_t: Optional[torch.Tensor] = None
+    best_off_t: Optional[torch.Tensor] = None
+    if has_b2:
+        iu, ju = torch.triu_indices(b_eff, b_eff, offset=1, device=y_u.device)
+        pd = d_yy[iu, ju].sort().values
+        n_pd = int(pd.numel())
+        if n_pd > min_in:
+            pd_lo = pd[min_in - 1 : n_pd - 1]
+            pd_hi = pd[min_in:n_pd]
+            in_band = (pd_lo > tau_0) & (pd_lo < (0.20 * d_max))
+            ratios = torch.where(in_band, pd_hi / pd_lo.clamp_min(1e-12), pd_lo.new_zeros(()))
+            best_r_t, best_off_t = ratios.max(dim=0)
+
+    rad_sd_t: Optional[torch.Tensor] = None
+    cf_b3: Optional[torch.Tensor] = None
+    sc_b3: Optional[torch.Tensor] = None
+    nn_cc_b3: Optional[torch.Tensor] = None
+    if has_b3:
+        assert charts is not None and radii is not None
+        cf_b3 = charts.detach().float().to(device=yf.device)
         rf = radii.detach().float().to(device=yf.device)
-        cf_c = cf - cf.mean(dim=0, keepdim=True)
-        sc = torch.maximum(y_scale, cf_c.abs().amax()).clamp_min(1e-30)
-        d_cc = torch.cdist(cf / sc, cf / sc, p=2.0) * sc
+        cf_c = cf_b3 - cf_b3.mean(dim=0, keepdim=True)
+        sc_b3 = torch.maximum(y_scale, cf_c.abs().amax()).clamp_min(1e-30)
+        d_cc = torch.cdist(cf_b3 / sc_b3, cf_b3 / sc_b3, p=2.0) * sc_b3
         d_cc.fill_diagonal_(float("inf"))
-        nn_cc = d_cc.amin(dim=1).clamp_min(1e-12 * sc)
-        rad_sd = float(torch.median(rf / (math.sqrt(float(dim)) * nn_cc)).item())
-        if rad_sd < 0.025:
-            d_yc = torch.cdist(yf / sc, cf / sc, p=2.0) * sc
-            q75_yc = float(torch.quantile(d_yc.amin(dim=1), 0.75).item())
-            med_nn = float(torch.median(nn_cc).item())
-            if q75_yc < 0.08 * med_nn:
-                u_r = min(1.0, max(0.0, (0.025 - rad_sd) / 0.004))
-                return float(u_r * u_r * (3.0 - 2.0 * u_r))
+        nn_cc_b3 = d_cc.amin(dim=1).clamp_min(1e-12 * sc_b3)
+        rad_sd_t = torch.median(rf / (math.sqrt(float(dim)) * nn_cc_b3))
+
+    gap_ratio = 0.0
+    rad_sd = 1.0
+    if best_r_t is not None and rad_sd_t is not None:
+        gap_v, rad_v = torch.stack((best_r_t.float(), rad_sd_t.float())).tolist()
+        gap_ratio = float(gap_v)
+        rad_sd = float(rad_v)
+    elif best_r_t is not None:
+        gap_ratio = float(best_r_t.item())
+    elif rad_sd_t is not None:
+        rad_sd = float(rad_sd_t.item())
+
+    if best_r_t is not None and best_off_t is not None and pd is not None and gap_ratio >= 2.2:
+        split_i = (min_in - 1) + int(best_off_t.item())
+        # Require high effective codebook cardinality (Simpson K_eff = 1 / intra_frac >= 8)
+        # on noisy (sigma > 0) clusters so low-K continuous Gaussian mixtures (e.g. 4-mode
+        # mixtures with small sigma/Delta) never false-trigger discrete-atomic locking;
+        # low-K exact zero-noise tasks (e.g. five_word) are handled by Branch 1 above.
+        intra_frac = float(split_i + 1) / float(max(1, int(pd.numel())))
+        k_eff = 1.0 / max(intra_frac, 1e-6)
+        a_cut = float(pd[split_i].item())
+        b_cut = float(pd[split_i + 1].item())
+        if k_eff >= 7.0 and int((nn_y <= a_cut).sum().item()) >= max(4, b_eff // 4):
+            far_mat = torch.where(d_yy >= b_cut, d_yy, float("inf"))
+            inter_nn = far_mat.amin(dim=-1)
+            inter_fin = inter_nn[torch.isfinite(inter_nn)]
+            if inter_fin.numel() >= b_eff // 2:
+                delta_est = float(torch.quantile(inter_fin, 0.25).item())
+                if delta_est > 3.0 * a_cut:
+                    in_pairs = pd[: split_i + 1]
+                    sig_coord = math.sqrt(float(in_pairs.square().mean().item()) / (2.0 * float(dim)))
+                    ratio_sd = sig_coord / max(delta_est, 1e-12)
+                    u_sd = min(1.0, max(0.0, (0.0265 - ratio_sd) / 0.0035))
+                    u_gap = min(1.0, max(0.0, (gap_ratio - 2.2) / 1.3))
+                    u_k = min(1.0, max(0.0, (k_eff - 7.0) / 5.0))
+                    s_sd = u_sd * u_sd * (3.0 - 2.0 * u_sd)
+                    s_gap = u_gap * u_gap * (3.0 - 2.0 * u_gap)
+                    s_k = u_k * u_k * (3.0 - 2.0 * u_k)
+                    g_noisy = float(s_sd * s_gap * s_k)
+                    if g_noisy > 0.0:
+                        return g_noisy
+
+    if has_b3 and rad_sd < 0.025 and cf_b3 is not None and sc_b3 is not None and nn_cc_b3 is not None:
+        d_yc = torch.cdist(yf / sc_b3, cf_b3 / sc_b3, p=2.0) * sc_b3
+        q75_yc = float(torch.quantile(d_yc.amin(dim=1), 0.75).item())
+        med_nn = float(torch.median(nn_cc_b3).item())
+        if q75_yc < 0.08 * med_nn:
+            u_r = min(1.0, max(0.0, (0.025 - rad_sd) / 0.004))
+            return float(u_r * u_r * (3.0 - 2.0 * u_r))
     return 0.0
 
 

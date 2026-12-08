@@ -656,12 +656,12 @@ def deconflicted_chart_routing(
     r_halo_near = r_halo_all[near_idx]
     basin_near = basin_rad_all[near_idx]
 
-    # Update persistent in-basin fake chart occupancy EMA (zero RNG, clock-free, CUDA-deterministic).
+    # Update persistent in-basin fake chart occupancy EMA (zero RNG, clock-free, CUDA-deterministic, 0-sync).
     in_basin = d_near <= basin_near
-    if bool(in_basin.any()):
-        batch_fake_cnt = F.one_hot(near_idx[in_basin], num_classes=k).to(dtype=torch.float32).sum(dim=0)
-    else:
-        batch_fake_cnt = torch.zeros(k, device=xf.device, dtype=torch.float32)
+    batch_fake_cnt = (
+        F.one_hot(near_idx, num_classes=k).to(dtype=torch.float32)
+        * in_basin.to(dtype=torch.float32).unsqueeze(1)
+    ).sum(dim=0)
     batch_fake_frac = batch_fake_cnt / float(max(1, b_f))
     alpha_f = chart_effective_alpha(max(1, b_f), max(1, k))
     next_fake_mass = (
@@ -698,35 +698,40 @@ def deconflicted_chart_routing(
 
     # 2. Quota-balanced Laguerre commitment across K >= 3 charts (avoids Voronoi init asymmetry
     #    on valley stragglers while rebalancing >1.6 SE surplus -> deficit charts under s_thermal > 0.02).
-    w_target = w_real.float() + 2.0 * deficit_k
-    w_target = w_target / w_target.sum().clamp_min(1e-8)
-    _, _, win_idx = laguerre_hard_commitment(
-        xf, cf, w_target, radii_eff, ell_f, eps_chart=0.08, iters=8
-    )
-
+    #    Skip Laguerre Sinkhorn when thermally settled (s_th_gate <= 0.5 and no active rebalance),
+    #    since target_idx reduces identically to near_idx and g_rebal_row is identically zero.
     u_th = min(1.0, max(0.0, (float(s_thermal) - 0.02) / 0.18))
     s_th_gate = u_th * u_th * (3.0 - 2.0 * u_th)
-    total_def = float(deficit_k.sum().item())
-    if total_def > 1e-4 and s_th_gate > 1e-4:
-        win_def = deficit_k[win_idx]
-        src_sur = surplus_k[near_idx]
-        cross_chart = (win_idx != near_idx) & (win_def > 0.0) & (src_sur > 0.0)
-        rebal_strength = torch.clamp(
-            (win_def / (w_real[win_idx].clamp_min(1e-6))).clamp(0.0, 1.0),
-            0.0,
-            1.0,
+    total_def = float(deficit_k.sum().item()) if s_th_gate > 1e-4 else 0.0
+    need_rebal = total_def > 1e-4 and s_th_gate > 1e-4
+    if s_th_gate > 0.5 or need_rebal:
+        w_target = w_real.float() + 2.0 * deficit_k
+        w_target = w_target / w_target.sum().clamp_min(1e-8)
+        _, _, win_idx = laguerre_hard_commitment(
+            xf, cf, w_target, radii_eff, ell_f, eps_chart=0.08, iters=8
         )
-        g_rebal_row = torch.where(
-            cross_chart,
-            float(w_valley * s_th_gate) * rebal_strength,
-            torch.zeros_like(g_valley_row),
-        )
+        if need_rebal:
+            win_def = deficit_k[win_idx]
+            src_sur = surplus_k[near_idx]
+            cross_chart = (win_idx != near_idx) & (win_def > 0.0) & (src_sur > 0.0)
+            rebal_strength = torch.clamp(
+                (win_def / (w_real[win_idx].clamp_min(1e-6))).clamp(0.0, 1.0),
+                0.0,
+                1.0,
+            )
+            g_rebal_row = torch.where(
+                cross_chart,
+                float(w_valley * s_th_gate) * rebal_strength,
+                torch.zeros_like(g_valley_row),
+            )
+        else:
+            g_rebal_row = torch.zeros_like(g_valley_row)
+        # Valley stragglers commit to quota-balanced win_idx while hot (s_th_gate > 0.5) so K>=3
+        # modes populate evenly, and settle to local near_idx once thermally cool.
+        target_idx = win_idx if s_th_gate > 0.5 else torch.where(g_rebal_row > 0.0, win_idx, near_idx)
     else:
         g_rebal_row = torch.zeros_like(g_valley_row)
-
-    # Valley stragglers commit to quota-balanced win_idx while hot (s_th_gate > 0.5) so K>=3
-    # modes populate evenly, and settle to local near_idx once thermally cool.
-    target_idx = win_idx if s_th_gate > 0.5 else torch.where(g_rebal_row > 0.0, win_idx, near_idx)
+        target_idx = near_idx
     target_c = cf[target_idx]
     target_halo = r_halo_all[target_idx]
     route_weight = torch.maximum(g_valley_row, g_rebal_row)

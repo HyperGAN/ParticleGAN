@@ -448,7 +448,9 @@ class _UnifiedV19CouplingBase(nn.Module):
         x_t: torch.Tensor,
         y_t: torch.Tensor,
         ell_global: torch.Tensor,
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        *,
+        return_active: bool = False,
+    ) -> Any:
         """Position-symmetric gap-guarded conformal local horizons ``(ell_x, ell_y, d_yy)``.
 
         Evaluates the exact same detached target-scale field ``ell_tilde(.)`` on both
@@ -494,7 +496,8 @@ class _UnifiedV19CouplingBase(nn.Module):
         u_width = min(1.0, max(0.0, (kappa_width - 2.85) / 0.85))
         g_width = u_width * u_width * (3.0 - 2.0 * u_width)
         if g_width <= 1e-4:
-            return ell_g.expand(b_f).clone(), ell_g.expand(b_r).clone(), d_yy
+            ex, ey = ell_g.expand(b_f).clone(), ell_g.expand(b_r).clone()
+            return (ex, ey, d_yy, False) if return_active else (ex, ey, d_yy)
 
         q_ref = _quantile_1d_sorted(r_patch_s, self.nn_quantile).clamp_min(1e-6)
         s_target = (ell_g * (r_patch / q_ref)).clamp(0.70 * ell_g, 4.50 * ell_g)
@@ -510,7 +513,7 @@ class _UnifiedV19CouplingBase(nn.Module):
         d2_xy_u = torch.cdist(x_u, y_u, p=2.0).square()
         w_xy = torch.softmax(-d2_xy_u / two_bw_sq, dim=1)
         ell_x = (w_xy @ s_raw).clamp_min(1e-6)
-        return ell_x, ell_y, d_yy
+        return (ell_x, ell_y, d_yy, True) if return_active else (ell_x, ell_y, d_yy)
 
     @torch.no_grad()
     def _screening_energy(self, c_hat: torch.Tensor) -> torch.Tensor:
@@ -1194,9 +1197,10 @@ class _UnifiedV19CouplingBase(nn.Module):
         d_yy_cached: Optional[torch.Tensor] = None
 
         if self.multiscale_horizon and (cond_fake is None) and (cond_real is None) and b_f >= 12 and b_r >= 12:
-            ell_x_ms, ell_y_ms, d_yy_cached = self._conformal_local_horizons(x_aug, y_aug, ell)
-            if not bool(torch.allclose(ell_y_ms, ell.detach().float().clamp_min(1e-6).expand_as(ell_y_ms))):
-                g_width_active = True
+            ell_x_ms, ell_y_ms, d_yy_cached, g_width_active = self._conformal_local_horizons(
+                x_aug, y_aug, ell, return_active=True
+            )
+            if g_width_active:
                 ell_xy = torch.sqrt(ell_x_ms.unsqueeze(1) * ell_y_ms.unsqueeze(0)).to(ell.dtype)
                 ell_xx = torch.sqrt(ell_x_ms.unsqueeze(1) * ell_x_ms.unsqueeze(0)).to(ell.dtype)
                 ell_y_loc = ell_y_ms.to(ell.dtype)
@@ -1217,10 +1221,10 @@ class _UnifiedV19CouplingBase(nn.Module):
                 wv_pt = self._compute_valley_gate(yf_sup, ell, self.rho) * (1.0 - g_conn_fwd)
                 wv_sup = max(w_valley_chart, wv_pt)
                 wv_sup_cached = wv_sup
-                pos_mask = d_yy_sup > 0.0
+                pos_vals = d_yy_sup[d_yy_sup > 0.0]
                 med_d = (
-                    _quantile_1d_fast(d_yy_sup[pos_mask], 0.25).clamp_min(1e-5)
-                    if bool(pos_mask.any())
+                    _quantile_1d_fast(pos_vals, 0.25).clamp_min(1e-5)
+                    if pos_vals.numel() > 0
                     else ell_f_base
                 )
                 if g_width_active and ell_y_loc.ndim == 1:
@@ -1290,9 +1294,6 @@ class _UnifiedV19CouplingBase(nn.Module):
 
         mask_xy = self._discrete_pair_mask(cond_fake, cond_real, b_f, b_r)
         mask_xx = self._discrete_pair_mask(cond_fake, cond_fake, b_f, b_f)
-        P_xy = self._sinkhorn_slack(
-            c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), hollow=False, pair_mask=mask_xy
-        )
         use_hollow = self.self_coupling == "hollow" or (
             x_fake.ndim >= 2
             and not _has_spatial_dims(x_fake)
@@ -1308,9 +1309,23 @@ class _UnifiedV19CouplingBase(nn.Module):
             unique_xx = (c_hat_xx > 1e-12) | diag_f
             eff_mask_xx = unique_xx if mask_xx is None else (mask_xx & unique_xx)
         zeros_f = d_fake_tilde.new_zeros(b_f)
-        P_xx = self._sinkhorn_slack(
-            c_hat_xx, zeros_f, zeros_f, hollow=use_hollow, pair_mask=eff_mask_xx
-        )
+        if (
+            b_f == b_r
+            and mask_xy is None
+            and eff_mask_xx is None
+            and not use_hollow
+            and hasattr(self, "_sinkhorn_slack_pair")
+        ):
+            P_xy, P_xx = self._sinkhorn_slack_pair(
+                c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), c_hat_xx
+            )
+        else:
+            P_xy = self._sinkhorn_slack(
+                c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), hollow=False, pair_mask=mask_xy
+            )
+            P_xx = self._sinkhorn_slack(
+                c_hat_xx, zeros_f, zeros_f, hollow=use_hollow, pair_mask=eff_mask_xx
+            )
 
         P_xy_act = P_xy[:b_f, :b_r]
         P_xy_slack = P_xy[:b_f, b_r]
@@ -2686,16 +2701,54 @@ class UnifiedV19CouplingLoss(_UnifiedV19CouplingV4Base):
         buf = (L + u.unsqueeze(1) + v.unsqueeze(0)).exp_()
         return buf.to(c_hat.dtype)
 
+    @torch.no_grad()
+    def _sinkhorn_slack_pair(
+        self,
+        c_hat_xy: torch.Tensor,
+        d_row_xy: torch.Tensor,
+        d_col_xy: torch.Tensor,
+        c_hat_xx: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        """Bit-exact batched 2-matrix Sinkhorn-slack solve for matched ``[B, B]`` ``(P_xy, P_xx)``."""
+        if self.iters < 1:
+            zeros = d_row_xy.new_zeros(c_hat_xx.shape[0])
+            return (
+                super()._sinkhorn_slack(c_hat_xy, d_row_xy, d_col_xy, hollow=False, pair_mask=None),
+                super()._sinkhorn_slack(c_hat_xx, zeros, zeros, hollow=False, pair_mask=None),
+            )
+        b_n = int(c_hat_xy.shape[0])
+        c_pair = torch.stack((c_hat_xy, c_hat_xx), dim=0)
+        energy = self._screening_energy(c_pair)
+        L = c_hat_xy.new_zeros((2, b_n + 1, b_n + 1), dtype=torch.float32)
+        L[:, :b_n, :b_n] = -energy / self.eps
+        neg_half_rho = (-0.5 * self.rho) / self.eps
+        L[0, :b_n, b_n] = (-0.5 * self.rho + 0.5 * self.tau * d_row_xy.float()) / self.eps
+        L[0, b_n, :b_n] = (-0.5 * self.rho - 0.5 * self.tau * d_col_xy.float()) / self.eps
+        L[1, :b_n, b_n] = neg_half_rho
+        L[1, b_n, :b_n] = neg_half_rho
+
+        log_m = L.new_full((1, b_n + 1), -math.log(max(1, b_n)))
+        log_m[0, b_n] = math.log(2.0)
+
+        v = log_m - torch.logsumexp(L, dim=1)
+        u = log_m - torch.logsumexp(L + v.unsqueeze(1), dim=2)
+        for _ in range(self.iters - 1):
+            v = log_m - torch.logsumexp(L + u.unsqueeze(2), dim=1)
+            u = log_m - torch.logsumexp(L + v.unsqueeze(1), dim=2)
+        buf = (L + u.unsqueeze(2) + v.unsqueeze(1)).exp_()
+        return buf[0].to(c_hat_xy.dtype), buf[1].to(c_hat_xx.dtype)
+
 
 def v19_zero_eigh_bipartite_deficit_macro_loss(
     x_fake: torch.Tensor,
     y_real: torch.Tensor,
     c_hat_xy: torch.Tensor,
-    p_row_slack: torch.Tensor,
-    p_col_slack: torch.Tensor,
+    p_row_slack: Optional[torch.Tensor],
+    p_col_slack: Optional[torch.Tensor],
     *,
     rho: float = 3.0,
     g_conn: float = 0.0,
+    p_slack_fn: Optional[Any] = None,
 ) -> torch.Tensor:
     """Scale-invariant local-NN & Poisson-deficit-gated zero-`eigh` bipartite Monge macro-transport.
 
@@ -2719,8 +2772,12 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
         # remain strictly gated off by g_loc below.
         u_orph = ((col_min_c - 1.65 * float(rho)) / max(1.35 * float(rho), 1e-6)).clamp(0.0, 1.0)
         g_prox = u_orph * u_orph * (3.0 - 2.0 * u_orph)
-        s_col = (float(b_r) * p_col_slack.detach().float()).clamp(0.0, 1.0)
-        if float((s_col * g_prox).mean().item()) <= 1e-4:
+        s_col: Optional[torch.Tensor] = None
+        if p_col_slack is not None:
+            s_col = (float(b_r) * p_col_slack.detach().float()).clamp(0.0, 1.0)
+            if float((s_col * g_prox).mean().item()) <= 1e-4:
+                return zero
+        elif float(g_prox.mean().item()) <= 1e-4:
             return zero
 
         xf = x_fake.detach().reshape(b_f, -1).float()
@@ -2744,6 +2801,8 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
             u_loc = ((r_loc - 3.52) / 1.30).clamp(0.0, 1.0)
             g_loc = u_loc * u_loc * (3.0 - 2.0 * u_loc)
             g_prox = g_prox * g_loc
+            if float(((s_col * g_prox) if s_col is not None else g_prox).mean().item()) <= 1e-4:
+                return zero
 
             med_d1 = _quantile_1d_fast(d_yy_inf.amin(dim=1), 0.50).clamp_min(1e-6)
             k_far_m = min(b_r - 1, 2)
@@ -2770,6 +2829,13 @@ def v19_zero_eigh_bipartite_deficit_macro_loss(
             else:
                 g_orph = g_prox
 
+        if s_col is None:
+            if float(g_orph.mean().item()) <= 1e-4:
+                return zero
+            assert p_slack_fn is not None
+            p_row_slack, p_col_slack = p_slack_fn()
+            s_col = (float(b_r) * p_col_slack.detach().float()).clamp(0.0, 1.0)
+        assert p_row_slack is not None
         q_raw = s_col * g_orph
         m_orph_val = float(q_raw.mean().item())
         if m_orph_val <= 1e-4:
@@ -3770,28 +3836,34 @@ class UnifiedV19GANLoss(GANLoss):
             with torch.no_grad():
                 ell_m = self.t1c._update_ell(x_r_m, record=rec, allow_update=False)
                 c_hat_m = born_infeld_c_hat_detached(x_f_m, x_r_m, ell_m)
-                f_1d = fake_logits.detach().reshape(b_f, -1).mean(dim=1)
-                r_1d = real_logits.detach().reshape(b_r, -1).mean(dim=1)
-                c_mid = 0.5 * (f_1d.mean() + r_1d.mean())
-                d_f_tilde = (f_1d - c_mid).clamp(-12.0, 12.0)
-                d_r_tilde = (r_1d - c_mid).clamp(-12.0, 12.0)
-                P_m = sinkhorn_slack(
-                    c_hat_m,
-                    d_f_tilde,
-                    d_r_tilde,
-                    rho=self.t1c.rho,
-                    tau=self.t1c.tau,
-                    eps=self.t1c.eps,
-                    iters=self.t1c.iters,
-                )
+
+            def _compute_macro_slack() -> Tuple[torch.Tensor, torch.Tensor]:
+                with torch.no_grad():
+                    f_1d = fake_logits.detach().reshape(b_f, -1).mean(dim=1)
+                    r_1d = real_logits.detach().reshape(b_r, -1).mean(dim=1)
+                    c_mid = 0.5 * (f_1d.mean() + r_1d.mean())
+                    d_f_tilde = (f_1d - c_mid).clamp(-12.0, 12.0)
+                    d_r_tilde = (r_1d - c_mid).clamp(-12.0, 12.0)
+                    P_m = sinkhorn_slack(
+                        c_hat_m,
+                        d_f_tilde,
+                        d_r_tilde,
+                        rho=self.t1c.rho,
+                        tau=self.t1c.tau,
+                        eps=self.t1c.eps,
+                        iters=self.t1c.iters,
+                    )
+                    return P_m[:b_f, b_r], P_m[b_f, :b_r]
+
             macro_loss = v19_zero_eigh_bipartite_deficit_macro_loss(
                 x_f_m,
                 x_r_m,
                 c_hat_m,
-                P_m[:b_f, b_r],
-                P_m[b_f, :b_r],
+                None,
+                None,
                 rho=self.t1c.rho,
                 g_conn=g_conn_fwd,
+                p_slack_fn=_compute_macro_slack,
             )
             s_th = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
             if s_th < 1.0 and macro_loss.requires_grad:

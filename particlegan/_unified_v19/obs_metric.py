@@ -209,17 +209,19 @@ def extract_masked_or_complete_pair(
         xf_d, mf = x_f[:, :half], x_f[:, half:]
         xr_d, mr = x_r[:, :half], x_r[:, half:]
         with torch.no_grad():
-            mf_det, mr_det = mf.detach(), mr.detach()
+            mr_det = mr.detach()
+            if not bool(((mr_det == 0.0) | (mr_det == 1.0)).all().item()):
+                return None, None
+            mf_det = mf.detach()
             xf_det, xr_det = xf_d.detach(), xr_d.detach()
             bin_f = ((mf_det == 0.0) | (mf_det == 1.0)).all()
-            bin_r = ((mr_det == 0.0) | (mr_det == 1.0)).all()
             mf_sum = mf_det.sum()
             mr_sum = mr_det.sum()
             mix_f = (mf_sum > 0.5) & (mf_sum < float(mf_det.numel()) - 0.5)
             mix_r = (mr_sum > 0.5) & (mr_sum < float(mr_det.numel()) - 0.5)
             non_bin_f = ((xf_det != 0.0) & (xf_det != 1.0)).any()
             non_bin_r = ((xr_det != 0.0) & (xr_det != 1.0)).any()
-            base_ok = bin_f & bin_r & mix_f & mix_r & non_bin_f & non_bin_r
+            base_ok = bin_f & mix_f & mix_r & non_bin_f & non_bin_r
             res_f = ((1.0 - mf_det) * xf_det).abs().amax()
             res_r = ((1.0 - mr_det) * xr_det).abs().amax()
             masked_ok = base_ok & (res_f <= 1e-6) & (res_r <= 1e-6)
