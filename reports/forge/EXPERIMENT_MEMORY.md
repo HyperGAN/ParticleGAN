@@ -2,7 +2,7 @@
 
 Read the relevant prior evidence before declaring an idea. Historical outcomes retain their original scope. Published qualification and automation snapshots are retained without replaying unavailable originals. Compact publications enter recall as display-only summaries and grant no qualification.
 
-Records: 1290. Inventory coverage: complete. Unresolved import items: 7.
+Records: 1291. Inventory coverage: complete. Unresolved import items: 7.
 
 ## Goal views
 
@@ -10420,6 +10420,22 @@ t1-prior-v1 completed all 6/6 DCGAN performance tasks (r32, r64, r128, r256, b64
 
 [Record and receipt provenance](records/readout-c793e0c59edff1a6ffd97062.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
 
+### unified-v19 · readout-c79f36d7746376f5c6859dca
+
+**Scope:** research_diagnostic; scientific; revision `91679ec7df4129dda01728f4e5e82bce83c305e41349f68a9e78a9ab43878a7b`.
+
+Unchanged global unified-v19: matched Colab NVIDIA L4 aligned-laws-v5 replication across all 27 tasks (protocol seed 0).
+
+**Observed:** {'FAIL': 1, 'PASS': 25}; wall seconds 6356.749; mechanism `structural`.
+
+fl_law3_metric_intrinsic_d64_v2: modes=5, mass_tv=0.034238; fl_law2_deriv_smooth_vit: mass_tv=0.076172
+
+unified-v19 passes 25/26 active aligned-laws-v5 tasks (17/17 dynamical probes PASS, 100%) on NVIDIA L4 at 98ecdf47c2b3.
+
+**Next:** Publish aligned-laws-v5 NVIDIA L4 diagnostic readout alongside rev-26 leaderboard promotion.
+
+[Record and receipt provenance](records/readout-c79f36d7746376f5c6859dca.json) · [Original artifact retrieval](../../docs/forge-artifact-resolver.md). Original receipt availability is separate from this record.
+
 ### bispf-ddgan-energy-v1 · readout-c7a4fe6fbfe14b4e43558471
 
 **Scope:** research_diagnostic; scientific; revision `0179185c13fe852b4c1d86796abef1850412345fbe26aa96b4fcf234e470ff5b`.
@@ -12786,4 +12802,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `81515a9c5131a449cec66e63466d62d91c4fb6d5fa3568e97a614029d7cc2b0b`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `2dcded3113fa14872fea53f88056765a2d1b82a4b8a3937c3319ba9014863630`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

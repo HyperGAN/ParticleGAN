@@ -115,6 +115,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | Family | Law 1 (3) | Law 2 (3) | Law 3 (5) | Law 4 (5) | Law 5 (1) | Probes PASS | NVML kJ | Wasted kJ | kJ/PASS | Sum J-to-PASS |
 | --- | --- | :---: | :---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: | ---: |
+| `unified-v19` | `unified` | `3/3` | `3/3` | `5/5` | `5/5` | `1/1` | **17/17** | 95.94 kJ | 0.00 kJ | 5.64 | 39.08 kJ |
 | `unified-v17` | `unified` | `3/3` | `3/3` | `5/5` | `5/5` | `1/1` | **17/17** | 90.09 kJ | 0.00 kJ | 5.30 | 38.84 kJ |
 | `unified-v18` | `unified` | `2/3` | `2/2` | `5/5` | `5/5` | `1/1` | **15/16** | 107.38 kJ | 9.12 kJ | 7.16 | 38.81 kJ |
 
@@ -122,6 +123,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 
 | Candidate | [L1.1a Aniso](experiments/fl_law1_aniso_unequal_modes.md) | [L1.2 Chart](experiments/fl_law1_chart_smooth_and_atomic.md) | [L1.1b Rank32](experiments/fl_law1_highd_rank_d32_v2.md) | [L2.1 GN+ViT](experiments/fl_law2_deriv_gn_vit_sprites_v3.md) | [L2.3 SmoothAD](experiments/fl_law2_deriv_smooth_vit.md) | [L2.2 Codim1](experiments/fl_law2_dissip_codim1_v2.md) | [L3.3b BiGAN](experiments/fl_law3_bigan_continuous_inv.md) | [L3.3a FiberTail](experiments/fl_law3_cond_fiber_tail.md) | [L3.2 Int64](experiments/fl_law3_metric_intrinsic_d64_v2.md) | [L3.2 Orph32](experiments/fl_law3_metric_orphan_d32_v3.md) | [L3.1 Mask](experiments/fl_law3_obs_indep_mask_v2.md) | [L4.1b BNConv](experiments/fl_law4_bn_conv_stability.md) | [L4.2 ResBN32](experiments/fl_law4_cond_resbn_conv1x1_v3.md) | [L4.2 Scale+FP4](experiments/fl_law4_cond_scale_shock_and_nvfp4.md) | [L4.2 Swap16L v3](experiments/fl_law4_cond_swap_deep_critic_v3.md) | [L4.1a Narrow](experiments/fl_law4_narrow_trust_kreiss.md) | [L5 Energy](experiments/fl_law5_energy_action_frontier.md) |
 | --- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `unified-v19` | **PASS** `+0.16` (3.07 kJ) | **PASS** `+0.03` (2.91 kJ) | **PASS** `+0.15` (1.90 kJ) | **PASS** `+0.18` (2.99 kJ) | **PASS** `+0.10` (1.45 kJ) | **PASS** `+0.07` (0.84 kJ) | **PASS** `+0.04` (1.26 kJ) | **PASS** `+0.03` (5.56 kJ) | **PASS** `+0.16` (3.26 kJ) | **PASS** `+0.18` (1.37 kJ) | **PASS** `+0.16` (1.49 kJ) | **PASS** `+0.18` (1.18 kJ) | **PASS** `+0.72` (3.03 kJ) | **PASS** `+0.15` (5.04 kJ) | **PASS** `+0.11` (1.81 kJ) | **PASS** `+0.41` (0.74 kJ) | **PASS** `+0.10` (1.20 kJ) |
 | `unified-v17` | **PASS** `+0.16` (2.65 kJ) | **PASS** `+0.01` (2.84 kJ) | **PASS** `+0.15` (1.46 kJ) | **PASS** `+0.18` (2.80 kJ) | **PASS** `+0.10` (2.12 kJ) | **PASS** `+0.07` (0.71 kJ) | **PASS** `+0.04` (0.95 kJ) | **PASS** `+0.02` (5.98 kJ) | **PASS** `+0.16` (3.19 kJ) | **PASS** `+0.18` (1.37 kJ) | **PASS** `+0.18` (2.93 kJ) | **PASS** `+0.18` (1.05 kJ) | **PASS** `+0.73` (3.15 kJ) | **PASS** `+0.16` (4.73 kJ) | **PASS** `+0.11` (1.29 kJ) | **PASS** `+0.36` (0.58 kJ) | **PASS** `+0.10` (1.06 kJ) |
 | `unified-v18` | **PASS** `+0.16` (3.05 kJ) | FAIL `-0.27` | **PASS** `+0.16` (1.96 kJ) | — | **PASS** `+0.05` (5.69 kJ) | **PASS** `+0.07` (1.33 kJ) | **PASS** `+0.07` (1.47 kJ) | **PASS** `+0.02` (5.60 kJ) | **PASS** `+0.06` (2.73 kJ) | **PASS** `+0.18` (1.44 kJ) | **PASS** `+0.17` (1.37 kJ) | **PASS** `+0.18` (1.36 kJ) | **PASS** `+0.72` (3.02 kJ) | **PASS** `+0.16` (5.69 kJ) | **PASS** `+0.11` (2.06 kJ) | **PASS** `+0.36` (0.77 kJ) | **PASS** `+0.09` (1.29 kJ) |
 
@@ -152,6 +154,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | `axiom-v6` | `axiom` | `1/2` | `1/1` | `0/0` | `0/1` | `1/1` | **3/5** | 21.36 kJ | 9.56 kJ | 7.12 | 5.41 kJ |
 | `unified-v16` | `unified` | `2/2` | `0/1` | `0/0` | `0/1` | `1/1` | **3/5** | 19.92 kJ | 7.11 kJ | 6.64 | 5.79 kJ |
 | `wfr-core` | `wfr_core` | `0/2` | `1/1` | `0/0` | `1/1` | `0/1` | **2/5** | 11.26 kJ | 5.42 kJ | 5.63 | 2.28 kJ |
+| `unified-v19` | `unified` | `0/0` | `1/1` | `0/0` | `0/0` | `0/0` | **1/1** | 5.45 kJ | 0.00 kJ | 5.45 | 1.51 kJ |
 
 ### Aligned Laws v4 Per-Probe Outcomes & Signed `min_margin` (NVIDIA L4)
 
@@ -162,6 +165,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | `axiom-v6` | FAIL `-1.03` | — | **PASS** `+0.12` (3.26 kJ) | — | **PASS** `+0.09` (0.64 kJ) | — | — | — | — | — | — | — | — | — | FAIL `-0.33` | — | **PASS** `+0.00` (1.51 kJ) |
 | `unified-v16` | **PASS** `+0.16` (2.93 kJ) | — | **PASS** `+0.16` (1.77 kJ) | — | FAIL `-2.51` | — | — | — | — | — | — | — | — | — | FAIL `-0.09` | — | **PASS** `+0.10` (1.08 kJ) |
 | `wfr-core` | FAIL `-44.00` | — | FAIL `-1.00` | — | **PASS** `+0.11` (0.60 kJ) | — | — | — | — | — | — | — | — | — | **PASS** `+0.08` (1.68 kJ) | — | FAIL `-0.25` |
+| `unified-v19` | — | — | — | — | **PASS** `+0.10` (1.51 kJ) | — | — | — | — | — | — | — | — | — | — | — | — |
 
 ## Aligned Laws v4 Diagnostic Leaderboard (NVIDIA RTX A6000 Cohort)
 
@@ -198,6 +202,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | `unified-v17` | `unified` | `3/3` | `2/2` | `3/3` | `2/3` | `1/1` | **11/12** | 70.62 kJ | 3.05 kJ | 6.42 | 26.88 kJ |
 | `unified-v18` | `unified` | `2/3` | `1/1` | `3/3` | `2/3` | `1/1` | **9/11** | 63.59 kJ | 12.73 kJ | 7.07 | 21.87 kJ |
 | `unified-v16` | `unified` | `2/2` | `0/0` | `0/0` | `0/1` | `1/1` | **3/4** | 16.30 kJ | 3.49 kJ | 5.43 | 5.79 kJ |
+| `unified-v19` | `unified` | `2/2` | `0/0` | `0/0` | `0/1` | `1/1` | **3/4** | 18.83 kJ | 3.69 kJ | 6.28 | 6.24 kJ |
 | `axiom-v6` | `axiom` | `1/2` | `0/0` | `0/0` | `0/1` | `1/1` | **2/4** | 18.30 kJ | 9.56 kJ | 9.15 | 4.77 kJ |
 | `wfr-core` | `wfr_core` | `0/2` | `0/0` | `0/0` | `1/1` | `0/1` | **1/4** | 8.08 kJ | 5.42 kJ | 8.08 | 1.68 kJ |
 | `unified-v15` | `unified` | `1/2` | `0/0` | `0/0` | `0/0` | `0/0` | **1/2** | 9.20 kJ | 4.72 kJ | 9.20 | 2.90 kJ |
@@ -224,6 +229,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | `unified-v17` | **PASS** `+0.16` (2.65 kJ) | **PASS** `+0.01` (2.84 kJ) | **PASS** `+0.15` (1.46 kJ) | **PASS** `+0.18` (2.80 kJ) | **PASS** `+0.07` (0.71 kJ) | — | **PASS** `+0.16` (3.19 kJ) | **PASS** `+0.18` (1.37 kJ) | **PASS** `+0.18` (2.93 kJ) | **PASS** `+0.73` (3.15 kJ) | **PASS** `+0.16` (4.73 kJ) | FAIL `-0.09` | — | **PASS** `+0.10` (1.06 kJ) |
 | `unified-v18` | **PASS** `+0.16` (3.05 kJ) | FAIL `-0.27` | **PASS** `+0.16` (1.96 kJ) | — | **PASS** `+0.07` (1.33 kJ) | — | **PASS** `+0.06` (2.73 kJ) | **PASS** `+0.18` (1.44 kJ) | **PASS** `+0.17` (1.37 kJ) | **PASS** `+0.72` (3.02 kJ) | **PASS** `+0.16` (5.69 kJ) | FAIL `-0.20` | — | **PASS** `+0.09` (1.29 kJ) |
 | `unified-v16` | **PASS** `+0.16` (2.93 kJ) | — | **PASS** `+0.16` (1.77 kJ) | — | — | — | — | — | — | — | — | FAIL `-0.09` | — | **PASS** `+0.10` (1.08 kJ) |
+| `unified-v19` | **PASS** `+0.16` (3.04 kJ) | — | **PASS** `+0.15` (1.98 kJ) | — | — | — | — | — | — | — | — | FAIL `-0.15` | — | **PASS** `+0.10` (1.22 kJ) |
 | `axiom-v6` | FAIL `-1.03` | — | **PASS** `+0.12` (3.26 kJ) | — | — | — | — | — | — | — | — | FAIL `-0.33` | — | **PASS** `+0.00` (1.51 kJ) |
 | `wfr-core` | FAIL `-44.00` | — | FAIL `-1.00` | — | — | — | — | — | — | — | — | **PASS** `+0.08` (1.68 kJ) | — | FAIL `-0.25` |
 | `unified-v15` | **PASS** `+0.00` (2.90 kJ) | — | FAIL `-0.99` | — | — | — | — | — | — | — | — | — | — | — |
@@ -274,6 +280,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | `unified-v17` | `unified` | `db4612e6` (`63ffef5d`) | `3/3` | `2/2` | `1/1` | `4/4` | **10/10** | `2/2` | 45.85 kJ |
 | `unified-v18` | `unified` | `ca4944ad` (`ff1aacf4`) | `3/3` | `2/2` | `1/1` | `4/4` | **10/10** | `2/2` | 71.61 kJ |
 | `unified-v16` | `unified` | `592d733c` (`35090c65`) | `3/3` | `2/2` | `1/1` | `4/4` | **10/10** | `2/2` | 50.66 kJ |
+| `unified-v19` | `unified` | `91679ec7` (`98ecdf47`) | `3/3` | `2/2` | `1/1` | `4/4` | **10/10** | — | 54.73 kJ |
 | `unified-v15` | `unified` | `f71b71c6` (`87a3d9c7`) | `2/3` | `2/2` | `0/1` | `4/4` | **8/10** | `2/2` | 46.99 kJ |
 | `axiom-v4` | `axiom` | `mixed (2 disjoint revs: cf15177b+cf6b5d98)` | `1/3` | `2/2` | `1/1` | `2/3` | **6/9** | `2/2` | 34.03 kJ |
 | `axiom-v6` | `axiom` | `c8eb538f` (`1d6bdf8e`) | `2/3` | `1/2` | `0/1` | `3/4` | **6/10** | `2/2` | 50.80 kJ |
@@ -302,6 +309,7 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | `unified-v17` | **PASS** `+0.16` (2.65 kJ) | **PASS** `+0.15` (1.46 kJ) | **PASS** `+0.03` (2.68 kJ) | **PASS** `+0.18` (2.25 kJ) | **PASS** `+0.07` (0.80 kJ) | **PASS** `+0.15` (1.16 kJ) | **PASS** `+0.17` (1.15 kJ) | **PASS** `+0.18` (8.90 kJ) | **PASS** `+0.18` (0.74 kJ) | **PASS** `+0.15` (1.86 kJ) |
 | `unified-v18` | **PASS** `+0.16` (3.05 kJ) | **PASS** `+0.16` (1.96 kJ) | **PASS** `+0.04` (3.25 kJ) | **PASS** `+0.18` (6.09 kJ) | **PASS** `+0.07` (0.90 kJ) | **PASS** `+0.16` (1.56 kJ) | **PASS** `+0.17` (1.51 kJ) | **PASS** `+0.14` (10.07 kJ) | **PASS** `+0.17` (1.00 kJ) | **PASS** `+0.08` (5.19 kJ) |
 | `unified-v16` | **PASS** `+0.16` (2.93 kJ) | **PASS** `+0.16` (1.77 kJ) | **PASS** `+0.03` (2.89 kJ) | **PASS** `+0.18` (2.39 kJ) | **PASS** `+0.07` (0.89 kJ) | **PASS** `+0.15` (1.30 kJ) | **PASS** `+0.17` (1.28 kJ) | **PASS** `+0.03` (9.78 kJ) | **PASS** `+0.18` (0.82 kJ) | **PASS** `+0.15` (2.10 kJ) |
+| `unified-v19` | **PASS** `+0.16` (3.04 kJ) | **PASS** `+0.15` (1.98 kJ) | **PASS** `+0.03` (3.67 kJ) | **PASS** `+0.18` (3.00 kJ) | **PASS** `+0.07` (0.94 kJ) | **PASS** `+0.16` (1.71 kJ) | **PASS** `+0.17` (1.38 kJ) | **PASS** `+0.19` (7.89 kJ) | **PASS** `+0.18` (0.77 kJ) | **PASS** `+0.14` (1.98 kJ) |
 | `unified-v15` | **PASS** `+0.00` (2.90 kJ) | FAIL `-0.99` | **PASS** `+0.00` (2.75 kJ) | **PASS** `+0.00` (3.03 kJ) | **PASS** `+0.00` (0.84 kJ) | FAIL `-0.36` | **PASS** `+0.00` (1.09 kJ) | **PASS** `+0.00` (6.55 kJ) | **PASS** `+0.00` (0.84 kJ) | **PASS** `+0.00` (2.03 kJ) |
 | `axiom-v4` | FAIL `-1.08` | **PASS** `+0.00` (2.38 kJ) | FAIL `-0.81` | **PASS** `+0.00` (4.16 kJ) | **PASS** `+0.00` (0.74 kJ) | **PASS** `+0.00` (1.42 kJ) | FAIL `-0.05` | **PASS** `+0.00` (2.79 kJ) | **PASS** `+0.00` (0.84 kJ) | — |
 | `axiom-v6` | FAIL `-1.03` | **PASS** `+0.12` (3.26 kJ) | **PASS** `+0.04` (1.48 kJ) | FAIL `-0.94` | **PASS** `+0.07` (1.04 kJ) | FAIL `-0.44` | **PASS** `+0.16` (0.98 kJ) | FAIL `-199.14` | **PASS** `+0.17` (1.37 kJ) | **PASS** `+0.16` (1.27 kJ) |
@@ -852,5 +860,5 @@ Experiments declare implementation-independent **problem-side capabilities** (`i
 | Family | Status | Mechanism | Known Limits |
 | --- | :---: | --- | --- |
 | [Axiom](families/axiom.md) | `partial` | Fused _foreach_* ME-Adam + zero-autograd.grad fwAD critic penalty + BF16 channels-last Conv2d (`41.93 ms/step` / `970.0 MiB` RTX A6000 `r256`, `5.41 J/step` L4 `r256`), offset by uniform-LR `J-to-PASS` slowdown and 7.99 B/param optimizer state in `axiom-v6` | Uniform `lr=0.0002` inflates finite-horizon `J-to-PASS` (Law 5.2) on narrow MLPs (`17,152 J` on NVIDIA L4 `grid100`, ~`11x` above early `axiom-v4` Glorot-scaled rates), rev-22 `ME-Adam` holds `7.99 B/param` (`178.2 MiB` on `r256`, `m_unit` + `v_unit`), `fiber.py` incurs GPU-to-CPU FP64 host syncs on conditional hosts, and `2*d_z` finite-difference pullback scales linearly with latent dimension. |
-| [Unified](families/unified.md) | `addressed` | On-device spatial-conv Polar NS + starvation-gated critic bounce filter (`unified-v18`: `131.66 ms/step` / `11.342 J/step` / `903.6 MiB` / `89.25 MB` lazy critic EMA on Colab NVIDIA L4 `r256`, `14/14` Occam L4, passes `bn_dcgan_rgb32_b256_diagnostic`; prior `unified-v17`: zero-state `8 B`, `92.19 ms/step` / `6.465 J/step` / `820.7 MiB` on L4, `45.68 ms/step` / `784.3 MiB` on RTX A6000) | Compared to `unified-v17` on matched Colab NVIDIA L4, `unified-v18` trades +42.8% `dcgan_r256` step latency (`131.66` vs `92.19 ms/step`), +75.4% `dcgan_r256` step energy (`11.342` vs `6.465 J/step`), and `89.25 MB` lazily-allocated critic bounce-filter EMA state (when `_critic_flip_gain < 1.0` engages) for its Law 2.4 ETC / Law 4.1 spatial-conv control and `cap_temporal_shock_and_cold_wakeup` breakthrough; `cap_finite_sample_critic_memorization`, `global_minima_lp_polytope`, and `fl_law2_deriv_gn_vit_sprites_v3` also hit L4 wall-time `INCOMPLETE`, and `dcgan_performance_r256` in `aligned-laws-v5` remains VRAM-budget-blocked (`24,576 MiB > 23,034 MiB`) on 24 GB NVIDIA L4 cards. |
+| [Unified](families/unified.md) | `addressed` | Zero-state 0-NS spatial Conv2d Frob-MP + cosine-tiered scalar bounce damping + single-backward `direction_blend` + batched attention `fwAD` & Sinkhorn (`unified-v19`: **`80.45 ms/step` / `199.46 img/s` / `5.565 J/step` / `769.77 MiB` / `8 B` total (`0 B` critic) state** on Colab NVIDIA L4 `r256`, `14/14` Occam L4, `17/17` AL5 probes PASS at `5.64 kJ/PASS`, `0` wall-time timeouts) | Standalone `dcgan_performance_r256` inside `aligned-laws-v5` remains VRAM-budget-blocked (`24,576 MiB > 23,034 MiB`) on 24 GB NVIDIA L4 cards (covered separately by the uncontended NVML `dcgan_r256` benchmark in `l4-unified-v19-energy-benchmark.json`); RTX A6000 NVML energy measurements for `unified-v19` remain unmeasured separately from the matched Colab NVIDIA L4 cohort, and `grid25_convergence_efficiency` remains hardware-blocked on L4 (RTX A6000 NVML counter required). |
 | [WFR-Core](families/wfr_core.md) | `addressed` | Compact 1,655 LOC core, 6.0 B/p avg conv optimizer state (zero D/prior m_unit), device-resident FP64 log2_ref, per-param fused _foreach fast path, 1-probe sub-batched fwAD, and BF16 channels-last Conv2d | Official uncontended NVML J-to-PASS and DCGAN r256 throughput cohort receipts require clean-commit Forge screening runs. |

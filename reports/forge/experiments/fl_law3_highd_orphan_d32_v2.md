@@ -106,7 +106,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v18` | **PASS** | recomputed fl_law3_highd_orphan_d32_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law3_highd_orphan_d32_v2.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law3_highd_orphan_d32_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law3_highd_orphan_d32_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law3_highd_orphan_d32_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed fl_law3_highd_orphan_d32_v2 thresholds: canon_plane_eig_min >= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law3_highd_orphan_d32_v2.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law3_highd_orphan_d32_v2.gif) |
@@ -126,6 +126,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.158` | 1.71 kJ (J-to-PASS) | canon_plane_eig_min=0.7365, core_eig_max=1.862, core_eig_min=0.5484, final_min_margin=0.1583 | [6d56329bfc30406893632afb9a162a0a.json](../technique-receipts/6d56329bfc30406893632afb9a162a0a.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.155` | 1.56 kJ (J-to-PASS) | canon_plane_eig_min=0.6623, core_eig_max=1.899, core_eig_min=0.5276, final_min_margin=0.1554 | [3337181ed0704b51927c20eff2711221.json](../technique-receipts/3337181ed0704b51927c20eff2711221.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.151` | 1.30 kJ (J-to-PASS) | canon_plane_eig_min=0.7594, core_eig_max=1.931, core_eig_min=0.5437, final_min_margin=0.151 | [7a88efde25644a758a71a9babbe8b6c3.json](../technique-receipts/7a88efde25644a758a71a9babbe8b6c3.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.149` | 1.16 kJ (J-to-PASS) | canon_plane_eig_min=0.7208, core_eig_max=1.848, core_eig_min=0.5278, final_min_margin=0.1495 | [bb9025d43f6b451ebaf1fb80c3e9e55c.json](../technique-receipts/bb9025d43f6b451ebaf1fb80c3e9e55c.json) |

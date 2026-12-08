@@ -867,8 +867,8 @@
   },
   "policy_fingerprint": "724dd0f23b2c96797be9c03579f50e67d6f0afd37a8cf3610edbe0a428216cb4",
   "previous_selection": {
-    "path": "configs/forge/selections/history/family-current-8c67ceb034adf085474606875cd04cdd23207cf25a9522a983640901a3638d51.json",
-    "sha256": "8c67ceb034adf085474606875cd04cdd23207cf25a9522a983640901a3638d51"
+    "path": "configs/forge/selections/history/family-current-320ca24b0eddd9d80d044a34fb34e23596dbebcf1ee369f1952dccadbe6fd392.json",
+    "sha256": "320ca24b0eddd9d80d044a34fb34e23596dbebcf1ee369f1952dccadbe6fd392"
   },
   "schema_version": 1,
   "scope": "whole_candidate_family_current",
@@ -1077,22 +1077,22 @@
       "trainer_family": "rhbi"
     },
     {
-      "candidate_id": "unified-v18",
-      "candidate_revision": "ca4944add547f8d3eda222ecedef97f39c929aaa13a4a7df6b6bbd6f1351c7cc",
-      "cohort": "7f093e3d46101ad621f71d99a4664a8b94a5f4806759f58c5658697d7dcb74f5",
+      "candidate_id": "unified-v19",
+      "candidate_revision": "91679ec7df4129dda01728f4e5e82bce83c305e41349f68a9e78a9ab43878a7b",
+      "cohort": "47b9c97e74aba51408e440ba7f83e4fa5fde1ea49d0bee0926f84a069566bdf2",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
       ],
       "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
-      "reason": "Promote unified-v18 as the selected unified configuration following ordinary clean-commit discriminator_stability CUDA measurement on NVIDIA L4 (10/11 Tier 1 PASS; 59/70 executed tasks PASS; honest numerical failures: ae_ddgan_gaussian_chain_v2, fl_law4_cond_swap_deep_critic_v2, global_minima_algebraic_net, grid100_res16_tanh, interp_saddle_barycentric, model_ae_gan_multimodal, model_misgan_four_mode, vector_spiral; incomplete/timeout: cap_finite_sample_critic_memorization, global_minima_lp_polytope). Actual executed-policy qualification retains its exact source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
-      "recipe_sha256": "96f79dd7fba56cb3c026e5c3b66a1ecdb8ddee1dd91f28a47fa63825ff03c958",
+      "reason": "Promote unified-v19 as the selected unified configuration following ordinary clean-commit discriminator_stability CUDA measurement on NVIDIA L4 (11/11 Tier 1 PASS; 66/71 executed tasks PASS; honest numerical failures: bytegan_bigan_dictionary, fl_law4_cond_swap_deep_critic_v2, interp_img_patch_shift, model_misgan_four_mode). Actual executed-policy qualification retains its exact source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
+      "recipe_sha256": "d7174ca1f4a3fe9560b037bd91801a7aff6dcac6e69b1d82bd91c2a14796d2f6",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "09ccd56831f0e6d0d4d7eee110c3500bf2ddda305be34d47f898f1399cd6e6b6",
-      "scientific_row_sha256": "dcdad70ae417f56cdd1669f1b8a6965a011208ab7489c10f0216a7c2ca1a81fe",
+      "scientific_row_sha256": "f340258ceec2d3c9ba87b98403cf20b53564ac352f8d3da231bd99736a5ae12f",
       "selection_kind": "current_measurement",
-      "source_digest": "0696b08082fd85bc642a510f9c8c3f12343a683428182349c61c3d927927897c",
-      "task_keys_sha256": "bfba001fc3cd480402fae2b06f2abf212202bcd998121456386f50c27a26e1c2",
+      "source_digest": "4235d858d4cb921bc6ce6b1cf66022956673e8b5ef74a6bd50a380f3ecd971db",
+      "task_keys_sha256": "49c351d451074c20ea5ff8a68f1d9c22bbc84e6ade5fc8470fce65bedcb42cee",
       "trainer_family": "unified"
     },
     {

@@ -105,7 +105,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law41_trust_rare1pct_tanh.gif) |
-| **Unified** | `unified-v18` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law41_trust_rare1pct_tanh.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law41_trust_rare1pct_tanh.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law41_trust_rare1pct_tanh gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law41_trust_rare1pct_tanh.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law41_trust_rare1pct_tanh requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -124,6 +124,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.174` | 1.38 kJ (J-to-PASS) | diag_ood_disp_ratio=1.719, diag_realized_step_max=0.01681, final_min_margin=0.1753, finite_fraction=1 | [de5c8b9e438749c1bf016361bb5731f0.json](../technique-receipts/de5c8b9e438749c1bf016361bb5731f0.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.173` | 1.51 kJ (J-to-PASS) | diag_ood_disp_ratio=1.7, diag_realized_step_max=0.01908, final_min_margin=0.1735, finite_fraction=1 | [32beadc8ee4b4377a8eeb5335315b739.json](../technique-receipts/32beadc8ee4b4377a8eeb5335315b739.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.173` | 1.28 kJ (J-to-PASS) | diag_ood_disp_ratio=1.88, diag_realized_step_max=0.0157, final_min_margin=0.1742, finite_fraction=1 | [bb258470378c4726a913e51017366132.json](../technique-receipts/bb258470378c4726a913e51017366132.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.173` | 1.15 kJ (J-to-PASS) | diag_ood_disp_ratio=1.88, diag_realized_step_max=0.0157, final_min_margin=0.1742, finite_fraction=1 | [d471a7fde468436a97b3aa495257246c.json](../technique-receipts/d471a7fde468436a97b3aa495257246c.json) |

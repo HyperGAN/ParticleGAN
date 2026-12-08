@@ -121,7 +121,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v18` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law2_dissip_codim1_v2.gif) |
+| **Unified** | `unified-v19` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law2_dissip_codim1_v2.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -133,6 +133,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.067` | 708 J (J-to-PASS) | angular_tv=0.03564, critic_logit_gauge_abs=0.004905, critic_normal_grad_med=0.008298, critic_normal_grad_p99=0.03656 | [3a1e11e238764dfa860b14cd25df93a3.json](../technique-receipts/3a1e11e238764dfa860b14cd25df93a3.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.067` | 937 J (J-to-PASS) | angular_tv=0.03564, critic_logit_gauge_abs=0.00524, critic_normal_grad_med=0.01106, critic_normal_grad_p99=0.05157 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.067` | 1.33 kJ (J-to-PASS) | angular_tv=0.03809, critic_logit_gauge_abs=0.003865, critic_normal_grad_med=0.05805, critic_normal_grad_p99=0.06801 | [1ef52464686d44f28893f93d119537a5.json](../technique-receipts/1ef52464686d44f28893f93d119537a5.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.067` | 840 J (J-to-PASS) | angular_tv=0.04248, critic_logit_gauge_abs=0.004804, critic_normal_grad_med=0.01191, critic_normal_grad_p99=0.03008 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
