@@ -9,6 +9,7 @@ import math
 from typing import Any, Dict, List, Optional, Tuple
 import weakref
 
+import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -267,40 +268,61 @@ class _UnifiedV20CouplingBase(nn.Module):
         ``(x_i - y_j) / sqrt(ell^2 + ||x_i - y_j||_2^2)`` everywhere, including ``x_i == y_j``.
         """
         x_flat = x.reshape(x.shape[0], -1)
-        y_flat = y.reshape(y.shape[0], -1)
+        is_fp32 = x_flat.dtype == torch.float32
         dim = max(1, x_flat.shape[-1])
-        ell_f = ell.detach().float().clamp_min(1e-6)
+        ell_f = ell.detach() if ell.dtype == torch.float32 else ell.detach().float()
+        ell_f = ell_f.clamp_min(1e-6)
+        same_xy = x is y
 
-        with torch.no_grad():
-            scale = torch.maximum(
-                torch.maximum(x_flat.detach().float().abs().amax(), y_flat.detach().float().abs().amax()),
-                ell_f.amax(),
-            ).clamp_min(1.0)
-
-        x_s = x_flat.float() / scale
-        y_s = y_flat.float() / scale
-        ell_s = (ell_f / scale).clamp_min(1e-20)
-
-        sq_s = (
-            x_s.square().sum(dim=-1, keepdim=True)
-            + y_s.square().sum(dim=-1).unsqueeze(0)
-            - 2.0 * (x_s @ y_s.T)
-        )
-        sq_s = sq_s + (sq_s.detach().clamp_min(0.0) - sq_s.detach())
+        if same_xy:
+            # P3G-4: Fast x is y path skips duplicate y_flat, amax, division, and row-norm sum (-26 ops, bit-exact!).
+            with torch.no_grad():
+                x_det_f = x_flat.detach() if is_fp32 else x_flat.detach().float()
+                scale = torch.maximum(x_det_f.abs().amax(), ell_f.amax()).clamp_min(1.0)
+            x_s = (x_flat if is_fp32 else x_flat.float()) / scale
+            ell_s = (ell_f / scale).clamp_min(1e-20)
+            x_sq = x_s.square().sum(dim=-1)
+            sq_s = x_sq.unsqueeze(1) + x_sq.unsqueeze(0) - 2.0 * (x_s @ x_s.T)
+        else:
+            y_flat = y.reshape(y.shape[0], -1)
+            y_is_fp32 = y_flat.dtype == torch.float32
+            with torch.no_grad():
+                x_det_f = x_flat.detach() if is_fp32 else x_flat.detach().float()
+                y_det_f = y_flat.detach() if y_is_fp32 else y_flat.detach().float()
+                scale = torch.maximum(
+                    torch.maximum(x_det_f.abs().amax(), y_det_f.abs().amax()),
+                    ell_f.amax(),
+                ).clamp_min(1.0)
+            x_s = (x_flat if is_fp32 else x_flat.float()) / scale
+            y_s = (y_flat if y_is_fp32 else y_flat.float()) / scale
+            ell_s = (ell_f / scale).clamp_min(1e-20)
+            sq_s = (
+                x_s.square().sum(dim=-1, keepdim=True)
+                + y_s.square().sum(dim=-1).unsqueeze(0)
+                - 2.0 * (x_s @ y_s.T)
+            )
+        sq_det = sq_s.detach()
+        sq_clamped = sq_det.clamp_min(0.0)
+        sq_s = sq_s + (sq_clamped - sq_det)
         rad_s = torch.sqrt(ell_s.square() + sq_s)
-        val_s = sq_s / (rad_s + ell_s).clamp_min(1e-30)
-        c_s = (rad_s - ell_s) + (val_s - (rad_s - ell_s)).detach()
+        diff_s = rad_s - ell_s
+        with torch.no_grad():
+            val_s = sq_clamped / (rad_s.detach() + ell_s).clamp_min(1e-30)
+            c_corr = val_s - diff_s.detach()
+            val_hat = val_s / ell_s
+            ratio_max = torch.finfo(torch.float32).max * (0.25 / math.sqrt(float(dim) + 1.0))
+            c_hat_f = val_hat.clamp_max(ratio_max)
+            c_hat = c_hat_f if is_fp32 else c_hat_f.to(x_flat.dtype)
+            d_xy = (torch.sqrt(sq_clamped) * scale) if return_dist else None
+        c_s = diff_s + c_corr
 
         fmax = torch.finfo(x_flat.dtype).max * (0.25 / math.sqrt(float(dim) + 1.0))
-        c_phys = (c_s * scale).clamp_max(fmax).to(x_flat.dtype)
+        c_phys_f = (c_s * scale).clamp_max(fmax)
+        c_phys = c_phys_f if is_fp32 else c_phys_f.to(x_flat.dtype)
 
-        with torch.no_grad():
-            val_hat = val_s.detach() / ell_s
-            ratio_max = torch.finfo(torch.float32).max * (0.25 / math.sqrt(float(dim) + 1.0))
-            c_hat = val_hat.clamp_max(ratio_max).to(x_flat.dtype)
-            if return_dist:
-                d_xy = torch.sqrt(sq_s.detach().clamp_min(0.0)) * scale
-                return c_phys, c_hat, d_xy
+        if return_dist:
+            assert d_xy is not None
+            return c_phys, c_hat, d_xy
         return c_phys, c_hat
 
     @staticmethod
@@ -383,9 +405,9 @@ class _UnifiedV20CouplingBase(nn.Module):
         y_unit = y_flat / scale
         if _precomputed_d_yy is not None and int(_precomputed_d_yy.shape[0]) == b_y:
             dist_unit = _precomputed_d_yy.detach().float() / scale
+            dist_unit.fill_diagonal_(0.0)
         else:
             dist_unit = torch.cdist(y_unit, y_unit, p=2.0)
-        dist_unit.fill_diagonal_(0.0)
         d_max = dist_unit.amax()
         thresh = 1e-5 * d_max
 
@@ -395,7 +417,11 @@ class _UnifiedV20CouplingBase(nn.Module):
             nn_dist = dist_unit.amin(dim=-1)
         else:
             nn_dist = torch.topk(dist_unit, k=k_nn, dim=-1, largest=False).values[:, -1]
-        q_raw = _quantile_1d_fast(nn_dist, nn_quantile)
+        nn_s = nn_dist.reshape(-1).sort().values
+        p_q = float(nn_quantile) * float(max(0, b_y - 1))
+        lo_q = int(math.floor(p_q))
+        hi_q = min(b_y - 1, lo_q + 1)
+        q_raw = nn_s[lo_q] if lo_q == hi_q else (nn_s[lo_q] + (p_q - lo_q) * (nn_s[hi_q] - nn_s[lo_q]))
         dist_unit.masked_fill_(dist_unit <= thresh, float("inf"))
         pos_min = dist_unit.amin()
         rms_unit = y_unit.square().mean().sqrt()
@@ -494,14 +520,13 @@ class _UnifiedV20CouplingBase(nn.Module):
             scale = torch.maximum(torch.maximum(xf.abs().amax(), yf.abs().amax()), ell_g).clamp_min(1.0)
             y_u = yf / scale
             d_yy = torch.cdist(y_u, y_u, p=2.0) * scale
-        d_yy_nn = d_yy.clone()
-        d_yy_nn.fill_diagonal_(float("inf"))
-
+        # P3G-4: Single topk(d_yy, k=k_patch) extracts BOTH (d1, d2, d3) at cols 1..3 AND patch neighbors (0 clone, 1 topk!).
         k_loc = min(3, b_r - 1)
-        vals = torch.topk(d_yy_nn, k=k_loc, dim=1, largest=False).values
-        d1 = vals[:, 0].clamp_min(1e-6)
-        d2 = vals[:, min(1, k_loc - 1)].clamp_min(1e-6)
-        d3 = vals[:, min(2, k_loc - 1)].clamp_min(1e-6)
+        k_patch = min(max(8, k_loc + 1), b_r)
+        p_dists, p_idx = torch.topk(d_yy, k=k_patch, dim=1, largest=False)
+        d1 = p_dists[:, 1].clamp_min(1e-6)
+        d2 = p_dists[:, min(2, k_patch - 1)].clamp_min(1e-6)
+        d3 = p_dists[:, min(3, k_patch - 1)].clamp_min(1e-6)
         # Gap-guard: wide continuous modes satisfy d2 <= 2.8*d1 and d3 <= 2.8*d2,
         # whereas 1-or-2 point rare clusters jump across valleys and stay at d1/ell_g.
         smooth_mode = (d2 <= 2.8 * d1) & (d3 <= 2.8 * d2)
@@ -510,20 +535,37 @@ class _UnifiedV20CouplingBase(nn.Module):
         # Patch-smooth within each mode (k_patch <= 8 intra-mode neighbors within 3.2*d2)
         # so single-Gaussian Weibull tail variance averages out and homogeneous-width
         # targets (two_pole, ring16, grid100, ae_gan_hold) stay strictly at ell_g!
-        k_patch = min(8, b_r)
-        p_dists, p_idx = torch.topk(d_yy, k=k_patch, dim=1, largest=False)
+        if k_patch > 8:
+            p_dists = p_dists[:, :8]
+            p_idx = p_idx[:, :8]
         in_mode = (p_dists <= (3.2 * d2).unsqueeze(1)).to(dtype=torch.float32)
         in_mode[:, 0] = 1.0
         r_patch = (r_pt[p_idx] * in_mode).sum(dim=1) / in_mode.sum(dim=1).clamp_min(1.0)
 
         r_patch_s = r_patch.reshape(-1).sort().values
-        q15 = _quantile_1d_sorted(r_patch_s, 0.15).clamp_min(1e-6)
-        q85 = _quantile_1d_sorted(r_patch_s, 0.85)
+        n_rp = int(r_patch_s.numel())
+        n_rpm1 = float(max(0, n_rp - 1))
+        p15 = 0.15 * n_rpm1
+        lo15 = int(math.floor(p15))
+        hi15 = min(n_rp - 1, lo15 + 1)
+        q15 = (
+            r_patch_s[lo15]
+            if lo15 == hi15
+            else (r_patch_s[lo15] + (p15 - lo15) * (r_patch_s[hi15] - r_patch_s[lo15]))
+        ).clamp_min(1e-6)
+        p85 = 0.85 * n_rpm1
+        lo85 = int(math.floor(p85))
+        hi85 = min(n_rp - 1, lo85 + 1)
+        q85 = (
+            r_patch_s[lo85]
+            if lo85 == hi85
+            else (r_patch_s[lo85] + (p85 - lo85) * (r_patch_s[hi85] - r_patch_s[lo85]))
+        )
         kappa_width = float((q85 / q15).item())
         u_width = min(1.0, max(0.0, (kappa_width - 2.85) / 0.85))
         g_width = u_width * u_width * (3.0 - 2.0 * u_width)
         if g_width <= 1e-4:
-            ex, ey = ell_g.expand(b_f).clone(), ell_g.expand(b_r).clone()
+            ex, ey = ell_g.expand(b_f), ell_g.expand(b_r)
             return (ex, ey, d_yy, False) if return_active else (ex, ey, d_yy)
 
         if scale is None:
@@ -991,45 +1033,256 @@ class _UnifiedV20CouplingBase(nn.Module):
         *,
         cvx_mu_gain: float = 0.80,
         _precomputed_d_yy: Optional[torch.Tensor] = None,
+        _precomputed_d_xy: Optional[torch.Tensor] = None,
+        _precomputed_d_xx: Optional[torch.Tensor] = None,
         wv_tail_gain: float = 0.0,
         return_tail: bool = False,
     ) -> Any:
-        xf = x_flat.detach().float()
-        yf = y_flat.detach().float()
-        bx, by = xf.shape[0], yf.shape[0]
+        xf = x_flat.detach() if x_flat.dtype == torch.float32 else x_flat.detach().float()
+        yf = y_flat.detach() if y_flat.dtype == torch.float32 else y_flat.detach().float()
+        bx, by = int(xf.shape[0]), int(yf.shape[0])
+        dim_r = int(xf.shape[1]) if xf.ndim == 2 else 0
+        # P3G-4: Low-D L1-resident NumPy FP32 fast path replaces 155 ATen ops with 1 tiny <=32 KB D2H transfer
+        # (replaces the mandatory .tolist() sync 1-for-1 -> 0 extra CUDA syncs, <5e-7 exact FP32 match!).
+        if 1 <= bx <= 256 and 1 <= by <= 256 and 1 <= dim_r <= 16 and yf.ndim == 2 and int(yf.shape[1]) == dim_r:
+            if ell is not None:
+                ell_row = ell.detach().to(device=xf.device, dtype=torch.float32).reshape(1, 1).expand(1, dim_r)
+                packed_xy = torch.cat((xf, yf, ell_row), dim=0).cpu().numpy()
+                xf_np = packed_xy[:bx]
+                yf_np = packed_xy[bx : bx + by]
+                ell_np_val: Optional[float] = float(packed_xy[bx + by, 0])
+            else:
+                packed_xy = torch.cat((xf, yf), dim=0).cpu().numpy()
+                xf_np = packed_xy[:bx]
+                yf_np = packed_xy[bx:]
+                ell_np_val = None
+            if (
+                np.isfinite(xf_np).all()
+                and np.isfinite(yf_np).all()
+                and (ell_np_val is None or math.isfinite(ell_np_val))
+            ):
+                max_abs_np = max(float(np.max(np.abs(xf_np))), float(np.max(np.abs(yf_np))))
+                if max_abs_np == 0.0 or (1e-15 <= max_abs_np <= 1e15):
+                    scale_np = max(max_abs_np, 1.0)
+                    inv_sc_np = np.float32(1.0 / scale_np)
+                    xu_np = xf_np * inv_sc_np
+                    yu_np = yf_np * inv_sc_np
+                    x_sq_np = np.sum(xu_np * xu_np, axis=1)
+                    y_sq_np = np.sum(yu_np * yu_np, axis=1)
+                    d_xy_np = np.sqrt(
+                        np.maximum(np.float32(0.0), x_sq_np[:, None] + y_sq_np[None, :] - np.float32(2.0) * (xu_np @ yu_np.T))
+                    )
+                    d_xx_np = np.sqrt(
+                        np.maximum(np.float32(0.0), x_sq_np[:, None] + x_sq_np[None, :] - np.float32(2.0) * (xu_np @ xu_np.T))
+                    )
+                    np.fill_diagonal(d_xx_np, np.float32(0.0))
+                    d_yy_np = np.sqrt(
+                        np.maximum(np.float32(0.0), y_sq_np[:, None] + y_sq_np[None, :] - np.float32(2.0) * (yu_np @ yu_np.T))
+                    )
+                    np.fill_diagonal(d_yy_np, np.float32(0.0))
+
+                    d_xy_f = float(d_xy_np.mean())
+                    d_xx_f = float(d_xx_np.sum()) / max(1, bx * (bx - 1))
+                    d_yy_f = float(d_yy_np.sum()) / max(1, by * (by - 1))
+                    denom_ed_f = max(0.5 * (d_xy_f + 0.5 * (d_xx_f + d_yy_f)), 1e-8)
+                    r_ed_f = (2.0 * d_xy_f - d_xx_f - d_yy_f) / denom_ed_f
+
+                    mu_diff_np = xu_np.mean(axis=0) - yu_np.mean(axis=0)
+                    mu_diff_sq_f = float(np.sum(mu_diff_np * mu_diff_np))
+                    var_x_f = float(xu_np.var(axis=0, ddof=1).sum()) if bx > 1 else 0.0
+                    var_y_f = float(yu_np.var(axis=0, ddof=1).sum()) if by > 1 else 0.0
+                    r_mu_sq_raw_f = (mu_diff_sq_f - var_x_f / max(1, bx) - var_y_f / max(1, by)) / (denom_ed_f * denom_ed_f)
+                    r_spread_f = (d_xx_f - d_yy_f) / denom_ed_f
+
+                    def _q_np(s_arr: np.ndarray, q_f: float) -> float:
+                        n_s = int(s_arr.shape[0])
+                        pos = q_f * float(n_s - 1)
+                        lo = int(math.floor(pos))
+                        hi = min(n_s - 1, lo + 1)
+                        return float(s_arr[lo] + (pos - lo) * (s_arr[hi] - s_arr[lo]))
+
+                    b_min_np = min(bx, by)
+                    yy_loo_full_np: Optional[np.ndarray] = None
+                    tail_xy_np: Optional[np.ndarray] = None
+                    if b_min_np >= 4:
+                        want_tail_np = bool(return_tail and wv_tail_gain > 0.0 and bx == by and b_min_np >= 8)
+                        d_xy_full_nn_np = d_xy_np.min(axis=1) if want_tail_np else None
+                        xy_sub_np = d_xy_np[:b_min_np, :b_min_np] if bx == by else d_xy_np[:b_min_np, :b_min_np].copy()
+                        yy_sub_np = d_yy_np[:b_min_np, :b_min_np] if bx == by else d_yy_np[:b_min_np, :b_min_np].copy()
+                        np.fill_diagonal(xy_sub_np, np.inf)
+                        np.fill_diagonal(yy_sub_np, np.inf)
+                        xy_row_nn_np = xy_sub_np.min(axis=1)
+                        xy_col_nn_np = xy_sub_np.min(axis=0)
+                        yy_loo_nn_np = yy_sub_np.min(axis=1)
+                        xy_row_s_np = np.sort(xy_row_nn_np)
+                        xy_col_s_np = np.sort(xy_col_nn_np)
+                        yy_loo_s_np = np.sort(yy_loo_nn_np)
+                        if b_min_np == by:
+                            yy_loo_full_np = yy_loo_s_np
+                        if want_tail_np and d_xy_full_nn_np is not None:
+                            tail_xy_np = np.sort(d_xy_full_nn_np)
+
+                        ell_ref_f = (
+                            max(ell_np_val / scale_np, 1e-8)
+                            if ell_np_val is not None
+                            else max(_q_np(yy_loo_s_np, 0.25), 1e-8)
+                        )
+                        psi_base_f = min(0.40, max(0.15, 0.15 + 5.5 * (ell_ref_f / denom_ed_f)))
+                        r_mu_base_f = (psi_base_f * psi_base_f) * r_mu_sq_raw_f
+                        if cvx_mu_gain != 0.40 and by >= 4:
+                            if b_min_np == by:
+                                nn_y_mean_f = float(yy_loo_nn_np.mean())
+                            else:
+                                d_yy_full_np = d_yy_np.copy()
+                                np.fill_diagonal(d_yy_full_np, np.inf)
+                                nn_y_full_np = d_yy_full_np.min(axis=1)
+                                nn_y_mean_f = float(nn_y_full_np.mean())
+                                if return_tail and wv_tail_gain > 0.0:
+                                    yy_loo_full_np = np.sort(nn_y_full_np)
+                            if nn_y_mean_f > 1e-8:
+                                y_mid_np = np.float32(0.5) * (yu_np + np.roll(yu_np, 1, axis=0))
+                                ym_sq_np = np.sum(y_mid_np * y_mid_np, axis=1)
+                                d_my_np = np.sqrt(
+                                    np.maximum(
+                                        np.float32(0.0),
+                                        ym_sq_np[:, None] + y_sq_np[None, :] - np.float32(2.0) * (y_mid_np @ yu_np.T),
+                                    )
+                                )
+                                idx_np = np.arange(by)
+                                d_my_np[idx_np, idx_np] = np.inf
+                                d_my_np[idx_np, (idx_np + 1) % by] = np.inf
+                                rho_cvx_f = float(d_my_np.min(axis=1).mean()) / max(nn_y_mean_f, 1e-8)
+                                u_cvx_f = min(1.0, max(0.0, (1.15 - rho_cvx_f) / 0.20))
+                                w_cvx_f = u_cvx_f * u_cvx_f * (3.0 - 2.0 * u_cvx_f)
+                                psi_hi_f = 0.40 + w_cvx_f * (float(cvx_mu_gain) - 0.40)
+                                psi_cvx_f = min(max(0.15 + 5.5 * (ell_ref_f / denom_ed_f), 0.15), psi_hi_f)
+                                r_mu_cvx_f = (psi_cvx_f * psi_cvx_f) * r_mu_sq_raw_f
+                                r_mu_sq_f = (
+                                    max(r_mu_base_f, min(r_mu_cvx_f, 0.045))
+                                    if r_mu_sq_raw_f >= 0.0
+                                    else r_mu_cvx_f
+                                )
+                            else:
+                                r_mu_sq_f = r_mu_base_f
+                        else:
+                            r_mu_sq_f = r_mu_base_f
+                        prec_q75_f = _q_np(xy_row_s_np, 0.75) - _q_np(yy_loo_s_np, 0.75)
+                        r_q90_f = 10.2 * prec_q75_f / denom_ed_f
+                        cov90_f = _q_np(xy_col_s_np, 0.90) - _q_np(yy_loo_s_np, 0.90)
+                        r_hmax_f = cov90_f / denom_ed_f
+                    else:
+                        r_mu_sq_f = 0.16 * r_mu_sq_raw_f
+                        r_q90_f = r_ed_f
+                        r_hmax_f = r_ed_f
+
+                    if return_tail:
+                        if wv_tail_gain > 0.0 and bx >= 8 and by >= 8:
+                            if yy_loo_full_np is None:
+                                d_yy_tail_np = d_yy_np.copy()
+                                np.fill_diagonal(d_yy_tail_np, np.inf)
+                                yy_loo_full_np = np.sort(d_yy_tail_np.min(axis=1))
+                            xy_q96_f = (
+                                _q_np(tail_xy_np, 0.96)
+                                if tail_xy_np is not None
+                                else _q_np(np.sort(d_xy_np.min(axis=1)), 0.96)
+                            )
+                            prec_tail_f = xy_q96_f - _q_np(yy_loo_full_np, 0.96)
+                            r_tail_f = float(wv_tail_gain) * prec_tail_f / max(d_yy_f, 1e-6)
+                        else:
+                            r_tail_f = 0.0
+                        return r_ed_f, r_mu_sq_f, r_spread_f, r_q90_f, r_hmax_f, r_tail_f
+                    return r_ed_f, r_mu_sq_f, r_spread_f, r_q90_f, r_hmax_f
+
         scale = torch.maximum(xf.abs().amax(), yf.abs().amax()).clamp_min(1.0)
         xu = xf / scale
         yu = yf / scale
-        d_xy_mat = torch.cdist(xu, yu, p=2)
-        d_xx_mat = torch.cdist(xu, xu, p=2)
-        if _precomputed_d_yy is not None and int(_precomputed_d_yy.shape[0]) == by:
-            d_yy_mat = _precomputed_d_yy.detach().float() / scale
+        inv_scale = 1.0 / scale
+        if (
+            bx == by
+            and _precomputed_d_xy is not None
+            and _precomputed_d_xx is not None
+            and _precomputed_d_yy is not None
+            and int(_precomputed_d_xy.shape[0]) == bx
+            and int(_precomputed_d_xy.shape[1]) == by
+            and int(_precomputed_d_xx.shape[0]) == bx
+            and int(_precomputed_d_yy.shape[0]) == by
+        ):
+            # P3G-4: Single stacked [3, B, B] scale + sum across precomputed (d_xy, d_xx, d_yy)!
+            d3 = torch.stack(
+                (
+                    _precomputed_d_xy.detach() if _precomputed_d_xy.dtype == torch.float32 else _precomputed_d_xy.detach().float(),
+                    _precomputed_d_xx.detach() if _precomputed_d_xx.dtype == torch.float32 else _precomputed_d_xx.detach().float(),
+                    _precomputed_d_yy.detach() if _precomputed_d_yy.dtype == torch.float32 else _precomputed_d_yy.detach().float(),
+                ),
+                dim=0,
+            ) * inv_scale
+            d3[1].fill_diagonal_(0.0)
+            sums3 = d3.sum(dim=(1, 2))
+            d_xy = sums3[0] / float(max(1, bx * by))
+            d_xx = sums3[1] / float(max(1, bx * (bx - 1)))
+            d_yy = sums3[2] / float(max(1, by * (by - 1)))
+            d_xy_mat = d3[0]
+            d_yy_mat = d3[2]
         else:
-            d_yy_mat = torch.cdist(yu, yu, p=2)
-
-        d_xy = d_xy_mat.mean()
-        d_xx = d_xx_mat.sum() / max(1, bx * (bx - 1))
-        d_yy = d_yy_mat.sum() / max(1, by * (by - 1))
+            if _precomputed_d_xy is not None and int(_precomputed_d_xy.shape[0]) == bx and int(_precomputed_d_xy.shape[1]) == by:
+                d_xy_mat = _precomputed_d_xy.detach().float() * inv_scale
+            else:
+                d_xy_mat = torch.cdist(xu, yu, p=2)
+            if _precomputed_d_xx is not None and int(_precomputed_d_xx.shape[0]) == bx:
+                d_xx_mat = _precomputed_d_xx.detach().float() * inv_scale
+                d_xx_mat.fill_diagonal_(0.0)
+            else:
+                d_xx_mat = torch.cdist(xu, xu, p=2)
+            if _precomputed_d_yy is not None and int(_precomputed_d_yy.shape[0]) == by:
+                d_yy_mat = _precomputed_d_yy.detach().float() * inv_scale
+            else:
+                d_yy_mat = torch.cdist(yu, yu, p=2)
+            d_xy = d_xy_mat.mean()
+            d_xx = d_xx_mat.sum() / max(1, bx * (bx - 1))
+            d_yy = d_yy_mat.sum() / max(1, by * (by - 1))
         denom_ed = (0.5 * (d_xy + 0.5 * (d_xx + d_yy))).clamp_min(1e-8)
         r_ed_t = (2.0 * d_xy - d_xx - d_yy) / denom_ed
 
-        mu_diff_sq = (xu.mean(dim=0) - yu.mean(dim=0)).square().sum()
-        var_x = xu.var(dim=0, unbiased=True).sum() if bx > 1 else mu_diff_sq.new_zeros(())
-        var_y = yu.var(dim=0, unbiased=True).sum() if by > 1 else mu_diff_sq.new_zeros(())
-        r_mu_sq_raw = (mu_diff_sq - var_x / max(1, bx) - var_y / max(1, by)) / denom_ed.square()
+        if bx == by and bx > 1:
+            xyu = torch.stack((xu, yu), dim=0)
+            mu2 = xyu.mean(dim=1)
+            mu_diff_sq = (mu2[0] - mu2[1]).square().sum()
+            var2 = xyu.var(dim=1, unbiased=True).sum(dim=1)
+            r_mu_sq_raw = (mu_diff_sq - (var2[0] + var2[1]) / float(bx)) / denom_ed.square()
+        else:
+            mu_diff_sq = (xu.mean(dim=0) - yu.mean(dim=0)).square().sum()
+            var_x = xu.var(dim=0, unbiased=True).sum() if bx > 1 else mu_diff_sq.new_zeros(())
+            var_y = yu.var(dim=0, unbiased=True).sum() if by > 1 else mu_diff_sq.new_zeros(())
+            r_mu_sq_raw = (mu_diff_sq - var_x / max(1, bx) - var_y / max(1, by)) / denom_ed.square()
         r_spread_t = (d_xx - d_yy) / denom_ed
 
         b_min = min(bx, by)
         yy_loo_full_s: Optional[torch.Tensor] = None
         if b_min >= 4:
-            xy_sub = d_xy_mat[:b_min, :b_min].clone()
-            yy_sub = d_yy_mat[:b_min, :b_min].clone()
-            xy_sub.fill_diagonal_(float("inf"))
-            yy_sub.fill_diagonal_(float("inf"))
+            want_tail_in_sort = bool(return_tail and wv_tail_gain > 0.0 and bx == by and b_min >= 8)
+            d_xy_full_nn: Optional[torch.Tensor] = d_xy_mat.amin(dim=1) if want_tail_in_sort else None
+            if bx == by:
+                # P3G-4: d_xy_mat and d_yy_mat are fresh tensors here -> mask diagonals in-place (0 [B, B] clones!).
+                d_xy_mat.fill_diagonal_(float("inf"))
+                d_yy_mat.fill_diagonal_(float("inf"))
+                xy_sub = d_xy_mat
+                yy_sub = d_yy_mat
+            else:
+                xy_sub = d_xy_mat[:b_min, :b_min].clone()
+                yy_sub = d_yy_mat[:b_min, :b_min].clone()
+                xy_sub.fill_diagonal_(float("inf"))
+                yy_sub.fill_diagonal_(float("inf"))
             xy_row_nn = xy_sub.amin(dim=1)
             xy_col_nn = xy_sub.amin(dim=0)
             yy_loo_nn = yy_sub.amin(dim=1)
-            yy_loo_s = yy_loo_nn.reshape(-1).sort().values
+            # P3G-4: Single batched [3 or 4, b_min] sort across (xy_row_nn, xy_col_nn, yy_loo_nn[, d_xy_full_nn])!
+            if want_tail_in_sort and d_xy_full_nn is not None:
+                nn_s = torch.stack((xy_row_nn, xy_col_nn, yy_loo_nn, d_xy_full_nn), dim=0).sort(dim=1).values
+                tail_xy_s: Optional[torch.Tensor] = nn_s[3]
+            else:
+                nn_s = torch.stack((xy_row_nn, xy_col_nn, yy_loo_nn), dim=0).sort(dim=1).values
+                tail_xy_s = None
+            yy_loo_s = nn_s[2]
             if b_min == by:
                 yy_loo_full_s = yy_loo_s
 
@@ -1071,24 +1324,49 @@ class _UnifiedV20CouplingBase(nn.Module):
             else:
                 r_mu_sq_t = r_mu_base
 
-            # P3F-3: single batched [2, b_min] sort for xy_row_nn & xy_col_nn!
-            xy_rc_s = torch.stack((xy_row_nn, xy_col_nn), dim=0).sort(dim=1).values
-            prec_q75 = _quantile_1d_sorted(xy_rc_s[0], 0.75) - _quantile_1d_sorted(yy_loo_s, 0.75)
+            # P3G-4: Vectorized linear quantile interp across rows of nn_s (eliminates 4..6 _quantile_1d_sorted calls!).
+            n_m1 = float(b_min - 1)
+            p75 = 0.75 * n_m1
+            lo75 = int(math.floor(p75))
+            hi75 = min(b_min - 1, lo75 + 1)
+            w75 = p75 - lo75
+            q75_v = nn_s[:, lo75] if lo75 == hi75 else (nn_s[:, lo75] + w75 * (nn_s[:, hi75] - nn_s[:, lo75]))
+            p90 = 0.90 * n_m1
+            lo90 = int(math.floor(p90))
+            hi90 = min(b_min - 1, lo90 + 1)
+            w90 = p90 - lo90
+            q90_v = nn_s[:, lo90] if lo90 == hi90 else (nn_s[:, lo90] + w90 * (nn_s[:, hi90] - nn_s[:, lo90]))
+            prec_q75 = q75_v[0] - q75_v[2]
             r_q90_t = 10.2 * prec_q75 / denom_ed
-            cov90 = _quantile_1d_sorted(xy_rc_s[1], 0.90) - _quantile_1d_sorted(yy_loo_s, 0.90)
+            cov90 = q90_v[1] - q90_v[2]
             r_hmax_t = cov90 / denom_ed
         else:
+            nn_s = None
+            tail_xy_s = None
             r_mu_sq_t = 0.16 * r_mu_sq_raw
             r_q90_t = r_ed_t
             r_hmax_t = r_ed_t
 
         if return_tail:
             if wv_tail_gain > 0.0 and bx >= 8 and by >= 8:
-                if yy_loo_full_s is None:
-                    d_yy_tail = d_yy_mat.clone()
-                    d_yy_tail.fill_diagonal_(float("inf"))
-                    yy_loo_full_s = d_yy_tail.amin(dim=1).reshape(-1).sort().values
-                prec_tail = _quantile_1d_fast(d_xy_mat.amin(dim=1), 0.96) - _quantile_1d_sorted(yy_loo_full_s, 0.96)
+                if tail_xy_s is not None and nn_s is not None and b_min == by:
+                    p96 = 0.96 * float(b_min - 1)
+                    lo96 = int(math.floor(p96))
+                    hi96 = min(b_min - 1, lo96 + 1)
+                    w96 = p96 - lo96
+                    q96_v = nn_s[:, lo96] if lo96 == hi96 else (nn_s[:, lo96] + w96 * (nn_s[:, hi96] - nn_s[:, lo96]))
+                    prec_tail = q96_v[3] - q96_v[2]
+                else:
+                    if yy_loo_full_s is None:
+                        d_yy_tail = d_yy_mat.clone()
+                        d_yy_tail.fill_diagonal_(float("inf"))
+                        yy_loo_full_s = d_yy_tail.amin(dim=1).reshape(-1).sort().values
+                    xy_q96 = (
+                        _quantile_1d_sorted(tail_xy_s, 0.96)
+                        if tail_xy_s is not None
+                        else _quantile_1d_fast(d_xy_mat.amin(dim=1), 0.96)
+                    )
+                    prec_tail = xy_q96 - _quantile_1d_sorted(yy_loo_full_s, 0.96)
                 r_tail_t = float(wv_tail_gain) * prec_tail / d_yy.clamp_min(1e-6)
                 vals = torch.stack((r_ed_t, r_mu_sq_t, r_spread_t, r_q90_t, r_hmax_t, r_tail_t)).tolist()
                 return float(vals[0]), float(vals[1]), float(vals[2]), float(vals[3]), float(vals[4]), float(vals[5])
@@ -1551,17 +1829,42 @@ class _UnifiedV20CouplingBase(nn.Module):
                         ell_xy = torch.sqrt(ell_x_loc.unsqueeze(1) * ell_y_loc.unsqueeze(0))
                         ell_xx = torch.sqrt(ell_x_loc.unsqueeze(1) * ell_x_loc.unsqueeze(0))
 
-        if _macro_xy_cache is not None and feat_fake is None and feat_real is None and (not is_dn_spatial):
+        use_np_split = bool(b_f <= 256 and b_r <= 256 and x_proj.ndim == 2 and 1 <= int(x_proj.shape[1]) <= 16)
+        want_res_dists = bool(
+            (not use_np_split)
+            and feat_fake is None
+            and feat_real is None
+            and self.thermal_tau > 0.0
+            and record is not None
+            and can_mutate
+            and (not defer_thermal)
+            and cond_fake is None
+            and cond_real is None
+            and b_r >= 4
+            and b_f >= 4
+            and hasattr(record, "observe_t1c_thermal")
+        )
+        want_xy_dist = bool(
+            (feat_fake is None and feat_real is None and (not is_dn_spatial) and _macro_xy_cache is not None)
+            or want_res_dists
+        )
+        d_xy_det: Optional[torch.Tensor] = None
+        d_xx_det: Optional[torch.Tensor] = None
+        if want_xy_dist:
             c_phys_xy, c_hat_xy, d_xy_det = self._born_infeld_pair_fp32(
                 x_aug, y_aug, ell_xy, return_dist=True
             )
-            _macro_xy_cache["d_xy"] = d_xy_det
-            _macro_xy_cache["ell"] = ell
-            if ell_xy is ell:
-                _macro_xy_cache["c_hat"] = c_hat_xy
+            if _macro_xy_cache is not None and feat_fake is None and feat_real is None and (not is_dn_spatial):
+                _macro_xy_cache["d_xy"] = d_xy_det
+                _macro_xy_cache["ell"] = ell
+                if ell_xy is ell:
+                    _macro_xy_cache["c_hat"] = c_hat_xy
         else:
             c_phys_xy, c_hat_xy = self._born_infeld_pair_fp32(x_aug, y_aug, ell_xy)
-        c_phys_xx, c_hat_xx = self._born_infeld_pair_fp32(x_aug, x_aug, ell_xx)
+        if want_res_dists:
+            c_phys_xx, c_hat_xx, d_xx_det = self._born_infeld_pair_fp32(x_aug, x_aug, ell_xx, return_dist=True)
+        else:
+            c_phys_xx, c_hat_xx = self._born_infeld_pair_fp32(x_aug, x_aug, ell_xx)
 
         d_fake_tilde, d_real_tilde = self._centered_log_odds(
             d_fake, d_real, ell=ell, detach_real=not symmetric
@@ -1809,13 +2112,15 @@ class _UnifiedV20CouplingBase(nn.Module):
                     )
                     if wv_tail > 0.0:
                         wv_tail_gain = float(wv_tail) * float(self.tail_spill_gain)
-                # P3F-3: Reuse d_yy_cached & pack r_tail into _split_two_sample_residuals' single sync (-1 sync, -3 cdist, -1 sort)!
+                # P3F-3 + P3G-4: Reuse d_yy_cached, d_xy_det, d_xx_det & pack r_tail into single sync!
                 r_ed, r_mu_sq, r_spread, r_q90, r_hmax, r_tail = self._split_two_sample_residuals(
                     x_proj,
                     y_proj,
                     ell=ell,
                     cvx_mu_gain=self.cvx_mu_gain,
                     _precomputed_d_yy=d_yy_cached,
+                    _precomputed_d_xy=d_xy_det,
+                    _precomputed_d_xx=d_xx_det,
                     wv_tail_gain=wv_tail_gain,
                     return_tail=True,
                 )
@@ -3081,7 +3386,7 @@ def v20_zero_eigh_bipartite_deficit_macro_loss(
             if float((s_col * g_prox).mean().item()) <= 1e-4:
                 return zero
         elif not (_d_xy is not None and _d_yy is not None and b_r >= 8 and b_f >= 8):
-            # P3F-4: When _d_xy & _d_yy are precomputed, fuse this sync with the L3013 g_prox*g_loc check (-1 CUDA sync!).
+            # P3G-4: When _d_xy/_d_yy are precomputed, skip redundant pre-g_loc sync and exit right after g_prox*g_loc (-1 sync, -66 ops!).
             if float(g_prox.mean().item()) <= 1e-4:
                 return zero
 
@@ -3107,21 +3412,20 @@ def v20_zero_eigh_bipartite_deficit_macro_loss(
                     scale_t = yf.abs().amax().clamp_min(1.0)
                 yu = yf / scale_t
                 d_yy = torch.cdist(yu, yu, p=2.0) * scale_t
-            d_yy_inf = d_yy.clone()
-            d_yy_inf.fill_diagonal_(float("inf"))
-
             # Scale-invariant k-NN density-ratio orphan gate (k=4): zero on covered broad clusters
             # of arbitrary bandwidth (r_loc ~= 1.0), active on under-populated shifted modes until mass arrives:
             k_loc = min(4, b_r - 1, b_f)
-            top_yy = torch.topk(d_yy_inf, k=k_loc, dim=1, largest=False).values
+            top_yy = torch.topk(d_yy, k=k_loc + 1, dim=1, largest=False).values[:, 1:]
             nn_loc = top_yy[:, -1].clamp_min(1e-6)
             d_xy_k = torch.topk(d_xy, k=k_loc, dim=0, largest=False).values[-1]
             r_loc = d_xy_k / nn_loc
             u_loc = ((r_loc - 3.52) / 1.30).clamp(0.0, 1.0)
             g_loc = u_loc * u_loc * (3.0 - 2.0 * u_loc)
             g_prox = g_prox * g_loc
-            if float(((s_col * g_prox) if s_col is not None else g_prox).mean().item()) <= 1e-4:
-                return zero
+            if s_col is not None or _d_xy is None or _d_yy is None:
+                # P3G-4: When s_col is None and _d_xy/_d_yy are precomputed, fuse with g_orph.mean() check (-1 CUDA sync!).
+                if float(((s_col * g_prox) if s_col is not None else g_prox).mean().item()) <= 1e-4:
+                    return zero
 
             if yf is None:
                 yf = y_real.detach().reshape(b_r, -1).float()
@@ -3129,7 +3433,6 @@ def v20_zero_eigh_bipartite_deficit_macro_loss(
                 scale_t = yf.abs().amax().clamp_min(1.0)
             if yu is None:
                 yu = yf / scale_t
-            med_d1 = _quantile_1d_fast(top_yy[:, 0], 0.50).clamp_min(1e-6)
             k_far_m = min(b_r - 1, 2)
             j_far_m = torch.topk(d_yy, k=k_far_m, dim=-1, largest=True).indices[:, -1]
             y_mid = 0.5 * (yu + yu[j_far_m])
@@ -3137,21 +3440,39 @@ def v20_zero_eigh_bipartite_deficit_macro_loss(
             idx_r = torch.arange(b_r, device=yf.device)
             d_my[idx_r, idx_r] = float("inf")
             d_my[idx_r, j_far_m] = float("inf")
-            valley_q85 = _quantile_1d_fast(d_my.amin(dim=1), 0.85)
+            # P3G-4: Single batched [2, b_r] sort + direct linear interp for med_d1 (0.50) & valley_q85 (0.85)!
+            mv_s = torch.stack((top_yy[:, 0], d_my.amin(dim=1)), dim=0).sort(dim=1).values
+            p50 = 0.50 * float(b_r - 1)
+            lo50 = int(math.floor(p50))
+            hi50 = min(b_r - 1, lo50 + 1)
+            med_d1 = (
+                mv_s[0, lo50] if lo50 == hi50 else (mv_s[0, lo50] + (p50 - lo50) * (mv_s[0, hi50] - mv_s[0, lo50]))
+            ).clamp_min(1e-6)
+            p85 = 0.85 * float(b_r - 1)
+            lo85 = int(math.floor(p85))
+            hi85 = min(b_r - 1, lo85 + 1)
+            valley_q85 = (
+                mv_s[1, lo85] if lo85 == hi85 else (mv_s[1, lo85] + (p85 - lo85) * (mv_s[1, hi85] - mv_s[1, lo85]))
+            )
             u_val = ((valley_q85 / med_d1 - 3.20) / 1.80).clamp(0.0, 1.0)
             # 3D-P2: keep w_val_t on device (eliminates 1 CUDA sync/step while keeping bit-exact gating):
             w_val_t = u_val * u_val * (3.0 - 2.0 * u_val)
             w_eff = torch.where(w_val_t > 1e-4, w_val_t, w_val_t.new_zeros(()))
             h_bas = (0.38 * valley_q85).clamp_min(1e-4)
-            a_yy = torch.exp(-0.5 * (d_yy / h_bas).square())
-            pi_y = a_yy.mean(dim=1).clamp(1e-4, 1.0)
-            a_xy = torch.exp(-0.5 * (d_xy / h_bas).square())
-            pi_x = a_xy.mean(dim=0)
-            u_zd = ((float(b_f) * pi_y - 4.2) / 2.3).clamp(0.0, 1.0)
-            s_zd = u_zd * u_zd * (3.0 - 2.0 * u_zd)
-            u_starv = ((0.45 - pi_x / pi_y) / 0.20).clamp(0.0, 1.0)
-            s_starv = u_starv * u_starv * (3.0 - 2.0 * u_starv)
-            g_orph = g_prox * ((1.0 - w_eff) + w_eff * s_zd * s_starv)
+            if b_f == b_r:
+                a_both = torch.exp(-0.5 * (torch.stack((d_yy, d_xy), dim=0) / h_bas).square())
+                pi_y = a_both[0].mean(dim=1).clamp(1e-4, 1.0)
+                pi_x = a_both[1].mean(dim=0)
+            else:
+                a_yy = torch.exp(-0.5 * (d_yy / h_bas).square())
+                pi_y = a_yy.mean(dim=1).clamp(1e-4, 1.0)
+                a_xy = torch.exp(-0.5 * (d_xy / h_bas).square())
+                pi_x = a_xy.mean(dim=0)
+            u_zds = torch.stack(
+                ((float(b_f) * pi_y - 4.2) / 2.3, (0.45 - pi_x / pi_y) / 0.20), dim=0
+            ).clamp(0.0, 1.0)
+            s_zds = u_zds * u_zds * (3.0 - 2.0 * u_zds)
+            g_orph = g_prox * ((1.0 - w_eff) + w_eff * s_zds[0] * s_zds[1])
 
         if s_col is None:
             if float(g_orph.mean().item()) <= 1e-4:

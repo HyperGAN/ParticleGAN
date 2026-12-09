@@ -1246,15 +1246,18 @@ def _build_signal_exempt_basis(
     b_f = int(x_fake.shape[0])
     dim = max(1, int(x_real[0].numel())) if b_r > 0 else 1
     dev = x_real.device
-    xr_f = x_real.detach().float().reshape(b_r, dim)
-    xf_f = x_fake.detach().float().reshape(b_f, dim)
+    xr_det = x_real.detach()
+    xf_det = x_fake.detach()
+    xr_f = (xr_det if xr_det.dtype == torch.float32 else xr_det.float()).reshape(b_r, dim)
+    xf_f = (xf_det if xf_det.dtype == torch.float32 else xf_det.float()).reshape(b_f, dim)
+    z0 = xr_f.new_zeros(())
     g_off = _smoothstep01_t((ema_push_res_t.to(device=dev, dtype=torch.float32) - 0.12) / 0.18)
 
     if dim <= max_feat_dim:
         feat_r, feat_f = xr_f, xf_f
     else:
-        feat_r = project_transport_features(x_real.detach(), max_spatial=8).float()
-        feat_f = project_transport_features(x_fake.detach(), max_spatial=8).float()
+        feat_r = project_transport_features(xr_det, max_spatial=8).float()
+        feat_f = project_transport_features(xf_det, max_spatial=8).float()
         if (
             feat_r.ndim != 2
             or feat_f.ndim != 2
@@ -1265,18 +1268,28 @@ def _build_signal_exempt_basis(
             feat_r, feat_f = xr_f, xf_f
 
     mean_r = feat_r.mean(dim=0, keepdim=True) if b_r > 0 else feat_r.new_zeros((1, feat_r.shape[1]))
-    fr_c = feat_r - mean_r
-    ff_c = feat_f - mean_r
-    max_r = fr_c.abs().amax() if b_r > 0 else xr_f.new_zeros(())
-    max_f = ff_c.abs().amax() if b_f > 0 else xr_f.new_zeros(())
-    c_scale = torch.maximum(max_r, max_f).clamp_min(1e-38)
-    fin_c_scale = torch.isfinite(c_scale)
-    fr_u = fr_c / c_scale
-    ff_u = ff_c / c_scale
     same_feat_space = feat_r is xr_f and feat_f is xf_f
-    scale_r_u = fr_u.norm(dim=-1).mean() if b_r > 0 else xr_f.new_zeros(())
-    scale_f_u = ff_u.norm(dim=-1).mean() if b_f > 0 else xr_f.new_zeros(())
-    scale_rf_u = torch.maximum(scale_r_u, scale_f_u)
+    if b_r == b_f and b_r > 0:
+        rf_c = torch.stack((feat_r, feat_f), dim=0) - mean_r
+        c_scale = rf_c.abs().amax().clamp_min(1e-38)
+        fin_c_scale = torch.isfinite(c_scale)
+        rf_u = rf_c / c_scale
+        scale_both = rf_u.norm(dim=-1).mean(dim=1)
+        fr_u, ff_u = rf_u[0], rf_u[1]
+        scale_r_u, scale_f_u = scale_both[0], scale_both[1]
+        scale_rf_u = scale_both.amax()
+    else:
+        fr_c = feat_r - mean_r
+        ff_c = feat_f - mean_r
+        max_r = fr_c.abs().amax() if b_r > 0 else z0
+        max_f = ff_c.abs().amax() if b_f > 0 else z0
+        c_scale = torch.maximum(max_r, max_f).clamp_min(1e-38)
+        fin_c_scale = torch.isfinite(c_scale)
+        fr_u = fr_c / c_scale
+        ff_u = ff_c / c_scale
+        scale_r_u = fr_u.norm(dim=-1).mean() if b_r > 0 else z0
+        scale_f_u = ff_u.norm(dim=-1).mean() if b_f > 0 else z0
+        scale_rf_u = torch.maximum(scale_r_u, scale_f_u)
 
     if (not is_conditioned) and b_r >= 2:
         top2_i_mat: Optional[torch.Tensor] = None
@@ -1331,7 +1344,7 @@ def _build_signal_exempt_basis(
                 len_rr = len_rr_u
                 fin_rr = fin_t2[:, 2] & fin_c_scale
             valid_t = (~is_dup) & fin_t2[:, 0] & (len_rr_u > 0.0) & fin_rr
-            t_r = torch.where(valid_t.unsqueeze(1), u_top2[:, 0], torch.zeros_like(xr_f))
+            t_r = torch.where(valid_t.unsqueeze(1), u_top2[:, 0], z0)
             valid_t2 = valid_t & fin_t2[:, 1] & (nn_d_rr2 >= dup_thresh_r) & (len_rr2_u > 0.0) & fin_t2[:, 3]
             cos12_sq = (u_top2[:, 0] * u_top2[:, 1]).sum(dim=1).square().clamp(0.0, 1.0)
             del u_top2
@@ -1340,11 +1353,11 @@ def _build_signal_exempt_basis(
             mean_cos12_sq = torch.where(
                 n_val > 0.5,
                 (cos12_sq * valid_f).sum() / n_val.clamp_min(1.0),
-                xr_f.new_zeros(()),
+                z0,
             )
             inv_d = 1.0 / float(dim)
             a_thin = (mean_cos12_sq - inv_d) / max(1.0 - inv_d, 1e-12)
-            g_thin = torch.where(n_val > 0.5, _smoothstep01_t((a_thin - 0.25) / 0.35), xr_f.new_zeros(()))
+            g_thin = torch.where(n_val > 0.5, _smoothstep01_t((a_thin - 0.25) / 0.35), z0)
         else:
             del top2_i_mat
             if same_feat_space:
@@ -1472,9 +1485,9 @@ def _build_signal_exempt_basis(
                 fin_e = torch.isfinite(len_e_u) & fin_c_scale
             valid_e = (scale_rf_u > 1e-12) & (nn_d_e >= dup_thresh_rf) & (len_e_u > 0.0) & fin_e
             e_rf_batched = torch.where(
-                valid_e.unsqueeze(1), diff_e / len_e_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(diff_e)
+                valid_e.unsqueeze(1), diff_e / len_e_u.clamp_min(1e-38).unsqueeze(1), z0
             )
-            we_rf_batched = torch.where(valid_e, g_off, torch.zeros_like(len_e_u))
+            we_rf_batched = torch.where(valid_e, g_off, z0)
             valid_er, valid_ef = (valid_e[:b_r], valid_e[b_r:]) if need_secant_meta else (None, None)
             del diff_e
         else:
@@ -2776,7 +2789,12 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         rec = self.record
         if ema_pr_pre is not None:
             return bool(math.isfinite(ema_pr_pre) and ema_pr_pre < 0.30)
-        if getattr(rec, "_ema_push_res_t", None) is None:
+        has_pr_dirty = (
+            rec._has_dirty_ema6(4)
+            if hasattr(rec, "_has_dirty_ema6")
+            else (getattr(rec, "_ema_push_res_t", None) is not None)
+        )
+        if not has_pr_dirty:
             pr_v = float(_read_rec_host_attr(rec, "_ema_push_res_val", "ema_push_res", 1.0))
             return bool(math.isfinite(pr_v) and pr_v < 0.30)
         # Mathematically guaranteed pr_new >= 0.92 * prev_pr > 0.30 whenever prev_pr > 0.33 and step > 0 (0 syncs).
@@ -2794,6 +2812,14 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         if not self.h2_hill or self.lambda_floor <= 0.0:
             return False
         rec = self.record
+        # 3G-M1 (Law 2.4): Wide non-BN per-sample-norm spatial critics (e.g. GN ResNet Arm A/C) require full-ray
+        # fwAD R1 + Stage-2 cov_floor along x_train - x_fake; exempting q1 when p_mem dips < 0.15 causes r_v rebound.
+        if (
+            getattr(rec, "_critic_has_per_sample_norm", False)
+            and (not getattr(rec, "_critic_has_batchnorm", False))
+            and float(getattr(rec, "_critic_spatial_cap", 0.0)) > 0.0
+        ):
+            return False
         has_gs_t = (getattr(rec, "_grad_sq_init_t", None) is not None) or (getattr(rec, "_ema_grad_sq_t", None) is not None)
         grad_init_host = bool(_read_rec_host_attr(rec, "_grad_sq_initialized_val", "grad_sq_initialized", False))
         if grad_init_host:
@@ -2804,7 +2830,12 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             elif int(getattr(rec, "observed_steps", 0)) > 0 and r_bar > 1.06 * self.kappa:
                 # Even with alpha_ema=0.35 and 0 next obs, sqrt(0.65)*1.06 = 0.8546 > 0.85 (guaranteed lam_cap > 0, 0 syncs).
                 return False
-        if getattr(rec, "_p_mem_t", None) is None:
+        has_pm_dirty = (
+            rec._has_dirty_ema6(2)
+            if hasattr(rec, "_has_dirty_ema6")
+            else (getattr(rec, "_p_mem_t", None) is not None)
+        )
+        if not has_pm_dirty:
             if float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0)) >= 0.15:
                 return False
         elif float(getattr(rec, "_p_mem_val", 0.0)) > 0.20:
@@ -2852,8 +2883,12 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         cnt_new = float(getattr(rec, "d_amort_count", 0.0)) + 1.0
 
         has_gs_t = (getattr(rec, "_ema_grad_sq_t", None) is not None) or (getattr(rec, "_grad_sq_init_t", None) is not None)
-        has_pr_t = getattr(rec, "_ema_push_res_t", None) is not None
-        has_pm_t = getattr(rec, "_p_mem_t", None) is not None
+        if hasattr(rec, "_has_dirty_ema6"):
+            has_pr_t = rec._has_dirty_ema6(4)
+            has_pm_t = rec._has_dirty_ema6(2)
+        else:
+            has_pr_t = getattr(rec, "_ema_push_res_t", None) is not None
+            has_pm_t = getattr(rec, "_p_mem_t", None) is not None
         prev_pr_host = float(_read_rec_host_attr(rec, "_ema_push_res_val", "ema_push_res", 1.0))
         prev_pm_host = float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0))
         ext_shock = float(getattr(rec, "shock_gate", 0.0)) > 0.0
@@ -3060,8 +3095,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         cov_r1_floor = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
         if img_floor > 0.0 and cov_r1_floor > 0.0 and spatial_cap > 0.0 and coord_var is not None:
             ema6 = getattr(rec, "_ema6_t", None)
-            ema6_dirty = int(getattr(rec, "_ema6_dirty", 0))
-            if ema6 is not None and ema6.device == dev and (ema6_dirty & 0b110101) == 0b110101:
+            if ema6 is not None and ema6.device == dev:
                 ema6_d = ema6.double()
                 m_val, pm_val, pr_val, m_init_f = ema6_d[0], ema6_d[2], ema6_d[4], ema6_d[5]
                 m_init = m_init_f > 0.5

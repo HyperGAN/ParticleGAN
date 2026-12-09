@@ -2731,6 +2731,154 @@ def test_unified_v20_phase3f_cooling_h1_h6_sync_and_bit_exact_fusion(monkeypatch
         assert abs(res_ref[k_i] - res_p3f[k_i]) < 1e-5
 
 
+def test_unified_v20_phase3g_m1_h6_parity_and_p3g_1_2_3_4_exactness() -> None:
+    """Phase 3G: 3G-M1 wide non-BN PSN H6 parity + P3G-1 scalar-bias 50-decade/ckpt + P3G-2/3/4 bit-exact parity."""
+    from particlegan._unified_v19 import charts as v19_charts, obs_metric as v19_obs
+    from particlegan._unified_v20 import charts as v20_charts, obs_metric as v20_obs
+    from particlegan._unified_v20.loss import _UnifiedV20CouplingBase
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(2026370)
+
+    # 1. 3G-M1 (Law 2.4): wide non-BN PSN critic disables H6 probe skipping & AdaBB predictive boost,
+    #    while BN, NoNorm, and narrow GN (Arm B / spatial_cap=0.0) retain full H6 event skipping!
+    for has_psn, has_bn, sp_cap, exp_skip in (
+        (True, False, 1.0, False),  # Wide GN ResNet (Arm A/C) -> H6 skip & AdaBB boost OFF!
+        (True, True, 1.0, True),    # BN DCGAN -> H6 active
+        (False, False, 1.0, True),  # NoNorm DCGAN -> H6 active
+        (True, False, 0.0, True),   # Narrow GN (Arm B) / MLP -> H6 active
+    ):
+        g_m = nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 4))
+        rec_m = UnifiedV20StepRecord()
+        rec_m._critic_has_per_sample_norm = has_psn
+        rec_m._critic_has_batchnorm = has_bn
+        rec_m._critic_spatial_cap = sp_cap
+        rec_m.ema_data_scale = 1.0
+        rec_m.ema_push_res = 0.10
+        rec_m._thermal_scale = 1.0
+        opt_m = UnifiedV20Optimizer(
+            g_m.parameters(), lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True, h6_event=True
+        )
+        opt_m.record = rec_m
+        opt_m._ema_pullback_L = 0.5
+        opt_m._g_probe_arc = 0.0
+        opt_m._h6_adabb_boost = 2.0
+        z_m = torch.randn((16, 4), generator=gen)
+        y_pre = g_m(z_m)
+        rec_m._g_probe_cache = (g_m, (z_m,), {}, y_pre.detach())
+        y_pre.square().mean().backward()
+        opt_m.step()
+        if exp_skip:
+            assert opt_m.h6_probes_skipped == 1, f"3G-M1 expected H6 skip for {(has_psn, has_bn, sp_cap)}"
+        else:
+            assert opt_m.h6_probes_skipped == 0, "3G-M1 wide non-BN PSN must NOT skip trust-band probes"
+            assert opt_m._h6_adabb_boost == 1.0, "3G-M1 wide non-BN PSN must reset _h6_adabb_boost to 1.0"
+            assert opt_m._g_probe_arc == 0.0, "3G-M1 wide non-BN PSN must NOT accumulate _g_probe_arc"
+
+    # 2. P3G-1: Scalar bias (p.numel()==1) host-float fast path matches slow tensor path across 70 decades
+    #    (1e-35, 1.0, 1e+35) AND preserves schema-4 checkpoint parity (0 *_val leakage, exact round-trip!).
+    for scale in (1e-35, 1.0, 1e35):
+        m_fast = nn.Sequential(nn.Linear(8, 8), nn.Linear(8, 1))
+        m_slow = copy.deepcopy(m_fast)
+        m_slow[1].bias.data = m_slow[1].bias.data.double()
+        opt_f = UnifiedV20Optimizer(
+            [{"params": list(m_fast.parameters()), "role": "critic", "algorithm": "unified_v20_equil"}],
+            lr=1e-2,
+            smoothing=0.05,
+        )
+        opt_f.critic = m_fast
+        opt_s = UnifiedV20Optimizer(
+            [{"params": list(m_slow.parameters()), "role": "critic", "algorithm": "unified_v20_equil"}],
+            lr=1e-2,
+            smoothing=0.05,
+        )
+        opt_s.critic = m_slow
+        for st_i in range(10):
+            gw0 = torch.randn(m_fast[0].weight.shape, generator=gen)
+            gb0 = torch.randn(m_fast[0].bias.shape, generator=gen)
+            gw1 = torch.randn(m_fast[1].weight.shape, generator=gen)
+            gb1 = torch.randn(m_fast[1].bias.shape, generator=gen) * scale
+            for mod in (m_fast, m_slow):
+                mod[0].weight.grad = gw0.clone()
+                mod[0].bias.grad = gb0.clone()
+                mod[1].weight.grad = gw1.clone()
+            m_fast[1].bias.grad = gb1.clone()
+            m_slow[1].bias.grad = gb1.double().clone()
+            opt_f.step()
+            opt_s.step()
+            if st_i == 4:
+                sd_f = opt_f.state_dict()
+                st_b = sd_f["state"][3]
+                assert "m_unit" in st_b and "m_scale" in st_b and "v_rms" in st_b and "v_scale" in st_b
+                assert not any(k in st_b for k in ("m_unit_val", "m_scale_val", "v_rms_val", "v_scale_val"))
+                opt_f2 = UnifiedV20Optimizer(
+                    [{"params": list(m_fast.parameters()), "role": "critic", "algorithm": "unified_v20_equil"}],
+                    lr=1e-2,
+                    smoothing=0.05,
+                )
+                opt_f2.critic = m_fast
+                opt_f2.load_state_dict(sd_f)
+                opt_f = opt_f2
+        diff_b = abs(float(m_fast[1].bias.item()) - float(m_slow[1].bias.item()))
+        assert diff_b < 1e-6, f"P3G-1 scalar-bias parity mismatch at scale={scale:.0e}: diff={diff_b:.3e}"
+
+    # 3. P3G-2: NumPy FP32 Sinkhorn + Monge quota matches v19 Torch reference bit-for-bit!
+    x_c = torch.randn((64, 4), generator=gen)
+    mu_c = torch.randn((32, 4), generator=gen)
+    w_c = torch.rand((32,), generator=gen) + 0.1
+    rad_c = torch.rand((32,), generator=gen) + 0.5
+    ell_c = torch.tensor(1.2)
+    out20 = v20_charts.laguerre_hard_commitment(x_c, mu_c, w_c, rad_c, ell_c)
+    out19 = v19_charts.laguerre_hard_commitment(x_c, mu_c, w_c, rad_c, ell_c)
+    for a20, a19 in zip(out20, out19):
+        if a20.is_floating_point():
+            assert torch.allclose(a20, a19, atol=1e-6)
+        else:
+            assert torch.equal(a20, a19), "P3G-2 laguerre_hard_commitment index mismatch vs v19!"
+
+    # 4. P3G-3: NumPy FP64 Cholesky/solve obs_metric matches v19 Torch FP64 reference (<1e-11 det, <1e-6 loss & grad)!
+    u_m = torch.randn((64, 2), generator=gen)
+    y_sing = torch.cat([u_m, 0.5 * u_m[:, :1] - 0.3 * u_m[:, 1:], u_m[:, :1] + u_m[:, 1:]], dim=1)
+    xf20 = torch.randn((64, 4), generator=gen).requires_grad_(True)
+    xf19 = xf20.detach().clone().requires_grad_(True)
+    assert abs(v20_obs.local_manifold_det_ratio(y_sing) - v19_obs.local_manifold_det_ratio(y_sing)) < 1e-11
+    act20, l20 = v20_obs.singular_submanifold_normal_bi_if_singular(xf20, y_sing)
+    l19 = v19_obs.singular_submanifold_normal_bi_loss(xf19, y_sing)
+    assert act20 is True and l20 is not None
+    assert abs(float(l20.detach().item()) - float(l19.detach().item())) < 1e-6
+    g20 = torch.autograd.grad(l20, xf20)[0]
+    g19 = torch.autograd.grad(l19, xf19)[0]
+    assert torch.allclose(g20, g19, atol=1e-6), "P3G-3 singular submanifold normal BI gradient mismatch!"
+
+    # 5. P3G-4: _born_infeld_pair_fp32 (x is y) forward+grad parity & _split_two_sample_residuals low-D NumPy parity!
+    xb = torch.randn((32, 4), generator=gen).requires_grad_(True)
+    xb_dup = xb.detach().clone().requires_grad_(True)
+    ell_b = torch.tensor(0.35)
+    cp_same, ch_same, d_same = _UnifiedV20CouplingBase._born_infeld_pair_fp32(xb, xb, ell_b, return_dist=True)
+    cp_pair, ch_pair, d_pair = _UnifiedV20CouplingBase._born_infeld_pair_fp32(xb_dup, xb_dup.clone(), ell_b, return_dist=True)
+    assert torch.allclose(cp_same, cp_pair, atol=1e-6)
+    assert torch.allclose(ch_same, ch_pair, atol=1e-6)
+    assert torch.allclose(d_same, d_pair, atol=1e-6)
+    g_same = torch.autograd.grad(cp_same.sum(), xb)[0]
+    g_pair = torch.autograd.grad(cp_pair.sum(), xb_dup)[0]
+    assert torch.allclose(g_same, g_pair, atol=1e-6)
+
+    # Compare low-D NumPy path (dim=4) vs PyTorch path (forced via zero-padded dim=20 with identical Euclidean distances!)
+    xr_lo = torch.randn((48, 4), generator=gen)
+    yr_lo = torch.randn((48, 4), generator=gen) + 0.25
+    xr_hi = torch.cat((xr_lo, torch.zeros(48, 16)), dim=1)
+    yr_hi = torch.cat((yr_lo, torch.zeros(48, 16)), dim=1)
+    res_np = _UnifiedV20CouplingBase._split_two_sample_residuals(
+        xr_lo, yr_lo, ell=ell_b, cvx_mu_gain=0.58, wv_tail_gain=0.95, return_tail=True
+    )
+    res_pt = _UnifiedV20CouplingBase._split_two_sample_residuals(
+        xr_hi, yr_hi, ell=ell_b, cvx_mu_gain=0.58, wv_tail_gain=0.95, return_tail=True
+    )
+    for a_v, b_v in zip(res_np, res_pt):
+        assert abs(a_v - b_v) < 1e-5, f"P3G-4 _split_two_sample_residuals NumPy vs Torch mismatch: {res_np} vs {res_pt}"
+
+
 if __name__ == "__main__":
     for run_mode in ("trainer", "bounce"):
         info = measure_synthetic_dcgan_opt_state_bytes("unified_v20", mode=run_mode)

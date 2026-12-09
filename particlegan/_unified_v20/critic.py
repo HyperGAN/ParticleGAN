@@ -175,13 +175,11 @@ def _etc_half_chords(
 
 
 @torch.no_grad()
-def _etc_both_half_chords(
-    x_det: torch.Tensor,
+def _etc_both_half_stats(
     feat: torch.Tensor,
     half: int,
-) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-    """P3F-2 batched dual-half empirical tangent chords (1 batched cdist/min/median + cached triu_indices)."""
-    flat_2 = x_det[: 2 * half].float().reshape(2, half, -1)
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """P3G-6 batched dual-half ETC statistics ONLY (defers chord gather until eff_rho > 0; CUDA-deterministic sort median)."""
     feat_2 = feat[: 2 * half].reshape(2, half, -1)
     dmat_2 = torch.cdist(feat_2, feat_2, p=2.0)
     triu = _cached_etc_triu(half, dmat_2.device)
@@ -201,6 +199,18 @@ def _etc_both_half_chords(
     nn_med_2 = torch.where(torch.isfinite(nn_s[:, -1]), nn_med_raw, nn_s[:, -1])
     r_nn_2 = torch.where(med_2 > 1e-12, nn_med_2 / safe_med_2, med_2.new_zeros(()))
     dup_2 = (nn_d_2 <= (1e-5 * safe_med_2.unsqueeze(1))).to(dtype=torch.float32).mean(dim=1)
+    return nn_idx_2, med_2, dup_2, r_nn_2
+
+
+@torch.no_grad()
+def _etc_both_half_chords(
+    x_det: torch.Tensor,
+    feat: torch.Tensor,
+    half: int,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """P3F-2 batched dual-half empirical tangent chords (1 batched cdist/min/sort-median + cached triu_indices)."""
+    nn_idx_2, med_2, dup_2, r_nn_2 = _etc_both_half_stats(feat, half)
+    flat_2 = x_det[: 2 * half].float().reshape(2, half, -1)
     v_a = flat_2[0].index_select(0, nn_idx_2[0]) - flat_2[0]
     v_b = flat_2[1].index_select(0, nn_idx_2[1]) - flat_2[1]
     return v_a, v_b, med_2, dup_2, r_nn_2
@@ -599,10 +609,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
     def _sync_host_ema6_slot(self, idx: int, val: float) -> None:
         self._ema6_dirty &= ~(1 << idx)
         if self._ema6_t is not None:
-            if self._ema6_dirty == 0:
-                self._ema6_t = None
-            else:
-                self._ema6_t[idx].fill_(float(val))
+            self._ema6_t[idx].fill_(float(val))
+
+    def _has_dirty_ema6(self, idx: int) -> bool:
+        return bool(self._ema6_t is not None and (self._ema6_dirty & (1 << idx)))
 
     def _get_ema6_slot_t(self, idx: int) -> Optional[torch.Tensor]:
         if self._ema6_t is not None and (self._ema6_dirty & (1 << idx)):
@@ -939,7 +949,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         if use_bn_eval:
             prev_pr_host = (
                 float(self._ema_push_res_val)
-                if self._ema_push_res_t is None
+                if (self._ema6_t is None or (self._ema6_dirty & (1 << 4)) == 0)
                 else float(self.ema_push_res)
             )
             if math.isfinite(prev_pr_host) and prev_pr_host < _MEM_BN_EVAL_PUSH_HI:
@@ -1193,13 +1203,21 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             or int(x_real[0].numel()) < 1
         ):
             return
-        ema_pr = float(self._ema_push_res_val) if self._ema_push_res_t is None else float(self.ema_push_res)
+        ema_pr = (
+            float(self._ema_push_res_val)
+            if (self._ema6_t is None or (self._ema6_dirty & (1 << 4)) == 0)
+            else float(self.ema_push_res)
+        )
         if not math.isfinite(ema_pr):
             return
         g_onman = _etc_smoothstep01((_ETC_PUSH_HI - ema_pr) / (_ETC_PUSH_HI - _ETC_PUSH_LO))
         if g_onman <= 0.0:
             return
-        pm_val = float(self._p_mem_val) if self._p_mem_t is None else float(self.p_mem)
+        pm_val = (
+            float(self._p_mem_val)
+            if (self._ema6_t is None or (self._ema6_dirty & (1 << 2)) == 0)
+            else float(self.p_mem)
+        )
         if not math.isfinite(pm_val) or pm_val <= 0.0:
             return
         p_etc = min(1.0, _MEM_ETC_GAIN * pm_val)
@@ -1216,19 +1234,22 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 feat = project_transport_features(x_det, max_spatial=8).float()
             if feat.ndim != 2 or int(feat.shape[0]) != b:
                 feat = x_det.reshape(b, -1).float()
-            v_a, v_b, med_2, dup_2, rnn_2 = _etc_both_half_chords(x_det, feat, half)
-            fin_v = torch.stack((torch.isfinite(v_a).all(), torch.isfinite(v_b).all()))
-            ok_2 = torch.isfinite(med_2) & (med_2 > 1e-12) & (dup_2 <= _ETC_DUP_MAX) & fin_v
+            # P3G-6: Compute ETC stats FIRST & short-circuit BEFORE gathering v_a/v_b chords when eff_rho == 0!
+            nn_idx_2, med_2, dup_2, rnn_2 = _etc_both_half_stats(feat, half)
+            ok_2 = torch.isfinite(med_2) & (med_2 > 1e-12) & (dup_2 <= _ETC_DUP_MAX)
             both_ok = ok_2.all()
             g_2 = torch.where(ok_2, _etc_smoothstep01_t((rnn_2 - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_2.new_zeros(()))
             g_sp = 0.5 * g_2.sum()
             eff_rho_t = torch.where(both_ok, g_sp * (_ETC_BASE_RHO * g_onman * p_etc), g_sp.new_zeros(()))
-            # P3F-2: Short-circuit when eff_rho == 0 (saves 84 hook ops/step on polytope; 0 entries on grid100/dcgan_r256!).
             if float(eff_rho_t.item()) <= 0.0:
                 return
-            self._etc_v_a = v_a
-            self._etc_v_b = v_b
-            self._etc_eff_rho = eff_rho_t
+            flat_2 = x_det[: 2 * half].float().reshape(2, half, -1)
+            v_a = flat_2[0].index_select(0, nn_idx_2[0]) - flat_2[0]
+            v_b = flat_2[1].index_select(0, nn_idx_2[1]) - flat_2[1]
+            v_ok = torch.isfinite(v_a).all() & torch.isfinite(v_b).all()
+            self._etc_v_a = torch.where(v_ok, v_a, torch.zeros_like(v_a))
+            self._etc_v_b = torch.where(v_ok, v_b, torch.zeros_like(v_b))
+            self._etc_eff_rho = torch.where(v_ok, eff_rho_t, eff_rho_t.new_zeros(()))
             self._etc_shape = tuple(int(s) for s in x_det.shape[1:])
             self._etc_call_salt = 0
             self._etc_active = True

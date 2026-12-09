@@ -1626,6 +1626,34 @@ def test_unified_v20_phase3f_m1_wide_psn_h5_guard_and_p1_exact_exempt(monkeypatc
     assert torch.isfinite(pi) and calls[0] == 1, "3F-P1 low-D image fwad_exact must keep signal-exempt basis active"
 
 
+def test_unified_v20_phase3g_m1_wide_psn_signal_exempt_parity() -> None:
+    """Phase 3G 3G-M1 (Law 2.4): wide non-BN PSN critics never exempt q1 transport ray in pure floor regime."""
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    for has_psn, has_bn, sp_cap, exp_exempt in (
+        (True, False, 1.0, False),  # Wide GN ResNet (Arm A/C) -> full-ray fwAD R1 (NEVER exempt q1!)
+        (True, True, 1.0, True),    # BN DCGAN -> signal-exempt untouched
+        (False, False, 1.0, True),  # NoNorm DCGAN -> signal-exempt untouched
+        (True, False, 0.0, True),   # Narrow GN (Arm B) / MLP -> signal-exempt untouched
+    ):
+        rec_g = UnifiedV20StepRecord()
+        rec_g._critic_has_per_sample_norm = has_psn
+        rec_g._critic_has_batchnorm = has_bn
+        rec_g._critic_spatial_cap = sp_cap
+        rec_g.ema_grad_sq = 0.05 ** 2
+        rec_g.grad_sq_initialized = True
+        rec_g.p_mem = 0.0
+        rec_g.observed_steps = 20
+        kern_g = _UnifiedV20PenaltyKernel(
+            record=rec_g, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True
+        )
+        got = kern_g._highd_can_signal_exempt_host()
+        assert got is exp_exempt, (
+            f"3G-M1 _highd_can_signal_exempt_host mismatch for (psn={has_psn}, bn={has_bn}, cap={sp_cap}): got {got}"
+        )
+
+
+
 
 
 

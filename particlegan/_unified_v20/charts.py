@@ -13,6 +13,7 @@ import math
 import struct
 from typing import Dict, List, Optional, Tuple
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -21,6 +22,19 @@ from .._stats import pairwise_sq_dist
 _PHI1 = 0.6180339887498949
 _PHI2 = 0.7548776662466927
 _WEYL_CPU_CACHE: Dict[int, torch.Tensor] = {}
+_WEYL_NP_CACHE: Dict[int, np.ndarray] = {}
+
+
+def _cached_weyl_np(n: int) -> np.ndarray:
+    """Cached deterministic 1D CPU FP32 Weyl tie-breaker NumPy vector."""
+    key = int(n)
+    cached = _WEYL_NP_CACHE.get(key)
+    if cached is None:
+        if len(_WEYL_NP_CACHE) >= 64:
+            _WEYL_NP_CACHE.clear()
+        cached = np.remainder((np.arange(key, dtype=np.float32) + np.float32(0.5)) * np.float32(_PHI1), np.float32(1.0)).astype(np.float32)
+        _WEYL_NP_CACHE[key] = cached
+    return cached
 
 
 def _one_hot_f32(idx: torch.Tensor, num_classes: int) -> torch.Tensor:
@@ -582,7 +596,8 @@ def laguerre_hard_commitment(
     """
     xf = x_feat.detach().float()
     cf = charts.detach().float()
-    b_f = xf.shape[0]
+    b_f = int(xf.shape[0])
+    k = int(cf.shape[0])
     w = weights.detach().float().clamp_min(1e-12)
     w = w / w.sum().clamp_min(1e-12)
 
@@ -597,56 +612,75 @@ def laguerre_hard_commitment(
         ).clamp_min(1e-12)
         d2_u = pairwise_sq_dist(xf / scale, cf / scale)
     ell_u = (ell_chart.detach().float() / scale).clamp_min(1e-6)
-    bi_u = torch.sqrt(ell_u.square() + d2_u) - ell_u
-    med_bi = bi_u.median().clamp_min(1e-8)
-    norm_cost = (bi_u / med_bi).clamp_max(200.0)
 
     eps_val = max(1e-3, float(eps_chart))
-    log_a = xf.new_full((b_f,), -math.log(max(1, b_f)))
-    log_b = torch.log(w)
-    log_kernel = -norm_cost / eps_val
-
-    u = torch.zeros_like(log_a)
-    v = torch.zeros_like(log_b)
-    for _ in range(int(iters)):
-        v = log_b - torch.logsumexp(log_kernel + u.unsqueeze(1), dim=0)
-        u = log_a - torch.logsumexp(log_kernel + v.unsqueeze(0), dim=1)
-
-    log_pi = log_kernel + u.unsqueeze(1) + v.unsqueeze(0)
-    k = cf.shape[0]
     if b_f >= 2 and k >= 2:
-        # Exact quota-respecting Monge assignment with proximity-aware, index-unbiased
-        # tie-breaking (closes D-06 B_f < K deterministic index-bias eviction without
-        # distorting unequal-mass Hamilton remainders).
-        prox_k_dev = torch.exp(-norm_cost.amin(dim=0))
-        packed_cpu = torch.cat((w.unsqueeze(0), prox_k_dev.unsqueeze(0), log_pi), dim=0).detach().cpu()
-        w_cpu = packed_cpu[0]
-        prox_k = packed_cpu[1]
-        s_cpu = packed_cpu[2:]
-        raw_q = w_cpu * float(b_f)
-        quotas = torch.floor(raw_q).to(dtype=torch.long)
-        rem = int(b_f - int(quotas.sum().item()))
+        # P3G-2: Single D2H transfer of (w, ell_u, d2_u) + vectorized L2-resident NumPy FP32 Sinkhorn & Monge quota!
+        # Replaces 64 GPU Sinkhorn ops + 32 CPU ATen ops + 15 BI/cost ops + 1 .item() with 0 extra syncs & bit-exact FP32!
+        packed_np = (
+            torch.cat((w.unsqueeze(0), ell_u.reshape(1, 1).expand(1, k), d2_u), dim=0)
+            .detach()
+            .cpu()
+            .numpy()
+        )
+        w_np = packed_np[0]
+        ell_f32 = np.float32(packed_np[1, 0])
+        d2_np = packed_np[2:]
+        bi_np = np.sqrt(ell_f32 * ell_f32 + d2_np) - ell_f32
+        bi_flat = np.sort(bi_np.ravel())
+        med_bi = np.float32(max(float(bi_flat[(bi_flat.size - 1) // 2]), 1e-8))
+        norm_cost = np.minimum(bi_np / med_bi, np.float32(200.0))
+        log_a = np.float32(-math.log(max(1, b_f)))
+        log_b = np.log(np.maximum(w_np, np.float32(1e-12)))[None, :]
+        log_k = -norm_cost / np.float32(eps_val)
+        u_np = np.zeros((b_f, 1), dtype=np.float32)
+        v_np = np.zeros((1, k), dtype=np.float32)
+        for _ in range(int(iters)):
+            s0 = log_k + u_np
+            m0 = s0.max(axis=0, keepdims=True)
+            m0_safe = np.where(np.isfinite(m0), m0, np.float32(0.0))
+            v_np = log_b - (m0_safe + np.log(np.exp(s0 - m0_safe).sum(axis=0, keepdims=True)))
+            s1 = log_k + v_np
+            m1 = s1.max(axis=1, keepdims=True)
+            m1_safe = np.where(np.isfinite(m1), m1, np.float32(0.0))
+            u_np = log_a - (m1_safe + np.log(np.exp(s1 - m1_safe).sum(axis=1, keepdims=True)))
+        s_np = log_k + u_np + v_np
+        prox_k = np.exp(-norm_cost.min(axis=0))
+        raw_q = w_np * np.float32(b_f)
+        quotas = np.floor(raw_q).astype(np.int64)
+        rem = int(b_f - int(quotas.sum()))
         if rem > 0:
-            frac = raw_q - quotas.to(dtype=torch.float32)
-            weyl_k = _cached_weyl_cpu(k)
-            rem_score = frac + 1e-4 * prox_k + 1e-7 * weyl_k
-            top_rem = torch.topk(rem_score, k=min(rem, k), largest=True).indices
+            frac = raw_q - quotas.astype(np.float32)
+            rem_score = frac + np.float32(1e-4) * prox_k + np.float32(1e-7) * _cached_weyl_np(k)
+            top_rem = np.argsort(-rem_score, kind="stable")[: min(rem, k)]
             quotas[top_rem] += 1
-        top2 = torch.topk(s_cpu, k=2, dim=1, largest=True).values
-        weyl_b = _cached_weyl_cpu(b_f)
-        margins = top2[:, 0] - top2[:, 1] + 1e-7 * weyl_b
-        order = torch.argsort(margins, descending=True)
-        row_order = torch.argsort(s_cpu, dim=1, descending=True, stable=True).tolist()
+        row_order = np.argsort(-s_np, axis=1, kind="stable")
+        rows_ar = np.arange(b_f)
+        margins = s_np[rows_ar, row_order[:, 0]] - s_np[rows_ar, row_order[:, 1]] + np.float32(1e-7) * _cached_weyl_np(b_f)
+        order = np.argsort(-margins, kind="stable")
         q_list = quotas.tolist()
+        row_order_list = row_order.tolist()
         win_list = [0] * b_f
         for idx_i in order.tolist():
-            for c_win in row_order[idx_i]:
+            for c_win in row_order_list[idx_i]:
                 if q_list[c_win] > 0:
                     win_list[idx_i] = c_win
                     q_list[c_win] -= 1
                     break
-        win_idx = torch.tensor(win_list, dtype=torch.long, device=xf.device)
+        win_idx = torch.as_tensor(win_list, dtype=torch.long, device=xf.device)
     else:
+        bi_u = torch.sqrt(ell_u.square() + d2_u) - ell_u
+        med_bi = bi_u.median().clamp_min(1e-8)
+        norm_cost = (bi_u / med_bi).clamp_max(200.0)
+        log_a = xf.new_full((b_f,), -math.log(max(1, b_f)))
+        log_b = torch.log(w)
+        log_kernel = -norm_cost / eps_val
+        u = torch.zeros_like(log_a)
+        v = torch.zeros_like(log_b)
+        for _ in range(int(iters)):
+            v = log_b - torch.logsumexp(log_kernel + u.unsqueeze(1), dim=0)
+            u = log_a - torch.logsumexp(log_kernel + v.unsqueeze(0), dim=1)
+        log_pi = log_kernel + u.unsqueeze(1) + v.unsqueeze(0)
         win_idx = log_pi.argmax(dim=1)
     return cf[win_idx], chart_radii.detach().float()[win_idx], win_idx
 
@@ -685,8 +719,10 @@ def deconflicted_chart_routing(
     # Strictly intra-mode halo radius: never inflate chart_radii by global/AKT ell_f,
     # and cap at 0.35 * nearest inter-chart distance so distinct modes never overlap halos.
     dist_floor = (1e-6 * scale).clamp_min(1e-15)
+    cf_u = cf / scale
+    w_f = w_real.float()
     if k >= 2:
-        d_cc = torch.cdist(cf / scale, cf / scale, p=2.0) * scale
+        d_cc = torch.cdist(cf_u, cf_u, p=2.0) * scale
         d_cc.fill_diagonal_(float("inf"))
         nn_cc = d_cc.amin(dim=1).clamp_min(dist_floor)
         radii_eff = chart_radii.float().clamp_min(0.02 * nn_cc)
@@ -697,7 +733,7 @@ def deconflicted_chart_routing(
         r_halo_all = float(halo_mult) * radii_eff
         basin_rad_all = 1.35 * r_halo_all
 
-    d_xc_u = torch.cdist(xf / scale, cf / scale, p=2.0)
+    d_xc_u = torch.cdist(xf / scale, cf_u, p=2.0)
     d_xc = d_xc_u * scale
     d_near, near_idx = d_xc.min(dim=1)
     r_halo_near = r_halo_all[near_idx]
@@ -719,17 +755,16 @@ def deconflicted_chart_routing(
 
     # Binomial EMA standard-error deadband eliminates single-batch multinomial jitter!
     var_factor = 2.0 * (alpha_f / max(1e-6, 2.0 - alpha_f)) / float(max(1, b_f))
-    se_k = torch.sqrt((var_factor * w_real.float()).clamp_min(1e-8))
-    deficit_k = F.relu(w_real.float() - next_fake_mass - 1.60 * se_k)
-    surplus_k = F.relu(next_fake_mass - w_real.float() - 1.60 * se_k)
+    se_k = torch.sqrt((var_factor * w_f).clamp_min(1e-8))
+    deficit_k = F.relu(w_f - next_fake_mass - 1.60 * se_k)
+    surplus_k = F.relu(next_fake_mass - w_f - 1.60 * se_k)
 
     # Shield settled in-halo non-surplus samples whose chart had 0 real draws this batch (B_r < K).
     if w_valley > 1e-4 and k > 4:
         u_in = ((r_halo_near - d_near) / (0.35 * r_halo_near).clamp_min(dist_floor)).clamp(0.0, 1.0)
         s_in = u_in * u_in * (3.0 - 2.0 * u_in)
-        is_absent = (batch_real_count <= 0.0).to(dtype=torch.float32)[near_idx]
-        no_surplus = (surplus_k <= 1e-6).to(dtype=torch.float32)[near_idx]
-        absent_shield = float(w_valley) * s_in * is_absent * no_surplus
+        absent_no_sur = ((batch_real_count <= 0.0) & (surplus_k <= 1e-6))[near_idx].to(dtype=torch.float32)
+        absent_shield = (float(w_valley) * s_in) * absent_no_sur
     else:
         absent_shield = torch.zeros(b_f, device=xf.device, dtype=torch.float32)
 
@@ -757,7 +792,7 @@ def deconflicted_chart_routing(
     else:
         need_rebal = False
     if s_th_gate > 0.5 or need_rebal:
-        w_target = w_real.float() + 2.0 * deficit_k
+        w_target = w_f + 2.0 * deficit_k
         w_target = w_target / w_target.sum().clamp_min(1e-8)
         _, _, win_idx = laguerre_hard_commitment(
             xf, cf, w_target, radii_eff, ell_f, eps_chart=0.08, iters=8, _d_xc_u=d_xc_u, _scale=scale
@@ -766,15 +801,11 @@ def deconflicted_chart_routing(
             win_def = deficit_k[win_idx]
             src_sur = surplus_k[near_idx]
             cross_chart = (win_idx != near_idx) & (win_def > 0.0) & (src_sur > 0.0)
-            rebal_strength = torch.clamp(
-                (win_def / (w_real[win_idx].clamp_min(1e-6))).clamp(0.0, 1.0),
-                0.0,
-                1.0,
-            )
+            rebal_strength = (win_def / w_f[win_idx].clamp_min(1e-6)).clamp(0.0, 1.0)
             g_rebal_row = torch.where(
                 cross_chart,
                 float(w_valley * s_th_gate) * rebal_strength,
-                torch.zeros_like(g_valley_row),
+                g_valley_row.new_zeros(()),
             )
         else:
             g_rebal_row = torch.zeros_like(g_valley_row)

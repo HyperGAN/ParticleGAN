@@ -18,6 +18,7 @@ import math
 from typing import Any, Callable, NamedTuple, Optional, Tuple
 import weakref
 
+import numpy as np
 import torch
 import torch.nn.functional as F
 
@@ -1461,6 +1462,79 @@ def local_manifold_det_ratio(real: torch.Tensor) -> float:
     return float(ratios.median().item())
 
 
+def _cdist_fp64_np(a: np.ndarray, b: np.ndarray) -> np.ndarray:
+    """Exact FP64 Euclidean pairwise distance matrix on CPU (pure NumPy, 0 ATen ops)."""
+    na, nb, d = int(a.shape[0]), int(b.shape[0]), int(a.shape[1])
+    if na * nb * d <= 2_000_000:
+        diff = a[:, None, :] - b[None, :, :]
+        return np.sqrt(np.einsum("ijk,ijk->ij", diff, diff))
+    sq = (a * a).sum(axis=1, keepdims=True) + (b * b).sum(axis=1)[None, :] - 2.0 * (a @ b.T)
+    return np.sqrt(np.maximum(0.0, sq))
+
+
+def _cholesky_batch_fp64_np(mats: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """Batched FP64 Cholesky with per-slice fail-soft fallback matching ``torch.linalg.cholesky_ex`` (0 eigh/svd/pinv)."""
+    b = int(mats.shape[0])
+    try:
+        return np.linalg.cholesky(mats), np.ones(b, dtype=bool)
+    except np.linalg.LinAlgError:
+        d = int(mats.shape[1])
+        out = np.zeros_like(mats)
+        ok = np.zeros(b, dtype=bool)
+        for i in range(b):
+            try:
+                out[i] = np.linalg.cholesky(mats[i])
+                ok[i] = True
+            except np.linalg.LinAlgError:
+                out[i] = np.eye(d, dtype=np.float64)
+        return out, ok
+
+
+def _det_ratio_from_yf_np(yf_np: np.ndarray) -> Tuple[float, np.ndarray, np.ndarray, float, bool]:
+    """P3G-3 pure-NumPy FP64 local tangent determinant ratio (<1e-14 match to PyTorch CPU, 0 ATen ops)."""
+    b_r, d = int(yf_np.shape[0]), int(yf_np.shape[1])
+    if b_r > 128:
+        n_det = 128
+        idx_det = (np.arange(128, dtype=np.int64) * b_r) // 128
+        y_det = yf_np[idx_det]
+        same_y_det = False
+    else:
+        n_det = b_r
+        y_det = yf_np
+        same_y_det = True
+    mu_det = y_det.mean(axis=0, keepdims=True)
+    yc_det = y_det - mu_det
+    rms_det = float(np.sqrt(np.mean(yc_det * yc_det)))
+    det_ratio = 1.0
+    if math.isfinite(rms_det) and rms_det > 1e-30:
+        xn = yc_det / rms_det
+        k_det = min(max(d + 2, 8), n_det - 1)
+        m_det = min(16, n_det)
+        c_idx = (np.arange(m_det, dtype=np.int64) * n_det) // m_det
+        centers = xn[c_idx]
+        dist_d = _cdist_fp64_np(centers, xn)
+        dist_d[np.arange(m_det), c_idx] = _INF
+        nn_idx = np.argpartition(dist_d, k_det - 1, axis=1)[:, :k_det]
+        nbrs = xn[nn_idx]
+        nbrs_c = nbrs - nbrs.mean(axis=1, keepdims=True)
+        cov_d = np.einsum("mki,mkj->mij", nbrs_c, nbrs_c) / float(k_det)
+        tr_d = np.einsum("mii->m", cov_d)
+        valid_tr = np.isfinite(tr_d) & (tr_d > 1e-18)
+        if int(valid_tr.sum()) >= max(1, m_det // 2):
+            cov_v = cov_d[valid_tr]
+            scale_v = (tr_d[valid_tr] / float(d))[:, None, None]
+            cov_n = cov_v / scale_v
+            eye_d = np.eye(d, dtype=np.float64)[None, :, :]
+            chol_d, ok_d = _cholesky_batch_fp64_np(cov_n + 1e-12 * eye_d)
+            if not bool(ok_d.any()):
+                det_ratio = 0.0
+            else:
+                diag_d = np.maximum(np.diagonal(chol_d[ok_d], axis1=-2, axis2=-1), 1e-12)
+                ratios = np.sort(np.exp(2.0 * np.log(diag_d).mean(axis=-1)))
+                det_ratio = float(ratios[(ratios.size - 1) // 2])
+    return det_ratio, mu_det, yc_det, rms_det, same_y_det
+
+
 def is_singular_local_manifold_batch(
     real: torch.Tensor, *, threshold: float = 1e-3, record: Any = None
 ) -> bool:
@@ -1482,49 +1556,11 @@ def is_singular_local_manifold_batch(
         yf_cache: Any = None
     else:
         with torch.no_grad():
-            yf_cpu = real.detach().reshape(b_r, d).to(device="cpu", dtype=_F64)
-            if b_r > 128:
-                n_det = 128
-                idx_det = (torch.arange(128, dtype=_LONG) * b_r) // 128
-                y_det = yf_cpu.index_select(0, idx_det)
-                same_y_det = False
-            else:
-                n_det = b_r
-                y_det = yf_cpu
-                same_y_det = True
-            mu_det = y_det.mean(dim=0, keepdim=True)
-            yc_det = y_det - mu_det
-            rms_det = yc_det.square().mean().sqrt()
-            det_ratio = 1.0
-            if bool(torch.isfinite(rms_det).item()) and float(rms_det.item()) > 1e-30:
-                xn = yc_det / rms_det
-                k_det = min(max(d + 2, 8), n_det - 1)
-                m_det = min(16, n_det)
-                c_idx = (torch.arange(m_det, dtype=_LONG) * n_det) // m_det
-                centers = xn.index_select(0, c_idx)
-                dist_d = torch.cdist(centers, xn, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
-                dist_d[torch.arange(m_det, dtype=_LONG), c_idx] = _INF
-                _, nn_idx = torch.topk(dist_d, k=k_det, dim=1, largest=False)
-                nbrs = xn.index_select(0, nn_idx.reshape(-1)).reshape(m_det, k_det, d)
-                nbrs_c = nbrs - nbrs.mean(dim=1, keepdim=True)
-                cov_d = torch.bmm(nbrs_c.transpose(1, 2), nbrs_c) / float(k_det)
-                tr_d = cov_d.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
-                valid_tr = torch.isfinite(tr_d) & (tr_d > 1e-18)
-                if int(valid_tr.sum().item()) >= max(1, m_det // 2):
-                    cov_v = cov_d[valid_tr]
-                    scale_v = (tr_d[valid_tr] / float(d)).unsqueeze(-1).unsqueeze(-1)
-                    cov_n = cov_v / scale_v
-                    eye_d = torch.eye(d, dtype=_F64).unsqueeze(0)
-                    chol_d, info_d = torch.linalg.cholesky_ex(cov_n + 1e-12 * eye_d)
-                    ok_d = info_d == 0
-                    if not bool(ok_d.any().item()):
-                        det_ratio = 0.0
-                    else:
-                        diag_d = chol_d[ok_d].diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
-                        det_ratio = float((2.0 * diag_d.log().mean(dim=-1)).exp().median().item())
+            yf_np = real.detach().reshape(b_r, d).to(device="cpu", dtype=_F64).numpy()
+            det_ratio, mu_det, yc_det, rms_det, same_y_det = _det_ratio_from_yf_np(yf_np)
             res = det_ratio < th
-            # P3F-5: When singular, stash tiny detached CPU (yf_cpu, mu_det, yc_det, rms_det) for singular_submanifold_normal_bi_if_singular!
-            yf_cache = (yf_cpu, mu_det, yc_det, rms_det, same_y_det) if res else None
+            # P3G-3: Stash tiny detached NumPy FP64 arrays (4 KB) so singular_submanifold_normal_bi_if_singular skips re-transfer!
+            yf_cache = (yf_np, mu_det, yc_det, rms_det, same_y_det) if res else None
     if record is not None:
         try:
             ref_new = weakref.ref(real)
@@ -1650,63 +1686,19 @@ def singular_submanifold_normal_bi_if_singular(
 
     with torch.no_grad():
         if cached_y_tuple is not None:
-            # P3F-5: Prior step already transferred y_real to CPU -> only transfer x_fake & reuse (mu_det, yc_det, rms_det)!
-            yf_cpu, mu_det, yc_det, rms_det, same_y_det = cached_y_tuple
-            xf_cpu = xf.detach().to(device="cpu", dtype=_F64)
+            # P3G-3: Prior step already computed NumPy FP64 (yf_np, mu_det, yc_det, rms_det) -> transfer ONLY x_fake!
+            yf_np, mu_det, yc_det, rms_det, same_y_det = cached_y_tuple
+            xf_np: Optional[np.ndarray] = xf.detach().to(device="cpu", dtype=_F64).numpy()
             is_sing = True
         else:
             if want_loss:
-                both_cpu = torch.cat((xf.detach(), yf), dim=0).to(device="cpu", dtype=_F64)
-                xf_cpu = both_cpu[:b_f]
-                yf_cpu = both_cpu[b_f:]
+                both_np = torch.cat((xf.detach(), yf), dim=0).to(device="cpu", dtype=_F64).numpy()
+                xf_np = both_np[:b_f]
+                yf_np = both_np[b_f:]
             else:
-                xf_cpu = None
-                yf_cpu = yf.to(device="cpu", dtype=_F64)
-
-            # 1. Exact local_manifold_det_ratio on yf_cpu (subsampling to 128 when b_r > 128, matching local_manifold_det_ratio).
-            if b_r > 128:
-                n_det = 128
-                idx_det = (torch.arange(128, dtype=_LONG) * b_r) // 128
-                y_det = yf_cpu.index_select(0, idx_det)
-                mu_det = y_det.mean(dim=0, keepdim=True)
-                yc_det = y_det - mu_det
-                rms_det = yc_det.square().mean().sqrt()
-                same_y_det = False
-            else:
-                n_det = b_r
-                mu_det = yf_cpu.mean(dim=0, keepdim=True)
-                yc_det = yf_cpu - mu_det
-                rms_det = yc_det.square().mean().sqrt()
-                same_y_det = True
-
-            det_ratio = 1.0
-            if bool(torch.isfinite(rms_det).item()) and float(rms_det.item()) > 1e-30:
-                xn = yc_det / rms_det
-                k_det = min(max(d + 2, 8), n_det - 1)
-                m_det = min(16, n_det)
-                c_idx = (torch.arange(m_det, dtype=_LONG) * n_det) // m_det
-                centers = xn.index_select(0, c_idx)
-                dist_d = torch.cdist(centers, xn, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
-                dist_d[torch.arange(m_det, dtype=_LONG), c_idx] = _INF
-                _, nn_idx = torch.topk(dist_d, k=k_det, dim=1, largest=False)
-                nbrs = xn.index_select(0, nn_idx.reshape(-1)).reshape(m_det, k_det, d)
-                nbrs_c = nbrs - nbrs.mean(dim=1, keepdim=True)
-                cov_d = torch.bmm(nbrs_c.transpose(1, 2), nbrs_c) / float(k_det)
-                tr_d = cov_d.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
-                valid_tr = torch.isfinite(tr_d) & (tr_d > 1e-18)
-                if int(valid_tr.sum().item()) >= max(1, m_det // 2):
-                    cov_v = cov_d[valid_tr]
-                    scale_v = (tr_d[valid_tr] / float(d)).unsqueeze(-1).unsqueeze(-1)
-                    cov_n = cov_v / scale_v
-                    eye_d = torch.eye(d, dtype=_F64).unsqueeze(0)
-                    chol_d, info_d = torch.linalg.cholesky_ex(cov_n + 1e-12 * eye_d)
-                    ok_d = info_d == 0
-                    if not bool(ok_d.any().item()):
-                        det_ratio = 0.0
-                    else:
-                        diag_d = chol_d[ok_d].diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
-                        det_ratio = float((2.0 * diag_d.log().mean(dim=-1)).exp().median().item())
-
+                xf_np = None
+                yf_np = yf.to(device="cpu", dtype=_F64).numpy()
+            det_ratio, mu_det, yc_det, rms_det, same_y_det = _det_ratio_from_yf_np(yf_np)
             is_sing = det_ratio < th
             if record is not None:
                 try:
@@ -1714,45 +1706,43 @@ def singular_submanifold_normal_bi_if_singular(
                 except TypeError:
                     record._singular_manifold_cache = None
                 else:
-                    yf_c = (yf_cpu, mu_det, yc_det, rms_det, same_y_det) if is_sing else None
+                    yf_c = (yf_np, mu_det, yc_det, rms_det, same_y_det) if is_sing else None
                     record._singular_manifold_cache = (ref_new, ver, shape, th, is_sing, yf_c)
 
-        if (not is_sing) or (not want_loss) or xf_cpu is None:
+        if (not is_sing) or (not want_loss) or xf_np is None:
             return is_sing, None
 
-        # 2. Reuse already-transferred (xf_cpu, yf_cpu, mu_det, yc_det, rms_det) for exact singular_submanifold_normal_bi_loss!
+        # P3G-3: Pure-NumPy FP64 Cholesky solve for P_perp = lam * (Sigma_loc + lam*I)^{-1} (0 CPU ATen ops, <1e-14 match)!
         if same_y_det:
-            mu_g, yc, sc = mu_det, yc_det, rms_det
+            mu_g, yc, sc_f = mu_det, yc_det, rms_det
         else:
-            mu_g = yf_cpu.mean(dim=0, keepdim=True)
-            yc = yf_cpu - mu_g
-            sc = yc.square().mean().sqrt()
-        if not bool(torch.isfinite(sc).item()):
-            return True, xf[:0].sum()
-        sc_f = float(sc.item())
-        if sc_f <= 1e-30:
+            mu_g = yf_np.mean(axis=0, keepdims=True)
+            yc = yf_np - mu_g
+            sc_f = float(np.sqrt(np.mean(yc * yc)))
+        if (not math.isfinite(sc_f)) or sc_f <= 1e-30:
             return True, xf[:0].sum()
         yu = yc / sc_f
-        xu = (xf_cpu - mu_g) / sc_f
+        xu = (xf_np - mu_g) / sc_f
         k = min(max(d + 2, 10), b_r - 1)
-        dist = torch.cdist(xu, yu, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
-        idx = torch.topk(dist, k=k, dim=1, largest=False).indices
-        nb_u = yu.index_select(0, idx.reshape(-1)).reshape(b_f, k, d)
-        y0_u = nb_u[:, 0, :]
-        delta = nb_u - y0_u.unsqueeze(1)
-        cov = torch.bmm(delta.transpose(1, 2), delta) / float(k)
-        tr = cov.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
-        valid = torch.isfinite(tr) & (tr > 1e-18)
-        lam = (float(reg_rel) * tr.clamp_min(1e-18) / float(d)).view(b_f, 1, 1)
-        eye = torch.eye(d, dtype=_F64).unsqueeze(0).expand(b_f, d, d)
-        chol, info = torch.linalg.cholesky_ex(cov + lam * eye)
-        ok = valid & (info == 0)
-        inv_reg = torch.cholesky_solve(eye, chol)
-        p_perp_cpu = torch.where(ok.view(b_f, 1, 1), lam * inv_reg, torch.zeros_like(inv_reg))
-        y0_cpu = yf_cpu.index_select(0, idx[:, 0])
-        packed_dev = torch.cat((p_perp_cpu.reshape(b_f, d * d), y0_cpu), dim=1).to(
-            device=xf.device, dtype=torch.float32
-        )
+        dist = _cdist_fp64_np(xu, yu)
+        idx = np.argpartition(dist, k - 1, axis=1)[:, :k]
+        y0_idx = dist.argmin(axis=1)
+        nb_u = yu[idx]
+        y0_u = yu[y0_idx]
+        delta = nb_u - y0_u[:, None, :]
+        cov = np.einsum("bki,bkj->bij", delta, delta) / float(k)
+        tr = np.einsum("bii->b", cov)
+        valid = np.isfinite(tr) & (tr > 1e-18)
+        lam = (float(reg_rel) * np.maximum(tr, 1e-18) / float(d))[:, None, None]
+        eye = np.broadcast_to(np.eye(d, dtype=np.float64)[None, :, :], (b_f, d, d))
+        chol, ok_chol = _cholesky_batch_fp64_np(cov + lam * eye)
+        ok = valid & ok_chol
+        # Solve (L L^T) X = I via two triangular-equivalent batched solves (pure LAPACK dpotrf + dgesv, 0 eigh/svd/pinv)
+        inv_reg = np.linalg.solve(chol.transpose(0, 2, 1), np.linalg.solve(chol, eye))
+        p_perp_np = np.where(ok[:, None, None], lam * inv_reg, 0.0)
+        y0_np = yf_np[y0_idx]
+        packed_np = np.concatenate((p_perp_np.reshape(b_f, d * d), y0_np), axis=1).astype(np.float32, copy=False)
+        packed_dev = torch.from_numpy(packed_np).to(device=xf.device, dtype=torch.float32)
         p_perp_dev = packed_dev[:, : d * d].reshape(b_f, d, d)
         y0_dev = packed_dev[:, d * d :]
 
