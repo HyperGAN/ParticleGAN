@@ -211,6 +211,15 @@ def make_plain_adam(recipe, params, *, critic=None, **options):
             optimizer._t1c_record = optimizer.record
             optimizer._t2_record = optimizer.record
             _attach_unified_v19_critic_hook(critic, optimizer.record)
+        elif formulation == "unified_v20":
+            from ._unified_v20 import _UnifiedV20ObserverStepRecord, _attach_unified_v20_critic_hook
+            optimizer.record = _UnifiedV20ObserverStepRecord()
+            optimizer._unified_v20_record = optimizer.record
+            optimizer._unified_v11_record = optimizer.record
+            optimizer._unified_record = optimizer.record
+            optimizer._t1c_record = optimizer.record
+            optimizer._t2_record = optimizer.record
+            _attach_unified_v20_critic_hook(critic, optimizer.record)
         elif formulation == "cond_fiber":
             from .cond_fiber import _CondFiberObserverStepRecord, _attach_cond_fiber_critic_hook
             optimizer.record = _CondFiberObserverStepRecord()

@@ -659,7 +659,7 @@ class FormulationContext:
                 "policy_controls": policy_controls(self.recipe),
                 "policy_serving": self.recipe.serve_average > 0,
                 "served_sampling": bool(self.policy_task) and policy_controls(self.recipe),
-                "secant_critic": self.recipe.effective_critic_formulation in ("t2_secant", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "unified_v17", "unified_v18", "unified_v19", "cond_fiber", "minimal", "axiom", "axiom_v7"),
+                "secant_critic": self.recipe.effective_critic_formulation in ("t2_secant", "unified", "unified_v4", "unified_v11", "unified_v15", "unified_v16", "unified_v17", "unified_v18", "unified_v19", "unified_v20", "cond_fiber", "minimal", "axiom", "axiom_v7"),
                 "wfr_core_critic": self.recipe.effective_critic_formulation == "wfr_core",
                 **{name: True for name in self.extension_values}}
 
