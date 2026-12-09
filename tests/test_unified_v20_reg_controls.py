@@ -1,23 +1,31 @@
-"""CPU-only invariant and semantic control tests for unified_v20 regression fixes (R-A1b, R-A2)."""
+"""CPU-only invariant and semantic control tests for unified_v20 regression fixes (R-A1b, R-A2) and Spec P (H2, H5)."""
 from __future__ import annotations
 
+import copy
 import math
 import subprocess
 import sys
 import tempfile
+import weakref
 from pathlib import Path
 
 import torch
 from torch import nn
 import torch.nn.functional as F
 
-from particlegan import get_recipe
+from particlegan import GANTrainer, MoGParticlePrior, UnifiedV20StepRecord, get_recipe, init
 from particlegan._unified_v20.optimizer import (
     _CRITIC_WHOLE_FLIP_FLOOR,
     _CRITIC_WHOLE_SEVERE_FLOOR,
     _critic_frob_equil_mult,
     _critic_frob_equil_mult_t,
     _schatten32_inv_ratio_t,
+)
+from particlegan._unified_v20.penalty import (
+    _UnifiedV20PenaltyKernel,
+    _apply_exact_signal_exempt_floor,
+    _build_signal_exempt_basis,
+    _project_probes_signal_exempt,
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -407,4 +415,670 @@ def test_spatial_critic_1x1_skip_conv_equilibrated_with_spatial_convs() -> None:
             f"base_ch={base_ch} 1x1 skip blew up: got {float(dw_f.norm().item())}, expected {expected}"
         )
         assert float((dw_s - dw_f).norm().item() / max(expected, 1e-12)) < 1e-5
+
+
+def test_spec_p_record_persistence_and_fail_closed_validation() -> None:
+    """Spec P: d_action_acc / d_amort_count persistence, init values, deepcopy cleanup, and fail-closed restore."""
+    rec = UnifiedV20StepRecord()
+    assert rec.d_action_acc == 4.0
+    assert rec.d_amort_count == 0.0
+
+    sd = rec.state_dict()
+    pkt = sd["unified_v20"]
+    assert pkt["d_action_acc"] == 4.0
+    assert pkt["d_amort_count"] == 0.0
+
+    # Roundtrip non-default values
+    rec.d_action_acc = 2.25
+    rec.d_amort_count = 3.0
+    rec._step_margin_jump_t = torch.tensor(0.75, dtype=torch.float64)
+    rec._step_scale_shock_t = torch.tensor(1.0, dtype=torch.float64)
+    rec._step_margin_observed = True
+    snap = rec.state_dict()
+    assert snap["unified_v20"]["d_action_acc"] == 2.25
+    assert snap["unified_v20"]["d_amort_count"] == 3.0
+
+    dup = copy.deepcopy(rec)
+    assert dup.d_action_acc == 2.25
+    assert dup.d_amort_count == 3.0
+    assert dup._step_margin_jump_t is None
+    assert dup._step_scale_shock_t is None
+    assert dup._step_margin_observed is False
+
+    rec2 = UnifiedV20StepRecord()
+    rec2.load_state_dict(snap)
+    assert rec2.d_action_acc == 2.25
+    assert rec2.d_amort_count == 3.0
+    assert rec2._step_margin_jump_t is None
+    assert rec2._step_scale_shock_t is None
+
+    # Fail-closed validation rejects out-of-range, non-finite, bool, string, or missing keys
+    for bad_key, bad_vals in (
+        ("d_action_acc", (-0.01, float("nan"), float("inf"), float("-inf"), True, "4.0")),
+        ("d_amort_count", (-0.01, 4.01, float("nan"), float("inf"), True, "1.0")),
+    ):
+        for bad_val in bad_vals:
+            tampered = copy.deepcopy(snap)
+            tampered["unified_v20"][bad_key] = bad_val
+            try:
+                rec2.load_state_dict(tampered)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"UnifiedV20StepRecord must reject {bad_key}={bad_val!r}")
+
+    for missing_key in ("d_action_acc", "d_amort_count"):
+        tampered = copy.deepcopy(snap)
+        del tampered["unified_v20"][missing_key]
+        try:
+            rec2.load_state_dict(tampered)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"UnifiedV20StepRecord must reject missing {missing_key}")
+
+    # Penalty ablation switch validation
+    for bad_opt in ({"h2_hill": 1}, {"h5_amort": "yes"}):
+        try:
+            _UnifiedV20PenaltyKernel(**bad_opt)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"_UnifiedV20PenaltyKernel must reject {bad_opt!r}")
+
+    # Non-recursive _verify_critic (#25 §1): zero closure ref-cycle -> immediate refcount free on del (no gc.collect!)
+    def _build_and_release_critic() -> weakref.ReferenceType:
+        d_local = nn.Sequential(nn.Linear(4, 8), nn.SiLU(), nn.Linear(8, 1))
+        g_local = nn.Linear(4, 4)
+        rec_local = get_recipe("unified_v20", num_particles=8, z_dim=4, batch_size=8)
+        _, od_local = rec_local.make_optimizers(g_local, d_local, rec_local.make_prior())
+        pen_local = rec_local.make_critic_penalty(od_local)
+        x_a = torch.randn(8, 4)
+        x_b = torch.randn(8, 4)
+        pen_val = pen_local(d_local, x_a, x_b)
+        assert torch.isfinite(pen_val)
+        # Unrelated critic must still raise TypeError
+        try:
+            pen_local(nn.Linear(4, 1), x_a, x_b)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError("_verify_critic must reject unrelated critic module")
+        return weakref.ref(d_local)
+
+    d_ref = _build_and_release_critic()
+    assert d_ref() is None, "UnifiedV20CriticPenalty._verify_critic leaked critic via closure cycle"
+
+
+def test_spec_p_h2_hill_cap_and_signal_exempt_normal_bundle() -> None:
+    """Spec P1/H2: causal Hill-Cap + soft outlier guard + normal-bundle/transport-ray floor exemption & invariants."""
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(202617)
+
+    # 1. Causal Hill-Cap + soft outlier guard on low-D linear critic:
+    #    - Below 0.85*kappa: lam_cap == 0 (pure gentle floor + tiny smooth outlier tail)
+    #    - Above 0.85*kappa: smooth causal Hill ramp ex^2/(ex^2 + (0.30*kappa)^2), NEVER weakened by signal exemption!
+    #    - At norm=1.0*kappa: much gentler than Pillar A's stiff beta=12..28 softplus wall.
+    x_r = torch.randn((32, 2), generator=gen)
+    x_f = x_r + torch.tensor([[3.0, 0.0]])  # Pure separation along e_1 = (1, 0)
+    lin = nn.Linear(2, 1, bias=False)
+    with torch.no_grad():
+        lin.weight.copy_(torch.tensor([[1.0, 0.0]]))
+
+    rec_h2 = UnifiedV20StepRecord()
+    rec_h2.ema_push_res = 0.60
+    rec_h2.ema_grad_sq = 0.70 ** 2  # < 0.85 * kappa -> lam_cap == 0
+    rec_h2.grad_sq_initialized = True
+    kern_h2 = _UnifiedV20PenaltyKernel(
+        record=rec_h2, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+    )
+    rec_old = UnifiedV20StepRecord()
+    rec_old.ema_push_res = 0.60
+    kern_old = _UnifiedV20PenaltyKernel(
+        record=rec_old, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=False, h5_amort=False
+    )
+    p_h2, _ = kern_h2.penalty(lin, x_r, x_f, step=1)
+    p_old, _ = kern_old.penalty(lin, x_r, x_f, step=1)
+    assert float(p_h2.item()) < 0.25 * float(p_old.item()), (
+        f"H2 smooth Hill-Cap should be far gentler than stiff beta wall at norm=1.0: {p_h2.item()} vs {p_old.item()}"
+    )
+
+    # Now set pre-update r_bar = 1.15 > 0.85 * kappa: Hill-Cap MUST engage at FULL isotropic strength even along e_1!
+    rec_h2.ema_grad_sq = 1.15 ** 2
+    rec_h2.grad_sq_initialized = True
+    lin.zero_grad()
+    p_cap, _ = kern_h2.penalty(lin, x_r, x_f, step=2)
+    p_cap.backward()
+    ex = 1.15 - 0.85
+    lam_cap_expected = (ex * ex) / (ex * ex + 0.30 * 0.30)
+    # Penalty = 0.5 * coeff * [lam_cap * (1+1)*1.0 + 2*0.20*softplus(1-1.45, beta=4)^2 + floor(~0)]
+    expected_cap_part = 0.5 * lam_cap_expected * 2.0
+    assert float(p_cap.item()) >= expected_cap_part * 0.99, (
+        f"lam_cap weakened by signal exemption: got {p_cap.item()}, expected >= {expected_cap_part}"
+    )
+    assert float(lin.weight.grad[0, 0].item()) > 0.45, "lam_cap gradient along e_1 must stay full isotropic!"
+
+    # 2. Signal-Exempt Normal-Bundle Projection exact controls across d=1, 2, 3, 6:
+    # 2a. d == 2 off-equilibrium (g_off=1): zero floor drag along transport ray e_1, full floor along normal e_2!
+    xr_sep = torch.zeros((32, 2))
+    xr_sep[:, 1] = torch.linspace(-0.2, 0.2, 32)
+    xf_sep = xr_sep + torch.tensor([[5.0, 0.0]])  # Exact ray e_i = (-1, 0) for all pairs
+    basis_off = _build_signal_exempt_basis(
+        xr_sep, xf_sep, ema_push_res_t=torch.tensor(0.50), is_conditioned=False, max_rank=1
+    )
+    g_ray = torch.tensor([[[1.0, 0.0]]]).expand(32, 1, 2)
+    g_nrm = torch.tensor([[[0.0, 1.0]]]).expand(32, 1, 2)
+    fl_ray = _apply_exact_signal_exempt_floor(g_ray, torch.ones(32), basis_off["q1_r"], basis_off["a1_r"])
+    fl_nrm = _apply_exact_signal_exempt_floor(g_nrm, torch.ones(32), basis_off["q1_r"], basis_off["a1_r"])
+    assert float(fl_ray.mean().item()) < 1e-4, f"d=2 off-eq transport ray not exempted: {fl_ray.mean().item()}"
+    assert float(fl_nrm.mean().item()) > 0.999, f"d=2 off-eq normal floor weakened: {fl_nrm.mean().item()}"
+
+    # 2b. d == 2 at equilibrium on continuous circle S^1 (g_off=0, g_cont=1):
+    #     normal (radial) critic keeps ~100% floor, tangent component is exempted!
+    th = torch.linspace(0.0, 2.0 * math.pi, 65)[:-1]
+    x_ring = torch.stack((torch.cos(th), torch.sin(th)), dim=1)
+    basis_ring = _build_signal_exempt_basis(
+        x_ring, x_ring + 0.01 * torch.randn(x_ring.shape, generator=gen), ema_push_res_t=torch.tensor(0.05),
+        is_conditioned=False, max_rank=1
+    )
+    g_rad = x_ring.unsqueeze(1)  # Unit radial normal to S^1
+    g_tan = torch.stack((-torch.sin(th), torch.cos(th)), dim=1).unsqueeze(1)  # Unit tangent to S^1
+    fl_rad = _apply_exact_signal_exempt_floor(g_rad, torch.ones(64), basis_ring["q1_r"], basis_ring["a1_r"])
+    fl_tan = _apply_exact_signal_exempt_floor(g_tan, torch.ones(64), basis_ring["q1_r"], basis_ring["a1_r"])
+    assert float(fl_rad.mean().item()) > 0.99, f"S^1 normal-bundle dissipation lost: {fl_rad.mean().item()}"
+    assert float(fl_tan.mean().item()) < 0.01, f"S^1 tangent not exempted: {fl_tan.mean().item()}"
+
+    # 2c. d == 2 at equilibrium on 0D/Dirac discrete atoms (dup_frac -> 1 -> g_cont == 0, g_off == 0): 100% isotropic!
+    atoms = torch.tensor([[-1.0, 0.0], [1.0, 0.0]]).repeat(16, 1)
+    basis_dirac = _build_signal_exempt_basis(
+        atoms, atoms.clone(), ema_push_res_t=torch.tensor(0.05), is_conditioned=False, max_rank=1
+    )
+    assert float(basis_dirac["g_cont"].item()) == 0.0
+    assert float(basis_dirac["a1_r"].abs().max().item()) == 0.0, "0D/Dirac equilibrium must stay 100% isotropic"
+
+    # 2d. d == 1 stays 100% isotropic
+    x1_r = torch.randn((16, 1), generator=gen)
+    x1_f = x1_r + 3.0
+    lin1 = nn.Linear(1, 1, bias=False)
+    with torch.no_grad():
+        lin1.weight.fill_(0.5)
+    rec1 = UnifiedV20StepRecord()
+    rec1.ema_push_res = 0.60
+    rec1.ema_grad_sq = 0.25
+    rec1.grad_sq_initialized = True
+    k1 = _UnifiedV20PenaltyKernel(
+        record=rec1, coeff=1.0, kappa=1.0, lambda_floor=0.05, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+    )
+    p1, _ = k1.penalty(lin1, x1_r, x1_f, step=1)
+    # Pure isotropic floor = 0.5 * 1.0 * 0.05 * (1.0 * 0.25 + 1.0 * 0.25) = 0.0125 (plus tiny outlier tail)
+    assert float(p1.item()) >= 0.0125, f"d=1 must remain 100% isotropic: got {p1.item()}"
+
+    # 2e. d == 6 (4 <= d <= 16) Gram-Schmidt rank <= 2 exempts span(t_i, e_i) while keeping full 4D normal complement
+    x6_r = torch.zeros((32, 6))
+    x6_r[:, 0] = torch.linspace(-1.0, 1.0, 32)  # tangent along axis 0
+    x6_f = x6_r.clone()
+    x6_f[:, 1] += 4.0  # transport ray along axis 1
+    b6 = _build_signal_exempt_basis(
+        x6_r, x6_f, ema_push_res_t=torch.tensor(0.60), is_conditioned=False, max_rank=2
+    )
+    e0 = torch.tensor([[[1.0, 0.0, 0.0, 0.0, 0.0, 0.0]]]).expand(32, 1, 6)
+    e1 = torch.tensor([[[0.0, 1.0, 0.0, 0.0, 0.0, 0.0]]]).expand(32, 1, 6)
+    e2 = torch.tensor([[[0.0, 0.0, 1.0, 0.0, 0.0, 0.0]]]).expand(32, 1, 6)
+    assert float(_apply_exact_signal_exempt_floor(e0, torch.ones(32), b6["q1_r"], b6["a1_r"], b6["q2_r"], b6["a2_r"]).mean()) < 1e-4
+    assert float(_apply_exact_signal_exempt_floor(e1, torch.ones(32), b6["q1_r"], b6["a1_r"], b6["q2_r"], b6["a2_r"]).mean()) < 1e-4
+    assert float(_apply_exact_signal_exempt_floor(e2, torch.ones(32), b6["q1_r"], b6["a1_r"], b6["q2_r"], b6["a2_r"]).mean()) > 0.999
+
+    # 2f. 50-decade scale safety & O(d) + translation invariance of signal-exempt basis
+    xr_s = torch.randn((24, 4), generator=gen)
+    xf_s = torch.randn((24, 4), generator=gen) + 2.0
+    q_orth, _ = torch.linalg.qr(torch.randn((4, 4), generator=gen))
+    shift_4 = torch.randn((1, 4), generator=gen) * 50.0
+    b_ref = _build_signal_exempt_basis(xr_s, xf_s, ema_push_res_t=torch.tensor(0.30), is_conditioned=False, max_rank=2)
+    b_rot = _build_signal_exempt_basis(
+        xr_s @ q_orth.T + shift_4, xf_s @ q_orth.T + shift_4, ema_push_res_t=torch.tensor(0.30), is_conditioned=False, max_rank=2
+    )
+    g_test = torch.randn((24, 1, 4), generator=gen)
+    sq_t = g_test.square().sum(dim=-1).mean(dim=-1)
+    fl_ref = _apply_exact_signal_exempt_floor(g_test, sq_t, b_ref["q1_r"], b_ref["a1_r"], b_ref["q2_r"], b_ref["a2_r"])
+    fl_rot = _apply_exact_signal_exempt_floor(
+        g_test @ q_orth.T, sq_t, b_rot["q1_r"], b_rot["a1_r"], b_rot["q2_r"], b_rot["a2_r"]
+    )
+    assert torch.allclose(fl_ref, fl_rot, atol=1e-4, rtol=1e-4), "signal-exempt floor broke O(d)/translation invariance"
+    for sc in (1e-20, 1e20):
+        b_sc = _build_signal_exempt_basis(
+            xr_s * sc, xf_s * sc, ema_push_res_t=torch.tensor(0.30), is_conditioned=False, max_rank=2
+        )
+        fl_sc = _apply_exact_signal_exempt_floor(g_test, sq_t, b_sc["q1_r"], b_sc["a1_r"], b_sc["q2_r"], b_sc["a2_r"])
+        assert torch.allclose(fl_ref, fl_sc, atol=1e-4, rtol=1e-4), f"50-decade scale parity failed at {sc}"
+
+    # 3. High-D (d > 16) probe projection:
+    #    - Strictly orthogonal to v_i when lam_cap == 0 and p_mem < 0.15
+    #    - Free secant observer wakes up lam_cap > 0 on the next step for a steep ray-aligned linear critic!
+    #    - Full isotropic whenever lam_cap > 0 or p_mem >= 0.15 (Stage-2 cov_floor NEVER weakened!).
+    d_hi = 32
+    xhi_r = torch.randn((16, d_hi), generator=gen) * 0.05
+    xhi_f = xhi_r.clone()
+    xhi_f[:, 0] -= 4.0  # Strong transport ray along axis 0
+    lin_hi = nn.Linear(d_hi, 1, bias=False)
+    with torch.no_grad():
+        lin_hi.weight.zero_()
+        lin_hi.weight[0, 0] = 5.0  # Steep gradient aligned purely with transport ray e_0!
+
+    rec_hi = UnifiedV20StepRecord()
+    rec_hi.ema_push_res = 0.60
+    rec_hi.ema_grad_sq = 0.10
+    rec_hi.grad_sq_initialized = True
+    rec_hi.p_mem = 0.0
+    k_hi = _UnifiedV20PenaltyKernel(
+        record=rec_hi, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+    )
+    # Step 1 (pre-update r_bar = 0.316 < 0.85, p_mem = 0): pure floor regime exempts ray e_0,
+    # YET free secant observer detects ||grad|| = 5.0 along e_0 and raises ema_grad_sq above (0.85*kappa)^2!
+    p_s1, _ = k_hi.penalty(lin_hi, xhi_r, xhi_f, step=1)
+    assert math.sqrt(rec_hi.ema_grad_sq) > 0.85, (
+        f"free secant observer failed to detect ray-aligned high-D slope: r_bar={math.sqrt(rec_hi.ema_grad_sq)}"
+    )
+    # Step 2 (pre-update r_bar > 0.85 -> lam_cap > 0): MUST switch to 100% full isotropic and cap ||grad|| = 5.0!
+    p_s2, _ = k_hi.penalty(lin_hi, xhi_r, xhi_f, step=2)
+    assert float(p_s2.item()) > 10.0 * float(p_s1.item()) and float(p_s2.item()) > 1.0, (
+        f"High-D lam_cap failed to switch back to full isotropic: s1={p_s1.item()}, s2={p_s2.item()}"
+    )
+
+    # Verify p_mem >= 0.15 keeps probes 100% full isotropic even when lam_cap == 0!
+    rec_hi_pm = UnifiedV20StepRecord()
+    rec_hi_pm.ema_push_res = 0.60
+    rec_hi_pm.ema_grad_sq = 0.10
+    rec_hi_pm.grad_sq_initialized = True
+    rec_hi_pm.p_mem = 0.30  # >= 0.15 -> MUST stay isotropic!
+    k_hi_pm = _UnifiedV20PenaltyKernel(
+        record=rec_hi_pm, coeff=1.0, kappa=1.0, lambda_floor=0.05, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+    )
+    p_pm, _ = k_hi_pm.penalty(lin_hi, xhi_r, xhi_f, step=1)
+    assert float(p_pm.item()) > 0.5, f"p_mem >= 0.15 weakened High-D isotropic floor: {p_pm.item()}"
+
+    # Direct probe projection orthogonality check
+    u_raw = [F.normalize(torch.randn((8, 32), generator=gen), dim=1)]
+    q1_u = torch.zeros((8, 32))
+    q1_u[:, 0] = 1.0
+    u_proj, eff_d = _project_probes_signal_exempt(u_raw, q1=q1_u, a1=torch.ones(8))
+    assert float((u_proj[0] * q1_u).sum(dim=1).abs().max().item()) < 1e-6
+    assert torch.allclose(eff_d, torch.full((8,), 31.0))
+
+
+def test_spec_p_h5_clockfree_amortization_bypass_kprobes_and_k2(monkeypatch) -> None:
+    """Spec P2/H5: arc-length amortization, free gauge on skips, overrides, chord bypass, BN k_probes=2, low-D K=2."""
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(202618)
+
+    # 1. Step 1 always fires -> settled interior skips 3 steps with FREE exact logit gauge & 0 D forwards -> step 5 fires w_acc=4!
+    disc = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+    with torch.no_grad():
+        for p in disc.parameters():
+            p.mul_(0.15)  # Small gradient norm (< 0.55 * kappa) so h_lip = 1.0 in settled interior
+        disc[-1].bias.fill_(0.80)  # Nonzero mean logit to verify exact free gauge gradient!
+    recipe = get_recipe("unified_v20", num_particles=16, z_dim=2, batch_size=16)
+    g_dummy = nn.Linear(2, 2)
+    _, opt_d = recipe.make_optimizers(g_dummy, disc, recipe.make_prior())
+    pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
+    rec = opt_d.record
+
+    xr = torch.randn((16, 2), generator=gen)
+    xf = xr + 0.02 * torch.randn((16, 2), generator=gen)
+
+    # Step 1: d_action_acc=4.0 forces immediate fire (w_acc=1.0), resets accumulators to 0
+    dr1, df1 = disc(xr), disc(xf)
+    rec.observe_margin_and_scale(dr1, df1, xr, xf)
+    p1 = pen_fn(disc, xr, xf)
+    assert torch.isfinite(p1)
+    assert pen_fn.last_stats["fwad_skipped"] is False
+    assert pen_fn.last_stats["w_acc"] == 1.0
+    assert rec.d_action_acc == 0.0 and rec.d_amort_count == 0.0
+    assert math.sqrt(rec.ema_grad_sq) < 0.55
+
+    # Put record into settled safe interior: r_bar < 0.55*kappa, p_mem=0, ema_push_res=0.05 -> h_lip=1.0 -> threshold=4.0
+    rec.ema_push_res = 0.05
+    rec.p_mem = 0.0
+    rec.ema_margin = 0.0
+    rec.margin_initialized = True
+    rec.observed_steps = 1
+
+    # Steps 2, 3, 4 MUST skip fwAD with ZERO extra critic forward passes and exact FREE logit gauge!
+    d_calls = [0]
+    def _count_d(_m, _a, _o):
+        d_calls[0] += 1
+    hd = disc.register_forward_hook(_count_d)
+    try:
+        for expected_cnt in (1.0, 2.0, 3.0):
+            disc.zero_grad(set_to_none=True)
+            d_calls[0] = 0
+            dr = disc(xr)
+            df = disc(xf)
+            rec.observe_margin_and_scale(dr, df, xr, xf)
+            rec.ema_push_res = 0.05
+            rec.p_mem = 0.0
+            assert d_calls[0] == 2
+            p_sk = pen_fn(disc, xr, xf)
+            assert d_calls[0] == 2, f"H5 skipped step ran unexpected extra D.fwd calls: {d_calls[0] - 2}"
+            assert pen_fn.last_stats["fwad_skipped"] is True
+            assert pen_fn.last_stats["grad_mode"] == "fwad_amort_skip"
+            assert pen_fn.last_stats["live_endpoints_reused"] is True
+            assert rec.d_amort_count == expected_cnt
+            assert math.isclose(rec.d_action_acc, expected_cnt, abs_tol=1e-9)
+            expected_gauge = 0.5 * pen_fn.coefficient * pen_fn.regularizer.gamma_gauge * (
+                0.5 * (dr.detach().float().mean() + df.detach().float().mean())
+            ).square()
+            assert math.isclose(float(p_sk.item()), float(expected_gauge.item()), rel_tol=1e-5)
+            p_sk.backward()
+            assert disc[-1].bias.grad is not None and abs(float(disc[-1].bias.grad.item())) > 1e-4
+
+        # Step 5: cnt_new == 4.0 -> MUST fire with w_acc == 4.0 and reset d_action_acc = d_amort_count = 0.0!
+        disc.zero_grad(set_to_none=True)
+        dr = disc(xr)
+        df = disc(xf)
+        rec.observe_margin_and_scale(dr, df, xr, xf)
+        rec.ema_push_res = 0.05
+        rec.p_mem = 0.0
+        p_fire = pen_fn(disc, xr, xf)
+        assert pen_fn.last_stats["fwad_skipped"] is False
+        assert pen_fn.last_stats["w_acc"] == 4.0
+        assert rec.d_action_acc == 0.0 and rec.d_amort_count == 0.0
+        p_fire.backward()
+    finally:
+        hd.remove()
+
+    # 2. Immediate-fire overrides: |m_cur - ema_margin| > 0.50, shock_gate > 0, and scale shock!
+    for override_name in ("margin_jump", "shock_gate", "scale_shock", "d_amort_cap_small_deff"):
+        rec.d_action_acc = 0.0
+        rec.d_amort_count = 0.0
+        rec.ema_grad_sq = 0.04
+        rec.grad_sq_initialized = True
+        rec.ema_push_res = 0.05
+        rec.p_mem = 0.0
+        rec.ema_margin = 0.0
+        rec.margin_initialized = True
+        rec.ema_data_scale = 1.0
+        rec.observed_steps = 5
+        if hasattr(rec, "shock_gate"):
+            delattr(rec, "shock_gate")
+        if hasattr(rec, "d_couple_f"):
+            delattr(rec, "d_couple_f")
+
+        if override_name == "margin_jump":
+            rec.observe_margin_and_scale(torch.full((16, 1), 1.0), torch.full((16, 1), 0.0), xr, xf)
+            rec.ema_push_res = 0.05
+            pen_fn(disc, xr, xf)
+            assert pen_fn.last_stats["fwad_skipped"] is False, "margin jump > 0.50 must force immediate fwAD fire"
+        elif override_name == "shock_gate":
+            rec.shock_gate = 0.5
+            pen_fn(disc, xr, xf)
+            assert pen_fn.last_stats["fwad_skipped"] is False, "shock_gate > 0 must force immediate fwAD fire"
+            delattr(rec, "shock_gate")
+        elif override_name == "scale_shock":
+            rec.observe_margin_and_scale(torch.zeros((16, 1)), torch.zeros((16, 1)), xr * 10.0, xf * 10.0)
+            rec.ema_push_res = 0.05
+            pen_fn(disc, xr * 10.0, xf * 10.0)
+            assert pen_fn.last_stats["fwad_skipped"] is False, "10x scale shock must force immediate fwAD fire"
+        else:
+            rec.d_couple_f = 0.10
+            rec.d_amort_count = 3.0
+            rec.d_action_acc = 0.30
+            pen_fn(disc, xr, xf)
+            assert pen_fn.last_stats["fwad_skipped"] is False, "d_amort_count >= 4 must force fire even for tiny d_couple_f"
+            assert pen_fn.last_stats["w_acc"] == 4.0
+            delattr(rec, "d_couple_f")
+
+    # 3. Deadband chord-Sinkhorn bypass when r_bar < 0.78*kappa and ema_push_res < 0.30
+    chord_calls = [0]
+    orig_chord = pen_fn.regularizer._build_geodesic_chord
+    def _spy_chord(*args, **kwargs):
+        chord_calls[0] += 1
+        return orig_chord(*args, **kwargs)
+    monkeypatch.setattr(pen_fn.regularizer, "_build_geodesic_chord", _spy_chord)
+
+    rec.d_action_acc = 4.0
+    rec.d_amort_count = 0.0
+    rec.ema_grad_sq = 0.50 ** 2  # < 0.78
+    rec.grad_sq_initialized = True
+    rec.ema_push_res = 0.15  # < 0.30
+    pen_fn(disc, xr, xf)
+    assert chord_calls[0] == 0, "chord-Sinkhorn must bypass when r_bar < 0.78*kappa and ema_push_res < 0.30"
+
+    rec.d_action_acc = 4.0
+    rec.ema_grad_sq = 0.85 ** 2  # >= 0.78
+    rec.ema_push_res = 0.15
+    pen_fn(disc, xr, xf)
+    assert chord_calls[0] == 1, "chord-Sinkhorn must engage when r_bar >= 0.78*kappa"
+
+    # 4. BN k_probes cap: k=2 when has_batchnorm and b_r+b_f >= 32 (4 pen D.fwd), k=8 on small-batch b_r+b_f <= 16!
+    bn_disc = nn.Sequential(
+        nn.Conv2d(3, 8, 3, stride=2, padding=1, bias=False),
+        nn.BatchNorm2d(8),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(8, 1),
+    )
+    _, od_bn = recipe.make_optimizers(nn.Linear(4, 4), bn_disc, recipe.make_prior())
+    pen_bn_on = recipe.make_critic_penalty(od_bn, collect_stats=True, h5_amort=True)
+    pen_bn_off = recipe.make_critic_penalty(od_bn, collect_stats=True, h5_amort=False)
+    x_img_16 = torch.randn((16, 3, 16, 16), generator=gen)
+    xf_img_16 = torch.randn((16, 3, 16, 16), generator=gen)
+    x_img_8 = x_img_16[:8]
+    xf_img_8 = xf_img_16[:8]
+
+    bn_fwds = [0]
+    hb = bn_disc.register_forward_hook(lambda _m, _a, _o: bn_fwds.__setitem__(0, bn_fwds[0] + 1))
+    try:
+        # b_r + b_f = 32 >= 32 with live endpoints cached: 2 (live) + 2*2 (fwAD) = 6 total (4 pen fwds vs 16 when off!)
+        od_bn.record.d_action_acc = 4.0
+        bn_fwds[0] = 0
+        _ = bn_disc(x_img_16), bn_disc(xf_img_16)
+        pen_bn_on(bn_disc, x_img_16, xf_img_16)
+        assert bn_fwds[0] - 2 == 4, f"expected 4 BN penalty D.fwd at b=16+16 (k=2), got {bn_fwds[0] - 2}"
+
+        bn_fwds[0] = 0
+        _ = bn_disc(x_img_16), bn_disc(xf_img_16)
+        pen_bn_off(bn_disc, x_img_16, xf_img_16)
+        assert bn_fwds[0] - 2 == 16, f"expected 16 BN penalty D.fwd with h5_amort=False (k=8), got {bn_fwds[0] - 2}"
+
+        # Small-batch b_r + b_f = 16 <= 16 (smooth_vit regime): keeps k=8 (16 penalty fwds)
+        od_bn.record.d_action_acc = 4.0
+        bn_fwds[0] = 0
+        _ = bn_disc(x_img_8), bn_disc(xf_img_8)
+        pen_bn_on(bn_disc, x_img_8, xf_img_8)
+        assert bn_fwds[0] - 2 == 16, f"expected 16 BN penalty D.fwd at small b=8+8 (k=8), got {bn_fwds[0] - 2}"
+    finally:
+        hb.remove()
+
+    # 5. Low-D 4 < d <= 16 unbiased K=2 probes when r_bar < 0.78*kappa, reverting to exact eye(d) when r_bar >= 0.78*kappa!
+    disc8 = nn.Sequential(nn.Linear(8, 16), nn.SiLU(), nn.Linear(16, 1))
+    _, od8 = recipe.make_optimizers(nn.Linear(4, 4), disc8, recipe.make_prior())
+    pen8 = recipe.make_critic_penalty(od8, collect_stats=True)
+    x8_r = torch.randn((16, 8), generator=gen)
+    x8_f = torch.randn((16, 8), generator=gen)
+
+    # First step (grad_sq_initialized=False): uses exact eye(8)
+    pen8(disc8, x8_r, x8_f)
+    assert pen8.last_stats["grad_mode"] == "fwad_exact"
+
+    # Settled r_bar < 0.78*kappa: switches to K=2 orthonormal probes ("fwad_lowd_k2")
+    od8.record.d_action_acc = 4.0
+    od8.record.ema_grad_sq = 0.40 ** 2
+    od8.record.grad_sq_initialized = True
+    pen8(disc8, x8_r, x8_f)
+    assert pen8.last_stats["grad_mode"] == "fwad_lowd_k2"
+
+    # Above boundary r_bar >= 0.78*kappa: reverts seamlessly to exact eye(8) ("fwad_exact")
+    od8.record.d_action_acc = 4.0
+    od8.record.ema_grad_sq = 0.82 ** 2
+    pen8(disc8, x8_r, x8_f)
+    assert pen8.last_stats["grad_mode"] == "fwad_exact"
+
+
+def test_spec_p_fresh_process_checkpoint_continuation_across_h5_skip_fire_and_clockfree() -> None:
+    """Exact fresh-process checkpoint continuation RIGHT ACROSS an H5 skip/fire boundary + clock-free invariance."""
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+
+    # 1. Fresh-process continuation across H5 skip -> skip -> fire(w_acc=4) -> skip boundary
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        bp, cp, rp, sp = tmp / "batches.pt", tmp / "ckpt.pt", tmp / "ref.pt", tmp / "res.pt"
+        bg = torch.Generator().manual_seed(202620)
+        # Compact 2D batches so settled interior triggers skips reliably
+        batches = [torch.randn((32, 2), generator=bg) * 0.25 for _ in range(12)]
+        torch.save(batches, bp)
+        driver = f"""
+import sys, torch
+from torch import nn
+sys.path.insert(0, {str(REPO_ROOT)!r})
+from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+
+torch.set_num_threads(1)
+torch.use_deterministic_algorithms(True)
+
+def make_tr(seed):
+    g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2))
+    d = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+    pr = MoGParticlePrior(num_particles=16, z_dim=2, sigma=0.05)
+    init.deterministic_orthogonal_(g, seed=seed)
+    init.deterministic_orthogonal_(d, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    with torch.no_grad():
+        for p in d.parameters():
+            p.mul_(0.25)
+    r = get_recipe("unified_v20").replace(
+        z_dim=2, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    return GANTrainer(r, g, d, prior=pr, seed=seed)
+
+bs = torch.load({str(bp)!r}, weights_only=True)
+if sys.argv[1] == "ref":
+    tr = make_tr(0)
+    # Step 0 fires (init d_action_acc=4.0), then enter settled interior so steps 1..2 skip!
+    out0 = tr.step(bs[0], collect_stats=True)
+    assert out0["penalty_stats"]["fwad_skipped"] is False
+    rec = tr.opt_d.record
+    rec.ema_push_res = 0.05
+    rec.p_mem = 0.0
+    rec.ema_grad_sq = 0.16
+    rec.grad_sq_initialized = True
+    out1 = tr.step(bs[1], collect_stats=True)
+    rec.ema_push_res = 0.05
+    out2 = tr.step(bs[2], collect_stats=True)
+    assert out1["penalty_stats"]["fwad_skipped"] is True
+    assert out2["penalty_stats"]["fwad_skipped"] is True
+    assert rec.d_amort_count == 2.0, f"expected mid-cycle d_amort_count=2.0, got {{rec.d_amort_count}}"
+    torch.save(tr.state_dict(), {str(cp)!r})
+
+    modes = []
+    w_accs = []
+    for i in range(3, 10):
+        tr.opt_d.record.ema_push_res = 0.05
+        out_i = tr.step(bs[i], collect_stats=True)
+        modes.append(out_i["penalty_stats"]["grad_mode"])
+        w_accs.append(out_i["penalty_stats"]["w_acc"])
+    assert "fwad_amort_skip" in modes, f"expected skips post-checkpoint: {{modes}}"
+    assert any(w >= 2.0 for w in w_accs), f"expected amortized w_acc >= 2 fire post-checkpoint: {{w_accs}}"
+    torch.save(
+        {{
+            "G": tr.G.state_dict(),
+            "D": tr.D.state_dict(),
+            "prior": tr.prior.state_dict(),
+            "opt_g": tr.opt_g.state_dict(),
+            "opt_d": tr.opt_d.state_dict(),
+            "modes": modes,
+            "w_accs": w_accs,
+        }},
+        {str(rp)!r},
+    )
+else:
+    tr = make_tr(99)
+    tr.load_state_dict(torch.load({str(cp)!r}, weights_only=False))
+    assert tr.opt_d.record.d_amort_count == 2.0
+    modes = []
+    w_accs = []
+    for i in range(3, 10):
+        tr.opt_d.record.ema_push_res = 0.05
+        out_i = tr.step(bs[i], collect_stats=True)
+        modes.append(out_i["penalty_stats"]["grad_mode"])
+        w_accs.append(out_i["penalty_stats"]["w_acc"])
+    torch.save(
+        {{
+            "G": tr.G.state_dict(),
+            "D": tr.D.state_dict(),
+            "prior": tr.prior.state_dict(),
+            "opt_g": tr.opt_g.state_dict(),
+            "opt_d": tr.opt_d.state_dict(),
+            "modes": modes,
+            "w_accs": w_accs,
+        }},
+        {str(sp)!r},
+    )
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, f"ref failed:\n{p1.stderr}"
+        p2 = subprocess.run([sys.executable, "-c", driver, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, f"res failed:\n{p2.stderr}"
+        ra = torch.load(rp, weights_only=False)
+        rb = torch.load(sp, weights_only=False)
+        assert ra["modes"] == rb["modes"]
+        assert ra["w_accs"] == rb["w_accs"]
+
+        def _assert_nested_eq(a, b, path=""):
+            if isinstance(a, torch.Tensor):
+                assert isinstance(b, torch.Tensor) and torch.equal(a, b), f"tensor mismatch at {path}"
+            elif isinstance(a, dict):
+                assert isinstance(b, dict) and set(a.keys()) == set(b.keys()), f"keys mismatch at {path}"
+                for kk in a:
+                    _assert_nested_eq(a[kk], b[kk], f"{path}.{kk}")
+            elif isinstance(a, (list, tuple)):
+                assert type(a) is type(b) and len(a) == len(b), f"seq mismatch at {path}"
+                for idx, (xa, xb) in enumerate(zip(a, b)):
+                    _assert_nested_eq(xa, xb, f"{path}[{idx}]")
+            else:
+                assert a == b, f"value mismatch at {path}: {a!r} != {b!r}"
+
+        for k in ("G", "D", "prior", "opt_g", "opt_d"):
+            _assert_nested_eq(ra[k], rb[k], k)
+
+    # 2. Clock-free horizon invariance (total_steps=50 vs 5000) across H5 skip/fire boundaries (bit-exact!)
+    def _mk_cf(total_steps: int) -> GANTrainer:
+        g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2))
+        d = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+        pr = MoGParticlePrior(num_particles=16, z_dim=2, sigma=0.05)
+        init.deterministic_orthogonal_(g, seed=0)
+        init.deterministic_orthogonal_(d, seed=1)
+        init.deterministic_orthogonal_(pr, seed=2)
+        with torch.no_grad():
+            for p in d.parameters():
+                p.mul_(0.25)
+        r = get_recipe("unified_v20").replace(
+            z_dim=2, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=total_steps
+        )
+        return GANTrainer(r, g, d, prior=pr, seed=0)
+
+    t50, t5000 = _mk_cf(50), _mk_cf(5000)
+    cg = torch.Generator().manual_seed(999)
+    seen_skip = False
+    for step_idx in range(8):
+        batch = torch.randn((32, 2), generator=cg) * 0.25
+        if step_idx >= 1:
+            t50.opt_d.record.ema_push_res = 0.05
+            t5000.opt_d.record.ema_push_res = 0.05
+        o50 = t50.step(batch, collect_stats=True)
+        o5000 = t5000.step(batch, collect_stats=True)
+        assert o50["penalty_stats"]["grad_mode"] == o5000["penalty_stats"]["grad_mode"]
+        if o50["penalty_stats"]["fwad_skipped"]:
+            seen_skip = True
+    assert seen_skip, "clock-free test must traverse at least one H5 skip step"
+    for k in t50.D.state_dict():
+        assert torch.equal(t50.D.state_dict()[k], t5000.D.state_dict()[k])
+    for k in t50.G.state_dict():
+        assert torch.equal(t50.G.state_dict()[k], t5000.G.state_dict()[k])
+    assert t50.opt_d.record.d_action_acc == t5000.opt_d.record.d_action_acc
+    assert t50.opt_d.record.d_amort_count == t5000.opt_d.record.d_amort_count
+
 
