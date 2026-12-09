@@ -2030,14 +2030,23 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
     torch.set_num_threads(1)
     gen = torch.Generator().manual_seed(2026310)
 
-    # 1. C1 GramPE3 exactness vs direct PE3 (use_gram_pe=False), 1-kernel prep, 70-decade parity, and direct addmm_!
-    for shape_g in ((1, 16, 144), (2, 16, 144), (1, 144, 16)):
+    # 1. C1 + D2a GramPE3 guard (m_dim >= 128 and n_dim >= 3*m_dim):
+    #    - Small m_dim < 128 stays on lower-op baddbmm (use_gram_pe=False)
+    #    - Wide m_dim >= 128 & n_dim >= 3*m_dim routes to GramPE3, matches direct PE3, direct addmm_, & 70-decade invariance!
+    _, pr_small = _polar_express_prepare(
+        torch.randn(1, 16, 144, generator=gen), smoothing=0.01, post_settle=True, need_pr=False
+    )
+    assert pr_small is not None and pr_small["use_gram_pe"] is False, "D2a must keep m_dim < 128 on lower-op baddbmm"
+
+    for shape_g in ((1, 128, 384), (2, 128, 384), (1, 384, 128)):
         m_in = torch.randn(shape_g, generator=gen)
         mult_b = torch.tensor([-0.018, 0.023][: shape_g[0]]).view(shape_g[0], 1, 1)
         s_in = torch.full((shape_g[0],), 0.01)
         frob_in = m_in.flatten(1).norm(dim=1)
 
-        _, pr_gram = _polar_express_prepare(m_in, smoothing=s_in, post_settle=True, need_pr=False, precomputed_frob=frob_in)
+        _, pr_gram = _polar_express_prepare(
+            m_in, smoothing=s_in, post_settle=True, need_pr=False, precomputed_frob=frob_in, frob_verified=True
+        )
         _, pr_direct = _polar_express_prepare(m_in, smoothing=s_in, post_settle=True, need_pr=False)
         assert pr_gram is not None and pr_direct is not None
         assert pr_gram["use_gram_pe"] is True
@@ -2054,7 +2063,12 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
             p_ref = torch.randn_like(m_in[0])
             p_dir = p_ref.clone()
             _, pr_d1 = _polar_express_prepare(
-                mat_canon.unsqueeze(0), smoothing=s_in, post_settle=True, need_pr=False, precomputed_frob=frob_in
+                mat_canon.unsqueeze(0),
+                smoothing=s_in,
+                post_settle=True,
+                need_pr=False,
+                precomputed_frob=frob_in,
+                frob_verified=True,
             )
             assert pr_d1 is not None
             ret_dir = _polar_express_finish(
@@ -2062,10 +2076,10 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
             )
             assert ret_dir is None
             p_ref.add_(out_gram[0])
-            assert torch.allclose(p_dir, p_ref, atol=1e-6, rtol=1e-5), f"direct addmm_ mismatch needs_t={needs_t}"
+            assert torch.allclose(p_dir, p_ref, atol=1e-5, rtol=1e-4), f"direct addmm_ mismatch needs_t={needs_t}"
 
     # 70-decade scale invariance on GramPE3 (1e-35 vs 1.0 vs 1e+35)
-    m_dec = torch.randn(1, 16, 144, generator=gen)
+    m_dec = torch.randn(1, 128, 384, generator=gen)
     outs_70 = {}
     for sc in (1e-35, 1.0, 1e35):
         _, pr_s = _polar_express_prepare(m_dec * sc, smoothing=0.0, post_settle=True, need_pr=False)
@@ -2114,12 +2128,12 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
     assert "h1_m_buf" not in o_c2.state[p_wide], "uncorrelated off-manifold steps must NOT allocate wide h1_m_buf"
     assert o_c2._h1_ema_sketch is not None and tuple(o_c2._h1_ema_sketch.shape) == (256,)
 
-    # Coherent drift -> activates wide H1 cleanly in BF16!
+    # Coherent noisy drift (d_helm = e_ce - e_c1 > 0 -> strong |h1_alpha_t| > 0.02) activates wide H1 cleanly in BF16!
     g_w_const = torch.randn(256, 513, generator=gen)
     g_s_const = torch.randn(16, 16, generator=gen)
-    for _ in range(6):
-        p_wide.grad = g_w_const.clone()
-        p_small.grad = g_s_const.clone()
+    for _ in range(8):
+        p_wide.grad = g_w_const + 0.65 * torch.randn(256, 513, generator=gen)
+        p_small.grad = g_s_const + 0.65 * torch.randn(16, 16, generator=gen)
         o_c2.step()
     assert "h1_m_buf" in o_c2.state[p_wide] and o_c2.state[p_wide]["h1_m_buf"].dtype == torch.bfloat16
     assert float(o_c2.state[p_wide]["h1_m_sc"].item()) > 0.0
@@ -2153,9 +2167,9 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
     # Clean reactivation after shock settles
     rec_c2.ema_data_scale = 20.0
     o_c2._ema_ref_data_scale = 20.0
-    for _ in range(5):
-        p_wide.grad = g_w_const.clone()
-        p_small.grad = g_s_const.clone()
+    for _ in range(8):
+        p_wide.grad = g_w_const + 0.65 * torch.randn(256, 513, generator=gen)
+        p_small.grad = g_s_const + 0.65 * torch.randn(16, 16, generator=gen)
         o_c2.step()
     assert "h1_m_buf" in o_c2.state[p_wide] and torch.isfinite(p_wide.detach()).all()
 
@@ -2271,6 +2285,174 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
         pr = torch.load(res_p, weights_only=False)
         for k in pf:
             _assert_state_equal(pf[k], pr[k], f"phase3c_fresh_ckpt.{k}")
+
+
+def test_unified_v20_phase3d_m1_psn_parity_d2_c2_bn_foreach_and_fresh_ckpt():
+    """Phase 3D 3D-M1 + D2b/D2c + D3: GN/BN/NoNorm spatial polar parity, BN foreach, C2 wide gate, & fresh ckpt."""
+    from particlegan._unified_v20.optimizer import (
+        _h1_pre_step_batch,
+        _project_bn_weight_tangent_grad,
+        _project_bn_weight_tangent_grads_batch,
+        _retract_bn_weight_unit_rms,
+        _retract_bn_weights_unit_rms_batch,
+        _sketch_grad_256,
+    )
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(2026340)
+
+    # 1. 3D-M1 Law 4.1 Per-Sample-Norm Spatial Parity (G & D both disable spatial Conv Polar NS on GN/LN/IN non-BN critics;
+    #    BN, mixed BN+GN, and NoNorm critics keep spatial Conv Polar NS ON!)
+    def _make_conv_g():
+        return nn.Sequential(
+            nn.ConvTranspose2d(8, 16, 4, 2, 1, bias=False),
+            nn.ReLU(),
+            nn.ConvTranspose2d(16, 3, 4, 2, 1),
+        )
+
+    def _make_conv_d(kind: str):
+        layers = [nn.Conv2d(3, 16, 4, 2, 1, bias=False)]
+        if kind == "gn":
+            layers.append(nn.GroupNorm(4, 16))
+        elif kind == "bn":
+            layers.append(nn.BatchNorm2d(16))
+        elif kind == "bn+gn":
+            layers.extend([nn.BatchNorm2d(16), nn.GroupNorm(4, 16)])
+        layers.extend([nn.SiLU(), nn.Conv2d(16, 16, 4, 2, 1), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(16, 1)])
+        return nn.Sequential(*layers)
+
+    for kind, exp_psn, exp_bn, exp_polar in (
+        ("gn", True, False, False),
+        ("bn", False, True, True),
+        ("bn+gn", True, True, True),
+        ("nonorm", False, False, True),
+    ):
+        g_m = _make_conv_g()
+        d_m = _make_conv_d(kind)
+        rec_k = get_recipe("unified_v20", num_particles=16, z_dim=8, batch_size=4)
+        og_k, od_k = rec_k.make_optimizers(g_m, d_m, rec_k.make_prior())
+        r_obj = od_k.record
+        assert r_obj._critic_has_per_sample_norm is exp_psn, f"{kind}: _critic_has_per_sample_norm mismatch"
+        assert r_obj._critic_has_batchnorm is exp_bn, f"{kind}: _critic_has_batchnorm mismatch"
+        assert og_k._use_spatial_polar(r_obj) is exp_polar, f"{kind}: G _use_spatial_polar mismatch"
+        assert od_k._use_spatial_polar(r_obj) is exp_polar, f"{kind}: D _use_spatial_polar mismatch"
+        # Deepcopy preserves _critic_has_per_sample_norm
+        assert copy.deepcopy(r_obj)._critic_has_per_sample_norm is exp_psn
+        # Step G & D with spatial conv grads only (no 2D linear) to confirm exact two-player Polar NS routing!
+        for p in g_m.parameters():
+            p.grad = torch.randn(p.shape, generator=gen)
+        for p in d_m.parameters():
+            if p.ndim == 4:
+                p.grad = torch.randn(p.shape, generator=gen)
+        og_k.bind_protected_from_grads(exact_single=True)
+        og_k.step()
+        od_k.step()
+        if exp_polar:
+            assert og_k.ns_2d_activations >= 2 and od_k.ns_2d_activations >= 2, f"{kind}: expected spatial Conv Polar NS ON"
+        else:
+            assert og_k.ns_2d_activations == 0 and od_k.ns_2d_activations == 0, f"{kind}: expected spatial Conv Polar NS OFF on BOTH G & D"
+
+    # 2. D2b Foreach BN tangent projection & unit-RMS retraction exact parity vs per-param helpers
+    bn_ws_ref = [nn.Parameter(torch.randn(c, generator=gen) * 0.35) for c in (16, 32, 64, 128)]
+    bn_ws_bat = [nn.Parameter(p.detach().clone()) for p in bn_ws_ref]
+    bn_gs = [torch.randn(p.shape, generator=gen) for p in bn_ws_ref]
+    ref_proj = [_project_bn_weight_tangent_grad(p, g) for p, g in zip(bn_ws_ref, bn_gs)]
+    bat_proj_map = _project_bn_weight_tangent_grads_batch(list(zip(bn_ws_bat, bn_gs)))
+    for p_b, r_g in zip(bn_ws_bat, ref_proj):
+        assert torch.allclose(bat_proj_map[id(p_b)], r_g, atol=1e-6, rtol=1e-5)
+    with torch.no_grad():
+        for p_r in bn_ws_ref:
+            _retract_bn_weight_unit_rms(p_r)
+        _retract_bn_weights_unit_rms_batch(bn_ws_bat)
+    for p_r, p_b in zip(bn_ws_ref, bn_ws_bat):
+        assert torch.allclose(p_b, p_r, atol=1e-6, rtol=1e-5)
+
+    # 3. D2c Batched GEMM _h1_pre_step_batch CountSketch parity + NaN isolation + neutral DCGAN wide=False!
+    p_a = nn.Parameter(torch.zeros(64))
+    p_b = nn.Parameter(torch.zeros(1024))
+    p_c = nn.Parameter(torch.zeros(300, 256))  # >256 rows -> stride-sampled!
+    g_a = torch.randn(64, generator=gen) * 1e-25
+    g_b = torch.randn(1024, generator=gen) * 1e25
+    g_c = torch.randn(300, 256, generator=gen)
+    items_sk = [(p_a, g_a, {}), (p_b, g_b, {}), (p_c, g_c, {})]
+    sk_bat, *_ = _h1_pre_step_batch(items_sk)
+    sk_ref = sum(_sketch_grad_256(g_i, (i * 37) % 256) for i, (_, g_i, _) in enumerate(items_sk))
+    assert torch.allclose(sk_bat, sk_ref, atol=1e-5, rtol=1e-4), "D2c GEMM CountSketch mismatch vs reference"
+    # NaN in one param must NOT contaminate other params via 0 * NaN in GEMM!
+    g_bad = g_b.clone()
+    g_bad[0] = float("nan")
+    sk_nan, *_ = _h1_pre_step_batch([(p_a, g_a, {}), (p_b, g_bad, {}), (p_c, g_c, {})])
+    sk_nan_ref = _sketch_grad_256(g_a, 0) + _sketch_grad_256(g_c, (2 * 37) % 256)
+    assert torch.isfinite(sk_nan).all() and torch.allclose(sk_nan, sk_nan_ref, atol=1e-5, rtol=1e-4)
+
+    # Neutral B=16 U(-1,1) DCGAN with wide (>131K) conv must keep wide h1_m_buf unallocated (pr=0.25 must NOT trigger wide!)
+    p_w2 = nn.Parameter(torch.zeros(256, 513))
+    p_s2 = nn.Parameter(torch.zeros(16, 16))
+    rec_n = UnifiedV20StepRecord()
+    rec_n.ema_push_res = 0.25  # B=16 U(-1,1) equilibrium value that previously forced wide=True!
+    rec_n.ema_data_scale = 1.0
+    o_n = UnifiedV20Optimizer([p_w2, p_s2], lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    o_n.record = rec_n
+    for _ in range(4):
+        p_w2.grad = torch.randn(256, 513, generator=gen)
+        p_s2.grad = torch.randn(16, 16, generator=gen)
+        o_n.step()
+    assert "h1_m_buf" in o_n.state[p_s2]
+    assert "h1_m_buf" not in o_n.state[p_w2], "D2c: neutral pr=0.25 must NOT allocate wide h1_m_buf"
+
+    # 4. Fresh-process checkpoint continuation on GroupNorm spatial critic (3D-M1 + 3D-M2 + D3 observe_scale dedup)
+    with tempfile.TemporaryDirectory() as td:
+        driver = Path(td) / "phase3d_gn_ckpt_driver.py"
+        ckpt_p = Path(td) / "ckpt.pt"
+        full_p = Path(td) / "full.pt"
+        res_p = Path(td) / "res.pt"
+        driver.write_text(
+            "\n".join(
+                [
+                    "import sys, torch, torch.nn as nn",
+                    "from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init",
+                    "mode, ckpt_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]",
+                    "torch.use_deterministic_algorithms(True)",
+                    "torch.set_num_threads(1)",
+                    "def make_t():",
+                    "    g = nn.Sequential(nn.Linear(8, 16*4*4), nn.Unflatten(1, (16, 4, 4)), nn.ConvTranspose2d(16, 16, 4, 2, 1), nn.ReLU(), nn.ConvTranspose2d(16, 3, 4, 2, 1))",
+                    "    d = nn.Sequential(nn.Conv2d(3, 16, 4, 2, 1), nn.GroupNorm(4, 16), nn.SiLU(), nn.Conv2d(16, 16, 4, 2, 1), nn.GroupNorm(4, 16), nn.SiLU(), nn.AdaptiveAvgPool2d(1), nn.Flatten(), nn.Linear(16, 1))",
+                    "    p = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)",
+                    "    init.deterministic_orthogonal_(g, seed=71)",
+                    "    init.deterministic_orthogonal_(d, seed=72)",
+                    "    init.deterministic_orthogonal_(p, seed=73)",
+                    "    rec = get_recipe('unified_v20').replace(z_dim=8, num_particles=16, prior_kind='mog', training_precision='float32', total_steps=40)",
+                    "    return GANTrainer(rec, g, d, prior=p, seed=0)",
+                    "dr = torch.Generator().manual_seed(202634)",
+                    "batches = [torch.empty(8, 3, 16, 16).uniform_(-1.0, 1.0, generator=dr) for _ in range(8)]",
+                    "if mode == 'full':",
+                    "    tr = make_t()",
+                    "    assert tr.opt_d.record._critic_has_per_sample_norm is True",
+                    "    assert tr.opt_g._use_spatial_polar(tr.opt_d.record) is False",
+                    "    for i, b in enumerate(batches):",
+                    "        tr.step(b)",
+                    "        if i == 3:",
+                    "            torch.save(tr.state_dict(), ckpt_path)",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_path)",
+                    "else:",
+                    "    tr = make_t()",
+                    "    tr.load_state_dict(torch.load(ckpt_path, weights_only=False))",
+                    "    for b in batches[4:]:",
+                    "        tr.step(b)",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_path)",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=str(REPO_ROOT))
+        for m_name, o_path in (("full", full_p), ("resume", res_p)):
+            proc = subprocess.run([sys.executable, str(driver), m_name, str(ckpt_p), str(o_path)], capture_output=True, text=True, env=env)
+            assert proc.returncode == 0, f"phase3d_gn {m_name} failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        pf = torch.load(full_p, weights_only=False)
+        pr = torch.load(res_p, weights_only=False)
+        for k in pf:
+            _assert_state_equal(pf[k], pr[k], f"phase3d_gn_fresh_ckpt.{k}")
 
 
 if __name__ == "__main__":

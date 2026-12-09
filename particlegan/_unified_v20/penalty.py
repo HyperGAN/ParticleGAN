@@ -69,20 +69,72 @@ _ATTN_SDPA_MAX_BLOCK_ELEMS: int = 16_777_216  # 64 MiB per FP32 score block
 # Law 2.3 Stage-2 energy-bounded, resolution-invariant, scale-covariant on-manifold R1/R2 floor for wide spatial critics (dim > 16):
 # sigma_coord^2 * E[||grad_x D||^2] (where sigma_coord^2 = var(x, dim=0).mean() = tr(Sigma)/D) is strictly invariant to
 # input scaling x -> s*x, translation x -> x+c, orthogonal rotations Q*x, 2D-vs-4D tensor layout, AND spatial pixel count C*H*W;
-# bounded via negative-feedback energy cap (_COV_R1_FLOOR=0.60, _COV_R1_ENERGY_CAP=0.20), causal ADA memorization
-# smoothstep((p_mem - 0.25) / 0.40), deterministic spatial critic capacity cap (0 on MLPs & narrow D<=48),
-# dimensionless per-coordinate slope floor smoothstep((||grad_x D||*sigma_coord - 0.12)/0.12), and positive-margin
-# non-collapse floor smoothstep((ema_margin - 0.30)/0.25) uniformly across both BN and non-BN spatial critics.
-_COV_R1_FLOOR: float = 0.60
-_COV_R1_ENERGY_CAP: float = 0.20
+# gated causally on-device by anti-windup ADA memorization smoothstep((p_mem - 0.18) / 0.27), deterministic spatial critic
+# capacity cap (0 on MLPs & narrow D<=48), dimensionless per-coordinate slope floor smoothstep((||grad_x D||*sigma_coord -
+# 0.006)/0.0045), and starved-negative-margin guard (1 - smoothstep((-ema_margin - 0.02)/0.03)) on non-BN critics.
+# For BatchNorm critics (has_batchnorm=True), fwAD evaluates under BN.eval() (detaching running_var and breaking BN.train()
+# scale invariance), so Stage 2 uses a bounded negative-feedback ceiling (_COV_R1_FLOOR_BN=0.60, _COV_R1_ENERGY_CAP_BN=0.20,
+# lip floor 0.12/0.12, positive-margin non-collapse floor 0.30/0.25) to prevent O(lam/gamma) upstream BN radial shrinkage.
+_COV_R1_FLOOR: float = 52.0
+_COV_R1_ENERGY_CAP: float = 0.32
 _COV_R1_PUSH_HI: float = 0.35
 _COV_R1_PUSH_WIDTH: float = 0.15
-_COV_R1_PMEM_LO: float = 0.25
-_COV_R1_PMEM_WIDTH: float = 0.40
-_COV_R1_LIP_LO: float = 0.12
-_COV_R1_LIP_WIDTH: float = 0.12
-_COV_R1_MARGIN_LO: float = 0.30
-_COV_R1_MARGIN_WIDTH: float = 0.25
+_COV_R1_PMEM_LO: float = 0.18
+_COV_R1_PMEM_WIDTH: float = 0.27
+_COV_R1_LIP_LO: float = 0.0060
+_COV_R1_LIP_WIDTH: float = 0.0045
+_COV_R1_STARVED_MARGIN_LO: float = 0.02
+_COV_R1_STARVED_MARGIN_WIDTH: float = 0.03
+_COV_R1_FLOOR_BN: float = 0.60
+_COV_R1_ENERGY_CAP_BN: float = 0.20
+_COV_R1_PMEM_LO_BN: float = 0.25
+_COV_R1_PMEM_WIDTH_BN: float = 0.40
+_COV_R1_LIP_LO_BN: float = 0.12
+_COV_R1_LIP_WIDTH_BN: float = 0.12
+_COV_R1_MARGIN_LO_BN: float = 0.30
+_COV_R1_MARGIN_WIDTH_BN: float = 0.25
+
+_COV_R1_SS_CACHE: Dict[Tuple[bool, str], Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
+
+
+def _get_cov_r1_ss_consts(has_batchnorm: bool, dev: torch.device) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+    key = (bool(has_batchnorm), str(dev))
+    cached = _COV_R1_SS_CACHE.get(key)
+    if cached is not None:
+        return cached
+    if has_batchnorm:
+        mul_vals = (
+            -1.0 / _COV_R1_PUSH_WIDTH,
+            1.0 / _COV_R1_PMEM_WIDTH_BN,
+            1.0 / _COV_R1_MARGIN_WIDTH_BN,
+            1.0 / _COV_R1_LIP_WIDTH_BN,
+        )
+        add_vals = (
+            _COV_R1_PUSH_HI / _COV_R1_PUSH_WIDTH,
+            -_COV_R1_PMEM_LO_BN / _COV_R1_PMEM_WIDTH_BN,
+            -_COV_R1_MARGIN_LO_BN / _COV_R1_MARGIN_WIDTH_BN,
+            -_COV_R1_LIP_LO_BN / _COV_R1_LIP_WIDTH_BN,
+        )
+    else:
+        mul_vals = (
+            -1.0 / _COV_R1_PUSH_WIDTH,
+            1.0 / _COV_R1_PMEM_WIDTH,
+            -1.0 / _COV_R1_STARVED_MARGIN_WIDTH,
+            1.0 / _COV_R1_LIP_WIDTH,
+        )
+        add_vals = (
+            _COV_R1_PUSH_HI / _COV_R1_PUSH_WIDTH,
+            -_COV_R1_PMEM_LO / _COV_R1_PMEM_WIDTH,
+            -_COV_R1_STARVED_MARGIN_LO / _COV_R1_STARVED_MARGIN_WIDTH,
+            -_COV_R1_LIP_LO / _COV_R1_LIP_WIDTH,
+        )
+    mul4 = torch.stack([torch.full((), v, device=dev, dtype=torch.float64) for v in mul_vals])
+    add4 = torch.stack([torch.full((), v, device=dev, dtype=torch.float64) for v in add_vals])
+    z64 = torch.zeros((), device=dev, dtype=torch.float64)
+    cached = (mul4, add4, z64)
+    if len(_COV_R1_SS_CACHE) < 32:
+        _COV_R1_SS_CACHE[key] = cached
+    return cached
 
 _OOM_EXCEPTIONS: Tuple[type[BaseException], ...] = tuple(
     dict.fromkeys(
@@ -1187,6 +1239,7 @@ def _build_signal_exempt_basis(
     is_conditioned: bool,
     max_rank: int,
     max_feat_dim: int = 8192,
+    need_secant_meta: bool = True,
 ) -> Dict[str, Any]:
     """Build zero-sync, 50-decade scale-safe normal-bundle tangent & transport-ray basis (0 svd/eigh/pinv)."""
     b_r = int(x_real.shape[0])
@@ -1225,14 +1278,15 @@ def _build_signal_exempt_basis(
     scale_rf_u = torch.maximum(scale_r_u, scale_f_u)
 
     if (not is_conditioned) and b_r >= 2:
+        top2_i_mat: Optional[torch.Tensor] = None
         if b_r <= 1024:
             d_rr = torch.cdist(fr_u, fr_u, p=2.0)
             d_rr.fill_diagonal_(float("inf"))
             if b_r >= 3:
-                top2_d, top2_i = torch.topk(d_rr, k=2, dim=1, largest=False)
-                nn_d_rr, nn_rr = top2_d[:, 0], top2_i[:, 0]
-                nn_d_rr2, nn_rr2 = top2_d[:, 1], top2_i[:, 1]
-                del top2_d, top2_i
+                top2_d, top2_i_mat = torch.topk(d_rr, k=2, dim=1, largest=False)
+                nn_d_rr, nn_rr = top2_d[:, 0], top2_i_mat[:, 0]
+                nn_d_rr2, nn_rr2 = top2_d[:, 1], top2_i_mat[:, 1]
+                del top2_d
             else:
                 nn_d_rr, nn_rr = d_rr.min(dim=1)
                 nn_d_rr2, nn_rr2 = nn_d_rr, nn_rr
@@ -1240,9 +1294,8 @@ def _build_signal_exempt_basis(
         else:
             # R4.2 + C6.2: Tiled 1024-row 2-NN (peak 8 MiB at b_r=2048 vs 64+ MiB, 0 syncs, bit-exact)
             nn_d_rr = fr_u.new_empty((b_r,))
-            nn_rr = torch.empty((b_r,), device=dev, dtype=torch.long)
             nn_d_rr2 = fr_u.new_empty((b_r,))
-            nn_rr2 = torch.empty((b_r,), device=dev, dtype=torch.long)
+            top2_i_mat = torch.empty((b_r, 2), device=dev, dtype=torch.long)
             blk = 1024
             for i0 in range(0, b_r, blk):
                 i1 = min(i0 + blk, b_r)
@@ -1250,49 +1303,73 @@ def _build_signal_exempt_basis(
                 d_blk[:, i0:i1].fill_diagonal_(float("inf"))
                 t2_d, t2_i = torch.topk(d_blk, k=2, dim=1, largest=False)
                 nn_d_rr[i0:i1] = t2_d[:, 0]
-                nn_rr[i0:i1] = t2_i[:, 0]
                 nn_d_rr2[i0:i1] = t2_d[:, 1]
-                nn_rr2[i0:i1] = t2_i[:, 1]
+                top2_i_mat[i0:i1] = t2_i
                 del d_blk, t2_d, t2_i
+            nn_rr, nn_rr2 = top2_i_mat[:, 0], top2_i_mat[:, 1]
         dup_thresh_r = 1e-4 * scale_r_u
         is_dup = (scale_r_u <= 1e-12) | (nn_d_rr < dup_thresh_r)
         dup_frac = is_dup.float().mean()
         g_cont = 1.0 - _smoothstep01_t((dup_frac - 0.02) / 0.06)
-        if same_feat_space:
-            diff_rr_u = fr_u.index_select(0, nn_rr) - fr_u
-            len_rr_u = diff_rr_u.norm(dim=-1)
-            len_rr = len_rr_u * c_scale
-            valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr_u > 0.0) & torch.isfinite(len_rr)
-            t_r = torch.where(
-                valid_t.unsqueeze(1), diff_rr_u / len_rr_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f)
-            )
-            del diff_rr_u
-        else:
-            diff_rr = xr_f.index_select(0, nn_rr) - xr_f
-            len_rr = _scale_safe_row_norm(diff_rr)
-            valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr > 0.0) & torch.isfinite(len_rr)
-            t_r = torch.where(valid_t.unsqueeze(1), diff_rr / len_rr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
-            del diff_rr
-        # R4.1: Exact dimension-free 2-NN excess squared collinearity A_thin = (E[<u1,u2>^2] - 1/d)/(1 - 1/d):
-        # g_thin == 1.0 on thin curves/manifolds (S^1_R, 1D/2D curves), 0.0 on codim-0 Gaussian clusters (ring16/grid100)!
-        if b_r >= 3 and dim >= 2:
-            if same_feat_space:
-                diff_rr2_u = fr_u.index_select(0, nn_rr2) - fr_u
-                len_rr2_u = diff_rr2_u.norm(dim=-1)
-                valid_t2 = (
-                    valid_t
-                    & torch.isfinite(nn_d_rr2)
-                    & (nn_d_rr2 >= dup_thresh_r)
-                    & (len_rr2_u > 0.0)
-                    & torch.isfinite(len_rr2_u)
-                )
-                u2 = torch.where(
-                    valid_t2.unsqueeze(1),
-                    diff_rr2_u / len_rr2_u.clamp_min(1e-38).unsqueeze(1),
-                    torch.zeros_like(xr_f),
-                )
-                del diff_rr2_u
+        if same_feat_space and top2_i_mat is not None and b_r >= 3 and dim >= 2:
+            # 3D-P2: Fused single top-2 gather + norm + normalize for both tangent t_r and 2-NN collinearity g_thin:
+            diff_top2 = fr_u[top2_i_mat] - fr_u.unsqueeze(1)
+            len_top2_u = diff_top2.norm(dim=-1)
+            len_rr_u = len_top2_u[:, 0]
+            len_rr2_u = len_top2_u[:, 1]
+            u_top2 = diff_top2 / len_top2_u.clamp_min(1e-38).unsqueeze(-1)
+            del diff_top2, top2_i_mat
+            if need_secant_meta:
+                len_rr = len_rr_u * c_scale
+                fin_rr = torch.isfinite(len_rr)
             else:
+                len_rr = len_rr_u
+                fin_rr = torch.isfinite(len_rr_u) & torch.isfinite(c_scale)
+            valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr_u > 0.0) & fin_rr
+            t_r = torch.where(valid_t.unsqueeze(1), u_top2[:, 0], torch.zeros_like(xr_f))
+            valid_t2 = (
+                valid_t
+                & torch.isfinite(nn_d_rr2)
+                & (nn_d_rr2 >= dup_thresh_r)
+                & (len_rr2_u > 0.0)
+                & torch.isfinite(len_rr2_u)
+            )
+            cos12_sq = (u_top2[:, 0] * u_top2[:, 1]).sum(dim=1).square().clamp(0.0, 1.0)
+            del u_top2
+            valid_f = valid_t2.float()
+            n_val = valid_f.sum()
+            mean_cos12_sq = torch.where(
+                n_val > 0.5,
+                (cos12_sq * valid_f).sum() / n_val.clamp_min(1.0),
+                xr_f.new_zeros(()),
+            )
+            inv_d = 1.0 / float(dim)
+            a_thin = (mean_cos12_sq - inv_d) / max(1.0 - inv_d, 1e-12)
+            g_thin = torch.where(n_val > 0.5, _smoothstep01_t((a_thin - 0.25) / 0.35), xr_f.new_zeros(()))
+        else:
+            del top2_i_mat
+            if same_feat_space:
+                diff_rr_u = fr_u.index_select(0, nn_rr) - fr_u
+                len_rr_u = diff_rr_u.norm(dim=-1)
+                if need_secant_meta:
+                    len_rr = len_rr_u * c_scale
+                    fin_rr = torch.isfinite(len_rr)
+                else:
+                    len_rr = len_rr_u
+                    fin_rr = torch.isfinite(len_rr_u) & torch.isfinite(c_scale)
+                valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr_u > 0.0) & fin_rr
+                t_r = torch.where(
+                    valid_t.unsqueeze(1), diff_rr_u / len_rr_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f)
+                )
+                del diff_rr_u
+            else:
+                diff_rr = xr_f.index_select(0, nn_rr) - xr_f
+                len_rr = _scale_safe_row_norm(diff_rr)
+                valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr > 0.0) & torch.isfinite(len_rr)
+                t_r = torch.where(valid_t.unsqueeze(1), diff_rr / len_rr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
+                del diff_rr
+            # R4.1: Exact dimension-free 2-NN excess squared collinearity A_thin = (E[<u1,u2>^2] - 1/d)/(1 - 1/d):
+            if b_r >= 3 and dim >= 2:
                 diff_rr2 = xr_f.index_select(0, nn_rr2) - xr_f
                 len_rr2 = _scale_safe_row_norm(diff_rr2)
                 valid_t2 = (
@@ -1308,34 +1385,36 @@ def _build_signal_exempt_basis(
                     torch.zeros_like(xr_f),
                 )
                 del diff_rr2
-            cos12_sq = (t_r * u2).sum(dim=1).square().clamp(0.0, 1.0)
-            del u2
-            valid_f = valid_t2.float()
-            n_val = valid_f.sum()
-            mean_cos12_sq = torch.where(
-                n_val > 0.5,
-                (cos12_sq * valid_f).sum() / n_val.clamp_min(1.0),
-                xr_f.new_zeros(()),
-            )
-            inv_d = 1.0 / float(dim)
-            a_thin = (mean_cos12_sq - inv_d) / max(1.0 - inv_d, 1e-12)
-            g_thin = torch.where(n_val > 0.5, _smoothstep01_t((a_thin - 0.25) / 0.35), xr_f.new_zeros(()))
-        else:
-            g_thin = xr_f.new_zeros(())
+                cos12_sq = (t_r * u2).sum(dim=1).square().clamp(0.0, 1.0)
+                del u2
+                valid_f = valid_t2.float()
+                n_val = valid_f.sum()
+                mean_cos12_sq = torch.where(
+                    n_val > 0.5,
+                    (cos12_sq * valid_f).sum() / n_val.clamp_min(1.0),
+                    xr_f.new_zeros(()),
+                )
+                inv_d = 1.0 / float(dim)
+                a_thin = (mean_cos12_sq - inv_d) / max(1.0 - inv_d, 1e-12)
+                g_thin = torch.where(n_val > 0.5, _smoothstep01_t((a_thin - 0.25) / 0.35), xr_f.new_zeros(()))
+            else:
+                g_thin = xr_f.new_zeros(())
         wt_r = torch.where(valid_t, g_cont * g_thin, torch.zeros_like(len_rr))
     else:
-        nn_rr = torch.arange(b_r, device=dev, dtype=torch.long)
-        len_rr = xr_f.new_zeros((b_r,))
-        valid_t = torch.zeros((b_r,), device=dev, dtype=torch.bool)
+        nn_rr = torch.arange(b_r, device=dev, dtype=torch.long) if need_secant_meta else None
+        len_rr = xr_f.new_zeros((b_r,)) if need_secant_meta else None
+        valid_t = torch.zeros((b_r,), device=dev, dtype=torch.bool) if need_secant_meta else None
         t_r = torch.zeros_like(xr_f)
         wt_r = xr_f.new_zeros((b_r,))
         g_cont = xr_f.new_zeros(())
         g_thin = xr_f.new_zeros(())
 
+    e_rf_batched: Optional[torch.Tensor] = None
+    we_rf_batched: Optional[torch.Tensor] = None
     if is_conditioned:
         if b_r == b_f and b_r > 0:
-            nn_rf = torch.arange(b_r, device=dev, dtype=torch.long)
-            nn_fr = torch.arange(b_f, device=dev, dtype=torch.long)
+            nn_rf = torch.arange(b_r, device=dev, dtype=torch.long) if need_secant_meta else None
+            nn_fr = torch.arange(b_f, device=dev, dtype=torch.long) if need_secant_meta else None
             diff_rf = xr_f - xf_f
             diff_fr = diff_rf
             len_rf = _scale_safe_row_norm(diff_rf)
@@ -1345,14 +1424,16 @@ def _build_signal_exempt_basis(
             valid_er = (full_sc > 0.0) & (len_rf >= 1e-4 * full_sc) & torch.isfinite(len_rf)
             valid_ef = valid_er
         else:
-            nn_rf = torch.zeros((b_r,), device=dev, dtype=torch.long)
-            nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long)
+            nn_rf = torch.zeros((b_r,), device=dev, dtype=torch.long) if need_secant_meta else None
+            nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long) if need_secant_meta else None
             diff_rf = torch.zeros_like(xr_f)
             diff_fr = torch.zeros_like(xf_f)
             len_rf = xr_f.new_zeros((b_r,))
             len_fr = xf_f.new_zeros((b_f,))
             valid_er = torch.zeros((b_r,), device=dev, dtype=torch.bool)
             valid_ef = torch.zeros((b_f,), device=dev, dtype=torch.bool)
+        e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
+        e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
     elif b_r > 0 and b_f > 0:
         if b_r <= 1024:
             d_rf = torch.cdist(fr_u, ff_u, p=2.0)
@@ -1379,16 +1460,24 @@ def _build_signal_exempt_basis(
                 del d_blk, r_d, r_i, c_d, c_i, better
         dup_thresh_rf = 1e-4 * scale_rf_u
         if same_feat_space:
-            diff_rf = fr_u - ff_u.index_select(0, nn_rf)
-            diff_fr = fr_u.index_select(0, nn_fr) - ff_u
-            len_rf_u = diff_rf.norm(dim=-1)
-            len_fr_u = diff_fr.norm(dim=-1)
-            len_rf = len_rf_u * c_scale
-            len_fr = len_fr_u * c_scale
-            valid_er = (scale_rf_u > 1e-12) & (nn_d_rf >= dup_thresh_rf) & (len_rf_u > 0.0) & torch.isfinite(len_rf)
-            valid_ef = (scale_rf_u > 1e-12) & (nn_d_fr >= dup_thresh_rf) & (len_fr_u > 0.0) & torch.isfinite(len_fr)
-            e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
-            e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
+            # 3D-P2: Batched [b_r + b_f] cross-ray norm & normalization:
+            diff_e = torch.cat((fr_u - ff_u.index_select(0, nn_rf), fr_u.index_select(0, nn_fr) - ff_u), dim=0)
+            len_e_u = diff_e.norm(dim=-1)
+            nn_d_e = torch.cat((nn_d_rf, nn_d_fr), dim=0)
+            if need_secant_meta:
+                len_e = len_e_u * c_scale
+                fin_e = torch.isfinite(len_e)
+                len_rf, len_fr = len_e[:b_r], len_e[b_r:]
+            else:
+                len_rf, len_fr = None, None
+                fin_e = torch.isfinite(len_e_u) & torch.isfinite(c_scale)
+            valid_e = (scale_rf_u > 1e-12) & (nn_d_e >= dup_thresh_rf) & (len_e_u > 0.0) & fin_e
+            e_rf_batched = torch.where(
+                valid_e.unsqueeze(1), diff_e / len_e_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(diff_e)
+            )
+            we_rf_batched = torch.where(valid_e, g_off, torch.zeros_like(len_e_u))
+            valid_er, valid_ef = (valid_e[:b_r], valid_e[b_r:]) if need_secant_meta else (None, None)
+            del diff_e
         else:
             diff_rf = xr_f - xf_f.index_select(0, nn_rf)
             diff_fr = xr_f.index_select(0, nn_fr) - xf_f
@@ -1399,37 +1488,49 @@ def _build_signal_exempt_basis(
             e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
             e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
     else:
-        nn_rf = torch.zeros((b_r,), device=dev, dtype=torch.long)
-        nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long)
-        diff_rf = torch.zeros_like(xr_f)
-        diff_fr = torch.zeros_like(xf_f)
+        nn_rf = torch.zeros((b_r,), device=dev, dtype=torch.long) if need_secant_meta else None
+        nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long) if need_secant_meta else None
         len_rf = xr_f.new_zeros((b_r,))
         len_fr = xf_f.new_zeros((b_f,))
         valid_er = torch.zeros((b_r,), device=dev, dtype=torch.bool)
         valid_ef = torch.zeros((b_f,), device=dev, dtype=torch.bool)
         e_r = torch.zeros_like(xr_f)
         e_f = torch.zeros_like(xf_f)
-    if is_conditioned:
-        e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
-        e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
-    we_r = torch.where(valid_er, g_off, torch.zeros_like(len_rf))
-    we_f = torch.where(valid_ef, g_off, torch.zeros_like(len_fr))
+
+    if e_rf_batched is None:
+        e_rf_batched = torch.cat((e_r, e_f), dim=0)
+        we_r = torch.where(valid_er, g_off, torch.zeros_like(len_rf))  # type: ignore[arg-type]
+        we_f = torch.where(valid_ef, g_off, torch.zeros_like(len_fr))  # type: ignore[arg-type]
+        we_rf_batched = torch.cat((we_r, we_f), dim=0)
     if (not is_conditioned) and b_r >= 2 and b_f > 0:
+        assert nn_fr is not None
         t_f = t_r.index_select(0, nn_fr)
         wt_f = wt_r.index_select(0, nn_fr)
     else:
         t_f = torch.zeros_like(xf_f)
         wt_f = xf_f.new_zeros((b_f,))
 
+    # 3D-P2: Single batched (real, fake) rank-1/rank-2 orthogonalization:
+    t_rf = torch.cat((t_r, t_f), dim=0)
+    wt_rf = torch.cat((wt_r, wt_f), dim=0)
+    assert we_rf_batched is not None
     if max_rank >= 2:
-        q1_r, a1_r, q2_r, a2_r = _combine_signal_exempt_rank2(t_r, wt_r, e_r, we_r)
-        q1_f, a1_f, q2_f, a2_f = _combine_signal_exempt_rank2(t_f, wt_f, e_f, we_f)
+        q1_rf, a1_rf, q2_rf, a2_rf = _combine_signal_exempt_rank2(t_rf, wt_rf, e_rf_batched, we_rf_batched)
+        q2_r: Optional[torch.Tensor] = q2_rf[:b_r]
+        q2_f: Optional[torch.Tensor] = q2_rf[b_r:]
+        a2_r: Optional[torch.Tensor] = a2_rf[:b_r]
+        a2_f: Optional[torch.Tensor] = a2_rf[b_r:]
     else:
-        q1_r, a1_r = _combine_signal_exempt_rank1(t_r, wt_r, e_r, we_r, g_off)
-        q1_f, a1_f = _combine_signal_exempt_rank1(t_f, wt_f, e_f, we_f, g_off)
-        q2_r = a2_r = q2_f = a2_f = None
+        q1_rf, a1_rf = _combine_signal_exempt_rank1(t_rf, wt_rf, e_rf_batched, we_rf_batched, g_off)
+        q2_rf = a2_rf = q2_r = a2_r = q2_f = a2_f = None
+    q1_r, q1_f = q1_rf[:b_r], q1_rf[b_r:]
+    a1_r, a1_f = a1_rf[:b_r], a1_rf[b_r:]
 
     return {
+        "q1_rf": q1_rf,
+        "a1_rf": a1_rf,
+        "q2_rf": q2_rf,
+        "a2_rf": a2_rf,
         "q1_r": q1_r,
         "a1_r": a1_r,
         "q2_r": q2_r,
@@ -2760,6 +2861,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             or (has_pm_t and step_tag > 0 and math.isfinite(prev_pm_host) and prev_pm_host >= 0.05)
         )
         r_floor_hi = (
+            ((not has_gs_t) and r_bar_host >= 0.82 * self.kappa)
+            or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= 0.82 * self.kappa)
+        )
+        r_mid_hi = (
             ((not has_gs_t) and r_bar_host >= 0.55 * self.kappa)
             or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= 0.55 * self.kappa)
         )
@@ -2769,8 +2874,9 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             or ext_shock
             or (self.kappa <= 0.0 and acc_new >= 1.0)
             or ((not has_gs_t) and (not grad_init_host))
-            or ((not has_gs_t) and r_bar_host >= 0.75 * self.kappa and acc_new >= 1.0)
+            or ((not has_gs_t) and r_bar_host >= 0.82 * self.kappa and acc_new >= 1.0)
             or (acc_new >= 2.05 and pr_high)
+            or (acc_new >= 1.75 and pr_high and r_mid_hi)
             or (acc_new >= 1.0 and pr_high and (r_floor_hi or pm_floor_hi))
             or (acc_new >= 1.0 and pm_high)
         )
@@ -2789,7 +2895,9 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         r_bar = math.sqrt(max(0.0, float(getattr(rec, "ema_grad_sq", 0.0))))
         p_mem = float(getattr(rec, "p_mem", 0.0))
         ema_pr = float(getattr(rec, "ema_push_res", 1.0))
+        ema_m_val = float(getattr(rec, "ema_margin", 0.0))
         m_jump = float(getattr(rec, "_step_margin_jump_val", 0.0))
+        m_cur_val: Optional[float] = getattr(rec, "_step_margin_cur_val", None)
         can_reuse_chk = allow_live_reuse if allow_gauge_reuse is None else bool(allow_gauge_reuse)
         if (
             not getattr(rec, "_step_margin_observed", False)
@@ -2809,9 +2917,22 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 if math.isfinite(m_cur_val):
                     # C5: Sigmoid-gauge tanh jump 4*|tanh(m/4) - tanh(m_bar/4)| (identical to |m - m_bar| near 0, bounded in saturation).
                     m_jump = 4.0 * abs(
-                        math.tanh(m_cur_val * 0.25) - math.tanh(float(getattr(rec, "ema_margin", 0.0)) * 0.25)
+                        math.tanh(m_cur_val * 0.25) - math.tanh(ema_m_val * 0.25)
                     )
         sc_shock = bool(getattr(rec, "_step_scale_shock_val", False)) or ext_shock
+
+        # D1 (safety-audited): clock-free m_jump relaxation strictly in deep same-sign saturation with flat critic:
+        deep_sat_relax = bool(
+            grad_init
+            and self.kappa > 0.0
+            and r_bar < 0.35 * float(self.kappa)
+            and m_cur_val is not None
+            and math.isfinite(m_cur_val)
+            and math.isfinite(ema_m_val)
+            and abs(ema_m_val) > 2.0
+            and (ema_m_val * m_cur_val > 0.0)
+        )
+        m_jump_eff = 0.0 if deep_sat_relax else m_jump
 
         if not grad_init or self.kappa <= 0.0:
             h_lip = 0.0
@@ -2822,20 +2943,29 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 * _smoothstep01((0.15 - p_mem) / 0.10)
                 * _smoothstep01((0.25 - ema_pr) / 0.15)
             )
-            # R3 #4: Safe off-manifold H5 headroom floor when critic is deep in flat interior (r_bar < 0.55*k, p_mem < 0.05, m_jump <= 0.35):
-            h_lip_floor = (
-                0.35
-                * _smoothstep01((0.55 * k_eff - r_bar) / max(0.15 * k_eff, 1e-12))
-                * _smoothstep01((0.05 - p_mem) / 0.05)
-                if m_jump <= 0.35
-                else 0.0
-            )
-            h_lip = max(h_lip_on, h_lip_floor)
+            # R3 #4 + D1: Safe off-manifold H5 headroom floor (<0.55*k: max 2-skip/1-fire) +
+            # mid-band cap ([0.55, 0.82)*k: h_lip_mid <= 0.25 -> strict max 1-skip/1-fire, max 1-step lag):
+            if m_jump_eff <= 0.35:
+                pm_gate_fl = _smoothstep01((0.05 - p_mem) / 0.05)
+                h_lip_floor = (
+                    0.35
+                    * _smoothstep01((0.55 * k_eff - r_bar) / max(0.15 * k_eff, 1e-12))
+                    * pm_gate_fl
+                )
+                h_lip_mid = (
+                    0.25
+                    * _smoothstep01((0.82 * k_eff - r_bar) / max(0.15 * k_eff, 1e-12))
+                    * pm_gate_fl
+                )
+            else:
+                h_lip_floor = 0.0
+                h_lip_mid = 0.0
+            h_lip = max(h_lip_on, h_lip_floor, h_lip_mid)
         should_fire = bool(
             (not grad_init)
             or (acc_new >= (1.0 + 3.0 * h_lip))
             or (cnt_new >= 4.0)
-            or (m_jump > 0.50)
+            or (m_jump_eff > 0.50)
             or sc_shock
         )
         if should_fire:
@@ -2904,50 +3034,64 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         excess = torch.relu(r_bar - onset)
         ex2 = excess * excess
         lam_cap = ex2 / (ex2 + half_w * half_w)
-        del has_batchnorm
-        cov_floor = s_det.new_zeros(())
         spatial_cap = float(getattr(rec, "_critic_spatial_cap", 0.0))
-        if img_floor > 0.0 and _COV_R1_FLOOR > 0.0 and spatial_cap > 0.0 and coord_var is not None:
-            pr_t = getattr(rec, "_ema_push_res_t", None)
-            if pr_t is not None and pr_t.device == dev:
-                pr_val = pr_t
+        cov_r1_floor = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
+        if img_floor > 0.0 and cov_r1_floor > 0.0 and spatial_cap > 0.0 and coord_var is not None:
+            ema6 = getattr(rec, "_ema6_t", None)
+            ema6_dirty = int(getattr(rec, "_ema6_dirty", 0))
+            if ema6 is not None and ema6.device == dev and (ema6_dirty & 0b110101) == 0b110101:
+                ema6_d = ema6.double()
+                m_val, pm_val, pr_val, m_init_f = ema6_d[0], ema6_d[2], ema6_d[4], ema6_d[5]
+                m_init = m_init_f > 0.5
             else:
-                pr_val = s_det.new_full((), float(_read_rec_host_attr(rec, "_ema_push_res_val", "ema_push_res", 1.0)))
-            pm_t = getattr(rec, "_p_mem_t", None)
-            if pm_t is not None and pm_t.device == dev:
-                pm_val = pm_t
-            else:
-                pm_val = s_det.new_full((), float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0)))
-            m_init_t = getattr(rec, "_margin_init_t", None)
-            if m_init_t is not None and m_init_t.device == dev:
-                m_init = m_init_t > 0.5
-            else:
-                m_init_flag = bool(_read_rec_host_attr(rec, "_margin_initialized_val", "margin_initialized", False))
-                m_init = s_det.new_full((), 1.0 if m_init_flag else 0.0) > 0.5
-            m_t = getattr(rec, "_ema_margin_t", None)
-            if m_t is not None and m_t.device == dev:
-                m_val = m_t
-            else:
-                m_val = s_det.new_full((), float(_read_rec_host_attr(rec, "_ema_margin_val", "ema_margin", 0.0)))
-            u_pr = ((_COV_R1_PUSH_HI - pr_val) / _COV_R1_PUSH_WIDTH).clamp(0.0, 1.0)
-            g_onman = torch.where(torch.isfinite(pr_val), u_pr * u_pr * (3.0 - 2.0 * u_pr), pr_val.new_zeros(()))
-            u_pm = ((pm_val - _COV_R1_PMEM_LO) / _COV_R1_PMEM_WIDTH).clamp(0.0, 1.0)
-            g_stage2 = torch.where(torch.isfinite(pm_val), u_pm * u_pm * (3.0 - 2.0 * u_pm), pm_val.new_zeros(()))
-            u_mg = ((m_val - _COV_R1_MARGIN_LO) / _COV_R1_MARGIN_WIDTH).clamp(0.0, 1.0)
-            g_margin = torch.where(
-                m_init & torch.isfinite(m_val),
-                u_mg * u_mg * (3.0 - 2.0 * u_mg),
-                m_val.new_zeros(()),
-            )
+                pr_t = getattr(rec, "_ema_push_res_t", None)
+                pr_val = (
+                    pr_t
+                    if (pr_t is not None and pr_t.device == dev)
+                    else s_det.new_full((), float(_read_rec_host_attr(rec, "_ema_push_res_val", "ema_push_res", 1.0)))
+                )
+                pm_t = getattr(rec, "_p_mem_t", None)
+                pm_val = (
+                    pm_t
+                    if (pm_t is not None and pm_t.device == dev)
+                    else s_det.new_full((), float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0)))
+                )
+                m_init_t = getattr(rec, "_margin_init_t", None)
+                if m_init_t is not None and m_init_t.device == dev:
+                    m_init = m_init_t > 0.5
+                else:
+                    m_init_flag = bool(_read_rec_host_attr(rec, "_margin_initialized_val", "margin_initialized", False))
+                    m_init = s_det.new_full((), 1.0 if m_init_flag else 0.0) > 0.5
+                m_t = getattr(rec, "_ema_margin_t", None)
+                m_val = (
+                    m_t
+                    if (m_t is not None and m_t.device == dev)
+                    else s_det.new_full((), float(_read_rec_host_attr(rec, "_ema_margin_val", "ema_margin", 0.0)))
+                )
             var_d = coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
             s_cap_ref = torch.where(was_init, s_ref, torch.where(fin_s, s_det, s_det.new_zeros(())))
             lip_coord = (s_cap_ref.clamp_min(0.0) * var_d).sqrt()
-            u_lip = ((lip_coord - _COV_R1_LIP_LO) / _COV_R1_LIP_WIDTH).clamp(0.0, 1.0)
-            g_lip = torch.where(torch.isfinite(lip_coord), u_lip * u_lip * (3.0 - 2.0 * u_lip), lip_coord.new_zeros(()))
-            raw_cov = (float(_COV_R1_FLOOR) * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
-            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / float(_COV_R1_ENERGY_CAP)))
-            cov_floor = torch.where(torch.isfinite(var_d) & torch.isfinite(cov_bounded), cov_bounded, cov_floor)
-        lam_eff = (lam_cap + float(img_floor) * float(w_acc) + cov_floor).to(dtype=torch.float32).detach()
+            # 3D-M2 + D3: Restore 8e1c5aed8 has_batchnorm-gated Stage-2 Covariant R1 in one packed [4] smoothstep:
+            mul4, add4, z64 = _get_cov_r1_ss_consts(has_batchnorm, dev)
+            g_in = torch.stack((pr_val, pm_val, m_val, lip_coord)) * mul4 + add4
+            g_u = g_in.clamp(0.0, 1.0)
+            fin4 = torch.isfinite(g_in)
+            g_ss = torch.where(fin4, g_u * g_u * (3.0 - 2.0 * g_u), z64)
+            g_onman, g_stage2, g_m_raw, g_lip = g_ss.unbind(0)
+            if has_batchnorm:
+                cov_energy_cap = float(_COV_R1_ENERGY_CAP_BN)
+                g_margin = torch.where(m_init, g_m_raw, z64)
+            else:
+                cov_energy_cap = float(_COV_R1_ENERGY_CAP)
+                g_margin = torch.where(m_init & fin4[2], 1.0 - g_m_raw, z64)
+            raw_cov = (cov_r1_floor * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
+            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / cov_energy_cap))
+            cov_floor = torch.where(torch.isfinite(var_d) & torch.isfinite(cov_bounded), cov_bounded, z64)
+            lam_eff = (lam_cap + float(img_floor) * float(w_acc) + cov_floor).to(dtype=torch.float32).detach()
+        elif img_floor > 0.0:
+            lam_eff = (lam_cap + float(img_floor) * float(w_acc)).to(dtype=torch.float32).detach()
+        else:
+            lam_eff = lam_cap.to(dtype=torch.float32).detach()
 
         updated_s = torch.where(was_init, (1.0 - alpha_ema) * prev_s + alpha_ema * s_det, s_det)
         if hasattr(rec, "_ema_grad_sq_t") and hasattr(rec, "_grad_sq_init_t"):
@@ -3441,7 +3585,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             ema_push_res_t=pr_t,
                             is_conditioned=is_conditioned,
                             max_rank=(2 if dim >= 4 else 1),
+                            need_secant_meta=False,
                         )
+                    g_rf_fused: Optional[torch.Tensor] = None
+                    sq_rf_fused: Optional[torch.Tensor] = None
                     try:
                         if safe_concat and not is_conditioned and x_real.shape == x_fake.shape and x_real.dtype == x_fake.dtype:
                             stack_parts = [x_real, x_fake] + ([x_chord] if x_chord is not None else [])
@@ -3459,11 +3606,12 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             )
                             y_fused, sq_fused = res_f[0], res_f[1]
                             d_r_2d, d_f_2d = y_fused[:b_r], y_fused[b_r : 2 * b_r]
-                            sq_r, sq_f = sq_fused[:b_r], sq_fused[b_r : 2 * b_r]
+                            sq_rf_fused = sq_fused[: 2 * b_r]
+                            sq_r, sq_f = sq_rf_fused[:b_r], sq_rf_fused[b_r:]
                             sq_c = sq_fused[2 * b_r :] if x_chord is not None else None
                             if want_exact_exempt:
-                                g_fused = res_f[2]
-                                g_r, g_f = g_fused[:b_r], g_fused[b_r : 2 * b_r]
+                                g_rf_fused = res_f[2][: 2 * b_r]
+                                g_r, g_f = g_rf_fused[:b_r], g_rf_fused[b_r:]
                         else:
                             res_r = self._eval_fwad_exact_sq(
                                 live,
@@ -3509,12 +3657,23 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             and sq_r is not None
                             and sq_f is not None
                         ):
-                            sq_floor_r = _apply_exact_signal_exempt_floor(
-                                g_r, sq_r, ex_basis["q1_r"], ex_basis["a1_r"], ex_basis["q2_r"], ex_basis["a2_r"]
-                            )
-                            sq_floor_f = _apply_exact_signal_exempt_floor(
-                                g_f, sq_f, ex_basis["q1_f"], ex_basis["a1_f"], ex_basis["q2_f"], ex_basis["a2_f"]
-                            )
+                            if g_rf_fused is not None and sq_rf_fused is not None:
+                                sq_floor_rf = _apply_exact_signal_exempt_floor(
+                                    g_rf_fused,
+                                    sq_rf_fused,
+                                    ex_basis["q1_rf"],
+                                    ex_basis["a1_rf"],
+                                    ex_basis["q2_rf"],
+                                    ex_basis["a2_rf"],
+                                )
+                                sq_floor_r, sq_floor_f = sq_floor_rf[:b_r], sq_floor_rf[b_r:]
+                            else:
+                                sq_floor_r = _apply_exact_signal_exempt_floor(
+                                    g_r, sq_r, ex_basis["q1_r"], ex_basis["a1_r"], ex_basis["q2_r"], ex_basis["a2_r"]
+                                )
+                                sq_floor_f = _apply_exact_signal_exempt_floor(
+                                    g_f, sq_f, ex_basis["q1_f"], ex_basis["a1_f"], ex_basis["q2_f"], ex_basis["a2_f"]
+                                )
                         ex_basis = None
                     except (RuntimeError, NotImplementedError, TypeError) as exc:
                         if _is_oom_error(exc):
@@ -4485,7 +4644,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                                     ema_push_res_t=pr_t,
                                     is_conditioned=is_conditioned,
                                     max_rank=(2 if dim >= 4 else 1),
+                                    need_secant_meta=False,
                                 )
+                            g_ic_fused: Optional[torch.Tensor] = None
+                            sq_ic_fused: Optional[torch.Tensor] = None
                             if can_cat_rf:
                                 x_cat = torch.cat((z_r, z_f), dim=0)
                                 res_ic = self._eval_fwad_exact_sq(
@@ -4499,11 +4661,11 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                                     critic_module=critic_module,
                                     return_grad_vec=want_img_ld_exempt,
                                 )
-                                sq_cat = res_ic[1]
-                                sq_r_raw, sq_f_raw = sq_cat[:b_r], sq_cat[b_r:]
+                                sq_ic_fused = res_ic[1]
+                                sq_r_raw, sq_f_raw = sq_ic_fused[:b_r], sq_ic_fused[b_r:]
                                 if want_img_ld_exempt:
-                                    g_ic = res_ic[2]
-                                    g_ir, g_if = g_ic[:b_r], g_ic[b_r:]
+                                    g_ic_fused = res_ic[2]
+                                    g_ir, g_if = g_ic_fused[:b_r], g_ic_fused[b_r:]
                             else:
                                 res_ir = self._eval_fwad_exact_sq(
                                     live,
@@ -4539,22 +4701,33 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                                 and sq_r_raw is not None
                                 and sq_f_raw is not None
                             ):
-                                sq_floor_img_r = _apply_exact_signal_exempt_floor(
-                                    g_ir,
-                                    sq_r_raw,
-                                    img_ld_basis["q1_r"],
-                                    img_ld_basis["a1_r"],
-                                    img_ld_basis["q2_r"],
-                                    img_ld_basis["a2_r"],
-                                )
-                                sq_floor_img_f = _apply_exact_signal_exempt_floor(
-                                    g_if,
-                                    sq_f_raw,
-                                    img_ld_basis["q1_f"],
-                                    img_ld_basis["a1_f"],
-                                    img_ld_basis["q2_f"],
-                                    img_ld_basis["a2_f"],
-                                )
+                                if g_ic_fused is not None and sq_ic_fused is not None:
+                                    sq_floor_img_rf = _apply_exact_signal_exempt_floor(
+                                        g_ic_fused,
+                                        sq_ic_fused,
+                                        img_ld_basis["q1_rf"],
+                                        img_ld_basis["a1_rf"],
+                                        img_ld_basis["q2_rf"],
+                                        img_ld_basis["a2_rf"],
+                                    )
+                                    sq_floor_img_r, sq_floor_img_f = sq_floor_img_rf[:b_r], sq_floor_img_rf[b_r:]
+                                else:
+                                    sq_floor_img_r = _apply_exact_signal_exempt_floor(
+                                        g_ir,
+                                        sq_r_raw,
+                                        img_ld_basis["q1_r"],
+                                        img_ld_basis["a1_r"],
+                                        img_ld_basis["q2_r"],
+                                        img_ld_basis["a2_r"],
+                                    )
+                                    sq_floor_img_f = _apply_exact_signal_exempt_floor(
+                                        g_if,
+                                        sq_f_raw,
+                                        img_ld_basis["q1_f"],
+                                        img_ld_basis["a1_f"],
+                                        img_ld_basis["q2_f"],
+                                        img_ld_basis["a2_f"],
+                                    )
                             img_ld_basis = None
                         else:
                             grad_mode = "fwad_debiased"
@@ -4889,7 +5062,9 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             else None
                         )
                         coord_var: Optional[torch.Tensor] = None
-                        if img_floor > 0.0 and _COV_R1_FLOOR > 0.0:
+                        spatial_cap_img = float(getattr(self.record, "_critic_spatial_cap", 0.0))
+                        cov_floor_img = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
+                        if img_floor > 0.0 and cov_floor_img > 0.0 and spatial_cap_img > 0.0:
                             if b_r >= 2:
                                 xr_flat = x_real.detach().float().reshape(b_r, -1)
                                 coord_var = xr_flat.var(dim=0, unbiased=False).mean().double().clamp_min(0.0)

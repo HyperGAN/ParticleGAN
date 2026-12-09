@@ -443,12 +443,15 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self.d_action_acc: float = 4.0
         self.d_amort_count: float = 0.0
         self._step_margin_jump_val: float = 0.0
+        self._step_margin_cur_val: Optional[float] = None
         self._step_scale_shock_val: bool = False
         self._step_margin_observed: bool = False
         self._ema_grad_sq_t: Optional[torch.Tensor] = None
         self._grad_sq_init_t: Optional[torch.Tensor] = None
         self._step_margin_jump_t: Optional[torch.Tensor] = None
+        self._step_margin_cur_t: Optional[torch.Tensor] = None
         self._step_scale_shock_t: Optional[torch.Tensor] = None
+        self._last_observe_scale_key: Any = None
         self._g_func_gain: float = 1.0
         self.etc_phase: float = 0.0
         self._etc_active: bool = False
@@ -460,6 +463,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._etc_critic_ref: Optional[weakref.ReferenceType[nn.Module]] = None
         self._critic_spatial_cap: float = 0.0
         self._critic_has_batchnorm: bool = False
+        self._critic_has_per_sample_norm: bool = False
         self._critic_bn_weight_ids: FrozenSet[int] = frozenset()
         self._critic_pre_bn_conv_ids: FrozenSet[int] = frozenset()
         self._c64_cache: Dict[str, Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = {}
@@ -638,6 +642,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             ("ema_grad_sq", "_ema_grad_sq_t"),
             ("grad_sq_initialized", "_grad_sq_init_t"),
             ("_step_margin_jump", "_step_margin_jump_t"),
+            ("_step_margin_cur", "_step_margin_cur_t"),
             ("_step_scale_shock", "_step_scale_shock_t"),
         ):
             t = getattr(self, attr, None)
@@ -675,6 +680,9 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             elif k == "_step_margin_jump":
                 self._step_margin_jump_val = max(0.0, float(v)) if math.isfinite(v) else 0.0
                 self._step_margin_jump_t = None
+            elif k == "_step_margin_cur":
+                self._step_margin_cur_val = float(v) if math.isfinite(v) else None
+                self._step_margin_cur_t = None
             elif k == "_step_scale_shock":
                 self._step_scale_shock_val = bool(v > 0.5)
                 self._step_scale_shock_t = None
@@ -948,6 +956,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             self._step_margin_jump_t = torch.where(was_init_t & fin2[0], j_tanh, z64)
             ema6[5].copy_(torch.where(fin2[0], o64, prev_init))
             self._ema6_dirty |= 1 << 5
+        self._step_margin_cur_t = margin
+        self._step_margin_cur_val = None
         self._step_margin_jump_val = 0.0
         self._step_margin_observed = True
         ema_rt = ema_rt_raw.clamp(-1.0, 1.0)
@@ -983,14 +993,30 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         x_real: torch.Tensor,
         x_fake: Optional[torch.Tensor] = None,
     ) -> None:
-        """Update checkpointed data scale and pushforward residual EMAs (0 sync)."""
+        """Update checkpointed data scale and pushforward residual EMAs (0 sync, weakref+version dedup)."""
         if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
             return
         if x_real is None or x_real.numel() == 0:
             return
+        step_tag = int(getattr(self, "observed_steps", 0))
+        xr_ver = int(getattr(x_real, "_version", 0))
+        xf_ver = int(getattr(x_fake, "_version", 0)) if x_fake is not None else -1
+        last_key = getattr(self, "_last_observe_scale_key", None)
+        if last_key is not None:
+            lk_step, lk_ref_r, lk_vr, lk_ref_f, lk_vf, _ = last_key
+            if (
+                lk_step == step_tag
+                and lk_vr == xr_ver
+                and lk_ref_r() is x_real
+                and (
+                    (x_fake is None and lk_ref_f is None)
+                    or (x_fake is not None and lk_ref_f is not None and lk_vf == xf_ver and lk_ref_f() is x_fake)
+                )
+            ):
+                return
+
         dev = x_real.device
         z64, o64 = self._get_c64_consts(dev)[:2]
-        step_tag = int(getattr(self, "observed_steps", 0))
         xr_raw = x_real.detach().reshape(x_real.shape[0], -1)
         xr = xr_raw if xr_raw.dtype == torch.float32 else xr_raw.float()
         dim_s = int(xr.shape[1])
@@ -1009,36 +1035,32 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         use_sparse_check = dim_s >= 128 and not _has_spatial_dims(x_real)
         xrf_stacked: Optional[torch.Tensor] = None
         if xf is not None and not use_sparse_check:
-            # F2 stacked [2, B, D] reductions for sc_real, sc_fake, mean_gap, std_gap in one pass:
+            # F2 + D3 stacked FP32 [2, B, D] reductions (ema6 stores FP32, eliminating 6 redundant .double()/.float() casts):
             xrf_stacked = torch.stack((xr, xf), dim=0)
-            sc_both = (xrf_stacked * xrf_stacked).sum(dim=-1).mean(dim=-1).double().sqrt()
+            sc_both = (xrf_stacked * xrf_stacked).sum(dim=-1).mean(dim=-1).sqrt()
             sc_real_raw, sc_fake_raw = sc_both.unbind(0)
             sc = torch.where(sc_real_raw <= (1e-12 * sc_fake_raw), sc_fake_raw, sc_real_raw).clamp_min(1e-12)
         else:
             if use_sparse_check:
-                obs_rate = (xr != 0).float().mean().double()
+                obs_rate = (xr != 0).float().mean()
                 is_sparse = (obs_rate < 0.50) & (obs_rate > 1e-4)
-                p_eff = torch.where(is_sparse, obs_rate.clamp_min(1e-4), o64)
-                sc_sq = (xr * xr).sum(dim=-1).mean().double() / p_eff
-                sc_real_raw = sc_sq.clamp_min(0.0).sqrt()
+                p_eff = torch.where(is_sparse, obs_rate.clamp_min(1e-4), obs_rate.new_ones(()))
+                sc_real_raw = ((xr * xr).sum(dim=-1).mean() / p_eff).clamp_min(0.0).sqrt()
             else:
-                sc_real_raw = (xr * xr).sum(dim=-1).mean().sqrt().double()
+                sc_real_raw = (xr * xr).sum(dim=-1).mean().sqrt()
             if xf is not None:
-                sc_fake_raw = (xf * xf).sum(dim=-1).mean().double().sqrt()
+                sc_fake_raw = (xf * xf).sum(dim=-1).mean().sqrt()
                 sc = torch.where(sc_real_raw <= (1e-12 * sc_fake_raw), sc_fake_raw, sc_real_raw).clamp_min(1e-12)
             else:
                 sc = sc_real_raw.clamp_min(1e-12)
         fin_sc = torch.isfinite(sc)
 
         ema6 = self._ensure_ema6(dev)
-        prev_sc_pr = ema6[3:5].double()
-        prev_sc = prev_sc_pr[0]
-        prev_pr_init = prev_sc_pr[1]
+        prev_sc, prev_pr_init = ema6[3:5].unbind(0)
 
         if step_tag > 0:
-            safe_prev_sc = prev_sc.clamp_min(1e-30)
-            ds_ratio_s = sc / safe_prev_sc
-            ds_shift_s = torch.where(ds_ratio_s >= 1.0, ds_ratio_s, 1.0 / ds_ratio_s.clamp_min(1e-30))
+            ds_ratio_s = sc / prev_sc.clamp_min(1e-30)
+            ds_shift_s = torch.maximum(ds_ratio_s, 1.0 / ds_ratio_s.clamp_min(1e-30))
             self._step_scale_shock_t = torch.where(
                 fin_sc & (prev_sc > 1e-30) & (ds_shift_s > 1.5),
                 o64,
@@ -1056,29 +1078,38 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         if xf is not None:
             if xrf_stacked is not None:
                 m_both = xrf_stacked.mean(dim=1)
-                mean_gap = (m_both[1] - m_both[0]).norm().double()
-                s_both = xrf_stacked.flatten(1).std(dim=1).double()
+                mean_gap = (m_both[1] - m_both[0]).norm()
+                s_both = xrf_stacked.flatten(1).std(dim=1)
                 std_gap = (s_both[1] - s_both[0]).abs()
             else:
-                mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm().double()
-                std_gap = (xf.std().double() - xr.std().double()).abs()
+                mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm()
+                std_gap = (xf.std() - xr.std()).abs()
             rel_gap = ((mean_gap + 0.5 * std_gap) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
-            fin_rg = torch.isfinite(rel_gap)
             cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
-            new_pr = torch.where(fin_rg, cand_pr, prev_pr_init)
-            ema6[3:5].copy_(torch.stack((new_sc, new_pr)).float())
+            new_pr = torch.where(torch.isfinite(rel_gap), cand_pr, prev_pr_init)
+            ema6[3:5].copy_(torch.stack((new_sc, new_pr)))
             self._ema6_dirty |= (1 << 3) | (1 << 4)
         else:
-            ema6[3].copy_(new_sc.float())
+            ema6[3].copy_(new_sc)
             self._ema6_dirty |= 1 << 3
+
+        try:
+            ref_r_new = weakref.ref(x_real)
+            ref_f_new = weakref.ref(x_fake) if x_fake is not None else None
+        except TypeError:
+            self._last_observe_scale_key = None
+        else:
+            self._last_observe_scale_key = (step_tag, ref_r_new, xr_ver, ref_f_new, xf_ver, bool(xf is not None))
 
     def clear_transient_captures(self) -> None:
         if hasattr(self, "_live_captures") and self._live_captures:
             _clear_live_capture_entries(self._live_captures)
         self._last_probe_actual_input = None
         self._step_margin_jump_t = None
+        self._step_margin_cur_t = None
         self._step_scale_shock_t = None
         self._step_margin_jump_val = 0.0
+        self._step_margin_cur_val = None
         self._step_scale_shock_val = False
         self._step_margin_observed = False
 
@@ -1211,6 +1242,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._v20_y_atomic_b12_cache = None
         self._v20_y_contrast_cache = None
         self._v20_y_mask_bin_cache = None
+        self._last_observe_scale_key = None
         self._last_probe_actual_input = None
         self._in_probe = False
 
@@ -1232,10 +1264,13 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup._ema6_t = None
         dup._ema6_dirty = 0
         dup._step_margin_jump_t = None
+        dup._step_margin_cur_t = None
         dup._step_scale_shock_t = None
         dup._step_margin_jump_val = 0.0
+        dup._step_margin_cur_val = None
         dup._step_scale_shock_val = False
         dup._step_margin_observed = False
+        dup._last_observe_scale_key = None
         dup.cond_fiber_bank = self.cond_fiber_bank.copy()
         dup._t1c_disc_gate = 0.0
         dup._simplicial_step = False
@@ -1253,6 +1288,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup._etc_critic_ref = None
         dup._critic_spatial_cap = float(getattr(self, "_critic_spatial_cap", 0.0))
         dup._critic_has_batchnorm = bool(getattr(self, "_critic_has_batchnorm", False))
+        dup._critic_has_per_sample_norm = bool(getattr(self, "_critic_has_per_sample_norm", False))
         dup._critic_bn_weight_ids = getattr(self, "_critic_bn_weight_ids", frozenset())
         dup._critic_pre_bn_conv_ids = getattr(self, "_critic_pre_bn_conv_ids", frozenset())
         dup.clear_step_etc()
@@ -1776,6 +1812,19 @@ def _attach_unified_v20_critic_hook(critic: nn.Module | None, record: CriticStep
     record._critic_spatial_cap = _compute_critic_spatial_cap(critic)
     record._critic_has_batchnorm = any(
         isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
+        for m in critic.modules()
+    )
+    record._critic_has_per_sample_norm = any(
+        isinstance(
+            m,
+            (
+                nn.GroupNorm,
+                nn.LayerNorm,
+                nn.InstanceNorm1d,
+                nn.InstanceNorm2d,
+                nn.InstanceNorm3d,
+            ),
+        )
         for m in critic.modules()
     )
     bn_weight_ids = frozenset(

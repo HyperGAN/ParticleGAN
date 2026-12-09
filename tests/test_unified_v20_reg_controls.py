@@ -1196,7 +1196,7 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
         rec.margin_initialized = True
         rec.observed_steps = 5
         if case_name == "r_bar_hi":
-            rec.ema_grad_sq = 0.60 ** 2
+            rec.ema_grad_sq = 0.85 ** 2
             rec.observe_margin_and_scale(torch.zeros((16, 1)), torch.zeros((16, 1)), xr_h5, xf_h5)
         elif case_name == "p_mem_hi":
             rec.p_mem = 0.06
@@ -1373,6 +1373,173 @@ def test_phase3c_c4_fused_probe_proj_c5_jtanh_bn_gauge_and_c6_ema6(monkeypatch) 
     assert rec6._ema6_t is not None and id(rec6._ema6_t) == ema6_id_0
     rec6.observe_margin_and_scale(rl6, fl6, x6r, x6f)
     assert id(rec6._ema6_t) == ema6_id_0, "C6.1 _ema6_t must be reused across steps with 0 re-allocations"
+
+
+def test_unified_v20_phase3d_m2_stage2_r1_p1_minimax_d1_h5_mid_and_d3_dedup() -> None:
+    """Phase 3D 3D-M2 + 3D-P1 + D1 + D3: non-BN vs BN Stage-2 R1, tiled minimax diff=0, H5 mid-band 1-skip cap, observe_scale dedup."""
+    from particlegan._unified_v20.loss import _UnifiedV20CouplingBase
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(2026341)
+
+    # 1. 3D-M2: Restore 8e1c5aed8 has_batchnorm-gated Stage-2 Covariant R1 + packed [4] smoothstep exactness!
+    def _ss(u: float) -> float:
+        t = max(0.0, min(1.0, u))
+        return t * t * (3.0 - 2.0 * t)
+
+    rec_m2 = UnifiedV20StepRecord()
+    rec_m2._critic_spatial_cap = 1.0
+    rec_m2.ema_push_res = 0.10
+    rec_m2.p_mem = 0.45
+    rec_m2.ema_margin = 0.05
+    rec_m2.margin_initialized = True
+    rec_m2.ema_grad_sq = 0.20 ** 2
+    rec_m2.grad_sq_initialized = True
+    kern_m2 = _UnifiedV20PenaltyKernel(record=rec_m2, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True)
+    s_b = torch.tensor(0.20 ** 2)
+    cvar = torch.tensor(0.25)
+
+    # (a) Non-BN critic (has_batchnorm=False): strong 52.0 / 0.32 Stage-2 R1 activates cleanly at ema_margin=0.05!
+    lam_nonbn = float(
+        kern_m2._compute_zero_jensen_hill_lambda(s_b, img_floor=0.005, coord_var=cvar, has_batchnorm=False).item()
+    )
+    lip_c = math.sqrt((0.20 ** 2) * 0.25)
+    raw_ref_nb = (
+        52.0 * 1.0 * _ss((0.35 - 0.10) / 0.15) * _ss((0.45 - 0.18) / 0.27)
+        * (1.0 - _ss((-0.05 - 0.02) / 0.03)) * _ss((lip_c - 0.0060) / 0.0045) * 0.25
+    )
+    exp_nonbn = 0.005 + raw_ref_nb / (1.0 + (raw_ref_nb * (0.20 ** 2)) / 0.32)
+    assert abs(lam_nonbn - exp_nonbn) < 1e-5, f"3D-M2 non-BN Stage-2 R1 mismatch: got {lam_nonbn}, exp {exp_nonbn}"
+
+    # (b) BN critic (has_batchnorm=True): stays at pure img_floor when ema_margin=0.05 < 0.30, bounded 0.60/0.20 at m=0.50!
+    rec_m2.ema_grad_sq = 0.20 ** 2
+    lam_bn_lo = float(
+        kern_m2._compute_zero_jensen_hill_lambda(s_b, img_floor=0.005, coord_var=cvar, has_batchnorm=True).item()
+    )
+    assert abs(lam_bn_lo - 0.005) < 1e-6, f"3D-M2 BN Stage-2 R1 must stay 0 when margin<0.30, got {lam_bn_lo}"
+
+    rec_m2.ema_margin = 0.50
+    rec_m2.ema_grad_sq = 0.50 ** 2
+    s_b2 = torch.tensor(0.50 ** 2)
+    lam_bn_hi = float(
+        kern_m2._compute_zero_jensen_hill_lambda(s_b2, img_floor=0.005, coord_var=cvar, has_batchnorm=True).item()
+    )
+    lip_bn = math.sqrt((0.50 ** 2) * 0.25)
+    raw_ref_bn = (
+        0.60 * 1.0 * _ss((0.35 - 0.10) / 0.15) * _ss((0.45 - 0.25) / 0.40)
+        * _ss((0.50 - 0.30) / 0.25) * _ss((lip_bn - 0.12) / 0.12) * 0.25
+    )
+    exp_bn_hi = 0.005 + raw_ref_bn / (1.0 + (raw_ref_bn * (0.50 ** 2)) / 0.20)
+    assert abs(lam_bn_hi - exp_bn_hi) < 1e-5 and lam_bn_hi < 0.25 * lam_nonbn
+
+    # (c) Non-BN starved negative margin (-0.10) shuts Stage-2 off cleanly!
+    rec_m2.ema_margin = -0.10
+    rec_m2.ema_grad_sq = 0.20 ** 2
+    lam_starved = float(
+        kern_m2._compute_zero_jensen_hill_lambda(s_b, img_floor=0.005, coord_var=cvar, has_batchnorm=False).item()
+    )
+    assert abs(lam_starved - 0.005) < 1e-6, f"3D-M2 starved non-BN margin must shut Stage-2 off, got {lam_starved}"
+
+    # 2. 3D-P1: Exact tiled min-max squaring matches Prim MST with diff == 0.0 at n=128, 256, 300!
+    def _prim_mst_max(d_mat: torch.Tensor) -> torch.Tensor:
+        n_v = int(d_mat.shape[0])
+        in_t = torch.zeros(n_v, dtype=torch.bool)
+        in_t[0] = True
+        min_e = d_mat[0].clone()
+        mw = d_mat.new_zeros(())
+        for _ in range(n_v - 1):
+            w, nxt = min_e.masked_fill(in_t, float("inf")).min(dim=0)
+            mw = torch.maximum(mw, w)
+            in_t[nxt] = True
+            min_e = torch.minimum(min_e, d_mat[nxt])
+        return mw
+
+    for n_pts in (128, 256, 300):
+        pts = torch.randn((n_pts, 4), generator=gen)
+        d_mat = torch.cdist(pts, pts, p=2.0)
+        got_m = _UnifiedV20CouplingBase._minimax_persistence_max(d_mat)
+        ref_m = _prim_mst_max(d_mat)
+        assert float((got_m - ref_m).abs().item()) == 0.0, f"3D-P1 minimax mismatch at n={n_pts}"
+
+    # 3. D1: Safety-audited H5 mid-band 1-skip/1-fire cap & clock-free deep-saturation m_jump guard!
+    rec_d1 = UnifiedV20StepRecord()
+    kern_d1 = _UnifiedV20PenaltyKernel(record=rec_d1, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True)
+    xr1 = torch.randn((4, 8), generator=gen)
+    xf1 = torch.randn((4, 8), generator=gen)
+
+    # (a) Mid-band r_bar=0.65 in [0.55, 0.82): strict 1-skip/1-fire (NEVER 2 consecutive skips!)
+    rec_d1.ema_grad_sq = 0.65 ** 2
+    rec_d1.grad_sq_initialized = True
+    rec_d1.ema_push_res = 0.30
+    rec_d1.p_mem = 0.0
+    rec_d1.ema_margin = 0.5
+    rec_d1.margin_initialized = True
+    rec_d1.d_action_acc = 0.0
+    rec_d1.d_amort_count = 0.0
+    rec_d1.observed_steps = 10
+    f1, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
+    f2, w2, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
+    assert (f1 is False) and (f2 is True) and (w2 == 2.0), f"D1 mid-band must be strict 1-skip/1-fire, got {(f1, f2, w2)}"
+
+    # (b) Above 0.82*kappa OR p_mem >= 0.05: 0% skip (fires every step!)
+    for r_hi, pm_hi in ((0.83, 0.0), (0.65, 0.06)):
+        rec_d1.ema_grad_sq = r_hi ** 2
+        rec_d1.p_mem = pm_hi
+        rec_d1.d_action_acc = 0.0
+        rec_d1.d_amort_count = 0.0
+        fire_now, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
+        assert fire_now is True, f"D1 must fire immediately at r_bar={r_hi}, p_mem={pm_hi}"
+
+    # (c) Deep same-sign saturation m_jump relaxation: skips ONLY when r_bar<0.35*k & |ema_m|>2.0 & same-sign!
+    for r_v, em_v, mc_v, exp_fire in (
+        (0.20, 3.0, 9.0, False),   # deep same-sign saturation + flat critic -> relaxes m_jump & skips
+        (0.20, 1.0, 9.0, True),    # near equilibrium (|ema_m|<=2.0) -> NO relaxation -> fires
+        (0.20, 3.0, -9.0, True),   # sign flip -> NO relaxation -> fires
+        (0.45, 3.0, 9.0, True),    # r_bar >= 0.35*k -> NO relaxation -> fires
+    ):
+        rec_d1.ema_grad_sq = r_v ** 2
+        rec_d1.grad_sq_initialized = True
+        rec_d1.ema_push_res = 0.30
+        rec_d1.p_mem = 0.0
+        rec_d1.ema_margin = em_v
+        rec_d1.margin_initialized = True
+        rec_d1._step_margin_observed = True
+        rec_d1._step_margin_cur_val = mc_v
+        rec_d1._step_margin_jump_val = 0.80  # > 0.50 raw jump!
+        rec_d1.d_action_acc = 0.0
+        rec_d1.d_amort_count = 0.0
+        got_fire, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
+        assert got_fire is exp_fire, f"D1 deep-sat guard mismatch for (r={r_v}, em={em_v}, mc={mc_v}): got {got_fire}"
+
+    # 4. D3: observe_scale weakref+version dedup (skips exact duplicate, re-runs on mutation, 0 tensor retention!)
+    rec_d3 = UnifiedV20StepRecord()
+    rec_d3.observed_steps = 3
+    rec_d3.ema_data_scale = 1.0
+    rec_d3.ema_push_res = 0.5
+    xa = torch.randn((8, 4), generator=gen)
+    xb = torch.randn((8, 4), generator=gen)
+    rec_d3.observe_scale(xa, xb)
+    sc_after_1 = rec_d3.ema_data_scale
+    pr_after_1 = rec_d3.ema_push_res
+    # Identical (xa, xb) at same observed_steps -> deduped (0 EMA double-stepping!)
+    rec_d3.observe_scale(xa, xb)
+    assert rec_d3.ema_data_scale == sc_after_1 and rec_d3.ema_push_res == pr_after_1
+    # In-place mutation increments _version -> MUST NOT falsely dedup!
+    xa.mul_(3.0)
+    rec_d3.observe_scale(xa, xb)
+    assert rec_d3.ema_data_scale != sc_after_1, "in-place tensor mutation must invalidate observe_scale dedup"
+    # Deepcopy and load_state_dict clear _last_observe_scale_key; weakref holds ZERO strong ref!
+    assert copy.deepcopy(rec_d3)._last_observe_scale_key is None
+    sd_d3 = rec_d3.state_dict()
+    rec_d3_rest = UnifiedV20StepRecord()
+    rec_d3_rest._last_observe_scale_key = ("stale",)
+    rec_d3_rest.load_state_dict(sd_d3)
+    assert rec_d3_rest._last_observe_scale_key is None
+    ref_xa = weakref.ref(xa)
+    del xa, xb
+    assert ref_xa() is None, "observe_scale dedup key must not retain strong tensor references"
+
 
 
 

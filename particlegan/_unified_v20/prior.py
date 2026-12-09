@@ -1773,7 +1773,18 @@ def _point_mass_rail_escape_step(
 
     rec_d = getattr(trainer.opt_d, "record", None)
     if rec_d is not None and hasattr(rec_d, "observe_margin_and_scale"):
-        rec_d.observe_margin_and_scale(real_logits, fake_logits, real_g, fake_g)
+        lk_obs = getattr(rec_d, "_last_observe_scale_key", None)
+        cur_obs_st = int(getattr(rec_d, "observed_steps", 0))
+        if (
+            lk_obs is not None
+            and lk_obs[0] == cur_obs_st - 1
+            and lk_obs[5]
+            and lk_obs[2] == int(getattr(real_g, "_version", 0))
+            and lk_obs[1]() is real_g
+        ):
+            rec_d.observe_margin_and_scale(real_logits, fake_logits)
+        else:
+            rec_d.observe_margin_and_scale(real_logits, fake_logits, real_g, fake_g)
 
     loss_gan = F.softplus(-fake_logits).mean() if recipe.loss == "non_saturating" else trainer.loss.g_loss(fake_logits, real_logits)
     yr = real_g.detach().reshape(b, -1)
@@ -2210,7 +2221,18 @@ def unified_v20_pullback_step(
         real_logits = critic(real_g)
 
     if rec_d is not None and hasattr(rec_d, "observe_margin_and_scale"):
-        rec_d.observe_margin_and_scale(real_logits, fake_logits, real_g, fake_g)
+        lk_obs = getattr(rec_d, "_last_observe_scale_key", None)
+        cur_obs_st = int(getattr(rec_d, "observed_steps", 0))
+        if (
+            lk_obs is not None
+            and lk_obs[0] == cur_obs_st - 1
+            and lk_obs[5]
+            and lk_obs[2] == int(getattr(real_g, "_version", 0))
+            and lk_obs[1]() is real_g
+        ):
+            rec_d.observe_margin_and_scale(real_logits, fake_logits)
+        else:
+            rec_d.observe_margin_and_scale(real_logits, fake_logits, real_g, fake_g)
 
     loss_gan = F.softplus(-fake_logits).mean() if recipe.loss == "non_saturating" else trainer.loss.g_loss(fake_logits, real_logits)
 
