@@ -1,0 +1,115 @@
+{
+  "schema_version": 1,
+  "id": "operator_parity_residual_rmsnorm_v1",
+  "description": "Do live hidden and output increments agree at corresponding fixed points across eight updates of Linear and 1\u00d71 Conv2d residual RMSNorm twins?",
+  "adapter": "operator_parity",
+  "retained_question_ids": [
+    "capability-preserve_operator_and_norm_realization_parity"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "operator_parity_residual_rmsnorm_v1",
+    "host_source": "experiments/forge/operator_parity.py",
+    "steps": 8,
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "protocol": "screening",
+    "produces_state": false,
+    "prior_contract": "recipe_owned_v1",
+    "execution_path": "public_trainer",
+    "resources": {
+      "num_particles": 512,
+      "z_dim": 32,
+      "batch_size": 256
+    },
+    "host_definition": {
+      "fixture": "fl_law4_cond_resbn_conv1x1_v3",
+      "resources": {
+        "num_particles": 512,
+        "z_dim": 32,
+        "batch_size": 256
+      },
+      "model": "8 residual RMSNorm blocks of width 32",
+      "operators": [
+        "Linear",
+        "Conv2d_1x1"
+      ],
+      "target": "64-mode R32 Gaussian mixture, component sigma 0.08",
+      "query_rng_seeds": {
+        "prior_indices": 71001,
+        "prior_noise": 71002,
+        "target": 71003
+      },
+      "initial_max_abs_error": 1e-05,
+      "reference_motion_floor": 1e-06
+    }
+  },
+  "evaluation": {
+    "sampling_contract_version": 1,
+    "sampling_law": "fixed_initial_prior_and_target_feature_panels",
+    "eval_output_noise": "clean",
+    "scoring_weights": "live",
+    "kind": "operator_parity_residual_rmsnorm_v1",
+    "eval_samples": 64,
+    "observations": 8,
+    "minimum_stable_checks": 1,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "exact_optimizer_updates": true,
+      "mechanism_exercised": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "max_relative_step_error",
+        "<=",
+        0.05
+      ],
+      [
+        "generator_peak_rms_step",
+        ">=",
+        1e-06
+      ],
+      [
+        "critic_peak_rms_step",
+        ">=",
+        1e-06
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a",
+      "benchmarks/toy_audit/api_four_laws_4.py": "b1f35dd125163a7eabc29c1ea619790de4f875d38bcecc99e920c293db10a220",
+      "benchmarks/toy_audit/operator_parity.py": "85f5a796c723d28382faf2c4d873917db4029c79ed656d69229889b3ae4787bc",
+      "experiments/forge/operator_parity.py": "4a183363b32cc823c720e433ffff34481045ae55ae97432cc0a15749d9638b0f",
+      "experiments/forge/operator_parity_contract.py": "2eaa9c5345d95281c86b73c6a06d3c6c0b3ac25c9cd536e8838b0f4cabc3cde9",
+      "experiments/forge/operator_parity_grading.py": "b7c75d8af5a5f7f6fe4a235791c567fe863c275496d7eb249596166ddf24e7b3"
+    }
+  },
+  "resources": {
+    "gpus": 0,
+    "gpu_memory_mb": 0,
+    "cpu_threads": 1,
+    "timeout_seconds": 120,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "readout": "reports/forge/law4-observable-controls/README.md",
+    "study": "configs/forge/studies/axiom-operator-parity-reproduction-v1.json"
+  }
+}

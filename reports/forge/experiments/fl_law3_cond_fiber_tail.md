@@ -1,18 +1,17 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Aligned Law 3.3a Probe: Drifting Outer-5% Conditional Fiber Tail Deconfounding (`fl_law3_cond_fiber_tail`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) · **Exercises:** *(none)* |
-| **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
+| **Laws Tested** | [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) |
+| **Theory Domains** | [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* |
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `conditional-outer-tail` `sparse-stratum-budget` `analytical-chi2-tail-eval` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
-| **Four Laws Adherence Role** | — |
 | **Fixed Full-Suite Denominator** | No (diagnostic / auxiliary cohort) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law3_cond_fiber_tail` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
@@ -31,22 +30,22 @@ Standalone Law 3.3a conditional fiber probe on a 4-stratum drifting conditional 
 
 ### Isolates (Discriminating)
 
-- **[`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) — Conditional Fiber & Outer-Tail Deconfounding** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover conditional distributions P(Y | c) across overlapping classes, drifting continuous contexts, multi-step denoising chains, and sparse outer-quantile strata (alpha * B / T <= 1) without base-manifold mean-drift variance confounding or tail leverage starvation.
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
-- *(None)*
+- **[`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) — Conditional Fiber & Outer-Tail Deconfounding** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover conditional distributions P(Y | c) across overlapping classes, drifting continuous contexts, multi-step denoising chains, and sparse outer-quantile strata (alpha * B / T <= 1) without base-manifold mean-drift variance confounding or tail leverage starvation.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** — `Isolates` ([Law 3.3a theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
+- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** — `Exercises` ([Law 3.3a theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Exercises` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `conditional-outer-tail`, `sparse-stratum-budget`, `analytical-chi2-tail-eval`
 
 ## Common Failure Mode
 
-Marginal-only or unwhitened conditional matching ignores stratum-specific linear drift A_t and fiber covariance Sigma_t in the outer-5% context tail, blowing up cond_tail_mean_err (> 0.18) or whitened eigenvalue ratios outside [0.60, 1.65].
+The gates bound the outer-tail mean error by 0.45 and the whitened residual eigenvalues within [0.55, 1.55] across each stratum. Deterministic context-dependent residuals can satisfy both pooled moment tests.
 
 ## Visual Schematic
 
@@ -108,7 +107,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v17` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law3_cond_fiber_tail.gif) |
+| **Unified** | `unified-v19` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law3_cond_fiber_tail.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -117,6 +116,8 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.026` | 5.56 kJ (J-to-PASS) | cond_tail_eig_max=1.344, cond_tail_eig_min=0.5643, cond_tail_mean_err=0.06547, final_min_margin=0.02607 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.024` | 5.60 kJ (J-to-PASS) | cond_tail_eig_max=1.244, cond_tail_eig_min=0.5634, cond_tail_mean_err=0.06681, final_min_margin=0.02429 | [0e3767c4b66443bd853083c89ad58a71.json](../technique-receipts/0e3767c4b66443bd853083c89ad58a71.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.023` | 5.98 kJ (J-to-PASS) | cond_tail_eig_max=1.231, cond_tail_eig_min=0.5625, cond_tail_mean_err=0.0549, final_min_margin=0.02268 | [8e912ad4ac2b4d758c9adfe31627a5d4.json](../technique-receipts/8e912ad4ac2b4d758c9adfe31627a5d4.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.023` | 8.08 kJ (J-to-PASS) | cond_tail_eig_max=1.231, cond_tail_eig_min=0.5625, cond_tail_mean_err=0.0549, final_min_margin=0.02268 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
@@ -126,6 +127,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.024` | 5.60 kJ (J-to-PASS) | cond_tail_eig_max=1.244, cond_tail_eig_min=0.5634, cond_tail_mean_err=0.06681, final_min_margin=0.02429 | [0e3767c4b66443bd853083c89ad58a71.json](../technique-receipts/0e3767c4b66443bd853083c89ad58a71.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.023` | 5.98 kJ (J-to-PASS) | cond_tail_eig_max=1.231, cond_tail_eig_min=0.5625, cond_tail_mean_err=0.0549, final_min_margin=0.02268 | [8e912ad4ac2b4d758c9adfe31627a5d4.json](../technique-receipts/8e912ad4ac2b4d758c9adfe31627a5d4.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | `+0.023` | 7.29 kJ (J-to-PASS) | cond_tail_eig_max=1.231, cond_tail_eig_min=0.5625, cond_tail_mean_err=0.0549, final_min_margin=0.02268 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.023` | 8.08 kJ (J-to-PASS) | cond_tail_eig_max=1.231, cond_tail_eig_min=0.5625, cond_tail_mean_err=0.0549, final_min_margin=0.02268 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
@@ -140,14 +142,16 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.024` | 5.60 kJ (J-to-PASS) | cond_tail_eig_max=1.244, cond_tail_eig_min=0.5634, cond_tail_mean_err=0.06681, final_min_margin=0.02429 | [0e3767c4b66443bd853083c89ad58a71.json](../technique-receipts/0e3767c4b66443bd853083c89ad58a71.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.023` | 5.98 kJ (J-to-PASS) | cond_tail_eig_max=1.231, cond_tail_eig_min=0.5625, cond_tail_mean_err=0.0549, final_min_margin=0.02268 | [8e912ad4ac2b4d758c9adfe31627a5d4.json](../technique-receipts/8e912ad4ac2b4d758c9adfe31627a5d4.json) |
 
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view aligned-laws-v4 --candidate unified-v12 --tasks fl_law3_cond_fiber_tail
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law3_cond_fiber_tail"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view aligned-laws-v4 --all-tiers | jq '.tasks[] | select(.task == "fl_law3_cond_fiber_tail")'
 ```
 
 **Declaration & Source Files:**

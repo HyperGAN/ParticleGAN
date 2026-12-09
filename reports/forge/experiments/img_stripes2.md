@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # 8x8 Procedural Images: Horizontal vs Vertical Stripes (`img_stripes2`)
 
@@ -12,8 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `discrete-images-8x8` `conv2d-critic` `finite-prior-enumeration` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `transfer_image` / `transfer_sustained` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `600` steps |
@@ -35,19 +34,19 @@ Smallest convolutional image transfer test: learn both 8x8 stripe orientations (
 
 ### Exercises (Contextual)
 
-- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.
+- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Recover distinct atomic centers and their masses at the declared positive within-atom noise level, including low-frequency atoms on skewed codebooks.
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
 - **[`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
 - **[`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Exercises` ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Exercises` ([Law 4.1b theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Exercises` ([Law 1.2 theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Exercises` ([Law 4.1b theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Exercises` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `discrete-images-8x8`, `conv2d-critic`, `finite-prior-enumeration`
@@ -113,7 +112,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed complete live curve and terminal suffix | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/img_stripes2.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed complete live curve and terminal suffix | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/img_stripes2.gif) |
 | **RHBI** | `rhbi-v12` | **PASS** | recomputed complete live curve and terminal suffix | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/img_stripes2.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/img_stripes2.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/img_stripes2.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/img_stripes2.gif) |
 | **Axiom** | `axiom-v6` | **FAIL** | recomputed complete live curve and terminal suffix | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/img_stripes2.gif) |
 | **E22** | `e22` | `BLOCKED` | img_stripes2: clean/live scoring has no declared policy-control evidence and served-sampli | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
@@ -134,15 +133,14 @@ flowchart LR
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 846 J (J-to-PASS) | distribution_tv=0.0625, hq=1, mean_rmse=0.002811, modes=2 | [858fda28326f41548a096797ef608359.json](../technique-receipts/858fda28326f41548a096797ef608359.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 1.07 kJ (J-to-PASS) | distribution_tv=0.03125, hq=1, mean_rmse=0.004179, modes=2 | [0724c78cc6d14d5781d1af5288b42247.json](../technique-receipts/0724c78cc6d14d5781d1af5288b42247.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 883 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.002779, modes=2 | [4784d8f7a66e418ea672dcd13229872d.json](../technique-receipts/4784d8f7a66e418ea672dcd13229872d.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | — | 290 J (J-to-PASS) | distribution_tv=0.09375, hq=1, mean_rmse=0.001312, modes=2 | [0046cbf64524405890b2849fb21599a1.json](../technique-receipts/0046cbf64524405890b2849fb21599a1.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 2.03 kJ | distribution_tv=0, hq=1, mean_rmse=0.02233, modes=2 | [76d4351219554cb3b79b9e5170c61f83.json](../technique-receipts/76d4351219554cb3b79b9e5170c61f83.json) |
 
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks img_stripes2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["img_stripes2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "img_stripes2")'
 ```
 
 **Declaration & Source Files:**

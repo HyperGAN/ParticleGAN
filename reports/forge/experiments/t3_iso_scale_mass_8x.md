@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity) (`t3_iso_scale_mass_8x`)
 
@@ -12,15 +12,14 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `theory-isolation` `multi-scale-width` `ray-length-ambiguity` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `t3_isolation` / `t3_iso_scale_mass_8x` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `800` steps |
 
 ## What This Experiment Tests
 
-Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 512-particle cloud and verifies Law 2 via a smooth SiLU critic (critic_grad_med <= 1.0), isolating pure Law 3A W1 ray-length non-identifiability across an 8x mode-width ratio (sigma = [0.04..0.32]) and 6x mass ratio.
+The identity generator exposes the particle cloud directly. The task probes four component widths spanning 8× and masses spanning 6× in two dimensions, with a separate median critic-gradient bound.
 
 > [!NOTE]
 > **Protocol notes:** Tier-1 stretch benchmark and Four Laws Adherence Law 3 anchor (G = nn.Identity, 800 updates).
@@ -32,6 +31,7 @@ Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 51
 ### Isolates (Discriminating)
 
 - **[`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
+  Declared gate metrics include `mass_tv`, `core_component_covariance_error`, `core_min_eigen_ratio`.
 
 ### Exercises (Contextual)
 
@@ -39,9 +39,9 @@ Eliminates Law 1 completely via parameterless G = nn.Identity() over a direct 51
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Isolates` ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Isolates` ([Law 3.2 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Isolates` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `theory-isolation`, `multi-scale-width`, `ray-length-ambiguity`
@@ -107,7 +107,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/t3_iso_scale_mass_8x.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/t3_iso_scale_mass_8x.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/t3_iso_scale_mass_8x.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: core_component_covariance_error <= 0.45, core_min_ | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/t3_iso_scale_mass_8x.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed t3_iso_scale_mass_8x thresholds: critic_grad_med <= 1.0, modes == 4, hq >= 0.94, co | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/t3_iso_scale_mass_8x.gif) |
@@ -126,7 +126,6 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | `+0.041` | 1.34 kJ (J-to-PASS) | core_component_covariance_error=0.3531, core_min_eigen_ratio=0.7885, critic_grad_med=0.001847, final_min_margin=0.04097 | [7b5d81dccd1e437aac63e7be52b26fca.json](../technique-receipts/7b5d81dccd1e437aac63e7be52b26fca.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.020` | 1.12 kJ (J-to-PASS) | core_component_covariance_error=0.3086, core_min_eigen_ratio=0.5467, critic_grad_med=6.441e-07, final_min_margin=0.0202 | [19298507208442eba88de377b4743ec8.json](../technique-receipts/19298507208442eba88de377b4743ec8.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.020` | 1.07 kJ (J-to-PASS) | core_component_covariance_error=0.3086, core_min_eigen_ratio=0.5467, critic_grad_med=6.441e-07, final_min_margin=0.0202 | [dcff39305e5d4deaaa8dd1c424df4363.json](../technique-receipts/dcff39305e5d4deaaa8dd1c424df4363.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 4.29 kJ (J-to-PASS) | core_component_covariance_error=0.2376, core_min_eigen_ratio=0.5447, critic_grad_med=6.115e-06, finite_fraction=1 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
@@ -134,14 +133,14 @@ flowchart LR
 | `law4-energy-v11` | `unified` | NVIDIA L4 | `6164a16a` | **PASS** | — | 941 J (J-to-PASS) | core_component_covariance_error=0.3094, core_min_eigen_ratio=0.4989, critic_grad_med=5.931e-07, finite_fraction=1 | [e14c5ab7d2ca4bada1174b9fc10ba198.json](../technique-receipts/e14c5ab7d2ca4bada1174b9fc10ba198.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **PASS** | — | 799 J (J-to-PASS) | core_component_covariance_error=0.1126, core_min_eigen_ratio=0.8363, critic_grad_med=0.01497, finite_fraction=1 | [aa47e9599f6d4162aab7751dc8541a99.json](../technique-receipts/aa47e9599f6d4162aab7751dc8541a99.json) |
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 1.03 kJ (J-to-PASS) | core_component_covariance_error=0.3094, core_min_eigen_ratio=0.4989, critic_grad_med=5.931e-07, finite_fraction=1 | [7827ae0f7d8e42bb85325bd4e9bbfb8c.json](../technique-receipts/7827ae0f7d8e42bb85325bd4e9bbfb8c.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.815` | 963 J | core_component_covariance_error=0.7218, core_min_eigen_ratio=0.9403, critic_grad_med=0.04231, final_min_margin=-0.6039 | [c21fdd435c0a4bad85a8f50fe336f255.json](../technique-receipts/c21fdd435c0a4bad85a8f50fe336f255.json) |
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../studies/t3-third-piece-proof.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks t3_iso_scale_mass_8x
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["t3_iso_scale_mass_8x"]'
 ```
 
 **Declaration & Source Files:**

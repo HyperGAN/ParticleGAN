@@ -1,0 +1,505 @@
+{
+  "acquisition_failed_bounds": [
+    "cost_angle_ks <= 0.08",
+    "last 5 post-update metric observations do not all pass"
+  ],
+  "acquisition_sources": {
+    "benchmarks/toy_audit/api_global_minima.py": "6ddfcedd0e9a7a62ac48ab06890dccbf128a5148b5f09098d4892db9f94bd2b8",
+    "benchmarks/toy_audit/api_run.py": "5b03a612673e9ed86e3577f0f1fe705c7c09a25e7d7bfec2a6a75670334eeacc",
+    "benchmarks/toy_audit/lp_error_localization.py": "1099a55fcdbfe426730a7367070d70db2fc073a69b59b4973d0ef67758dab09f",
+    "benchmarks/toy_audit/lp_trained_readout.py": "fbf2387427f2a753be702dd23841c9a56f3d070f0b300b0484f2a7f55ad0aa7a"
+  },
+  "artifacts": {
+    "final-state.pt": {
+      "bytes": 210462,
+      "checkpoint_capabilities": {
+        "owner": "GANTrainer.state_dict + caller data_rng",
+        "preserves_rng": true,
+        "round_trip": true
+      },
+      "sha256": "7d2ffee9c75b87381679560f83308532af89cbc3450394cf043db02019fd6de3"
+    },
+    "goal.gif": {
+      "bytes": 440534,
+      "sha256": "88ad4913f35c46c6161c2ed91d65d99ace57c7af8b3d8021804af62a6d0dc6db"
+    },
+    "observations.npz": {
+      "bytes": 339595,
+      "sha256": "11369bcaca2af6d3e40523bdffc270e0ae133c88ecc1b7fecb919569c890d4f0"
+    }
+  },
+  "canonical_task_verdict": "FAIL",
+  "case": "api-global-minima-lp-polytope",
+  "completed_updates": 3000,
+  "elapsed_seconds": 87.98681649193168,
+  "execution_status": "COMPLETE",
+  "interpretation": "UNRESOLVED",
+  "missing_steps": [],
+  "receipt_sha256": "fd7c4aea8b4e1a68d2ad0a2996bd3d2b76184c625391512bab152772741284fb",
+  "recipe_name": "unified_v18",
+  "reproducibility": {
+    "batch_sequence_sha256": "1fb23818955eee6d8c90ff694f5c42c15fcf0c20ebc3851cd1a89fc0363ada9e",
+    "comparison_version": "toy-comparison-v3-serial-autograd",
+    "conditions": "case-owned architecture, prior, sampling, batch size, update budget and scoring cadence",
+    "historical_evidence": "original source, seed and initialization retained; no regrading",
+    "initial_models": {
+      "D": "fe5d3c718caea5c9449a8578a5c9cfb26e51902e1a863de06b51f128db96cf7b",
+      "G": "fcecc9d6e03ac9b58df92b01f0d6ce43a220d18ba0284b58533c1a79db61e337",
+      "prior": "af37f86ffd6bff5413bebb155557ad64a8de2d9d1430301a0705671e0990706e"
+    },
+    "initial_state_sha256": "9e64e124d799dc7f71c92b87a5ff7bc8f9f8d9f8edd8195c6b7ba030968aac38"
+  },
+  "resolved_recipe": {
+    "alpha_bar": [
+      1.0,
+      0.9,
+      0.5,
+      0.05,
+      0.0001
+    ],
+    "amsgrad": false,
+    "batch_size": 128,
+    "betas": [
+      0.0,
+      0.999
+    ],
+    "birth_death_feature_scale": "none",
+    "birth_death_isolation": false,
+    "birth_death_space": "data",
+    "conditioning": "scalar",
+    "constraint_geometry_mode": "direction_blend",
+    "continuous_policy": null,
+    "critic_formulation": "unified_v18",
+    "critic_payoff_damping": true,
+    "critic_r1_real": true,
+    "d_guard_min_steps": 200,
+    "d_guard_ratio": 0.0,
+    "d_lr_mult": 1.5,
+    "direct_particle_betas": [
+      0.0,
+      0.9
+    ],
+    "direct_particle_gain": false,
+    "distance_reduction": "sum",
+    "ebi_beta": 12.0,
+    "ema_decay": 0.0,
+    "encoder_mode": "none",
+    "input_noise_anneal_end": 0.1,
+    "input_noise_std": 0.0,
+    "latent_damping_max_rate": 0.0,
+    "loss": "non_saturating",
+    "lr": 0.014,
+    "lr_anneal_start": 0.6,
+    "lr_control": "mobility",
+    "lr_floor": 1.0,
+    "model": "gan",
+    "name": "unified_v18",
+    "network_lr_floor": 1.0,
+    "network_lr_horizon_cap": null,
+    "num_classes": null,
+    "num_particles": 128,
+    "observation_sigma": 0.03,
+    "optimizer_family": "unified_v18_equil",
+    "optimizer_smoothing": 0.0061,
+    "output_noise_mode": "fixed",
+    "output_noise_std": 0.0,
+    "output_noise_warmup": 0.0,
+    "particle_birth_death": false,
+    "prior_betas": null,
+    "prior_kind": "mog",
+    "prior_lr_mult": 2.9,
+    "prior_reg": 0.02,
+    "prior_regularizer": "unified_v18",
+    "reconstruction_weight": 1.0,
+    "reg_anchor_min_decay": 0.9,
+    "reg_anchor_weight": 0.0,
+    "reg_coeff": 1.0,
+    "reg_every": 1,
+    "reg_kappa": 1.0,
+    "reopen_anchor": "hold",
+    "reopen_signal": "data",
+    "rgdt_fiber_residual_weight": 1.5,
+    "rgdt_macro_slack_weight": 1.0,
+    "rhbi_ae_coord_whiten": true,
+    "rhbi_akt_horizon": true,
+    "rhbi_akt_mode": "weibull",
+    "rhbi_chord_weight": 0.25,
+    "rhbi_cond_ot_mode": "diag_imq_cmmd",
+    "rhbi_cond_ot_weight": 1.5,
+    "rhbi_cond_step_damp": 0.68,
+    "rhbi_conditional_fibre": "slack",
+    "rhbi_cvx_mu_gain": 0.58,
+    "rhbi_fibre_rel_blend": 0.5,
+    "rhbi_gamma_gauge": 0.03,
+    "rhbi_lambda_floor": 0.005,
+    "rhbi_rapidity_screening": false,
+    "rhbi_rho": 3.0,
+    "rhbi_self_coupling": "feydy_atomic_v18",
+    "rhbi_settle_beta": 16.0,
+    "rhbi_settle_mode": "thermal",
+    "rhbi_simplex_chart_weight": 4.0,
+    "rhbi_simplex_curve_settle": true,
+    "rhbi_simplex_macro_settle": true,
+    "rhbi_simplex_weight": 0.35,
+    "rhbi_slack_gain": 0.35,
+    "rhbi_support_completion": true,
+    "rhbi_tail_spill_gain": 0.95,
+    "rhbi_thermal_shock_mu": 0.35,
+    "rhbi_thermal_tau": 0.084,
+    "routing_temperature": 0.25,
+    "row_evidence_exclude": true,
+    "row_evidence_gate": false,
+    "row_evidence_hold": true,
+    "row_evidence_hot": true,
+    "row_evidence_null": "theory",
+    "row_policy": "independent",
+    "serve_average": 0.0,
+    "sigma_rel": 0.1,
+    "standardize": false,
+    "t1_iso_weight": 0.62,
+    "t1_pullback_weight": 1.5,
+    "t1c_chart_weight": 1.4,
+    "t1c_cond_drift_deconflict": true,
+    "t1c_multiscale_horizon": true,
+    "t1c_weight": 1.0,
+    "table_release_rule": "any",
+    "total_steps": 3000,
+    "training_precision": "bf16_channels_last",
+    "ucd_target": "class",
+    "ucd_weight": 0.02,
+    "z_dim": 4
+  },
+  "runtime": {
+    "autograd_multithreading_enabled": false,
+    "cuda": "13.2",
+    "cudnn_benchmark": false,
+    "cudnn_tf32": false,
+    "deterministic_algorithms": true,
+    "device": "cpu",
+    "matmul_tf32": false,
+    "python": "3.12.14",
+    "torch": "2.15.0+cu132",
+    "torch_threads": 1
+  },
+  "sampling_law": "public_prior_without_output_noise",
+  "seed": 0,
+  "source": "444f080e1674607c3bfb620fb7171288318ab9bf",
+  "terminal": [
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 2,
+          "rows": 2,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 4094,
+          "rows": 4094,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.1436669748363928,
+        "cost_norm_rms_err": 0.07560150432235589,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.004452641317948191,
+        "lp_feas_violation_mean": 0.0013513707482431532,
+        "lp_feas_violation_p95": 0.00573949882650987,
+        "lp_vertex_rms_err": 0.009272469936947766,
+        "vertex_mass_tv": 0.00949765141493391,
+        "vertices_covered": 6
+      },
+      "panel_sha256": "30213db8a8927ff7e01b739ac914759a2c6c88b5f5db90eb81795d04627ab66b",
+      "rows": 4096,
+      "step": 2500
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3,
+          "rows": 3,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 4092,
+          "rows": 4092,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 1,
+          "rows": 1,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.14268741723676004,
+        "cost_norm_rms_err": 0.07662316417498434,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.004881538375334553,
+        "lp_feas_violation_mean": 0.0013697240289697625,
+        "lp_feas_violation_p95": 0.005828973205987881,
+        "lp_vertex_rms_err": 0.009760659671755314,
+        "vertex_mass_tv": 0.00949765141493391,
+        "vertices_covered": 6
+      },
+      "panel_sha256": "ca98626e93a4ca9bfa5bee899ff870a5effad8f80b0f1d2f3a0011b65aa73938",
+      "rows": 4096,
+      "step": 2625
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 2,
+          "rows": 2,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 4091,
+          "rows": 4091,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3,
+          "rows": 3,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.1412022611429561,
+        "cost_norm_rms_err": 0.07561035678028433,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.004614265990223609,
+        "lp_feas_violation_mean": 0.001481636676074189,
+        "lp_feas_violation_p95": 0.005716308303712975,
+        "lp_vertex_rms_err": 0.009800251171853742,
+        "vertex_mass_tv": 0.00949765141493391,
+        "vertices_covered": 6
+      },
+      "panel_sha256": "3edb11e8dd506d45cadd34357c341b6b3085856ec3b45c4d5c81ca1fd674e3f2",
+      "rows": 4096,
+      "step": 2750
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 4,
+          "rows": 4,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 4092,
+          "rows": 4092,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.14016870229803635,
+        "cost_norm_rms_err": 0.07558212550526296,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.00437296963672708,
+        "lp_feas_violation_mean": 0.001256979378524834,
+        "lp_feas_violation_p95": 0.005408462905501343,
+        "lp_vertex_rms_err": 0.009426277729626247,
+        "vertex_mass_tv": 0.00949765141493391,
+        "vertices_covered": 6
+      },
+      "panel_sha256": "54b54e0ee6115553468086c97801404b51e1601e53a071caae3371ea1874a58c",
+      "rows": 4096,
+      "step": 2875
+    },
+    {
+      "ambiguous_optimum": 0,
+      "angular_minus_regret_only_rate": null,
+      "bands": {
+        "angular_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 0,
+          "rows": 0,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": null
+        },
+        "both": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3,
+          "rows": 3,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "neither": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 4090,
+          "rows": 4090,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        },
+        "regret_only": {
+          "infeasible": 0,
+          "off_vertex": 0,
+          "other_wrong_vertex": 0,
+          "paired_hit": 3,
+          "rows": 3,
+          "wrong_runner_up": 0,
+          "wrong_runner_up_rate": 0.0
+        }
+      },
+      "failed_readout_requirements": [
+        "cost_angle_ks <= 0.08",
+        "fewer than ten rows in a disagreement band"
+      ],
+      "failed_task_bounds": [
+        "cost_angle_ks <= 0.08"
+      ],
+      "metrics": {
+        "cost_angle_ks": 0.13900136653379702,
+        "cost_norm_rms_err": 0.07593140765607423,
+        "finite_fraction": 1.0,
+        "lp_abs_opt_gap_mean": 0.0045918226944233346,
+        "lp_feas_violation_mean": 0.0012451848988315347,
+        "lp_feas_violation_p95": 0.005606194171052237,
+        "lp_vertex_rms_err": 0.009860081856913524,
+        "vertex_mass_tv": 0.00949765141493391,
+        "vertices_covered": 6
+      },
+      "panel_sha256": "f497a9b43ffc0ba0e7e22f3c1680a1ceac04799f6cd7a6d0ea9cc0bf993afc50",
+      "rows": 4096,
+      "step": 3000
+    }
+  ],
+  "wall_cap_seconds": 300
+}

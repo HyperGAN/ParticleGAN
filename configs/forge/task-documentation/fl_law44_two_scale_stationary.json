@@ -7,10 +7,11 @@
   ],
   "capabilities": {
     "isolates": [
-      "preserve_multi_decade_scale_homogeneity",
-      "maintain_scale_equivariant_critic_slope"
+      "preserve_multi_decade_scale_homogeneity"
     ],
-    "exercises": []
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ]
   },
   "edge_cases": [
     "extreme-scale-1e-5x",
@@ -21,5 +22,17 @@
   "failure_mode": "Absolute step-size or gradient-penalty floors freeze training at s = 1e-5, while unnormalized Lipschitz penalties or unscaled critic logits blow up or saturate at s = 1e4.",
   "protocol_notes": "Tier-4 stretch & Four Laws Adherence Law 4 probe (800 stationary updates per independent scale arm, zero mid-run shifts).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "preserve_multi_decade_scale_homogeneity": [
+      "low_modes",
+      "low_hq",
+      "low_sw1",
+      "low_mass_tv",
+      "high_modes",
+      "high_hq",
+      "high_sw1",
+      "high_mass_tv"
+    ]
+  }
 }

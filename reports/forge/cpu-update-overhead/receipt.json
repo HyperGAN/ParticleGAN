@@ -1,0 +1,146 @@
+{
+  "attempt": "ee8d8f501c6948288f8f34b0aa06f9eb",
+  "candidate": "recipe-prior-refactor-r1r2-v1",
+  "candidate_revision": "4aecffa4ce67c095f7711eb266b8a9b51f28329ae7a575d4ab90234eecc042af",
+  "cost": {
+    "adapter_loop_seconds": 1.0679903198033571,
+    "adapter_seconds": 1.0959407887421548,
+    "completed_steps": 28,
+    "runner_seconds": 2.3288360838778317
+  },
+  "independent_regrade": {
+    "future_task_source_hashes": {
+      "benchmarks/toy_audit/cpu_update_overhead.py": "5177b34b2cfad9c42aba7f14660bfcee53ffd9993ec487e06856e23351182613",
+      "experiments/forge/cpu_update_overhead.py": "ca914e106242cfc5b117e964839d4b5ad83189ee9fda7d6673300cd69d021c39"
+    },
+    "scope": "Same saved attempt, independent public trajectory and nested-state replay; no new training study or quality qualification",
+    "status": "PASS",
+    "terminal_checks": 3
+  },
+  "ineligible_request": "d7521a88fd72fae93d2de928",
+  "initial_population_mse": 0.9021397258311543,
+  "observations": [
+    {
+      "dense_mm_ratio": 0.0,
+      "forward_backward_cpu_us": 186.965,
+      "forward_backward_wall_us": 189.246,
+      "optimizer_cpu_ratio": 0.5872222073650148,
+      "optimizer_cpu_us": 109.79,
+      "optimizer_state_bytes_per_param": 8.000244140625,
+      "optimizer_wall_us": 112.2255,
+      "peak_extra_bytes_per_param": 8.000732421875,
+      "population_mse": 0.5052941872565259,
+      "step": 12
+    },
+    {
+      "dense_mm_ratio": 0.0,
+      "forward_backward_cpu_us": 191.736,
+      "forward_backward_wall_us": 193.8415,
+      "optimizer_cpu_ratio": 0.5804595902699545,
+      "optimizer_cpu_us": 111.295,
+      "optimizer_state_bytes_per_param": 8.000244140625,
+      "optimizer_wall_us": 113.086,
+      "peak_extra_bytes_per_param": 8.000732421875,
+      "population_mse": 0.38984262412924603,
+      "step": 20
+    },
+    {
+      "dense_mm_ratio": 0.0,
+      "forward_backward_cpu_us": 191.345,
+      "forward_backward_wall_us": 195.996,
+      "optimizer_cpu_ratio": 0.5897488829078367,
+      "optimizer_cpu_us": 112.8455,
+      "optimizer_state_bytes_per_param": 8.000244140625,
+      "optimizer_wall_us": 114.666,
+      "peak_extra_bytes_per_param": 8.000732421875,
+      "population_mse": 0.31069960208311087,
+      "step": 28
+    }
+  ],
+  "optimizer_class": "torch.optim.Adam",
+  "original_artifact_sha256": {
+    "12-actual.json": "a98d31ec15a48c2c1d173852e3e6547e9cffc0fe34949dbe46842969e589e616",
+    "20-actual.json": "3e3a2d5c8c55d02bf3823bd55d2c3f72206cbecee8aaeb6ff1be0aa61f7b4c4d",
+    "28-actual.json": "bb5b3c0dbf29d3f6879bd74162b6072f0ad084c1e045f3b389ebdffd8e357427",
+    "28-extra_mm.json": "04dece4c77c31c4edb2a9b44d6f98d782b02ac026e3db463ea05a2f976450f24",
+    "28-nested.json": "36032df326133d21e4b8b9ce45267111a4a13f46a7539725ef0517178ae07a0e",
+    "28-temporary.json": "9e37dc82ba6d13f244a9930cb79ffad9594b357b1db225bf1a86a66a214e7f50",
+    "goal.gif": "f4fab38298f91fc301a1bd96f50ed1bb775c457b56c124b1283f4fe9df7ed9f0",
+    "graded-result.json": "206eff40cb240f32c76a035fc16c57f29223037c8e106c037ed9b73944da9e1d",
+    "measurement.pt": "c472f8b4059b642e6aa4bedd354198b04cadc391dec3e7bdca1e90759deeb35c",
+    "raw-result.json": "9fbc71098d31a330b41963b2f3d7d2fb8220a8558281aacbebd9a0d06de82b09",
+    "request.json": "d270ce7fa61050b4f5bb0ae703add8cc7930c0d5e82f23c5592d6325d603edb1",
+    "result.json": "74b9f98358cee6198f8b1993db2647436fa6687f5b98c5588bb63f73c8d21a56"
+  },
+  "original_grade": "PASS",
+  "profiles": {
+    "12-actual": {
+      "allocator_events": 20,
+      "dense_mm_flops": 0,
+      "model_hash": "361e8572c2d501c6015938cfdf7b4679f833eab530786be8b61ce403ebd5264c",
+      "optimizer_hash": "9ddae38e03dfffe9e0707e068a72d61179430522fcd428c244ec5ca0da9ef414",
+      "peak_extra_bytes": 131084,
+      "resident_bytes": 131076
+    },
+    "20-actual": {
+      "allocator_events": 20,
+      "dense_mm_flops": 0,
+      "model_hash": "b88c90a95ff2591e210b598f29755be9bec66fa1cf7db43b838b2e18f99d8277",
+      "optimizer_hash": "a3980c720c4b66da489f39314ed5f6ca4f7449e538903f80eacfbb57c8c0c1d7",
+      "peak_extra_bytes": 131084,
+      "resident_bytes": 131076
+    },
+    "28-actual": {
+      "allocator_events": 20,
+      "dense_mm_flops": 0,
+      "model_hash": "91d160abcee33c373e2647e5c5df1efd3150fe73e89933aa309115eab8dbc391",
+      "optimizer_hash": "915faff88b6ba17ef4c35f5c4ab7e7e02fdfdd1b14f51c441c217e5336a9a36d",
+      "peak_extra_bytes": 131084,
+      "resident_bytes": 131076
+    },
+    "28-extra_mm": {
+      "allocator_events": 36,
+      "dense_mm_flops": 33554432,
+      "model_hash": "91d160abcee33c373e2647e5c5df1efd3150fe73e89933aa309115eab8dbc391",
+      "optimizer_hash": "915faff88b6ba17ef4c35f5c4ab7e7e02fdfdd1b14f51c441c217e5336a9a36d",
+      "peak_extra_bytes": 131084,
+      "resident_bytes": 131076
+    },
+    "28-nested": {
+      "allocator_events": 20,
+      "dense_mm_flops": 0,
+      "model_hash": "91d160abcee33c373e2647e5c5df1efd3150fe73e89933aa309115eab8dbc391",
+      "optimizer_hash": "915faff88b6ba17ef4c35f5c4ab7e7e02fdfdd1b14f51c441c217e5336a9a36d",
+      "peak_extra_bytes": 131084,
+      "resident_bytes": 393220
+    },
+    "28-temporary": {
+      "allocator_events": 22,
+      "dense_mm_flops": 0,
+      "model_hash": "91d160abcee33c373e2647e5c5df1efd3150fe73e89933aa309115eab8dbc391",
+      "optimizer_hash": "915faff88b6ba17ef4c35f5c4ab7e7e02fdfdd1b14f51c441c217e5336a9a36d",
+      "peak_extra_bytes": 262144,
+      "resident_bytes": 131076
+    }
+  },
+  "readout": "../records/readout-f3aa7e8cff325108314bc87a.json",
+  "recipe_sha256": "bca5ea799fcfdf9fa378fc6f9470208e4c8b4c61e7511e050bcd1dee7e446504",
+  "runtime": {
+    "cpu": "AMD Ryzen 9 5900X 12-Core Processor",
+    "device": "cpu",
+    "threads": 1,
+    "torch": "2.15.0+cu132"
+  },
+  "sampling": {
+    "eval_output_noise": "not_applied_to_measurement",
+    "sampling_contract_version": 1,
+    "sampling_law": "learned_parameter_measurement",
+    "scoring_weights": "live"
+  },
+  "schema_version": 1,
+  "scope": "Single CPU thread, bias-free FP32 linear regression, public generator optimizer component at factory settings",
+  "source": {
+    "digest": "55676dd51389071ba6056e7e8bca1669c38e7e14ddfe0e13a2ab7914cc2895c8",
+    "origin_commit": "013dd999b8e57fe68385c43a2a5738b4e8d7c1d3"
+  }
+}

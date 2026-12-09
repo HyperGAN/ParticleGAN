@@ -541,6 +541,9 @@ def test_pareto_occam_excludes_incomplete_timeouts_with_transparent_count(tmp_pa
 
 def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inventory_exports):
     fixed = leaderboard_contract.load_fixed_test_list(ROOT)
+    prev_1202 = leaderboard_contract.load_fixed_test_list(
+        ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-12-02.json"
+    )
     prev_1129 = leaderboard_contract.load_fixed_test_list(
         ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-29.json"
     )
@@ -553,13 +556,14 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
     prev_1123 = leaderboard_contract.load_fixed_test_list(
         ROOT, "configs/forge/leaderboards/technique-inventory-full-suite-2026-11-23.json"
     )
-    assert fixed is not None and prev_1129 is not None and prev_1128 is not None and prev_1125 is not None and prev_1123 is not None
+    assert fixed is not None and prev_1202 is not None and prev_1129 is not None and prev_1128 is not None and prev_1125 is not None and prev_1123 is not None
     assert prev_1125["dated"] == "2026-11-25" and len(prev_1125["tests"]) == 59 and len(prev_1125["unimplemented_backlog"]) == 12
     assert set(prev_1125["tests"]) | set(prev_1125["unimplemented_backlog"]) == set(prev_1123["tests"])
     assert prev_1128["dated"] == "2026-11-28" and len(prev_1128["tests"]) == 58 and prev_1128["unimplemented_backlog"] == []
     assert prev_1129["dated"] == "2026-11-29" and len(prev_1129["tests"]) == 60 and prev_1129["unimplemented_backlog"] == []
-    assert fixed["dated"] == "2026-12-02"
-    assert len(fixed["tests"]) == 66
+    assert prev_1202["dated"] == "2026-12-02" and len(prev_1202["tests"]) == 66 and prev_1202["unimplemented_backlog"] == []
+    assert fixed["dated"] == "2026-12-06"
+    assert len(fixed["tests"]) == 70
     assert fixed["unimplemented_backlog"] == []
     assert set(fixed["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
     assert not (set(fixed["tests"]) & set(fixed["unimplemented_backlog"]))
@@ -578,9 +582,9 @@ def test_fixed_full_suite_59_runnable_and_12_backlog_split(tmp_path, _live_inven
 
     exports = _live_inventory_exports
     lb = exports["leaderboard_json"]
-    assert lb["summary"]["full_suite_tests"] == 66
+    assert lb["summary"]["full_suite_tests"] == 70
     assert lb["summary"]["unimplemented_backlog_tests"] == 0
-    assert lb["full_suite_list"]["count"] == 66
+    assert lb["full_suite_list"]["count"] == 70
     assert lb["full_suite_list"]["unimplemented_backlog_count"] == 0
     assert set(lb["full_suite_list"]["unimplemented_backlog"]) == set(leaderboard_contract.UNIMPLEMENTED_TIER4_BACKLOG)
 
@@ -603,7 +607,7 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     # Strict qualification & full-suite pass counts are NEVER inflated by diagnostic passes!
     assert axiom_fam["candidate_id"] == "axiom-v6"
     assert axiom_fam["qualified_tier"] == 0
-    assert axiom_fam["full_suite"]["pass"] == 32
+    assert axiom_fam["full_suite"]["pass"] == 31
 
     axiom_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "axiom"}
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["status"] == "DIAG_PASS"
@@ -612,9 +616,9 @@ def test_diagnostic_pass_distinguished_from_unknown_without_changing_qualificati
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["qualification_reuse"] is False
     assert axiom_tasks["fl_law2_dissip_codim1_v2"]["diagnostic_pass"]["gate_status"] == "PASS"
 
-    # Unified-v15 multi-view passes also surface as non-qualifying DIAG_PASS without inflating qualification.
+    # Unified-v18 multi-view aligned-laws-v5 passes also surface as non-qualifying DIAG_PASS without inflating qualification.
     unified_tasks = {t["task_id"]: t for t in lb["tasks"] if t["family_id"] == "unified"}
-    for tid in ("fl_law1_chart_smooth_and_atomic", "fl_law2_dissip_codim1_v2"):
+    for tid in ("fl_law2_dissip_codim1_v2", "fl_law3_obs_indep_mask_v2"):
         cell = unified_tasks[tid]
         assert cell["status"] == "DIAG_PASS", tid
         assert cell["recorded_status"] == "UNKNOWN", tid
@@ -708,7 +712,8 @@ def test_scaling_performance_backfill_matches_readout_50697705_and_surfaces_ever
     axiom_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "axiom")
     unified_fam = next(f for f in exports["leaderboard_json"]["families"] if f["id"] == "unified")
     assert axiom_fam["scaling_r256_ms"] == pytest.approx(ax6_r256["median_ms"], rel=1e-12)
-    assert unified_fam["scaling_r256_ms"] == pytest.approx(u17_r256["median_ms"], rel=1e-12)
+    assert unified_fam["candidate_id"] == "unified-v19"
+    assert unified_fam["r256_joules_per_step"] == pytest.approx(5.565, rel=1e-2)
 
     catalog = _live_experiment_catalog
     r256_scaling = catalog["experiments"]["dcgan_performance_r256"]["scaling_results"]

@@ -1,0 +1,54 @@
+{
+  "protocol": "operator_parity_residual_rmsnorm_v1",
+  "status": "PASS",
+  "scope": "CPU public-trainer diagnostic of local function-space update parity for the specified operator pair.",
+  "base_commit": "6434cf0863a445597e2b218a5334d5b6ea971d4f",
+  "source_sha256": {
+    "reports/forge/law4-observable-controls/operator_parity_protocol.json": "81e154b1a1a23606059fa7375ab771e825a13f47145a955a48904e8a25ef5877",
+    "benchmarks/toy_audit/operator_parity.py": "85f5a796c723d28382faf2c4d873917db4029c79ed656d69229889b3ae4787bc",
+    "benchmarks/toy_audit/api_aligned_laws_45.py": "578689398fa4b71d97682be1d559127e827a434a4ea5e4b36f43d917aa8a556a"
+  },
+  "torch": "2.15.0+cu132",
+  "device": "cpu",
+  "dtype": "torch.float32",
+  "recipe_preset": "axiom",
+  "resolved_recipe_sha256": "2b7845b3471cc012846dac3112f517c52b0e904201836736d8bc2ea22be1916a",
+  "resolved_changes_from_preset": {
+    "z_dim": 32,
+    "num_particles": 512,
+    "prior_kind": "mog",
+    "sigma_rel": 0.1,
+    "standardize": false,
+    "batch_size": 256,
+    "total_steps": 8
+  },
+  "prior_type": "MoGParticlePrior",
+  "query_panels_sha256": "2bd475384b23fe4cbbc5c77b2d6d8bf86afc513167945fcc8d77538abff1c3e6",
+  "training_batches_sha256": "0a442caa02d340ad402b4b560d7f1dd8bc95cc5fd257d070846d245c8f015738",
+  "initial_function_max_abs_error": 3.5762786865234375e-07,
+  "initial_prior_recipe_stream_match": true,
+  "max_step_error_by_update": [
+    6.506123229292694e-05,
+    6.702918237930171e-05,
+    6.496167411904776e-05,
+    6.576076336489456e-05,
+    6.157776832056317e-05,
+    6.270216119101823e-05,
+    6.77945761942226e-05,
+    6.74467142170737e-05
+  ],
+  "worst": {
+    "step": 7,
+    "player": "D",
+    "feature": "block_1",
+    "step_error": 6.77945761942226e-05
+  },
+  "peak_reference_rms_change": {
+    "D": 0.005042229933532318,
+    "G": 0.00801124424306829
+  },
+  "shuffled_reference_max_step_error": 1.3419188830499842,
+  "exact_checkpoint_continuation": true,
+  "final_state_sha256": "42e8743b4ca48dec71f3dabf4148a8cae794a1006828329463e41f5e5c2f8f72",
+  "gif_sha256": "6dd70ad1bbdb227250d78c1ad447d363490d00a63bd2790451a7059620c4db09"
+}

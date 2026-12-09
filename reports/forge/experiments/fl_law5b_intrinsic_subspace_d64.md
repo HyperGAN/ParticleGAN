@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 5B Probe: Haar-Rotated 2D Intrinsic Mixture in R^64 with Ambient Nuisance (`fl_law5b_intrinsic_subspace_d64`)
 
@@ -12,8 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `intrinsic-subspace` `high-dimensional` `haar-rotated-64d` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `law5_probe` / `fl_law5b_intrinsic_subspace_d64` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -39,7 +38,7 @@ Simplified standalone public-API Law 5B probe isolating d_amb >> d_int (32x ambi
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Exercises` ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Exercises` ([Law 3.2 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `intrinsic-subspace`, `high-dimensional`, `haar-rotated-64d`
@@ -105,7 +104,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5b_intrinsic_subspace_d64.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law5b_intrinsic_subspace_d64.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law5b_intrinsic_subspace_d64.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law5b_intrinsic_subspace_d64 gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law5b_intrinsic_subspace_d64.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5b_intrinsic_subspace_d64 requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5b_intrinsic_subspace_d64.gif) |
@@ -126,8 +125,10 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.153` | 1.84 kJ (J-to-PASS) | final_min_margin=0.1569, finite_fraction=1, intrinsic_hq=0.9834, intrinsic_sw1=0.1171 | [8bb3736ba2a34437a78c652fbada4cd0.json](../technique-receipts/8bb3736ba2a34437a78c652fbada4cd0.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.153` | 1.69 kJ (J-to-PASS) | final_min_margin=0.1569, finite_fraction=1, intrinsic_hq=0.9834, intrinsic_sw1=0.1171 | [907660c2e1da4ed391d6b093ab0c2bbc.json](../technique-receipts/907660c2e1da4ed391d6b093ab0c2bbc.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | `+0.125` | 890 J (J-to-PASS) | final_min_margin=0.1248, finite_fraction=1, intrinsic_hq=0.9561, intrinsic_sw1=0.04411 | [2e4ef40f7eeb4e75b8fac53981016077.json](../technique-receipts/2e4ef40f7eeb4e75b8fac53981016077.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | `+0.067` | 678 J (J-to-PASS) | final_min_margin=0.1207, finite_fraction=1, intrinsic_hq=0.9526, intrinsic_sw1=0.08017 | [d651a6a03cb34457be18fd725f69c712.json](../technique-receipts/d651a6a03cb34457be18fd725f69c712.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.140` | 1.42 kJ (J-to-PASS) | final_min_margin=0.142, finite_fraction=1, intrinsic_hq=0.9707, intrinsic_sw1=0.1001 | [14b220346d174d3fa23ef0d0bac352cb.json](../technique-receipts/14b220346d174d3fa23ef0d0bac352cb.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.137` | 1.82 kJ (J-to-PASS) | final_min_margin=0.1374, finite_fraction=1, intrinsic_hq=0.9668, intrinsic_sw1=0.1044 | [f2aa025258d845eda06ac679377cddef.json](../technique-receipts/f2aa025258d845eda06ac679377cddef.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.125` | 851 J (J-to-PASS) | final_min_margin=0.1248, finite_fraction=1, intrinsic_hq=0.9561, intrinsic_sw1=0.04411 | [239dbf49a2aa41f5bd268b0d1f911901.json](../technique-receipts/239dbf49a2aa41f5bd268b0d1f911901.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **PASS** | `+0.067` | 719 J (J-to-PASS) | final_min_margin=0.1207, finite_fraction=1, intrinsic_hq=0.9526, intrinsic_sw1=0.08017 | [e79cc52608504a2db0c92db48e1272e5.json](../technique-receipts/e79cc52608504a2db0c92db48e1272e5.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.066` | 1.08 kJ (J-to-PASS) | final_min_margin=0.134, finite_fraction=1, intrinsic_hq=0.9639, intrinsic_sw1=0.07464 | [7d092fd24df44516b76fe6823c340d87.json](../technique-receipts/7d092fd24df44516b76fe6823c340d87.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `965fc8f0` | **PASS** | — | 1.45 kJ (J-to-PASS) | finite_fraction=1, intrinsic_hq=0.9282, intrinsic_sw1=0.1441, mass_tv=0.04932 | [1c2926e53e194eae87289ad8e422948c.json](../technique-receipts/1c2926e53e194eae87289ad8e422948c.json) |
 | `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `e9b4ef6a` | **PASS** | — | 462 J (J-to-PASS) | finite_fraction=1, intrinsic_hq=1, intrinsic_sw1=0.08031, mass_tv=0.04541 | [f458f9fc20cd4b5ea50689d066110d3b.json](../technique-receipts/f458f9fc20cd4b5ea50689d066110d3b.json) |
@@ -142,9 +143,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law5b_intrinsic_subspace_d64
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law5b_intrinsic_subspace_d64"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5b_intrinsic_subspace_d64")'
 ```
 
 **Declaration & Source Files:**

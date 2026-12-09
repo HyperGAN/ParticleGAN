@@ -119,6 +119,16 @@ def test_laws_registry_rejects_malformed_top_level_fields(tmp_path, overrides, m
         laws_registry.validate_laws_registry(tmp_path)
 
 
+@pytest.mark.parametrize("section", ["law", "sub-law"])
+def test_laws_registry_reports_broken_theory_links(tmp_path, section):
+    payload = _make_registry(tmp_path)
+    target = payload["laws"][0] if section == "law" else payload["laws"][0]["sub_laws"][0]
+    target["doc_anchor"] = "missing-section"
+    atomic_json(tmp_path / laws_registry.LAWS_REGISTRY, payload)
+    with pytest.raises(ValueError, match=rf"{section} {target['id']} doc_anchor #missing-section not found"):
+        laws_registry.validate_laws_registry(tmp_path)
+
+
 def test_laws_registry_rejects_duplicate_ids_and_invalid_status(tmp_path):
     payload = _make_registry(tmp_path)
     dup = read_json(tmp_path / laws_registry.LAWS_REGISTRY)

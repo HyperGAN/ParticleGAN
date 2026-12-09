@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps) (`fl_law2_groupnorm_and_vit_sprites_v2`)
 
@@ -12,8 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `groupnorm-vit-critic` `sdpa-fwad-compatibility` `rgb-sprites-32x32` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law2_groupnorm_and_vit_sprites_v2` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1600` steps |
@@ -42,11 +41,11 @@ Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** — `Exercises` ([Law 2.3 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Exercises` ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Exercises` ([Law 4.1b theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** — `Exercises` ([Law 2.3 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Exercises` ([Law 3.2 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Exercises` ([Law 4.1b theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Exercises` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
@@ -112,7 +111,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v17` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law2_groupnorm_and_vit_sprites_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed fl_law2_groupnorm_and_vit_sprites_v2 thresholds: mode_coverage >= 1.0, sprite_hq >= | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
@@ -134,13 +133,15 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.176` | 2.39 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.233, critic_grad_med=0.1456, final_min_margin=0.1765 | [2f0d217984964101a1ca37e17f5e2e55.json](../technique-receipts/2f0d217984964101a1ca37e17f5e2e55.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.176` | 2.25 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.639, critic_grad_med=0.271, final_min_margin=0.1765 | [70b98755f5ca4caab81099c3e86fd9ed.json](../technique-receipts/70b98755f5ca4caab81099c3e86fd9ed.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | `+0.176` | 2.72 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.0185, critic_grad_med=0.01009, final_min_margin=0.1765 | [0ec9f32aecec432d98ecd8661ae85a39.json](../technique-receipts/0ec9f32aecec432d98ecd8661ae85a39.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.176` | 6.09 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=2.428, critic_grad_med=0.662, final_min_margin=0.1765 | [bc3641eccd5c48a584230bde6bd770e7.json](../technique-receipts/bc3641eccd5c48a584230bde6bd770e7.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.176` | 3.00 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.6863, critic_grad_med=0.5246, final_min_margin=0.1765 | [6723d19f947842aca4e7d228c5dc1f1d.json](../technique-receipts/6723d19f947842aca4e7d228c5dc1f1d.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **PASS** | `+0.176` | 3.03 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.0185, critic_grad_med=0.01009, final_min_margin=0.1765 | [224a91047a3740848513aa5ab0097098.json](../technique-receipts/224a91047a3740848513aa5ab0097098.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.176` | 2.60 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.01645, critic_grad_med=0.01417, final_min_margin=0.1765 | [2f8e681955d8404193fa9d6f01cb7c36.json](../technique-receipts/2f8e681955d8404193fa9d6f01cb7c36.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 4.16 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.07964, critic_grad_med=0.0748, finite_fraction=1 | [6322361c3df24c49891b7bd190724a7a.json](../technique-receipts/6322361c3df24c49891b7bd190724a7a.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | `+0.000` | 4.08 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=0.07964, critic_grad_med=0.0748, finite_fraction=1 | [dc6a4c59c26841bb9bb56f349dd67ab2.json](../technique-receipts/dc6a4c59c26841bb9bb56f349dd67ab2.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | `+0.000` | 3.03 kJ (J-to-PASS) | critic_grad_finite=1, critic_grad_max=1.83, critic_grad_med=0.5172, finite_fraction=1 | [a3698fc973b748be93e3ea73500c97df.json](../technique-receipts/a3698fc973b748be93e3ea73500c97df.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **FAIL** | `-0.085` | 13.71 kJ | critic_grad_finite=1, critic_grad_max=3.936e-07, critic_grad_med=2.284e-07, finite_fraction=1 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.939` | 7.37 kJ | critic_grad_finite=1, critic_grad_max=5.94, critic_grad_med=1.229, final_min_margin=-0.7857 | [3050f82d56324849986e2922740ecf13.json](../technique-receipts/3050f82d56324849986e2922740ecf13.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.939` | 7.36 kJ | critic_grad_finite=1, critic_grad_max=5.94, critic_grad_med=1.229, final_min_margin=-0.7857 | [ead21b6e55ce4c559c9197f80d6be333.json](../technique-receipts/ead21b6e55ce4c559c9197f80d6be333.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | `e30329d8` | **FAIL** | `-1.469` | 5.67 kJ | critic_grad_finite=1, critic_grad_max=0.8057, critic_grad_med=0.6687, finite_fraction=1 | [f7035514ba25444cb4d0c45a720c4e35.json](../technique-receipts/f7035514ba25444cb4d0c45a720c4e35.json) |
 | `unified-v11` | `unified` | NVIDIA L4 | `c6f6651e` | **FAIL** | `-1.846` | 8.73 kJ | critic_grad_finite=1, critic_grad_max=0.7752, critic_grad_med=0.3956, finite_fraction=1 | [cdf57108b01c4137970b9d8494e4aebd.json](../technique-receipts/cdf57108b01c4137970b9d8494e4aebd.json) |
 | `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | `f59ef687` | **FAIL** | `-2.571` | 5.18 kJ | critic_grad_finite=1, critic_grad_max=1.227, critic_grad_med=0.947, finite_fraction=1 | [dc93ecaa49e74deea0540de0a131f484.json](../technique-receipts/dc93ecaa49e74deea0540de0a131f484.json) |
@@ -155,9 +156,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law2_groupnorm_and_vit_sprites_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law2_groupnorm_and_vit_sprites_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law2_groupnorm_and_vit_sprites_v2")'
 ```
 
 **Declaration & Source Files:**

@@ -6,12 +6,11 @@
     "law4_cond"
   ],
   "capabilities": {
-    "isolates": [
-      "recover_deep_spectral_conditioning"
-    ],
+    "isolates": [],
     "exercises": [
       "maintain_scale_equivariant_critic_slope",
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "recover_deep_spectral_conditioning"
     ]
   },
   "edge_cases": [
@@ -20,8 +19,8 @@
     "dead-critic-ot-loophole",
     "skip-free-conditioning"
   ],
-  "intuition": "Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 16L skip-free D, fourier=0) that closes the direct-OT dead-critic loophole without the Nash-equilibrium terminal-decay paradox: gates running trajectory peak held-out D(x) core-vs-valley ROC-AUC (peak_critic_valley_auc >= 0.85) alongside terminal generated mode/HQ/valley metrics.",
-  "failure_mode": "Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the dead critic stays near ~0.50 peak core-vs-valley ROC-AUC across training and fails.",
+  "intuition": "Train a three-layer generator and a 16-layer skip-free critic on an eight-mode ring. Grade generated samples and require the critic's best observed core-versus-valley AUC to reach 0.85 during training.",
+  "failure_mode": "A critic that always scores cores and valleys equally fails the peak AUC gate. Once the peak crosses the threshold, weaker later discrimination can still pass. Layer singular values are unmeasured.",
   "protocol_notes": "Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, B=256, P=256, gates trajectory peak_critic_valley_auc >= 0.85).",
   "diagram_kind": "deep_spectral_flow",
   "custom_mermaid": null

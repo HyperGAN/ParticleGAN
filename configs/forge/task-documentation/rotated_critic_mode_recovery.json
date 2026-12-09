@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "task_id": "rotated_critic_mode_recovery",
+  "title": "Recovery of two rotated weak modes in a 16-layer critic",
+  "laws": [
+    "law4_cond"
+  ],
+  "capabilities": {
+    "isolates": [
+      "recover_deep_spectral_conditioning"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "recover_deep_spectral_conditioning": [
+      "min_weak_aligned_gain",
+      "max_weak_orthogonal_gain",
+      "min_bulk_singular_gain",
+      "max_bulk_singular_gain",
+      "complement_arm_difference"
+    ]
+  },
+  "edge_cases": [
+    "weak-rotated-modes",
+    "off-basis-growth",
+    "whole-layer-expansion",
+    "healthy-reference-drift"
+  ],
+  "intuition": "Attenuate two rotated directions in the eighth hidden weight matrix before training. Compare their signed progress with their initial healthy directions and track how the rest of the matrix moves relative to a matched healthy critic.",
+  "failure_mode": "Mode sign flips, off-axis amplification and uniform gain can make singular values grow without restoring both signed directions. A distorted reference arm can also disguise movement in the orthogonal complement.",
+  "protocol_notes": "A matched diagnostic with 800 updates per arm and 24 scheduled direct measurements of the two live layer matrices. Both weak directions, the bulk singular gains and the complement comparison must pass in the final five observations. Deep generator and shallow force-field transfer remain open.",
+  "diagram_kind": "gaussian_mixture_2d",
+  "custom_mermaid": null
+}

@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Scalar Gaussian NVFP4 Quantized Training (`precision_gaussian_nvfp4`)
 
@@ -12,8 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `low-precision-quantization` `nvfp4` `scalar-1d` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `transfer_vector` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
@@ -32,6 +31,7 @@ Extreme 4-bit quantization stress test training N(2, 0.5^2) through software-ref
 ### Isolates (Discriminating)
 
 - **[`tolerate_low_precision_quantization_noise`](../LAWS_HUB.md#cap-tolerate_low_precision_quantization_noise) — Low-Precision Quantized Training Tolerance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Converge faithfully under coarse low-precision arithmetic (such as 8-bit MXFP8 and 4-bit NVFP4 microscaling formats) despite sub-ULP rounding, representable quantum step stalls, and reduced dynamic range.
+  Declared gate metrics include `mean_error_sigma`, `std_ratio`, `cdf_ks`.
 
 ### Exercises (Contextual)
 
@@ -41,10 +41,10 @@ Extreme 4-bit quantization stress test training N(2, 0.5^2) through software-ref
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** — `Exercises` ([Law 2.3 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 4.1a: Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)](../LAWS_HUB.md#law4_narrow_trust)** — `Exercises` ([Law 4.1a theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **[Law 2.3: Unbiased Mixed-Derivative Faithfulness](../LAWS_HUB.md#law2_deriv)** — `Exercises` ([Law 2.3 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.1a: Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)](../LAWS_HUB.md#law4_narrow_trust)** — `Exercises` ([Law 4.1a theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` ([Law 4.2 theory](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Exercises` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
 - **Theory Domain [Online Temporal Filtering and Scale Memory](../LAWS_HUB.md#domain-temporal-filtering)** (`temporal-filtering`) — `Isolates` ([temporal-filtering theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
@@ -110,7 +110,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v17` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/precision_gaussian_nvfp4.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/precision_gaussian_nvfp4.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/atlas/atlas-particle-normal-v4/precision_gaussian_nvfp4.gif) |
 | **Axiom** | `axiom-v6` | **FAIL** | recomputed complete live curve and terminal suffix | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/precision_gaussian_nvfp4.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -132,6 +132,8 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 2.08 kJ (J-to-PASS) | cdf_ks=0.04373, finite_fraction=1, mean=2, mean_error_sigma=0.0002289 | [c485e3e0bab44be4a02f3afbfcd5b67f.json](../technique-receipts/c485e3e0bab44be4a02f3afbfcd5b67f.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 3.53 kJ (J-to-PASS) | cdf_ks=0.02304, finite_fraction=1, mean=1.998, mean_error_sigma=0.003279 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 4.45 kJ (J-to-PASS) | cdf_ks=0.03821, finite_fraction=1, mean=2.025, mean_error_sigma=0.05027 | [172b23f6f79b43a3886104496306cbe3.json](../technique-receipts/172b23f6f79b43a3886104496306cbe3.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | — | 3.68 kJ (J-to-PASS) | cdf_ks=0.04453, finite_fraction=1, mean=2.017, mean_error_sigma=0.03472 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -142,12 +144,13 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 2.39 kJ (J-to-PASS) | cdf_ks=0.02731, finite_fraction=1, mean=2, mean_error_sigma=0.0005379 | [b97e410dc98c42648dcb7bac47b444ea.json](../technique-receipts/b97e410dc98c42648dcb7bac47b444ea.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 2.08 kJ (J-to-PASS) | cdf_ks=0.04373, finite_fraction=1, mean=2, mean_error_sigma=0.0002289 | [c485e3e0bab44be4a02f3afbfcd5b67f.json](../technique-receipts/c485e3e0bab44be4a02f3afbfcd5b67f.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 3.53 kJ (J-to-PASS) | cdf_ks=0.02304, finite_fraction=1, mean=1.998, mean_error_sigma=0.003279 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 7.15 kJ | cdf_ks=0.04965, finite_fraction=1, mean=1.94, mean_error_sigma=0.1197 | [8e5c7a172fb84fc29ebdbb643aeb4281.json](../technique-receipts/8e5c7a172fb84fc29ebdbb643aeb4281.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 4.45 kJ (J-to-PASS) | cdf_ks=0.03821, finite_fraction=1, mean=2.025, mean_error_sigma=0.05027 | [172b23f6f79b43a3886104496306cbe3.json](../technique-receipts/172b23f6f79b43a3886104496306cbe3.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | — | 6.85 kJ | cdf_ks=0.04965, finite_fraction=1, mean=1.94, mean_error_sigma=0.1197 | [db897ea0f2dd43e2ae8912fdad7afc5d.json](../technique-receipts/db897ea0f2dd43e2ae8912fdad7afc5d.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | — | 9.01 kJ | cdf_ks=0.05565, finite_fraction=1, mean=1.991, mean_error_sigma=0.01841 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | — | 9.09 kJ | cdf_ks=0.4203, finite_fraction=1, mean=2.288, mean_error_sigma=0.5761 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | — | 10.50 kJ | cdf_ks=0.03281, finite_fraction=1, mean=2.004, mean_error_sigma=0.007637 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | — | 10.73 kJ | cdf_ks=0.06009, finite_fraction=1, mean=2.014, mean_error_sigma=0.02783 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 4.47 kJ | cdf_ks=0.06388, finite_fraction=1, mean=2.021, mean_error_sigma=0.04197 | [0a84e6ed64fa4822a8d07de154219df0.json](../technique-receipts/0a84e6ed64fa4822a8d07de154219df0.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 4.80 kJ | cdf_ks=0.06388, finite_fraction=1, mean=2.021, mean_error_sigma=0.04197 | [f4ad236b948647c69b0f811efb13929e.json](../technique-receipts/f4ad236b948647c69b0f811efb13929e.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | — | 6.32 kJ | cdf_ks=0.05601, finite_fraction=1, mean=2.035, mean_error_sigma=0.07041 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -160,18 +163,20 @@ flowchart LR
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 3.51 kJ (J-to-PASS) | cdf_ks=0.02445, finite_fraction=1, mean=2.005, mean_error_sigma=0.01096 | [75cf6fee992144ad8201efb64d1fb532.json](../technique-receipts/75cf6fee992144ad8201efb64d1fb532.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 2.39 kJ (J-to-PASS) | cdf_ks=0.02731, finite_fraction=1, mean=2, mean_error_sigma=0.0005379 | [b97e410dc98c42648dcb7bac47b444ea.json](../technique-receipts/b97e410dc98c42648dcb7bac47b444ea.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 2.08 kJ (J-to-PASS) | cdf_ks=0.04373, finite_fraction=1, mean=2, mean_error_sigma=0.0002289 | [c485e3e0bab44be4a02f3afbfcd5b67f.json](../technique-receipts/c485e3e0bab44be4a02f3afbfcd5b67f.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 7.15 kJ | cdf_ks=0.04965, finite_fraction=1, mean=1.94, mean_error_sigma=0.1197 | [8e5c7a172fb84fc29ebdbb643aeb4281.json](../technique-receipts/8e5c7a172fb84fc29ebdbb643aeb4281.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 4.45 kJ (J-to-PASS) | cdf_ks=0.03821, finite_fraction=1, mean=2.025, mean_error_sigma=0.05027 | [172b23f6f79b43a3886104496306cbe3.json](../technique-receipts/172b23f6f79b43a3886104496306cbe3.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | — | 6.85 kJ | cdf_ks=0.04965, finite_fraction=1, mean=1.94, mean_error_sigma=0.1197 | [db897ea0f2dd43e2ae8912fdad7afc5d.json](../technique-receipts/db897ea0f2dd43e2ae8912fdad7afc5d.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **FAIL** | — | 8.63 kJ | cdf_ks=0.05298, finite_fraction=1, mean=2.018, mean_error_sigma=0.0365 | [4fa7023593164abfaf74a9845b33fd10.json](../technique-receipts/4fa7023593164abfaf74a9845b33fd10.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `e059aad6` | **FAIL** | — | 5.88 kJ | cdf_ks=0.0932, finite_fraction=1, mean=2.027, mean_error_sigma=0.05478 | [c781335ec69740b89459457599c01478.json](../technique-receipts/c781335ec69740b89459457599c01478.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | — | 7.47 kJ | cdf_ks=0.04071, finite_fraction=1, mean=2.019, mean_error_sigma=0.03704 | [16241caaefa74cc4a1b69550f29affa5.json](../technique-receipts/16241caaefa74cc4a1b69550f29affa5.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 4.47 kJ | cdf_ks=0.06388, finite_fraction=1, mean=2.021, mean_error_sigma=0.04197 | [0a84e6ed64fa4822a8d07de154219df0.json](../technique-receipts/0a84e6ed64fa4822a8d07de154219df0.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 4.80 kJ | cdf_ks=0.06388, finite_fraction=1, mean=2.021, mean_error_sigma=0.04197 | [f4ad236b948647c69b0f811efb13929e.json](../technique-receipts/f4ad236b948647c69b0f811efb13929e.json) |
 
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks precision_gaussian_nvfp4
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["precision_gaussian_nvfp4"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "precision_gaussian_nvfp4")'
 ```
 
 **Declaration & Source Files:**

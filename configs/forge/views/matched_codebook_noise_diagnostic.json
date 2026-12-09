@@ -1,0 +1,25 @@
+{
+  "assignments": [
+    {
+      "importance": "diagnostic",
+      "order": 0,
+      "qualification_tier": 1,
+      "task": "matched_hex_codebook_noise"
+    }
+  ],
+  "calibration": {
+    "adoption_blocker": "Two matched observation-noise endpoints supply diagnostic evidence for this geometry, recipe and budget.",
+    "status": "provisional"
+  },
+  "eligibility": {},
+  "evidence_scope": "research_diagnostic",
+  "goal": "discriminator_stability",
+  "id": "matched_codebook_noise_diagnostic",
+  "policy_change_reason": "Isolate observation noise at fixed atom geometry, weights, architecture, prior, training allowance and recipe. No trainer comparison or ordinary qualification.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "revision": 1,
+  "schema_version": 1
+}

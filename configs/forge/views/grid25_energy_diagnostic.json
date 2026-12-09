@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "grid25_energy_diagnostic",
+  "revision": 1,
+  "goal": "grid25_energy_diagnostic",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure a single trained workload under a direct hardware counter and sustained clean quality gate.",
+  "assignments": [
+    {
+      "task": "grid25_energy_to_quality",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

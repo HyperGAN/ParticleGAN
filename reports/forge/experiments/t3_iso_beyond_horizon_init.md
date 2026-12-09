@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 3A Isolation: Stationary Beyond-Horizon Init Across 42.4-Sigma Valley (G = Identity) (`t3_iso_beyond_horizon_init`)
 
@@ -12,8 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `theory-isolation` `beyond-horizon-init` `screening-horizon` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `t3_isolation` / `t3_iso_beyond_horizon_init` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -32,6 +31,7 @@ Stationary companion to t3_iso_scale_mass_8x (replacing mid-run shift t3_iso_hor
 ### Isolates (Discriminating)
 
 - **[`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) — Non-Local Beyond-Horizon Orphan Mass Transport** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Reallocate stranded probability mass across wide empty valleys or orthogonal beyond-horizon orphan subspaces (e.g., > 40 sigma separation) where local gradients and fixed short-range neighborhoods vanish.
+  Declared gate metrics include `init_control_modes`, `modes`, `mass_tv`, `hq`.
 
 ### Exercises (Contextual)
 
@@ -39,9 +39,9 @@ Stationary companion to t3_iso_scale_mass_8x (replacing mid-run shift t3_iso_hor
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Isolates` ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Isolates` ([Law 3.2 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `theory-isolation`, `beyond-horizon-init`, `screening-horizon`
@@ -106,7 +106,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/t3_iso_beyond_horizon_init.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/t3_iso_beyond_horizon_init.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed t3_iso_beyond_horizon_init gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/t3_iso_beyond_horizon_init.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_beyond_horizon_init: clean/live scoring has no declared policy-control evidence and | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: mass_tv <= 0.12 | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/t3_iso_beyond_horizon_init.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | failed t3_iso_beyond_horizon_init thresholds: critic_grad_med <= 1.0, modes == 4, mass_tv | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/t3_iso_beyond_horizon_init.gif) |
@@ -127,15 +127,14 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.053` | 858 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [745b695597024b2c94017100704f5500.json](../technique-receipts/745b695597024b2c94017100704f5500.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.053` | 736 J (J-to-PASS) | core_component_covariance_error=0.5409, core_min_eigen_ratio=0.2043, critic_grad_med=4.423e-07, final_min_margin=0.05299 | [ea34b3407d9b4912985529a0ae68b319.json](../technique-receipts/ea34b3407d9b4912985529a0ae68b319.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | `+0.028` | 786 J (J-to-PASS) | core_component_covariance_error=0.6149, core_min_eigen_ratio=0.2367, critic_grad_med=5.822e-07, final_min_margin=0.02751 | [2536ec015edc48248b1086b699f744ba.json](../technique-receipts/2536ec015edc48248b1086b699f744ba.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.253` | 972 J | core_component_covariance_error=0.568, core_min_eigen_ratio=0.5038, critic_grad_med=0.03684, final_min_margin=-0.1763 | [389bafcad6a0436abd78407185d2fd9d.json](../technique-receipts/389bafcad6a0436abd78407185d2fd9d.json) |
 
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks t3_iso_beyond_horizon_init
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["t3_iso_beyond_horizon_init"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "t3_iso_beyond_horizon_init")'
 ```
 
 **Declaration & Source Files:**

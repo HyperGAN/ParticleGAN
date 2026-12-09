@@ -1,0 +1,164 @@
+{
+  "device": "cuda:0",
+  "energy_benchmark": {
+    "unified-v18": {
+      "cohort_note": "Uncontended Colab NVIDIA L4 NVML energy benchmark at unified_v18 final commit ff1aacf48df6 (discriminator_stability rev 26); Uncontended NVIDIA L4 (gpu_util_before=[0, 0]) via experiments/law4_optimizer_profiler.py --mode energy-benchmark; matched NVIDIA L4 r4-occam-ablation-v1 (14/14 PASS, 0 timeouts).",
+      "contended": false,
+      "dcgan_r256": {
+        "device": "cuda:0",
+        "gpu_name": "NVIDIA L4",
+        "gpu_util_before": [
+          0,
+          0
+        ],
+        "idea_id": "unified-v18",
+        "optimizer_family": "unified_v18_equil",
+        "optimizer_state": {
+          "opt_d": {
+            "param_bytes": 44624896,
+            "param_count": 11156224,
+            "per_key_bytes": {
+              "m_scale": 68,
+              "m_unit": 44624896,
+              "v_rms": 44624896,
+              "v_scale": 68
+            },
+            "state_bytes_per_param": 8.0000121905046,
+            "state_scalar_tensor_bytes": 136,
+            "state_tensor_bytes": 89249792,
+            "total_state_bytes": 89249928
+          },
+          "opt_g_and_prior": {
+            "param_bytes": 48918016,
+            "param_count": 12229504,
+            "per_key_bytes": {
+              "fast_rms": 4,
+              "peak_rms": 4
+            },
+            "state_bytes_per_param": 6.541557204609443e-07,
+            "state_scalar_tensor_bytes": 8,
+            "state_tensor_bytes": 0,
+            "total_state_bytes": 8
+          },
+          "state_bytes_per_param": 3.8164275236588745,
+          "total_state_bytes": 89249936,
+          "total_state_mib": 85.11537170410156,
+          "total_trainable_params": 23385728
+        },
+        "param_counts": {
+          "discriminator": 11156224,
+          "generator": 12196736,
+          "prior": 32768,
+          "total": 23385728
+        },
+        "phase_breakdown_ms": null,
+        "spec": {
+          "base_channels": 64,
+          "batch_size": 16,
+          "image_size": 256,
+          "latent_dim": 128,
+          "max_channels": 512,
+          "n_particles": 256
+        },
+        "sustained_uninstrumented": {
+          "avg_power_watts_from_energy": 52.72039295598358,
+          "dynamic_joules_per_step": 5.4126027442690905,
+          "idle_power_watts": 27.562,
+          "images_per_second": 74.39796608815979,
+          "joules_per_step": 11.3423199999996,
+          "measured_steps": 50,
+          "nvml_energy_total_joules": 567.11599999998,
+          "peak_allocated_mib": 903.5791015625,
+          "peak_reserved_mib": 1232.0,
+          "power_poll_watts": {
+            "max": 70.685,
+            "mean": 52.010659625540086,
+            "median": 58.608,
+            "min": 27.826,
+            "p95": 69.429
+          },
+          "step_ms": {
+            "max": 3729.828857421875,
+            "mean": 215.05964263916016,
+            "median": 131.65670776367188,
+            "min": 126.74765014648438,
+            "p95": 181.23263549804688
+          },
+          "wall_seconds": 10.757051839000269,
+          "warmup_steps": 5
+        },
+        "task_id": "dcgan_performance_r256"
+      },
+      "family_id": "unified",
+      "grid100": {
+        "avg_power_watts": 40.25563499629084,
+        "final_center_rms_sigma": 0.1476559834935549,
+        "final_cov_frob_rms": 0.11573776998017454,
+        "final_precision": 0.9879,
+        "first_pass_step": 1250,
+        "first_sustained_5check_step": 2250,
+        "idea_id": "unified-v18",
+        "joules_per_step": 3.4169875714285967,
+        "joules_to_first_pass": 4271.234464285746,
+        "joules_to_sustained_pass": 7688.222035714342,
+        "ms_per_step": 84.88221765085655,
+        "nan_step": null,
+        "optimizer_family": "unified_v18_equil",
+        "peak_allocated_mib": 138.0283203125,
+        "power_poll_median_watts": 41.0835,
+        "state_bytes_per_param": 2.555443650844983,
+        "steps_completed": 7000,
+        "task_id": "grid100",
+        "terminal_sustained_pass": true,
+        "total_train_joules": 23918.913000000175
+      },
+      "occam_executed": 14,
+      "occam_hardware_gpu": "NVIDIA L4",
+      "occam_pass": 14,
+      "occam_receipt_ids": [
+        "13c81e72ba444fa5a60c62b98a3beaa4",
+        "1a681950e63a4b76ad20fbcf726217e8",
+        "1d8055561d924e0dbaa3c2b72ed5193c",
+        "352a1996f1af416ab60cfa159b2cec63",
+        "4b9beddb935e4545b085ee3165aee4fd",
+        "63ea70fd35b74269877244548d734c9d",
+        "665b96caf7554796a8dba6615c7231f6",
+        "881a3e01c6674904b72229e0c1aba6ed",
+        "8b65e4db64684990a7c516c2e7a40dd6",
+        "8b74bca9a34043f980d97b051860c4e1",
+        "a8a999508a8e47759831b0ca8295ce65",
+        "b62eb8c9108442db8c558b6891dd3de6",
+        "dbd4daed7bac457a87a91408f5834ac3",
+        "df95172077014838be672e268a66e66c"
+      ],
+      "occam_timeouts": 0,
+      "occam_view": "r4-occam-ablation-v1",
+      "ring16_acquisition": {
+        "avg_power_watts": 31.925959468844503,
+        "first_pass_step": 334,
+        "first_sustained_5check_step": 1467,
+        "idea_id": "unified-v18",
+        "joules_per_step": 2.6583512499999413,
+        "joules_to_first_pass": 887.8893174999804,
+        "joules_to_sustained_pass": 3899.801283749914,
+        "ms_per_step": 83.26613496437403,
+        "nan_step": null,
+        "optimizer_family": "unified_v18_equil",
+        "peak_allocated_mib": 35.7265625,
+        "power_poll_median_watts": 32.1025,
+        "state_bytes_per_param": 3.7390892738805266,
+        "steps_completed": 1600,
+        "task_id": "ring16_acquisition",
+        "terminal_sustained_pass": true,
+        "total_train_joules": 4253.361999999906
+      },
+      "source_commit": "ff1aacf48df65dde94eef5e320df4a37e7c11c03",
+      "source_digest": "0696b08082fd85bc642a510f9c8c3f12343a683428182349c61c3d927927897c"
+    }
+  },
+  "generated_at": "2026-12-07T13:30:00Z",
+  "mode": "energy-benchmark",
+  "pytorch_version": null,
+  "schema_version": 1,
+  "source_commit": "ff1aacf48df65dde94eef5e320df4a37e7c11c03"
+}

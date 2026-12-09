@@ -1,0 +1,381 @@
+{
+  "attempt_ids": [
+    "62f9968bfa364a158f576ea14fcf94f2",
+    "7677c36fc3d24c5f9ead192d26f00755",
+    "f335c1d9a1bb4cccb83ded9c946bdd37"
+  ],
+  "candidate_id": "unified-v16",
+  "candidate_revision": "19bf86611551bc498441581dd6ec7c530311499ee101f63af367480d5366b42f",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "The prior combined grid and Conv64 receipt had no measured idle baseline. This workload used a direct accumulator with an idle baseline and an occupancy witness. No between-recipe or cross-board comparison was made.",
+  "conclusion": "On one uncontended RTX A6000, Unified v16 confirmed the final uninterrupted 25-mode quality streak at update 292 for 1297.434 gross board J, below the 6000 J bound. The first two attempts under this revision were hardware-ineligible. They provide no numerical J-to-Q.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "62f9968bfa364a158f576ea14fcf94f2",
+        "7677c36fc3d24c5f9ead192d26f00755",
+        "f335c1d9a1bb4cccb83ded9c946bdd37"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "6de8b4d650f97290be3a70a571abcb7b05c68683b53ee1f1ee80347edb6a31be",
+      "duplicate_task_ids": [
+        "grid25_energy_to_quality"
+      ],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "request_missing_evidence",
+      "observed": {
+        "falsifier": {
+          "satisfied": null,
+          "value": null
+        },
+        "prediction": {
+          "satisfied": null,
+          "value": null
+        }
+      },
+      "outcome": "incomplete",
+      "provenance": [
+        {
+          "attempt_id": "62f9968bfa364a158f576ea14fcf94f2",
+          "producer_request_id": "0ea8501842412b2ef84a2300",
+          "producer_study_id": "unified-v16-grid25-energy",
+          "result_hash": "816519377a3f746028b8c09393dc321f382257585beff47e0809471ca49472b9",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "7677c36fc3d24c5f9ead192d26f00755",
+          "producer_request_id": "a1857c6d3bde0667a19bb618",
+          "producer_study_id": "unified-v16-grid25-energy",
+          "result_hash": "8885d419306edb3a0824e58e028a90d8e31899a33eb737673e50317eaab23b24",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "f335c1d9a1bb4cccb83ded9c946bdd37",
+          "producer_request_id": "b3b7a2643e56d7b3293153cb",
+          "producer_study_id": "unified-v16-grid25-energy",
+          "result_hash": "eee1762fa876242e470d9cac22948987f5ee42f89ae6d412406087e7db873006",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "b5e64e03c3c729c9f7a9402eb18d4c3c4d37b3ddbd7207326318226832ddc7b8",
+        "contract_sha256": "6de8b4d650f97290be3a70a571abcb7b05c68683b53ee1f1ee80347edb6a31be",
+        "control_binding_sha256": "0341bf82273afa9ca0333672fa95e435cd8e8166578db6a7dbdce7342cd3b35f",
+        "policy_fingerprint": "a13ef64c3b1a3a2598e40f7715d195a6b6b86f0ba6c6e75f3665b21c6c20785e",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "22bc14306d5264627ba9e544c331c1d805afece1c7d51af4f050b7fe383265a3"
+      },
+      "study_id": "unified-v16-grid25-energy",
+      "study_sha256": "22bc14306d5264627ba9e544c331c1d805afece1c7d51af4f050b7fe383265a3"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "grid25_energy_diagnostic",
+  "hypothesis": "The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Preserve the source and hardware cohort. Any efficiency ranking needs comparable measured physical windows on the same workload and board class.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "62f9968bfa364a158f576ea14fcf94f2",
+        "result_hash": "816519377a3f746028b8c09393dc321f382257585beff47e0809471ca49472b9",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "7677c36fc3d24c5f9ead192d26f00755",
+        "result_hash": "8885d419306edb3a0824e58e028a90d8e31899a33eb737673e50317eaab23b24",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "f335c1d9a1bb4cccb83ded9c946bdd37",
+        "result_hash": "eee1762fa876242e470d9cac22948987f5ee42f89ae6d412406087e7db873006",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-446b86aa7d1e5e7b7dee4c02",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/62f9968bfa364a158f576ea14fcf94f2/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 240,
+      "candidate_budget_seconds": 240,
+      "id": "unified-v16-grid25-energy"
+    },
+    "candidate": "unified-v16",
+    "competing_explanation": "The final quality streak can be too short or cost more than the declared gross energy budget.",
+    "control": {
+      "candidate_id": "unified-v16",
+      "task_map": {
+        "grid25_energy_to_quality": "fl_law5_energy_action_frontier"
+      }
+    },
+    "falsifier": {
+      "metric": "gross_joules_to_quality",
+      "op": ">",
+      "phase": "final",
+      "task_id": "grid25_energy_to_quality",
+      "threshold": 6000.0
+    },
+    "hypothesis": "The unchanged Unified v16 grid learner confirms sustained quality within 6000 gross board joules.",
+    "id": "unified-v16-grid25-energy",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "gross_joules_to_quality",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "grid25_energy_to_quality",
+      "threshold": 6000.0
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "compatibility_key": "5fba528278888cb2b06fa957fca900b1da9c694851acd9a441e5bd1716176a1b",
+          "gate_status": "PASS",
+          "task_id": "fl_law5_energy_action_frontier"
+        },
+        "path": "reports/forge/records/readout-48782dd838eebf6031607db8.json",
+        "selector": [
+          "task_results",
+          26
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "cuda_model": "NVIDIA RTX A6000",
+      "execution_backend": "cuda",
+      "through_tier": 1,
+      "view": "grid25_energy_diagnostic"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "unified-v16-grid25-energy",
+  "study_sha256": "22bc14306d5264627ba9e544c331c1d805afece1c7d51af4f050b7fe383265a3",
+  "task_results": [
+    {
+      "compatibility_key": "a0da7dfadc52881c9209369798104918f02342829cc3d89ded7dfaa612cfc273",
+      "cost": {
+        "adapter_seconds": 0.20873860782012343,
+        "charged_task": "grid25_energy_to_quality",
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 98.444471461789,
+          "checkpoint_joules": null,
+          "contended": true,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": null,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 14.599999994039536,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 7.864017069339752,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 1.3724171216599643,
+        "wall_seconds": 7.864017069339752
+      },
+      "evaluator_summary": {},
+      "gate_status": "BLOCKED",
+      "raw_status": "completed",
+      "reason": "foreign process or active display on the measured board",
+      "task_id": "grid25_energy_to_quality"
+    },
+    {
+      "compatibility_key": "a0da7dfadc52881c9209369798104918f02342829cc3d89ded7dfaa612cfc273",
+      "cost": {
+        "adapter_seconds": 49.55105053074658,
+        "charged_task": "grid25_energy_to_quality",
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 106.1039436101503,
+          "checkpoint_joules": {
+            "1000": 5249.627000004053,
+            "125": 892.0269999802113,
+            "167": 1087.4539999961853,
+            "209": 1293.8739999830723,
+            "250": 1477.6629999876022,
+            "292": 1682.669999986887,
+            "334": 1886.574999988079,
+            "375": 2081.0959999859333,
+            "417": 2275.152999997139,
+            "42": 479.58399999141693,
+            "459": 2478.907000005245,
+            "500": 2671.979999989271,
+            "542": 2864.91400000453,
+            "584": 3067.6949999928474,
+            "625": 3271.5779999792576,
+            "667": 3474.0119999945164,
+            "709": 3707.7380000054836,
+            "750": 3930.3930000066757,
+            "792": 4163.555999994278,
+            "834": 4396.868000000715,
+            "84": 686.3540000021458,
+            "875": 4618.6279999911785,
+            "917": 4840.120999991894,
+            "959": 5060.2529999911785
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": null,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 5249.627000004053,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 57.67910998966545,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "runner_seconds": 50.82061969861388,
+        "wall_seconds": 57.67910998966545
+      },
+      "evaluator_summary": {},
+      "gate_status": "BLOCKED",
+      "raw_status": "completed",
+      "reason": "foreign process or active display on the measured board",
+      "task_id": "grid25_energy_to_quality"
+    },
+    {
+      "compatibility_key": "a0da7dfadc52881c9209369798104918f02342829cc3d89ded7dfaa612cfc273",
+      "cost": {
+        "adapter_loop_seconds": 56.752578563056886,
+        "adapter_seconds": 57.13686987198889,
+        "charged_task": "grid25_energy_to_quality",
+        "completed_steps": 1000,
+        "device": "1",
+        "energy": {
+          "avg_power_watts": 97.64830104744559,
+          "checkpoint_joules": {
+            "1000": 5064.4169999957085,
+            "125": 778.6289999783039,
+            "167": 957.8869999945164,
+            "209": 1136.6099999845028,
+            "250": 1315.397999972105,
+            "292": 1504.8689999878407,
+            "334": 1683.4249999821186,
+            "375": 1872.641999989748,
+            "417": 2071.686999976635,
+            "42": 422.95899999141693,
+            "459": 2291.25799998641,
+            "500": 2501.3299999833107,
+            "542": 2710.5289999842644,
+            "584": 2929.6259999871254,
+            "625": 3139.930999994278,
+            "667": 3367.945999979973,
+            "709": 3578.3129999935627,
+            "750": 3788.641999989748,
+            "792": 4008.557999998331,
+            "834": 4219.344999998808,
+            "84": 601.1069999933243,
+            "875": 4430.630999982357,
+            "917": 4651.559999972582,
+            "959": 4853.39099997282
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": null,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": null,
+          "gpu_name": "NVIDIA RTX A6000",
+          "idle_power_watts": null,
+          "joules_per_step": 5.571596999973059,
+          "joules_to_first_pass": null,
+          "joules_to_sustained_pass": null,
+          "joules_total": 5571.596999973059,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 66.01406735321507,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 48.02574760699645,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.0014301082119345665
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.010143053717911243
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 48.0141744450666
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 58.395290821325034,
+        "wall_seconds": 66.01406735321507
+      },
+      "evaluator_summary": {},
+      "gate_status": "PASS",
+      "metrics": {
+        "confirmation_step": 292,
+        "dynamic_joules_to_quality": 397.75172722682726,
+        "gross_joules_to_quality": 1297.434,
+        "sustained_quality": 1
+      },
+      "raw_status": "completed",
+      "reason": "quality and RTX A6000 gross joules at confirmation",
+      "task_id": "grid25_energy_to_quality"
+    }
+  ]
+}

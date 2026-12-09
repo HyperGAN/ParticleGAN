@@ -1,0 +1,103 @@
+{
+  "schema_version": 1,
+  "id": "cap_pareto_conflict",
+  "description": "Can the live generator optimizer lower two bounded losses under near-opposed gradients in both scale orderings?",
+  "adapter": "cap_pareto_conflict",
+  "retained_question_ids": [
+    "capability-resolve_multi_objective_pareto_conflict"
+  ],
+  "execution": {
+    "initializer": "deterministic_orthogonal",
+    "host": "cap_pareto_conflict",
+    "steps": 8,
+    "original_schedule_horizon": 7000,
+    "protocol": "screening",
+    "prior_contract": "recipe_owned_v1",
+    "prior_applicability": "not_sampled",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.025,
+      "standardize": false
+    },
+    "execution_path": "public_components",
+    "produces_state": false,
+    "host_source": "benchmarks/toy_audit/pareto_conflict.py",
+    "host_definition": {
+      "component": "Recipe.make_generator_optimizer",
+      "architecture": "Linear(2,1,bias=False)",
+      "objective": "sum of two scaled softplus outputs on fixed unit inputs",
+      "arms": {
+        "scale_1_4": [
+          -0.98,
+          [
+            1.0,
+            4.0
+          ]
+        ],
+        "scale_4_1": [
+          -0.98,
+          [
+            4.0,
+            1.0
+          ]
+        ],
+        "exact_opposition": [
+          -1.0,
+          [
+            1.0,
+            4.0
+          ]
+        ]
+      }
+    }
+  },
+  "evaluation": {
+    "kind": "cap_pareto_conflict",
+    "sampling_contract_version": 1,
+    "sampling_law": "learned_parameter_measurement",
+    "eval_output_noise": "not_applied_to_measurement",
+    "scoring_weights": "live",
+    "observations": 8,
+    "minimum_stable_checks": 8,
+    "guards": {
+      "finite_state": true,
+      "optimizer_roles": [
+        "generator"
+      ],
+      "exact_optimizer_updates": true,
+      "rng_isolation": true
+    },
+    "thresholds": [
+      [
+        "min_margin_fraction",
+        ">=",
+        0.5
+      ],
+      [
+        "min_finite_progress",
+        ">=",
+        0.0001
+      ]
+    ],
+    "sources": {
+      "benchmarks/toy_audit/pareto_conflict.py": "37ade8f7a07f7d5a4eb9e9eeda8e84dca8133e073d7c7122609c2a928f8fa70a",
+      "experiments/forge/pareto_conflict.py": "fabd71c06ea7c56393c16d6be1eeb9cd03608350838484a5733d64361d2f180b"
+    }
+  },
+  "resources": {
+    "cpu_threads": 1,
+    "gpus": 0,
+    "gpu_memory_mb": 0,
+    "timeout_seconds": 60,
+    "allow_cpu": true
+  },
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint"
+  ],
+  "dependencies": [],
+  "research_artifacts": {
+    "study": "configs/forge/studies/bispf-pareto-conflict-v1.json",
+    "readout": "reports/forge/pareto-conflict/README.md"
+  }
+}

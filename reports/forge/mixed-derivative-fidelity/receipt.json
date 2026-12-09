@@ -1,0 +1,595 @@
+{
+  "archive_file_sha256": {
+    "goal.gif": "99a74054282ff0947e7cae9440295f239c9a2aa1b2d1f659e06e8e5d6cf34cc1",
+    "graded-result.json": "3dee9db587523d43758dd34e3e850b2f1972adac16a5a6ed7f310f6c9e4506aa",
+    "gradient-vectors.pt": "8dac3b711c3ca07cc0c2154a33cd51880200518b24ebce503f2a7c4251b3b4f7",
+    "provenance/provenance-state.pt": "812a17138f2f3d0bea75c5be0b7456591f7670e558cd0cad99ee96d8adf27b72",
+    "raw-result.json": "8c5fe6742b7f168f0822ba2724ac611962771cf8b91dc0757ea5ff11525fb7b1",
+    "result.json": "b7dd512ec3c7543da4eb81a785429d07c20b198bac914302427eb51d9b968f01",
+    "scored-frames.pt": "c222cea2eae48e70c9018a814b14f580aeb669bc0ef3ca3495f0b4fde72168db"
+  },
+  "artifact_directory": "runs/forge/r1r2-mixed-derivative-fidelity-v1/7d4990053f8248c4a490b3d046290f4e",
+  "attempt_id": "7d4990053f8248c4a490b3d046290f4e",
+  "candidate": "recipe-prior-refactor-r1r2-v1",
+  "candidate_revision": "7708902ec68e468c4183133ee80323f625671265f66d4e364798b7b9edcde246",
+  "compatibility_key": "da74a893cf27772f3009dbeb8e890b6a7519af17d82fba6c8b834df6d1be1bfb",
+  "compute": {
+    "autograd_multithreading_enabled": false,
+    "backend": "cpu",
+    "deterministic": true,
+    "machine": "x86_64",
+    "model": "AMD Ryzen 9 5900X 12-Core Processor",
+    "tf32": false,
+    "threads": 1
+  },
+  "corrected_grade": {
+    "evaluator_result": {
+      "failed_bounds": [],
+      "final_min_margin": 0.0010010010009180964,
+      "minimum_stable_checks": 3,
+      "passed": true,
+      "suffix_min_margin": 0.0010010010008181874,
+      "terminal_passed": 3
+    },
+    "gate_status": "PASS",
+    "metrics": {
+      "final_min_margin": 0.0010010010009180964,
+      "gradient_cosine": 0.9999999999999172,
+      "gradient_norm_ratio": 1.0000000504656141,
+      "min_margin": 0.0010010010008181874,
+      "reference_relative_error": 1.6301486280854621e-10,
+      "relative_gradient_error": 4.05112718824089e-07,
+      "step": 32,
+      "suffix_min_margin": 0.0010010010008181874
+    },
+    "reasons": [
+      "recomputed mixed_derivative_r1r2 gates (3/3 terminal checks passed)"
+    ],
+    "status": "PASS"
+  },
+  "correction_commit": "6b6f2c2d36a264becff33133d7f86d290733ff4e",
+  "elapsed_seconds": 11.813737414777279,
+  "full_vector_replay_controls": {
+    "detached": {
+      "failed_bounds": [
+        "gradient_cosine >= 0.999",
+        "gradient_norm_ratio >= 0.99",
+        "relative_gradient_error <= 0.005"
+      ],
+      "final": {
+        "gradient_cosine": 0.0,
+        "gradient_norm_ratio": 0.0,
+        "reference_relative_error": 1.6301486280854621e-10,
+        "relative_gradient_error": 1.0,
+        "step": 32
+      },
+      "gate_status": "FAIL"
+    },
+    "hundredfold": {
+      "failed_bounds": [
+        "gradient_norm_ratio <= 1.01",
+        "relative_gradient_error <= 0.005"
+      ],
+      "final": {
+        "gradient_cosine": 0.9999999999999184,
+        "gradient_norm_ratio": 100.00000504656114,
+        "reference_relative_error": 1.6301486280854621e-10,
+        "relative_gradient_error": 99.0000050465613,
+        "step": 32
+      },
+      "gate_status": "FAIL"
+    },
+    "reversed": {
+      "failed_bounds": [
+        "gradient_cosine >= 0.999",
+        "relative_gradient_error <= 0.005"
+      ],
+      "final": {
+        "gradient_cosine": -0.9999999999999172,
+        "gradient_norm_ratio": 1.0000000504656141,
+        "reference_relative_error": 1.6301486280854621e-10,
+        "relative_gradient_error": 2.000000050465571,
+        "step": 32
+      },
+      "gate_status": "FAIL"
+    },
+    "unaltered": {
+      "failed_bounds": [],
+      "final": {
+        "gradient_cosine": 0.9999999999999172,
+        "gradient_norm_ratio": 1.0000000504656141,
+        "reference_relative_error": 1.6301486280854621e-10,
+        "relative_gradient_error": 4.05112718824089e-07,
+        "step": 32
+      },
+      "gate_status": "PASS"
+    }
+  },
+  "gif_decoded_frames": 6,
+  "grade_input": {
+    "evidence": {
+      "actual_training_gif": {
+        "frames": 6,
+        "sha256": "99a74054282ff0947e7cae9440295f239c9a2aa1b2d1f659e06e8e5d6cf34cc1"
+      },
+      "batch_sequence_sha256": "45d7bdeabd8e030c1b4ce2ef8a309330a3d3cd5d5f101a1914b8b62392aa2bdf",
+      "comparisons": [
+        {
+          "actual_type": "particlegan.k3p.CriticPenalty",
+          "coeff": 0.20214529598676836,
+          "critic_sha256": "b387993ad8fb93e9db2b3e380db0236a66ba0111c7773dc6923bc77b7806b4b6",
+          "fake_sha256": "90cd14dd84d145978d13a80fff8d719289d9beb3352d7efd6d34542995f054f2",
+          "observed_coeff": 0.20214529598676836,
+          "real_sha256": "f62c261df8571e88985226566f9e70822e28337746a0b34fdaeb4bf19293c895",
+          "step": 6,
+          "terms": {
+            "difference_norm": 8.599600087709094e-08,
+            "inner_product": 0.013925971284879917,
+            "measured_norm": 0.11800834926170883,
+            "reference_check_norm": 1.927751642272272e-10,
+            "reference_norm": 0.11800835595115196
+          },
+          "weights": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "actual_type": "particlegan.k3p.CriticPenalty",
+          "coeff": 0.1,
+          "critic_sha256": "039ca02afbf041ca64458265df7377beee3b05ea2e1110218d3715d0fb52b9e9",
+          "fake_sha256": "993d1a97a3eb1708c9c66747735c2d293d592478adfcd48db472fee242113605",
+          "observed_coeff": 0.1,
+          "real_sha256": "39071f10020c43e914ca90d76e9baa54eae9997764b9d30e931a713c2f8420bd",
+          "step": 11,
+          "terms": {
+            "difference_norm": 3.453765937506285e-10,
+            "inner_product": 7.503832276415534e-07,
+            "measured_norm": 0.0008662466560675751,
+            "reference_check_norm": 1.9688400567840197e-13,
+            "reference_norm": 0.0008662466081520725
+          },
+          "weights": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "actual_type": "particlegan.k3p.CriticPenalty",
+          "coeff": 0.1,
+          "critic_sha256": "451030ec21a10595acce199f652ae930d8dc426a02b2365c845d4ce42acd6312",
+          "fake_sha256": "cf0540cf4f671571d52ef98d48c6576094db1f427b9ea1921ebd266fd51fbcad",
+          "observed_coeff": 0.1,
+          "real_sha256": "70b75d7c4d09237cd07bb5104641f13870287aec414c71113bb7c44c727fe3de",
+          "step": 16,
+          "terms": {
+            "difference_norm": 4.24554502236796e-10,
+            "inner_product": 1.0969749113603812e-06,
+            "measured_norm": 0.0010473657295009913,
+            "reference_check_norm": 1.840697126598819e-13,
+            "reference_norm": 0.0010473656722405048
+          },
+          "weights": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "actual_type": "particlegan.k3p.CriticPenalty",
+          "coeff": 0.1,
+          "critic_sha256": "e4c65282d5cfef9f3428e0e4ea6c4754361c2db0fb1605d3b54433c5cbcd4aef",
+          "fake_sha256": "7b2e50c4696a3a78f13f1ea67ae288d37d116f85fc539efe8811ee543128934d",
+          "observed_coeff": 0.1,
+          "real_sha256": "9c41e0308c4b6fd5ffaa5032c0ed0a4ab6e8831c7c0e994ca999abaacea0bf42",
+          "step": 22,
+          "terms": {
+            "difference_norm": 5.446226343061162e-09,
+            "inner_product": 0.00012089064444327091,
+            "measured_norm": 0.010995027815486256,
+            "reference_check_norm": 1.2422241473593615e-12,
+            "reference_norm": 0.010995028523076036
+          },
+          "weights": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "actual_type": "particlegan.k3p.CriticPenalty",
+          "coeff": 0.1,
+          "critic_sha256": "e382fdb3902988af9328395fd99386d72e62eb06a926cd5eb3d1c01e8aae849c",
+          "fake_sha256": "66ab6c289a9b4bb73225245e4de1d900ec71ae412b8e487e0b53885c034c95c9",
+          "observed_coeff": 0.1,
+          "real_sha256": "ca892ce907240485456bc7918bcb100013c843384163cf292f74e2521fb6ce9d",
+          "step": 27,
+          "terms": {
+            "difference_norm": 4.861457413883422e-09,
+            "inner_product": 6.545102525754666e-05,
+            "measured_norm": 0.008090180839680588,
+            "reference_check_norm": 1.5817516817031637e-12,
+            "reference_norm": 0.008090180745594151
+          },
+          "weights": [
+            1.0,
+            1.0
+          ]
+        },
+        {
+          "actual_type": "particlegan.k3p.CriticPenalty",
+          "coeff": 0.1,
+          "critic_sha256": "6a59b600d67b8d85ec25c47d0a8a330d4575645d53ebb93c78131312f10f3113",
+          "fake_sha256": "fefa96d0538dab7f564eaa9415286d82e294d03bae94a46ea4ab599692e37988",
+          "observed_coeff": 0.1,
+          "real_sha256": "affad169377391f83cc1f533edbac35116515aed1f3f55b33084d468f1aee519",
+          "step": 32,
+          "terms": {
+            "difference_norm": 8.215859145710623e-09,
+            "inner_product": 0.0004112957625688202,
+            "measured_norm": 0.02028042857843856,
+            "reference_check_norm": 3.306011115572801e-12,
+            "reference_norm": 0.02028042755497433
+          },
+          "weights": [
+            1.0,
+            1.0
+          ]
+        }
+      ],
+      "eval_output_noise": "not_applied_to_measurement",
+      "executed_scoring_weights": "live",
+      "gradient_archive": {
+        "observation_count": 6,
+        "sha256": "8dac3b711c3ca07cc0c2154a33cd51880200518b24ebce503f2a7c4251b3b4f7"
+      },
+      "guards": {
+        "all_finite": true,
+        "hooks_exercised": true,
+        "mechanism_audit": {
+          "mechanisms": {
+            "a2": {
+              "applied": 0,
+              "calls": 0,
+              "eligible": 0,
+              "enabled": false,
+              "reason": "disabled by the declared formulation; no activation claimed",
+              "requested": false
+            },
+            "critic_anchor": {
+              "applied": 0,
+              "calls": 32,
+              "eligible": 0,
+              "enabled": false,
+              "reason": "disabled by the declared formulation; no activation claimed",
+              "requested": false
+            },
+            "critic_guard": {
+              "applied": 0,
+              "calls": 0,
+              "eligible": 0,
+              "enabled": false,
+              "reason": "disabled by the declared formulation; no activation claimed",
+              "requested": false
+            },
+            "critic_penalty": {
+              "applied": 32,
+              "calls": 32,
+              "eligible": 32,
+              "enabled": true,
+              "reason": "actual host mechanism branch applied",
+              "requested": true
+            },
+            "direct_particle_gain": {
+              "applied": 0,
+              "calls": 0,
+              "eligible": 0,
+              "enabled": false,
+              "reason": "disabled by the declared formulation; no activation claimed",
+              "requested": false
+            }
+          },
+          "penalty_cadence": {
+            "application_updates_unavailable": 0,
+            "configured": {
+              "base_coefficient": 1.0,
+              "coefficient_scope": "initial_recipe_before_any_schedule",
+              "effective_coefficient": 1.0,
+              "k": 1,
+              "scheduled_end_base_coefficient": 0.1
+            },
+            "first_application_update": 1,
+            "last_application_update": 32,
+            "observations": {
+              "applied": 32,
+              "calls": 32,
+              "skipped": 0,
+              "unavailable": 0
+            },
+            "optimizer": {
+              "applied_record_calls_end": 32,
+              "applied_record_calls_in_window": 32,
+              "applied_record_calls_start": 0,
+              "observed_steps_end": 32,
+              "observed_steps_in_window": 32,
+              "observed_steps_start": 0
+            },
+            "phase_counts": {
+              "a_r1r2": 32
+            },
+            "ranges": {
+              "ema_data_scale": {
+                "count": 0,
+                "last": null,
+                "max": null,
+                "min": null,
+                "nonfinite": 0,
+                "unavailable": 32
+              },
+              "ema_residual": {
+                "count": 0,
+                "last": null,
+                "max": null,
+                "min": null,
+                "nonfinite": 0,
+                "unavailable": 32
+              },
+              "s_thermal": {
+                "count": 0,
+                "last": null,
+                "max": null,
+                "min": null,
+                "nonfinite": 0,
+                "unavailable": 32
+              }
+            },
+            "resets": 0,
+            "schema_version": 1,
+            "scope": "audit_window",
+            "start_reason": "attachment",
+            "update_clock": "one_based_critic_optimizer_update"
+          },
+          "schema_version": 1
+        },
+        "optimizer_updates": {
+          "discriminator": 32,
+          "generator": 32,
+          "prior": 32
+        },
+        "unintended_rng_deviations": 0
+      },
+      "live": {
+        "gradient_cosine": 0.9999999999999172,
+        "gradient_norm_ratio": 1.0000000504656141,
+        "reference_relative_error": 1.6301486280854621e-10,
+        "relative_gradient_error": 4.05112718824089e-07,
+        "step": 32
+      },
+      "observations": [
+        {
+          "gradient_cosine": 0.9999999999997358,
+          "gradient_norm_ratio": 0.9999999433138181,
+          "reference_relative_error": 1.633572154051735e-09,
+          "relative_gradient_error": 7.287280649235371e-07,
+          "step": 6
+        },
+        {
+          "gradient_cosine": 0.9999999999999221,
+          "gradient_norm_ratio": 1.000000055313928,
+          "reference_relative_error": 2.2728401338090817e-10,
+          "relative_gradient_error": 3.98704699678312e-07,
+          "step": 11
+        },
+        {
+          "gradient_cosine": 0.9999999999999168,
+          "gradient_norm_ratio": 1.0000000546709598,
+          "reference_relative_error": 1.757454130285972e-10,
+          "relative_gradient_error": 4.0535460869993673e-07,
+          "step": 16
+        },
+        {
+          "gradient_cosine": 0.999999999999877,
+          "gradient_norm_ratio": 0.9999999356445708,
+          "reference_relative_error": 1.12980529768724e-10,
+          "relative_gradient_error": 4.953353537583632e-07,
+          "step": 22
+        },
+        {
+          "gradient_cosine": 0.9999999999998174,
+          "gradient_norm_ratio": 1.0000000116297076,
+          "reference_relative_error": 1.9551499916297583e-10,
+          "relative_gradient_error": 6.009083810063123e-07,
+          "step": 27
+        },
+        {
+          "gradient_cosine": 0.9999999999999172,
+          "gradient_norm_ratio": 1.0000000504656141,
+          "reference_relative_error": 1.6301486280854621e-10,
+          "relative_gradient_error": 4.05112718824089e-07,
+          "step": 32
+        }
+      ],
+      "prior_policy": {
+        "applicability": "latent_prior",
+        "contract": "recipe_owned_v1",
+        "eps": 0.0001,
+        "l2": 0.0,
+        "regularizer": "vicreg",
+        "target_std": 1.0,
+        "trainable_locations": true,
+        "update": "learned",
+        "weight": 0.0
+      },
+      "provenance_checkpoint": {
+        "completed_steps": 32,
+        "sha256": "812a17138f2f3d0bea75c5be0b7456591f7670e558cd0cad99ee96d8adf27b72",
+        "state_sha256": "46e8c6df4afa274d5bc2b51ec6962d82aa87c83b74670457bd3cdad926f84ca8"
+      },
+      "rng_audits": [
+        {
+          "changed_streams": [],
+          "unintended_rng_deviations": 0,
+          "unintended_streams": []
+        },
+        {
+          "changed_streams": [],
+          "unintended_rng_deviations": 0,
+          "unintended_streams": []
+        },
+        {
+          "changed_streams": [],
+          "unintended_rng_deviations": 0,
+          "unintended_streams": []
+        },
+        {
+          "changed_streams": [],
+          "unintended_rng_deviations": 0,
+          "unintended_streams": []
+        },
+        {
+          "changed_streams": [],
+          "unintended_rng_deviations": 0,
+          "unintended_streams": []
+        },
+        {
+          "changed_streams": [],
+          "unintended_rng_deviations": 0,
+          "unintended_streams": []
+        }
+      ],
+      "sampling_contract_version": 1,
+      "sampling_law": "training_update_measurement",
+      "scored_frames": {
+        "observation_count": 6,
+        "sha256": "c222cea2eae48e70c9018a814b14f580aeb669bc0ef3ca3495f0b4fde72168db"
+      },
+      "scoring_weights": "live"
+    },
+    "field_ownership": {
+      "recipe_fields": {
+        "reg_fake_weight": {
+          "owner": "technique",
+          "source": "public Recipe default",
+          "status": "effective",
+          "value": 1.0
+        },
+        "reg_real_weight": {
+          "owner": "technique",
+          "source": "public Recipe default",
+          "status": "effective",
+          "value": 1.0
+        }
+      }
+    },
+    "recipe": {
+      "alpha_bar": [
+        1.0,
+        0.9,
+        0.5,
+        0.05,
+        0.0001
+      ],
+      "amsgrad": false,
+      "batch_size": 8,
+      "beta2_anneal_end": 0.2,
+      "beta2_end": 0.99,
+      "betas": [
+        0.0,
+        0.9
+      ],
+      "birth_death_feature_scale": "none",
+      "birth_death_isolation": false,
+      "birth_death_space": "data",
+      "conditioning": "scalar",
+      "continuous_policy": null,
+      "critic_formulation": "k3p",
+      "critic_payoff_damping": true,
+      "critic_r1_real": true,
+      "d_guard_min_steps": 200,
+      "d_guard_ratio": 0.0,
+      "d_lr_mult": 1.0,
+      "direct_particle_betas": [
+        0.0,
+        0.9
+      ],
+      "direct_particle_gain": false,
+      "distance_reduction": "sum",
+      "ema_decay": 0.0,
+      "encoder_mode": "none",
+      "input_noise_anneal_end": 0.1,
+      "input_noise_std": 0.0,
+      "latent_damping_max_rate": 0.0,
+      "lr": 0.0085,
+      "lr_anneal_start": 0.2,
+      "lr_control": "mobility",
+      "lr_floor": 0.1,
+      "model": "gan",
+      "name": "r3gan-stacked-training-toy-v1",
+      "network_lr_floor": 0.1,
+      "network_lr_horizon_cap": null,
+      "num_classes": null,
+      "num_particles": 64,
+      "observation_sigma": 0.03,
+      "optimizer_family": "adam",
+      "output_noise_mode": "fixed",
+      "output_noise_std": 0.0,
+      "output_noise_warmup": 0.2,
+      "particle_birth_death": false,
+      "prior_betas": null,
+      "prior_kind": "mog",
+      "prior_lr_mult": 1.0,
+      "prior_reg": 0.0,
+      "reconstruction_weight": 1.0,
+      "reg_anchor_min_decay": 0.9,
+      "reg_anchor_weight": 0.0,
+      "reg_arm": "a_r1r2",
+      "reg_coeff": 1.0,
+      "reg_coeff_anneal_end": 0.2,
+      "reg_coeff_end": 0.1,
+      "reg_every": 1,
+      "reg_kappa": 1.0,
+      "reopen_anchor": "hold",
+      "reopen_signal": "data",
+      "routing_temperature": 0.25,
+      "row_evidence_exclude": true,
+      "row_evidence_gate": false,
+      "row_evidence_hold": true,
+      "row_evidence_hot": true,
+      "row_evidence_null": "theory",
+      "row_policy": "independent",
+      "serve_average": 0.0,
+      "sigma_rel": 0.0,
+      "standardize": false,
+      "table_release_rule": "any",
+      "total_steps": 32,
+      "ucd_target": "class",
+      "ucd_weight": 0.02,
+      "z_dim": 8
+    }
+  },
+  "gradient_vector_storage_dtype": "torch.float64",
+  "original_grade": {
+    "gate_status": "INCOMPLETE",
+    "reasons": [
+      "missing mixed-derivative evidence 'reg_real_weight'"
+    ],
+    "status": "INCOMPLETE"
+  },
+  "original_raw_hash": "82f4d8f3fc0718f704e8eb621fad626d0a9b13c9ce80850e98d5e5b7f80b2e1f",
+  "parameter_count": 18497,
+  "request_id": "a5232e3148c016024734a8e3",
+  "reservation_seconds": 180,
+  "runtime": {
+    "implementation": "CPython",
+    "machine": "x86_64",
+    "packages": {
+      "numpy": "2.5.4",
+      "scipy": "1.17.1",
+      "torch": "2.15.0"
+    },
+    "python": "3.12.14",
+    "system": "Linux"
+  },
+  "schema_version": 1,
+  "source_commit": "b9aa2691c5e8629989278eba7511e77953322623",
+  "source_digest": "f4cd50d38ed0555994a4590969219b38e322787276f885fdbbb5b8d0b021ee71",
+  "study": "r1r2-mixed-derivative-fidelity-v1"
+}

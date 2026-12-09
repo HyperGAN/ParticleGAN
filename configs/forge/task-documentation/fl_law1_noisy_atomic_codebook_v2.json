@@ -10,7 +10,8 @@
       "resolve_noisy_discrete_atomic_support"
     ],
     "exercises": [
-      "represent_disconnected_multimodal_support"
+      "represent_disconnected_multimodal_support",
+      "preserve_codebook_recovery_across_noise_scales"
     ]
   },
   "edge_cases": [
@@ -23,5 +24,13 @@
   "failure_mode": "Zero-radius atomic detectors miss 2%-jittered atoms while rigid 1-to-1 particle ledgers distort the 8:1 Zipf weights or leave high outlier rates.",
   "protocol_notes": "Four Laws Adherence v2 diagnostic probe (1,600 updates, K=64 atoms, P=160, prior.sigma=0.010).",
   "diagram_kind": "gaussian_mixture_2d",
-  "custom_mermaid": null
+  "custom_mermaid": null,
+  "isolation_metrics": {
+    "resolve_noisy_discrete_atomic_support": [
+      "atom_recall",
+      "mass_tv",
+      "rms_nearest_dist",
+      "outlier_rate"
+    ]
+  }
 }

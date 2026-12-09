@@ -241,13 +241,13 @@ def test_real_repo_laws_hub_shows_pure_rev22_cohorts_and_zero_fail_plus_zero() -
     ax = _l4_row("axiom-v6")
     assert len(ax) == 10
     assert {dr["candidate_revision"] for dr in ax.values()} == {
-        "f359da9fcd231bfea15d7ae7a1d6e904db67f8b1f35f076382e0f569d1cb8ae7"
+        "c8eb538f66cef5e0152d87dc43101e4a9c720dc4d8fc29f4864cf1c2f57c76ca"
     }
     assert sum(1 for dr in ax.values() if dr["status"] == "PASS") == 6
     assert ax["fl_law1_highd_rank_d32_v2"]["status"] == "PASS"
     assert ax["fl_law42_deep_resbn_and_conv1x1_v2"]["status"] == "FAIL"
     assert ax["fl_law42_deep_resbn_and_conv1x1_v2"]["min_margin"] < -100.0
-    assert sum(dr["joules_total"] for dr in ax.values()) / 1000.0 == pytest.approx(49.27, abs=0.05)
+    assert sum(dr["joules_total"] for dr in ax.values()) / 1000.0 == pytest.approx(50.80, abs=0.05)
 
     u15 = _l4_row("unified-v15")
     assert len(u15) == 10
@@ -265,14 +265,24 @@ def test_real_repo_laws_hub_shows_pure_rev22_cohorts_and_zero_fail_plus_zero() -
     assert sum(1 for dr in u17.values() if dr["status"] == "PASS") == 10
     assert sum(dr["joules_total"] for dr in u17.values()) / 1000.0 == pytest.approx(45.85, abs=0.05)
 
+    u18 = _l4_row("unified-v18")
+    assert len(u18) == 10
+    assert {dr["candidate_revision"] for dr in u18.values()} == {
+        "ca4944add547f8d3eda222ecedef97f39c929aaa13a4a7df6b6bbd6f1351c7cc"
+    }
+    assert sum(1 for dr in u18.values() if dr["status"] == "PASS") == 10
+    assert sum(dr["joules_total"] for dr in u18.values()) / 1000.0 == pytest.approx(71.61, abs=0.05)
+
     hub = render_laws_hub(ROOT, catalog)
     assert "FAIL `+0.00`" not in hub
-    assert "`f359da9f` (`709da9bd`)" in hub
+    assert "`c8eb538f` (`1d6bdf8e`)" in hub
     assert "`f71b71c6` (`87a3d9c7`)" in hub
     assert "`db4612e6` (`63ffef5d`)" in hub
-    assert "49.27 kJ" in hub
+    assert "`ca4944ad` (`ff1aacf4`)" in hub
+    assert "50.80 kJ" in hub
     assert "46.99 kJ" in hub
     assert "45.85 kJ" in hub
+    assert "71.61 kJ" in hub
     assert "-199.14" in hub
     committed_hub = (ROOT / LAWS_HUB_REL).read_text(encoding="utf-8")
     assert committed_hub == hub

@@ -1,9 +1,9 @@
 {
   "schema_version": 2,
   "epistemic_status": "provisional_evolving",
-  "epigraph": "Our goal is not to preserve the four laws. Our goal is to discover the laws of learning, even if doing so ultimately requires abandoning the current four.",
+  "epigraph": "We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality.",
   "epistemic_note": "This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge.",
-  "doc_path": "docs/four-laws.md",
+  "doc_path": "docs/theory-laws.md",
   "variational_principle": {
     "name": "Conceptual Minimum-Action WFR Work-Efficiency Factorization",
     "equation_latex": "\\mathcal{E}(Q) \\sim \\mathbf{I}_{\\text{ident}}^{-1} \\cdot \\left(\\frac{\\mathcal{A}_{\\text{WFR}}}{\\mathcal{A}_{\\min}}\\right) \\cdot \\mathcal{F}_{\\text{force}} \\cdot \\mathcal{C}_{\\text{dyn}} \\cdot \\left\\langle \\frac{e_t}{\\Delta\\mathcal{W}_t} \\right\\rangle",
@@ -60,6 +60,16 @@
         "deconfound_conditional_fiber_and_tails",
         "control_functional_trust_and_kreiss_transients"
       ]
+    },
+    {
+      "id": "empirical-generalization",
+      "title": "Finite-Dataset Empirical-Support Generalization",
+      "question": "Does an overcapacity learner trained on a finite dataset D_N ~ P_Y generalize to the continuous population measure P_Y rather than memorizing empirical atoms P_hat_N (even at full-batch B = N), without blurring genuinely discrete atomic supports?",
+      "doc_path": "docs/theory-laws.md",
+      "doc_anchor": "principle-c-empirical-generalization--finite-dataset-empirical-support-generalization",
+      "capabilities": [
+        "resist_finite_sample_critic_memorization"
+      ]
     }
   ],
   "theory_domains": [
@@ -82,7 +92,9 @@
         "recover_anisotropic_local_covariance",
         "preserve_highd_full_rank_covariance",
         "interpolate_smooth_curved_manifold",
-        "resolve_noisy_discrete_atomic_support"
+        "recover_exact_discrete_codebook",
+        "resolve_noisy_discrete_atomic_support",
+        "preserve_codebook_recovery_across_noise_scales"
       ]
     },
     {
@@ -90,19 +102,22 @@
       "kind": "law",
       "title": "Potential Force and Dissipation Geometry",
       "domain_scope": "adversarial",
-      "question": "Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?",
+      "question": "Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?",
       "doc_path": "docs/theory-laws.md",
       "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
       "operational_laws": [
         "law2",
         "law2_slope",
         "law2_dissip",
-        "law2_deriv"
+        "law2_deriv",
+        "law2_gen"
       ],
       "capabilities": [
+        "bound_critic_slope_and_logit_gauge",
         "maintain_scale_equivariant_critic_slope",
         "sustain_manifold_normal_dissipation",
-        "preserve_mixed_derivative_faithfulness"
+        "preserve_mixed_derivative_faithfulness",
+        "resist_finite_sample_critic_memorization"
       ]
     },
     {
@@ -125,7 +140,8 @@
         "resolve_multiscale_and_intrinsic_subspace_metric",
         "transport_across_beyond_horizon_valleys",
         "deconfound_conditional_fiber_and_tails",
-        "invert_bidirectional_encoder_fibers"
+        "invert_bidirectional_encoder_fibers",
+        "recover_cost_conditioned_optima"
       ]
     },
     {
@@ -265,14 +281,14 @@
       "domain_level": "Representational & Chart Economy",
       "action_factor": "chart_action",
       "question": "Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?",
-      "doc_anchor": "law-1--representational--chart-economy",
+      "doc_anchor": "31-representational-chart-representational-and-chart-economy",
       "status": "active",
       "sub_laws": [
         {
           "id": "law1_aniso",
           "short_label": "Law 1.1a",
           "title": "Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)",
-          "doc_anchor": "law-1--representational--chart-economy",
+          "doc_anchor": "31-representational-chart-representational-and-chart-economy",
           "supersedes": [
             "law1a",
             "law1_metric"
@@ -286,7 +302,7 @@
           "id": "law1_highd_rank",
           "short_label": "Law 1.1b",
           "title": "High-Dimensional Full-Rank Covariance Conservation",
-          "doc_anchor": "law-1--representational--chart-economy",
+          "doc_anchor": "31-representational-chart-representational-and-chart-economy",
           "supersedes": [
             "law1a",
             "law1_metric"
@@ -299,13 +315,15 @@
           "id": "law1_chart",
           "short_label": "Law 1.2",
           "title": "Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)",
-          "doc_anchor": "law-1--representational--chart-economy",
+          "doc_anchor": "31-representational-chart-representational-and-chart-economy",
           "supersedes": [
             "law1b"
           ],
           "capabilities": [
             "interpolate_smooth_curved_manifold",
-            "resolve_noisy_discrete_atomic_support"
+            "recover_exact_discrete_codebook",
+            "resolve_noisy_discrete_atomic_support",
+            "preserve_codebook_recovery_across_noise_scales"
           ]
         }
       ]
@@ -317,16 +335,17 @@
       "domain_level": "Potential Force & Dissipation Geometry",
       "action_factor": "force_dissipation",
       "question": "Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?",
-      "doc_anchor": "law-2--potential-force--dissipation-geometry",
+      "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
       "status": "active",
       "sub_laws": [
         {
           "id": "law2_slope",
           "short_label": "Law 2.1",
           "title": "Scale-Equivariant Whitened Slope & Logit Gauge",
-          "doc_anchor": "law-2--potential-force--dissipation-geometry",
+          "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
           "supersedes": [],
           "capabilities": [
+            "bound_critic_slope_and_logit_gauge",
             "maintain_scale_equivariant_critic_slope"
           ]
         },
@@ -334,7 +353,7 @@
           "id": "law2_dissip",
           "short_label": "Law 2.2",
           "title": "Dimension-Independent Equilibrium Normal Dissipation",
-          "doc_anchor": "law-2--potential-force--dissipation-geometry",
+          "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
           "supersedes": [],
           "capabilities": [
             "sustain_manifold_normal_dissipation"
@@ -344,10 +363,20 @@
           "id": "law2_deriv",
           "short_label": "Law 2.3",
           "title": "Unbiased Mixed-Derivative Faithfulness",
-          "doc_anchor": "law-2--potential-force--dissipation-geometry",
+          "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
           "supersedes": [],
           "capabilities": [
             "preserve_mixed_derivative_faithfulness"
+          ]
+        },
+        {
+          "id": "law2_gen",
+          "short_label": "Law 2.4",
+          "title": "Finite-Sample Potential Generalization & Empirical-Peak Smoothness",
+          "doc_anchor": "32-potential-force-potential-force-and-dissipation-geometry",
+          "supersedes": [],
+          "capabilities": [
+            "resist_finite_sample_critic_memorization"
           ]
         }
       ]
@@ -359,26 +388,27 @@
       "domain_level": "Observation, Metric & Fiber Identifiability",
       "action_factor": "information_floor",
       "question": "Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?",
-      "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+      "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
       "status": "active",
       "sub_laws": [
         {
           "id": "law3_obs",
           "short_label": "Law 3.1",
           "title": "Partial & Corrupted Observation Injectivity",
-          "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+          "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
           "supersedes": [
             "law5a"
           ],
           "capabilities": [
-            "recover_partially_observed_distribution"
+            "recover_partially_observed_distribution",
+            "recover_cost_conditioned_optima"
           ]
         },
         {
           "id": "law3_metric",
           "short_label": "Law 3.2",
           "title": "Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability",
-          "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+          "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
           "supersedes": [
             "law3a",
             "law5b"
@@ -392,7 +422,7 @@
           "id": "law3_cond_fiber",
           "short_label": "Law 3.3a",
           "title": "Conditional Fiber & Outer-Tail Deconfounding",
-          "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+          "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
           "supersedes": [
             "law3b",
             "law5c",
@@ -406,7 +436,7 @@
           "id": "law3_bigan_inv",
           "short_label": "Law 3.3b",
           "title": "Bidirectional Continuous Fiber Inversion",
-          "doc_anchor": "law-3--observation-metric--fiber-identifiability",
+          "doc_anchor": "33-identifiability-observation-metric-and-fiber-identifiability",
           "supersedes": [
             "law3b",
             "law5c",
@@ -425,14 +455,14 @@
       "domain_level": "Realizable, Conditioned, Contractive Dynamics",
       "action_factor": "dynamical_conversion",
       "question": "Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?",
-      "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+      "doc_anchor": "13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies",
       "status": "active",
       "sub_laws": [
         {
           "id": "law4_narrow_trust",
           "short_label": "Law 4.1a",
           "title": "Width- & Trust-Calibrated Functional Realization (Rare-Tail & Kreiss Control)",
-          "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+          "doc_anchor": "34-pullback-geometry-pullback-geometry-and-operator-conditioning",
           "supersedes": [
             "law4_1",
             "law4_realize"
@@ -445,7 +475,7 @@
           "id": "law4_bn_conv",
           "short_label": "Law 4.1b",
           "title": "BatchNorm & Convolutional Operator Stability",
-          "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+          "doc_anchor": "34-pullback-geometry-pullback-geometry-and-operator-conditioning",
           "supersedes": [
             "law4_3",
             "law4_realize"
@@ -458,7 +488,7 @@
           "id": "law4_cond",
           "short_label": "Law 4.2",
           "title": "Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning",
-          "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+          "doc_anchor": "13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies",
           "supersedes": [
             "law4_2",
             "law4_4"
@@ -475,7 +505,7 @@
           "id": "law4_game",
           "short_label": "Law 4.3",
           "title": "Coupled Multi-Player & Multi-Objective Contraction",
-          "doc_anchor": "law-4--realizable-conditioned-contractive-dynamics",
+          "doc_anchor": "36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics",
           "supersedes": [
             "law4_5"
           ],
@@ -494,14 +524,14 @@
       "domain_level": "Finite-Action Physical Work Efficiency",
       "action_factor": "hardware_work",
       "question": "Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?",
-      "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+      "doc_anchor": "41-formal-variational-objective-energy-action",
       "status": "active",
       "sub_laws": [
         {
           "id": "law5_step",
           "short_label": "Law 5.1",
           "title": "Per-Step Compute, AD Dispatch & Memory-Sync Economy",
-          "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+          "doc_anchor": "43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting",
           "supersedes": [],
           "capabilities": [
             "minimize_per_step_compute_and_memory_overhead"
@@ -511,7 +541,7 @@
           "id": "law5_action",
           "short_label": "Law 5.2",
           "title": "Finite-Horizon J-to-Q & Amortized Suite Yield",
-          "doc_anchor": "law-5--finite-action-physical-work-efficiency",
+          "doc_anchor": "41-formal-variational-objective-energy-action",
           "supersedes": [],
           "capabilities": [
             "minimize_finite_horizon_energy_to_quality"

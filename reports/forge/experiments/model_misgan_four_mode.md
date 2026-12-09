@@ -1,19 +1,18 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Public-API 3-Pair MisGAN on 4-Mode 8D Block-Masked Data (`model_misgan_four_mode`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 3.1](../LAWS_HUB.md#law3_obs) *(isolates)* · [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) *(isolates)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution), [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) |
-| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 3.1](../LAWS_HUB.md#law3_obs) *(exercises)* · [Law 3.3a](../LAWS_HUB.md#law3_cond_fiber) *(exercises)* · [Law 4.3](../LAWS_HUB.md#law4_game) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance), [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails), [`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `masked-observation` `neural-imputer` `8d-subspace` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `public_api_model_toy` / `transfer_sustained` |
 | **Prior** | `mog` (sigma=`0.025`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
@@ -31,29 +30,30 @@ Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its 
 
 ### Isolates (Discriminating)
 
-- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
-- **[`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) — Conditional Fiber & Outer-Tail Deconfounding** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover conditional distributions P(Y | c) across overlapping classes, drifting continuous contexts, multi-step denoising chains, and sparse outer-quantile strata (alpha * B / T <= 1) without base-manifold mean-drift variance confounding or tail leverage starvation.
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
 - **[`maintain_two_player_timescale_balance`](../LAWS_HUB.md#cap-maintain_two_player_timescale_balance) — Closed-Loop Two-Player Timescale & Capacity Balance** (`adversarial`) ([theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Maintain coupled equilibrium between severely mismatched adversarial players (e.g., > 600x capacity/gain imbalance or asymmetric minibatch gradient noise) without uncoupled rate modulation starving or saturating either player.
+- **[`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) — Conditional Fiber & Outer-Tail Deconfounding** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover conditional distributions P(Y | c) across overlapping classes, drifting continuous contexts, multi-step denoising chains, and sparse outer-quantile strata (alpha * B / T <= 1) without base-manifold mean-drift variance confounding or tail leverage starvation.
+- **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** — `Isolates` ([Law 3.3a theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
-- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Exercises` ([Law 3.1 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.3a: Conditional Fiber & Outer-Tail Deconfounding](../LAWS_HUB.md#law3_cond_fiber)** — `Exercises` ([Law 3.3a theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 4.3: Coupled Multi-Player & Multi-Objective Contraction](../LAWS_HUB.md#law4_game)** — `Exercises` ([Law 4.3 theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Theory Domain [Symplectic Multi-Player and Multi-Objective Game Dynamics](../LAWS_HUB.md#domain-symplectic-game)** (`symplectic-game`) — `Exercises` ([symplectic-game theory](../../../docs/theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics)) — Do coupled multi-player and multi-objective updates contract rotational modes, maintain closed-loop timescale balance, and avoid Pareto stalls?
-- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
+- **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Exercises` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `masked-observation`, `neural-imputer`, `8d-subspace`
 
 ## Common Failure Mode
 
-Leaking mask gradients into data generation or collapsing imputer uncertainty produces off-plane points or overwrites observed coordinates.
+An imputer can collapse to one branch or overwrite observed entries. Complete-mode centroids and two-atom conditional draws retain enough spread between modes to pass despite losing within-mode variation.
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Leaking mask gradients into data generation or collapsing imputer uncertainty produces off-plane points or overwrites observed coordinates.
 
@@ -131,7 +131,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `BLOCKED` | four-mode MisGAN cannot execute the intact recipe mechanisms: output_noise_std, input_nois | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v17` | **FAIL** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/model_misgan_four_mode.gif) |
+| **Unified** | `unified-v19` | **FAIL** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/model_misgan_four_mode.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/model_misgan_four_mode.gif) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
@@ -140,7 +140,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 13.40 kJ | ambiguous_hq=0, ambiguous_mass_tv=0.9568, ambiguous_query_coverage=0, ambiguous_std_ratio=0.05609 | [efb0d8743de34e6b90852c4ecc1a181f.json](../technique-receipts/efb0d8743de34e6b90852c4ecc1a181f.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | — | 13.38 kJ | ambiguous_hq=0, ambiguous_mass_tv=0.9568, ambiguous_query_coverage=0, ambiguous_std_ratio=0.05609 | [9988bc362d334df1a313fb19a2fb4552.json](../technique-receipts/9988bc362d334df1a313fb19a2fb4552.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | — | 17.71 kJ | ambiguous_hq=0.002686, ambiguous_mass_tv=0.9717, ambiguous_query_coverage=0, ambiguous_std_ratio=0.03889 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | — | 4.59 kJ | ambiguous_hq=0.04663, ambiguous_mass_tv=0.3728, ambiguous_query_coverage=0.25, ambiguous_std_ratio=0.8028 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | — | 15.14 kJ | ambiguous_hq=0.772, ambiguous_mass_tv=0.1917, ambiguous_query_coverage=1, ambiguous_std_ratio=0.8871 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
@@ -148,7 +148,8 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | — | 15.43 kJ | ambiguous_hq=0.9553, ambiguous_mass_tv=0.304, ambiguous_query_coverage=1, ambiguous_std_ratio=0.804 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 9.98 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [f5d7e3417739445ca4f7ab34a924dafb.json](../technique-receipts/f5d7e3417739445ca4f7ab34a924dafb.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **FAIL** | — | 14.98 kJ | ambiguous_hq=0.9553, ambiguous_mass_tv=0.304, ambiguous_query_coverage=1, ambiguous_std_ratio=0.804 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 3.97 kJ | ambiguous_hq=0.0009766, ambiguous_mass_tv=0.541, ambiguous_query_coverage=0, ambiguous_std_ratio=0.188 | [598832de260246549a3f0c92e2cc94e2.json](../technique-receipts/598832de260246549a3f0c92e2cc94e2.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 12.84 kJ | ambiguous_hq=0.3484, ambiguous_mass_tv=0.4392, ambiguous_query_coverage=0, ambiguous_std_ratio=0.5395 | [2ca5f9281a0140dab0849c11efc97ad6.json](../technique-receipts/2ca5f9281a0140dab0849c11efc97ad6.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 3.97 kJ | ambiguous_hq=0.0009766, ambiguous_mass_tv=0.541, ambiguous_query_coverage=0, ambiguous_std_ratio=0.188 | [80690c0533494a279d3dd6ece1b1f696.json](../technique-receipts/80690c0533494a279d3dd6ece1b1f696.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | — | 5.25 kJ | ambiguous_hq=0.0004883, ambiguous_mass_tv=0.2617, ambiguous_query_coverage=1, ambiguous_std_ratio=0.302 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -157,18 +158,20 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | — | 13.40 kJ | ambiguous_hq=0, ambiguous_mass_tv=0.9568, ambiguous_query_coverage=0, ambiguous_std_ratio=0.05609 | [efb0d8743de34e6b90852c4ecc1a181f.json](../technique-receipts/efb0d8743de34e6b90852c4ecc1a181f.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | — | 13.38 kJ | ambiguous_hq=0, ambiguous_mass_tv=0.9568, ambiguous_query_coverage=0, ambiguous_std_ratio=0.05609 | [9988bc362d334df1a313fb19a2fb4552.json](../technique-receipts/9988bc362d334df1a313fb19a2fb4552.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | — | 9.97 kJ | ambiguous_hq=0.9946, ambiguous_mass_tv=0.499, ambiguous_query_coverage=0, ambiguous_std_ratio=0.07955 | [b3edd48585bc46da96dc6b3ee70eb6eb.json](../technique-receipts/b3edd48585bc46da96dc6b3ee70eb6eb.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | — | 11.43 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [8ab138ff2ee747d0bebbaa12271a756b.json](../technique-receipts/8ab138ff2ee747d0bebbaa12271a756b.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 9.98 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [f5d7e3417739445ca4f7ab34a924dafb.json](../technique-receipts/f5d7e3417739445ca4f7ab34a924dafb.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | — | 3.97 kJ | ambiguous_hq=0.0009766, ambiguous_mass_tv=0.541, ambiguous_query_coverage=0, ambiguous_std_ratio=0.188 | [598832de260246549a3f0c92e2cc94e2.json](../technique-receipts/598832de260246549a3f0c92e2cc94e2.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 12.84 kJ | ambiguous_hq=0.3484, ambiguous_mass_tv=0.4392, ambiguous_query_coverage=0, ambiguous_std_ratio=0.5395 | [2ca5f9281a0140dab0849c11efc97ad6.json](../technique-receipts/2ca5f9281a0140dab0849c11efc97ad6.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 3.97 kJ | ambiguous_hq=0.0009766, ambiguous_mass_tv=0.541, ambiguous_query_coverage=0, ambiguous_std_ratio=0.188 | [80690c0533494a279d3dd6ece1b1f696.json](../technique-receipts/80690c0533494a279d3dd6ece1b1f696.json) |
 
 ## Reproduce This Experiment
 
+[Research readout and reproduction instructions](../misgan-bispf/README.md)
+
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks model_misgan_four_mode
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["model_misgan_four_mode"]'
 ```
 
 **Declaration & Source Files:**

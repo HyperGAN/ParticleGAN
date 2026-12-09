@@ -1,26 +1,25 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Aligned Law 5.1/5.2 Probe: 25-Mode Convergence Rate, 64x64 Conv State Economy & Cohort-Keyed J-to-PASS (`fl_law5_energy_action_frontier`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 4.1b](../LAWS_HUB.md#law4_bn_conv) *(exercises)* · [Law 5.1](../LAWS_HUB.md#law5_step) *(isolates)* · [Law 5.2](../LAWS_HUB.md#law5_action) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`minimize_finite_horizon_energy_to_quality`](../LAWS_HUB.md#cap-minimize_finite_horizon_energy_to_quality), [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity) |
-| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* · [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(isolates)* |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 4.1b](../LAWS_HUB.md#law4_bn_conv) *(exercises)* · [Law 5.1](../LAWS_HUB.md#law5_step) *(exercises)* · [Law 5.2](../LAWS_HUB.md#law5_action) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity), [`minimize_finite_horizon_energy_to_quality`](../LAWS_HUB.md#cap-minimize_finite_horizon_energy_to_quality), [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* · [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `energy-action-frontier` `convergence-rate-gate` `optimizer-state-bandwidth` `cohort-isolated-nvml` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law5_energy_action_frontier` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |
 
 ## What This Experiment Tests
 
-First-class Law 5 physical work-efficiency anchor combining Arm A (25-mode 5x5 Gaussian grid gating quality AND first_pass_step_fraction <= 0.60) with Arm B (64x64x3 compact Conv2d DCGAN gating conv_opt_state_bytes_per_param <= 8.0) plus hardware-cohort-keyed NVML Joules-to-PASS gates.
+The base grade requires 25-mode grid quality by 60% of the update budget and at most 8 directly counted optimizer-state bytes per generator or critic parameter on a 64x64 Conv arm. The hardware-specific NVML gate reports a separate energy result.
 
 > [!NOTE]
 > **Protocol notes:** Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,000 updates Arm A + 100 updates Arm B, cohort-keyed NVML profiles).
@@ -31,29 +30,30 @@ First-class Law 5 physical work-efficiency anchor combining Arm A (25-mode 5x5 G
 
 ### Isolates (Discriminating)
 
-- **[`minimize_finite_horizon_energy_to_quality`](../LAWS_HUB.md#cap-minimize_finite_horizon_energy_to_quality) — Finite-Horizon Energy-to-Quality (J-to-Q) & Suite Yield** (`variational_work`) ([theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Reach and sustain declared target quality gates with minimal integrated cohort-isolated physical hardware energy (J-to-Q) and bounded update/wall-clock horizons without sacrificing mathematical validity or amortized reliability.
-- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
 - **[`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
+- **[`minimize_finite_horizon_energy_to_quality`](../LAWS_HUB.md#cap-minimize_finite_horizon_energy_to_quality) — Finite-Horizon Energy-to-Quality (J-to-Q) & Suite Yield** (`variational_work`) ([theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Reach and sustain declared target quality gates with minimal integrated cohort-isolated physical hardware energy (J-to-Q) and bounded update/wall-clock horizons without sacrificing mathematical validity or amortized reliability.
+- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Exercises` ([Law 4.1b theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
-- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Isolates` ([Law 5.1 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
-- **[Law 5.2: Finite-Horizon J-to-Q & Amortized Suite Yield](../LAWS_HUB.md#law5_action)** — `Isolates` ([Law 5.2 theory](../../../docs/four-laws.md#law-5--finite-action-physical-work-efficiency)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Exercises` ([Law 4.1b theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 5.1: Per-Step Compute, AD Dispatch & Memory-Sync Economy](../LAWS_HUB.md#law5_step)** — `Exercises` ([Law 5.1 theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
+- **[Law 5.2: Finite-Horizon J-to-Q & Amortized Suite Yield](../LAWS_HUB.md#law5_action)** — `Exercises` ([Law 5.2 theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Exercises` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
-- **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Isolates` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
+- **Theory Domain [Energy-Optimal Learning (J-to-Q)](../LAWS_HUB.md#domain-energy-action)** (`energy-action`) — `Exercises` ([energy-action theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Does the learning system minimize integrated finite-horizon physical energy to reach and sustain declared quality gates without sacrificing mathematical validity?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `energy-action-frontier`, `convergence-rate-gate`, `optimizer-state-bandwidth`, `cohort-isolated-nvml`
 
 ## Common Failure Mode
 
-Bloated multi-buffer optimizers or 6x-slow learning rates inflate total Joules-to-PASS even when they eventually pass, while cheap zero-yield baselines fail the 25-mode quality gate; heterogeneous GPUs are never pooled and emit UNCALIBRATED_COHORT if no matching hardware profile is declared.
+Late acquisition, mode collapse or oversized counted buffers fail the base grade. Nested optimizer tensors escape the byte counter, and a passing base grade can accompany a failing or uncalibrated energy result.
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Recipes that converge slowly on multi-mode grids, carry heavy per-parameter optimizer state (>8 B/param), or incur high per-step wall/energy overhead violate the finite-horizon J-to-PASS or state-bandwidth gates.
 
@@ -111,7 +111,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law5_energy_action_frontier gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5_energy_action_frontier.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed fl_law5_energy_action_frontier gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law5_energy_action_frontier.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law5_energy_action_frontier gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law5_energy_action_frontier.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | aligned_laws task fl_law5_energy_action_frontier requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
@@ -131,7 +131,9 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.101` | 1.32 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1073, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.101` | 1.20 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1049, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.100` | 1.06 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [f17ba30dc9724349b776e9be93a77fdc.json](../technique-receipts/f17ba30dc9724349b776e9be93a77fdc.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.092` | 1.29 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1032, finite_fraction=1, first_pass_step_fraction=0.125 | [c8fd4c169efe4b43a83164823d3a79b8.json](../technique-receipts/c8fd4c169efe4b43a83164823d3a79b8.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -144,9 +146,10 @@ flowchart LR
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **PASS** | `+0.100` | 1.60 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1054, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.100` | 1.08 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [a92bc8c894344efb949fba81717a56b7.json](../technique-receipts/a92bc8c894344efb949fba81717a56b7.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.100` | 1.06 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [f17ba30dc9724349b776e9be93a77fdc.json](../technique-receipts/f17ba30dc9724349b776e9be93a77fdc.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | `+0.000` | 1.51 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=8, final_min_margin=0, finite_fraction=1, first_pass_step_fraction=0.125 | [e7c47ec8f5f74f85b9ad8646bfbd12b5.json](../technique-receipts/e7c47ec8f5f74f85b9ad8646bfbd12b5.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.092` | 1.29 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1032, finite_fraction=1, first_pass_step_fraction=0.125 | [c8fd4c169efe4b43a83164823d3a79b8.json](../technique-receipts/c8fd4c169efe4b43a83164823d3a79b8.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.000` | 1.51 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=8, final_min_margin=0, finite_fraction=1, first_pass_step_fraction=0.125 | [8d3f6601acf847bf82b678969c65c166.json](../technique-receipts/8d3f6601acf847bf82b678969c65c166.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **PASS** | `+0.000` | 1.79 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=8, final_min_margin=0, finite_fraction=1, first_pass_step_fraction=0.125 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.250` | 1.49 kJ | conv_opt_state_bytes_per_param=5.462, final_min_margin=-0.25, finite_fraction=1, first_pass_step_fraction=0.75 | [d8d87564db9c4b25bfca0be976c55264.json](../technique-receipts/d8d87564db9c4b25bfca0be976c55264.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | `-0.250` | 1.53 kJ | conv_opt_state_bytes_per_param=5.462, final_min_margin=-0.25, finite_fraction=1, first_pass_step_fraction=0.75 | [f54c6eff992e42149b4e741c3fcf7285.json](../technique-receipts/f54c6eff992e42149b4e741c3fcf7285.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-0.667` | 7.36 kJ | conv_opt_state_bytes_per_param=0, final_min_margin=-0.6667, finite_fraction=1, first_pass_step_fraction=1 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.667` | 2.53 kJ | conv_opt_state_bytes_per_param=5.462, final_min_margin=-0.4583, finite_fraction=1, first_pass_step_fraction=0.875 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
@@ -156,17 +159,20 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.101` | 1.22 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1049, finite_fraction=1, first_pass_step_fraction=0.125 | [6dc509044c4543048d504d0f7b9c7423.json](../technique-receipts/6dc509044c4543048d504d0f7b9c7423.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.100` | 1.08 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [a92bc8c894344efb949fba81717a56b7.json](../technique-receipts/a92bc8c894344efb949fba81717a56b7.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.100` | 1.06 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1062, finite_fraction=1, first_pass_step_fraction=0.125 | [f17ba30dc9724349b776e9be93a77fdc.json](../technique-receipts/f17ba30dc9724349b776e9be93a77fdc.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | `+0.000` | 1.51 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=8, final_min_margin=0, finite_fraction=1, first_pass_step_fraction=0.125 | [e7c47ec8f5f74f85b9ad8646bfbd12b5.json](../technique-receipts/e7c47ec8f5f74f85b9ad8646bfbd12b5.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.250` | 1.49 kJ | conv_opt_state_bytes_per_param=5.462, final_min_margin=-0.25, finite_fraction=1, first_pass_step_fraction=0.75 | [d8d87564db9c4b25bfca0be976c55264.json](../technique-receipts/d8d87564db9c4b25bfca0be976c55264.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.092` | 1.29 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=0, final_min_margin=0.1032, finite_fraction=1, first_pass_step_fraction=0.125 | [c8fd4c169efe4b43a83164823d3a79b8.json](../technique-receipts/c8fd4c169efe4b43a83164823d3a79b8.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.000` | 1.51 kJ (J-to-PASS) | conv_opt_state_bytes_per_param=8, final_min_margin=0, finite_fraction=1, first_pass_step_fraction=0.125 | [8d3f6601acf847bf82b678969c65c166.json](../technique-receipts/8d3f6601acf847bf82b678969c65c166.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | `-0.250` | 1.53 kJ | conv_opt_state_bytes_per_param=5.462, final_min_margin=-0.25, finite_fraction=1, first_pass_step_fraction=0.75 | [f54c6eff992e42149b4e741c3fcf7285.json](../technique-receipts/f54c6eff992e42149b4e741c3fcf7285.json) |
 
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law5_energy_action_frontier
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law5_energy_action_frontier"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5_energy_action_frontier")'
 ```
 
 **Declaration & Source Files:**

@@ -6,10 +6,10 @@
     "law3_obs"
   ],
   "capabilities": {
-    "isolates": [
+    "isolates": [],
+    "exercises": [
       "recover_partially_observed_distribution"
-    ],
-    "exercises": []
+    ]
   },
   "edge_cases": [
     "independent-masks",
@@ -18,7 +18,7 @@
     "full-gan-trainer"
   ],
   "intuition": "Repaired Law 3.1 partial-observability probe lifting 4 2D corner modes orthogonally into R^8 via a full-spark orthonormal matrix and exposing only independent 4-of-8 block masks M1 perp M2 (p=0.50) through the full unmodified GANTrainer with zero dropped transport or conditional-fiber hijacking.",
-  "failure_mode": "Under independent masks M1 perp M2, naive ambient Euclidean matching drives the optimum to X* = 0.50 E[Y] (center_shrinkage_err ~ 0.50, var_ratio ~ 0.25), while routing binary masks into continuous conditional fiber models collapses mode recovery.",
+  "failure_mode": "Half-scale shrinkage distorts the recovered centers and global variance. Four point masses exactly at the true centers still pass both gates despite having zero within-mode variance.",
   "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,200 updates, B=128, P=128, supersedes `fl_law5a_masked_obs_recovery`).",
   "diagram_kind": "misgan_masked",
   "custom_mermaid": null

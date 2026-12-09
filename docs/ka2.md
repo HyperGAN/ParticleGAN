@@ -1,4 +1,6 @@
-# KA2: the previous ParticleGAN default
+# KA2 training formulation
+
+<a id="ka2-the-previous-particlegan-default"></a>
 
 `get_recipe("ka2")` and `GANTrainer` with that explicit recipe train with **KA2**. It is a relativistic-paired
 logistic GAN with a learned particle prior, and the same recipe as the earlier

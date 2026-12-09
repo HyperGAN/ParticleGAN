@@ -1,6 +1,6 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 5A Probe: 4D Full-Spark Masked-Observation Recovery (3-of-4 Sensor Masks) (`fl_law5a_masked_obs_recovery`)
 
@@ -12,8 +12,7 @@
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `masked-observation` `observation-injectivity` `4d-subspace` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `law5_probe` / `fl_law5a_masked_obs_recovery` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
@@ -32,6 +31,7 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 ### Isolates (Discriminating)
 
 - **[`recover_partially_observed_distribution`](../LAWS_HUB.md#cap-recover_partially_observed_distribution) — Partial & Masked Observation Distribution Recovery** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Recover the complete uncorrupted target distribution from randomly masked, block-dropped, or partially observed finite batches (with independent masks M_1 perp M_2) without scale-erasing normalization distortion or independent-mask shrinkage toward p * E[Y].
+  Declared gate metrics include `modes`, `hq`, `mass_tv`, `off_plane_rms`, `var_ratio_err`.
 
 ### Exercises (Contextual)
 
@@ -39,7 +39,7 @@ Simplified standalone public-API Law 5A probe: lifts a 4-mode 2D corner Gaussian
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 3.1: Partial & Corrupted Observation Injectivity](../LAWS_HUB.md#law3_obs)** — `Isolates` ([Law 3.1 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Edge-case tags:** `masked-observation`, `observation-injectivity`, `4d-subspace`
@@ -103,7 +103,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v17` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law5a_masked_obs_recovery.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law5a_masked_obs_recovery.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5a_masked_obs_recovery requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5a_masked_obs_recovery.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5a_masked_obs_recovery.gif) |
@@ -123,8 +123,10 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.078` | 981 J (J-to-PASS) | final_min_margin=0.1546, finite_fraction=1, hq=0.9814, mass_tv=0.03174 | [ccb34d1a60434b4da56d347fdeb2947d.json](../technique-receipts/ccb34d1a60434b4da56d347fdeb2947d.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.058` | 940 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [146b60741b7b4f928dc075ed147b1928.json](../technique-receipts/146b60741b7b4f928dc075ed147b1928.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.058` | 818 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [398183c2fb714ca5b3d2f2871440a5cf.json](../technique-receipts/398183c2fb714ca5b3d2f2871440a5cf.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.041` | 954 J (J-to-PASS) | final_min_margin=0.1684, finite_fraction=1, hq=0.9932, mass_tv=0.0376 | [64e1518c2122490e9c5d507aa2fe00c9.json](../technique-receipts/64e1518c2122490e9c5d507aa2fe00c9.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `965fc8f0` | **PASS** | — | 1.13 kJ (J-to-PASS) | finite_fraction=1, hq=0.8594, mass_tv=0.05469, modes=4 | [28bc46954aef4d1695e7760d620a37ae.json](../technique-receipts/28bc46954aef4d1695e7760d620a37ae.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | `901ea8f3` | **PASS** | — | 390 J (J-to-PASS) | finite_fraction=1, hq=0.9541, mass_tv=0.04199, modes=4 | [bde8cf8ad87f45309e31f749d41e1f78.json](../technique-receipts/bde8cf8ad87f45309e31f749d41e1f78.json) |
 | `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `08c3d754` | **PASS** | — | 223 J (J-to-PASS) | finite_fraction=1, hq=0.9878, mass_tv=0.008301, modes=4 | [7f2e014f4f2a4660bd164333805f037b.json](../technique-receipts/7f2e014f4f2a4660bd164333805f037b.json) |
@@ -132,8 +134,8 @@ flowchart LR
 | `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `e9b4ef6a` | **PASS** | — | 481 J (J-to-PASS) | finite_fraction=1, hq=0.999, mass_tv=0.05322, modes=4 | [72ac20d4dd074fa5a1bca2549e4d38ea.json](../technique-receipts/72ac20d4dd074fa5a1bca2549e4d38ea.json) |
 | `rhbi-v12` | `rhbi` | NVIDIA L4 | `6dcc6e50` | **PASS** | — | 445 J (J-to-PASS) | finite_fraction=1, hq=0.9478, mass_tv=0.05713, modes=4 | [2a551200aa204d81bc7bd96fc6efeabb.json](../technique-receipts/2a551200aa204d81bc7bd96fc6efeabb.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | — | 1.54 kJ (J-to-PASS) | finite_fraction=1, hq=0.9956, mass_tv=0.0249, modes=4 | [896123101aa546c0b88306e16322998f.json](../technique-receipts/896123101aa546c0b88306e16322998f.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.134` | 3.74 kJ | final_min_margin=-0.08663, finite_fraction=1, hq=0.7764, mass_tv=0.02344 | [15e2369fe53e4dd58e4e576b74743f1e.json](../technique-receipts/15e2369fe53e4dd58e4e576b74743f1e.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.134` | 1.45 kJ | final_min_margin=0.06675, finite_fraction=1, hq=0.9067, mass_tv=0.02197 | [05fec9ab0326483f9bbff728274a52e9.json](../technique-receipts/05fec9ab0326483f9bbff728274a52e9.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.134` | 3.60 kJ | final_min_margin=-0.08663, finite_fraction=1, hq=0.7764, mass_tv=0.02344 | [199fa2cb4e204da192302deec1fcf261.json](../technique-receipts/199fa2cb4e204da192302deec1fcf261.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | `-0.134` | 1.58 kJ | final_min_margin=0.06675, finite_fraction=1, hq=0.9067, mass_tv=0.02197 | [76a6e8bf422f4656b19c78b912c2b6af.json](../technique-receipts/76a6e8bf422f4656b19c78b912c2b6af.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.150` | 2.23 kJ | final_min_margin=0.06273, finite_fraction=1, hq=0.9033, mass_tv=0.02197 | [c7bf107b99604df992a688bac73e7bce.json](../technique-receipts/c7bf107b99604df992a688bac73e7bce.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA L4 | `ab69cbd5` | **FAIL** | — | 1.14 kJ | finite_fraction=1, hq=0.9795, mass_tv=0.04199, modes=4 | [908f651622ea4b53bd03bc044fbb5f34.json](../technique-receipts/908f651622ea4b53bd03bc044fbb5f34.json) |
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `ae60fe82` | **FAIL** | — | 638 J | finite_fraction=1, hq=0.9995, mass_tv=0.02539, modes=4 | [d211bfb44f094335814afa23f9ffc474.json](../technique-receipts/d211bfb44f094335814afa23f9ffc474.json) |
@@ -141,9 +143,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law5a_masked_obs_recovery
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law5a_masked_obs_recovery"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law5a_masked_obs_recovery")'
 ```
 
 **Declaration & Source Files:**

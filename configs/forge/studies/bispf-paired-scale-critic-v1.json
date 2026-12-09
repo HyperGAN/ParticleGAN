@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "bispf-paired-scale-critic-v1",
+  "status": "ready",
+  "candidate": "bispf-optimized-v1",
+  "control": {
+    "candidate_id": "bispf-optimized-v1",
+    "task_map": {
+      "cap_paired_scale_critic": "fl_law44_two_scale_stationary"
+    }
+  },
+  "hypothesis": "After 96 public-trainer updates per arm, the 90th percentile of the absolute paired log2 error in dimensionless critic slope exceeds one on the fixed grid at units 1 and 8. The study tests this final prediction. The task separately requires all five slope and gauge bounds to hold over its three terminal observations.",
+  "competing_explanation": "The unchanged BISPF recipe could preserve dimensionless slopes to within a factor of two on at least 90% of paired rows. Its sample quality and its mean logit can both look stable even if the force comparison fails. Score the same panel with a damaged critic to separate scorer sensitivity from learned behavior. The study control binds the earlier sample-only task design. Only the two unit arms of the new task are trained.",
+  "scope": {
+    "view": "paired_scale_critic",
+    "through_tier": 1,
+    "execution_backend": "cpu"
+  },
+  "campaign": {
+    "id": "bispf-paired-scale-critic-v1",
+    "candidate_budget_seconds": 120,
+    "budget_seconds": 120
+  },
+  "max_rounds": 1,
+  "prior_evidence": [
+    {
+      "path": "reports/forge/records/readout-66558b39fa795b37375d63cc.json",
+      "selector": ["task_results", 14],
+      "identity": {
+        "task_id": "fl_law44_two_scale_stationary",
+        "_attempt_id": "3bf0f7f509244c9e9befe906897e61a5",
+        "compatibility_key": "4edf67065631589575a94ab4f3875ca6a62b63e69ab9b6582264a8268e2ac382",
+        "gate_status": "FAIL"
+      },
+      "use": "motivation_only"
+    }
+  ],
+  "prediction": {
+    "task_id": "cap_paired_scale_critic",
+    "metric": "p90_paired_log2_slope_error",
+    "op": ">",
+    "threshold": 1.0,
+    "phase": "final"
+  },
+  "falsifier": {
+    "task_id": "cap_paired_scale_critic",
+    "metric": "p90_paired_log2_slope_error",
+    "op": "<=",
+    "threshold": 1.0,
+    "phase": "final"
+  },
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

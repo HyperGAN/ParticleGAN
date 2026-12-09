@@ -1,26 +1,25 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Aligned Law 4.2 Probe (v2): 16-Layer Skip-Free Deep Critic with Trajectory Peak Valley ROC-AUC (`fl_law4_cond_swap_deep_critic_v2`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 4.2](../LAWS_HUB.md#law4_cond) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`recover_deep_spectral_conditioning`](../LAWS_HUB.md#cap-recover_deep_spectral_conditioning) · **Exercises:** [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
-| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(isolates)* |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 4.2](../LAWS_HUB.md#law4_cond) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`recover_deep_spectral_conditioning`](../LAWS_HUB.md#cap-recover_deep_spectral_conditioning) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `deep-16-layer-critic` `rank-collapse` `dead-critic-ot-loophole` `skip-free-conditioning` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law4_cond_swap_deep_critic_v2` |
 | **Prior** | `mog` (sigma=`0.08`, standardize=`False`) |
 | **Update Budget** | `800` steps |
 
 ## What This Experiment Tests
 
-Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 16L skip-free D, fourier=0) that closes the direct-OT dead-critic loophole without the Nash-equilibrium terminal-decay paradox: gates running trajectory peak held-out D(x) core-vs-valley ROC-AUC (peak_critic_valley_auc >= 0.85) alongside terminal generated mode/HQ/valley metrics.
+Train a three-layer generator and a 16-layer skip-free critic on an eight-mode ring. Grade generated samples and require the critic's best observed core-versus-valley AUC to reach 0.85 during training.
 
 > [!NOTE]
 > **Protocol notes:** Aligned Laws v4/v3 diagnostic probe (`aligned-laws-v4`, 800 updates, B=256, P=256, gates trajectory peak_critic_valley_auc >= 0.85).
@@ -31,27 +30,28 @@ Calibrated Law 4.2 deep-critic conditioning probe on an 8-mode 2D ring (3L G + 1
 
 ### Isolates (Discriminating)
 
-- **[`recover_deep_spectral_conditioning`](../LAWS_HUB.md#cap-recover_deep_spectral_conditioning) — Deep-Network Rotated Spectral Conditioning** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Recover collapsed subdominant singular directions along their true rotated singular basis in deep skip-free networks (symmetrically across deep generators and deep critics) without off-basis distortion or destructive spatial force-field jitter on healthy shallow layers.
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
 - **[`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+- **[`recover_deep_spectral_conditioning`](../LAWS_HUB.md#cap-recover_deep_spectral_conditioning) — Deep-Network Rotated Spectral Conditioning** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Recover collapsed subdominant singular directions along their true rotated singular basis in deep skip-free networks (symmetrically across deep generators and deep critics) without off-basis distortion or destructive spatial force-field jitter on healthy shallow layers.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/four-laws.md#law-2--potential-force--dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
-- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` ([Law 4.2 theory](../../../docs/four-laws.md#law-4--realizable-conditioned-contractive-dynamics)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 2.1: Scale-Equivariant Whitened Slope & Logit Gauge](../LAWS_HUB.md#law2_slope)** — `Exercises` ([Law 2.1 theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Exercises` ([Law 4.2 theory](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal-bundle dissipation?
-- **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Isolates` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
-- **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Isolates` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
+- **Theory Domain [Potential Force and Dissipation Geometry](../LAWS_HUB.md#domain-potential-force)** (`potential-force`) — `Exercises` ([potential-force theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?
+- **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Exercises` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
+- **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `deep-16-layer-critic`, `rank-collapse`, `dead-critic-ot-loophole`, `skip-free-conditioning`
 
 ## Common Failure Mode
 
-Unconditioned 16-layer skip-free critics suffer rank-1 singular collapse; even if sample-space OT masks generator quality, the dead critic stays near ~0.50 peak core-vs-valley ROC-AUC across training and fails.
+A critic that always scores cores and valleys equally fails the peak AUC gate. Once the peak crosses the threshold, weaker later discrimination can still pass. Layer singular values are unmeasured.
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Deep 16-layer skip-free critics suffer severe gradient vanishing/explosion or under-conditioned first layers so either the generator fails to separate modes or the critic stays flat below peak_critic_valley_auc >= 0.85 (even when v3's relaxed AUC schedule or wider budgets pass).
 
@@ -120,7 +120,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v17` | **FAIL** | failed fl_law4_cond_swap_deep_critic_v2 thresholds: peak_critic_valley_auc >= 0.85 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law4_cond_swap_deep_critic_v2.gif) |
+| **Unified** | `unified-v19` | **FAIL** | failed fl_law4_cond_swap_deep_critic_v2 thresholds: peak_critic_valley_auc >= 0.85 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law4_cond_swap_deep_critic_v2.gif) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -129,14 +129,15 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | `+0.085` | 1.38 kJ (J-to-PASS) | critic_valley_auc=1, final_min_margin=0.1409, finite_fraction=1, hq=0.9697 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | `+0.077` | 1.65 kJ (J-to-PASS) | critic_valley_auc=0.9999, final_min_margin=0.1285, finite_fraction=1, hq=0.9592 | [eae0fa4714484e8fb472c27435606047.json](../technique-receipts/eae0fa4714484e8fb472c27435606047.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **PASS** | `+0.077` | 1.68 kJ (J-to-PASS) | critic_valley_auc=0.9999, final_min_margin=0.1285, finite_fraction=1, hq=0.9592 | [16f25f4fa0114948ac42d5ef880a4488.json](../technique-receipts/16f25f4fa0114948ac42d5ef880a4488.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | `-0.087` | 3.05 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [4d00fd2adb014806bc91635f6c2d6f50.json](../technique-receipts/4d00fd2adb014806bc91635f6c2d6f50.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-0.147` | 4.12 kJ | critic_valley_auc=0.6758, final_min_margin=-0.1467, finite_fraction=1, hq=0.999 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.199` | 3.61 kJ | critic_valley_auc=0.5184, final_min_margin=-0.1989, finite_fraction=1, hq=0.9988 | [6c5cc379361e4e088e2828d63390c69a.json](../technique-receipts/6c5cc379361e4e088e2828d63390c69a.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | `-0.208` | 4.62 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **FAIL** | `-0.208` | 4.45 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `1fb841ac` | **FAIL** | `-0.310` | 5.56 kJ | critic_valley_auc=0.6139, final_min_margin=-0.2778, finite_fraction=1, hq=0.99 | [readout-1daae7030712a4eef8be4fbe.json](../records/readout-1daae7030712a4eef8be4fbe.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.328` | 4.28 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [c85503aee32948aca9f67332eeb5fae0.json](../technique-receipts/c85503aee32948aca9f67332eeb5fae0.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.328` | 4.30 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [38a97d041df84533b136ca1375a266ff.json](../technique-receipts/38a97d041df84533b136ca1375a266ff.json) |
 | `recipe-prior-refactor-bcap-pure-v1` | `bcap-dualnorm` | NVIDIA RTX A6000 | `46c6e8ae` | **FAIL** | `-5.250` | 5.36 kJ | critic_valley_auc=0.5133, final_min_margin=-5.25, finite_fraction=1, hq=0 | [readout-10a88aa93ccce17fdc479ddd.json](../records/readout-10a88aa93ccce17fdc479ddd.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -145,17 +146,20 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **PASS** | `+0.077` | 1.65 kJ (J-to-PASS) | critic_valley_auc=0.9999, final_min_margin=0.1285, finite_fraction=1, hq=0.9592 | [eae0fa4714484e8fb472c27435606047.json](../technique-receipts/eae0fa4714484e8fb472c27435606047.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **PASS** | `+0.077` | 1.68 kJ (J-to-PASS) | critic_valley_auc=0.9999, final_min_margin=0.1285, finite_fraction=1, hq=0.9592 | [16f25f4fa0114948ac42d5ef880a4488.json](../technique-receipts/16f25f4fa0114948ac42d5ef880a4488.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | `-0.087` | 3.05 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [4d00fd2adb014806bc91635f6c2d6f50.json](../technique-receipts/4d00fd2adb014806bc91635f6c2d6f50.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.328` | 4.28 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [c85503aee32948aca9f67332eeb5fae0.json](../technique-receipts/c85503aee32948aca9f67332eeb5fae0.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **FAIL** | `-0.146` | 3.69 kJ | critic_valley_auc=0.3645, final_min_margin=-0.1456, finite_fraction=1, hq=0.9985 | [968473a14e134ce3b2d9c9f42aa802ab.json](../technique-receipts/968473a14e134ce3b2d9c9f42aa802ab.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.199` | 3.61 kJ | critic_valley_auc=0.5184, final_min_margin=-0.1989, finite_fraction=1, hq=0.9988 | [6c5cc379361e4e088e2828d63390c69a.json](../technique-receipts/6c5cc379361e4e088e2828d63390c69a.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.328` | 4.30 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [38a97d041df84533b136ca1375a266ff.json](../technique-receipts/38a97d041df84533b136ca1375a266ff.json) |
 
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law4_cond_swap_deep_critic_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law4_cond_swap_deep_critic_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law4_cond_swap_deep_critic_v2")'
 ```
 
 **Declaration & Source Files:**

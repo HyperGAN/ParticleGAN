@@ -1,6 +1,6 @@
 {
   "schema": "forge_problem_definitions_v1",
-  "evidence_date": "2026-10-15",
+  "evidence_date": "2026-12-07",
   "problems": [
     {
       "task": "vector_unequal_width",
@@ -1170,9 +1170,9 @@
       "title": "Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup",
       "intent": "Isolates online temporal filtering under abrupt non-stationarity: Arm A drops a 4-corner 2D Gaussian scale 1000x (10.0 -> 0.01) at step 401 (requiring 4/4 modes, shock_hq >= 0.85, shock_var_ratio_err <= 0.30); Arm B holds x_2 silent for 400 steps before activating symmetrically at step 401 (requiring 4/4 modes, wakeup_hq >= 0.85, wakeup_excursion_ratio <= 3.5).",
       "problem": "Slow exponential moving averages or unadapted second-moment buffers retain stale 10^6x variance memory after a 1000x downward scale shock (freezing step sizes) or explode when a previously cold zero-variance coordinate wakes up with tiny denominator state.",
-      "pass_summary": "No selected rev-23 family passes; recorded FAIL on all 11 unblocked families (Axiom, BCAP, BISPF, EMPF, GAN v3 release 0.7, K3P, KA2, R1/R2, RHBI, Unified, WFR-Core); BLOCKED on Atlas, E22.",
+      "pass_summary": "Passed by Unified (`unified-v18`, first selected family in repository history to pass on rev-26 NVIDIA L4); recorded FAIL on 10 unblocked families (Axiom, BCAP, BISPF, EMPF, GAN v3 release 0.7, K3P, KA2, R1/R2, RHBI, WFR-Core); BLOCKED on Atlas, E22.",
       "passers": [
-        "No current rev-23 pinned family passes; open frontier capability gap across all selected families."
+        "Unified (`unified-v18`, rev-26 NVIDIA L4 at `ff1aacf48df6`)."
       ],
       "next_step": "Design a scale-homogeneous, clock-free temporal filter that tracks abrupt 1000x downward scale shocks and bounds cold-coordinate wakeups without breaking stationary stability or restart invariance.",
       "evidence": [
@@ -1225,6 +1225,90 @@
         {
           "label": "Task declaration",
           "path": "configs/forge/tasks/fl_law5_energy_action_frontier.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_finite_sample_critic_memorization",
+      "title": "Law 2.4 Capability Probe: Finite-Sample Overcapacity Critic Memorization (32x32x3 RGB)",
+      "intent": "Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 with >12,000 params/sample) isolating finite-sample critic generalization without empirical-support memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_critic_slope_med >= 0.01) while preserving Arm A (<= 45) and Arm B (<= 55) feature FID.",
+      "problem": "Overparameterized spatial critics on small fixed training sets (N=256) memorize empirical examples (high overfitting ratio r_v and train-vs-heldout accuracy gap), collapsing generator generalization even when the same critic converges cleanly on streaming N=inf data and a smaller critic succeeds on N=256.",
+      "pass_summary": "No selected rev-26 family passes on NVIDIA L4: FAIL on Axiom (`axiom-v6`) and WFR-Core (`wfr-core`); wall-time INCOMPLETE on Unified (`unified-v18`); BLOCKED on Atlas, E22; unmeasured on Tier-1-only families.",
+      "passers": [
+        "No current rev-26 NVIDIA L4 pinned family passes; open Law 2.4 finite-sample critic generalization frontier."
+      ],
+      "next_step": "Measure unified-v18 and matched family baselines on discriminator_stability rev-26 to verify whether finite-sample critic generalization holds without sacrificing fresh-data convergence.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_finite_sample_critic_memorization.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_finite_sample_critic_memorization.json"
+        }
+      ]
+    },
+    {
+      "task": "global_minima_algebraic_net",
+      "title": "Global Minima Probe: Minimal 42-Parameter 4-ReLU Algebraic Set-Operations Manifold",
+      "intent": "Tests whether unmodified GANTrainer with a provably minimal 42-parameter 2-layer ReLU generator (Linear(2,4)->ReLU->Linear(4,6), exact planted oracle error = 0.0) converges to the exact continuous 6D manifold X = (u1, u2, u1+u2, max(u1,u2), min(u1,u2), |u1-u2|) for u ~ N(0, I_2) across five final clean live checks.",
+      "problem": "Because the generator has zero spare ReLU units, dead or misaligned hyperplanes and adversarial optimization noise trap training in suboptimal local minima instead of reaching the exact zero-error algebraic manifold.",
+      "pass_summary": "No selected rev-26 family passes on NVIDIA L4: FAIL on Unified (`unified-v18`), Axiom (`axiom-v6`), and WFR-Core (`wfr-core`); BLOCKED on Atlas, E22; unmeasured on Tier-1-only families.",
+      "passers": [
+        "No current rev-26 NVIDIA L4 pinned family passes; open minimal-capacity global-minima frontier."
+      ],
+      "next_step": "Measure unified-v18 and matched family baselines on discriminator_stability rev-26.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/global_minima_algebraic_net.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/global_minima_algebraic_net.json"
+        }
+      ]
+    },
+    {
+      "task": "global_minima_lp_polytope",
+      "title": "Law 3.1 Global Minima Probe: Cost-Conditioned 6-Vertex LP Polytope Optimum Manifold",
+      "intent": "Tests whether unmodified GANTrainer learns the HiGHS-verified LP solution manifold X = (c, argmin_{Ax<=b} c^T x) in R^4 over a strictly convex asymmetric 6-vertex polytope, grading exact primal feasibility violation, LP optimality gap, 6/6 vertex recovery, and normal-cone mass TV across five final clean live checks.",
+      "problem": "Generators that smooth across piecewise-constant normal-cone boundaries produce infeasible interior averages with large LP optimality gaps or miss sharp polytope vertices.",
+      "pass_summary": "No selected rev-26 family passes on NVIDIA L4: FAIL on WFR-Core (`wfr-core`); wall-time INCOMPLETE on Unified (`unified-v18`) and Axiom (`axiom-v6`); BLOCKED on Atlas, E22; unmeasured on Tier-1-only families.",
+      "passers": [
+        "No current rev-26 NVIDIA L4 pinned family passes; open LP polytope global-minima frontier."
+      ],
+      "next_step": "Measure unified-v18 and matched family baselines on discriminator_stability rev-26.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/global_minima_lp_polytope.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/global_minima_lp_polytope.json"
+        }
+      ]
+    },
+    {
+      "task": "grid25_convergence_efficiency",
+      "title": "Law 5 Convergence Efficiency Stretch: Sustained 25-Mode Grid by Update 250 / 209 (RTX A6000 NVML)",
+      "intent": "Confirm sustained clean 25-mode Gaussian grid quality by update 250 within 6,000 gross GPU joules on a dedicated NVIDIA RTX A6000 NVML energy counter, while recording secondary confirmation by update 209 on the same complete 1,000-update run.",
+      "problem": "Slow early acquisition or high per-step energy delays sustained 25-mode convergence past update 250 or exceeds the 6,000 J budget; non-RTX A6000 hosts honestly report BLOCKED because the task binds to a direct RTX A6000 NVML counter.",
+      "pass_summary": "Hardware-bound BLOCKED across all measured rev-26 NVIDIA L4 families (Unified, Axiom, WFR-Core, Atlas, E22); requires dedicated NVIDIA RTX A6000 NVML cohort.",
+      "passers": [
+        "Requires dedicated NVIDIA RTX A6000 NVML cohort (honestly BLOCKED on Colab NVIDIA L4)."
+      ],
+      "next_step": "Record honest hardware-bound BLOCKED receipts on Colab NVIDIA L4 rev-26 runs and evaluate on a dedicated RTX A6000 cohort when available.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/grid25_convergence_efficiency.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/grid25_convergence_efficiency.json"
         }
       ]
     }

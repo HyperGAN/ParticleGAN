@@ -12,12 +12,20 @@ the generator, so that the prior itself can move toward the data's modes. You wr
 ordinary PyTorch GAN loop, or call `GANTrainer`, and a *recipe* builds the optimizers,
 critic penalty and prior regularizer.
 
+We use this library to discover how to stabilize GAN training with less energy.
+An agent starts with an unexpected result, isolates what the learner needs to
+do, and asks which explanation predicts the failure. That capability guides a
+recipe change. Testing the same recipe against the target and its controls can
+expose a missing capability or a gap in the theory. We check the resulting
+prediction on an untouched task and compare the joules needed to reach and
+sustain quality on matched hardware. [The agent research loop for GAN stabilization](docs/forge-hill-climb-process.md)
+
 ## Install
 
 Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.16.2)
+python -m pip install particlegan           # the library (0.17.0)
 ```
 
 To run the examples, experiments and tests, install from source with the extras you need:
@@ -67,47 +75,12 @@ for _ in range(recipe.total_steps):
 samples = trainer.sample(1024)
 ```
 
-`get_recipe()` returns the default recipe, **Unified-v17** (`DEFAULT_RECIPE = "unified_v17"` in
-[particlegan/recipes.py](particlegan/recipes.py), matching `unified-v17`).
-It is our isolated Five-Laws capability-complete core (`particlegan/_unified_v17/`, schema-validated
-fail-closed checkpoints, zero modifications to `_unified_v11..v16`, exact `179` `Recipe` fields) with
-strictly **zero `torch.autograd.grad`, zero SVD, zero `eigh`, zero `pinv`, and strictly clock-free
-dynamics**, uniting: for Law 1, `UnifiedV17PriorRegularizer` (`O(d)`-equivariant Cholesky-whitened
-Born-Infeld Burg Log-Det pullback for `d <= 64`, Marchenko-Pastur shrinkage + 1D Fisher mode
-isolation, Mahalanobis Born-Infeld OT, continuous thermal freeze + Feydy vertex debiasing
-`feydy_atomic_v17`, and minority-spill control, `prior_reg = 0.02`); for Law 2 & Law 5,
-`UnifiedV17CriticPenalty` (Zero-Jensen causal Anticipatory $C^1$ Hill-Cap spatial critic
-regularization driven by checkpointed `ema_grad_sq`, exact analytical BCE half-curvature-thresholded
-logit gauge conservation at $`\Delta_{\mathrm{half}} = 4 \ln(1 + \sqrt{2})`$, element-budgeted
-orthogonal spatial probes on `1024 < dim <= 8192`, cyclic 1-pass `fwAD` on `dim > 8192` spatial
-critics keeping `dcgan_r256` peak VRAM at `784.3 MiB`, and `(B,D) <-> (B,D,1,1)` singleton-spatial
-gauge parity); for Law 3, `UnifiedV17GANLoss` / `UnifiedV17CouplingLoss` / `UnifiedV17CondFiberBank`
-(FP64 co-observed masked transport, zero-`eigh` block subspace iteration with Marchenko-Pastur rank
-guard, spatial distance-contrast confidence skip, affine-invariant Satterthwaite-Inverse-Wishart
-Stein/KL conditional fiber transport with bounded quadratic OOS radial drift, and pooled
-Cholesky-whitened Sinkhorn+SW2 continuous BiGAN inversion); and for Law 4 & Law 5,
-`UnifiedV17Optimizer` (`optimizer_family = "unified_v17_equil"`: exact `2x` Huber-clamped fast scale
-+ shock-gated / spike-locked and multi-objective peak relaxation, depth-covariant homothety scale
-gauge transport, contracting spatial-conv ratio floor `0.50`, zero-sync Deep-Nash equilibrium
-settling with depth-gated batched FP32 Polar-Then-Settle on deep `>= 8`-layer non-spatial critics
-and generators, zero-state 4D Conv2d Frob-MP using **`8 bytes`** total optimizer state across 23.4M
-DCGAN parameters, zero-`pinv` analytic `direction_blend`, `optimizer_smoothing = 0.0061`, and
-`bf16_channels_last` conv training at constant rates).
-Explicit `get_recipe("unified_v16")` (0.15.0 Five-Laws default matching `unified-v16`),
-`get_recipe("axiom")` (0.14.0 clean-slate 9-module core matching `axiom-v6`),
-`get_recipe("wfr_core")` (clean-slate RpGAN + Sharp Sinkhorn + ME-Adam), `get_recipe("unified_v15")`
-(archived rev-22 screening cohort), `get_recipe("unified_v12")` (0.12.0 default),
-`get_recipe("unified_v11")` (0.11.x preset), `get_recipe("minimal")` (compact zero-Newton-Schulz
-fast core), `get_recipe("empf")` (`empf-v8`), `get_recipe("rhbi_optimized")` (`rhbi-v12`),
-`get_recipe("rhbi")` and `get_recipe("bispf_optimized")` retain named presets. See
-**[Laws of Adversarial Generative Learning](docs/theory-laws.md)** for the
-implementation-independent mathematical theory (subject to revision as research progresses),
-**[Empirical Learnings & Failure Postmortems](docs/theory-learnings.md)** for epistemic caveats,
-falsified claims, concrete postmortems, and hardware energy decompositions,
-**[Explore by Laws](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**
-for dedicated per-experiment pages, target schematics, and law-to-family cross-links, the
-[research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names) for acronyms, and the
-[recipe settings and evidence](docs/api.md#recipes-and-defaults) for configuration details.
+A model family selects what is being trained. A trainer preset supplies its
+losses, optimizers, penalties and prior update rule. For example,
+`get_recipe("ae_gan", trainer="ka2")` selects an autoencoder GAN with KA2
+updates in a caller-owned loop. For the unconditional scalar GAN above,
+`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v19.
+[Recipe selector](particlegan/recipes.py) · [Recipe settings](docs/api.md#recipes-and-defaults) · [Unified family results](reports/forge/families/unified.md)
 
 Without `prior=`, the trainer builds a randomly drawn particle table. Networks
 and device placement belong to the caller. The trainer does not reinitialize
@@ -131,54 +104,64 @@ quality metrics and checkpoint continuation.
 
 ## Results and status
 
-Explore the live research and benchmark evidence across three synchronized views:
+A finite-sample experiment illustrates how a passing result can raise a new
+question. A large critic learned to recognize its 256 training examples. In
+the recorded RTX A6000 probe, switching from Unified-v17 to Unified-v18
+reduced the critic’s overfitting ratio from 2.03 to 0.226. The same change
+worsened feature FID on the fresh-data control from 18.2 to 41.13, still within
+its limit of 45. The resulting prediction for a larger task includes an
+early-quality check to distinguish better generalization from slower learning.
+[Experiment and gates](reports/forge/experiments/cap_finite_sample_critic_memorization.md) · [GAN stabilization findings and open questions](docs/theory-learnings.md)
+
+Explore the live research and benchmark evidence across three synchronized views.
 
 - **[Research Portal (GitHub Pages)](https://hypergan.github.io/ParticleGAN/)** — searchable documentation portal with interactive leaderboard, NVML energy Pareto scatter, evolving laws, family narratives, and dedicated per-experiment pages.
 - **[Interactive Leaderboard Space (Hugging Face)](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)** — live receipt explorer, Laws × Family matrix, Experiment Deep-Dive schematics, and side-by-side training GIFs streamed from [`HyperGAN/particlegan-forge-evidence`](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence).
-- **[Technique Inventory (GitHub)](reports/forge/technique-inventory.md)** — the single canonical status page in Git, alongside **[Explore by Laws](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**. Other report pages are historical records.
+- **[Technique Inventory (GitHub)](reports/forge/technique-inventory.md)** — the single canonical status page in Git (including the generated **[Capability Matrix](reports/forge/technique-inventory.md#capability-matrix)** showing the active hill-climb frontier across top families), alongside **[Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**. Other report pages are historical records.
 
-What the evidence does and does not show today:
+The published results below identify their recipe, task and hardware cohort.
 
-- **The default is a research selection, not a qualified winner.** Across matched single-`source_digest`
-  Forge evaluations (`63ffef5de68b` replicating `94177a413` / `8c7ef2d2a`, `seed = 0`,
-  `deterministic_orthogonal_`), the promoted **`unified_v17`** default
-  (`DEFAULT_RECIPE = "unified_v17"`, matching `unified-v17`, PR #709) is the first recipe in
-  repository history to sweep **`17/17` (`100%`) probes PASS** on `aligned-laws-v5` across BOTH
-  uncontended NVIDIA RTX A6000
-  ([`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json) &
-  [LAWS_HUB.md](reports/forge/LAWS_HUB.md): `3/3` Law 1, `3/3` Law 2, `5/5` Law 3, `5/5` Law 4,
-  `1/1` Law 5; **`26/27` total PASS**, **`0.00 kJ` wasted**, **`7.57 kJ/PASS`**) and Colab NVIDIA L4
-  (**`25/26`** runnable non-blocked PASS, `17/17` probes PASS), **`16/17` probes PASS** on RTX A6000
-  `aligned-laws-v4`
-  ([`readout-764d61e4`](reports/forge/records/readout-764d61e41d9a536ae8f20b45.json): `25/27` total,
-  `4.45 kJ` wasted, `-52.5%` vs `unified-v16`), **`3/3`** standalone `cap_*` probes PASS on RTX
-  A6000, **`10/10` (`100%`)** on NVIDIA L4 `four-laws-adherence-v2` (`46.70 kJ`), **`14/14` (`100%`)**
-  on NVIDIA L4 `r4-occam-ablation-v1`, and **`63/67` PASS** on NVIDIA L4 `discriminator_stability`
-  rev-23 (**`62/66` active full suite = `93.9%`** vs `unified-v16`'s `59/66` = `89.4%` and
-  `unified-v15`'s `43/66` = `65.2%`; **`41/42` Required** including `28/28` T2 and `3/3` T3,
-  **`21/24` Stretch**, **`1/1` Diagnostic**).
-  On uncontended NVML `dcgan_performance_r256` energy benchmarks, `unified-v17` runs at
-  **`92.19 ms/step` / `174.0 img/s` / `6.465 J/step` (`3.34 J/step` dynamic) / `820.7 MiB`** peak
-  VRAM on Colab NVIDIA L4
-  ([`l4-unified-v15-v16-v17-energy-benchmark.json`](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json):
-  **`1.96×` faster**, **`-50.3%` step energy**, **`-59.3%` peak VRAM**, and **`-36.7%` `ring16`
-  J-to-sustained-pass** vs `unified-v15`'s `180.54 ms/step` / `13.000 J/step` / `2,015.4 MiB`) and
-  **`45.68 ms/step` / `348.7 img/s` / `784.27 MiB`** on RTX A6000
-  ([`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json),
-  vs `1,147.6 MiB` `unified-v15`) with **`8 bytes`** total optimizer state across 23.4M parameters
-  (`0.0 B/param` Conv2d discriminator state). On the canonical
-  [technique inventory](reports/forge/technique-inventory.md)
-  (`configs/forge/selections/family-current-v1.json`, advanced cleanly across all 13 families onto
-  `discriminator_stability` rev-23 on `NVIDIA L4` with `default_adoption: false` and rev-22
-  preserved byte-for-byte in `configs/forge/selections/history/` and `manifest.archived_policies`),
-  `unified` now pins **`unified-v17`** (`62/66` active = `93.9%`, `63/67` total, `106/107` counted
-  view requirements, `21/24` Stretch, `6.465 J/step` L4 `dcgan_r256`, `2,424.3 J` `grid100`
-  J-to-PASS, `885.6 J` `ring16` J-to-PASS), while `axiom` pins `axiom-v6` (`32/66` active / `33/67`
-  total, `57/107` counted view requirements, `3/3` Tier-3 endurance, `16,363.3 J` `grid100`
-  J-to-PASS, passes `bn_dcgan_rgb32_b256_diagnostic`) and `wfr_core` pins `wfr-core` (`20/66` active
-  / `21/67` total, `48/107` counted view requirements) as the 13th family; full `unified-v17` rev-23
-  L4 and cross-GPU `aligned-laws-v5` (`17/17` RTX A6000 & L4) receipts, freshly rendered actual-training
-  GIFs, and both RTX A6000 and NVIDIA L4 NVML energy benchmarks are published across
+- **The package default is a research selection.** Across matched single-`source_digest`
+  Forge evaluations (`98ecdf47c2b3`, `seed = 0`, `deterministic_orthogonal_`), the promoted
+  **`unified_v19`** research default (`DEFAULT_RECIPE = "unified_v19"`, matching `unified-v19`)
+  reaches **`Screening Tier 1`** (`15/15` Tier-1 PASS = `11/11` required + `4/4` stretch),
+  sweeps **`17/17` (`100%`) dynamical probes PASS** (`25/26` runnable tasks PASS; `3/3` Law 1,
+  `3/3` Law 2, `5/5` Law 3, `5/5` Law 4, `1/1` Law 5; `95.94 kJ`, **`0.00 kJ` wasted**,
+  **`5.64 kJ/PASS`**, [`readout-c79f36d7`](reports/forge/records/readout-c79f36d7746376f5c6859dca.json))
+  on Colab NVIDIA L4 `aligned-laws-v5`, **`10/10` (`100%`)** on NVIDIA L4
+  `four-laws-adherence-v2` (`54.73 kJ`, -23.6% vs `unified-v18`), **`14/14` (`100%`)** on NVIDIA L4
+  `r4-occam-ablation-v1`, **`3/3`** Tier-3 endurance, and **`66/71` total PASS** on NVIDIA L4
+  `discriminator_stability` rev-26 (**`65/70` fixed full suite = `92.9%`**, **`66/70` non-blocked
+  runnable = `94.3%`**, **`106/107`** counted view requirements = `28/28` T1, `71/72` T2, `7/7` T3;
+  `4` FAIL, `0` INCOMPLETE/TIMEOUT, `1` expected L4 hardware `BLOCKED`
+  `grid25_convergence_efficiency`), becoming the **first recipe in repository history to
+  simultaneously PASS `global_minima_algebraic_net`, `global_minima_lp_polytope`,
+  `cap_finite_sample_critic_memorization`, `ae_ddgan_bimodal_chain_v2`, and
+  `cap_temporal_shock_and_cold_wakeup`**. On uncontended Colab NVIDIA L4 NVML benchmarks
+  ([`l4-unified-v19-energy-benchmark.json`](reports/forge/studies/l4-unified-v19-energy-benchmark.json)),
+  `unified-v19` sets an all-time L4 `dcgan_r256` record at **`80.45 ms/step` med / `199.46 img/s` /
+  `5.565 J/step` (`3.114 J/step` dynamic) / `769.77 MiB` / `8 B` total (`0 B` critic) optimizer
+  state** (-38.9% latency, -50.9% step energy, and -100% critic state vs `unified-v18`'s
+  `131.66 ms/step / 11.342 J/step / 89.25 MB` in
+  [`l4-unified-v18-energy-benchmark.json`](reports/forge/studies/l4-unified-v18-energy-benchmark.json);
+  `grid100` `2,594.3 J` first-pass / `6,053.3 J` sustained 5-check; `ring16` `930.5 J` first-pass /
+  `4,086.8 J` sustained).
+  Prior presets **`unified_v18`** (`get_recipe("unified_v18")`, `ff1aacf48df6`) and **`unified_v17`**
+  (`get_recipe("unified_v17")`, `0.16.x`, `63ffef5de68b`, PR #709;
+  [`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json),
+  [`l4-unified-v15-v16-v17-energy-benchmark.json`](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json),
+  [`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json))
+  remain explicitly available.
+  On the canonical [technique inventory](reports/forge/technique-inventory.md)
+  (`configs/forge/selections/family-current-v1.json`, `discriminator_stability` rev-26 on
+  `NVIDIA L4` across all 13 families with `default_adoption: false` and prior rev-26/rev-23/rev-22
+  selections preserved byte-for-byte in `configs/forge/selections/history/` and
+  `manifest.archived_policies`),
+  `unified` pins **`unified-v19`** (`65/70` fixed full suite = `92.9%`, `66/71` total, `106/107`
+  counted view requirements, `Screening Tier 1`), `axiom` pins `axiom-v6` (`31/70` active / `32/71`
+  total, `56/107` counted view requirements), and `wfr_core` pins `wfr-core` (`19/70` active /
+  `20/71` total, `47/107` counted view requirements); full rev-26 L4 receipts, freshly rendered
+  actual-training GIFs, and NVIDIA L4 NVML energy benchmarks are published across
   [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, GitHub Pages, and Hugging Face.
   Source-bound scope corrections in
   [`reports/forge/evidence-corrections-2026-11-08.json`](reports/forge/evidence-corrections-2026-11-08.json)
@@ -189,10 +172,10 @@ What the evidence does and does not show today:
   [Axiom v6 study](reports/axiom/axiom-v6-study.md). Forge's screening calibration remains
   provisional (`BLOCKED` under `criteria-v1.json`; see
   [r3-calibration-holdout](reports/forge/studies/r3-calibration-holdout.md)), Tier 2/3 full-tier
-  qualification is incomplete, and remaining `unified-v17` non-passes (`4/67` rev-23 L4:
-  `model_ae_gan_multimodal`, `cap_temporal_shock_and_cold_wakeup`, legacy
-  `fl_law4_cond_swap_deep_critic_v2`, legacy `model_misgan_four_mode`; RTX A6000 & L4
-  `aligned-laws-v5`: `model_misgan_four_mode_v2`) stay explicitly visible.
+  qualification is incomplete, and all remaining `unified-v19` non-passes (`4` FAIL:
+  `interp_img_patch_shift`, `bytegan_bigan_dictionary`, `fl_law4_cond_swap_deep_critic_v2`,
+  `model_misgan_four_mode`; `1` expected L4 hardware `BLOCKED`: `grid25_convergence_efficiency`)
+  stay explicitly visible.
 - **Controlled prior comparison** ([matched prior ablation, 2026-10-25](reports/prior-ablation-2026-10-25/README.md)).
   Each arm changes only the prior policy. Architecture, data, budget, seed 0 and
   the initial table are the same. These are one-seed diagnostics with no
@@ -249,8 +232,8 @@ a matched comparison with the default's animation.
 
 ## Releases, Forge and throughput
 
-**Running experiments or proposing ideas:** start with
-[ParticleGAN Forge — read before running ideas](EXPERIMENTATION.md). The
+**Running experiments.** Start with the [agent research loop](docs/forge-hill-climb-process.md)
+to frame the question and the [Forge quickstart](EXPERIMENTATION.md#quickstart) to run a bounded study. The
 [research attempt catalog](reports/forge/research-catalog/README.md) lists source-bound
 results, reusable lessons, failures and publication links. The
 [experiments by tier](reports/forge/EXPERIMENTS_BY_TIER.md) page shows goals and
@@ -262,9 +245,9 @@ qualification and review of the winner. The
 acquisition, settling, endurance and recovery required again.
 
 **Changing the default.** A promotion changes one line in
-[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v17"`.
+[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v19"`.
 All model-family factories inherit that trainer preset. Explicit presets such as
-`get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
+`get_recipe("unified_v18")`, `get_recipe("unified_v17")`, `get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
 `get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
 `get_recipe("ka2")` remain available. This is the owner-selected research default;
 Forge calibration remains provisional (`BLOCKED`), Tier 2/3 qualification is incomplete,
@@ -310,13 +293,12 @@ See the [API reference](docs/api.md#initialization) and the
 
 ## Model families
 
-`get_recipe(name)` selects a model family or an E22 policy preset.
+Pass a model family to `get_recipe(name)` to use it with the shared trainer
+preset. Use `trainer=` to choose a different preset for that model.
 
 | Name | Model |
 | --- | --- |
 | `gan` (default) | GAN with a learnable particle prior |
-| `e22` | Scalar particle GAN with stationarity control, row evidence, birth/death, learned noise and served averages |
-| `e22_routed` | Conditional dense-bank adaptation with paired row evidence and guarded birth/death |
 | `mog` | GAN with a mixture-of-Gaussians particle prior |
 | `ddgan` | Denoising-diffusion GAN with a UCD (class-conditional) critic |
 | `ddgan_mog` | `ddgan` with a mixture-of-Gaussians prior |
@@ -325,7 +307,9 @@ See the [API reference](docs/api.md#initialization) and the
 | `ae_ddgan` | Autoencoder denoising-diffusion GAN |
 
 Any field can be overridden: `get_recipe("mog", total_steps=20_000)`.
-For E22, set the task's dimensions and output noise explicitly:
+The `e22` policy preset selects a scalar particle GAN with stationarity control,
+row evidence, birth/death, learned noise and served averages. Set the task’s
+dimensions and output noise explicitly.
 `get_recipe("e22", num_particles=20_000, z_dim=2, batch_size=2048, output_noise_std=.029)`.
 [`E22Policy`](docs/e22.md) exposes the same controls used by `GANTrainer` for
 caller-owned backward passes and optimizer steps, with checkpointing and served snapshots.
@@ -344,18 +328,15 @@ transport their parent's Adam history at half mass.
 
 ## Learn more
 
-- [Explore by Laws & `aligned-laws-v5` Leaderboard](reports/forge/LAWS_HUB.md): official RTX A6000 `aligned-laws-v5` evaluation of the current `0.16.0` default `unified_v17` (`17/17` probes PASS, `0.00 kJ` wasted, `7.57 kJ/PASS`) alongside [RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json) (`45.68 ms/step`, `784.3 MiB`, `8 B` optimizer state).
-- [Axiom v6 clean-slate 4-Law study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
+- [Working theory of adversarial learning](docs/theory-laws.md) and [research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names)
+- [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md): rev-26 NVIDIA L4 evaluation of the current default `unified_v19` (`17/17` `aligned-laws-v5` probes PASS at `0.00 kJ` wasted / `5.64 kJ/PASS`, `10/10` `four-laws-adherence-v2` PASS at `54.73 kJ`, `65/70` fixed full-suite / `66/71` total rev-26 PASS, `Screening Tier 1`, first-ever `global_minima_algebraic_net`, `global_minima_lp_polytope`, `cap_finite_sample_critic_memorization`, and `ae_ddgan_bimodal_chain_v2` PASS) and [L4 NVML energy benchmark](reports/forge/studies/l4-unified-v19-energy-benchmark.json) (`80.45 ms/step`, `199.46 img/s`, `5.565 J/step`, `769.77 MiB`, `8 B` total / `0 B` critic state), alongside prior `unified_v18` ([L4 NVML energy benchmark](reports/forge/studies/l4-unified-v18-energy-benchmark.json)) and `0.16.x` `unified_v17` ([RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json)).
+- [Axiom v6 formulation study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks
 - [Historical KA2 formulation](docs/ka2.md), including several critics and conditional critics
 - [E22](docs/e22.md): a schedule-free configuration for the native 100-Gaussian problems with no data-space statistics
 - [ParticleGAN Atlas](docs/atlas.md): illustrated E22 comparison, local population corrections and automatic backend selection
-- [Routed paired E22](docs/e22_routed.md): conditional row evidence, guarded moves and clean serving
-- [Shared-bank routing sites](docs/e22_routed_sites.md): sequential token routing and a matched spatial comparison
-- [Whole-model checkpoint replay](docs/e22_routed_sites.md#activation-checkpointed-whole-model-replay): per-site DV12 without repeated training draws or diagnostics
-- [Routed noisy-game qualification](docs/e22_routed_game.md): token penalty units, mass invariance and matched longer training
-- [Many-site synchronization](docs/e22_routed_readbacks.md): deferred DV12 diagnostics and batched routing validation
+- For conditional E22, start with the [routing contract and study history](docs/e22_routed.md).
 - [API reference](docs/api.md) and a [minimal DDGAN + UCD loop](docs/api.md#a-minimal-ddgan--ucd-loop)
 - Examples: [`quickstart_gan.py`](examples/quickstart_gan.py) (GANTrainer with checkpoints),
   [`e22_external_loop.py`](examples/e22_external_loop.py) (E22 in a caller-owned loop),

@@ -80,12 +80,16 @@ to the capabilities they govern.
 ## Generated page layout
 
 - **Leaderboard (`reports/forge/technique-inventory.md`)**: opens with a quick
-  navigation bar (GitHub Pages portal, Hugging Face Space, laws framework / hub,
-  experiment catalog when present, unresolved problems, and full matrix) and a
-  GitHub `> [!IMPORTANT]` screening and calibration scope alert, followed by
-  `## Selected recipes`, `## Full-suite results — failures included`,
+  navigation bar (GitHub Pages portal, Hugging Face Space, capability matrix,
+  laws framework / hub, experiment catalog when present, unresolved problems,
+  and full matrix) and a GitHub `> [!IMPORTANT]` screening and calibration scope
+  alert, followed by `## Selected recipes`, `## Full-suite results — failures included`,
   `## Executive scorecard` (distinct outcomes, tier summaries, separate `r256`
   speed when measured for that exact candidate, and screening status),
+  `## Capability matrix` (dynamically built from `configs/forge/capabilities.json`,
+  `configs/forge/laws.json`, `configs/forge/task-documentation/*.json` `isolates`
+  bindings, and selected-cohort outcomes for the top-scoring families plus an
+  expandable full-roster table and hill-climb frontier summary),
   `## How families address the current laws` (dynamically built from
   `configs/forge/laws.json` + `law_mechanisms`), stretch/held disclosures,
   DCGAN scaling performance, research rows, tag directory, and refresh notes.

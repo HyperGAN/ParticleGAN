@@ -1,0 +1,220 @@
+{
+  "attempt_ids": [
+    "2beb9d5b689d4ca796985822523a06a8"
+  ],
+  "candidate_id": "bispf-optimized-v1",
+  "candidate_revision": "843cbc788f56149425b10760b167fd290b59f0da2e1450b8c93b0ec894a96617",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "With the same target batches and trainer streams, the original healthy layer ended with singular gains 0.990118 to 1.012005. The weak layer ended with minimum singular gain 0.062454. The arm difference on their 62-dimensional complement was 0.003091.",
+  "conclusion": "Numerical FAIL on each of five terminal checks. The two signed gains ended at 0.062456 and 0.125840 after 800 public updates on each arm. The smaller gain was below the preregistered threshold of 0.50.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "2beb9d5b689d4ca796985822523a06a8"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "c96860fad909b98e6d9375f50d4e0f70cb79623227932009bda656cdd3856350",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 0.06245600217237459
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 0.06245600217237459
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "2beb9d5b689d4ca796985822523a06a8",
+          "producer_request_id": "41f594b7a81eb27119c415ab",
+          "producer_study_id": "bispf-rotated-critic-v1",
+          "result_hash": "3e29db3ad46981e317c1e434b3eeb7ea07ff1cb9f63ca1115ec2d36f41ce4cdc",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "04afde0e0b91779ff4d5731002184afc297d022ab38f8da177e5fc7a2d489b2f",
+        "contract_sha256": "c96860fad909b98e6d9375f50d4e0f70cb79623227932009bda656cdd3856350",
+        "control_binding_sha256": "63dfca8bb254b20231f978134b7d9b0f2c58fb19d1ad4a08a4d6e6079819c81f",
+        "policy_fingerprint": "b9d6a3bd88c67e93a39075ea5d4c3ce4bd07f746fde91c3d61e835702521ed03",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "f7230c241751e44c88be9bd0a3f9e9976f7c73e50a01c588b1d582071587a8da"
+      },
+      "study_id": "bispf-rotated-critic-v1",
+      "study_sha256": "f7230c241751e44c88be9bd0a3f9e9976f7c73e50a01c588b1d582071587a8da"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "rotated_critic_diagnostic",
+  "hypothesis": "After 800 public BISPF updates, the smaller signed recovery gain of the two predeclared weak directions in hidden layer eight remains below half the healthy initial scale. The task separately requires all five bounds on each of the five terminal observations.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Measure task-gradient energy projected onto the two predeclared directions to distinguish weak training signal from an update mechanism that fails to apply it. Keep the induced critic-layer cohort separate from claims about generators or spontaneous loss of rank.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "2beb9d5b689d4ca796985822523a06a8",
+        "result_hash": "3e29db3ad46981e317c1e434b3eeb7ea07ff1cb9f63ca1115ec2d36f41ce4cdc",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-7623eec1b2d8da5812e51211",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/2beb9d5b689d4ca796985822523a06a8/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 600,
+      "candidate_budget_seconds": 600,
+      "id": "bispf-rotated-critic-v1"
+    },
+    "candidate": "bispf-optimized-v1",
+    "competing_explanation": "The public training update could restore both matched components in the two original output directions and keep the layers conditioned. Spectral adaptation or rotation alone can increase unconstrained gain while the original component remains weak.",
+    "control": {
+      "candidate_id": "bispf-optimized-v1",
+      "task_map": {
+        "rotated_critic_mode_recovery": "fl_law42_swap_deep_critic_16l"
+      }
+    },
+    "falsifier": {
+      "metric": "min_weak_aligned_gain",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "rotated_critic_mode_recovery",
+      "threshold": 0.5
+    },
+    "hypothesis": "After 800 public BISPF updates, the smaller signed recovery gain of the two predeclared weak directions in hidden layer eight remains below half the healthy initial scale. The task separately requires all five bounds on each of the five terminal observations.",
+    "id": "bispf-rotated-critic-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "min_weak_aligned_gain",
+      "op": "<",
+      "phase": "final",
+      "task_id": "rotated_critic_mode_recovery",
+      "threshold": 0.5
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "capability": "recover_deep_spectral_conditioning",
+          "role": "exercises",
+          "task": "fl_law4_cond_swap_deep_critic_v3"
+        },
+        "path": "reports/forge/isolation-claim-audit-2026-12-05.json",
+        "selector": [
+          "decisions",
+          36
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "rotated_critic_diagnostic"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "bispf-rotated-critic-v1",
+  "study_sha256": "f7230c241751e44c88be9bd0a3f9e9976f7c73e50a01c588b1d582071587a8da",
+  "task_results": [
+    {
+      "compatibility_key": "dd951df88f4c1f20c195562d81507d5cf4021ee72b1e71242b8cda4287f0248c",
+      "cost": {
+        "adapter_loop_seconds": 55.95696142083034,
+        "adapter_seconds": 56.066783444955945,
+        "arm_optimizer_updates": {
+          "healthy": {
+            "discriminator": 800,
+            "generator": 800,
+            "prior": 800
+          },
+          "weak": {
+            "discriminator": 800,
+            "generator": 800,
+            "prior": 800
+          }
+        },
+        "charged_task": "rotated_critic_mode_recovery",
+        "completed_steps": 800,
+        "device": "cpu",
+        "execution_seconds": 63.500497955828905,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 800,
+          "generator": 800,
+          "prior": 800
+        },
+        "runner_seconds": 57.13040947308764,
+        "wall_seconds": 63.500497955828905
+      },
+      "evaluator_summary": {
+        "final_min_margin": -0.8750879956552509,
+        "minimum_stable_checks": 5,
+        "passed": false,
+        "suffix_min_margin": -0.8751424382217866,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "complement_arm_difference": 0.0030912897695633823,
+        "final_min_margin": -0.8750879956552509,
+        "healthy_sigma_max": 1.012004909706152,
+        "healthy_sigma_min": 0.9901178002871777,
+        "max_bulk_singular_gain": 1.012004909706152,
+        "max_weak_orthogonal_gain": 0.005334941212910105,
+        "min_bulk_singular_gain": 0.0624540825602791,
+        "min_margin": -0.8751424382217866,
+        "min_weak_aligned_gain": 0.06245600217237459,
+        "mode_1_aligned_gain": 0.06245600217237459,
+        "mode_1_orthogonal_gain": 0.004683857202225202,
+        "mode_2_aligned_gain": 0.1258401725642567,
+        "mode_2_orthogonal_gain": 0.005334941212910105,
+        "step": 800,
+        "suffix_min_margin": -0.8751424382217866,
+        "weak_sigma_max": 1.0099558623649447,
+        "weak_sigma_min": 0.0624540825602791
+      },
+      "raw_status": "completed",
+      "reason": "failed rotated_critic_mode_recovery thresholds: min_weak_aligned_gain >= 0.5, min_bulk_singular_gain >= 0.25",
+      "task_id": "rotated_critic_mode_recovery"
+    }
+  ]
+}

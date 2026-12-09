@@ -1,0 +1,26 @@
+{
+  "question": "On the first alternating update, does the published T4-Nash recipe keep both players' functional responses near its nominal response when only the critic LR multiplier changes?",
+  "scope": "Local susceptibility diagnostic at identical initial states. Sustained closed-loop balance, both players' progress to equilibrium and stochastic chatter remain open.",
+  "base_commit": "6434cf0863a445597e2b218a5334d5b6ea971d4f",
+  "tasks": ["nash_overpowered_critic_ring16", "nash_overpowered_generator_ring16"],
+  "candidates": ["t4-nash-v2", "t4-nash-d10x", "t4-nash-g10x"],
+  "d_lr_multipliers": [1.25, 10.0, 0.1],
+  "device": "cpu",
+  "protocol_seed": 0,
+  "cpu_threads": 1,
+  "updates_per_arm": 1,
+  "total_update_budget": 6,
+  "architecture_initialization_prior_updates_and_horizon": "Use the full task and candidate contracts unchanged. Stop each prefix after its first real public GANTrainer update.",
+  "generator_panel": "256 fixed draws from each host's initialized MoG prior, clean live generator, reused before and after the update.",
+  "critic_panel": "128 fixed held-out target points and the first 128 frozen initial generator panel outputs. Score raw live logits on identical inputs before and after.",
+  "comparison": "Within each host and role, use its nominal first-update function increment as reference vector v and the intervention's function increment as w. Signed relative response is dot(w,v)/dot(v,v). Also require cosine agreement to exclude per-panel rotations. The role ratio is signed response D divided by signed response G.",
+  "gates": {
+    "reference_rms_min": 1e-7,
+    "signed_response_min_per_role": 0.25,
+    "cosine_min_per_role": 0.9,
+    "relative_critic_to_generator_interval": [0.5, 2.0]
+  },
+  "prediction": "If role-specific damping cancels the LR challenge at this initial state, both non-nominal arms will pass the local response gates on both reversed capacity hosts.",
+  "scorer_controls": ["aligned nominal increments pass", "zero or orthogonally rotated role response fails", "unequal per-role readout units preserve the result", "restoring only the live nominal critic to its initial state after the update fails the critic response while preserving all clean-sample gate metrics"],
+  "source_readouts": ["reports/forge/studies/t4-imbalance-nash.md", "reports/four-laws-audit/p5-optimizer-asymmetry.md", "reports/four-laws-audit/p3-game-dynamics-counterexample.md"]
+}

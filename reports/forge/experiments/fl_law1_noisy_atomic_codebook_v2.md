@@ -1,18 +1,17 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 1 Probe v2: 64-Atom Noisy Zipf Hexagonal Codebook (P=160, matched prior sigma) (`fl_law1_noisy_atomic_codebook_v2`)
 
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 1.2](../LAWS_HUB.md#law1_chart) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
+| **Problem Capabilities** | **Isolates:** [`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) · **Exercises:** [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`preserve_codebook_recovery_across_noise_scales`](../LAWS_HUB.md#cap-preserve_codebook_recovery_across_noise_scales) |
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(isolates)* |
 | **Edge Cases** | `noisy-atomic-codebook` `zipf-8to1-skew` `capacity-mismatch` `disconnected-support` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law1_noisy_atomic_codebook_v2` |
 | **Prior** | `mog` (sigma=`0.01`, standardize=`False`) |
 | **Update Budget** | `1600` steps |
@@ -30,16 +29,18 @@ Calibrated v2 falsification probe for discrete-atomic support under sigma/Delta=
 
 ### Isolates (Discriminating)
 
-- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.
+- **[`resolve_noisy_discrete_atomic_support`](../LAWS_HUB.md#cap-resolve_noisy_discrete_atomic_support) — Noisy Discrete Atomic Codebook Resolution** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Recover distinct atomic centers and their masses at the declared positive within-atom noise level, including low-frequency atoms on skewed codebooks.
+  Declared gate metrics include `atom_recall`, `mass_tv`, `rms_nearest_dist`, `outlier_rate`.
 
 ### Exercises (Contextual)
 
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+- **[`preserve_codebook_recovery_across_noise_scales`](../LAWS_HUB.md#cap-preserve_codebook_recovery_across_noise_scales) — Codebook Recovery Across Noise Scales** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Preserve codebook coverage and mass fidelity as observation noise increases from zero through small positive fractions of the inter-atom separation on the same target codebook.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Isolates` ([Law 1.2 theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 1.2: Discrete–Continuous Chart Duality (Smooth Interpolation & Atomic Supports)](../LAWS_HUB.md#law1_chart)** — `Isolates` ([Law 1.2 theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Isolates` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
 - **Edge-case tags:** `noisy-atomic-codebook`, `zipf-8to1-skew`, `capacity-mismatch`, `disconnected-support`
 
@@ -102,7 +103,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law1_noisy_atomic_codebook_v2.gif) |
-| **Unified** | `unified-v17` | **PASS** | recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law1_noisy_atomic_codebook_v2.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law1_noisy_atomic_codebook_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law1_noisy_atomic_codebook_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law1_noisy_atomic_codebook_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law1_noisy_atomic_codebook_v2.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/fl_law1_noisy_atomic_codebook_v2.gif) |
@@ -121,16 +122,18 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **PASS** | `+0.042` | 1.33 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [a2926f3a11804172917681afb75cb1aa.json](../technique-receipts/a2926f3a11804172917681afb75cb1aa.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **PASS** | `+0.042` | 1.48 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [28597c4dd36346338c1a1338d2aa5f1a.json](../technique-receipts/28597c4dd36346338c1a1338d2aa5f1a.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.042` | 3.25 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [29a24b4968fd4d0abbd9bbe4b33dc4f8.json](../technique-receipts/29a24b4968fd4d0abbd9bbe4b33dc4f8.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.032` | 2.89 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [4dd4fd14d73e43dfbb8e4d0e2b932e9a.json](../technique-receipts/4dd4fd14d73e43dfbb8e4d0e2b932e9a.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.032` | 2.68 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [5341430d23604357a91f5e9fa0fa17b4.json](../technique-receipts/5341430d23604357a91f5e9fa0fa17b4.json) |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.032` | 3.67 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, final_min_margin=0.04167, finite_fraction=1 | [9936ceaa8943446a8913b9bd5dc1968c.json](../technique-receipts/9936ceaa8943446a8913b9bd5dc1968c.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | `+0.000` | 2.20 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.08458 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | `+0.000` | 2.75 kJ (J-to-PASS) | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.0763 | [1d3535275b8e4a6e9866281b938788e3.json](../technique-receipts/1d3535275b8e4a6e9866281b938788e3.json) |
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `cc68bd15` | **FAIL** | `-0.572` | 1.06 kJ | atom_recall=0.9844, captured_atoms=63, finite_fraction=1, mass_tv=0.1026 | [9fd49244ef6440f9bb6d415ea99f0a74.json](../technique-receipts/9fd49244ef6440f9bb6d415ea99f0a74.json) |
 | `empf-v8` | `empf` | NVIDIA L4 | `e30329d8` | **FAIL** | `-0.757` | 2.47 kJ | atom_recall=0.9688, captured_atoms=62, finite_fraction=1, mass_tv=0.104 | [e598a6bcd3b84ffa984e540802788f0d.json](../technique-receipts/e598a6bcd3b84ffa984e540802788f0d.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **FAIL** | `-0.807` | 3.99 kJ | atom_recall=0.9688, captured_atoms=62, finite_fraction=1, mass_tv=0.1073 | [90594a1e6a474f368434e52bbd9f7b5d.json](../technique-receipts/90594a1e6a474f368434e52bbd9f7b5d.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `db04aaf2` | **FAIL** | `-0.807` | 3.95 kJ | atom_recall=0.9688, captured_atoms=62, finite_fraction=1, mass_tv=0.1073 | [41013f2c9e244fd58865dae4543f3405.json](../technique-receipts/41013f2c9e244fd58865dae4543f3405.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-1.112` | 2.33 kJ | atom_recall=1, captured_atoms=64, final_min_margin=-0.9347, finite_fraction=1 | [0b70f9bdfebc45dbb301fe34ab802eac.json](../technique-receipts/0b70f9bdfebc45dbb301fe34ab802eac.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | `-1.112` | 2.02 kJ | atom_recall=1, captured_atoms=64, final_min_margin=-0.9347, finite_fraction=1 | [f739df297e1d423b904a31b3eabbbbec.json](../technique-receipts/f739df297e1d423b904a31b3eabbbbec.json) |
 | `rhbi-v12` | `rhbi` | NVIDIA L4 | `37933515` | **FAIL** | `-1.502` | 3.54 kJ | atom_recall=0.9688, captured_atoms=62, finite_fraction=1, mass_tv=0.1149 | [546a21cc519c439ca24b37c1c34bbe6f.json](../technique-receipts/546a21cc519c439ca24b37c1c34bbe6f.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-1.532` | 3.29 kJ | atom_recall=0.9688, captured_atoms=62, final_min_margin=-0.891, finite_fraction=1 | [60e6a4303d37485f91f4b3e690e6110a.json](../technique-receipts/60e6a4303d37485f91f4b3e690e6110a.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `9489f972` | **FAIL** | `-2.314` | 3.50 kJ | atom_recall=1, captured_atoms=64, finite_fraction=1, mass_tv=0.1182 | [f42d7fd6ac5e48aaac06dbcb2abdf137.json](../technique-receipts/f42d7fd6ac5e48aaac06dbcb2abdf137.json) |
@@ -144,9 +147,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law1_noisy_atomic_codebook_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law1_noisy_atomic_codebook_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law1_noisy_atomic_codebook_v2")'
 ```
 
 **Declaration & Source Files:**

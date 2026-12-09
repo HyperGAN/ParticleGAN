@@ -214,7 +214,7 @@ def _validate_capability_entry(entry, seen_ids: set[str]) -> dict:
     anchors = _validate_string_list(
         entry["theory_anchors"],
         f"capability {cap_id} theory_anchors",
-        allow_empty=False,
+        allow_empty=True,
     )
     for ref in anchors:
         _validate_theory_anchor(ref, f"capability {cap_id} theory_anchors")
@@ -295,6 +295,14 @@ def validate_capabilities_registry(root: Path | str) -> dict:
             f"capabilities registry: doc_path must be an existing repository file: "
             f"{registry['doc_path']}"
         )
+
+    # A new empirical demand can precede its theoretical explanation.
+    awaiting_theory = [cap["id"] for cap in registry["capabilities"] if not cap["theory_anchors"]]
+    if awaiting_theory:
+        bindings = capability_to_laws(root, cap_reg=registry)
+        for cid in awaiting_theory:
+            if any(bindings[cid].values()):
+                raise ValueError(f"capabilities registry: {cid} has theory bindings and requires a theory_anchor")
 
     slug_cache: dict[Path, set[str]] = {}
     for cap in registry["capabilities"]:
@@ -771,12 +779,63 @@ def deduce_law_experiments(
     }
 
 
+def load_task_sidecars(root: Path, load=None) -> dict[str, tuple[dict, str]]:
+    """Key editorial records by their canonical base-task filename."""
+    docs = {}
+    for path in sorted((root / TASK_DOCUMENTATION_DIR).glob("*.json")):
+        relative = path.relative_to(root)
+        doc = load(relative) if load else read_json(path)
+        if not isinstance(doc, dict) or doc.get("task_id", path.stem) != path.stem:
+            raise ValueError(f"{relative}: task_id must match the filename {path.stem!r}")
+        docs[path.stem] = (doc, relative.as_posix())
+    return docs
+
+
+def evaluation_rows(evaluation):
+    """Readable bounds from the declaration, without an invented combined score."""
+    rows = [(name, op, bound) for name, op, bound in evaluation.get("thresholds", [])]
+    for name, bound in evaluation.get("coverage_thresholds", {}).items():
+        op = ">=" if name.startswith("min_") else "<=" if name.startswith("max_") else "=="
+        rows.append(("coverage." + name, op, bound))
+    rows += [("accuracy." + name, "<=", bound) for name, bound in evaluation.get("accuracy_limits", {}).items()]
+    return rows
+
+
+def isolation_metric_bindings(doc: dict, task: dict) -> dict:
+    """Resolve isolation witnesses to their declared numerical or clock-parity gates."""
+    raw = doc.get("isolation_metrics", {})
+    label = f"task {task['id']} isolation_metrics"
+    if not isinstance(raw, dict):
+        raise ValueError(f"{label} must be an object")
+    isolates = (doc.get("capabilities") or {}).get("isolates", [])
+    if not raw:
+        return {}
+    evaluation = task.get("evaluation", {})
+    gates = {}
+    for name, op, bound in evaluation_rows(evaluation):
+        gates.setdefault(name, []).append([name, op, bound])
+    if evaluation.get("kind") == "clockfree_parity":
+        for condition in evaluation.get("conditions", []):
+            name = f"parity.{condition}"
+            gates[name] = [[name, "==", "exact state hash"]]
+    resolved = {}
+    for cid, names in raw.items():
+        if cid not in isolates:
+            raise ValueError(f"{label}: {cid!r} is not an isolated capability")
+        metrics = _validate_string_list(names, f"{label}.{cid}")
+        missing = sorted(set(metrics) - gates.keys())
+        if missing:
+            raise ValueError(f"{label}.{cid}: missing declared gate metrics {missing}")
+        resolved[cid] = [row for name in metrics for row in gates[name]]
+    return resolved
+
+
 def audit_task_capability_law_alignment(
     root: Path | str,
     *,
     require_all_annotated: bool = False,
 ) -> dict:
-    """Validate task sidecar capabilities and compare deduced laws vs. legacy ``laws`` tags."""
+    """Join declared base tasks, effective annotations, operational laws and theory."""
     root = Path(root)
     cap_reg = load_capabilities(root)
     if cap_reg is None:
@@ -794,26 +853,48 @@ def audit_task_capability_law_alignment(
         for sub in law["sub_laws"]:
             parent_of[sub["id"]] = law["id"]
 
-    sidecar_dir = root / TASK_DOCUMENTATION_DIR
-    sidecar_paths = sorted(sidecar_dir.glob("*.json")) if sidecar_dir.is_dir() else []
+    sidecars = load_task_sidecars(root)
+    tasks = {}
+    for path in sorted((root / "configs/forge/tasks").glob("*.json")):
+        task = read_json(path)
+        if task.get("id") != path.stem:
+            raise ValueError(f"{path}: base task id must match the filename")
+        tasks[task["id"]] = task
+    orphans = sorted(sidecars.keys() - tasks.keys())
+    if orphans:
+        raise ValueError(f"task documentation without a declared base task: {orphans}")
+    if not tasks:
+        raise ValueError("no declared Forge base tasks to audit")
 
     task_caps: dict[str, dict | None] = {}
     unannotated_tasks: list[str] = []
     aligned_tasks: list[str] = []
     divergent_tasks: dict[str, dict] = {}
+    by_task = {}
+    unbound_pairs = {}
 
-    for path in sidecar_paths:
-        doc = read_json(path)
-        task_id = str(doc.get("task_id") or path.stem)
+    for task_id, task in tasks.items():
+        sidecar, _ = sidecars.get(task_id, ({}, None))
+        doc = {**sidecar, **task.get("documentation", {}), "task_id": task_id}
         cap_block = validate_task_capabilities(
             doc, valid_cap_set, required=require_all_annotated
         )
         task_caps[task_id] = cap_block
+        deduced = deduce_task_laws(root, cap_block, laws_reg=lreg)
+        metric_bindings = isolation_metric_bindings(doc, task)
+        by_task[task_id] = {
+            "capabilities": cap_block,
+            "theory": deduced,
+            "isolation_metrics": metric_bindings,
+        }
         if cap_block is None:
             unannotated_tasks.append(task_id)
             continue
 
-        deduced = deduce_task_laws(root, cap_block, laws_reg=lreg)
+        missing = sorted(set(cap_block["isolates"]) - metric_bindings.keys())
+        if missing:
+            unbound_pairs[task_id] = missing
+
         deduced_top = set(deduced["all_laws"])
         deduced_sub = set(deduced["all_sub_laws"])
 
@@ -854,9 +935,45 @@ def audit_task_capability_law_alignment(
             aligned_tasks.append(task_id)
 
     coverage = deduce_law_experiments(root, task_caps, laws_reg=lreg, cap_reg=cap_reg)
+    bindings = capability_to_laws(root, laws_reg=lreg, cap_reg=cap_reg)
+    crosswalk = {}
+    for domain in lreg.get("theory_domains", []):
+        via_caps = {lid for cid in domain["capabilities"]
+                    for key in ("laws", "sub_laws") for lid in bindings[cid][key]}
+        declared = set(domain["operational_laws"])
+        if declared != via_caps:
+            crosswalk[domain["id"]] = {"only_via_capabilities": sorted(via_caps - declared),
+                                       "only_direct": sorted(declared - via_caps)}
+    law_caps = law_to_capabilities(root, laws_reg=lreg)
+    isolated_edges = sum(len((block or {}).get("isolates", [])) for block in task_caps.values())
+    summary = {
+        "scope": "declared_base_tasks",
+        "tasks": len(tasks),
+        "annotated_tasks": len(tasks) - len(unannotated_tasks),
+        "unannotated_tasks": unannotated_tasks,
+        "capabilities": len(valid_cap_ids),
+        "laws": len(top_law_set),
+        "sub_laws": len(parent_of),
+        "theory_domains": len(coverage["by_theory_domain"]),
+        "principles": len(coverage["by_principle"]),
+        "isolating_task_capability_pairs": isolated_edges,
+        "unbound_isolation_pairs": unbound_pairs,
+        "pairs_with_declared_isolation_metrics": sum(len(t["isolation_metrics"]) for t in by_task.values()),
+        "exercise_only_tasks": sum(bool(b) and not b["isolates"] for b in task_caps.values()),
+        "multi_law_tasks": len(coverage["compound_multi_law_tasks"]),
+        "legacy_tag_differences": len(divergent_tasks),
+        "unisolated_capabilities": coverage["unisolated_capabilities"],
+        "unexercised_capabilities": coverage["unexercised_capabilities"],
+        "capabilities_without_theory_bindings": [cid for cid, edges in bindings.items() if not any(edges.values())],
+        "laws_without_capabilities": sorted((top_law_set | parent_of.keys()) - law_caps.keys()),
+        "domain_crosswalk_differences": crosswalk,
+    }
     return {
-        "total_tasks": len(sidecar_paths),
-        "annotated_tasks": len(sidecar_paths) - len(unannotated_tasks),
+        "summary": summary,
+        "by_task": by_task,
+        "theory_by_capability": bindings,
+        "total_tasks": len(tasks),
+        "annotated_tasks": summary["annotated_tasks"],
         "unannotated_tasks": unannotated_tasks,
         "aligned_tasks": aligned_tasks,
         "divergent_tasks": divergent_tasks,

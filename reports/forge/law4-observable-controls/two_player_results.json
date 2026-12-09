@@ -1,0 +1,393 @@
+{
+  "scope": "initial coupled functional response",
+  "source_base": "6434cf0863a445597e2b218a5334d5b6ea971d4f",
+  "torch_version": "2.15.0+cu132",
+  "gif_sha256": "c781f77a52e9bae0ff17ca4fb2925c7e61debe4eabe060e4a14bce6f499addfd",
+  "sources": {
+    "reports/forge/law4-observable-controls/two_player_protocol.json": "f146cdd1e51b0939e4f95c52e82f7015f4569bf23260a54b450e968c805d9cb9",
+    "benchmarks/toy_audit/two_player_response.py": "91b7570565c5fdd7fcec06296ac7e61317b8040d874057c0184e18e360ba0ba5",
+    "benchmarks/toy_audit/api_imbalance_nash.py": "abe992f1f04c3b0cba760395fabe3f8d61eb74d9d276274e965a8434eac14fb8",
+    "experiments/forge/imbalance_nash.py": "cd9835255d0320847d267bcc15a6dd392b6e716cd92a301de526c9c0988db2c3",
+    "particlegan/training.py": "81ab865206b914b5725bde1520fa932d69e063cf8debdc43f92cfd6d06420424",
+    "configs/forge/tasks/nash_overpowered_critic_ring16.json": "36a967591bf8faa047c2ef2a119a9745eb69a27e89a8ea576fa23c753de38bc1",
+    "configs/forge/ideas/t4-nash-v2.json": "dd20641f54c0ee0692fedc535ce6af820ac564b9b77c6e24d74a0769d462e730",
+    "configs/forge/ideas/t4-nash-d10x.json": "c2593c16c1a09fdb462cc6fff1fb332089038e966f0a516ca63f201e345b9d30",
+    "configs/forge/ideas/t4-nash-g10x.json": "b60e70c2166b73519fe3aef07d0e03bf165e655fb63fdab7435f4600b17df3bf",
+    "configs/forge/tasks/nash_overpowered_generator_ring16.json": "df555e38a21b8a97d181f6683713e67f4e44bf9818102e0221d82a948131793d"
+  },
+  "groups": [
+    {
+      "task": "nash_overpowered_critic_ring16",
+      "arms": [
+        {
+          "candidate": "t4-nash-v2",
+          "match": {
+            "initial_models": {
+              "generator": "375f922e2eca991a3c676fb8773d55167e3fcea948180115aee6128c26e666d7",
+              "critic": "a131a1c78ea226c804ef39d15b1a69b5b0fd2d05fd3e0ecfa327f295423beab8",
+              "prior": "01e7f7beadb5e47643e4ee11d4a0241bc81252896595ce0e27a5a3b1f7d5c31c"
+            },
+            "panel": "faf8d2ae697155cb37d51732a8b2be65226401ece204f4b8ae0d81a91f0e1eaf",
+            "batch": "8c86ca6d1873c134b79b36545cc8c02b1b7bd72837bbce91e22b25b8c68065b5",
+            "streams": "44a938d4d3e822998fe10ce15fd49264de8aaa70ac0d79fd164cc7aa1e05b591"
+          },
+          "resolved_recipe_sha256": "5d390f89d1b954606991349a522d65a5fb5d9e70b36a53dc346596e9d7ab8423",
+          "declared_d_lr_mult": 1.25,
+          "prior": {
+            "kind": "mog",
+            "sigma": 0.1,
+            "standardize": false,
+            "learnable": true
+          },
+          "checkpoint_sha256": "681ec7cd6c55df091600affbaedb38718b217bd7022b1e5a975cd4588874bd33",
+          "critic_rewind_control": {
+            "status": "FAIL",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.11839204315629698,
+                "observed_rms": 0.11839204315629698,
+                "signed_response": 1.0,
+                "cosine": 1.0000000000000002
+              },
+              "critic": {
+                "reference_rms": 2.3776048478585383,
+                "observed_rms": 0.0,
+                "signed_response": 0.0,
+                "cosine": null
+              }
+            },
+            "ratio": 0.0,
+            "failed": [
+              "critic_response",
+              "critic_cosine",
+              "relative_critic_to_generator"
+            ],
+            "sample_sha256": "a10167db6ddee9cdeb6feef7efdbf1c21e72f2f1df81c754a9b827d3c0ae26e5",
+            "identical_sample_metrics": [
+              "component_core_covariance_error",
+              "component_core_covariance_errors",
+              "component_core_eigen_ratios",
+              "component_core_min_eigen_ratio",
+              "component_counts",
+              "component_covariance_error",
+              "component_covariance_errors",
+              "component_mass",
+              "component_min_eigen_ratio",
+              "component_resolved",
+              "component_spill",
+              "covariance_error",
+              "finite_fraction",
+              "hq",
+              "hq_component_counts",
+              "mass_tv",
+              "max_component_spill",
+              "mean_error",
+              "min_hq_mass_ratio",
+              "min_mass_ratio",
+              "modes",
+              "resolved_core_covariance_error",
+              "resolved_core_min_eigen_ratio",
+              "resolved_max_component_spill",
+              "sample_count",
+              "sw1_normalized",
+              "target_mass",
+              "target_scale"
+            ]
+          },
+          "local_response": {
+            "status": "PASS",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.11839204315629698,
+                "observed_rms": 0.11839204315629698,
+                "signed_response": 1.0,
+                "cosine": 1.0000000000000002
+              },
+              "critic": {
+                "reference_rms": 2.3776048478585383,
+                "observed_rms": 2.3776048478585383,
+                "signed_response": 1.0,
+                "cosine": 1.0
+              }
+            },
+            "ratio": 1.0,
+            "failed": []
+          }
+        },
+        {
+          "candidate": "t4-nash-d10x",
+          "match": {
+            "initial_models": {
+              "generator": "375f922e2eca991a3c676fb8773d55167e3fcea948180115aee6128c26e666d7",
+              "critic": "a131a1c78ea226c804ef39d15b1a69b5b0fd2d05fd3e0ecfa327f295423beab8",
+              "prior": "01e7f7beadb5e47643e4ee11d4a0241bc81252896595ce0e27a5a3b1f7d5c31c"
+            },
+            "panel": "faf8d2ae697155cb37d51732a8b2be65226401ece204f4b8ae0d81a91f0e1eaf",
+            "batch": "8c86ca6d1873c134b79b36545cc8c02b1b7bd72837bbce91e22b25b8c68065b5",
+            "streams": "44a938d4d3e822998fe10ce15fd49264de8aaa70ac0d79fd164cc7aa1e05b591"
+          },
+          "resolved_recipe_sha256": "44f2c25919f43b55892c8877c7bbf9acebb7411a887f90302ec3799e692ede9e",
+          "declared_d_lr_mult": 10.0,
+          "prior": {
+            "kind": "mog",
+            "sigma": 0.1,
+            "standardize": false,
+            "learnable": true
+          },
+          "checkpoint_sha256": "af94174658eff1b9145e268d247a58367d773fe358078ff1f1b9df187d7e73df",
+          "local_response": {
+            "status": "FAIL",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.11839204315629698,
+                "observed_rms": 0.11839141743105927,
+                "signed_response": 0.9999947147883241,
+                "cosine": 0.9999999999850402
+              },
+              "critic": {
+                "reference_rms": 2.3776048478585383,
+                "observed_rms": 4.859436156961124,
+                "signed_response": 2.043623974121342,
+                "cosine": 0.999895895557849
+              }
+            },
+            "ratio": 2.0436347751637167,
+            "failed": [
+              "relative_critic_to_generator"
+            ]
+          }
+        },
+        {
+          "candidate": "t4-nash-g10x",
+          "match": {
+            "initial_models": {
+              "generator": "375f922e2eca991a3c676fb8773d55167e3fcea948180115aee6128c26e666d7",
+              "critic": "a131a1c78ea226c804ef39d15b1a69b5b0fd2d05fd3e0ecfa327f295423beab8",
+              "prior": "01e7f7beadb5e47643e4ee11d4a0241bc81252896595ce0e27a5a3b1f7d5c31c"
+            },
+            "panel": "faf8d2ae697155cb37d51732a8b2be65226401ece204f4b8ae0d81a91f0e1eaf",
+            "batch": "8c86ca6d1873c134b79b36545cc8c02b1b7bd72837bbce91e22b25b8c68065b5",
+            "streams": "44a938d4d3e822998fe10ce15fd49264de8aaa70ac0d79fd164cc7aa1e05b591"
+          },
+          "resolved_recipe_sha256": "e9bf560532a8922dd873e9eee08e6e8c67a5c2364c496a789a03beec5c408272",
+          "declared_d_lr_mult": 0.1,
+          "prior": {
+            "kind": "mog",
+            "sigma": 0.1,
+            "standardize": false,
+            "learnable": true
+          },
+          "checkpoint_sha256": "15ca54d63365205b6e3c4614c72add478caf9f7ce0c4ed8eddc2e7c4711a03a9",
+          "local_response": {
+            "status": "PASS",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.11839204315629698,
+                "observed_rms": 0.11839205949248763,
+                "signed_response": 1.0000001379791132,
+                "cosine": 0.9999999999952571
+              },
+              "critic": {
+                "reference_rms": 2.3776048478585383,
+                "observed_rms": 1.4814922769138732,
+                "signed_response": 0.6230941933276605,
+                "cosine": 0.9999861611256151
+              }
+            },
+            "ratio": 0.6230941073536881,
+            "failed": []
+          }
+        }
+      ]
+    },
+    {
+      "task": "nash_overpowered_generator_ring16",
+      "arms": [
+        {
+          "candidate": "t4-nash-v2",
+          "match": {
+            "initial_models": {
+              "generator": "21b4ab6770a49d2c2bef7f34c4fd27d3f5d665f7910739b8cc50dfb832cb710c",
+              "critic": "b922b14016b31c3d9ae50ae091ce5a76b900b1e8ea8518b5bc135e5ff31eccf3",
+              "prior": "01e7f7beadb5e47643e4ee11d4a0241bc81252896595ce0e27a5a3b1f7d5c31c"
+            },
+            "panel": "8355d9a828b7ab2964bd793842dd5f45b2a257fc0cd61bf7f96043c430074cfb",
+            "batch": "8c86ca6d1873c134b79b36545cc8c02b1b7bd72837bbce91e22b25b8c68065b5",
+            "streams": "5e30e3e8920cc32eefdb6b27054bc025505af863cdec2d93c2c2be4bc3e28406"
+          },
+          "resolved_recipe_sha256": "5d390f89d1b954606991349a522d65a5fb5d9e70b36a53dc346596e9d7ab8423",
+          "declared_d_lr_mult": 1.25,
+          "prior": {
+            "kind": "mog",
+            "sigma": 0.1,
+            "standardize": false,
+            "learnable": true
+          },
+          "checkpoint_sha256": "42c28a6cbfc74a833f14af3c1d55f09486b3a078804b2f18855e51b705ddd0cf",
+          "critic_rewind_control": {
+            "status": "FAIL",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.2234099920118308,
+                "observed_rms": 0.2234099920118308,
+                "signed_response": 1.0,
+                "cosine": 1.0000000000000002
+              },
+              "critic": {
+                "reference_rms": 0.0154765461249383,
+                "observed_rms": 0.0,
+                "signed_response": 0.0,
+                "cosine": null
+              }
+            },
+            "ratio": 0.0,
+            "failed": [
+              "critic_response",
+              "critic_cosine",
+              "relative_critic_to_generator"
+            ],
+            "sample_sha256": "e1007dd23cdfb5dda6de5db5152bf93f21d9304d7d4fde2b79bd30a41bd80b0d",
+            "identical_sample_metrics": [
+              "component_core_covariance_error",
+              "component_core_covariance_errors",
+              "component_core_eigen_ratios",
+              "component_core_min_eigen_ratio",
+              "component_counts",
+              "component_covariance_error",
+              "component_covariance_errors",
+              "component_mass",
+              "component_min_eigen_ratio",
+              "component_resolved",
+              "component_spill",
+              "covariance_error",
+              "finite_fraction",
+              "hq",
+              "hq_component_counts",
+              "mass_tv",
+              "max_component_spill",
+              "mean_error",
+              "min_hq_mass_ratio",
+              "min_mass_ratio",
+              "modes",
+              "resolved_core_covariance_error",
+              "resolved_core_min_eigen_ratio",
+              "resolved_max_component_spill",
+              "sample_count",
+              "sw1_normalized",
+              "target_mass",
+              "target_scale"
+            ]
+          },
+          "local_response": {
+            "status": "PASS",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.2234099920118308,
+                "observed_rms": 0.2234099920118308,
+                "signed_response": 1.0,
+                "cosine": 1.0000000000000002
+              },
+              "critic": {
+                "reference_rms": 0.0154765461249383,
+                "observed_rms": 0.0154765461249383,
+                "signed_response": 1.0,
+                "cosine": 1.0
+              }
+            },
+            "ratio": 1.0,
+            "failed": []
+          }
+        },
+        {
+          "candidate": "t4-nash-d10x",
+          "match": {
+            "initial_models": {
+              "generator": "21b4ab6770a49d2c2bef7f34c4fd27d3f5d665f7910739b8cc50dfb832cb710c",
+              "critic": "b922b14016b31c3d9ae50ae091ce5a76b900b1e8ea8518b5bc135e5ff31eccf3",
+              "prior": "01e7f7beadb5e47643e4ee11d4a0241bc81252896595ce0e27a5a3b1f7d5c31c"
+            },
+            "panel": "8355d9a828b7ab2964bd793842dd5f45b2a257fc0cd61bf7f96043c430074cfb",
+            "batch": "8c86ca6d1873c134b79b36545cc8c02b1b7bd72837bbce91e22b25b8c68065b5",
+            "streams": "5e30e3e8920cc32eefdb6b27054bc025505af863cdec2d93c2c2be4bc3e28406"
+          },
+          "resolved_recipe_sha256": "44f2c25919f43b55892c8877c7bbf9acebb7411a887f90302ec3799e692ede9e",
+          "declared_d_lr_mult": 10.0,
+          "prior": {
+            "kind": "mog",
+            "sigma": 0.1,
+            "standardize": false,
+            "learnable": true
+          },
+          "checkpoint_sha256": "83abb8bbc2e5eb36c14efa148dee444c459a8d7f574d07cbffefbcef904b0e06",
+          "local_response": {
+            "status": "FAIL",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.2234099920118308,
+                "observed_rms": 0.2234087636701995,
+                "signed_response": 0.9999944425409638,
+                "cosine": 0.999999940690565
+              },
+              "critic": {
+                "reference_rms": 0.0154765461249383,
+                "observed_rms": 0.05443482674740399,
+                "signed_response": 3.517246168850375,
+                "cosine": 0.9999999231663094
+              }
+            },
+            "ratio": 3.5172657159105105,
+            "failed": [
+              "relative_critic_to_generator"
+            ]
+          }
+        },
+        {
+          "candidate": "t4-nash-g10x",
+          "match": {
+            "initial_models": {
+              "generator": "21b4ab6770a49d2c2bef7f34c4fd27d3f5d665f7910739b8cc50dfb832cb710c",
+              "critic": "b922b14016b31c3d9ae50ae091ce5a76b900b1e8ea8518b5bc135e5ff31eccf3",
+              "prior": "01e7f7beadb5e47643e4ee11d4a0241bc81252896595ce0e27a5a3b1f7d5c31c"
+            },
+            "panel": "8355d9a828b7ab2964bd793842dd5f45b2a257fc0cd61bf7f96043c430074cfb",
+            "batch": "8c86ca6d1873c134b79b36545cc8c02b1b7bd72837bbce91e22b25b8c68065b5",
+            "streams": "5e30e3e8920cc32eefdb6b27054bc025505af863cdec2d93c2c2be4bc3e28406"
+          },
+          "resolved_recipe_sha256": "e9bf560532a8922dd873e9eee08e6e8c67a5c2364c496a789a03beec5c408272",
+          "declared_d_lr_mult": 0.1,
+          "prior": {
+            "kind": "mog",
+            "sigma": 0.1,
+            "standardize": false,
+            "learnable": true
+          },
+          "checkpoint_sha256": "b1ba6259bc403a967e74e2dd8ae415dbd70843dc1aa95c20d2f010535c82ee55",
+          "local_response": {
+            "status": "FAIL",
+            "roles": {
+              "generator": {
+                "reference_rms": 0.2234099920118308,
+                "observed_rms": 0.22341019494833864,
+                "signed_response": 1.0000009031835413,
+                "cosine": 0.9999999948244076
+              },
+              "critic": {
+                "reference_rms": 0.0154765461249383,
+                "observed_rms": 0.001237971146330066,
+                "signed_response": 0.07999009539920855,
+                "cosine": 0.9999993979294249
+              }
+            },
+            "ratio": 0.07999002315353618,
+            "failed": [
+              "critic_response",
+              "relative_critic_to_generator"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "executed_runner_sha256": "037cb557aa381b54c387aef799a49f8eb0fb13548ac31b7932b45deeb1348443",
+  "reproduction_note": "The executed runner contained an unused import math line directly after import json. Removing that line is the only change to the reproduction source."
+}

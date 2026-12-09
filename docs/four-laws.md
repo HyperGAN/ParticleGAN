@@ -2,7 +2,7 @@
 
 > [!NOTE]
 > `docs/four-laws.md` has been refactored into two cleanly decoupled canonical documents:
-> - **[`docs/theory-laws.md`](theory-laws.md)** — **Pure, implementation-independent mathematical theory** (cross-cutting gauge & plug-in-bias principles, six modular learning laws with semantic IDs, and the overarching variational `J-to-Q` action functional).
+> - **[`docs/theory-laws.md`](theory-laws.md)** — **Pure, implementation-independent mathematical theory** (cross-cutting gauge, plug-in-bias & empirical-generalization principles, six modular learning laws with semantic IDs, and the overarching variational `J-to-Q` action functional).
 > - **[`docs/theory-learnings.md`](theory-learnings.md)** — **Empirical record, epistemic governance, falsified-claims ledger, recipe/implementation postmortems, hardware-cohort energy decompositions, and audit provenance** (`P0`–`P10` and `readout-*.json`).
 >
 > This stub preserves all historical section anchors referenced by [`configs/forge/laws.json`](../configs/forge/laws.json), [`reports/forge/LAWS_HUB.md`](../reports/forge/LAWS_HUB.md), generated experiment/family reports, and archived audit tracks so legacy links never break.
@@ -14,9 +14,9 @@
 | Legacy `docs/four-laws.md` Section | New Canonical Location(s) |
 | :--- | :--- |
 | §1 Preamble, Epistemic Governance & Crosswalk | [`theory-laws.md` §1](theory-laws.md#1-preamble-scope-and-open-ended-taxonomy) · [`theory-learnings.md` §1](theory-learnings.md#1-epistemic-governance-and-experimental-scope) |
-| Cross-Cutting Symmetries & Plug-in Bias | [`theory-laws.md` §2](theory-laws.md#2-cross-cutting-mathematical-principles) |
+| Cross-Cutting Symmetries, Plug-in Bias & Empirical Generalization | [`theory-laws.md` §2](theory-laws.md#2-cross-cutting-mathematical-principles) |
 | Law 1 (`law1_aniso`, `law1_highd_rank`, `law1_chart`) | [`theory-laws.md` §3.1](theory-laws.md#31-representational-chart-representational-and-chart-economy) · [`theory-learnings.md` §3.1](theory-learnings.md#31-representational-chart-representational-and-chart-economy) |
-| Law 2 (`law2_slope`, `law2_dissip`, `law2_deriv`) | [`theory-laws.md` §3.2](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) · [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
+| Law 2 (`law2_slope`, `law2_dissip`, `law2_deriv`, `law2_gen`) | [`theory-laws.md` §3.2](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) · [`theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry) |
 | Law 3 (`law3_obs`, `law3_metric`, `law3_cond_fiber`, `law3_bigan_inv`) | [`theory-laws.md` §3.3](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) · [`theory-learnings.md` §3.3](theory-learnings.md#33-identifiability-observation-metric-and-fiber-identifiability) |
 | Law 4 (`law4_narrow_trust`, `law4_bn_conv`, `law4_cond`, `law4_game`) | [`theory-laws.md` §3.4](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) · [§3.5](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) · [§3.6](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) · [`theory-learnings.md` §3.4–3.6](theory-learnings.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) |
 | Law 5 (`law5_step`, `law5_action`) & Overarching Energy Objective | [`theory-laws.md` §4](theory-laws.md#4-overarching-variational-action-functional-energy-optimal-learning) · [`theory-learnings.md` §4](theory-learnings.md#4-physical-energy-decomposition-and-hardware-cohort-findings) |
@@ -42,8 +42,8 @@
 
 ### Law 2 — Potential Force & Dissipation Geometry
 
-- **Pure theory (`potential-force`):** [`docs/theory-laws.md` §3.2](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) (whitened slope & logit gauge, pointwise normal bundle $`N_x\mathcal{M}`$, unbiased mixed-AD faithfulness)
-- **Empirical verification & failure postmortems (`P6`, `P2`, `P3`, `law2_slope`, `law2_dissip`, `law2_deriv`):** [`docs/theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry)
+- **Pure theory (`potential-force`):** [`docs/theory-laws.md` §3.2](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) (whitened slope & logit gauge, pointwise normal bundle $`N_x\mathcal{M}`$, unbiased mixed-AD faithfulness, finite-sample potential generalization & empirical-peak smoothness)
+- **Empirical verification & failure postmortems (`P6`, `P2`, `P3`, `law2_slope`, `law2_dissip`, `law2_deriv`, `law2_gen`):** [`docs/theory-learnings.md` §3.2](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry)
 
 ### Law 3 — Observation, Metric & Fiber Identifiability
 

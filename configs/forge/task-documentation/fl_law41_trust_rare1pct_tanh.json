@@ -6,12 +6,11 @@
     "law4_narrow_trust"
   ],
   "capabilities": {
-    "isolates": [
-      "control_functional_trust_and_kreiss_transients"
-    ],
+    "isolates": [],
     "exercises": [
       "represent_disconnected_multimodal_support",
-      "preserve_multi_decade_scale_homogeneity"
+      "preserve_multi_decade_scale_homogeneity",
+      "control_functional_trust_and_kreiss_transients"
     ]
   },
   "edge_cases": [
@@ -20,7 +19,7 @@
     "pushforward-trust"
   ],
   "intuition": "Places 4 major modes (99% mass) at (+-1.5, +-1.5) and a single 1% minority mode at (0.0, 2.85) inside the saturating tail of a `3.0 * tanh(...)` generator, grading strictly on generated outputs (5/5 modes, rare_mode_recall >= 0.45).",
-  "failure_mode": "Global pushforward trust regions calibrated by the 99% bulk modes suppress the steep pre-activation step needed to reach the 1% rail-adjacent mode, or vanishing tanh gradients starve it completely.",
+  "failure_mode": "The generator can cover the four major modes and still miss the 1% mode near the tanh rail. The rare-mode gate detects this loss of mass.",
   "protocol_notes": "Four Laws Adherence diagnostic probe (800 updates, P=512, B=256, 4L saturating tanh generator).",
   "diagram_kind": "gaussian_mixture_2d",
   "custom_mermaid": null

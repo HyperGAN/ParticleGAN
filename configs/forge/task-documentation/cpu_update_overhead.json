@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "task_id": "cpu_update_overhead",
+  "title": "Compute and memory cost of a warmed CPU optimizer update",
+  "laws": [
+    "law5_step"
+  ],
+  "capabilities": {
+    "isolates": [
+      "minimize_per_step_compute_and_memory_overhead"
+    ],
+    "exercises": []
+  },
+  "isolation_metrics": {
+    "minimize_per_step_compute_and_memory_overhead": [
+      "optimizer_cpu_ratio",
+      "dense_mm_ratio",
+      "peak_extra_bytes_per_param",
+      "optimizer_state_bytes_per_param"
+    ]
+  },
+  "edge_cases": [
+    "nested-state",
+    "aliasing",
+    "temporary-allocations",
+    "redundant-matrix-products"
+  ],
+  "intuition": "Normalize measured optimizer CPU time and matrix work to the forward and backward that produced the same gradient. Bound peak extra allocations and complete live optimizer tensor storage per parameter.",
+  "failure_mode": "Unnecessary products raise compute, a discarded tensor lifts the allocator peak, and aliases in nested state defeat shallow or non-deduplicating counters. A skipped update is ineligible.",
+  "protocol_notes": "One CPU thread. Three warmed blocks of eight real dense FP32 public Adam updates. A population progress requirement, matched replay and three damage controls bind the cost to useful work.",
+  "diagram_kind": "dcgan_scaling",
+  "custom_mermaid": null
+}

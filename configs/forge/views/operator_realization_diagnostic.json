@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "operator_realization_diagnostic",
+  "revision": 1,
+  "goal": "operator_realization_diagnostic",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure hidden function increments for the identical-query Linear and Conv2d observable under a paired, eight-update candidate protocol.",
+  "assignments": [
+    {
+      "task": "operator_parity_residual_rmsnorm_v1",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

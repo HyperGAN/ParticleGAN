@@ -1,26 +1,25 @@
 <!-- Generated Forge experiment page — do not edit manually; regenerate via `python -m experiments.forge.experiment_docs` -->
 
-[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Explore by Laws](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
+[← Leaderboard](../technique-inventory.md) · [Experiment Catalog](README.md) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/)
 
 # Law 3A Probe v2: Pure High-D Non-Local Orphan Transport in Haar-Rotated R^32 (`fl_law3_highd_orphan_d32_v2`)
 
 | Field | Value |
 | --- | --- |
-| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 3.2](../LAWS_HUB.md#law3_metric) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) · **Exercises:** [`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
-| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
+| **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 3.2](../LAWS_HUB.md#law3_metric) *(exercises)* |
+| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support), [`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) |
+| **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `high-dimensional` `distant-orphan-mode` `screening-horizon` `multi-scale-width` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Four Laws Adherence Role** | — |
-| **Fixed Full-Suite Denominator** | Yes (66-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law3_highd_orphan_d32_v2` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
 
 ## What This Experiment Tests
 
-Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (dim=32 > 16) by decoupling full-32D covariance rank into `fl_law1_highd_rank_d32_v2`: requires capturing all 5 clusters including the distant 8% orphan with accurate masses and precision >= 0.85.
+Scores recovery of all five Haar-rotated R^32 clusters, including the distant 8% orphan, with accurate masses and precision >= 0.85. The scorer observes the final distribution and leaves the mechanism of orphan acquisition open.
 
 > [!NOTE]
 > **Protocol notes:** Four Laws Adherence v2 diagnostic probe (1,200 updates, Haar-rotated R^32, 5 modes + 8% distant orphan).
@@ -31,19 +30,20 @@ Cleanly isolates Law 3A high-D non-local orphan transport in Haar-rotated R^32 (
 
 ### Isolates (Discriminating)
 
-- **[`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) — Non-Local Beyond-Horizon Orphan Mass Transport** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Reallocate stranded probability mass across wide empty valleys or orthogonal beyond-horizon orphan subspaces (e.g., > 40 sigma separation) where local gradients and fixed short-range neighborhoods vanish.
+- *(None — compound or contextual task; does not isolate a single capability without bypass shortcuts.)*
 
 ### Exercises (Contextual)
 
 - **[`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
 - **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+- **[`transport_across_beyond_horizon_valleys`](../LAWS_HUB.md#cap-transport_across_beyond_horizon_valleys) — Non-Local Beyond-Horizon Orphan Mass Transport** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Reallocate stranded probability mass across wide empty valleys or orthogonal beyond-horizon orphan subspaces (e.g., > 40 sigma separation) where local gradients and fixed short-range neighborhoods vanish.
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/four-laws.md#law-1--representational--chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Isolates` ([Law 3.2 theory](../../../docs/four-laws.md#law-3--observation-metric--fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **[Law 1.1a: Anisotropic Local Metric & Mass/Variance Conservation (2D / Low-D)](../LAWS_HUB.md#law1_aniso)** — `Exercises` ([Law 1.1a theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
+- **[Law 3.2: Intrinsic/Feature-Space Scale & Non-Local Transport Identifiability](../LAWS_HUB.md#law3_metric)** — `Exercises` ([Law 3.2 theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Theory Domain [Representational and Chart Economy](../LAWS_HUB.md#domain-representational-chart)** (`representational-chart`) — `Exercises` ([representational-chart theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?
-- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
+- **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Exercises` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `high-dimensional`, `distant-orphan-mode`, `screening-horizon`, `multi-scale-width`
 
@@ -106,7 +106,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v17` | **PASS** | recomputed fl_law3_highd_orphan_d32_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v17/fl_law3_highd_orphan_d32_v2.gif) |
+| **Unified** | `unified-v19` | **PASS** | recomputed fl_law3_highd_orphan_d32_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law3_highd_orphan_d32_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law3_highd_orphan_d32_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed fl_law3_highd_orphan_d32_v2 thresholds: canon_plane_eig_min >= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law3_highd_orphan_d32_v2.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law3_highd_orphan_d32_v2.gif) |
@@ -126,17 +126,19 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.158` | 1.71 kJ (J-to-PASS) | canon_plane_eig_min=0.7365, core_eig_max=1.862, core_eig_min=0.5484, final_min_margin=0.1583 | [6d56329bfc30406893632afb9a162a0a.json](../technique-receipts/6d56329bfc30406893632afb9a162a0a.json) |
+| `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.155` | 1.56 kJ (J-to-PASS) | canon_plane_eig_min=0.6623, core_eig_max=1.899, core_eig_min=0.5276, final_min_margin=0.1554 | [3337181ed0704b51927c20eff2711221.json](../technique-receipts/3337181ed0704b51927c20eff2711221.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.151` | 1.30 kJ (J-to-PASS) | canon_plane_eig_min=0.7594, core_eig_max=1.931, core_eig_min=0.5437, final_min_margin=0.151 | [7a88efde25644a758a71a9babbe8b6c3.json](../technique-receipts/7a88efde25644a758a71a9babbe8b6c3.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.149` | 1.16 kJ (J-to-PASS) | canon_plane_eig_min=0.7208, core_eig_max=1.848, core_eig_min=0.5278, final_min_margin=0.1495 | [bb9025d43f6b451ebaf1fb80c3e9e55c.json](../technique-receipts/bb9025d43f6b451ebaf1fb80c3e9e55c.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf6b5d98` | **PASS** | `+0.000` | 1.42 kJ (J-to-PASS) | canon_plane_eig_min=0.3755, core_eig_max=2.618, core_eig_min=0.1711, finite_fraction=1 | [8a5334a42f23463aa35f69e8d1ceaf13.json](../technique-receipts/8a5334a42f23463aa35f69e8d1ceaf13.json) |
 | `axiom-v5` | `axiom` | NVIDIA L4 | `84a96f24` | **PASS** | `+0.000` | 1.40 kJ (J-to-PASS) | canon_plane_eig_min=0.3755, core_eig_max=2.618, core_eig_min=0.1711, finite_fraction=1 | [981106cc42b146298fefa53baf67064f.json](../technique-receipts/981106cc42b146298fefa53baf67064f.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | `+0.000` | 3.72 kJ (J-to-PASS) | canon_plane_eig_min=0.4037, core_eig_max=1.832, core_eig_min=0.298, finite_fraction=1 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 | `unified-v14` | `unified` | NVIDIA L4 | `ded77922` | **FAIL** | `-0.133` | 3.71 kJ | canon_plane_eig_min=0.2167, core_eig_max=4.421, core_eig_min=0.0001454, finite_fraction=1 | [30918bbaa19940618cee157d7033ec32.json](../technique-receipts/30918bbaa19940618cee157d7033ec32.json) |
-| `wfr-core` | `wfr_core` | NVIDIA L4 | `905f4e97` | **FAIL** | `-0.349` | 1.44 kJ | canon_plane_eig_min=0.2741, core_eig_max=6.124, core_eig_min=4.377e-05, final_min_margin=-0.349 | [9e1833de4b9c4ad88a10f772fdadbefd.json](../technique-receipts/9e1833de4b9c4ad88a10f772fdadbefd.json) |
+| `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | `-0.349` | 1.59 kJ | canon_plane_eig_min=0.2741, core_eig_max=6.124, core_eig_min=4.377e-05, final_min_margin=-0.349 | [44f62169943e4319945d75d62fa2ca4a.json](../technique-receipts/44f62169943e4319945d75d62fa2ca4a.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **FAIL** | `-0.363` | 3.58 kJ | canon_plane_eig_min=0.1593, core_eig_max=3.337, core_eig_min=0.0001154, finite_fraction=1 | [e08c38207c044e0f86b2b1e7c2157210.json](../technique-receipts/e08c38207c044e0f86b2b1e7c2157210.json) |
 | `unified-v11` | `unified` | NVIDIA L4 | `c6f6651e` | **FAIL** | `-0.400` | 4.15 kJ | canon_plane_eig_min=0.1501, core_eig_max=4.059, core_eig_min=6.973e-05, finite_fraction=1 | [b3dec6637e1c43aebe3f455c452c1e86.json](../technique-receipts/b3dec6637e1c43aebe3f455c452c1e86.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | `-0.418` | 2.53 kJ | canon_plane_eig_min=0.2766, core_eig_max=4.094, core_eig_min=4.568e-05, final_min_margin=-0.4181 | [a5f8737bab7e466196e767ce2f1cd629.json](../technique-receipts/a5f8737bab7e466196e767ce2f1cd629.json) |
-| `axiom-v6` | `axiom` | NVIDIA L4 | `f359da9f` | **FAIL** | `-0.441` | 3.71 kJ | canon_plane_eig_min=0.1397, core_eig_max=2.886, core_eig_min=0.1198, final_min_margin=-0.4411 | [598df366580c4376af2ad10ffa82c415.json](../technique-receipts/598df366580c4376af2ad10ffa82c415.json) |
+| `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.441` | 3.70 kJ | canon_plane_eig_min=0.1397, core_eig_max=2.886, core_eig_min=0.1198, final_min_margin=-0.4411 | [0ad6df0e9ce84abbbee1d3a27a7976ff.json](../technique-receipts/0ad6df0e9ce84abbbee1d3a27a7976ff.json) |
 | `recipe-prior-refactor-ka2-v1` | `ka2` | NVIDIA L4 | `f59ef687` | **FAIL** | `-0.894` | 1.00 kJ | canon_plane_eig_min=0.1297, core_eig_max=99, core_eig_min=0, finite_fraction=1 | [ca28c78db37a49199c92e2a27617118d.json](../technique-receipts/ca28c78db37a49199c92e2a27617118d.json) |
 | `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `557cc059` | **FAIL** | `-0.915` | 937 J | canon_plane_eig_min=0.1124, core_eig_max=99, core_eig_min=0, finite_fraction=1 | [b0197212eb3344a6a06e8b6f77f7fe1d.json](../technique-receipts/b0197212eb3344a6a06e8b6f77f7fe1d.json) |
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `cc68bd15` | **FAIL** | `-1.000` | 784 J | canon_plane_eig_min=0, core_eig_max=99, core_eig_min=0, finite_fraction=1 | [ebd768d1b3b5466db37565867f3af9d8.json](../technique-receipts/ebd768d1b3b5466db37565867f3af9d8.json) |
@@ -149,9 +151,10 @@ flowchart LR
 ## Reproduce This Experiment
 
 ```bash
-# Validate this task declaration and inspect planned dependencies
-python -m experiments.forge validate
-python -m experiments.forge plan --view discriminator_stability --candidate unified-v12 --tasks fl_law3_highd_orphan_d32_v2
+# Inspect this task's capability bindings and declared isolation gates
+python -m experiments.forge alignment --details | jq '.by_task["fl_law3_highd_orphan_d32_v2"]'
+# Example plan showing the task in its view
+python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law3_highd_orphan_d32_v2")'
 ```
 
 **Declaration & Source Files:**

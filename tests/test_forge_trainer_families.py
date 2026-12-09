@@ -543,7 +543,7 @@ def test_registry_groups_gan_v3_task_priors_and_keeps_original_historical_identi
     assert registry["bispf"]["canonical_candidate"] == "bispf-v2"
     assert registry["empf"]["canonical_candidate"] == "empf-v8"
     assert registry["rhbi"]["canonical_candidate"] == "rhbi-v12"
-    assert registry["unified"]["canonical_candidate"] == "unified-v17"
+    assert registry["unified"]["canonical_candidate"] == "unified-v19"
     assert registry["axiom"]["canonical_candidate"] == "axiom-v6"
     assert registry["wfr_core"]["canonical_candidate"] == "wfr-core"
     assert registry["wfr_core"]["candidates"] == ["wfr-core"]

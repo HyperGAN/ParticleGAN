@@ -1,0 +1,241 @@
+{
+  "attempt_ids": [
+    "2a94094cc9934723bed29de503bcb7f4"
+  ],
+  "candidate_id": "bispf-optimized-v1",
+  "candidate_revision": "e91540608a82f9d9202152b3db66c5096ac5158b44a16d61442eef1fdf7582c3",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "The pointwise grid already yielded 3.679 log2 error at initialization. Unit conversion of an analytic critic passed. Suppressing only the trained 8x critic gain broke the slope floor while the held sample panel and its mean nearest-center distance remained identical.",
+  "conclusion": "Final paired log2 slope error reached 4.437 against the prespecified upper bound of 1. Four of five gates failed at each of the three terminal observations. Both arms completed 96 updates under the same public recipe.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "2a94094cc9934723bed29de503bcb7f4"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "537fd4edb2e2c5f7379f75bc0561b889dcd3cdf6e136af5b9b60777c64ed10f5",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "review_saved_diagnostics",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 4.437325477600098
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 4.437325477600098
+        }
+      },
+      "outcome": "prediction_observed",
+      "provenance": [
+        {
+          "attempt_id": "2a94094cc9934723bed29de503bcb7f4",
+          "producer_request_id": "f55206124a4c16a1bde0c9ee",
+          "producer_study_id": "bispf-paired-scale-critic-v1",
+          "result_hash": "7d60ceffd7942f0e0c62d0b1576eeb987534b25452acc97beaf51f70dacc2527",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "cb925cd3730a2f91b269db07e3748440e9077bc47557844b49b395197c25d584",
+        "contract_sha256": "537fd4edb2e2c5f7379f75bc0561b889dcd3cdf6e136af5b9b60777c64ed10f5",
+        "control_binding_sha256": "88e48d65ce665f72516800e2403d10576de21f20995f0a94e2a16bb88a40b8b0",
+        "policy_fingerprint": "52655536b8671a181b68bdf99a05a1df633ed4ed9e818bec01d02531db4a0ea0",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "03eb8cdc5a3072c7216c0c8c60703427784263c47dcab3bf6dd65a6d358bcc25"
+      },
+      "study_id": "bispf-paired-scale-critic-v1",
+      "study_sha256": "03eb8cdc5a3072c7216c0c8c60703427784263c47dcab3bf6dd65a6d358bcc25"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "paired_scale_critic",
+  "hypothesis": "After 96 public-trainer updates per arm, the 90th percentile of the absolute paired log2 error in dimensionless critic slope exceeds one on the fixed grid at units 1 and 8. The study tests this final prediction. The task separately requires all five slope and gauge bounds to hold over its three terminal observations.",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Use this paired derivative and gauge probe before larger-scale comparisons. An independently registered architecture or tensor-reshape transfer would be needed for wider coverage.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "2a94094cc9934723bed29de503bcb7f4",
+        "result_hash": "7d60ceffd7942f0e0c62d0b1576eeb987534b25452acc97beaf51f70dacc2527",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-965e916bf485a22dd889cbb8",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/2a94094cc9934723bed29de503bcb7f4/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 120,
+      "candidate_budget_seconds": 120,
+      "id": "bispf-paired-scale-critic-v1"
+    },
+    "candidate": "bispf-optimized-v1",
+    "competing_explanation": "The unchanged BISPF recipe could preserve dimensionless slopes to within a factor of two on at least 90% of paired rows. Its sample quality and its mean logit can both look stable even if the force comparison fails. Score the same panel with a damaged critic to separate scorer sensitivity from learned behavior. The study control binds the earlier sample-only task design. Only the two unit arms of the new task are trained.",
+    "control": {
+      "candidate_id": "bispf-optimized-v1",
+      "task_map": {
+        "cap_paired_scale_critic": "fl_law44_two_scale_stationary"
+      }
+    },
+    "falsifier": {
+      "metric": "p90_paired_log2_slope_error",
+      "op": "<=",
+      "phase": "final",
+      "task_id": "cap_paired_scale_critic",
+      "threshold": 1.0
+    },
+    "hypothesis": "After 96 public-trainer updates per arm, the 90th percentile of the absolute paired log2 error in dimensionless critic slope exceeds one on the fixed grid at units 1 and 8. The study tests this final prediction. The task separately requires all five slope and gauge bounds to hold over its three terminal observations.",
+    "id": "bispf-paired-scale-critic-v1",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "p90_paired_log2_slope_error",
+      "op": ">",
+      "phase": "final",
+      "task_id": "cap_paired_scale_critic",
+      "threshold": 1.0
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "_attempt_id": "3bf0f7f509244c9e9befe906897e61a5",
+          "compatibility_key": "4edf67065631589575a94ab4f3875ca6a62b63e69ab9b6582264a8268e2ac382",
+          "gate_status": "FAIL",
+          "task_id": "fl_law44_two_scale_stationary"
+        },
+        "path": "reports/forge/records/readout-66558b39fa795b37375d63cc.json",
+        "selector": [
+          "task_results",
+          14
+        ],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "execution_backend": "cpu",
+      "through_tier": 1,
+      "view": "paired_scale_critic"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "bispf-paired-scale-critic-v1",
+  "study_sha256": "03eb8cdc5a3072c7216c0c8c60703427784263c47dcab3bf6dd65a6d358bcc25",
+  "task_results": [
+    {
+      "compatibility_key": "e2d2d742e86ee8d338fd56699ddef9374cddebb3d164a8089a077cbece681007",
+      "cost": {
+        "adapter_loop_seconds": 3.0011092592030764,
+        "adapter_seconds": 3.081848857924342,
+        "arm_optimizer_updates": {
+          "scaled": {
+            "discriminator": 96,
+            "generator": 96,
+            "prior": 96
+          },
+          "unit": {
+            "discriminator": 96,
+            "generator": 96,
+            "prior": 96
+          }
+        },
+        "charged_task": "cap_paired_scale_critic",
+        "completed_steps": 96,
+        "device": "cpu",
+        "execution_seconds": 9.950077955145389,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 96,
+          "generator": 96,
+          "prior": 96
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 0.9964921278879046,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 16,
+              "seconds": 0.0041752830147743225
+            },
+            "sampling": {
+              "calls": 16,
+              "seconds": 0.00290347496047616
+            },
+            "training_updates": {
+              "calls": 192,
+              "seconds": 0.9894133699126542
+            }
+          },
+          "scope": "Both arm updates and individual measurements; paired reductions and GIF rendering excluded."
+        },
+        "runner_seconds": 4.051079845055938,
+        "wall_seconds": 9.950077955145389
+      },
+      "evaluator_summary": {
+        "final_min_margin": -3.4373254776000977,
+        "minimum_stable_checks": 3,
+        "passed": false,
+        "suffix_min_margin": -3.6888909339904785,
+        "terminal_passed": 0
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "final_min_margin": -3.4373254776000977,
+        "high_mean_logit": 0.6307193040847778,
+        "high_median_scaled_slope": 2.279236316680908,
+        "high_p99_scaled_slope": 4.24606990814209,
+        "high_sample_center_distance": 1.0464411973953247,
+        "low_mean_logit": -0.11782600730657578,
+        "low_median_scaled_slope": 0.22388538718223572,
+        "low_p99_scaled_slope": 0.43794187903404236,
+        "low_sample_center_distance": 1.6742491722106934,
+        "max_abs_mean_logit": 0.6307193040847778,
+        "max_arm_p99_scaled_slope": 4.24606990814209,
+        "min_arm_median_scaled_slope": 0.22388538718223572,
+        "min_margin": -3.6888909339904785,
+        "p90_paired_log2_slope_error": 4.437325477600098,
+        "paired_mean_logit_gap": 0.7485453113913536,
+        "step": 96,
+        "suffix_min_margin": -3.6888909339904785
+      },
+      "raw_status": "completed",
+      "reason": "failed cap_paired_scale_critic thresholds: max_arm_p99_scaled_slope <= 4.0, p90_paired_log2_slope_error <= 1.0, max_abs_mean_logit <= 0.5, paired_mean_logit_gap <= 0.25",
+      "task_id": "cap_paired_scale_critic"
+    }
+  ]
+}

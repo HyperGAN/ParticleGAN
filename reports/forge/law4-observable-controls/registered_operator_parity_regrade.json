@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "scope": "Independent candidate and serving check of previously measured task under its original frozen contract",
+  "historical_source_commit": "d957e1eaeb792700b70178cf792f0ef9eefba53d",
+  "historical_task_file_sha256": "ec7dd75b4230030f47d4bfeaf53a01c4c366764b9913b532d4e6914028a464b0",
+  "original_compact_receipt": "registered_operator_parity_result.json",
+  "original_compact_receipt_sha256": "2d3dababdf0e52023159cbe8e1e6c083b310fff83d2f5eec7110b897e074aacb",
+  "raw_adapter_receipt_sha256": "1932a66c858a96fa4eda3841a14b6c0b016e283771c25c66378240b114b4c566",
+  "candidate": "axiom-v1",
+  "resolved_candidate_canonical_sha256": "161835ba3879c6238a16ccc4c879acff68848e82aab880d4d1bd6cc00fe49d26",
+  "candidate_card_file_sha256": "c2f3168e6670c4a239fe7d75c047e772ddc0649ffcda2995988c732391926bd5",
+  "applied_recipe_state_sha256": "eb27b8b43f3b760f995e26fe830cc124736e919f02a1cb66366573e57cefdc08",
+  "trainer_recipe_sha256_by_arm": {
+    "conv1x1": "eb27b8b43f3b760f995e26fe830cc124736e919f02a1cb66366573e57cefdc08",
+    "linear": "eb27b8b43f3b760f995e26fe830cc124736e919f02a1cb66366573e57cefdc08"
+  },
+  "executed_scoring_weights": "live",
+  "grade_status": "PASS",
+  "identical_to_original_grade": true,
+  "optimizer_updates_added": 0,
+  "sampling_draws_added": 0,
+  "controls": {
+    "substituted_lr": "INVALID",
+    "substituted_critic_formulation": "INVALID",
+    "both_arm_recipe_hashes_forged": "INVALID",
+    "wrong_executed_weights": "INVALID",
+    "missing_executed_weights": "INCOMPLETE",
+    "wrong_frozen_candidate": "INVALID",
+    "original_receipt_without_independent_card": "INCOMPLETE"
+  },
+  "regrading_sources": {
+    "experiments/forge/evaluate.py": "827fa8111890f276012b6023e703359f210acca298773312936f5f9ceb08af7e",
+    "experiments/forge/operator_parity_grading.py": "b7c75d8af5a5f7f6fe4a235791c567fe863c275496d7eb249596166ddf24e7b3",
+    "experiments/forge/views.py": "f4578149dde53c19a03ca849ca630265d946308fb203152a60df5b37e15fac3d"
+  }
+}

@@ -5,6 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import shlex
 import subprocess
 import xml.etree.ElementTree as ET
 
@@ -123,6 +124,27 @@ REVIEW_20261202_PROBE_HOST_FIXES = frozenset({
     "model_misgan_four_mode_v2",
 })
 
+# Tasks intentionally added in the 2026-12-04 Finite-Sample Critic Memorization Capability Probe update (Law 2.4 / Principle C).
+REVIEW_20261204_FINITE_SAMPLE_PROBE = frozenset({
+    "cap_finite_sample_critic_memorization",
+})
+
+# Tasks intentionally added in the 2026-12-05 Global-Minima GAN Stretch update (exact 4-ReLU algebraic & HiGHS LP polytope).
+REVIEW_20261205_GLOBAL_MINIMA_STRETCH = frozenset({
+    "global_minima_algebraic_net",
+    "global_minima_lp_polytope",
+})
+
+
+# Independently registered diagnostics outside the reviewed 90-task cohort.
+POST_AUDIT_DIAGNOSTICS = {
+    "cap_paired_scale_critic", "matched_hex_codebook_noise", "cap_encoder_posterior_odds",
+    "cap_pareto_conflict", "interp_paired_arc", "mixed_derivative_r1r2",
+    "operator_parity_residual_rmsnorm_v1", "rotated_critic_mode_recovery",
+    "functional_trust_trajectory", "two_player_balance_windows",
+    "cpu_update_overhead", "grid25_energy_to_quality",
+}
+
 
 def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     """Every retained unchanged base task keeps identical execution/evaluation fingerprints (and raw bytes) vs develop."""
@@ -140,7 +162,9 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     if base_ref is None:
         pytest.skip("develop ref unavailable in detached/shallow CI checkout")
     task_paths = _all_base_task_paths()
-    assert len(task_paths) == 87
+    task_ids = {path.stem for path in task_paths}
+    assert POST_AUDIT_DIAGNOSTICS <= task_ids
+    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 91
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -154,6 +178,10 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261130_ALIGNED_LAWS_TASKS
             or path.stem in REVIEW_20261201_CAPABILITY_PROBES
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
+            or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
+            or path.stem in REVIEW_20261205_GLOBAL_MINIMA_STRETCH
+            or path.stem == "grid25_convergence_efficiency"
+            or path.stem in POST_AUDIT_DIAGNOSTICS
         ):
             continue
         dev_bytes = subprocess.check_output(["git", "show", f"{base_ref}:{rel}"], cwd=ROOT)
@@ -166,13 +194,17 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
 
 
 def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
-    task_ids = [json.loads(p.read_text(encoding="utf-8"))["id"] for p in _all_base_task_paths()]
-    assert len(task_ids) == 87
+    from experiments.forge.__main__ import parser
+
+    cli = parser()
+    tasks = [json.loads(p.read_text(encoding="utf-8")) for p in _all_base_task_paths()]
+    assert tasks
     assert (EXPERIMENTS_DIR / "README.md").is_file()
     assert LAWS_HUB.is_file()
 
     sizes: list[int] = []
-    for tid in task_ids:
+    for task in tasks:
+        tid = task["id"]
         md_path = EXPERIMENTS_DIR / f"{tid}.md"
         svg_path = ASSETS_DIR / f"{tid}.svg"
         sidecar_path = ROOT / TASK_DOCS_DIR_REL / f"{tid}.json"
@@ -187,6 +219,16 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
         assert BADGE_TEXT in "".join(root_el.itertext()), f"{tid}.svg missing schematic badge"
 
         md_text = md_path.read_text(encoding="utf-8")
+        instructions = md_text.split("## Reproduce This Experiment", 1)[1].split("## Annotation Provenance", 1)[0]
+        calls = re.findall(r"^python -m experiments\.forge (.+)$", instructions, re.M)
+        assert calls
+        for call in calls:
+            cli.parse_args(shlex.split(call.partition(" | ")[0]))
+        readout = task.get("research_artifacts", {}).get("readout")
+        if readout:
+            assert (ROOT / readout).resolve() in {
+                (md_path.parent / href).resolve() for href in LINK_RE.findall(instructions)
+            }
         assert f"assets/{tid}.svg" in md_text
         assert "## Visual Schematic" in md_text
         assert "## Protocol & Architecture Diagram" in md_text
@@ -212,7 +254,8 @@ def test_svg_generation_is_deterministic():
 
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
-    assert len(md_files) == 89
+    task_pages = {EXPERIMENTS_DIR / (p.stem + ".md") for p in _all_base_task_paths()}
+    assert set(md_files) == task_pages | {EXPERIMENTS_DIR / "README.md", LAWS_HUB}
     anchor_cache: dict[Path, set[str]] = {}
     broken_links: list[str] = []
     math_issues: list[str] = []
@@ -364,13 +407,17 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
-    assert catalog["experiment_count"] == 87
-    assert catalog["full_suite_count"] == 66
+    assert set(catalog["experiments"]) == {p.stem for p in _all_base_task_paths()}
+    assert catalog["full_suite_count"] == 70
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256
     assert "Peak Allocated MiB" in r256
     hub = LAWS_HUB.read_text(encoding="utf-8")
+    assert "# Experiments, capabilities and working theory" in hub
+    assert "explore-particlegan-by-laws" in _md_anchors(LAWS_HUB)
+    assert "experiments/cap_finite_sample_critic_memorization.md" in hub.split("## Current Laws Overview")[0]
+    assert "docs/four-laws.md" not in hub.split("## Current Laws Overview")[0]
     assert "## Aligned Laws v5 Diagnostic Leaderboard (NVIDIA RTX A6000 Cohort)" in hub
     assert "**17/17**" in hub
     assert "## Four Laws Adherence v2 Diagnostic Leaderboard (NVIDIA L4 Cohort)" in hub
@@ -680,3 +727,21 @@ def test_capability_law_deduction_rendering_blind_spots_and_disintermediation(tm
     assert "### Experiments Probing or Falsifying Law A (0)" in hub_after
     assert "Law C.1" in iso_after
     assert "Law A.1" not in iso_after
+
+
+def test_explicit_reproduction_study_targets_candidate_and_task_in_scope():
+    from experiments.forge.experiment_docs import _reproduction_study
+
+    name = "axiom-operator-parity-reproduction-v1"
+    task = json.loads((TASKS_DIR / "operator_parity_residual_rmsnorm_v1.json").read_text())
+    assignments = [{"view": "operator_realization_diagnostic", "tier": 1}]
+    assert _reproduction_study(ROOT, task, assignments) == {
+        "candidate": "axiom-v1", "id": name, "device": "cpu", "path": f"configs/forge/studies/{name}.json",
+    }
+    with pytest.raises(ValueError, match="must be ready and include the task"):
+        _reproduction_study(ROOT, task, [{"view": "another-view", "tier": 1}])
+    with pytest.raises(ValueError, match="must be ready and include the task"):
+        _reproduction_study(ROOT, task, [{"view": "operator_realization_diagnostic", "tier": 2}])
+    task["research_artifacts"]["study"] = f"unrelated/{name}.json"
+    with pytest.raises(ValueError, match="invalid research_artifacts.study"):
+        _reproduction_study(ROOT, task, assignments)

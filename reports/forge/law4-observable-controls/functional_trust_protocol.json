@@ -1,0 +1,26 @@
+{
+  "scope": "Replayable CPU diagnostic of finite-horizon sensitivity and realized function steps on one narrow-G / wide-D fixture; separate from ordinary Forge grades.",
+  "source_base": "6434cf0863a445597e2b218a5334d5b6ea971d4f",
+  "host": "fl_law4_narrow_trust_kreiss",
+  "preset": "bcap",
+  "protocol_seed": 0,
+  "device": "cpu",
+  "threads": 1,
+  "horizon": 600,
+  "warmup_updates": 2,
+  "observed_updates": 4,
+  "maximum_total_updates": 42,
+  "impulse_axes": ["first generator output-layer bias", "first discriminator output-layer bias"],
+  "impulse_sizes": [0.001, 0.0005],
+  "observations": "At every update on the same batches and training RNGs, concatenate live G outputs at 32 fixed N(0,I4) latent probes (evaluation seed 2001) and D logits at 32 fixed target probes (seed 2002), with equal RMS weight for each player.",
+  "response": "For each of two symmetric initial bias impulses at a complete warmed checkpoint, divide plus-minus function differences by twice the impulse magnitude. Whiten the resulting two-column matrix by its step-zero Gram matrix. Score the largest singular value over the four subsequent steps. This is a finite-radius response on the specified input directions and output norm.",
+  "trust": "At each unperturbed update evaluate the joint function displacement and the exact forward JVP along the actual joint network parameter change. Score their RMS norm ratio with a denominator floor of 1e-10.",
+  "gates": {
+    "max_realized_to_linearized": 2.0,
+    "max_impulse_gain": 2.0,
+    "max_relative_peak_gain_change_between_impulse_sizes": 0.1
+  },
+  "decision": "Invalidate a rank-deficient initial response, a nonfinite observable, a mismatched batch or training RNG stream, or peak gain disagreement above the sensitivity tolerance. Otherwise apply both upper bounds to the matched trajectory. These are prespecified diagnostic cutoffs.",
+  "controls": "Use two stable 2D linear recurrences with a shared reset at the terminal step. A diagonal contraction passes while an off-diagonal shear exceeds the transient bound despite identical terminal response. A matched-endpoint intermediate output excursion with a fixed unit linear prediction must independently fail the realized-step ratio.",
+  "initialization_and_serving": "Use the public fixture's deterministic orthogonal model initialization and exact preset as resolved on the registered architecture, data law, and MoG prior. Preserve its 600-update recipe horizon, stop after the specified prefix, score live models. Baseline and impulses start from one restored complete checkpoint. Fixed evaluation draws are observational."
+}

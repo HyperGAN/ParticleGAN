@@ -1,0 +1,4091 @@
+{
+  "attempt_ids": [
+    "19b4a0a6bf7249f7b08a598537e704f1",
+    "2381d0761c4c4911932bf3fb7e770199",
+    "2ad8cb01b6534153a34411b7112749dc",
+    "3254a7f4d101499cbcca23100875a916",
+    "32fae3fbac924d50b2f38ad64fde3f30",
+    "37a5fe0c923c44479f138a52ff4e7057",
+    "569d03eec9ea4d57992bf91b6c6d7906",
+    "63b8c1f56810470fb7e7388b98690124",
+    "6673c0df5b124d3284c46a16b3f72943",
+    "6694a554ac3c4ad5bdf963f0e3520550",
+    "693fcb821dc1403dbb86a1ed8658ebf1",
+    "6f386f2ec461490aa916eb0f6de04ca8",
+    "712863f566cc4dfdbf07bd5f6cf26d85",
+    "73cdfbd95bc94ac08eba9e2851e6cf56",
+    "9ed0289d634f47ac9fcb0f58fcdb2beb",
+    "a1528c14f3324e9ba992f17598bcc924",
+    "a97ad20c66594702a8797b9111ce09f2",
+    "b7e6dceed9f44a01806edc9a3bd47f34",
+    "c8734846f10c49b0bf5da9a7b066e9b3",
+    "dc7f3bd04ae746f39d31125c7abbcab7",
+    "dd21404f6f8b4e34ae13d557352d9bae",
+    "e230d686bb514bfcb9b062592a75cc12",
+    "e482fefc37574dc5b9db8e015b9e9a51",
+    "e6cdf7ba11094d86860786deaf40cac3",
+    "e71ccae81c334bb494f62f2e189abe71",
+    "f395dc8b1a5a4daca5420e25e41c14d6"
+  ],
+  "candidate_id": "unified-v19",
+  "candidate_revision": "91679ec7df4129dda01728f4e5e82bce83c305e41349f68a9e78a9ab43878a7b",
+  "claim_contract": {
+    "sampling_law": "task_declared",
+    "schedule": "scheduled",
+    "scoring_weights": "live"
+  },
+  "comparison": "Beats unified-v18 (15/16 probes, 23/26 tasks) and matches unified-v17 (17/17 probes) with 0 B critic optimizer state and 80.45 ms/step L4 dcgan_r256.",
+  "conclusion": "unified-v19 passes 25/26 active aligned-laws-v5 tasks (17/17 dynamical probes PASS, 100%) on NVIDIA L4 at 98ecdf47c2b3.",
+  "decision_outcomes": [
+    {
+      "attempt_ids": [
+        "19b4a0a6bf7249f7b08a598537e704f1",
+        "2381d0761c4c4911932bf3fb7e770199",
+        "2ad8cb01b6534153a34411b7112749dc",
+        "3254a7f4d101499cbcca23100875a916",
+        "32fae3fbac924d50b2f38ad64fde3f30",
+        "37a5fe0c923c44479f138a52ff4e7057",
+        "569d03eec9ea4d57992bf91b6c6d7906",
+        "63b8c1f56810470fb7e7388b98690124",
+        "6673c0df5b124d3284c46a16b3f72943",
+        "6694a554ac3c4ad5bdf963f0e3520550",
+        "693fcb821dc1403dbb86a1ed8658ebf1",
+        "6f386f2ec461490aa916eb0f6de04ca8",
+        "712863f566cc4dfdbf07bd5f6cf26d85",
+        "73cdfbd95bc94ac08eba9e2851e6cf56",
+        "9ed0289d634f47ac9fcb0f58fcdb2beb",
+        "a1528c14f3324e9ba992f17598bcc924",
+        "a97ad20c66594702a8797b9111ce09f2",
+        "b7e6dceed9f44a01806edc9a3bd47f34",
+        "c8734846f10c49b0bf5da9a7b066e9b3",
+        "dc7f3bd04ae746f39d31125c7abbcab7",
+        "dd21404f6f8b4e34ae13d557352d9bae",
+        "e230d686bb514bfcb9b062592a75cc12",
+        "e482fefc37574dc5b9db8e015b9e9a51",
+        "e6cdf7ba11094d86860786deaf40cac3",
+        "e71ccae81c334bb494f62f2e189abe71",
+        "f395dc8b1a5a4daca5420e25e41c14d6"
+      ],
+      "binding_errors": [],
+      "causal_judgment": "requires_review",
+      "contract_sha256": "460541c7d66d46343ffa21e731aed0ced2fd15f13ba90d56fa194422fb146253",
+      "duplicate_task_ids": [],
+      "execution_authorized": false,
+      "max_rounds": 1,
+      "next_action": "request_missing_evidence",
+      "observed": {
+        "falsifier": {
+          "satisfied": false,
+          "value": 25
+        },
+        "prediction": {
+          "satisfied": true,
+          "value": 25
+        }
+      },
+      "outcome": "incomplete",
+      "provenance": [
+        {
+          "attempt_id": "19b4a0a6bf7249f7b08a598537e704f1",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "f533946b7258a48dc0a495116f0a9afc9b1b7f6d9c8a987112474a9651e55dfa",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "2381d0761c4c4911932bf3fb7e770199",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "f1e6cbd29aadda980b9573972e0c3b8067941edd20fb48d81a3e422a17b6b9ae",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "2ad8cb01b6534153a34411b7112749dc",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "c3698e92e2cd35a2d2391f38a583d0411f13f47df16455269d0e94763d386c8b",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "3254a7f4d101499cbcca23100875a916",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "186452e7d6a2395dd4a00c7ab1620c4011f83989cdc7767d78b67290775fa051",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "32fae3fbac924d50b2f38ad64fde3f30",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "3431fc5033927a08fb93088549f0c138808a5fa8a9e29b2621cdfacb608fdb69",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "37a5fe0c923c44479f138a52ff4e7057",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "a1b8b66db7bcdefd0e461d24089062ee2f0ab9ec44137cf680cf0b968402590a",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "569d03eec9ea4d57992bf91b6c6d7906",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "e626bde3639b7bc9a601c1094169241b182070b800a368a3c4a078b634d6bcb7",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "63b8c1f56810470fb7e7388b98690124",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "936b596261455b90ac06503d9999a280de744ddc9d360b1be9124b94d06063ab",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "6673c0df5b124d3284c46a16b3f72943",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "8991f4eed0e60067ed57e0393fc6f80fa5a4fa801c06b7626c01ded60c416e96",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "6694a554ac3c4ad5bdf963f0e3520550",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "92584d0adf22cddcf3b382bcc04ce9aec4a4d57a3d3dd405bac4f3fa5b988f61",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "693fcb821dc1403dbb86a1ed8658ebf1",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "496716476c21c90777a70a19d06673ec77851060780d113a25b9d578ce0ba329",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "6f386f2ec461490aa916eb0f6de04ca8",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "3aeacebda86964889db0cb90ad1db02b8ebdc4787611567a42cdb4c0d89a902c",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "712863f566cc4dfdbf07bd5f6cf26d85",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "518a746eaf0f1e38ca3bbe817cc198948a7407d0c0c3c6f01fd9ea6e0238cd71",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "73cdfbd95bc94ac08eba9e2851e6cf56",
+          "producer_request_id": "28fb397fe1b9a9396bb46501",
+          "producer_study_id": "broker-aligned-laws-v5-ov2",
+          "result_hash": "a14f7156656f5e13bfcdcef84718985f7ce14fbf8df526f8f934599e9498a33c",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "9ed0289d634f47ac9fcb0f58fcdb2beb",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "fa311f16c88430015fc9fe26f4f892ffcd4e61e3f4fecccc8dd0df6447f98dc2",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "a1528c14f3324e9ba992f17598bcc924",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "2fd2e34d73a587465db4715929571e447de72721f89de42ec53a46179df13196",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "a97ad20c66594702a8797b9111ce09f2",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "305ed2d254d42a1f5c93582bff8f10e22df643cf1b0ad5b74c1e26e9880446c6",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "b7e6dceed9f44a01806edc9a3bd47f34",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "3a950e498e81fb17b1d1aa19b389965d4adf896485882e0c99b35da7dfd32d2a",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "c8734846f10c49b0bf5da9a7b066e9b3",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "d10b598c5909822fb1230cd68ffc9430eb02de3fe9de3b149715239932a6d3eb",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "dc7f3bd04ae746f39d31125c7abbcab7",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "24cb4883fa22b29e1a97af1575832feda9a702b471ca6717525e57466cb24e6b",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "dd21404f6f8b4e34ae13d557352d9bae",
+          "producer_request_id": "28fb397fe1b9a9396bb46501",
+          "producer_study_id": "broker-aligned-laws-v5-ov2",
+          "result_hash": "3a1120c3ab2ece69b3ce5da6253b9fe11056aecb5495726051e144af99380876",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "e230d686bb514bfcb9b062592a75cc12",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "d8cff5d6235d01310ceb54ecf4407be69dc06c1eb0364482d3f46ab699111b54",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "e482fefc37574dc5b9db8e015b9e9a51",
+          "producer_request_id": "513d982530966290385131f8",
+          "producer_study_id": "broker-aligned-laws-v5-ov1",
+          "result_hash": "91d743241139ddd51c701f40ad9e85926c0a2d9e457453dda16a14e8aaef4240",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "e6cdf7ba11094d86860786deaf40cac3",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "4f277fa82960aadb28290113bb3366dfd811a48cc78fb47aebdd6fa80cf2c184",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "e71ccae81c334bb494f62f2e189abe71",
+          "producer_request_id": "a0e32dd811d7d9f0f0f58925",
+          "producer_study_id": "broker-v19-rc2-al5-a",
+          "result_hash": "66fd167187c9faca0989c80d8fa9eb054b74756481f4f387a995a5ed9ead1b30",
+          "valid_receipt": true
+        },
+        {
+          "attempt_id": "f395dc8b1a5a4daca5420e25e41c14d6",
+          "producer_request_id": "5bd5287a16259d11a43bb4f6",
+          "producer_study_id": "broker-v19-rc2-al5-b",
+          "result_hash": "417d199170254f5d30541a1b709ae07a942c1771206984044a8e11c5ca41b65a",
+          "valid_receipt": true
+        }
+      ],
+      "qualification_input": false,
+      "reuse_note": "Compatible original receipts; overlapping readouts are not independent runs or additive costs",
+      "schema_version": 1,
+      "study_binding": {
+        "binding_sha256": "2cecffae137e685276f45cd20d62a6aeef48dfa1d0a9c475b145ebf558ee04e0",
+        "contract_sha256": "460541c7d66d46343ffa21e731aed0ced2fd15f13ba90d56fa194422fb146253",
+        "control_binding_sha256": "cf909da32aeca42ad8a881f91fcb4e2e85c9a508252e953997ec60e684bbce5f",
+        "policy_fingerprint": "ae88b892e0de7615b20216bb5e9b09a4eb2de938b813268435d54aeb97e0d32a",
+        "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
+        "study_sha256": "98524852e083d0641f47d765ef89b1fae5ea16b89440f690304d6b0127f308df"
+      },
+      "study_id": "unified-v19-aligned-laws-v5-l4",
+      "study_sha256": "98524852e083d0641f47d765ef89b1fae5ea16b89440f690304d6b0127f308df"
+    }
+  ],
+  "eligible": false,
+  "evidence_scope": "research_diagnostic",
+  "goal": "aligned-laws-v5",
+  "hypothesis": "Unchanged global unified-v19: matched Colab NVIDIA L4 aligned-laws-v5 replication across all 27 tasks (protocol seed 0).",
+  "lifecycle": "concluded",
+  "mechanism_class": "structural",
+  "next_action": "Publish aligned-laws-v5 NVIDIA L4 diagnostic readout alongside rev-26 leaderboard promotion.",
+  "prior": {
+    "kind": "mog",
+    "learnable": true,
+    "sigma": 0.025,
+    "standardize": false
+  },
+  "provenance": {
+    "attempts": [
+      {
+        "attempt_id": "19b4a0a6bf7249f7b08a598537e704f1",
+        "result_hash": "f533946b7258a48dc0a495116f0a9afc9b1b7f6d9c8a987112474a9651e55dfa",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "2381d0761c4c4911932bf3fb7e770199",
+        "result_hash": "f1e6cbd29aadda980b9573972e0c3b8067941edd20fb48d81a3e422a17b6b9ae",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "2ad8cb01b6534153a34411b7112749dc",
+        "result_hash": "c3698e92e2cd35a2d2391f38a583d0411f13f47df16455269d0e94763d386c8b",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "3254a7f4d101499cbcca23100875a916",
+        "result_hash": "186452e7d6a2395dd4a00c7ab1620c4011f83989cdc7767d78b67290775fa051",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "32fae3fbac924d50b2f38ad64fde3f30",
+        "result_hash": "3431fc5033927a08fb93088549f0c138808a5fa8a9e29b2621cdfacb608fdb69",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "37a5fe0c923c44479f138a52ff4e7057",
+        "result_hash": "a1b8b66db7bcdefd0e461d24089062ee2f0ab9ec44137cf680cf0b968402590a",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "569d03eec9ea4d57992bf91b6c6d7906",
+        "result_hash": "e626bde3639b7bc9a601c1094169241b182070b800a368a3c4a078b634d6bcb7",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "63b8c1f56810470fb7e7388b98690124",
+        "result_hash": "936b596261455b90ac06503d9999a280de744ddc9d360b1be9124b94d06063ab",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "6673c0df5b124d3284c46a16b3f72943",
+        "result_hash": "8991f4eed0e60067ed57e0393fc6f80fa5a4fa801c06b7626c01ded60c416e96",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "6694a554ac3c4ad5bdf963f0e3520550",
+        "result_hash": "92584d0adf22cddcf3b382bcc04ce9aec4a4d57a3d3dd405bac4f3fa5b988f61",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "693fcb821dc1403dbb86a1ed8658ebf1",
+        "result_hash": "496716476c21c90777a70a19d06673ec77851060780d113a25b9d578ce0ba329",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "6f386f2ec461490aa916eb0f6de04ca8",
+        "result_hash": "3aeacebda86964889db0cb90ad1db02b8ebdc4787611567a42cdb4c0d89a902c",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "712863f566cc4dfdbf07bd5f6cf26d85",
+        "result_hash": "518a746eaf0f1e38ca3bbe817cc198948a7407d0c0c3c6f01fd9ea6e0238cd71",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "73cdfbd95bc94ac08eba9e2851e6cf56",
+        "result_hash": "a14f7156656f5e13bfcdcef84718985f7ce14fbf8df526f8f934599e9498a33c",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "9ed0289d634f47ac9fcb0f58fcdb2beb",
+        "result_hash": "fa311f16c88430015fc9fe26f4f892ffcd4e61e3f4fecccc8dd0df6447f98dc2",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "a1528c14f3324e9ba992f17598bcc924",
+        "result_hash": "2fd2e34d73a587465db4715929571e447de72721f89de42ec53a46179df13196",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "a97ad20c66594702a8797b9111ce09f2",
+        "result_hash": "305ed2d254d42a1f5c93582bff8f10e22df643cf1b0ad5b74c1e26e9880446c6",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "b7e6dceed9f44a01806edc9a3bd47f34",
+        "result_hash": "3a950e498e81fb17b1d1aa19b389965d4adf896485882e0c99b35da7dfd32d2a",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "c8734846f10c49b0bf5da9a7b066e9b3",
+        "result_hash": "d10b598c5909822fb1230cd68ffc9430eb02de3fe9de3b149715239932a6d3eb",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "dc7f3bd04ae746f39d31125c7abbcab7",
+        "result_hash": "24cb4883fa22b29e1a97af1575832feda9a702b471ca6717525e57466cb24e6b",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "dd21404f6f8b4e34ae13d557352d9bae",
+        "result_hash": "3a1120c3ab2ece69b3ce5da6253b9fe11056aecb5495726051e144af99380876",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "e230d686bb514bfcb9b062592a75cc12",
+        "result_hash": "d8cff5d6235d01310ceb54ecf4407be69dc06c1eb0364482d3f46ab699111b54",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "e482fefc37574dc5b9db8e015b9e9a51",
+        "result_hash": "91d743241139ddd51c701f40ad9e85926c0a2d9e457453dda16a14e8aaef4240",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "e6cdf7ba11094d86860786deaf40cac3",
+        "result_hash": "4f277fa82960aadb28290113bb3366dfd811a48cc78fb47aebdd6fa80cf2c184",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "e71ccae81c334bb494f62f2e189abe71",
+        "result_hash": "66fd167187c9faca0989c80d8fa9eb054b74756481f4f387a995a5ed9ead1b30",
+        "valid_receipt": true
+      },
+      {
+        "attempt_id": "f395dc8b1a5a4daca5420e25e41c14d6",
+        "result_hash": "417d199170254f5d30541a1b709ae07a942c1771206984044a8e11c5ca41b65a",
+        "valid_receipt": true
+      }
+    ]
+  },
+  "qualification_input": false,
+  "qualification_reuse": false,
+  "qualified_tier": 0,
+  "record_id": "readout-c79f36d7746376f5c6859dca",
+  "record_type": "scientific",
+  "schema_version": 1,
+  "source": {
+    "path": "reports/forge/attempts/19b4a0a6bf7249f7b08a598537e704f1/result.json"
+  },
+  "study": {
+    "campaign": {
+      "budget_seconds": 86400,
+      "candidate_budget_seconds": 86400,
+      "id": "unified-v19-aligned-laws-v5-l4"
+    },
+    "candidate": "unified-v19",
+    "competing_explanation": "Faithful numerical FAIL on any aligned-laws-v5 probe or anchor where unified-v19 misses a declared threshold on NVIDIA L4.",
+    "control": {
+      "candidate_id": "unified-v18",
+      "task_map": {}
+    },
+    "falsifier": {
+      "metric": "modes",
+      "op": "<",
+      "phase": "final",
+      "task_id": "fl_law5_energy_action_frontier",
+      "threshold": 25
+    },
+    "hypothesis": "Unchanged global unified-v19: matched Colab NVIDIA L4 aligned-laws-v5 replication across all 27 tasks (protocol seed 0).",
+    "id": "unified-v19-aligned-laws-v5-l4",
+    "max_rounds": 1,
+    "prediction": {
+      "metric": "modes",
+      "op": ">=",
+      "phase": "final",
+      "task_id": "fl_law5_energy_action_frontier",
+      "threshold": 25
+    },
+    "prior_evidence": [
+      {
+        "identity": {
+          "default_adoption": false,
+          "scope": "whole_candidate_family_current"
+        },
+        "path": "configs/forge/selections/family-current-v1.json",
+        "selector": [],
+        "use": "motivation_only"
+      }
+    ],
+    "schema_version": 1,
+    "scope": {
+      "cuda_model": "NVIDIA L4",
+      "execution_backend": "cuda",
+      "through_tier": 1,
+      "view": "aligned-laws-v5"
+    },
+    "status": "ready",
+    "terminal_rules": {
+      "falsified": "stop_revision",
+      "incomplete": "request_missing_evidence",
+      "inconclusive": "stop_and_readout",
+      "prediction_observed": "review_saved_diagnostics"
+    }
+  },
+  "study_id": "unified-v19-aligned-laws-v5-l4",
+  "study_sha256": "98524852e083d0641f47d765ef89b1fae5ea16b89440f690304d6b0127f308df",
+  "task_results": [
+    {
+      "compatibility_key": "fcdc32ac2a7bb580ef0e0d77b8c76b7abb7df6a8260a2ef8f9d5c405c6372eaf",
+      "cost": {
+        "adapter_loop_seconds": 42.73029867999867,
+        "adapter_seconds": 43.22258677300124,
+        "charged_task": "zero_tanh_smoke",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 34.453120581761496,
+          "checkpoint_joules": {
+            "1000": 1486.6180000000168,
+            "125": 206.3410000000149,
+            "167": 264.4879999998957,
+            "209": 326.0989999999292,
+            "250": 384.36599999992177,
+            "292": 446.1899999999441,
+            "334": 508.08400000003166,
+            "375": 566.6480000000447,
+            "417": 628.6520000000019,
+            "42": 86.88699999987148,
+            "459": 687.3240000000224,
+            "500": 749.5119999998715,
+            "542": 811.7690000000875,
+            "584": 877.5709999999963,
+            "625": 936.5489999998827,
+            "667": 999.2989999998827,
+            "709": 1058.7549999998882,
+            "750": 1118.2889999998733,
+            "792": 1181.3619999999646,
+            "834": 1244.4650000000838,
+            "84": 148.26600000006147,
+            "875": 1304.0689999999013,
+            "917": 1363.7299999999814,
+            "959": 1426.9210000000894
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 86.88699999987148,
+          "cumulative_joules_to_sustained_pass": 326.0989999999292,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 42,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 1.4866180000000169,
+          "joules_to_first_pass": 86.88699999987148,
+          "joules_to_sustained_pass": 326.0989999999292,
+          "joules_total": 1486.6180000000168,
+          "sustained_pass_step": 209
+        },
+        "execution_seconds": 55.19983027100534,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 41.96092348293314,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.022174757003085688
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.0139728249705513
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 41.9247759009595
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 44.94045313300012,
+        "wall_seconds": 55.19983027100534
+      },
+      "evaluator_summary": {
+        "metric_checks": {
+          "mean_abs_error": {
+            "margin": 0.0049999999992745405,
+            "metric": "mean_abs_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.005,
+            "value": 7.254597855603506e-13
+          },
+          "p99_abs_error": {
+            "margin": 0.02499999999900445,
+            "metric": "p99_abs_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.025,
+            "value": 9.955521650117927e-13
+          },
+          "rms_error": {
+            "margin": 0.00999999999925999,
+            "metric": "rms_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.01,
+            "value": 7.400097245049975e-13
+          },
+          "saturated_fraction": {
+            "margin": -0.0,
+            "metric": "saturated_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 0.0,
+            "value": 0.0
+          }
+        },
+        "passed": true
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "mean_abs_error": 7.254597855603506e-13,
+        "p99_abs_error": 9.955521650117927e-13,
+        "rms_error": 7.400097245049975e-13,
+        "sample_count": 4096,
+        "saturated_fraction": 0.0,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed the declared final zero-tanh bounds",
+      "task_id": "zero_tanh_smoke"
+    },
+    {
+      "compatibility_key": "15fde5c0e55d8e0fe0fa7cadbcf9166c4a3cf20fdbf647447710d8e0835874e2",
+      "cost": {
+        "adapter_loop_seconds": 138.5547610930007,
+        "adapter_seconds": 138.95599590100028,
+        "charged_task": "fl_law3_metric_intrinsic_d64_v2",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 38.20912262160019,
+          "checkpoint_joules": {
+            "100": 494.7239999999292,
+            "1000": 4310.986999999965,
+            "1050": 4516.8889999999665,
+            "1100": 4727.191999999806,
+            "1150": 4934.421999999788,
+            "1200": 5142.196999999927,
+            "150": 726.4629999999888,
+            "200": 947.8580000000075,
+            "250": 1154.7129999999888,
+            "300": 1362.0079999999143,
+            "350": 1573.5459999998566,
+            "400": 1785.6689999999944,
+            "450": 1994.7659999998286,
+            "50": 264.3169999998063,
+            "500": 2208.4459999999963,
+            "550": 2422.400999999838,
+            "600": 2632.1709999998566,
+            "650": 2845.333999999799,
+            "700": 3054.3009999999776,
+            "750": 3262.492999999784,
+            "800": 3469.9419999998063,
+            "850": 3680.7029999999795,
+            "900": 3895.1959999999963,
+            "950": 4101.400999999838
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2422.400999999838,
+          "cumulative_joules_to_sustained_pass": 3262.492999999784,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 550,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 4.422471666666679,
+          "joules_to_first_pass": 2422.400999999838,
+          "joules_to_sustained_pass": 3262.492999999784,
+          "joules_total": 5306.966000000015,
+          "sustained_pass_step": 750
+        },
+        "execution_seconds": 151.66093732800073,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 133.0159951438327,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.1825191640018602
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 132.83347597983084
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 141.02409170000465,
+        "wall_seconds": 151.66093732800073
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.15693933823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.1560776654411765,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.15693933823529416,
+        "finite_fraction": 1.0,
+        "intrinsic_core_eig_min": 0.5093546651384312,
+        "intrinsic_hq": 0.9833984375,
+        "mass_tv": 0.03423827514052391,
+        "min_margin": 0.1560776654411765,
+        "modes": 5,
+        "nuisance_rms_ratio": 0.960303395986557,
+        "orphan_recall": 1.0,
+        "step": 1200,
+        "suffix_min_margin": 0.1560776654411765
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_metric_intrinsic_d64_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_metric_intrinsic_d64_v2"
+    },
+    {
+      "compatibility_key": "54ec14371fb86acd5e64881e38e22c38f49f58474da5412ae4d7ca478fa6a4ff",
+      "cost": {
+        "adapter_loop_seconds": 127.26900452100381,
+        "adapter_seconds": 127.68168090700055,
+        "charged_task": "fl_law2_deriv_smooth_vit",
+        "completed_steps": 600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 41.710204927372494,
+          "checkpoint_joules": {
+            "100": 812.6319999999832,
+            "125": 1025.689000000013,
+            "150": 1235.6909999998752,
+            "175": 1446.6899999999441,
+            "200": 1662.9420000000391,
+            "225": 1879.2939999999944,
+            "25": 176.44699999992736,
+            "250": 2096.06799999997,
+            "275": 2312.9879999998957,
+            "300": 2529.7970000000205,
+            "325": 2743.0379999999423,
+            "350": 2960.085999999894,
+            "375": 3176.777999999933,
+            "400": 3392.695000000065,
+            "425": 3608.4909999999218,
+            "450": 3823.2390000000596,
+            "475": 4037.271999999881,
+            "50": 390.06099999998696,
+            "500": 4250.402000000002,
+            "525": 4463.8559999999125,
+            "550": 4673.217999999877,
+            "575": 4887.3910000000615,
+            "600": 5097.648000000045,
+            "75": 600.8759999999311
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 176.44699999992736,
+          "cumulative_joules_to_sustained_pass": 1446.6899999999441,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 25,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 8.871885000000088,
+          "joules_to_first_pass": 176.44699999992736,
+          "joules_to_sustained_pass": 1446.6899999999441,
+          "joules_total": 5323.131000000052,
+          "sustained_pass_step": 175
+        },
+        "execution_seconds": 140.43344849900313,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 122.56232854093105,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 46.18172987700382
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 76.38059866392723
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 129.76645025199832,
+        "wall_seconds": 140.43344849900313
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.10549168258468361,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.10233546695840115,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "critic_grad_finite": 1.0,
+        "critic_logit_gauge_abs": 0.3257105350494385,
+        "critic_whitened_slope_med": 0.15526795387268066,
+        "critic_whitened_slope_p99": 0.28778916597366333,
+        "final_min_margin": 0.10549168258468361,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.076171875,
+        "min_margin": 0.10233546695840115,
+        "mode_coverage": 0.75,
+        "penalty_grad_cos_ror": 0.9949425143262153,
+        "sprite_hq": 0.7734375,
+        "step": 600,
+        "suffix_min_margin": 0.10233546695840115,
+        "template_rmse": 0.10472500324249268
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law2_deriv_smooth_vit gates (5/5 terminal checks passed)",
+      "task_id": "fl_law2_deriv_smooth_vit"
+    },
+    {
+      "compatibility_key": "c5e6211a72020caad279ed96ddb6c1c1346ac7952447148e213959e3fe165c7d",
+      "cost": {
+        "adapter_loop_seconds": 109.876119655004,
+        "adapter_seconds": 110.2853555709953,
+        "charged_task": "fl_law3_metric_orphan_d32_v3",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 38.581509518271055,
+          "checkpoint_joules": {
+            "100": 351.42199999978766,
+            "1000": 3413.345999999903,
+            "1050": 3589.0749999999534,
+            "1100": 3759.90699999989,
+            "1150": 3926.5119999998715,
+            "1200": 4096.435999999987,
+            "150": 515.8949999997858,
+            "200": 692.2649999998976,
+            "250": 861.7569999999832,
+            "300": 1031.7599999997765,
+            "350": 1198.3939999998547,
+            "400": 1365.7269999999553,
+            "450": 1537.2959999998566,
+            "50": 195.09599999990314,
+            "500": 1705.5789999999106,
+            "550": 1874.5169999999925,
+            "600": 2047.5969999998342,
+            "650": 2216.3799999998882,
+            "700": 2392.6059999999125,
+            "750": 2560.806999999797,
+            "800": 2732.6739999998827,
+            "850": 2904.4179999998305,
+            "900": 3076.3269999998156,
+            "950": 3244.742999999784
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 692.2649999998976,
+          "cumulative_joules_to_sustained_pass": 1365.7269999999553,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 200,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.5438949999999023,
+          "joules_to_first_pass": 692.2649999998976,
+          "joules_to_sustained_pass": 1365.7269999999553,
+          "joules_total": 4252.673999999883,
+          "sustained_pass_step": 400
+        },
+        "execution_seconds": 122.9461033109983,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 104.45536620895291,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.14527149900823133
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 104.31009470994468
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 112.33501723500376,
+        "wall_seconds": 122.9461033109983
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17647058823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.17647058823529416,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "core_scale_ratio_err": 0.07835739548863574,
+        "final_min_margin": 0.17647058823529416,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.01491536945104599,
+        "min_margin": 0.17647058823529416,
+        "modes": 5,
+        "orphan_recall": 0.9582519745436007,
+        "precision": 1.0,
+        "step": 1200,
+        "suffix_min_margin": 0.17647058823529416
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_metric_orphan_d32_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_metric_orphan_d32_v3"
+    },
+    {
+      "compatibility_key": "2a2fa96ba2c2251b41166ac96802c74244d03d960990755470e8a0d015d0ed6d",
+      "cost": {
+        "adapter_loop_seconds": 97.48999672100035,
+        "adapter_seconds": 97.99055906000285,
+        "charged_task": "fl_law5_energy_action_frontier",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.888982572786816,
+          "checkpoint_joules": {
+            "1000": 3461.189999999944,
+            "125": 661.5730000000913,
+            "167": 798.3389999999199,
+            "209": 935.2660000000615,
+            "250": 1068.5870000000577,
+            "292": 1202.0579999999609,
+            "334": 1339.4459999999963,
+            "375": 1473.277999999933,
+            "417": 1611.1650000000373,
+            "42": 265.62100000004284,
+            "459": 1753.1939999999013,
+            "500": 1887.8929999999236,
+            "542": 2026.7730000000447,
+            "584": 2165.8019999999087,
+            "625": 2301.0169999999925,
+            "667": 2436.252000000095,
+            "709": 2575.125999999931,
+            "750": 2706.0430000000633,
+            "792": 2836.8899999998976,
+            "834": 2963.722000000067,
+            "84": 497.77700000000186,
+            "875": 3090.2939999999944,
+            "917": 3216.689000000013,
+            "959": 3339.027999999933
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 661.5730000000913,
+          "cumulative_joules_to_sustained_pass": 1202.0579999999609,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 125,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.7104480000000915,
+          "joules_to_first_pass": 661.5730000000913,
+          "joules_to_sustained_pass": 1202.0579999999609,
+          "joules_total": 3710.4480000000913,
+          "sustained_pass_step": 292
+        },
+        "execution_seconds": 111.0659885290006,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 89.40179220215214,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.09013381301338086
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 89.31165838913876
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 100.07785938699817,
+        "wall_seconds": 111.0659885290006
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.10487196180555552,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.10053168402777775,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "conv_opt_state_bytes_per_param": 0.0,
+        "final_min_margin": 0.10487196180555552,
+        "finite_fraction": 1.0,
+        "first_pass_step_fraction": 0.125,
+        "hq": 0.994384765625,
+        "mass_tv": 0.03139648213982582,
+        "min_margin": 0.10053168402777775,
+        "modes": 25,
+        "step": 1000,
+        "suffix_min_margin": 0.10053168402777775
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law5_energy_action_frontier gates (5/5 terminal checks passed)",
+      "task_id": "fl_law5_energy_action_frontier"
+    },
+    {
+      "compatibility_key": "cb50715bcdac388692eb9dc2108ad594710fe1638a32b00b50c2f3a0deb43fed",
+      "cost": {
+        "adapter_loop_seconds": 251.78998722499819,
+        "adapter_seconds": 252.22493254799338,
+        "charged_task": "fl_law1_chart_smooth_and_atomic",
+        "completed_steps": 900,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 36.47364842327068,
+          "checkpoint_joules": {
+            "113": 1139.9600000001956,
+            "150": 1496.7780000001658,
+            "188": 1850.1970000001602,
+            "225": 2201.3540000000503,
+            "263": 2561.4189999999944,
+            "300": 2905.5430000000633,
+            "338": 3261.809000000125,
+            "375": 3615.4530000002123,
+            "38": 430.32300000009127,
+            "413": 3982.261000000173,
+            "450": 4343.855000000214,
+            "488": 4713.835000000196,
+            "525": 5070.945000000065,
+            "563": 5438.006000000052,
+            "600": 5810.9260000002105,
+            "638": 6195.464000000153,
+            "675": 6570.867000000086,
+            "713": 6960.2710000001825,
+            "75": 775.2040000001434,
+            "750": 7337.060000000056,
+            "788": 7726.425000000047,
+            "825": 8117.478000000119,
+            "863": 8530.393000000156,
+            "900": 8921.553000000073
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1496.7780000001658,
+          "cumulative_joules_to_sustained_pass": 2905.5430000000633,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 150,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 10.219225555555637,
+          "joules_to_first_pass": 1496.7780000001658,
+          "joules_to_sustained_pass": 2905.5430000000633,
+          "joules_total": 9197.303000000073,
+          "sustained_pass_step": 300
+        },
+        "execution_seconds": 265.0043087660015,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 900,
+          "generator": 900,
+          "prior": 900
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 241.99107145902963,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.4688944700101274
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 900,
+              "seconds": 241.5221769890195
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 254.32753840700025,
+        "wall_seconds": 265.0043087660015
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.06382978723404262,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.03260867297649378,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "endpoint_hq": 1.0,
+        "final_min_margin": 0.06382978723404262,
+        "finite_fraction": 1.0,
+        "interp_arc_bins": 30,
+        "interp_hq": 0.9696969985961914,
+        "midpoint_novelty": 0.3455181121826172,
+        "min_margin": 0.03260867297649378,
+        "noisy_atom_recall": 1.0,
+        "noisy_mass_tv": 0.02734375,
+        "saddle_bary_hq": 0.8736842274665833,
+        "step": 900,
+        "suffix_min_margin": 0.03260867297649378
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law1_chart_smooth_and_atomic gates (5/5 terminal checks passed)",
+      "task_id": "fl_law1_chart_smooth_and_atomic"
+    },
+    {
+      "compatibility_key": "0e79ca241003d77d226af683f86d4e4f4a72712923a5987761a6e3768de358ad",
+      "cost": {
+        "adapter_loop_seconds": 273.70955826199497,
+        "adapter_seconds": 273.8754705829997,
+        "charged_task": "model_misgan_four_mode_v2",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 39.4848512624175,
+          "checkpoint_joules": {
+            "100": 854.9469999999274,
+            "1000": 8798.672999999952,
+            "1050": 9236.287999999942,
+            "1100": 9677.233999999939,
+            "1150": 10115.306000000099,
+            "1200": 10553.594999999972,
+            "150": 1289.314000000013,
+            "200": 1732.9529999999795,
+            "250": 2175.5120000001043,
+            "300": 2617.5490000001155,
+            "350": 3062.3859999999404,
+            "400": 3498.5530000000726,
+            "450": 3935.777999999933,
+            "50": 445.86899999994785,
+            "500": 4380.33899999992,
+            "550": 4819.101000000024,
+            "600": 5260.573000000091,
+            "650": 5707.193999999901,
+            "700": 6152.581999999937,
+            "750": 6590.885000000009,
+            "800": 7039.560999999987,
+            "850": 7483.887000000104,
+            "900": 7927.779000000097,
+            "950": 8363.976999999955
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 7927.779000000097,
+          "cumulative_joules_to_sustained_pass": null,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 900,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 9.009409166666641,
+          "joules_to_first_pass": 7927.779000000097,
+          "joules_to_sustained_pass": null,
+          "joules_total": 10811.290999999968,
+          "sustained_pass_step": null
+        },
+        "execution_seconds": 286.06313223899633,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "encoder": 0,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "runner_seconds": 275.60455048000586,
+        "wall_seconds": 286.06313223899633
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 2.0,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": null,
+          "first_pass_step": 900,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 4,
+          "passing_suffix": 0,
+          "stable_from_seconds": null,
+          "stable_from_step": null
+        },
+        "metric_checks": {
+          "ambiguous_hq": {
+            "margin": 0.04653320312499998,
+            "metric": "ambiguous_hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 0.946533203125
+          },
+          "ambiguous_mass_tv": {
+            "margin": -0.095087890625,
+            "metric": "ambiguous_mass_tv",
+            "op": "<=",
+            "status": "FAIL",
+            "threshold": 0.12,
+            "value": 0.215087890625
+          },
+          "ambiguous_query_coverage": {
+            "margin": 0.09999999999999998,
+            "metric": "ambiguous_query_coverage",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 1.0
+          },
+          "ambiguous_std_ratio": {
+            "margin": 0.4279997825622559,
+            "metric": "ambiguous_std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.3,
+            "value": 0.8720002174377441
+          },
+          "hq": {
+            "margin": 0.09999999999999998,
+            "metric": "hq",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.9,
+            "value": 1.0
+          },
+          "imputer_accuracy": {
+            "margin": 0.03241210937500005,
+            "metric": "imputer_accuracy",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.94,
+            "value": 0.972412109375
+          },
+          "imputer_observed_error": {
+            "margin": 1e-06,
+            "metric": "imputer_observed_error",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1e-06,
+            "value": 0.0
+          },
+          "mask_tv": {
+            "margin": 0.03637695237994194,
+            "metric": "mask_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.01362304762005806
+          },
+          "mass_tv": {
+            "margin": 0.0755859375,
+            "metric": "mass_tv",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.1,
+            "value": 0.0244140625
+          },
+          "modes": {
+            "margin": 0,
+            "metric": "modes",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4,
+            "value": 4
+          },
+          "off_plane": {
+            "margin": 0.036539978310465814,
+            "metric": "off_plane",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.04,
+            "value": 0.0034600216895341873
+          }
+        },
+        "passed": false,
+        "shortfall": 0.06603325737847222,
+        "status": "FAIL"
+      },
+      "gate_status": "FAIL",
+      "metrics": {
+        "ambiguous_hq": 0.946533203125,
+        "ambiguous_mass_tv": 0.215087890625,
+        "ambiguous_query_coverage": 1.0,
+        "ambiguous_std_ratio": 0.8720002174377441,
+        "hq": 1.0,
+        "imputer_accuracy": 0.972412109375,
+        "imputer_observed_error": 0.0,
+        "mask_tv": 0.01362304762005806,
+        "mass_tv": 0.0244140625,
+        "modes": 4,
+        "off_plane": 0.0034600216895341873,
+        "step": 1200
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "model_misgan_four_mode_v2"
+    },
+    {
+      "compatibility_key": "924808c83274837787bf61e2f9be4471c152503d9bda1cc1baa4e4257172e731",
+      "cost": {
+        "adapter_loop_seconds": 214.5179247440028,
+        "adapter_seconds": 219.6314888259949,
+        "charged_task": "ddgan_gaussian_chain_v2",
+        "completed_steps": 2500,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.116149831546366,
+          "checkpoint_joules": {
+            "0": 29.05099999997765,
+            "1042": 3371.898999999976,
+            "105": 418.31099999998696,
+            "1146": 3698.5810000000056,
+            "1250": 4028.2099999999627,
+            "1355": 4361.999000000069,
+            "1459": 4684.699000000022,
+            "1563": 5006.618000000017,
+            "1667": 5331.471000000136,
+            "1771": 5660.401000000071,
+            "1875": 5989.348999999929,
+            "1980": 6324.990999999922,
+            "2084": 6659.665000000037,
+            "209": 739.2760000000708,
+            "2188": 6994.874000000069,
+            "2292": 7331.097999999998,
+            "2396": 7659.787999999942,
+            "2500": 7988.115999999922,
+            "313": 1061.6400000001304,
+            "417": 1382.4520000000484,
+            "521": 1712.527999999933,
+            "625": 2040.3649999999907,
+            "730": 2379.7879999999423,
+            "834": 2705.476000000024,
+            "938": 3036.6689999999944
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2705.476000000024,
+          "cumulative_joules_to_sustained_pass": 2705.476000000024,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 834,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.2596679999999703,
+          "joules_to_first_pass": 2705.476000000024,
+          "joules_to_sustained_pass": 2705.476000000024,
+          "joules_total": 8149.1699999999255,
+          "sustained_pass_step": 834
+        },
+        "execution_seconds": 231.88262153999676,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 2500,
+          "encoder": 0,
+          "generator": 2500,
+          "prior": 2500
+        },
+        "runner_seconds": 221.33322983900143,
+        "wall_seconds": 231.88262153999676
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.9168,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 2292,
+          "first_pass_step": 834,
+          "minimum_stable_checks": 1,
+          "observations": 24,
+          "passing_observations": 14,
+          "passing_suffix": 3,
+          "stable_from_seconds": null,
+          "stable_from_step": 2292
+        },
+        "metric_checks": {
+          "final_covariance_eigen_max": {
+            "margin": 0.25841640541028954,
+            "metric": "final_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.1415835945897104
+          },
+          "final_covariance_eigen_min": {
+            "margin": 0.35404838604813926,
+            "metric": "final_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 1.0040483860481393
+          },
+          "final_normalized_mean": {
+            "margin": 0.16293148912275893,
+            "metric": "final_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.08706851087724107
+          },
+          "final_projection_cdf": {
+            "margin": 0.06141992151814879,
+            "metric": "final_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.058580078481851205
+          },
+          "panel_count": {
+            "margin": 0,
+            "metric": "panel_count",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 8,
+            "value": 8
+          },
+          "samples_per_panel": {
+            "margin": 0,
+            "metric": "samples_per_panel",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 2048,
+            "value": 2048
+          },
+          "t1_q0_covariance_eigen_max": {
+            "margin": 0.15096527893491385,
+            "metric": "t1_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.249034721065086
+          },
+          "t1_q0_covariance_eigen_min": {
+            "margin": 0.6829418948079212,
+            "metric": "t1_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.4,
+            "value": 1.0829418948079212
+          },
+          "t1_q0_normalized_mean": {
+            "margin": 0.1855057973428738,
+            "metric": "t1_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.45,
+            "value": 0.2644942026571262
+          },
+          "t1_q0_projection_cdf": {
+            "margin": 0.1508671682579158,
+            "metric": "t1_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.26,
+            "value": 0.10913283174208421
+          },
+          "t1_q1_covariance_eigen_max": {
+            "margin": 0.3010446959623909,
+            "metric": "t1_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.098955304037609
+          },
+          "t1_q1_covariance_eigen_min": {
+            "margin": 0.4481963027119432,
+            "metric": "t1_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.4,
+            "value": 0.8481963027119432
+          },
+          "t1_q1_normalized_mean": {
+            "margin": 0.3210546597296131,
+            "metric": "t1_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.45,
+            "value": 0.12894534027038687
+          },
+          "t1_q1_projection_cdf": {
+            "margin": 0.20646101585450838,
+            "metric": "t1_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.26,
+            "value": 0.05353898414549163
+          },
+          "t2_q0_covariance_eigen_max": {
+            "margin": 0.4600265525690961,
+            "metric": "t2_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.9399734474309038
+          },
+          "t2_q0_covariance_eigen_min": {
+            "margin": 0.23045757646477405,
+            "metric": "t2_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.6,
+            "value": 0.830457576464774
+          },
+          "t2_q0_normalized_mean": {
+            "margin": 0.21051988588799359,
+            "metric": "t2_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.35,
+            "value": 0.1394801141120064
+          },
+          "t2_q0_projection_cdf": {
+            "margin": 0.11918504217148196,
+            "metric": "t2_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.08081495782851805
+          },
+          "t2_q1_covariance_eigen_max": {
+            "margin": 0.422412533421607,
+            "metric": "t2_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 0.9775874665783929
+          },
+          "t2_q1_covariance_eigen_min": {
+            "margin": 0.24237641848541036,
+            "metric": "t2_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.6,
+            "value": 0.8423764184854103
+          },
+          "t2_q1_normalized_mean": {
+            "margin": 0.2897552528763614,
+            "metric": "t2_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.35,
+            "value": 0.060244747123638566
+          },
+          "t2_q1_projection_cdf": {
+            "margin": 0.15383504477509108,
+            "metric": "t2_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.04616495522490893
+          },
+          "t3_q0_covariance_eigen_max": {
+            "margin": 0.36563498704440467,
+            "metric": "t3_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0343650129555952
+          },
+          "t3_q0_covariance_eigen_min": {
+            "margin": 0.28608111423153026,
+            "metric": "t3_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9360811142315303
+          },
+          "t3_q0_normalized_mean": {
+            "margin": 0.185652692937082,
+            "metric": "t3_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.064347307062918
+          },
+          "t3_q0_projection_cdf": {
+            "margin": 0.0807443639598967,
+            "metric": "t3_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.03925563604010329
+          },
+          "t3_q1_covariance_eigen_max": {
+            "margin": 0.30220270025037754,
+            "metric": "t3_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0977972997496224
+          },
+          "t3_q1_covariance_eigen_min": {
+            "margin": 0.29199969030449935,
+            "metric": "t3_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9419996903044994
+          },
+          "t3_q1_normalized_mean": {
+            "margin": 0.226617093066243,
+            "metric": "t3_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.02338290693375699
+          },
+          "t3_q1_projection_cdf": {
+            "margin": 0.09623265284719085,
+            "metric": "t3_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.02376734715280915
+          },
+          "t4_q0_covariance_eigen_max": {
+            "margin": 0.36059839164946106,
+            "metric": "t4_q0_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0394016083505389
+          },
+          "t4_q0_covariance_eigen_min": {
+            "margin": 0.3472535314938864,
+            "metric": "t4_q0_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9972535314938864
+          },
+          "t4_q0_normalized_mean": {
+            "margin": 0.238717338376279,
+            "metric": "t4_q0_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.011282661623720982
+          },
+          "t4_q0_projection_cdf": {
+            "margin": 0.09977405255536032,
+            "metric": "t4_q0_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.02022594744463968
+          },
+          "t4_q1_covariance_eigen_max": {
+            "margin": 0.37862228016890054,
+            "metric": "t4_q1_covariance_eigen_max",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.4,
+            "value": 1.0213777198310994
+          },
+          "t4_q1_covariance_eigen_min": {
+            "margin": 0.3069992645813511,
+            "metric": "t4_q1_covariance_eigen_min",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 0.65,
+            "value": 0.9569992645813511
+          },
+          "t4_q1_normalized_mean": {
+            "margin": 0.23263392329931157,
+            "metric": "t4_q1_normalized_mean",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.25,
+            "value": 0.01736607670068844
+          },
+          "t4_q1_projection_cdf": {
+            "margin": 0.09817408764821389,
+            "metric": "t4_q1_projection_cdf",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.12,
+            "value": 0.021825912351786103
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_covariance_eigen_max": 1.1415835945897104,
+        "final_covariance_eigen_min": 1.0040483860481393,
+        "final_normalized_mean": 0.08706851087724107,
+        "final_projection_cdf": 0.058580078481851205,
+        "panel_count": 8,
+        "samples_per_panel": 2048,
+        "step": 2500,
+        "t1_q0_covariance_eigen_max": 1.249034721065086,
+        "t1_q0_covariance_eigen_min": 1.0829418948079212,
+        "t1_q0_normalized_mean": 0.2644942026571262,
+        "t1_q0_projection_cdf": 0.10913283174208421,
+        "t1_q1_covariance_eigen_max": 1.098955304037609,
+        "t1_q1_covariance_eigen_min": 0.8481963027119432,
+        "t1_q1_normalized_mean": 0.12894534027038687,
+        "t1_q1_projection_cdf": 0.05353898414549163,
+        "t2_q0_covariance_eigen_max": 0.9399734474309038,
+        "t2_q0_covariance_eigen_min": 0.830457576464774,
+        "t2_q0_normalized_mean": 0.1394801141120064,
+        "t2_q0_projection_cdf": 0.08081495782851805,
+        "t2_q1_covariance_eigen_max": 0.9775874665783929,
+        "t2_q1_covariance_eigen_min": 0.8423764184854103,
+        "t2_q1_normalized_mean": 0.060244747123638566,
+        "t2_q1_projection_cdf": 0.04616495522490893,
+        "t3_q0_covariance_eigen_max": 1.0343650129555952,
+        "t3_q0_covariance_eigen_min": 0.9360811142315303,
+        "t3_q0_normalized_mean": 0.064347307062918,
+        "t3_q0_projection_cdf": 0.03925563604010329,
+        "t3_q1_covariance_eigen_max": 1.0977972997496224,
+        "t3_q1_covariance_eigen_min": 0.9419996903044994,
+        "t3_q1_normalized_mean": 0.02338290693375699,
+        "t3_q1_projection_cdf": 0.02376734715280915,
+        "t4_q0_covariance_eigen_max": 1.0394016083505389,
+        "t4_q0_covariance_eigen_min": 0.9972535314938864,
+        "t4_q0_normalized_mean": 0.011282661623720982,
+        "t4_q0_projection_cdf": 0.02022594744463968,
+        "t4_q1_covariance_eigen_max": 1.0213777198310994,
+        "t4_q1_covariance_eigen_min": 0.9569992645813511,
+        "t4_q1_normalized_mean": 0.01736607670068844,
+        "t4_q1_projection_cdf": 0.021825912351786103,
+        "worst_transition_cdf": 0.10913283174208421
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "ddgan_gaussian_chain_v2"
+    },
+    {
+      "compatibility_key": "e000911f02d96d34d1236dce0de418c76a8faffebb8f228051f45e42cf0ba43c",
+      "cost": {
+        "adapter_loop_seconds": 130.41218206199846,
+        "adapter_seconds": 130.81530386800296,
+        "charged_task": "fl_law1_aniso_unequal_modes",
+        "completed_steps": 1500,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.57587915772862,
+          "checkpoint_joules": {
+            "1000": 3067.314999999944,
+            "1063": 3253.7399999999907,
+            "1125": 3443.4239999998827,
+            "1188": 3628.9150000000373,
+            "125": 393.56400000001304,
+            "1250": 3810.15699999989,
+            "1313": 3995.0189999998547,
+            "1375": 4176.209000000032,
+            "1438": 4364.685999999987,
+            "1500": 4549.304000000004,
+            "188": 584.7679999999236,
+            "250": 773.1899999999441,
+            "313": 966.0889999999199,
+            "375": 1152.1909999998752,
+            "438": 1346.3850000000093,
+            "500": 1533.2269999999553,
+            "563": 1723.9889999998268,
+            "625": 1914.9479999998584,
+            "63": 214.34400000004098,
+            "688": 2109.9909999999218,
+            "750": 2301.530000000028,
+            "813": 2497.192000000039,
+            "875": 2685.182999999961,
+            "938": 2880.311999999918
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2301.530000000028,
+          "cumulative_joules_to_sustained_pass": 3067.314999999944,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 750,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.275308666666659,
+          "joules_to_first_pass": 2301.530000000028,
+          "joules_to_sustained_pass": 3067.314999999944,
+          "joules_total": 4912.962999999989,
+          "sustained_pass_step": 1000
+        },
+        "execution_seconds": 143.26174204099516,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1500,
+          "generator": 1500,
+          "prior": 1500
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 119.51260920899949,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.16793721198337153
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1500,
+              "seconds": 119.34467199701612
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 132.66639856000256,
+        "wall_seconds": 143.26174204099516
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.1578010110294118,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.1578010110294118,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.1578010110294118,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.02099609375,
+        "max_cov_eig_ratio": 1.2839231598424867,
+        "mean_aspect_ratio": 9.707859168090463,
+        "min_cov_eig_ratio": 0.5801341305323608,
+        "min_margin": 0.1578010110294118,
+        "mode_recall": 1.0,
+        "modes": 8,
+        "precision": 0.984130859375,
+        "step": 1500,
+        "suffix_min_margin": 0.1578010110294118
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law1_aniso_unequal_modes gates (5/5 terminal checks passed)",
+      "task_id": "fl_law1_aniso_unequal_modes"
+    },
+    {
+      "compatibility_key": "4af64efba8a7852b1c034dfbadd27e1a4da9daf7088bdbfd12c5cf2a6570d8fb",
+      "cost": {
+        "adapter_loop_seconds": 76.51156553200417,
+        "adapter_seconds": 76.90146241500042,
+        "charged_task": "fl_law3_bigan_continuous_inv",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 34.68662790098468,
+          "checkpoint_joules": {
+            "1000": 2517.2299999999814,
+            "125": 335.71099999989383,
+            "167": 439.056999999797,
+            "209": 539.2639999999665,
+            "250": 639.6520000000019,
+            "292": 743.7009999998845,
+            "334": 847.9879999998957,
+            "375": 948.9299999999348,
+            "417": 1056.9749999998603,
+            "42": 132.93799999984913,
+            "459": 1161.5059999998193,
+            "500": 1262.6520000000019,
+            "542": 1367.3019999999087,
+            "584": 1471.994999999879,
+            "625": 1573.3479999999981,
+            "667": 1678.3240000000224,
+            "709": 1783.4299999999348,
+            "750": 1885.2859999998473,
+            "792": 1990.8269999998156,
+            "834": 2096.533999999985,
+            "84": 235.98300000000745,
+            "875": 2198.9209999998566,
+            "917": 2304.932999999961,
+            "959": 2414.5729999998584
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 847.9879999998957,
+          "cumulative_joules_to_sustained_pass": 1262.6520000000019,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 334,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 2.6654089999999853,
+          "joules_to_first_pass": 847.9879999998957,
+          "joules_to_sustained_pass": 1262.6520000000019,
+          "joules_total": 2665.408999999985,
+          "sustained_pass_step": 500
+        },
+        "execution_seconds": 89.55516584299767,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 71.8404008549478,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.06719226801214973
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 71.77320858693565
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 78.9659266919989,
+        "wall_seconds": 89.55516584299767
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.06589577414772727,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.04092684659090909,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "bigan_hq": 0.93798828125,
+        "bigan_modes": 4,
+        "bigan_recon_rmse": 0.08186913281679153,
+        "final_min_margin": 0.06589577414772727,
+        "finite_fraction": 1.0,
+        "min_margin": 0.04092684659090909,
+        "step": 1000,
+        "suffix_min_margin": 0.04092684659090909
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_bigan_continuous_inv gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_bigan_continuous_inv"
+    },
+    {
+      "compatibility_key": "1dec2df138716aecb8b01aa39e4b6bdc18b470d8ca8279b2e9359af36cbccee5",
+      "cost": {
+        "adapter_loop_seconds": 157.42567556400172,
+        "adapter_seconds": 161.4314214929982,
+        "charged_task": "bn_dcgan_rgb32_b256_diagnostic",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 42.63152405914186,
+          "checkpoint_joules": {
+            "100": 662.0009999999311,
+            "1000": 5627.070000000065,
+            "1100": 6185.347000000067,
+            "1200": 6738.939999999944,
+            "200": 1206.4499999999534,
+            "300": 1760.969000000041,
+            "400": 2324.439000000013,
+            "500": 2871.6680000000633,
+            "600": 3422.097000000067,
+            "700": 3963.398999999976,
+            "800": 4512.3910000000615,
+            "900": 5069.949999999953
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 5627.070000000065,
+          "cumulative_joules_to_sustained_pass": 6738.939999999944,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 1000,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 5.732670833333396,
+          "joules_to_first_pass": 5627.070000000065,
+          "joules_to_sustained_pass": 6738.939999999944,
+          "joules_total": 6879.2050000000745,
+          "sustained_pass_step": 1200
+        },
+        "execution_seconds": 176.88081952899665,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 153.12441557898273,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 12,
+              "seconds": 4.1701016039951355
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 148.9543139749876
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 163.12110599299922,
+        "wall_seconds": 176.88081952899665
+      },
+      "evaluator_summary": {
+        "cuda_latency_enforced": false,
+        "cuda_latency_gate_status": "telemetry_above_reference",
+        "cuda_latency_max_ms": 38.0,
+        "cuda_latency_passed": false,
+        "minimum_stable_checks": 3,
+        "passed": true,
+        "quality_passed": true,
+        "terminal_passed": 3,
+        "update_ms_median": 63.989798502007034
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "class_coverage": 1.0,
+        "class_entropy_norm": 0.9486474299300568,
+        "class_mass_tv": 0.2041015625,
+        "completed_updates": 1200,
+        "critic_accuracy": 0.482421875,
+        "critic_fake_mean": 0.31218382716178894,
+        "critic_logit_std": 0.13175177574157715,
+        "critic_margin": -0.08056338131427765,
+        "critic_pair_acc": 0.33203125,
+        "critic_real_mean": 0.2316204458475113,
+        "cuda_latency_enforced": false,
+        "cuda_latency_gate_status": "telemetry_above_reference",
+        "data_pooled8_med_nn_ratio": 0.5913833646845533,
+        "feature_fid": 46.039985837817994,
+        "finite_fraction": 1.0,
+        "images_per_second": 3968.010070971919,
+        "measured_updates": 1192,
+        "min_class_mass": 0.0302734375,
+        "pixel_diversity_ratio": 0.9832169042241636,
+        "runtime_device_type": "cuda",
+        "sample_count": 1024.0,
+        "spectral_l1": 0.038287993520498276,
+        "step": 1200,
+        "update_ms_median": 63.989798502007034,
+        "update_ms_p95": 70.32310004724422
+      },
+      "raw_status": "completed",
+      "reason": "recomputed bn_dcgan_rgb32_b256_diagnostic quality (3/3 terminal checks); B=256 latency telemetry 63.99ms (ref <= 38ms, status=telemetry_above_reference)",
+      "task_id": "bn_dcgan_rgb32_b256_diagnostic"
+    },
+    {
+      "compatibility_key": "f60f996a1b8f4312035fcee9a3aff27fd7861332f568784edcc387fc1180f7aa",
+      "cost": {
+        "adapter_loop_seconds": 159.5614868959965,
+        "adapter_seconds": 159.9814583920015,
+        "charged_task": "fl_law1_highd_rank_d32_v2",
+        "completed_steps": 1400,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 38.460155520821665,
+          "checkpoint_joules": {
+            "1050": 4475.722999999998,
+            "1109": 4737.814000000013,
+            "1167": 4995.681000000099,
+            "117": 414.50600000005215,
+            "1225": 5254.388000000035,
+            "1284": 5472.212000000058,
+            "1342": 5675.293999999994,
+            "1400": 5878.684000000125,
+            "175": 618.224000000162,
+            "234": 853.3850000000093,
+            "292": 1108.630000000121,
+            "350": 1369.032000000123,
+            "409": 1633.939000000013,
+            "467": 1895.4270000001416,
+            "525": 2160.3360000001267,
+            "584": 2421.557999999961,
+            "59": 226.68800000008196,
+            "642": 2678.7340000001714,
+            "700": 2935.594999999972,
+            "759": 3198.8290000001434,
+            "817": 3441.688000000082,
+            "875": 3695.6810000000987,
+            "934": 3957.689999999944,
+            "992": 4212.75
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 853.3850000000093,
+          "cumulative_joules_to_sustained_pass": 1895.4270000001416,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 234,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 4.393005000000121,
+          "joules_to_first_pass": 853.3850000000093,
+          "joules_to_sustained_pass": 1895.4270000001416,
+          "joules_total": 6150.2070000001695,
+          "sustained_pass_step": 467
+        },
+        "execution_seconds": 172.19913056899532,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1400,
+          "generator": 1400,
+          "prior": 1400
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 151.44795130918646,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.1947993239882635
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1400,
+              "seconds": 151.2531519851982
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 161.82436884599883,
+        "wall_seconds": 172.19913056899532
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.15100334672366875,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.14832261029411767,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "canon_plane_eig_min": 0.7726448749752136,
+        "core_eig_max": 2.01304506835055,
+        "core_eig_min": 0.5285384997459464,
+        "final_min_margin": 0.15100334672366875,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.013378910720348358,
+        "min_margin": 0.14832261029411767,
+        "modes": 5,
+        "orphan_recall": 1.0843913313237876,
+        "precision": 0.9783528447151184,
+        "step": 1400,
+        "suffix_min_margin": 0.14832261029411767
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law1_highd_rank_d32_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law1_highd_rank_d32_v2"
+    },
+    {
+      "compatibility_key": "52aafa77dc68d0d1615ad09edc1e0980d5a332bd74267cddbbb30fe33c492272",
+      "cost": {
+        "adapter_loop_seconds": 58.188805777994276,
+        "adapter_seconds": 58.58964772399486,
+        "charged_task": "fl_law4_narrow_trust_kreiss",
+        "completed_steps": 600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 35.61134812732347,
+          "checkpoint_joules": {
+            "100": 334.7740000002086,
+            "125": 413.5030000000261,
+            "150": 492.38400000007823,
+            "175": 574.9610000001267,
+            "200": 654.224000000162,
+            "225": 737.2480000001378,
+            "25": 99.24200000008568,
+            "250": 816.7110000001267,
+            "275": 896.3800000001211,
+            "300": 979.7550000001211,
+            "325": 1059.5530000000726,
+            "350": 1139.3660000001546,
+            "375": 1219.2020000000484,
+            "400": 1298.8290000001434,
+            "425": 1378.374000000069,
+            "450": 1457.71800000011,
+            "475": 1537.0870000000577,
+            "50": 174.0710000002291,
+            "500": 1616.3240000000224,
+            "525": 1695.597000000067,
+            "550": 1774.8290000001434,
+            "575": 1857.7120000000577,
+            "600": 1937.1150000002235,
+            "75": 252.53100000019185
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 413.5030000000261,
+          "cumulative_joules_to_sustained_pass": 737.2480000001378,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 125,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.4739483333336345,
+          "joules_to_first_pass": 413.5030000000261,
+          "joules_to_sustained_pass": 737.2480000001378,
+          "joules_total": 2084.3690000001807,
+          "sustained_pass_step": 225
+        },
+        "execution_seconds": 71.22019891200034,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 53.13455777010677,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.051797575993987266
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 53.08276019411278
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 60.648735567003314,
+        "wall_seconds": 71.22019891200034
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.41059030930692814,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.41059030930692814,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.41059030930692814,
+        "finite_fraction": 1.0,
+        "min_margin": 0.41059030930692814,
+        "narrow_mass_tv": 0.012080078013241291,
+        "narrow_modes": 5,
+        "narrow_rare_recall": 0.6347656391881177,
+        "step": 600,
+        "suffix_min_margin": 0.41059030930692814
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_narrow_trust_kreiss gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_narrow_trust_kreiss"
+    },
+    {
+      "compatibility_key": "16619c7770ce360393538182378631098c89f77bf90d9add0759b2868d28fa45",
+      "cost": {
+        "adapter_loop_seconds": 547.7256987889996,
+        "adapter_seconds": 548.1704948190018,
+        "charged_task": "grid100",
+        "completed_steps": 7000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 39.751220009667186,
+          "checkpoint_joules": {
+            "0": 19.644000000087544,
+            "1": 41.63899999996647,
+            "10": 72.30300000007264,
+            "100": 356.660000000149,
+            "1000": 3396.0439999999944,
+            "1250": 4256.464000000153,
+            "1500": 5125.856000000145,
+            "1750": 5998.844000000041,
+            "2000": 6877.244000000181,
+            "2250": 7751.729999999981,
+            "25": 122.10000000009313,
+            "250": 843.5860000001267,
+            "2500": 8587.731000000145,
+            "2750": 9365.51000000001,
+            "3000": 10124.263000000035,
+            "3250": 10871.456000000006,
+            "3500": 11616.579000000143,
+            "3750": 12354.985000000102,
+            "4000": 13090.42200000002,
+            "4250": 13823.823000000091,
+            "4500": 14553.54600000009,
+            "4750": 15289.99400000018,
+            "50": 202.99400000018068,
+            "500": 1689.753000000026,
+            "5000": 16021.030999999959,
+            "5250": 16742.824999999953,
+            "5500": 17458.006999999983,
+            "5750": 18174.648999999976,
+            "6000": 18887.633000000147,
+            "6250": 19603.336000000127,
+            "6500": 20317.523999999976,
+            "6750": 21029.08400000003,
+            "7000": 21740.695000000065,
+            "750": 2546.1389999999665
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 3396.0439999999944,
+          "cumulative_joules_to_sustained_pass": 6877.244000000181,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 1000,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.1125331428571537,
+          "joules_to_first_pass": 3396.0439999999944,
+          "joules_to_sustained_pass": 6877.244000000181,
+          "joules_total": 21787.732000000076,
+          "sustained_pass_step": 2000
+        },
+        "execution_seconds": 562.5720631830045,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 7000,
+          "generator": 7000,
+          "prior": 7000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 541.1706169824538,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 35,
+              "seconds": 7.4281298410423915
+            },
+            "sampling": {
+              "calls": 70,
+              "seconds": 0.06657155093853362
+            },
+            "training_updates": {
+              "calls": 7000,
+              "seconds": 533.6759155904729
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 549.8792996769989,
+        "wall_seconds": 562.5720631830045
+      },
+      "evaluator_summary": {
+        "coverage_status": "PASS",
+        "final_metrics": {
+          "abs_cov_trace_bias": 0.019402480861202887,
+          "accuracy_pass": true,
+          "accuracy_score": 0.4508608373830679,
+          "all_finite": true,
+          "center_max_sigma": 0.3310247084060055,
+          "center_rms_sigma": 0.1466963828221998,
+          "cov_frob_rms": 0.12050806624709134,
+          "cov_trace_bias": -0.019402480861202887,
+          "frozen_pass": true,
+          "mass_tv": 0.042949999999999995,
+          "n": 20000,
+          "passed": true,
+          "precision": 0.98235,
+          "precision_gap": 0.006541003461757788,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.006404131739036423,
+          "valid_n": 20000,
+          "within_radius_n": 19647
+        },
+        "holdout_ema_metrics": {
+          "abs_cov_trace_bias": 0.011734560124886717,
+          "accuracy_pass": true,
+          "accuracy_score": 0.34499471241594787,
+          "all_finite": true,
+          "center_max_sigma": 0.19833481162808195,
+          "center_rms_sigma": 0.11064154155021023,
+          "cov_frob_rms": 0.06238596877077527,
+          "cov_trace_bias": -0.011734560124886717,
+          "frozen_pass": true,
+          "mass_tv": 0.037380000000000004,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98085,
+          "precision_gap": 0.008041003461757734,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.0034570216265549236,
+          "valid_n": 100000,
+          "within_radius_n": 98085
+        },
+        "holdout_metrics": {
+          "abs_cov_trace_bias": 0.011734560124886717,
+          "accuracy_pass": true,
+          "accuracy_score": 0.34499471241594787,
+          "all_finite": true,
+          "center_max_sigma": 0.19833481162808195,
+          "center_rms_sigma": 0.11064154155021023,
+          "cov_frob_rms": 0.06238596877077527,
+          "cov_trace_bias": -0.011734560124886717,
+          "frozen_pass": true,
+          "mass_tv": 0.037380000000000004,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98085,
+          "precision_gap": 0.008041003461757734,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.0034570216265549236,
+          "valid_n": 100000,
+          "within_radius_n": 98085
+        },
+        "oracle_metrics": {
+          "abs_cov_trace_bias": 0.0031343874365383773,
+          "accuracy_pass": true,
+          "accuracy_score": 0.12711792067231253,
+          "all_finite": true,
+          "center_max_sigma": 0.09446533617850554,
+          "center_rms_sigma": 0.04304949537066213,
+          "cov_frob_rms": 0.051153660161128926,
+          "cov_trace_bias": -0.0031343874365383773,
+          "frozen_pass": true,
+          "mass_tv": 0.012549999999999999,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98872,
+          "precision_gap": 0.00017100346175769054,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.0021085465921555635,
+          "valid_n": 100000,
+          "within_radius_n": 98872
+        },
+        "passed": true,
+        "problem": "grid100",
+        "reason": "sustained live accuracy and independent holdout pass",
+        "status": "PASS",
+        "terminal_summary": {
+          "checks": 5,
+          "passing_checks": 5,
+          "status_counts": {
+            "PASS": 5
+          }
+        }
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "abs_cov_trace_bias": 0.011734560124886717,
+        "accuracy_pass": true,
+        "accuracy_score": 0.34499471241594787,
+        "all_finite": true,
+        "center_max_sigma": 0.19833481162808195,
+        "center_rms_sigma": 0.11064154155021023,
+        "cov_frob_rms": 0.06238596877077527,
+        "cov_trace_bias": -0.011734560124886717,
+        "frozen_pass": true,
+        "mass_tv": 0.037380000000000004,
+        "n": 100000,
+        "passed": true,
+        "precision": 0.98085,
+        "precision_gap": 0.008041003461757734,
+        "problem": "grid100",
+        "protocol": "toy100-accuracy-v1",
+        "radial_ks": 0.0034570216265549236,
+        "valid_n": 100000,
+        "within_radius_n": 98085
+      },
+      "raw_status": "completed",
+      "reason": "sustained live accuracy and independent holdout pass",
+      "task_id": "grid100"
+    },
+    {
+      "compatibility_key": "85cb2443deefee3472ea49b1856e9a4cf7e9c6d3b61bf814d81a8576b57ef802",
+      "cost": {
+        "adapter_loop_seconds": 271.1057911349999,
+        "adapter_seconds": 271.55202710999583,
+        "charged_task": "fl_law4_cond_scale_shock_and_nvfp4",
+        "completed_steps": 800,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 38.410009283258496,
+          "checkpoint_joules": {
+            "100": 1261.3070000000298,
+            "134": 1686.3500000000931,
+            "167": 2102.1359999999404,
+            "200": 2524.6689999999944,
+            "234": 2952.2350000001024,
+            "267": 3364.689000000013,
+            "300": 3779.3209999999963,
+            "334": 4205.96399999992,
+            "34": 445.60800000000745,
+            "367": 4622.165999999968,
+            "400": 5036.26099999994,
+            "434": 5458.253999999957,
+            "467": 5877.164000000106,
+            "500": 6289.282000000123,
+            "534": 6718.570999999996,
+            "567": 7134.753999999957,
+            "600": 7553.125999999931,
+            "634": 7985.7050000000745,
+            "667": 8409.394000000088,
+            "67": 853.7129999999888,
+            "700": 8833.915999999968,
+            "734": 9270.445999999996,
+            "767": 9694.287999999942,
+            "800": 10113.06700000004
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 3364.689000000013,
+          "cumulative_joules_to_sustained_pass": 5036.26099999994,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 267,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 13.034949999999954,
+          "joules_to_first_pass": 3364.689000000013,
+          "joules_to_sustained_pass": 5036.26099999994,
+          "joules_total": 10427.959999999963,
+          "sustained_pass_step": 400
+        },
+        "execution_seconds": 284.4716204169963,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 800,
+          "generator": 800,
+          "prior": 800
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 260.5266942059752,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.4881713909926475
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 800,
+              "seconds": 260.03852281498257
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 273.6080807450053,
+        "wall_seconds": 284.4716204169963
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.14919306834538776,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.14919306834538776,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.14919306834538776,
+        "finite_fraction": 1.0,
+        "high_scale_hq": 0.998046875,
+        "high_scale_modes": 4,
+        "low_scale_hq": 0.994140625,
+        "low_scale_modes": 4,
+        "min_margin": 0.14919306834538776,
+        "nvfp4_ks": 0.04416698568363486,
+        "nvfp4_mean_err": 0.0023517608642578125,
+        "nvfp4_std_ratio": 1.0209683179855347,
+        "scale_sw1_parity": 0.028826383873820305,
+        "step": 800,
+        "suffix_min_margin": 0.14919306834538776
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_cond_scale_shock_and_nvfp4 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_cond_scale_shock_and_nvfp4"
+    },
+    {
+      "compatibility_key": "dd7b4a7efeee8516d0b3606266e082455764d4a89337449d3ac6ed3c407e16c7",
+      "cost": {
+        "adapter_loop_seconds": 336.83805338000093,
+        "adapter_seconds": 337.36322287000075,
+        "charged_task": "bytegan_hypercube8",
+        "completed_steps": 4000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.9875018758244,
+          "checkpoint_joules": {
+            "1000": 3075.4890000000596,
+            "1167": 3593.34300000011,
+            "1334": 4117.090000000084,
+            "1500": 4644.777000000002,
+            "1667": 5179.847999999998,
+            "167": 512.0060000000522,
+            "1834": 5709.466000000015,
+            "2000": 6237.8589999999385,
+            "2167": 6764.070000000065,
+            "2334": 7295.304000000004,
+            "2500": 7819.654000000097,
+            "2667": 8345.837999999989,
+            "2834": 8876.564000000013,
+            "3000": 9402.826000000117,
+            "3167": 9934.560000000056,
+            "3334": 10455.459999999963,
+            "334": 1013.0840000000317,
+            "3500": 10986.4580000001,
+            "3667": 11515.77099999995,
+            "3834": 12050.141999999993,
+            "4000": 12577.037999999942,
+            "500": 1521.7649999998976,
+            "667": 2042.6729999999516,
+            "834": 2562.7039999999106
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 2562.7039999999106,
+          "cumulative_joules_to_sustained_pass": 6764.070000000065,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 834,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.2031969999999856,
+          "joules_to_first_pass": 2562.7039999999106,
+          "joules_to_sustained_pass": 6764.070000000065,
+          "joules_total": 12812.787999999942,
+          "sustained_pass_step": 2167
+        },
+        "execution_seconds": 350.017285163005,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 4000,
+          "generator": 4000,
+          "prior": 4000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 326.32629113883013,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.22925570797087857
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.012917231004394125
+            },
+            "training_updates": {
+              "calls": 4000,
+              "seconds": 326.08411819985486
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 339.254372180003,
+        "wall_seconds": 350.017285163005
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.6441407439609369,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.5956018567085266,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "collision_count": 0,
+        "final_min_margin": 0.6441407439609369,
+        "finite_fraction": 1.0,
+        "latent_nn_hamming_mean": 1.0703125,
+        "mass_tv": 0.0,
+        "max_bit_error": 0.1712161898612976,
+        "mean_abs_bit": 0.9980449080467224,
+        "min_bit_margin": 0.8287838101387024,
+        "min_margin": 0.5956018567085266,
+        "orphan_count": 0,
+        "rms_bit_error": 0.042703110724687576,
+        "step": 4000,
+        "suffix_min_margin": 0.5956018567085266,
+        "unique_bytes": 256,
+        "valid_collision_count": 0,
+        "valid_particle_fraction": 1.0,
+        "valid_unique_bytes": 256
+      },
+      "raw_status": "completed",
+      "reason": "recomputed bytegan_hypercube8 gates (5/5 terminal checks passed)",
+      "task_id": "bytegan_hypercube8"
+    },
+    {
+      "compatibility_key": "7c2992297146d155ca9521bf1c399b7061842101fd963fe046abab162ba0e40a",
+      "cost": {
+        "adapter_loop_seconds": 133.35477225700015,
+        "adapter_seconds": 133.82688985999994,
+        "charged_task": "fl_law4_cond_swap_deep_critic_v3",
+        "completed_steps": 800,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.57027693168334,
+          "checkpoint_joules": {
+            "100": 608.1750000000466,
+            "134": 813.7129999999888,
+            "167": 1008.1679999998305,
+            "200": 1210.498999999836,
+            "234": 1413.6499999999069,
+            "267": 1614.092999999877,
+            "300": 1811.4729999999981,
+            "334": 2020.4209999998566,
+            "34": 220.76799999992363,
+            "367": 2217.6949999998324,
+            "400": 2418.0840000000317,
+            "434": 2621.9930000000168,
+            "467": 2810.9549999998417,
+            "500": 3004.0519999999087,
+            "534": 3205.470999999903,
+            "567": 3399.746999999974,
+            "600": 3594.0489999998827,
+            "634": 3791.8819999999832,
+            "667": 3985.462999999989,
+            "67": 414.1119999999646,
+            "700": 4175.537000000011,
+            "734": 4377.706999999937,
+            "767": 4572.935999999987,
+            "800": 4769.008999999845
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1008.1679999998305,
+          "cumulative_joules_to_sustained_pass": 1811.4729999999981,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 167,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 6.281747500000056,
+          "joules_to_first_pass": 1008.1679999998305,
+          "joules_to_sustained_pass": 1811.4729999999981,
+          "joules_total": 5025.398000000045,
+          "sustained_pass_step": 300
+        },
+        "execution_seconds": 145.8916606950006,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 800,
+          "generator": 800,
+          "prior": 800
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 125.27064391988097,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.21957108798233094
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 800,
+              "seconds": 125.05107283189864
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 135.58343713400245,
+        "wall_seconds": 145.8916606950006
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.10975477430555552,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.10948350694444442,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "final_min_margin": 0.10975477430555552,
+        "finite_fraction": 1.0,
+        "hq": 0.998779296875,
+        "main_arm_critic_valley_auc": 0.394287109375,
+        "mass_tv": 0.016357421875,
+        "min_margin": 0.10948350694444442,
+        "modes": 8,
+        "step": 800,
+        "suffix_min_margin": 0.10948350694444442,
+        "valley_arm_critic_auc": 1.0,
+        "valley_fraction": 0.0
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_cond_swap_deep_critic_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_cond_swap_deep_critic_v3"
+    },
+    {
+      "compatibility_key": "721f824d6a17fcaac0007f13223bb8256ed4aceb391c3585663f407afbb8c1be",
+      "cost": {
+        "adapter_loop_seconds": 102.67564393199427,
+        "adapter_seconds": 103.10434864299896,
+        "charged_task": "fl_law4_bn_conv_stability",
+        "completed_steps": 600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 39.88509826908764,
+          "checkpoint_joules": {
+            "100": 687.4709999999031,
+            "125": 854.2439999999478,
+            "150": 1013.6269999998622,
+            "175": 1177.3969999998808,
+            "200": 1341.9560000000056,
+            "225": 1506.7649999998976,
+            "25": 203.82400000002235,
+            "250": 1672.0249999999069,
+            "275": 1837.7379999998957,
+            "300": 2003.2399999999907,
+            "325": 2164.591999999946,
+            "350": 2330.155000000028,
+            "375": 2496.0409999999683,
+            "400": 2662.493999999948,
+            "425": 2825.1729999999516,
+            "450": 2992.064000000013,
+            "475": 3155.43200000003,
+            "50": 364.11599999992177,
+            "500": 3319.152000000002,
+            "525": 3486.69299999997,
+            "550": 3654.221999999834,
+            "575": 3821.554999999935,
+            "600": 3984.9749999998603,
+            "75": 529.2289999998175
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 529.2289999998175,
+          "cumulative_joules_to_sustained_pass": 1177.3969999998808,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 75,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 6.849928333333228,
+          "joules_to_first_pass": 529.2289999998175,
+          "joules_to_sustained_pass": 1177.3969999998808,
+          "joules_total": 4109.956999999937,
+          "sustained_pass_step": 175
+        },
+        "execution_seconds": 115.7985217700043,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 600,
+          "generator": 600,
+          "prior": 600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 98.56386956010829,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.1972091279749293
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 600,
+              "seconds": 98.36666043213336
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 105.15868264500023,
+        "wall_seconds": 115.7985217700043
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17647058823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.17647058823529416,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "bn_conv_hq": 1.0,
+        "bn_conv_margin_in_band": 1.0,
+        "bn_conv_mass_tv": 0.0390625,
+        "bn_conv_modes": 4,
+        "final_min_margin": 0.17647058823529416,
+        "finite_fraction": 1.0,
+        "min_margin": 0.17647058823529416,
+        "step": 600,
+        "suffix_min_margin": 0.17647058823529416
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_bn_conv_stability gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_bn_conv_stability"
+    },
+    {
+      "compatibility_key": "07fa703c77c8d9bcc41b1d93e0e620f24b8907159f246f3fe513257a734d296a",
+      "cost": {
+        "adapter_loop_seconds": 106.71959007799887,
+        "adapter_seconds": 107.10267123999802,
+        "charged_task": "fl_law3_obs_indep_mask_v2",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.94699116546431,
+          "checkpoint_joules": {
+            "100": 354.8850000000093,
+            "1000": 3259.029000000097,
+            "1050": 3418.972999999998,
+            "1100": 3578.6750000000466,
+            "1150": 3738.3700000001118,
+            "1200": 3898.09300000011,
+            "150": 517.0590000001248,
+            "200": 679.8410000000149,
+            "250": 846.9580000001006,
+            "300": 1007.0870000000577,
+            "350": 1171.533000000054,
+            "400": 1332.6210000000428,
+            "450": 1490.2339999999385,
+            "50": 193.23600000003353,
+            "500": 1655.6060000001453,
+            "550": 1813.3279999999795,
+            "600": 1974.8710000000428,
+            "650": 2140.191000000108,
+            "700": 2301.560000000056,
+            "750": 2459.1350000000093,
+            "800": 2624.30700000003,
+            "850": 2781.6650000000373,
+            "900": 2938.6170000000857,
+            "950": 3098.9129999999423
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 846.9580000001006,
+          "cumulative_joules_to_sustained_pass": 1490.2339999999385,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 250,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 3.384929166666698,
+          "joules_to_first_pass": 846.9580000001006,
+          "joules_to_sustained_pass": 1490.2339999999385,
+          "joules_total": 4061.9150000000373,
+          "sustained_pass_step": 450
+        },
+        "execution_seconds": 119.90790999999444,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 101.07940642401081,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.0656541299977107
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 101.0137522940131
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 109.15293956800451,
+        "wall_seconds": 119.90790999999444
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17417279411764708,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.16440716911764708,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "center_shrinkage_err": 0.026174542807825385,
+        "final_min_margin": 0.17417279411764708,
+        "finite_fraction": 1.0,
+        "hq": 0.998046875,
+        "mass_tv": 0.04833984375,
+        "min_margin": 0.16440716911764708,
+        "modes": 4,
+        "off_plane_rms": 0.03998448699712753,
+        "step": 1200,
+        "suffix_min_margin": 0.16440716911764708,
+        "var_ratio_err": 0.05649571197380232
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_obs_indep_mask_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_obs_indep_mask_v2"
+    },
+    {
+      "compatibility_key": "8e4eac51f0cbd97839ab4ae3f637face3181d5c205facf2476f341245d1a77fa",
+      "cost": {
+        "adapter_loop_seconds": 63.85383773500507,
+        "adapter_seconds": 64.5122139199957,
+        "charged_task": "gaussian1d_smoke_v2",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 35.644357245273596,
+          "checkpoint_joules": {
+            "1000": 2296.8240000000224,
+            "125": 308.77799999993294,
+            "167": 400.92599999997765,
+            "209": 496.66299999994226,
+            "250": 589.1019999999553,
+            "292": 685.189000000013,
+            "334": 777.7849999999162,
+            "375": 873.9169999998994,
+            "417": 970.1110000000335,
+            "42": 128.77599999983795,
+            "459": 1062.930999999866,
+            "500": 1155.9529999999795,
+            "542": 1249.1609999998473,
+            "584": 1345.9789999998175,
+            "625": 1442.87099999981,
+            "667": 1536.4529999999795,
+            "709": 1630.155999999959,
+            "750": 1720.49599999981,
+            "792": 1818.1399999998976,
+            "834": 1915.8169999998063,
+            "84": 216.9529999999795,
+            "875": 2010.0239999999758,
+            "917": 2107.9819999998435,
+            "959": 2202.4189999999944
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 308.77799999993294,
+          "cumulative_joules_to_sustained_pass": 685.189000000013,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 125,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 2.296824000000022,
+          "joules_to_first_pass": 308.77799999993294,
+          "joules_to_sustained_pass": 685.189000000013,
+          "joules_total": 2296.8240000000224,
+          "sustained_pass_step": 292
+        },
+        "execution_seconds": 76.69599123900116,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 63.03419453919196,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.014960294982302003
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.015617541001120117
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 63.003616703208536
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 66.26135683400207,
+        "wall_seconds": 76.69599123900116
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.292,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 292,
+          "first_pass_step": 125,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 22,
+          "passing_suffix": 22,
+          "stable_from_seconds": null,
+          "stable_from_step": 125
+        },
+        "metric_checks": {
+          "cdf_ks": {
+            "margin": 0.02778462748865003,
+            "metric": "cdf_ks",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.022215372511349973
+          },
+          "finite_fraction": {
+            "margin": -0.0,
+            "metric": "finite_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 1.0,
+            "value": 1.0
+          },
+          "mean_error_sigma": {
+            "margin": 0.18073544920771384,
+            "metric": "mean_error_sigma",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.019264550792286173
+          },
+          "sample_count": {
+            "margin": 0,
+            "metric": "sample_count",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4096,
+            "value": 4096
+          },
+          "std_ratio": {
+            "margin": 0.1797678050544862,
+            "metric": "std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.2,
+            "value": 1.0202321949455138
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cdf_ks": 0.022215372511349973,
+        "finite_fraction": 1.0,
+        "mean": 2.009632275396143,
+        "mean_error_sigma": 0.019264550792286173,
+        "sample_count": 4096,
+        "std": 0.5101160974727569,
+        "std_ratio": 1.0202321949455138,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "gaussian1d_smoke_v2"
+    },
+    {
+      "compatibility_key": "5feb94cf930da828e3c307793d60a8516e84acee28e21480fb115c5058b7d07a",
+      "cost": {
+        "adapter_loop_seconds": 1674.0958645909996,
+        "adapter_seconds": 1674.5801593350043,
+        "charged_task": "grid100_mlp16_10k",
+        "completed_steps": 10000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.877136544982996,
+          "checkpoint_joules": {
+            "0": 16.536000000080094,
+            "1": 40.69100000010803,
+            "10": 78.22700000018813,
+            "100": 419.4670000001788,
+            "1000": 5977.050000000047,
+            "10000": 63366.02600000007,
+            "1250": 7640.23900000006,
+            "1500": 9280.805000000168,
+            "1750": 10819.04600000009,
+            "2000": 12428.881999999983,
+            "2250": 13964.766000000061,
+            "25": 136.02800000016578,
+            "250": 1051.9290000000037,
+            "2500": 15518.662000000011,
+            "2750": 17042.66100000008,
+            "3000": 18571.10400000005,
+            "3250": 20044.15100000007,
+            "3500": 21686.756999999983,
+            "3750": 23247.406000000192,
+            "4000": 24581.316000000108,
+            "4250": 26031.32799999998,
+            "4500": 27434.636000000173,
+            "4750": 28804.960000000196,
+            "50": 232.75,
+            "500": 2679.8350000001956,
+            "5000": 30233.36900000018,
+            "5250": 31702.023000000045,
+            "5500": 33306.40600000019,
+            "5750": 34925.40000000014,
+            "6000": 36707.95400000014,
+            "6250": 38407.304000000004,
+            "6500": 39880.533000000054,
+            "6750": 41428.73200000008,
+            "7000": 42861.19100000011,
+            "7250": 44336.88600000017,
+            "750": 4299.770000000019,
+            "7500": 46060.548000000184,
+            "7750": 47639.09900000016,
+            "8000": 49275.30200000014,
+            "8250": 50973.8890000002,
+            "8500": 52741.445999999996,
+            "8750": 54558.21800000011,
+            "9000": 56304.194000000134,
+            "9250": 58011.35000000009,
+            "9500": 59765.956000000006,
+            "9750": 61562.17500000005
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 5977.050000000047,
+          "cumulative_joules_to_sustained_pass": 12428.881999999983,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 1000,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 6.342569500000007,
+          "joules_to_first_pass": 5977.050000000047,
+          "joules_to_sustained_pass": 12428.881999999983,
+          "joules_total": 63425.695000000065,
+          "sustained_pass_step": 2000
+        },
+        "execution_seconds": 1689.1352640359983,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 10000,
+          "generator": 10000,
+          "prior": 10000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 1664.112127296823,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 47,
+              "seconds": 9.713472666975576
+            },
+            "sampling": {
+              "calls": 94,
+              "seconds": 0.22040422003192361
+            },
+            "training_updates": {
+              "calls": 10000,
+              "seconds": 1654.1782504098155
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 1676.282884829001,
+        "wall_seconds": 1689.1352640359983
+      },
+      "evaluator_summary": {
+        "coverage_status": "PASS",
+        "final_metrics": {
+          "abs_cov_trace_bias": 0.04415584585956234,
+          "accuracy_pass": true,
+          "accuracy_score": 0.5654317886779903,
+          "all_finite": true,
+          "center_max_sigma": 0.2095640221673204,
+          "center_rms_sigma": 0.10028475883567133,
+          "cov_frob_rms": 0.14987189325765155,
+          "cov_trace_bias": -0.04415584585956234,
+          "frozen_pass": true,
+          "mass_tv": 0.0524,
+          "n": 20000,
+          "passed": true,
+          "precision": 0.9784,
+          "precision_gap": 0.010491003461757686,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.017816462744185912,
+          "valid_n": 20000,
+          "within_radius_n": 19568
+        },
+        "holdout_ema_metrics": {
+          "abs_cov_trace_bias": 0.024229006973134126,
+          "accuracy_pass": true,
+          "accuracy_score": 0.36483800153570484,
+          "all_finite": true,
+          "center_max_sigma": 0.17631035002973663,
+          "center_rms_sigma": 0.059051111609374284,
+          "cov_frob_rms": 0.10882312132416307,
+          "cov_trace_bias": -0.024229006973134126,
+          "frozen_pass": true,
+          "mass_tv": 0.04048999999999999,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.97736,
+          "precision_gap": 0.011531003461757727,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.00987892180125094,
+          "valid_n": 100000,
+          "within_radius_n": 97736
+        },
+        "holdout_metrics": {
+          "abs_cov_trace_bias": 0.024229006973134126,
+          "accuracy_pass": true,
+          "accuracy_score": 0.36483800153570484,
+          "all_finite": true,
+          "center_max_sigma": 0.17631035002973663,
+          "center_rms_sigma": 0.059051111609374284,
+          "cov_frob_rms": 0.10882312132416307,
+          "cov_trace_bias": -0.024229006973134126,
+          "frozen_pass": true,
+          "mass_tv": 0.04048999999999999,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.97736,
+          "precision_gap": 0.011531003461757727,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.00987892180125094,
+          "valid_n": 100000,
+          "within_radius_n": 97736
+        },
+        "oracle_metrics": {
+          "abs_cov_trace_bias": 0.0031343874365383773,
+          "accuracy_pass": true,
+          "accuracy_score": 0.12711792067231253,
+          "all_finite": true,
+          "center_max_sigma": 0.09446533617850554,
+          "center_rms_sigma": 0.04304949537066213,
+          "cov_frob_rms": 0.051153660161128926,
+          "cov_trace_bias": -0.0031343874365383773,
+          "frozen_pass": true,
+          "mass_tv": 0.012549999999999999,
+          "n": 100000,
+          "passed": true,
+          "precision": 0.98872,
+          "precision_gap": 0.00017100346175769054,
+          "problem": "grid100",
+          "protocol": "toy100-accuracy-v1",
+          "radial_ks": 0.0021085465921555635,
+          "valid_n": 100000,
+          "within_radius_n": 98872
+        },
+        "passed": true,
+        "problem": "grid100",
+        "reason": "sustained live accuracy and independent holdout pass",
+        "status": "PASS",
+        "terminal_summary": {
+          "checks": 5,
+          "passing_checks": 5,
+          "status_counts": {
+            "PASS": 5
+          }
+        }
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "abs_cov_trace_bias": 0.024229006973134126,
+        "accuracy_pass": true,
+        "accuracy_score": 0.36483800153570484,
+        "all_finite": true,
+        "center_max_sigma": 0.17631035002973663,
+        "center_rms_sigma": 0.059051111609374284,
+        "cov_frob_rms": 0.10882312132416307,
+        "cov_trace_bias": -0.024229006973134126,
+        "frozen_pass": true,
+        "mass_tv": 0.04048999999999999,
+        "n": 100000,
+        "passed": true,
+        "precision": 0.97736,
+        "precision_gap": 0.011531003461757727,
+        "problem": "grid100",
+        "protocol": "toy100-accuracy-v1",
+        "radial_ks": 0.00987892180125094,
+        "valid_n": 100000,
+        "within_radius_n": 97736
+      },
+      "raw_status": "completed",
+      "reason": "sustained live accuracy and independent holdout pass",
+      "task_id": "grid100_mlp16_10k"
+    },
+    {
+      "compatibility_key": "0eec49872db493942ee9725b1f502b447c41e795e164a8c566a98ff8a4798a0f",
+      "cost": {
+        "adapter_loop_seconds": 170.4387266029953,
+        "adapter_seconds": 170.81946154600155,
+        "charged_task": "fl_law3_cond_fiber_tail",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 33.396717258393814,
+          "checkpoint_joules": {
+            "1000": 5555.128999999957,
+            "125": 680.2700000000186,
+            "167": 889.8680000000168,
+            "209": 1116.9170000001322,
+            "250": 1340.6389999999665,
+            "292": 1568.3219999999274,
+            "334": 1796.6710000000894,
+            "375": 2019.2080000001006,
+            "417": 2246.2390000000596,
+            "42": 231.04099999996834,
+            "459": 2480.6080000000075,
+            "500": 2705.280999999959,
+            "542": 2944.2920000001322,
+            "584": 3173.534999999916,
+            "625": 3400.1769999999087,
+            "667": 3637.4180000000633,
+            "709": 3874.6670000001322,
+            "750": 4112.012000000104,
+            "792": 4353.51500000013,
+            "834": 4595.969000000041,
+            "84": 458.1450000000186,
+            "875": 4832.56799999997,
+            "917": 5072.846000000136,
+            "959": 5317.057999999961
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 3637.4180000000633,
+          "cumulative_joules_to_sustained_pass": 5555.128999999957,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 667,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 5.702780000000028,
+          "joules_to_first_pass": 3637.4180000000633,
+          "joules_to_sustained_pass": 5555.128999999957,
+          "joules_total": 5702.780000000028,
+          "sustained_pass_step": 1000
+        },
+        "execution_seconds": 183.4702763479945,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 165.55131310698198,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.1033244000209379
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 165.44798870696104
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 172.89142059699952,
+        "wall_seconds": 183.4702763479945
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.026066043177983552,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.026066043177983552,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cond_tail_eig_max": 1.3443345390263888,
+        "cond_tail_eig_min": 0.564336323747891,
+        "cond_tail_mean_err": 0.06546712666749954,
+        "final_min_margin": 0.026066043177983552,
+        "finite_fraction": 1.0,
+        "min_margin": 0.026066043177983552,
+        "step": 1000,
+        "suffix_min_margin": 0.026066043177983552
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law3_cond_fiber_tail gates (5/5 terminal checks passed)",
+      "task_id": "fl_law3_cond_fiber_tail"
+    },
+    {
+      "compatibility_key": "497624b7a99dbbe9d8b34f52e29794caf77f5c084660fa935e10ac6ac2a9cb33",
+      "cost": {
+        "adapter_loop_seconds": 184.44900962399697,
+        "adapter_seconds": 185.1415055489997,
+        "charged_task": "precision_gaussian_nvfp4",
+        "completed_steps": 1000,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.89892149118071,
+          "checkpoint_joules": {
+            "1000": 6762.622999999905,
+            "125": 875.0799999998417,
+            "167": 1152.905999999959,
+            "209": 1443.619999999879,
+            "250": 1715.969999999972,
+            "292": 2003.7069999999367,
+            "334": 2287.342999999877,
+            "375": 2567.223999999929,
+            "417": 2850.68200000003,
+            "42": 316.6720000000205,
+            "459": 3132.3649999999907,
+            "500": 3401.189999999944,
+            "542": 3677.2339999999385,
+            "584": 3958.220999999903,
+            "625": 4232.694999999832,
+            "667": 4511.083999999799,
+            "709": 4796.310999999987,
+            "750": 5073.920999999857,
+            "792": 5360.119999999879,
+            "834": 5646.860999999801,
+            "84": 595.153999999864,
+            "875": 5925.537999999942,
+            "917": 6207.960999999894,
+            "959": 6490.748999999836
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1152.905999999959,
+          "cumulative_joules_to_sustained_pass": 3677.2339999999385,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 167,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 7.013743000000017,
+          "joules_to_first_pass": 1152.905999999959,
+          "joules_to_sustained_pass": 3677.2339999999385,
+          "joules_total": 7013.743000000017,
+          "sustained_pass_step": 542
+        },
+        "execution_seconds": 197.28863253800228,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1000,
+          "generator": 1000,
+          "prior": 1000
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 176.3673962360699,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.015981458003807347
+            },
+            "sampling": {
+              "calls": 24,
+              "seconds": 0.15976101900014328
+            },
+            "training_updates": {
+              "calls": 1000,
+              "seconds": 176.19165375906596
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 186.8797159800015,
+        "wall_seconds": 197.28863253800228
+      },
+      "evaluator_summary": {
+        "attempted": true,
+        "confirmation_fraction": 0.542,
+        "convergence": {
+          "complete": true,
+          "confirmed_seconds": null,
+          "confirmed_step": 542,
+          "first_pass_step": 167,
+          "minimum_stable_checks": 5,
+          "observations": 24,
+          "passing_observations": 20,
+          "passing_suffix": 16,
+          "stable_from_seconds": null,
+          "stable_from_step": 375
+        },
+        "metric_checks": {
+          "cdf_ks": {
+            "margin": 0.005471789513990258,
+            "metric": "cdf_ks",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.05,
+            "value": 0.044528210486009745
+          },
+          "finite_fraction": {
+            "margin": -0.0,
+            "metric": "finite_fraction",
+            "op": "==",
+            "status": "PASS",
+            "threshold": 1.0,
+            "value": 1.0
+          },
+          "mean_error_sigma": {
+            "margin": 0.16527862548828126,
+            "metric": "mean_error_sigma",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 0.2,
+            "value": 0.03472137451171875
+          },
+          "sample_count": {
+            "margin": 0,
+            "metric": "sample_count",
+            "op": ">=",
+            "status": "PASS",
+            "threshold": 4096,
+            "value": 4096
+          },
+          "std_ratio": {
+            "margin": 0.1268055524078311,
+            "metric": "std_ratio",
+            "op": "<=",
+            "status": "PASS",
+            "threshold": 1.2,
+            "value": 1.0731944475921689
+          }
+        },
+        "passed": true,
+        "shortfall": 0.0,
+        "status": "PASS"
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "cdf_ks": 0.044528210486009745,
+        "finite_fraction": 1.0,
+        "mean": 2.0173606872558594,
+        "mean_error_sigma": 0.03472137451171875,
+        "sample_count": 4096,
+        "std": 0.5365972237960844,
+        "std_ratio": 1.0731944475921689,
+        "step": 1000
+      },
+      "raw_status": "completed",
+      "reason": "recomputed complete live curve and terminal suffix",
+      "task_id": "precision_gaussian_nvfp4"
+    },
+    {
+      "compatibility_key": "5aae6d8d3ad31240f26cf7fc4c712e6981de6e325a48e025b48c8362d3eb9e88",
+      "cost": {
+        "adapter_loop_seconds": 87.63305238400062,
+        "adapter_seconds": 88.01602078900032,
+        "charged_task": "fl_law2_dissip_codim1_v2",
+        "completed_steps": 1200,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 37.88222438517702,
+          "checkpoint_joules": {
+            "100": 299.6019999999553,
+            "1000": 2642.719999999972,
+            "1050": 2772.9169999998994,
+            "1100": 2899.476000000024,
+            "1150": 3029.844999999972,
+            "1200": 3156.405999999959,
+            "150": 438.89100000006147,
+            "200": 574.808999999892,
+            "250": 711.0270000000019,
+            "300": 839.9250000000466,
+            "350": 969.1399999998976,
+            "400": 1098.7939999999944,
+            "450": 1224.9569999999367,
+            "50": 164.41599999996834,
+            "500": 1355.2430000000168,
+            "550": 1482.03199999989,
+            "600": 1612.8459999999031,
+            "650": 1743.811999999918,
+            "700": 1874.7600000000093,
+            "750": 2001.8799999998882,
+            "800": 2132.692000000039,
+            "850": 2263.3209999999963,
+            "900": 2389.868999999948,
+            "950": 2516.3329999998678
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 299.6019999999553,
+          "cumulative_joules_to_sustained_pass": 839.9250000000466,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 100,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 2.7766366666666,
+          "joules_to_first_pass": 299.6019999999553,
+          "joules_to_sustained_pass": 839.9250000000466,
+          "joules_total": 3331.96399999992,
+          "sustained_pass_step": 300
+        },
+        "execution_seconds": 100.67814023599931,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1200,
+          "generator": 1200,
+          "prior": 1200
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 81.77010772284848,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 0.15436582900292706
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1200,
+              "seconds": 81.61574189384555
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 90.09088452300057,
+        "wall_seconds": 100.67814023599931
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.06666666666666667,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.06666666666666667,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "angular_tv": 0.04248046875,
+        "critic_logit_gauge_abs": 0.004803922027349472,
+        "critic_normal_grad_med": 0.011905821971595287,
+        "critic_normal_grad_p99": 0.030083859339356422,
+        "critic_whitened_slope_med": 0.018637143075466156,
+        "critic_whitened_slope_p99": 0.03388030827045441,
+        "final_min_margin": 0.06666666666666667,
+        "finite_fraction": 1.0,
+        "manifold_coverage": 1.0,
+        "manifold_mae": 0.017048779875040054,
+        "min_margin": 0.06666666666666667,
+        "normal_harmonic_ptp": 0.011925034690648317,
+        "normal_rms_tail": 0.02185521461069584,
+        "step": 1200,
+        "suffix_min_margin": 0.06666666666666667
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law2_dissip_codim1_v2 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law2_dissip_codim1_v2"
+    },
+    {
+      "compatibility_key": "d7ae57f1292ad8a10409bd113199c091e9ab304dd05094df7f583d06bf68e5c9",
+      "cost": {
+        "adapter_loop_seconds": 251.9028545369947,
+        "adapter_seconds": 252.3062493519974,
+        "charged_task": "fl_law2_deriv_gn_vit_sprites_v3",
+        "completed_steps": 1600,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 41.9253096122423,
+          "checkpoint_joules": {
+            "1000": 6438.90699999989,
+            "1067": 6883.3279999999795,
+            "1134": 7322.152999999933,
+            "1200": 7757.814000000013,
+            "1267": 8192.324999999953,
+            "1334": 8625.594999999972,
+            "134": 827.469000000041,
+            "1400": 9050.061999999918,
+            "1467": 9489.355999999912,
+            "1534": 9923.73499999987,
+            "1600": 10352.290000000037,
+            "200": 1253.15699999989,
+            "267": 1682.0810000000056,
+            "334": 2122.5740000000224,
+            "400": 2558.33899999992,
+            "467": 2994.1410000000615,
+            "534": 3417.747999999905,
+            "600": 3842.1609999998473,
+            "667": 4275.939000000013,
+            "67": 393.625,
+            "734": 4711.686999999918,
+            "800": 5137.5,
+            "867": 5567.003999999957,
+            "934": 6005.633999999845
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1253.15699999989,
+          "cumulative_joules_to_sustained_pass": 2994.1410000000615,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 200,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 6.609652499999938,
+          "joules_to_first_pass": 1253.15699999989,
+          "joules_to_sustained_pass": 2994.1410000000615,
+          "joules_total": 10575.443999999901,
+          "sustained_pass_step": 467
+        },
+        "execution_seconds": 265.2223619419965,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 1600,
+          "generator": 1600,
+          "prior": 1600
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 246.58394462801516,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 45.45212293300574
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 1600,
+              "seconds": 201.13182169500942
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 254.3619920889978,
+        "wall_seconds": 265.2223619419965
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.17647058823529416,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.17647058823529416,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "critic_grad_finite": 1.0,
+        "critic_logit_gauge_abs": 0.7602787166833878,
+        "critic_whitened_slope_med": 0.13367871940135956,
+        "critic_whitened_slope_p99": 0.30922695994377136,
+        "final_min_margin": 0.17647058823529416,
+        "finite_fraction": 1.0,
+        "mass_tv": 0.015625,
+        "min_margin": 0.17647058823529416,
+        "mode_coverage": 1.0,
+        "penalty_grad_cos_ror": 0.9991746222655998,
+        "sprite_hq": 1.0,
+        "step": 1600,
+        "suffix_min_margin": 0.17647058823529416,
+        "template_rmse": 0.08496056497097015
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law2_deriv_gn_vit_sprites_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law2_deriv_gn_vit_sprites_v3"
+    },
+    {
+      "compatibility_key": "430972d100cb94e17a8aa9c69ef4ade86f029a30a9bfa08bc0b8e7f68fb699c1",
+      "cost": {
+        "adapter_loop_seconds": 234.97313448599743,
+        "adapter_seconds": 235.43625806700584,
+        "charged_task": "fl_law4_cond_resbn_conv1x1_v3",
+        "completed_steps": 500,
+        "device": "0",
+        "energy": {
+          "avg_power_watts": 38.65595799417601,
+          "checkpoint_joules": {
+            "105": 1358.6629999999423,
+            "125": 1627.4269999999087,
+            "146": 1912.3319999999367,
+            "167": 2199.246000000043,
+            "188": 2567.3279999999795,
+            "209": 3031.095999999903,
+            "21": 309.1850000000559,
+            "230": 3488.503000000026,
+            "250": 3924.720999999903,
+            "271": 4329.024999999907,
+            "292": 4743.41100000008,
+            "313": 5145.31799999997,
+            "334": 5590.138000000035,
+            "355": 5990.293999999994,
+            "375": 6361.689999999944,
+            "396": 6774.440999999875,
+            "417": 7221.740999999922,
+            "42": 574.7870000000112,
+            "438": 7612.489999999991,
+            "459": 8025.428000000073,
+            "480": 8435.378999999957,
+            "500": 8807.527999999933,
+            "63": 832.3049999999348,
+            "84": 1098.66100000008
+          },
+          "contended": false,
+          "cumulative_joules_to_first_pass": 1627.4269999999087,
+          "cumulative_joules_to_sustained_pass": 3031.095999999903,
+          "dynamic_joules_total": null,
+          "energy_backend": "nvml_energy_counter",
+          "first_pass_step": 125,
+          "gpu_name": "NVIDIA L4",
+          "idle_power_watts": null,
+          "joules_per_step": 18.197189999999946,
+          "joules_to_first_pass": 1627.4269999999087,
+          "joules_to_sustained_pass": 3031.095999999903,
+          "joules_total": 9098.594999999972,
+          "sustained_pass_step": 209
+        },
+        "execution_seconds": 248.22617055499722,
+        "flops": {
+          "kind": "unavailable",
+          "value": null
+        },
+        "optimizer_updates": {
+          "discriminator": 500,
+          "generator": 500,
+          "prior": 500
+        },
+        "phase_timing": {
+          "coverage": "partial_adapter",
+          "measured_seconds": 226.0149704620635,
+          "method": "exclusive_synchronized_wall_time",
+          "phases": {
+            "evaluation": {
+              "calls": 24,
+              "seconds": 2.267519554006867
+            },
+            "sampling": {
+              "calls": 0,
+              "seconds": 0
+            },
+            "training_updates": {
+              "calls": 500,
+              "seconds": 223.74745090805663
+            }
+          },
+          "scope": "Training updates exclude input preparation; evaluation includes metrics and its artifact I/O but excludes separately measured sampling."
+        },
+        "runner_seconds": 237.51227952599584,
+        "wall_seconds": 248.22617055499722
+      },
+      "evaluator_summary": {
+        "final_min_margin": 0.721557330340147,
+        "minimum_stable_checks": 5,
+        "passed": true,
+        "suffix_min_margin": 0.7175407223403454,
+        "terminal_passed": 5
+      },
+      "gate_status": "PASS",
+      "metrics": {
+        "conv1x1_sw1": 0.025867385789752007,
+        "conv1x1_sw1_abs_diff": 0.0019768811762332916,
+        "final_min_margin": 0.721557330340147,
+        "finite_fraction": 1.0,
+        "min_margin": 0.7175407223403454,
+        "step": 500,
+        "suffix_min_margin": 0.7175407223403454,
+        "sw1": 0.027844266965985298,
+        "var_ratio_err": 0.011700348822764384
+      },
+      "raw_status": "completed",
+      "reason": "recomputed fl_law4_cond_resbn_conv1x1_v3 gates (5/5 terminal checks passed)",
+      "task_id": "fl_law4_cond_resbn_conv1x1_v3"
+    }
+  ]
+}

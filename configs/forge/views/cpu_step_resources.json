@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "cpu_step_resources",
+  "revision": 1,
+  "goal": "cpu_step_resources",
+  "evidence_scope": "research_diagnostic",
+  "policy_change_reason": "Measure CPU time and tensor memory under equal dense work in the public optimizer-component diagnostic.",
+  "assignments": [
+    {
+      "task": "cpu_update_overhead",
+      "importance": "diagnostic",
+      "qualification_tier": 1,
+      "order": 0
+    }
+  ],
+  "eligibility": {},
+  "ranking": {
+    "policy": "diagnostic_outcomes_only",
+    "cost_separate": true
+  }
+}

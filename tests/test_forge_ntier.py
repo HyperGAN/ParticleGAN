@@ -598,6 +598,16 @@ def test_stretch_formulation_tasks_graders_and_preflight():
     from tests.retired_forge_fixtures import load_tasks_with_retired
 
     tasks = load_tasks_with_retired(ROOT)
+    capability_isolator_kinds = frozenset({
+        "cap_paired_scale_critic",
+        "cap_pareto_conflict",
+        "cpu_update_overhead",
+        "functional_trust_trajectory",
+        "interp_paired_arc",
+        "mixed_derivative_r1r2",
+        "operator_parity_residual_rmsnorm_v1",
+        "two_player_balance_windows",
+    })
     assert STRETCH_VECTOR_HOSTS == STRETCH_FIXTURE_TASKS
     assert (
         STRETCH_EVALUATOR_KINDS
@@ -609,6 +619,7 @@ def test_stretch_formulation_tasks_graders_and_preflight():
         | BYTEGAN_KINDS
         | CGAN_OVERLAP_KINDS
         | BIGAN_CONTINUOUS_KINDS
+        | capability_isolator_kinds
     )
     for tid in sorted(STRETCH_FIXTURE_TASKS):
         t = deepcopy(tasks[tid])
@@ -618,7 +629,7 @@ def test_stretch_formulation_tasks_graders_and_preflight():
             blockers = adapter_preflight(t, cand, root=ROOT)
             assert blockers, "a shape-valid host without a registered runner must not be admitted"
 
-    for tid in sorted(STRETCH_EVALUATOR_KINDS):
+    for tid in sorted(STRETCH_EVALUATOR_KINDS - capability_isolator_kinds):
         t = deepcopy(tasks[tid])
         steps = t["execution"]["steps"]
         obs_count = t["evaluation"].get("observations", 24)

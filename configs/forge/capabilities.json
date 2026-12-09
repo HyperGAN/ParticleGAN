@@ -82,14 +82,31 @@
       ]
     },
     {
+      "id": "recover_exact_discrete_codebook",
+      "title": "Exact Discrete Codebook Recovery",
+      "description": "Recover every symbol of a finite noiseless target with a distinct valid generated code at the declared capacity and decoding tolerance.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "valid_unique_bytes",
+        "valid_particle_fraction",
+        "rms_bit_error"
+      ],
+      "bypass_risks": [
+        "A small average decoding error can hide a collision or a missing symbol.",
+        "Perfect enumeration at zero target variance leaves behavior under positive observation noise open."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
       "id": "resolve_noisy_discrete_atomic_support",
       "title": "Noisy Discrete Atomic Codebook Resolution",
-      "description": "Accurately recover discrete atomic and high-cardinality codebook supports (including skewed Zipf weights and small additive noise) with a continuous phase response as intra-cluster spread approaches zero rather than suffering a sharp noise cliff.",
+      "description": "Recover distinct atomic centers and their masses at the declared positive within-atom noise level, including low-frequency atoms on skewed codebooks.",
       "domain_scope": "generative",
       "primary_observables": [
         "atomic_codebook_recall",
         "codebook_mass_total_variation",
-        "intra_to_inter_spread_phase_continuity",
         "nearest_atom_assignment_accuracy"
       ],
       "bypass_risks": [
@@ -98,6 +115,40 @@
       ],
       "theory_anchors": [
         "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "preserve_codebook_recovery_across_noise_scales",
+      "title": "Codebook Recovery Across Noise Scales",
+      "description": "Preserve codebook coverage and mass fidelity as observation noise increases from zero through small positive fractions of the inter-atom separation on the same target codebook.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "atom_recall_across_noise_levels",
+        "mass_error_across_noise_levels"
+      ],
+      "bypass_risks": [
+        "Comparing an exact byte dictionary with a different noisy hexagonal codebook confounds noise with dimensionality, capacity, geometry and atom weights."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#31-representational-chart-representational-and-chart-economy"
+      ]
+    },
+    {
+      "id": "bound_critic_slope_and_logit_gauge",
+      "title": "Bounded Critic Slope and Logit Gauge at a Fixed Scale",
+      "description": "Maintain an informative median input gradient, bounded upper-tail gradient and bounded average logit offset on the sampled critic inputs at the declared data scale.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "critic_whitened_slope_med",
+        "critic_whitened_slope_p99",
+        "critic_logit_gauge_abs"
+      ],
+      "bypass_risks": [
+        "Sample quality can be supplied by direct transport with a dead critic.",
+        "One scale permits scale-dependent slopes that would fail a paired rescaling test."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry"
       ]
     },
     {
@@ -158,6 +209,33 @@
       "theory_anchors": [
         "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry",
         "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
+      "id": "resist_finite_sample_critic_memorization",
+      "title": "Finite-Sample Overcapacity Critic Generalization",
+      "description": "Prevent an overcapacity critic (P_D >> N) trained on a fixed finite sample D_N ~ P_Y from memorizing empirical training atoms into localized smooth peaks that separate D_train from held-out continuous population support D_test (surging r_v -> 1 and stalling generator quality on P_Y even at full-batch B = N), while preserving clean convergence under infinite streaming data (N = inf), under-capacity critics, and genuinely discrete atomic population supports (P_Y = P_hat_N).",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "critic_overfitting_ratio_r_v",
+        "held_out_population_generation_quality",
+        "nearest_neighbor_generalization_novelty_ratio",
+        "train_vs_test_critic_logit_gap",
+        "local_concavity_and_off_atom_flank_slope",
+        "three_curve_capacity_sample_contrast"
+      ],
+      "bypass_risks": [
+        "Streaming or effectively infinite synthetic targets (N = inf) never repeat training atoms and therefore keep r_v = 0 identically even for massively overparameterized critics.",
+        "Low-capacity critics (P_D << N) or low-dimensional targets with dense sample coverage (Delta_NN << s_data) cannot erect sharp isolated peaks around individual training atoms.",
+        "Evaluating generator fidelity only against D_train or evaluating critic gradient norms only at endpoints {x_r, x_f} hides empirical-atom memorization and smooth zero-gradient peaks centered on D_train.",
+        "Coarse moment or low-dimensional feature-distribution metrics can remain deceptively low when a memorizing critic pulls the generator to copy finite D_train atoms (driving r_v > 1), masking generalization collapse unless nearest-neighbor train-vs-held-out novelty ratio is gated.",
+        "Logit-scale compression (D -> eps * D) shrinks raw train-vs-test logit gap, margin, and accuracy without reducing the affine-invariant overfitting ratio r_v.",
+        "Heavy indiscriminate input corruption or target smoothing can suppress r_v on continuous benchmarks while silently destroying genuinely discrete atomic population supports (where P_Y = P_hat_N) or throttling healthy overcapacity critics under streaming data (N = inf).",
+        "A strong parallel direct data-space transport channel on low-dimensional flat vectors bypasses the adversarial critic force field and masks critic memorization."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry",
+        "docs/theory-laws.md#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization"
       ]
     },
     {
@@ -491,6 +569,25 @@
       "theory_anchors": [
         "docs/theory-laws.md#41-formal-variational-objective-energy-action",
         "docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting"
+      ]
+    },
+    {
+      "id": "recover_cost_conditioned_optima",
+      "title": "Cost-Conditioned Feasible Optimum Recovery",
+      "description": "Generate cost–solution pairs that meet the declared feasibility, optimality-gap and coverage tolerances under the target cost distribution.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "cost_distribution_error",
+        "primal_feasibility_violation",
+        "paired_objective_gap",
+        "optimal_solution_mass_error"
+      ],
+      "bypass_risks": [
+        "Permuting optimal vertices across costs preserves the marginal distributions and primal feasibility while destroying paired optimality.",
+        "Generating a single easy cost can hide failure across the target cost distribution."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability"
       ]
     }
   ]

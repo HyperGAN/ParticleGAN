@@ -1,0 +1,128 @@
+{
+  "adapter_sha256": "d9ba431623083e70e3d52ccb172986c32b52cc9df74653fa70539184233177e6",
+  "api_sha256": "506c57b4b9c797183722fb9ebbc2249ab8148b831b6ea279d1db1e7aa9e99539",
+  "archived_training_device": "NVIDIA RTX A6000",
+  "checkpoint_hashes": [
+    "e5accc6ee35ea009babe329bf6560ebef8c578b7410da23da0e364bbd7456a28",
+    "2fab343d0d5527e383c1a0762730d975f24680e997b2e7f2c91ddc40184c14dc",
+    "2ff3e0301289aa392eb14bbe50149ad780577b6c04479f30a33f5b42fdc3eb00",
+    "cce15a0bc543b31edd9e8df0408ca54eec8559240b9b8f91eb16e5a55171e428",
+    "84a1df317c04ff5097bfb2ebe929d4cad7561c385cf95fb30102c192541ab566",
+    "bf77a369e2af2dab39d004fb5375e0f22b26ff8a2ca0e789867bb22ee4dc7086",
+    "889da9a09a05ef4c2b630bd3a9da3f55ea5e5f0d012ab258574ce1cbd0b9f725",
+    "c609accf4a0a5c2da2c5a2075f504672cbdcc2981db4cb8350e697b5033dd547",
+    "bb84124a5450fe4108f98aa749e8aafc95e22002ee2542fd04c8e995581b1468",
+    "377aedde951cda87f71cd9c0e1cf86d1ab4748e892322ebfee66a998bb12f9eb",
+    "4c20980c1e88c4f66e3e8fd49fd4bd5f58a3250640dbe866934af1391df70186",
+    "fcd6c8b9ea1a77889478132b22f0511711b0ed7a2b7b5cb570c246358b04f41c",
+    "45f3c6bbd41ef67dedcabbf5d11066ea278a21f6b21fe52a78f336baedadd98e",
+    "065283462dd77cd41ce57ebc054c771cc41c65ba523da8294afe8d5d0c5cf07b",
+    "888f71e45033df38c38606960a811873eb604b603795ba8e5920c4512251c985",
+    "3f350d8c9b78c27a1f6cacf43c5d87862a0961ac2a14c8ca67f15d5d2f53d42c",
+    "9ae472713ba62ae18a9bb03fd77fe62b1b9a20f0bb4125d19d5743d7872d88e5",
+    "0938ca19fe19dba2f942e9bb2938a58602aacd6a9c1cc89b1f36a6dacb27d6e4",
+    "d5739193112f3eb651143e0c27ff49af6136893320b3ef0241d0cac14ace6f61",
+    "cd31ef84413e452cfa374bd342781b32f3fdd8fc00b711aa37e66ee903eff743",
+    "b65c2589c2316c743cc325a190d89c9d3e799c7a836171ce296a272b6d6b1f95",
+    "ffa4d3777cc1a744e7f7a0c33a8c5ee6173187cbcb3451b90ae69375e8c544e0",
+    "e6a93d524b95c80bf392b0cc10d4f5647d0d91ce735592341f8e26dd1962e131",
+    "b06f83a49d540fed3affce9dfa3633043a7fa302b05fe9516733d299b47f82b6",
+    "0839366446789918f0ec4859807ff5a7f36df02d342889e0e9b7a84b9d782da1"
+  ],
+  "diagnostic_verdict": "INCONCLUSIVE",
+  "eval_device": "cpu",
+  "evaluated_source_count": 179,
+  "evaluated_source_hashes_sha256": "f9b68c82206d1c8994165446af9df5f079be9739f790a964b970d8d2ed7e5dc0",
+  "final_encoder_damage": {
+    "different_rows": {
+      "ambiguous_count": 10,
+      "mean_tv": 0.4958884593601578,
+      "oracle_departure": 0.4990752727785679
+    },
+    "same_row": {
+      "ambiguous_count": 3057,
+      "mean_tv": 0.22724358810635753,
+      "oracle_departure": 0.22724358810635753
+    }
+  },
+  "gif_sha256": "338ee3ca3b9d63cc52e6bbdafe98fcedec4eb3701ab0c243ff21951424560fea",
+  "new_training_updates": 0,
+  "original_api_verdict": "FAIL",
+  "original_generation_suffix_pass": false,
+  "pairs_per_arm": 4096,
+  "recipe_preset": null,
+  "recipe_sha256": "28853e47b91184a36bd9f5533c26b2d336354506aa63ee9b8f8b9fe42734bf1f",
+  "sampling_law": "paired_latent_candidates_with_decoder_likelihood_and_encoder_routing",
+  "schema_version": 1,
+  "scorer_sha256": "4d0ec108607a8a69b1fd4de4dac3875da67dbff5b35c68957d7d0d688d5c8d5f",
+  "source_commit": "f79a1ec0294ae122d9a8770dcb70fc78dafab256",
+  "terminal_observations": [
+    {
+      "different_rows": {
+        "ambiguous_count": 18,
+        "mean_tv": 0.2669066062398197,
+        "oracle_departure": 0.49870711317970845
+      },
+      "same_row": {
+        "ambiguous_count": 3021,
+        "mean_tv": 0.23197510858107273,
+        "oracle_departure": 0.23197510858107273
+      },
+      "step": 1000
+    },
+    {
+      "different_rows": {
+        "ambiguous_count": 20,
+        "mean_tv": 0.2660408467692925,
+        "oracle_departure": 0.4983999906581754
+      },
+      "same_row": {
+        "ambiguous_count": 3050,
+        "mean_tv": 0.22944329453618495,
+        "oracle_departure": 0.22944329453618495
+      },
+      "step": 1050
+    },
+    {
+      "different_rows": {
+        "ambiguous_count": 18,
+        "mean_tv": 0.2651833245922925,
+        "oracle_departure": 0.49836118985980543
+      },
+      "same_row": {
+        "ambiguous_count": 3047,
+        "mean_tv": 0.22935228935284965,
+        "oracle_departure": 0.22935228935284965
+      },
+      "step": 1100
+    },
+    {
+      "different_rows": {
+        "ambiguous_count": 9,
+        "mean_tv": 0.26326769939751177,
+        "oracle_departure": 0.49905168309507664
+      },
+      "same_row": {
+        "ambiguous_count": 3047,
+        "mean_tv": 0.22905608305961825,
+        "oracle_departure": 0.22905608305961825
+      },
+      "step": 1150
+    },
+    {
+      "different_rows": {
+        "ambiguous_count": 10,
+        "mean_tv": 0.26084378303983335,
+        "oracle_departure": 0.4990752727785679
+      },
+      "same_row": {
+        "ambiguous_count": 3057,
+        "mean_tv": 0.22724358810635753,
+        "oracle_departure": 0.22724358810635753
+      },
+      "step": 1200
+    }
+  ],
+  "training_batch_sha256": "824f9ac27f2dc5ea76710ac3123a0d7b3bcf905f128352186e62f6782a4b541f",
+  "training_case_sampling_law": "task_model_kernel_and_posterior_without_serving_noise"
+}
