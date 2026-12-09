@@ -27,10 +27,11 @@ zero-SVD, zero-`pinv`, zero-`autograd.grad`, zero-extra-sync GPU efficiency:
      ``critic_dom_gate`` modulation, and exact-deadband Schatten-6 spectral ceiling
      ``tau * sqrt(max(1, ar_d)) * k_eff^0.25`` (keeping grouped/depthwise convs and ``m_dim == 1``
      spatial heads on the 0-NS Frobenius ``_conv_metrics`` path).
-   - Preserves Riemannian BatchNorm scale gauges on critic ``_BatchNorm.weight`` (tangent-space
-     gradient projection + unit-RMS sphere retraction) and pre-BN ``bias=None`` spatial ``Conv2d``
-     weights (exact Frobenius-norm preservation across Polar NS steps) with zero new state and
-     zero extra GPU-CPU syncs.
+   - Preserves Riemannian BatchNorm scale gauges on critic ``_BatchNorm.weight`` (lower-bound
+     sphere floor ``rms >= 0.50`` with inward-radial gradient projection below ``rms = 0.55``,
+     preserving R1's natural early damping valve while blocking late radial collapse) and pre-BN
+     ``bias=None`` spatial ``Conv2d`` weights (exact Frobenius-norm preservation across Polar NS
+     steps) with zero new state and zero extra GPU-CPU syncs.
 4. **D-04 Smooth ``C^1`` Trust Band, Verified Iterative Backtracking & Mode-Matched Probes:**
    - Exact ``C^1``-smooth ``_band_scale`` with exact ``1.0`` deadband (``0`` extra forwards
      inside the deadband) and up to 4-step verified iterative backtracking whenever
@@ -731,23 +732,32 @@ def _enqueue_s6(
     pending_s6.setdefault(key_s6, []).append((p, r_d, c_d, aspect_factor, needs_t_s6, rate_t))
 
 
+_BN_WEIGHT_RMS_FLOOR = 0.50
+_BN_WEIGHT_RMS_PROJ = 0.55
+
+
 def _project_bn_weight_tangent_grad(p: torch.Tensor, g_work: torch.Tensor) -> torch.Tensor:
-    """Project a 1D critic BatchNorm weight gradient onto the tangent space orthogonal to ``p`` (0 syncs)."""
+    """Remove inward radial shrinkage from a 1D critic BatchNorm weight gradient when ``rms <= 0.55`` (0 syncs)."""
     w_f = p.detach().float()
     w_sq = (w_f * w_f).sum()
+    proj_sq = (_BN_WEIGHT_RMS_PROJ * _BN_WEIGHT_RMS_PROJ) * float(p.numel())
     g_f = g_work.float()
     proj = (g_f * w_f).sum() / w_sq.clamp_min(1e-24)
-    return torch.where(w_sq > 1e-24, g_f - proj * w_f, g_f).to(dtype=g_work.dtype)
+    g_out = torch.where(
+        (w_sq > 1e-24) & (w_sq <= proj_sq),
+        g_f - proj.clamp_min(0.0) * w_f,
+        g_f,
+    )
+    return g_out.to(dtype=g_work.dtype)
 
 
 def _retract_bn_weight_unit_rms(p: torch.Tensor) -> None:
-    """Retract a 1D critic BatchNorm weight onto the unit-RMS sphere ``||p||_2 = sqrt(numel)`` (0 syncs)."""
-    target_norm = math.sqrt(float(p.numel()))
-    w_new_f = p.detach().float()
-    w_new_norm = w_new_f.norm()
+    """Enforce the lower-bound sphere floor ``rms(p) >= 0.50`` on a 1D critic BatchNorm weight (0 syncs)."""
+    floor_norm = _BN_WEIGHT_RMS_FLOOR * math.sqrt(float(p.numel()))
+    w_new_norm = p.detach().float().norm()
     scale_bn = torch.where(
-        w_new_norm > 1e-12,
-        target_norm / w_new_norm.clamp_min(1e-12),
+        (w_new_norm > 1e-12) & (w_new_norm < floor_norm),
+        floor_norm / w_new_norm.clamp_min(1e-12),
         w_new_norm.new_ones(()),
     )
     p.mul_(scale_bn.to(dtype=p.dtype))
