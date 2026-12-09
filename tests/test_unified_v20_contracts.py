@@ -7,12 +7,13 @@ from dataclasses import asdict
 import gc
 import json
 import math
+import os
 from pathlib import Path
 import random
 import subprocess
 import sys
 import tempfile
-from typing import Any
+from typing import Any, Optional
 import weakref
 
 import torch
@@ -112,6 +113,7 @@ def measure_synthetic_dcgan_opt_state_bytes(
     max_channels: int = 64,
     batch_size: int = 8,
     seed: int = 0,
+    optimizer_options: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
     """Measure CPU DCGAN Conv2d discriminator & generator optimizer tensor state bytes."""
     if mode not in ("trainer", "bounce"):
@@ -140,7 +142,14 @@ def measure_synthetic_dcgan_opt_state_bytes(
     min_critic_flip_gain = 1.0
 
     if mode == "trainer":
-        trainer = GANTrainer(recipe, gen, disc, prior=prior, seed=seed)
+        trainer = GANTrainer(
+            recipe,
+            gen,
+            disc,
+            prior=prior,
+            seed=seed,
+            optimizer_options=optimizer_options,
+        )
         opt_g, opt_d = trainer.opt_g, trainer.opt_d
         for _ in range(steps):
             trainer.step(real)
@@ -149,7 +158,7 @@ def measure_synthetic_dcgan_opt_state_bytes(
             if hasattr(opt_d, "_critic_flip_gain"):
                 min_critic_flip_gain = min(min_critic_flip_gain, float(opt_d._critic_flip_gain))
     else:
-        opt_g, opt_d = recipe.make_optimizers(gen, disc, prior)
+        opt_g, opt_d = recipe.make_optimizers(gen, disc, prior, **(optimizer_options or {}))
         rec = getattr(opt_d, "record", None)
         if rec is not None:
             rec.ema_push_res = 0.15
@@ -168,20 +177,25 @@ def measure_synthetic_dcgan_opt_state_bytes(
     d_info = _state_bytes_for_optimizer(opt_d)
     g_info = _state_bytes_for_optimizer(opt_g)
     projected_r256_d_bytes = int(round(d_info["state_bytes_per_param"] * _DCGAN_R256_D_PARAMS))
+    total_params = max(1, int(d_info["param_count"] + g_info["param_count"]))
+    total_bytes = int(d_info["total_state_bytes"] + g_info["total_state_bytes"])
     return {
         "recipe": recipe_name,
         "mode": mode,
         "steps": steps,
         "d_param_count": int(d_info["param_count"]),
+        "g_param_count": int(g_info["param_count"]),
         "d_state_tensor_bytes": int(d_info["state_tensor_bytes"]),
         "d_state_scalar_tensor_bytes": int(d_info["state_scalar_tensor_bytes"]),
         "d_total_state_bytes": int(d_info["total_state_bytes"]),
         "d_bytes_per_param": float(d_info["state_bytes_per_param"]),
+        "g_bytes_per_param": float(g_info["state_bytes_per_param"]),
+        "total_bytes_per_param": float(total_bytes) / float(total_params),
         "d_per_key_bytes": dict(d_info["per_key_bytes"]),
         "projected_dcgan_r256_d_bytes": projected_r256_d_bytes,
         "projected_dcgan_r256_d_mb": float(projected_r256_d_bytes) / float(1024 * 1024),
         "g_total_state_bytes": int(g_info["total_state_bytes"]),
-        "total_state_bytes": int(d_info["total_state_bytes"] + g_info["total_state_bytes"]),
+        "total_state_bytes": total_bytes,
         "min_ema_flip_cos": float(min_ema_flip_cos),
         "min_critic_flip_gain": float(min_critic_flip_gain),
     }
@@ -564,7 +578,13 @@ def test_unified_v20_clockfree_invariance_and_determinism():
 def test_unified_v20_synthetic_dcgan_opt_state_bytes_helper():
     healthy = measure_synthetic_dcgan_opt_state_bytes("unified_v20", mode="trainer", steps=10)
     bounce = measure_synthetic_dcgan_opt_state_bytes("unified_v20", mode="bounce", steps=16)
-    for report in (healthy, bounce):
+    pillar_a = measure_synthetic_dcgan_opt_state_bytes(
+        "unified_v20",
+        mode="trainer",
+        steps=10,
+        optimizer_options={"h1_h4": False, "h3_pe": False, "h6_event": False},
+    )
+    for report in (healthy, bounce, pillar_a):
         assert report["d_param_count"] > 0
         assert report["d_state_tensor_bytes"] >= 0
         assert report["d_state_scalar_tensor_bytes"] >= 0
@@ -576,10 +596,14 @@ def test_unified_v20_synthetic_dcgan_opt_state_bytes_helper():
         )
         assert math.isfinite(report["d_bytes_per_param"]) and report["d_bytes_per_param"] >= 0.0
         assert math.isfinite(report["projected_dcgan_r256_d_mb"]) and report["projected_dcgan_r256_d_mb"] >= 0.0
-    assert healthy["d_total_state_bytes"] == 0
-    assert healthy["total_state_bytes"] == 8
-    assert bounce["d_total_state_bytes"] == 0
-    assert bounce["projected_dcgan_r256_d_bytes"] == 0
+    # Spec O asymmetric state budget: D stays ~0 B/param (<0.02 B/p even with lazy s6_v), G <= 2.05 B/p (BF16 m_buf),
+    # total <= 1.5 B/param (well below Law 5 8 B/param limit); Pillar A ablation stays exact 0 B / 8 B.
+    assert healthy["d_bytes_per_param"] <= 0.02
+    assert healthy["g_bytes_per_param"] <= 2.05
+    assert healthy["total_bytes_per_param"] <= 1.50
+    assert bounce["d_bytes_per_param"] <= 0.02
+    assert pillar_a["d_total_state_bytes"] == 0
+    assert pillar_a["total_state_bytes"] == 8
 
 
 def test_unified_v20_singular_manifold_weakref_cache_and_continuation():
@@ -1088,6 +1112,443 @@ def test_unified_v20_pillar_a_rank4_rank8_graphs_and_weakref_caches(monkeypatch)
     assert rec._v20_y_atomic_b12_cache is None
     assert rec._v20_y_contrast_cache is None
     assert rec._v20_y_mask_bin_cache is None
+
+
+def test_unified_v20_spec_o1_h1_four_quadrant_wiener_shock_and_symmetries():
+    """Spec O1: H1 4-quadrant HBSM, H4 Wiener SNR, shock reset, K=1 non-ascent, 50-decade/O(r)xO(c)/1x1==Linear."""
+    from particlegan._unified_v20.optimizer import collect_conv_layouts
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    gen = torch.Generator().manual_seed(202611)
+
+    # 1. Coherent potential drift: BF16 m_buf (2 B/p), FP32 scalars, high positive e_c1 & e_ce
+    p_pot = nn.Parameter(torch.zeros(16, 16))
+    opt_pot = UnifiedV20Optimizer([p_pot], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    g_const = torch.randn(16, 16, generator=gen)
+    for _ in range(10):
+        p_pot.grad = g_const.clone()
+        opt_pot.step()
+    assert opt_pot._h1_ema_c1 > 0.70 and opt_pot._h1_ema_cema > 0.70
+    assert opt_pot.state[p_pot]["h1_m_buf"].dtype == torch.bfloat16
+    assert opt_pot.state[p_pot]["h1_m_sc"].dtype == torch.float32
+    assert opt_pot.state[p_pot]["h1_v_rms"].dtype == torch.float32
+
+    # 2. Symplectic rotation: R_rot > 1.35 and e_ce < e_c1 -> optimism (distinct from pure-grad step)
+    p_rot_on = nn.Parameter(torch.zeros(16, 16))
+    p_rot_off = nn.Parameter(torch.zeros(16, 16))
+    opt_rot_on = UnifiedV20Optimizer([p_rot_on], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, h1_h4=True, h3_pe=True)
+    opt_rot_off = UnifiedV20Optimizer([p_rot_off], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, h1_h4=False, h3_pe=True)
+    e1 = torch.randn(16, 16, generator=gen)
+    e2 = torch.randn(16, 16, generator=gen)
+    e2 = e2 - ((e1 * e2).sum() / (e1 * e1).sum()) * e1
+    for t in range(16):
+        ang = 0.25 * float(t)
+        gt = math.cos(ang) * e1 + math.sin(ang) * e2
+        p_rot_on.grad = gt.clone()
+        p_rot_off.grad = gt.clone()
+        opt_rot_on.step()
+        opt_rot_off.step()
+    r_rot_val = max(0.0, 1.0 - opt_rot_on._h1_ema_cema) / max(1.0 - opt_rot_on._h1_ema_c1, 1e-5)
+    assert opt_rot_on._h1_ema_c1 > 0.30 and r_rot_val > 1.35
+    assert float((p_rot_on.detach() - p_rot_off.detach()).norm().item()) > 1e-3
+
+    # 3. Period-2 bounce + drift + K=1 algebraic non-ascent guard under H1:
+    #    - cancels (-1)^t flip (higher drift cosine than raw grad)
+    #    - strictly maintains <g_t, delta_theta_t> <= 1e-6 on EVERY step with direction_blend=True & 0 clones!
+    p_bnc = nn.Parameter(torch.zeros(16, 16))
+    opt_bnc = UnifiedV20Optimizer(
+        [p_bnc], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, direction_blend=True, h1_h4=True, h3_pe=True
+    )
+    drift = torch.randn(16, 16, generator=gen)
+    drift = drift / drift.norm()
+    bounce_v = torch.randn(16, 16, generator=gen)
+    bounce_v = bounce_v - (bounce_v * drift).sum() * drift
+    bounce_v = bounce_v / bounce_v.norm()
+    cos_raw_last = 0.0
+    cos_step_last = 0.0
+    for t in range(16):
+        sign = 1.0 if (t % 2 == 0) else -1.0
+        gt = 0.35 * drift + sign * bounce_v
+        w_before = p_bnc.detach().clone()
+        loss_k1 = (p_bnc * gt).sum()
+        opt_bnc.zero_grad()
+        opt_bnc.backward_with_protected(loss_k1, None)
+        assert opt_bnc._protected_single_exact is True and opt_bnc._protected is None
+        opt_bnc.step()
+        dw = p_bnc.detach() - w_before
+        assert float((gt * dw).sum().item()) <= 1e-5, f"K=1 non-ascent violated at step {t}"
+        cos_raw_last = float((-gt * (-drift)).sum().item() / gt.norm().item())
+        cos_step_last = float((dw * (-drift)).sum().item() / max(float(dw.norm().item()), 1e-12))
+    assert opt_bnc._h1_ema_c1 < -0.25
+    assert cos_step_last > cos_raw_last + 0.15, f"bounce averaging did not boost drift cosine: {cos_step_last} vs {cos_raw_last}"
+
+    # 4. H4 Wiener noise-floor-subtracted SNR: damps equilibrium white noise when ema_push_res=0,
+    #    stays inactive off-manifold (ema_push_res=0.50), and shock_gate > 0.5 resets H1 state completely.
+    p_eq_on, p_eq_off, p_om_on = (
+        nn.Parameter(torch.zeros(16, 16)),
+        nn.Parameter(torch.zeros(16, 16)),
+        nn.Parameter(torch.zeros(16, 16)),
+    )
+    rec_eq = UnifiedV20StepRecord()
+    rec_eq.ema_push_res = 0.0
+    rec_eq.ema_data_scale = 1.0
+    rec_om = UnifiedV20StepRecord()
+    rec_om.ema_push_res = 0.50
+    rec_om.ema_data_scale = 1.0
+    opt_eq_on = UnifiedV20Optimizer([p_eq_on], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    opt_eq_off = UnifiedV20Optimizer([p_eq_off], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=False, h3_pe=True)
+    opt_om_on = UnifiedV20Optimizer([p_om_on], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    opt_eq_on.record = rec_eq
+    opt_eq_off.record = rec_eq
+    opt_om_on.record = rec_om
+    step_eq_on = step_eq_off = step_om_on = 0.0
+    for _ in range(18):
+        gn = torch.randn(16, 16, generator=gen)
+        w1, w2, w3 = p_eq_on.detach().clone(), p_eq_off.detach().clone(), p_om_on.detach().clone()
+        p_eq_on.grad, p_eq_off.grad, p_om_on.grad = gn.clone(), gn.clone(), gn.clone()
+        opt_eq_on.step()
+        opt_eq_off.step()
+        opt_om_on.step()
+        step_eq_on = float((p_eq_on.detach() - w1).norm().item())
+        step_eq_off = float((p_eq_off.detach() - w2).norm().item())
+        step_om_on = float((p_om_on.detach() - w3).norm().item())
+    assert step_eq_on < step_eq_off * 0.985, f"Wiener SNR did not damp eq noise: {step_eq_on} vs {step_eq_off}"
+    assert step_om_on > step_eq_on * 1.01, f"Off-manifold gate did not lift Wiener damping: {step_om_on} vs {step_eq_on}"
+
+    # Shock reset (10x target scale shift -> shock_gate == 1.0 > 0.5)
+    rec_eq.ema_data_scale = 10.0
+    p_eq_on.grad = torch.randn(16, 16, generator=gen)
+    opt_eq_on.step()
+    assert opt_eq_on._h1_prev_sketch is None
+    assert opt_eq_on._h1_ema_c1 == 0.0 and opt_eq_on._h1_ema_cema == 0.0
+    assert float(opt_eq_on.state[p_eq_on]["h1_m_sc"].item()) == 0.0
+    assert float(opt_eq_on.state[p_eq_on]["h1_m_buf"].abs().amax().item()) == 0.0
+
+    # 5. Exact 50-decade scale parity (1e-25, 1.0, 1e+25), 1x1 Conv2d == Linear parity, and O(r) x O(c) invariance on G:
+    g_seq = [torch.randn(32, 32, generator=gen) for _ in range(5)]
+    w0 = torch.randn(32, 32, generator=gen) * 0.05
+    outs_dec = {}
+    for sc in (1e-25, 1.0, 1e25):
+        p_sc = nn.Parameter(w0.clone())
+        o_sc = UnifiedV20Optimizer([p_sc], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+        for gt in g_seq:
+            p_sc.grad = gt * sc
+            o_sc.step()
+        outs_dec[sc] = p_sc.detach() - w0
+    ref_n = float(outs_dec[1.0].norm().item())
+    for sc in (1e-25, 1e25):
+        rel = float((outs_dec[sc] - outs_dec[1.0]).norm().item() / max(ref_n, 1e-12))
+        assert rel < 1e-4, f"50-decade H1+H4+H3 parity failed at scale={sc}: rel={rel}"
+
+    gl = nn.Linear(32, 32, bias=False)
+    gc_1x1 = nn.Conv2d(32, 32, 1, bias=False)
+    with torch.no_grad():
+        gl.weight.copy_(w0)
+        gc_1x1.weight.copy_(w0.view(32, 32, 1, 1))
+    ol = UnifiedV20Optimizer(gl.parameters(), lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    oc = UnifiedV20Optimizer(gc_1x1.parameters(), lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    oc._conv_layouts.update(collect_conv_layouts([gc_1x1]))
+    for gt in g_seq:
+        gl.weight.grad = gt.clone()
+        gc_1x1.weight.grad = gt.view(32, 32, 1, 1).clone()
+        ol.step()
+        oc.step()
+    assert float((gc_1x1.weight.detach().view(32, 32) - gl.weight.detach()).abs().amax().item()) < 1e-5
+
+    qr, _ = torch.linalg.qr(torch.randn(32, 32, generator=gen))
+    qc, _ = torch.linalg.qr(torch.randn(32, 32, generator=gen))
+    p_o1, p_o2 = nn.Parameter(w0.clone()), nn.Parameter((qr @ w0 @ qc.T).clone())
+    o_o1 = UnifiedV20Optimizer([p_o1], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    o_o2 = UnifiedV20Optimizer([p_o2], lr=0.02, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    p_o1.grad = g_seq[0].clone()
+    p_o2.grad = (qr @ g_seq[0] @ qc.T).clone()
+    o_o1.step()
+    o_o2.step()
+    dw_o1 = qr @ (p_o1.detach() - w0) @ qc.T
+    dw_o2 = p_o2.detach() - (qr @ w0 @ qc.T)
+    assert float((dw_o2 - dw_o1).norm().item() / max(float(dw_o1.norm().item()), 1e-12)) < 1e-4
+
+
+def test_unified_v20_spec_o2_polar_express_s8_deep_critic_and_s6_power_deadband():
+    """Spec O2: Schatten-8 Polar Express adaptive/spatial/deep routing, bounce-gated d_depth_sc, & s6_v power-iter."""
+    from particlegan._unified_v20.optimizer import collect_conv_layouts, quintic_orthogonalize_2d
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(202622)
+
+    # 1. Direct Polar Express + S8 accuracy & rank-1 cap across all 4 tables + adaptive PR/m dispatch
+    u_q, _ = torch.linalg.qr(torch.randn(32, 32, generator=gen))
+    v_q, _ = torch.linalg.qr(torch.randn(64, 32, generator=gen))
+    p_true = u_q @ v_q.T
+    for cond, k_exp in ((5.0, 2), (30.0, 3), (100.0, 4), (1000.0, 5)):
+        s_vec = torch.logspace(0.0, -math.log10(cond), 32)
+        x_m = u_q @ torch.diag(s_vec) @ v_q.T
+        p_pe = quintic_orthogonalize_2d(x_m, steps=k_exp, polar_express=True, pe_mode="fixed")
+        cos_p = float((p_pe * p_true).sum().item() / (p_pe.norm().item() * p_true.norm().item()))
+        assert cos_p >= 0.994, f"PE_{k_exp}step+S8 cond={cond}: cos={cos_p}"
+    for cond in (2.0, 15.0, 80.0, 500.0):
+        s_vec = torch.logspace(0.0, -math.log10(cond), 32)
+        x_m = u_q @ torch.diag(s_vec) @ v_q.T
+        p_pe = quintic_orthogonalize_2d(x_m, polar_express=True, pe_mode="adaptive")
+        cos_p = float((p_pe * p_true).sum().item() / (p_pe.norm().item() * p_true.norm().item()))
+        assert cos_p >= 0.970, f"PE+S8 adaptive cond={cond}: cos={cos_p}"
+    x_r1 = torch.randn(32, 1, generator=gen) @ torch.randn(1, 64, generator=gen)
+    p_r1 = quintic_orthogonalize_2d(x_r1, polar_express=True, pe_mode="adaptive")
+    assert float(torch.linalg.matrix_norm(p_r1, ord=2).item()) <= 1.16
+
+    # 2. Spatial Conv2d routes PE_2step when healthy (PR/m >= 0.45) and escalates to PE_3step when ill-conditioned
+    conv = nn.Conv2d(16, 16, 3, padding=1, bias=False)
+    o_sp = UnifiedV20Optimizer(conv.parameters(), lr=0.014, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=False, h3_pe=True)
+    o_sp._conv_layouts.update(collect_conv_layouts([conv]))
+    conv.weight.grad = torch.randn(conv.weight.shape, generator=gen)
+    o_sp.step()
+    assert o_sp.pe_step_counts[2] == 1 and o_sp.pe_step_counts[3] == 0
+    # Ill-conditioned rank-1 spatial conv grad (PR/m = 1/16 < 0.45) -> escalates to PE_3step
+    g_r1_c = (torch.randn(16, 1, generator=gen) @ torch.randn(1, 16 * 9, generator=gen)).view(16, 16, 3, 3)
+    conv.weight.grad = g_r1_c
+    o_sp.step()
+    assert o_sp.pe_step_counts[3] == 1
+
+    # 3. Bounce/margin-gated deep-critic d_depth_sc (16L 64-wide critic) + PE_5step_Amsel
+    deep_d_pe = nn.Sequential(*[nn.Linear(32, 32, bias=False) for _ in range(12)])
+    deep_d_leg = copy.deepcopy(deep_d_pe)
+    rec_deep = UnifiedV20StepRecord()
+    rec_deep.margin_initialized = True
+    rec_deep.ema_margin = 0.20
+    o_dp_pe = UnifiedV20Optimizer(
+        [{"params": list(deep_d_pe.parameters()), "role": "critic", "lr": 0.021}],
+        smoothing=0.0,
+        h1_h4=False,
+        h3_pe=True,
+    )
+    o_dp_pe.critic = deep_d_pe
+    o_dp_pe.record = rec_deep
+    o_dp_leg = UnifiedV20Optimizer(
+        [{"params": list(deep_d_leg.parameters()), "role": "critic", "lr": 0.021}],
+        smoothing=0.0,
+        h1_h4=False,
+        h3_pe=False,
+    )
+    o_dp_leg.critic = deep_d_leg
+    o_dp_leg.record = rec_deep
+    w0_deep = deep_d_pe[0].weight.detach().clone()
+    for l_pe, l_leg in zip(deep_d_pe, deep_d_leg):
+        g_l = torch.randn(32, 32, generator=gen)
+        l_pe.weight.grad = g_l.clone()
+        l_leg.weight.grad = g_l.clone()
+    o_dp_pe.step()
+    o_dp_leg.step()
+    assert o_dp_pe.pe_step_counts[5] == 12
+    dw_pe_early = float((deep_d_pe[0].weight.detach() - w0_deep).norm().item())
+    dw_leg_early = float((deep_d_leg[0].weight.detach() - w0_deep).norm().item())
+    # Early margin=0.20 -> full 1.0x vs legacy 1/sqrt(12/4) = 0.577x (~1.73x faster!)
+    assert dw_pe_early > dw_leg_early * 1.50, f"deep critic early boost missing: {dw_pe_early} vs {dw_leg_early}"
+
+    # When margin saturates (ema_margin=1.20), d_depth_eff damps smoothly back to 1/sqrt(12/4)
+    rec_deep.ema_margin = 1.20
+    w1_deep = deep_d_pe[0].weight.detach().clone()
+    for l_pe in deep_d_pe:
+        l_pe.weight.grad = torch.randn(32, 32, generator=gen)
+    o_dp_pe.step()
+    dw_pe_sat = float((deep_d_pe[0].weight.detach() - w1_deep).norm().item())
+    assert dw_pe_sat < dw_pe_early * 0.70, f"deep critic saturation damping missing: {dw_pe_sat} vs {dw_pe_early}"
+
+    # 4. Power-Iter S6 deadband (s6_v): lazy-init when ||W||_F > tau*s6_scale yet sigma_1 <= 1.0, then skips S6!
+    d_wide = nn.Conv2d(32, 64, 4, stride=2, padding=1, bias=False)
+    with torch.no_grad():
+        # Orthogonal rows with gain=0.8 -> sigma_1 = 0.8 << tau*s6_scale, while ||W||_F = 0.8*sqrt(64) = 6.4 >> tau*s6_scale!
+        nn.init.orthogonal_(d_wide.weight.view(64, -1), gain=0.8)
+    d_wide_leg = copy.deepcopy(d_wide)
+    rec_s6 = UnifiedV20StepRecord()
+    o_s6_pe = UnifiedV20Optimizer(
+        [{"params": list(d_wide.parameters()), "role": "critic", "lr": 0.01}],
+        smoothing=0.0,
+        h1_h4=False,
+        h3_pe=True,
+    )
+    o_s6_pe.critic = d_wide
+    o_s6_pe.record = rec_s6
+    o_s6_pe._conv_layouts.update(collect_conv_layouts([d_wide]))
+    o_s6_leg = UnifiedV20Optimizer(
+        [{"params": list(d_wide_leg.parameters()), "role": "critic", "lr": 0.01}],
+        smoothing=0.0,
+        h1_h4=False,
+        h3_pe=False,
+    )
+    o_s6_leg.critic = d_wide_leg
+    o_s6_leg.record = rec_s6
+    o_s6_leg._conv_layouts.update(collect_conv_layouts([d_wide_leg]))
+    for _ in range(5):
+        g_w = torch.randn(d_wide.weight.shape, generator=gen)
+        d_wide.weight.grad = g_w.clone()
+        d_wide_leg.weight.grad = g_w.clone()
+        o_s6_pe.step()
+        o_s6_leg.step()
+    assert "s6_v" in o_s6_pe.state[d_wide.weight]
+    assert tuple(o_s6_pe.state[d_wide.weight]["s6_v"].shape) == (64,)
+    assert o_s6_pe.s6_skipped_power_iter >= 4, f"expected >=4 power-iter S6 skips, got {o_s6_pe.s6_skipped_power_iter}"
+    assert o_s6_leg.s6_skipped_power_iter == 0
+
+
+def test_unified_v20_spec_o3_h6_event_probe_rng_fastpath_adabb_and_fresh_ckpt():
+    """Spec O3: H6 event probe skips, det RNG fast-path, AdaBB boost, fail-closed schema-4, & fresh-process ckpt."""
+    from particlegan._unified_v20.optimizer import _eval_probe_forward_fast
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. Deterministic vs Stochastic RNG fast-path check (never mutates RNG in either case)
+    class _DetG(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(4, 2)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.fc(z)
+
+    class _StochG(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(4, 2)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.fc(z) + 0.05 * torch.randn_like(z[:, :2])
+
+    det_g, stoch_g = _DetG(), _StochG()
+    z_p = torch.randn(4, 4)
+    det_cache: dict[int, bool] = {}
+    rec_p = UnifiedV20StepRecord()
+    rng0 = torch.get_rng_state()
+    _eval_probe_forward_fast(det_g, (z_p,), {}, rec_p, det_cache)
+    assert torch.equal(torch.get_rng_state(), rng0)
+    assert det_cache[id(det_g)] is True
+    _eval_probe_forward_fast(det_g, (z_p,), {}, rec_p, det_cache)
+    assert torch.equal(torch.get_rng_state(), rng0)
+    _eval_probe_forward_fast(stoch_g, (z_p,), {}, rec_p, det_cache)
+    assert torch.equal(torch.get_rng_state(), rng0)
+    assert det_cache[id(stoch_g)] is False
+
+    # 2. End-to-end training across H1 + H3 + H6 skip/fire + s6_v boundaries:
+    #    verify H6 probe skips happen, clock-free total_steps=50 vs 5000 is bit-exact,
+    #    and fresh-process checkpoint continuation across the skip/fire boundary is bit-exact!
+    with tempfile.TemporaryDirectory() as td:
+        driver = Path(td) / "spec_o_ckpt_driver.py"
+        ckpt_path = Path(td) / "ckpt.pt"
+        full_path = Path(td) / "full.pt"
+        res_path = Path(td) / "res.pt"
+        driver.write_text(
+            "\n".join(
+                [
+                    "import sys, torch",
+                    "from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init",
+                    "from experiments.forge.scaling_benchmark import DCGANCritic, DCGANGenerator",
+                    "mode, ckpt_p, out_p = sys.argv[1], sys.argv[2], sys.argv[3]",
+                    "torch.use_deterministic_algorithms(True)",
+                    "torch.set_num_threads(1)",
+                    "def make_t(total_steps=50):",
+                    "    g = DCGANGenerator(16, 8, 16, 32)",
+                    "    d = DCGANCritic(16, 16, 32)",
+                    "    p = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)",
+                    "    init.deterministic_orthogonal_(g, seed=11)",
+                    "    init.deterministic_orthogonal_(d, seed=12)",
+                    "    init.deterministic_orthogonal_(p, seed=13)",
+                    "    # Scale one conv so ||W||_F > tau*s6_scale while sigma_1 <= 1.0 -> exercises s6_v across ckpt!",
+                    "    with torch.no_grad():",
+                    "        for m in d.modules():",
+                    "            if isinstance(m, torch.nn.Conv2d) and m.weight.shape[0] >= 16:",
+                    "                m.weight.mul_(2.2)",
+                    "    rec = get_recipe('unified_v20').replace(z_dim=8, num_particles=16, prior_kind='mog', training_precision='float32', total_steps=total_steps)",
+                    "    return GANTrainer(rec, g, d, prior=p, seed=0)",
+                    "dr = torch.Generator().manual_seed(909)",
+                    "batches = [torch.empty(8, 3, 16, 16).uniform_(-1.0, 1.0, generator=dr) for _ in range(44)]",
+                    "if mode == 'full':",
+                    "    tr = make_t(50)",
+                    "    tr_long = make_t(5000)",
+                    "    max_adabb = 1.0",
+                    "    for i, b in enumerate(batches):",
+                    "        tr.step(b)",
+                    "        tr_long.step(b)",
+                    "        max_adabb = max(max_adabb, float(tr.opt_g._h6_adabb_boost))",
+                    "        if i == 37:",
+                    "            torch.save(tr.state_dict(), ckpt_p)",
+                    "    assert max_adabb > 1.0, f'expected AdaBB headroom boost > 1.0, got {max_adabb}'",
+                    "    assert tr.opt_g.h6_probes_skipped >= 3, f'expected >=3 H6 skips, got {tr.opt_g.h6_probes_skipped}'",
+                    "    assert tr.opt_d.s6_skipped_power_iter > 0, f'expected s6_v skips, got {tr.opt_d.s6_skipped_power_iter}'",
+                    "    for k in tr.G.state_dict():",
+                    "        assert torch.equal(tr.G.state_dict()[k], tr_long.G.state_dict()[k]), f'clockfree G {k}'",
+                    "    for k in tr.D.state_dict():",
+                    "        assert torch.equal(tr.D.state_dict()[k], tr_long.D.state_dict()[k]), f'clockfree D {k}'",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'prior': tr.prior.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_p)",
+                    "else:",
+                    "    tr = make_t(50)",
+                    "    tr.load_state_dict(torch.load(ckpt_p, weights_only=False))",
+                    "    for b in batches[38:]:",
+                    "        tr.step(b)",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'prior': tr.prior.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_p)",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=str(REPO_ROOT))
+        for m, out_p in (("full", full_path), ("resume", res_path)):
+            subprocess.run([sys.executable, str(driver), m, str(ckpt_path), str(out_p)], check=True, env=env)
+        p_full = torch.load(full_path, weights_only=False)
+        p_res = torch.load(res_path, weights_only=False)
+        for key in ("G", "D", "prior", "opt_g", "opt_d"):
+            _assert_state_equal(p_full[key], p_res[key], f"spec_o_fresh_ckpt.{key}")
+
+        # 3. Fail-closed schema-4 rejection checks on opt_g & opt_d checkpoints
+        g_chk = DCGANGenerator(16, 8, 16, 32)
+        d_chk = DCGANCritic(16, 16, 32)
+        pr_chk = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)
+        rec_chk = get_recipe("unified_v20").replace(z_dim=8, num_particles=16, prior_kind="mog", training_precision="float32")
+        og_chk, od_chk = rec_chk.make_optimizers(g_chk, d_chk, pr_chk)
+        sd_g = p_full["opt_g"]
+        sd_d = p_full["opt_d"]
+        assert sd_g["unified_v20_equil"]["schema"] == 4
+        assert sd_d["unified_v20_equil"]["schema"] == 4
+
+        bad_cases = []
+        c_schema3 = copy.deepcopy(sd_g)
+        c_schema3["unified_v20_equil"]["schema"] = 3
+        bad_cases.append((og_chk, c_schema3, "schema=3"))
+
+        c_flag = copy.deepcopy(sd_g)
+        c_flag["unified_v20_equil"]["h1_h4"] = False
+        bad_cases.append((og_chk, c_flag, "h1_h4 mismatch"))
+
+        c_sk = copy.deepcopy(sd_g)
+        c_sk["unified_v20_equil"]["h1_prev_sketch"] = [0.0] * 10
+        bad_cases.append((og_chk, c_sk, "bad h1_prev_sketch len"))
+
+        c_adabb = copy.deepcopy(sd_g)
+        c_adabb["unified_v20_equil"]["h6_adabb_boost"] = 2.5
+        bad_cases.append((og_chk, c_adabb, "out-of-range h6_adabb_boost"))
+
+        c_dtype = copy.deepcopy(sd_g)
+        for st_v in c_dtype["state"].values():
+            if "h1_m_buf" in st_v:
+                st_v["h1_m_buf"] = st_v["h1_m_buf"].float()
+                break
+        bad_cases.append((og_chk, c_dtype, "FP32 h1_m_buf"))
+
+        c_s6 = copy.deepcopy(sd_d)
+        for st_v in c_s6["state"].values():
+            if "s6_v" in st_v:
+                st_v["s6_v"] = torch.ones(3, dtype=torch.float32)
+                break
+        bad_cases.append((od_chk, c_s6, "bad s6_v length"))
+
+        for opt_t, bad_sd, desc in bad_cases:
+            try:
+                opt_t.load_state_dict(bad_sd)
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"fail-closed schema-4 failed to reject: {desc}")
 
 
 if __name__ == "__main__":
