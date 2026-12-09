@@ -1656,8 +1656,12 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
 
     for _ in range(12):
         tr_r.step(_ring_batch())
-    assert pr_r.z not in tr_r.opt_g.state or len(tr_r.opt_g.state[pr_r.z]) == 0, (
-        "L2656 gate must not spuriously allocate zero prior.z.grad into opt_g.state"
+    st_pr = tr_r.opt_g.state.get(pr_r.z, {})
+    assert int(st_pr.get("step", 0)) == 12, (
+        f"Part B pullback prior update must record exact opt_g.state[prior.z]['step']==12 (views.py:670), got {st_pr}"
+    )
+    assert set(st_pr.keys()) == {"step"}, (
+        f"L2656 gate must not spuriously allocate zero-grad tensor state into opt_g.state[prior.z], got {set(st_pr.keys())}"
     )
 
     prior_syncs = 0
@@ -1700,6 +1704,19 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
         torch.Tensor.nonzero, torch.Tensor.unique = orig_t_nonzero, orig_t_unique  # type: ignore[method-assign]
     assert prior_dyn_ops == 0, f"P3/P4/P5 must eliminate all nonzero/unique in prior.py, saw {prior_dyn_ops}"
     assert (prior_syncs / float(n_meas)) <= 1.5, f"expected <=1.5 syncs/step in prior.py, got {prior_syncs / float(n_meas):.2f}"
+    assert int(tr_r.opt_g.state.get(pr_r.z, {}).get("step", 0)) == 12 + n_meas
+
+    # Negative control: frozen prior (prior_update='frozen') must keep optimizer_updates['prior'] == 0!
+    g_fr = SimpleMLPGenerator(z_dim=2, hidden_dim=32, n_hidden=2, out_dim=2)
+    d_fr = SimpleMLPDiscriminator(in_dim=2, hidden_dim=32, n_hidden=2, fourier=2)
+    pr_fr = MoGParticlePrior(num_particles=64, z_dim=2, sigma=0.05)
+    rec_fr = get_recipe("unified_v20").replace(
+        z_dim=2, num_particles=64, prior_kind="mog", prior_update="frozen", training_precision="float32", total_steps=50
+    )
+    tr_fr = GANTrainer(rec_fr, g_fr, d_fr, prior=pr_fr, seed=0)
+    for _ in range(3):
+        tr_fr.step(_ring_batch())
+    assert int(tr_fr.opt_g.state.get(pr_fr.z, {}).get("step", 0)) == 0, "frozen prior must keep step == 0"
 
     # 3. Integrated v20-full fresh-process checkpoint continuation + clock-free + zero-forbidden-primitives
     #    exercising Spec O (HBSM + Wiener + PE + S8 + s6_v + H6 skip/fire + O1/O2) AND
@@ -1813,6 +1830,9 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
                     "    if kind == 'dcgan':",
                     "        assert tr.opt_g.h6_probes_skipped >= 2, f'expected H6 skips >= 2, got {tr.opt_g.h6_probes_skipped}'",
                     "        assert tr.opt_d.s6_skipped_power_iter > 0, f'expected s6_v skips > 0'",
+                    "    else:",
+                    "        assert int(tr.opt_g.state.get(tr.prior.z, {}).get('step', 0)) == len(batches), 'prior optimizer step count mismatch'",
+                    "        assert set(tr.opt_g.state[tr.prior.z].keys()) == {'step'}, 'unexpected tensor state in opt_g.state[prior.z]'",
                     "    for k in tr.G.state_dict():",
                     "        assert torch.equal(tr.G.state_dict()[k], tr_long.G.state_dict()[k]), f'clockfree G {kind} {k}'",
                     "    for k in tr.D.state_dict():",

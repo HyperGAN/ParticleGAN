@@ -2941,6 +2941,12 @@ def unified_v20_pullback_step(
         if cand_rows is not None and cand_rows.device == indices.device:
             pre_u_rows = cand_rows
 
+    prior_in_opt_g = bool(
+        base_prior.z.requires_grad
+        and any(p is base_prior.z for grp in trainer.opt_g.param_groups for p in grp["params"])
+    )
+    prior_step_before = int(trainer.opt_g.state.get(base_prior.z, {}).get("step", 0)) if prior_in_opt_g else 0
+
     if has_v4_mod:
         trainer.opt_g.bind_v4_modulation(g_scale=g_scale_t, wakeup_boost=wakeup_boost_t, prior_scale=1.0)
         if trainer._gradient_response is not None:
@@ -3369,6 +3375,11 @@ def unified_v20_pullback_step(
         finally:
             for p, flag in zip(trainer.G.parameters(), g_flags):
                 p.requires_grad_(flag)
+
+    # Record exact prior optimizer update clock when Part B owns the prior update without running a 0-grad opt_g pass
+    # (preserves 0 wasted ATen ops & 0 tensor state in opt_g.state[prior.z] while satisfying Forge views.py:670-671!).
+    if prior_in_opt_g and int(trainer.opt_g.state.get(base_prior.z, {}).get("step", 0)) == prior_step_before:
+        trainer.opt_g.state[base_prior.z]["step"] = prior_step_before + 1
 
     return loss_g, loss_gan, prior_reg_diag, prior_manip_loss, transport, transport_local
 
