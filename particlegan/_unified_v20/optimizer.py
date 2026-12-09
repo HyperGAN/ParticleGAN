@@ -1343,6 +1343,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             raise ValueError("h6_event must be a boolean")
         if type(v20_h1_max_elem) is not int or v20_h1_max_elem < 0:
             raise ValueError("v20_h1_max_elem must be a non-negative integer")
+        self._pending_k1_cg: Optional[Dict[str, Any]] = None
+        self._cg_stats_raw: Dict[str, Any] = {}
+        self._db_stats_raw: Dict[str, Any] = {}
         super().__init__(
             params,
             lr=lr,
@@ -1396,6 +1399,54 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         for grp in self.param_groups:
             if grp["algorithm"] == "unified_v11_equil":
                 grp["algorithm"] = self.family
+
+    def _flush_pending_k1_cg(self) -> None:
+        """Flush lazy 0-d GPU accumulators from branchless K=1 direction_blend into host stat dicts."""
+        pend = self._pending_k1_cg
+        if pend is None:
+            return
+        self._pending_k1_cg = None
+        vals = torch.stack(
+            (
+                pend["projected_steps"],
+                pend["conflict_steps"],
+                pend["blended_steps"],
+                pend["max_before"],
+                pend["max_after"],
+                pend["ratio_sum"],
+                pend["max_ratio"],
+            )
+        ).tolist()
+        cg = self._cg_stats_raw
+        db = self._db_stats_raw
+        cg["steps"] = int(cg["steps"]) + int(pend["steps"])
+        cg["projected_steps"] = int(cg["projected_steps"]) + int(round(vals[0]))
+        db["conflict_steps"] = int(db["conflict_steps"]) + int(round(vals[1]))
+        db["blended_steps"] = int(db["blended_steps"]) + int(round(vals[2]))
+        cg["max_derivative_before"] = max(float(cg["max_derivative_before"]), float(vals[3]))
+        cg["max_derivative_after"] = max(float(cg["max_derivative_after"]), float(vals[4]))
+        db["retained_norm_ratio_sum"] = float(db["retained_norm_ratio_sum"]) + float(vals[5])
+        db["max_retained_norm_ratio"] = max(float(db["max_retained_norm_ratio"]), float(vals[6]))
+
+    @property
+    def constraint_geometry_stats(self) -> Dict[str, Any]:
+        self._flush_pending_k1_cg()
+        return self._cg_stats_raw
+
+    @constraint_geometry_stats.setter
+    def constraint_geometry_stats(self, value: Dict[str, Any]) -> None:
+        self._pending_k1_cg = None
+        self._cg_stats_raw = value
+
+    @property
+    def direction_blend_stats(self) -> Dict[str, Any]:
+        self._flush_pending_k1_cg()
+        return self._db_stats_raw
+
+    @direction_blend_stats.setter
+    def direction_blend_stats(self, value: Dict[str, Any]) -> None:
+        self._pending_k1_cg = None
+        self._db_stats_raw = value
 
     def abort_pending(self) -> None:
         super().abort_pending()
@@ -3141,16 +3192,29 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
 
             packed_peak_vals: Dict[int, float] = {}
             packed_fast_vals: Dict[int, float] = {}
+            prot_k1_finite_checked = False
+            prot_k1_finite_ok = True
+            need_prot_k1_finite = bool(
+                self.direction_blend
+                and self._protected is not None
+                and int(self._protected.shape[0]) == 1
+                and self._protected.numel() > 0
+            )
             if all_norm_tensors:
                 norms = torch._foreach_norm(all_norm_tensors)
                 ref_dev = all_norm_tensors[0].device
                 extra_t: List[torch.Tensor] = []
                 idx_gs = idx_pg = idx_gpub = idx_ro_nrm = idx_ro_dot = -1
                 idx_h1_nrm = idx_h1_c1 = idx_h1_csum = idx_h1_ccnt = -1
+                idx_prot_fin = -1
                 dc_ema_keys: List[str] = []
                 idx_dc_ema = -1
                 idx_spec32 = -1
                 s6_pi_pack_ids: List[Tuple[int, int]] = []
+                if need_prot_k1_finite and self._protected is not None and self._protected.device == ref_dev:
+                    idx_prot_fin = len(norms) + len(extra_t)
+                    extra_t.append(torch.isfinite(self._protected).all().to(device=ref_dev, dtype=torch.float32))
+                    prot_k1_finite_checked = True
                 if spec32_fast_entries:
                     idx_spec32 = len(norms) + len(extra_t)
                     steady_s4 = (
@@ -3236,6 +3300,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                             extra_t.append(fk_t.to(dtype=torch.float32))
                 packed = torch.stack((*norms, *extra_t)).tolist()
                 all_norm_vals = packed[: len(norms)]
+                if idx_prot_fin >= 0:
+                    prot_k1_finite_ok = float(packed[idx_prot_fin]) > 0.5
                 if idx_spec32 >= 0:
                     for k_s32, (idx_f_s32, _, _) in enumerate(spec32_fast_entries):
                         rv_s32 = float(packed[idx_spec32 + k_s32])
@@ -4460,61 +4526,125 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         disp_s6 = disp_s6.T
                     p_i.add_(disp_s6.reshape_as(p_i).to(p_i.dtype))
 
-            # 5. Strictly Zero-pinv Analytic Non-Ascent Projection (algebraic K=1 fast path + sparse aux / full K>=2):
+            # 5. Strictly Zero-pinv Analytic Non-Ascent Projection (algebraic K=1 fast path + branchless GPU K=1 + full K>=2):
             if self.direction_blend and self._protected_single_exact and self._protected is None:
                 # True single-objective K=1 descent step (betas[0]==0, no aux backward):
                 # <g, -Polar/Frob(g)> <= 0 identically -> 0 clones, 0 FP64, 0 syncs!
-                self.constraint_geometry_stats["steps"] += 1
+                self._cg_stats_raw["steps"] = int(self._cg_stats_raw["steps"]) + 1
             elif self.direction_blend and originals is not None and self._protected is not None and all_params is not None:
                 normals = self._protected.double()
-                displacement = torch.cat([d.reshape(-1) for d in torch._foreach_sub(all_params, originals)]) if all_params else normals.new_empty(0)
-                disp64 = displacement.double()
-                before = normals @ disp64
-                stats = self.constraint_geometry_stats
-                blend = self.direction_blend_stats
-                projected = False
-                before_max = float(before.max().item()) if before.numel() > 0 else float("-inf")
-                if before.numel() > 0 and not math.isfinite(before_max):
-                    for p, old in zip(all_params, originals):
-                        p.copy_(old)
-                    raise ValueError("nonfinite direction_blend protected gradient")
-                has_conflict = before_max > 0.0
-                if has_conflict:
-                    blend["conflict_steps"] += 1
-                    a_nrm = normals.norm(dim=1)
-                    a_unit = normals[a_nrm > 0] / a_nrm[a_nrm > 0, None]
-                    possible = int(a_unit.shape[0]) == 0 or float(a_unit.mean(dim=0).norm().item()) > 1e-12
-                    direction = (
-                        zero_pinv_project_nonascent(displacement, normals)
-                        if possible
-                        else torch.zeros_like(displacement)
-                    )
-                    blend["blended_steps" if possible else "pareto_stalls"] += 1
-                    offset = 0
-                    for p, old in zip(all_params, originals):
-                        size = p.numel()
-                        p.copy_(old + direction[offset : offset + size].view_as(p) if possible else old)
-                        offset += size
-                    applied64 = (
-                        torch.cat([(p - old).reshape(-1) for p, old in zip(all_params, originals)]).double()
-                        if possible
-                        else torch.zeros_like(disp64)
-                    )
-                    projected = not torch.equal(applied64, disp64)
-                    disp_nrm_v, app_nrm_v, after_max_v = torch.stack(
-                        (disp64.norm(), applied64.norm(), (normals @ applied64).max())
-                    ).tolist()
-                    disp_nrm = float(disp_nrm_v)
-                    ratio = float(app_nrm_v) / disp_nrm if disp_nrm > 0.0 else 0.0
-                    blend["retained_norm_ratio_sum"] += ratio
-                    blend["max_retained_norm_ratio"] = max(blend["max_retained_norm_ratio"], ratio)
-                    after_max = float(after_max_v)
+                if int(normals.shape[0]) == 1:
+                    if need_prot_k1_finite and not prot_k1_finite_checked:
+                        prot_k1_finite_ok = bool(torch.isfinite(self._protected).all().item())
+                    if not prot_k1_finite_ok:
+                        for p, old in zip(all_params, originals):
+                            p.copy_(old)
+                        raise ValueError("nonfinite direction_blend protected gradient")
+                    # Zero-sync branchless GPU K=1 analytic projection: d - (max(0, n0@d) / ||n0||^2) * n0
+                    if all_params:
+                        displacement = torch.cat([d.reshape(-1) for d in torch._foreach_sub(all_params, originals)])
+                        disp64 = displacement.double()
+                        n0 = normals[0]
+                        dot_t = (n0 * disp64).sum()
+                        n0_sq_t = (n0 * n0).sum()
+                        has_conflict_t = (dot_t > 0.0) & (n0_sq_t > 0.0)
+                        alpha_p_t = torch.where(
+                            has_conflict_t,
+                            dot_t / n0_sq_t.clamp_min(1e-30),
+                            dot_t.new_zeros(()),
+                        )
+                        dir_cast = (disp64 - alpha_p_t * n0).to(dtype=displacement.dtype)
+                        offset = 0
+                        for p, old in zip(all_params, originals):
+                            size = p.numel()
+                            cand = old + dir_cast[offset : offset + size].view_as(p)
+                            p.copy_(torch.where(has_conflict_t, cand, p))
+                            offset += size
+                        applied64 = torch.cat([d.reshape(-1) for d in torch._foreach_sub(all_params, originals)]).double()
+                        after_t = torch.where(has_conflict_t, (n0 * applied64).sum(), dot_t)
+                        projected_t = has_conflict_t & (applied64 != disp64).any()
+                        disp_nrm_t = disp64.norm()
+                        app_nrm_t = applied64.norm()
+                        ratio_t = torch.where(
+                            has_conflict_t & (disp_nrm_t > 0.0),
+                            app_nrm_t / disp_nrm_t.clamp_min(1e-30),
+                            dot_t.new_zeros(()),
+                        )
+                        c_f = has_conflict_t.to(dtype=torch.float64)
+                        p_f = projected_t.to(dtype=torch.float64)
+                        pend = self._pending_k1_cg
+                        if pend is None:
+                            self._pending_k1_cg = {
+                                "steps": 1,
+                                "projected_steps": p_f,
+                                "conflict_steps": c_f,
+                                "blended_steps": c_f,
+                                "max_before": dot_t,
+                                "max_after": after_t,
+                                "ratio_sum": ratio_t,
+                                "max_ratio": ratio_t,
+                            }
+                        else:
+                            pend["steps"] += 1
+                            pend["projected_steps"] = pend["projected_steps"] + p_f
+                            pend["conflict_steps"] = pend["conflict_steps"] + c_f
+                            pend["blended_steps"] = pend["blended_steps"] + c_f
+                            pend["max_before"] = torch.maximum(pend["max_before"], dot_t)
+                            pend["max_after"] = torch.maximum(pend["max_after"], after_t)
+                            pend["ratio_sum"] = pend["ratio_sum"] + ratio_t
+                            pend["max_ratio"] = torch.maximum(pend["max_ratio"], ratio_t)
+                    else:
+                        self._cg_stats_raw["steps"] = int(self._cg_stats_raw["steps"]) + 1
                 else:
-                    after_max = before_max
-                stats["steps"] += 1
-                stats["projected_steps"] += int(projected)
-                stats["max_derivative_before"] = max(stats["max_derivative_before"], before_max)
-                stats["max_derivative_after"] = max(stats["max_derivative_after"], after_max)
+                    self._flush_pending_k1_cg()
+                    displacement = torch.cat([d.reshape(-1) for d in torch._foreach_sub(all_params, originals)]) if all_params else normals.new_empty(0)
+                    disp64 = displacement.double()
+                    before = normals @ disp64
+                    stats = self._cg_stats_raw
+                    blend = self._db_stats_raw
+                    projected = False
+                    before_max = float(before.max().item()) if before.numel() > 0 else float("-inf")
+                    if before.numel() > 0 and not math.isfinite(before_max):
+                        for p, old in zip(all_params, originals):
+                            p.copy_(old)
+                        raise ValueError("nonfinite direction_blend protected gradient")
+                    has_conflict = before_max > 0.0
+                    if has_conflict:
+                        blend["conflict_steps"] += 1
+                        a_nrm = normals.norm(dim=1)
+                        a_unit = normals[a_nrm > 0] / a_nrm[a_nrm > 0, None]
+                        possible = int(a_unit.shape[0]) == 0 or float(a_unit.mean(dim=0).norm().item()) > 1e-12
+                        direction = (
+                            zero_pinv_project_nonascent(displacement, normals)
+                            if possible
+                            else torch.zeros_like(displacement)
+                        )
+                        blend["blended_steps" if possible else "pareto_stalls"] += 1
+                        offset = 0
+                        for p, old in zip(all_params, originals):
+                            size = p.numel()
+                            p.copy_(old + direction[offset : offset + size].view_as(p) if possible else old)
+                            offset += size
+                        applied64 = (
+                            torch.cat([(p - old).reshape(-1) for p, old in zip(all_params, originals)]).double()
+                            if possible
+                            else torch.zeros_like(disp64)
+                        )
+                        projected = not torch.equal(applied64, disp64)
+                        disp_nrm_v, app_nrm_v, after_max_v = torch.stack(
+                            (disp64.norm(), applied64.norm(), (normals @ applied64).max())
+                        ).tolist()
+                        disp_nrm = float(disp_nrm_v)
+                        ratio = float(app_nrm_v) / disp_nrm if disp_nrm > 0.0 else 0.0
+                        blend["retained_norm_ratio_sum"] += ratio
+                        blend["max_retained_norm_ratio"] = max(blend["max_retained_norm_ratio"], ratio)
+                        after_max = float(after_max_v)
+                    else:
+                        after_max = before_max
+                    stats["steps"] += 1
+                    stats["projected_steps"] += int(projected)
+                    stats["max_derivative_before"] = max(stats["max_derivative_before"], before_max)
+                    stats["max_derivative_after"] = max(stats["max_derivative_after"], after_max)
 
             # 5b. Law 4.1/4.2 Covariant Scale Gauge Transport strictly on confirmed downward target-scale shifts
             # (zero identically on all stationary tasks & 1-step spikes): transports G weights/biases homothetically

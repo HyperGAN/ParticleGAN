@@ -21,6 +21,7 @@ import argparse
 from contextlib import contextmanager
 from copy import deepcopy
 import ctypes
+import gc
 import json
 import math
 import statistics
@@ -642,6 +643,7 @@ def profile_dcgan_task(
 
         # Free Pass A before Pass B
         del real_buf, real_g_buf, trainer, g, d, context
+        gc.collect()
         if device.type == "cuda":
             torch.cuda.empty_cache()
 
@@ -676,6 +678,7 @@ def profile_dcgan_task(
                 breakdown_summary[k] = st
 
             del real_b, real_g_b, trainer_b, g_b, d_b, context_b
+            gc.collect()
             if device.type == "cuda":
                 torch.cuda.empty_cache()
 

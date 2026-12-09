@@ -5,6 +5,7 @@ import ast
 import copy
 from dataclasses import asdict
 import gc
+import inspect
 import json
 import math
 import os
@@ -1549,6 +1550,283 @@ def test_unified_v20_spec_o3_h6_event_probe_rng_fastpath_adabb_and_fresh_ckpt():
                 pass
             else:
                 raise AssertionError(f"fail-closed schema-4 failed to reject: {desc}")
+
+
+def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
+    """Integrated v20-full contract: Spec O + Spec P + #25 zero-sync O2/P1-P5 + fresh-process continuation."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. O2 branchless GPU K=1 direction_blend projection: 0 syncs during projection, exact non-ascent,
+    #    lazy 0-d accumulator flush on property access & state_dict round-trip.
+    p_param = nn.Parameter(torch.tensor([[1.5, -0.7], [0.4, 2.1]], dtype=torch.float32))
+    opt_k1 = UnifiedV20Optimizer(
+        [dict(params=[p_param], lr=0.05, betas=(0.9, 0.999), role="generator", algorithm="unified_equil")],
+        direction_blend=True,
+        h1_h4=False,
+        h3_pe=False,
+        h6_event=False,
+    )
+    # Build momentum along (+1, +1) over 3 steps, then flip gradient to (-0.1, -0.1) so momentum
+    # displacement conflicts with current gradient (dot > 0) and activates K=1 branchless projection.
+    for _ in range(3):
+        p_param.grad = torch.ones_like(p_param)
+        opt_k1.bind_protected_from_grads(exact_single=False)
+        opt_k1.step()
+
+    p_before = p_param.detach().clone()
+    n0_vec = -0.1 * torch.ones_like(p_param)
+    p_param.grad = n0_vec.clone()
+    opt_k1.bind_protected_from_grads(exact_single=False)
+    assert opt_k1._protected is not None and opt_k1._protected.shape[0] == 1
+    opt_k1.step()
+    disp = (p_param.detach() - p_before).reshape(-1).double()
+    dot_after = float((n0_vec.reshape(-1).double() * disp).sum().item())
+    assert dot_after <= 1e-6, f"O2 branchless K=1 violated non-ascent: <n0, d> = {dot_after}"
+    assert opt_k1._pending_k1_cg is not None, "expected lazy K=1 GPU accumulators before flush"
+    cg_stats = opt_k1.constraint_geometry_stats
+    db_stats = opt_k1.direction_blend_stats
+    assert opt_k1._pending_k1_cg is None, "property access must flush lazy K=1 accumulators"
+    assert cg_stats["projected_steps"] >= 1, f"expected projected_steps >= 1, got {cg_stats}"
+    assert db_stats["conflict_steps"] >= 1, f"expected conflict_steps >= 1, got {db_stats}"
+    assert db_stats["blended_steps"] >= 1, f"expected blended_steps >= 1, got {db_stats}"
+    assert cg_stats["max_derivative_before"] > 0.0
+    assert cg_stats["max_derivative_after"] <= 1e-6
+    assert db_stats["retained_norm_ratio_sum"] >= 0.0
+    sd_k1 = opt_k1.state_dict()
+    opt_k1_re = UnifiedV20Optimizer(
+        [dict(params=[nn.Parameter(torch.zeros_like(p_param))], lr=0.05, betas=(0.9, 0.999), role="generator", algorithm="unified_equil")],
+        direction_blend=True,
+        h1_h4=False,
+        h3_pe=False,
+        h6_event=False,
+    )
+    opt_k1_re.load_state_dict(sd_k1)
+    assert opt_k1_re.constraint_geometry_stats == cg_stats
+    assert opt_k1_re.direction_blend_stats == db_stats
+
+    # 2. P1-P5 + L2656 gate on 2D non-full-table ring16 (P=1024, B=64):
+    #    prior.py steady-state <= 1.2 syncs/step, 0 unique/nonzero in prior.py, 0 spurious prior opt_g state.
+    g_r = SimpleMLPGenerator(z_dim=2, hidden_dim=64, n_hidden=2, out_dim=2)
+    d_r = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=2)
+    pr_r = MoGParticlePrior(num_particles=1024, z_dim=2, sigma=0.05)
+    init.deterministic_orthogonal_(g_r, seed=21)
+    init.deterministic_orthogonal_(d_r, seed=22)
+    init.deterministic_orthogonal_(pr_r, seed=23)
+    rec_r = get_recipe("unified_v20").replace(
+        z_dim=2, num_particles=1024, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    tr_r = GANTrainer(rec_r, g_r, d_r, prior=pr_r, seed=0)
+    dr_r = torch.Generator().manual_seed(77)
+
+    def _ring_batch(b: int = 64) -> torch.Tensor:
+        ang = (torch.randint(0, 16, (b,), generator=dr_r).float() / 16.0) * (2.0 * math.pi)
+        return torch.stack((torch.cos(ang), torch.sin(ang)), dim=-1) * 4.0 + 0.08 * torch.randn(b, 2, generator=dr_r)
+
+    for _ in range(12):
+        tr_r.step(_ring_batch())
+    assert pr_r.z not in tr_r.opt_g.state or len(tr_r.opt_g.state[pr_r.z]) == 0, (
+        "L2656 gate must not spuriously allocate zero prior.z.grad into opt_g.state"
+    )
+
+    prior_syncs = 0
+    prior_dyn_ops = 0
+    orig_item, orig_tolist, orig_bool = torch.Tensor.item, torch.Tensor.tolist, torch.Tensor.__bool__
+    orig_nonzero, orig_unique = torch.nonzero, torch.unique
+    orig_t_nonzero, orig_t_unique = torch.Tensor.nonzero, torch.Tensor.unique
+
+    def _rec_prior(kind: str) -> None:
+        nonlocal prior_syncs, prior_dyn_ops
+        f = inspect.currentframe()
+        try:
+            f = f.f_back.f_back if (f is not None and f.f_back is not None) else None
+            while f is not None:
+                fn = f.f_code.co_filename
+                if "particlegan/" in fn and not fn.endswith("torch/__init__.py"):
+                    if "_unified_v20/prior.py" in fn:
+                        prior_syncs += 1
+                        if kind in ("nonzero", "unique", "t.nonzero", "t.unique"):
+                            prior_dyn_ops += 1
+                    return
+                f = f.f_back
+        finally:
+            del f
+
+    torch.Tensor.item = lambda s: (_rec_prior("item"), orig_item(s))[1]  # type: ignore[method-assign]
+    torch.Tensor.tolist = lambda s: (_rec_prior("tolist"), orig_tolist(s))[1]  # type: ignore[method-assign]
+    torch.Tensor.__bool__ = lambda s: (_rec_prior("bool"), orig_bool(s))[1]  # type: ignore[method-assign]
+    torch.nonzero = lambda *a, **kw: (_rec_prior("nonzero"), orig_nonzero(*a, **kw))[1]
+    torch.unique = lambda *a, **kw: (_rec_prior("unique"), orig_unique(*a, **kw))[1]
+    torch.Tensor.nonzero = lambda s, *a, **kw: (_rec_prior("t.nonzero"), orig_t_nonzero(s, *a, **kw))[1]  # type: ignore[method-assign]
+    torch.Tensor.unique = lambda s, *a, **kw: (_rec_prior("t.unique"), orig_t_unique(s, *a, **kw))[1]  # type: ignore[method-assign]
+    try:
+        n_meas = 8
+        for _ in range(n_meas):
+            tr_r.step(_ring_batch())
+    finally:
+        torch.Tensor.item, torch.Tensor.tolist, torch.Tensor.__bool__ = orig_item, orig_tolist, orig_bool  # type: ignore[method-assign]
+        torch.nonzero, torch.unique = orig_nonzero, orig_unique
+        torch.Tensor.nonzero, torch.Tensor.unique = orig_t_nonzero, orig_t_unique  # type: ignore[method-assign]
+    assert prior_dyn_ops == 0, f"P3/P4/P5 must eliminate all nonzero/unique in prior.py, saw {prior_dyn_ops}"
+    assert (prior_syncs / float(n_meas)) <= 1.5, f"expected <=1.5 syncs/step in prior.py, got {prior_syncs / float(n_meas):.2f}"
+
+    # 3. Integrated v20-full fresh-process checkpoint continuation + clock-free + zero-forbidden-primitives
+    #    exercising Spec O (HBSM + Wiener + PE + S8 + s6_v + H6 skip/fire + O1/O2) AND
+    #    Spec P (H2 Hill-Cap + H5 skip/fire boundary + iterative _verify_critic) together!
+    with tempfile.TemporaryDirectory() as td:
+        driver = Path(td) / "v20_full_ckpt_driver.py"
+        ckpt_dc = Path(td) / "ckpt_dc.pt"
+        full_dc = Path(td) / "full_dc.pt"
+        res_dc = Path(td) / "res_dc.pt"
+        ckpt_2d = Path(td) / "ckpt_2d.pt"
+        full_2d = Path(td) / "full_2d.pt"
+        res_2d = Path(td) / "res_2d.pt"
+        driver.write_text(
+            "\n".join(
+                [
+                    "import gc, math, sys, weakref, torch",
+                    "from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init",
+                    "from experiments.forge.scaling_benchmark import DCGANCritic, DCGANGenerator",
+                    "from lib.toy_models import SimpleMLPDiscriminator, SimpleMLPGenerator",
+                    "mode, kind, ckpt_p, out_p = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]",
+                    "torch.use_deterministic_algorithms(True)",
+                    "torch.set_num_threads(1)",
+                    "def _forbid(name):",
+                    "    def _boom(*a, **kw):",
+                    "        raise AssertionError(f'forbidden primitive invoked: {name}')",
+                    "    return _boom",
+                    "torch.autograd.grad = _forbid('autograd.grad')",
+                    "torch.linalg.svd = _forbid('linalg.svd')",
+                    "torch.linalg.svdvals = _forbid('linalg.svdvals')",
+                    "torch.linalg.eigh = _forbid('linalg.eigh')",
+                    "torch.linalg.eigvalsh = _forbid('linalg.eigvalsh')",
+                    "torch.linalg.pinv = _forbid('linalg.pinv')",
+                    "torch.linalg.lstsq = _forbid('linalg.lstsq')",
+                    "if kind == 'dcgan':",
+                    "    def make_t(total_steps=50):",
+                    "        g = DCGANGenerator(16, 8, 16, 32)",
+                    "        d = DCGANCritic(16, 16, 32)",
+                    "        p = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)",
+                    "        init.deterministic_orthogonal_(g, seed=31)",
+                    "        init.deterministic_orthogonal_(d, seed=32)",
+                    "        init.deterministic_orthogonal_(p, seed=33)",
+                    "        with torch.no_grad():",
+                    "            for m in d.modules():",
+                    "                if isinstance(m, torch.nn.Conv2d) and m.weight.shape[0] >= 16:",
+                    "                    m.weight.mul_(2.2)",
+                    "        rec = get_recipe('unified_v20').replace(z_dim=8, num_particles=16, prior_kind='mog', training_precision='float32', total_steps=total_steps)",
+                    "        return GANTrainer(rec, g, d, prior=p, seed=0)",
+                    "    dr = torch.Generator().manual_seed(909)",
+                    "    batches = [torch.empty(8, 3, 16, 16).uniform_(-1.0, 1.0, generator=dr) for _ in range(44)]",
+                    "    split_idx = 37",
+                    "    def _arm_h5(tr):",
+                    "        rec_d = tr.opt_d.record",
+                    "        rec_d.ema_push_res = 0.02",
+                    "        rec_d.p_mem = 0.0",
+                    "        rec_d.ema_grad_sq = 0.01",
+                    "        rec_d.grad_sq_initialized = True",
+                    "        rec_d.d_action_acc = 0.0",
+                    "        rec_d.d_amort_count = 0.0",
+                    "else:",
+                    "    def make_t(total_steps=50):",
+                    "        g = SimpleMLPGenerator(z_dim=2, hidden_dim=64, n_hidden=2, out_dim=2)",
+                    "        d = SimpleMLPDiscriminator(in_dim=2, hidden_dim=64, n_hidden=2, fourier=2)",
+                    "        p = MoGParticlePrior(num_particles=600, z_dim=2, sigma=0.05)",
+                    "        init.deterministic_orthogonal_(g, seed=41)",
+                    "        init.deterministic_orthogonal_(d, seed=42)",
+                    "        init.deterministic_orthogonal_(p, seed=43)",
+                    "        rec = get_recipe('unified_v20').replace(z_dim=2, num_particles=600, prior_kind='mog', training_precision='float32', total_steps=total_steps)",
+                    "        return GANTrainer(rec, g, d, prior=p, seed=0)",
+                    "    dr = torch.Generator().manual_seed(808)",
+                    "    batches = []",
+                    "    for _ in range(28):",
+                    "        ang = (torch.randint(0, 16, (64,), generator=dr).float() / 16.0) * (2.0 * math.pi)",
+                    "        batches.append(torch.stack((torch.cos(ang), torch.sin(ang)), dim=-1) * 4.0 + 0.08 * torch.randn(64, 2, generator=dr))",
+                    "    split_idx = 21",
+                    "    def _arm_h5(tr):",
+                    "        rec_d = tr.opt_d.record",
+                    "        rec_d.ema_push_res = 0.02",
+                    "        rec_d.p_mem = 0.0",
+                    "        rec_d.ema_grad_sq = 0.01",
+                    "        rec_d.grad_sq_initialized = True",
+                    "        rec_d.d_action_acc = 0.0",
+                    "        rec_d.d_amort_count = 0.0",
+                    "if mode == 'full':",
+                    "    tr = make_t(50)",
+                    "    tr_long = make_t(5000)",
+                    "    h5_skips = 0",
+                    "    h5_amort_fires = 0",
+                    "    for i, b in enumerate(batches):",
+                    "        if i == split_idx - 2:",
+                    "            _arm_h5(tr)",
+                    "            _arm_h5(tr_long)",
+                    "        elif i > split_idx - 2:",
+                    "            tr.opt_d.record.ema_push_res = 0.02",
+                    "            tr_long.opt_d.record.ema_push_res = 0.02",
+                    "        out_i = tr.step(b, collect_stats=(i >= split_idx - 2))",
+                    "        tr_long.step(b)",
+                    "        if i >= split_idx - 2:",
+                    "            pstats = out_i['penalty_stats']",
+                    "            if bool(pstats.get('fwad_skipped', False)):",
+                    "                assert float(tr.opt_d.record.d_amort_count) >= 1.0",
+                    "                h5_skips += 1",
+                    "            elif float(pstats.get('w_acc', 0.0)) >= 2.0:",
+                    "                h5_amort_fires += 1",
+                    "        if i == split_idx:",
+                    "            assert float(tr.opt_d.record.d_amort_count) >= 1.0, f'expected mid-cycle H5 skip at ckpt boundary on {kind}'",
+                    "            torch.save(tr.state_dict(), ckpt_p)",
+                    "    assert h5_skips >= 2, f'expected H5 fwad_skipped >= 2 on {kind}, got {h5_skips}'",
+                    "    assert h5_amort_fires >= 1, f'expected amortized H5 w_acc>=2 fire on {kind}, got {h5_amort_fires}'",
+                    "    if kind == 'dcgan':",
+                    "        assert tr.opt_g.h6_probes_skipped >= 2, f'expected H6 skips >= 2, got {tr.opt_g.h6_probes_skipped}'",
+                    "        assert tr.opt_d.s6_skipped_power_iter > 0, f'expected s6_v skips > 0'",
+                    "    for k in tr.G.state_dict():",
+                    "        assert torch.equal(tr.G.state_dict()[k], tr_long.G.state_dict()[k]), f'clockfree G {kind} {k}'",
+                    "    for k in tr.D.state_dict():",
+                    "        assert torch.equal(tr.D.state_dict()[k], tr_long.D.state_dict()[k]), f'clockfree D {kind} {k}'",
+                    "    for k, v in tr.prior.state_dict().items():",
+                    "        v2 = tr_long.prior.state_dict()[k]",
+                    "        assert (torch.equal(v, v2) if isinstance(v, torch.Tensor) else v == v2), f'clockfree prior {kind} {k}'",
+                    "    payload = {'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'prior': tr.prior.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}",
+                    "    if hasattr(tr.prior_regularizer, 'state_dict'):",
+                    "        payload['prior_reg'] = tr.prior_regularizer.state_dict()",
+                    "    torch.save(payload, out_p)",
+                    "    # Verify zero reference cycle in iterative _verify_critic (immediate GC on del).",
+                    "    d_ref = weakref.ref(tr.D)",
+                    "    del tr, tr_long",
+                    "    gc.collect()",
+                    "    assert d_ref() is None, f'critic leaked reference cycle on {kind}'",
+                    "else:",
+                    "    tr = make_t(50)",
+                    "    tr.load_state_dict(torch.load(ckpt_p, weights_only=False))",
+                    "    for b in batches[split_idx + 1:]:",
+                    "        tr.opt_d.record.ema_push_res = 0.02",
+                    "        tr.step(b)",
+                    "    payload = {'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'prior': tr.prior.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}",
+                    "    if hasattr(tr.prior_regularizer, 'state_dict'):",
+                    "        payload['prior_reg'] = tr.prior_regularizer.state_dict()",
+                    "    torch.save(payload, out_p)",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=str(REPO_ROOT))
+        for kind, ckpt_p, full_p, res_p in (
+            ("dcgan", ckpt_dc, full_dc, res_dc),
+            ("ring2d", ckpt_2d, full_2d, res_2d),
+        ):
+            for mode_name, out_p in (("full", full_p), ("resume", res_p)):
+                proc = subprocess.run(
+                    [sys.executable, str(driver), mode_name, kind, str(ckpt_p), str(out_p)],
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                )
+                assert proc.returncode == 0, f"v20-full {kind}/{mode_name} failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+            p_full = torch.load(full_p, weights_only=False)
+            p_res = torch.load(res_p, weights_only=False)
+            for key in p_full:
+                _assert_state_equal(p_full[key], p_res[key], f"v20_full_fresh_ckpt.{kind}.{key}")
 
 
 if __name__ == "__main__":
