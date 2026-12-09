@@ -5,7 +5,7 @@ from collections import OrderedDict
 import math
 import random
 import sys
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, FrozenSet, List, Optional, Tuple
 import weakref
 
 import torch
@@ -436,6 +436,8 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         self._etc_critic_ref: Optional[weakref.ReferenceType[nn.Module]] = None
         self._critic_spatial_cap: float = 0.0
         self._critic_has_batchnorm: bool = False
+        self._critic_bn_weight_ids: FrozenSet[int] = frozenset()
+        self._critic_pre_bn_conv_ids: FrozenSet[int] = frozenset()
         self.cond_fiber_bank = UnifiedV19CondFiberBank()
         self._live_captures: List[List[Any]] = []
         self._last_probe_actual_input: Optional[torch.Tensor] = None
@@ -1019,6 +1021,8 @@ class _UnifiedV19RecordMixin(_T1CouplingRecordMixin):
         dup._etc_critic_ref = None
         dup._critic_spatial_cap = float(getattr(self, "_critic_spatial_cap", 0.0))
         dup._critic_has_batchnorm = bool(getattr(self, "_critic_has_batchnorm", False))
+        dup._critic_bn_weight_ids = getattr(self, "_critic_bn_weight_ids", frozenset())
+        dup._critic_pre_bn_conv_ids = getattr(self, "_critic_pre_bn_conv_ids", frozenset())
         dup.clear_step_etc()
 
 
@@ -1536,6 +1540,28 @@ def _attach_unified_v19_critic_hook(critic: nn.Module | None, record: CriticStep
         isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
         for m in critic.modules()
     )
+    bn_weight_ids = frozenset(
+        id(m.weight)
+        for m in critic.modules()
+        if isinstance(m, torch.nn.modules.batchnorm._BatchNorm)
+        and getattr(m, "weight", None) is not None
+        and m.weight.requires_grad
+    )
+    pre_bn_conv_ids = (
+        frozenset(
+            id(m.weight)
+            for m in critic.modules()
+            if isinstance(m, nn.Conv2d)
+            and m.bias is None
+            and int(getattr(m, "groups", 1)) == 1
+            and (int(m.kernel_size[0]) * int(m.kernel_size[1]) > 1)
+            and m.weight.requires_grad
+        )
+        if record._critic_has_batchnorm
+        else frozenset()
+    )
+    record._critic_bn_weight_ids = bn_weight_ids
+    record._critic_pre_bn_conv_ids = pre_bn_conv_ids
     _attach_fp32_readout_guards(critic)
     if getattr(critic, "_unified_v19_hook_registered", False):
         return

@@ -14,22 +14,23 @@ zero-SVD, zero-`pinv`, zero-`autograd.grad`, zero-extra-sync GPU efficiency:
      paths (no FP32 ``1e-25`` norm underflow).
    - Removes unscaled additive ``eps`` from all 1D normalization denominators so 1D vector
      parameters maintain exact degree-0 scale invariance down to ``1e-37``.
-3. **Strict `_conv_layouts` Dispatch, `1x1 == 2D Linear` & BN-Gated Spatial Conv Polar NS:**
+3. **Strict `_conv_layouts` Dispatch, `1x1 == 2D Linear` & 2D-Reshaped Spatial Conv Polar NS:**
    - Classifies spatial convolutions strictly via registered ``_conv_layouts`` (never raw
      ``p.ndim == 4``), routing ungrouped ``1x1 Conv2d`` through the exact ``2D Linear``
      geometry (G 5-step Quintic NS, D spectral-safe Frobenius + exact-deadband Schatten-6
      with zero-sync Frobenius short-circuit).
-   - For non-BatchNorm critics (``record._critic_has_batchnorm == False``), keeps all spatial
-     ``k x k`` (``k > 1``), grouped Conv2d, and ConvTranspose2d on the 0-NS, 0-S6 Frobenius-MP
-     ``_conv_metrics`` fast path (with ``critic_dom_gate`` modulation and contracting-readout
-     flip control) for full Law 5 DCGAN speed and finite-sample memorization resistance.
-   - For BatchNorm-critic networks (``record._critic_has_batchnorm == True``, where fwAD forces
-     ``D.eval()`` and detaches ``running_var``), routes ungrouped spatial ``Conv2d`` /
-     ``ConvTranspose2d`` with ``min(c0, c1 * kh * kw) >= 2`` through single-matrix native-layout
-     ``(c0, c1 * kh * kw)`` 5-step Quintic Polar NS (0 B/param critic tensor state; Tikhonov
-     ``post_settle=False``) with ``critic_dom_gate`` modulation and exact-deadband Schatten-6
-     spectral ceiling ``tau * sqrt(max(1, ar_d)) * k_eff^0.25`` (keeping grouped/depthwise convs
-     and ``m_dim == 1`` spatial heads on the 0-NS Frobenius ``_conv_metrics`` path).
+   - Universally routes ungrouped spatial ``Conv2d`` / ``ConvTranspose2d`` with
+     ``min(c0, c1 * kh * kw) >= 2`` through single-matrix native-layout ``(c0, c1 * kh * kw)``
+     5-step Quintic Polar NS (0 B/param critic tensor state; Tikhonov ``post_settle=False``):
+     G uses ``sqrt(ar_eff)`` when contracting (``sqrt(max(1, out / (in * k_eff)))`` otherwise)
+     and D uses ``sqrt(ar_d / k_eff)`` with symmetric channel-ratio bounds ``ar_d in [0.50, 2.0]``,
+     ``critic_dom_gate`` modulation, and exact-deadband Schatten-6 spectral ceiling
+     ``tau * sqrt(max(1, ar_d)) * k_eff^0.25`` (keeping grouped/depthwise convs and ``m_dim == 1``
+     spatial heads on the 0-NS Frobenius ``_conv_metrics`` path).
+   - Preserves Riemannian BatchNorm scale gauges on critic ``_BatchNorm.weight`` (tangent-space
+     gradient projection + unit-RMS sphere retraction) and pre-BN ``bias=None`` spatial ``Conv2d``
+     weights (exact Frobenius-norm preservation across Polar NS steps) with zero new state and
+     zero extra GPU-CPU syncs.
 4. **D-04 Smooth ``C^1`` Trust Band, Verified Iterative Backtracking & Mode-Matched Probes:**
    - Exact ``C^1``-smooth ``_band_scale`` with exact ``1.0`` deadband (``0`` extra forwards
      inside the deadband) and up to 4-step verified iterative backtracking whenever
@@ -67,9 +68,8 @@ zero-SVD, zero-`pinv`, zero-`autograd.grad`, zero-extra-sync GPU efficiency:
      settling on deep non-stiff low-``ema_fg`` generators via depth-gated Polar-Then-Settle
      (``n_deep >= 8`` non-spatial ``m >= 2`` layers, preventing compounded Tikhonov minor-axis
      singular-value pinching while keeping shallow networks and spatial Conv2d DCGAN nets untouched).
-   - On BatchNorm-critic networks (``record._critic_has_batchnorm == True``), relaxes spike-locked
-     ``peak_rms`` envelopes smoothly back toward ``_SPIKE_LOCK_RATIO * fast_rms`` (``8.0 * fast_rms``)
-     across critics, generators, and priors whenever active non-Nash signals hold
+   - Relaxes spike-locked ``peak_rms`` envelopes smoothly back toward ``_SPIKE_LOCK_RATIO * fast_rms``
+     (``8.0 * fast_rms``) across critics, generators, and priors whenever active non-Nash signals hold
      (``ema_push_res > 0.15`` or ``|ema_margin| > 0.025`` with ``s_therm >= 0.5``), curing permanent
      transient R1/logit spike-locks while keeping exact ``0.0`` deadband at deep/near-Nash equilibrium,
      exact ``1x..8x`` settling memory, zero extra syncs, and ``0 B/param`` fast-path tensor state.
@@ -78,7 +78,7 @@ from __future__ import annotations
 
 from copy import copy, deepcopy
 import math
-from typing import Any, Dict, Iterable, List, Optional, Tuple
+from typing import Any, Dict, FrozenSet, Iterable, List, Optional, Tuple
 
 import torch
 from torch import nn
@@ -731,6 +731,28 @@ def _enqueue_s6(
     pending_s6.setdefault(key_s6, []).append((p, r_d, c_d, aspect_factor, needs_t_s6, rate_t))
 
 
+def _project_bn_weight_tangent_grad(p: torch.Tensor, g_work: torch.Tensor) -> torch.Tensor:
+    """Project a 1D critic BatchNorm weight gradient onto the tangent space orthogonal to ``p`` (0 syncs)."""
+    w_f = p.detach().float()
+    w_sq = (w_f * w_f).sum()
+    g_f = g_work.float()
+    proj = (g_f * w_f).sum() / w_sq.clamp_min(1e-24)
+    return torch.where(w_sq > 1e-24, g_f - proj * w_f, g_f).to(dtype=g_work.dtype)
+
+
+def _retract_bn_weight_unit_rms(p: torch.Tensor) -> None:
+    """Retract a 1D critic BatchNorm weight onto the unit-RMS sphere ``||p||_2 = sqrt(numel)`` (0 syncs)."""
+    target_norm = math.sqrt(float(p.numel()))
+    w_new_f = p.detach().float()
+    w_new_norm = w_new_f.norm()
+    scale_bn = torch.where(
+        w_new_norm > 1e-12,
+        target_norm / w_new_norm.clamp_min(1e-12),
+        w_new_norm.new_ones(()),
+    )
+    p.mul_(scale_bn.to(dtype=p.dtype))
+
+
 def _sketch_grad_67(grad: torch.Tensor, roll: int) -> torch.Tensor:
     """Deterministic, degree-0 scale-invariant prime-67 signed CountSketch of a gradient tensor."""
     gf = grad.detach().float().reshape(-1)
@@ -1352,7 +1374,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
         critic_rel_mult: float = _REL_SMOOTH_CRITIC,
         critic_sv_floor: float = 1.0,
         critic_dom_gate: float = 0.0,
-        use_bn_spatial_polar: bool = False,
+        is_critic_bn_weight: bool = False,
         critic_ro_flip_gain: float = 1.0,
         lr_base_p: float = 0.0,
         track_secant: bool,
@@ -1390,11 +1412,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 factor = factor * max(_CRITIC_RO_BIAS_GAIN_FLOOR, critic_ro_flip_gain)
             sv_denom_sqrt = 1.0
         elif is_conv:
-            polar_meta = (
-                self._cached_spatial_conv_polar_metrics(p, is_critic=is_critic_role)
-                if use_bn_spatial_polar
-                else None
-            )
+            polar_meta = self._cached_spatial_conv_polar_metrics(p, is_critic=is_critic_role)
             if polar_meta is not None:
                 r_d, c_d, m_dim, factor, sv_denom_sqrt, conv_mg_s, aspect_factor = polar_meta
                 use_polar_2d = True
@@ -1544,6 +1562,8 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 )
             delta_m = (unit_m * ((-rate_p * factor_m) * coh)).to(p.dtype)
             p.add_(delta_m)
+            if is_critic_bn_weight:
+                _retract_bn_weight_unit_rms(p)
             if track_secant:
                 applied_deltas.append((p, delta_m))
             if is_critic_role and is_scalar and (not is_scalar_bias) and s_therm > 0.0:
@@ -1627,6 +1647,8 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             )
         delta_g = (unit_g * (-rate_p * factor_g)).to(p.dtype)
         p.add_(delta_g)
+        if is_critic_bn_weight:
+            _retract_bn_weight_unit_rms(p)
         if track_secant:
             applied_deltas.append((p, delta_g))
         if (
@@ -1656,8 +1678,9 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
         applied_deltas: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
         *,
         count_critic_ns: bool = False,
+        preserve_norm_ids: FrozenSet[int] = frozenset(),
     ) -> None:
-        """Apply batched 5-step Quintic NS updates for queued 2D / ungrouped 1x1 Conv2d matrices."""
+        """Apply batched 5-step Quintic NS updates for queued 2D / ungrouped 1x1 & spatial Conv2d matrices."""
         for (m_r, m_c, has_s_b, post_settle_b), bucket in pending_dense.items():
             if (not count_critic_ns) or min(m_r, m_c) >= 2:
                 self.ns_2d_activations += len(bucket)
@@ -1672,7 +1695,18 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             for idx_b, (p_i, _, mult_i, _, trk_i, needs_t) in enumerate(bucket):
                 orth_b = orths[idx_b].T if needs_t else orths[idx_b]
                 delta_i = (orth_b * mult_i).reshape_as(p_i).to(p_i.dtype)
-                p_i.add_(delta_i)
+                if preserve_norm_ids and id(p_i) in preserve_norm_ids:
+                    w_norm_before = p_i.detach().float().norm()
+                    p_i.add_(delta_i)
+                    w_norm_after = p_i.detach().float().norm()
+                    scale_conv = torch.where(
+                        (w_norm_before > 1e-12) & (w_norm_after > 1e-12),
+                        w_norm_before / w_norm_after.clamp_min(1e-12),
+                        w_norm_after.new_ones(()),
+                    )
+                    p_i.mul_(scale_conv.to(dtype=p_i.dtype))
+                else:
+                    p_i.add_(delta_i)
                 if trk_i and applied_deltas is not None:
                     applied_deltas.append((p_i, delta_i))
 
@@ -1693,7 +1727,8 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             rec = self._active_record()
             step_scale = float(getattr(rec, "_step_scale", 1.0)) if rec is not None else 1.0
             s_therm = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
-            use_bn_spatial_polar = bool(getattr(rec, "_critic_has_batchnorm", False)) if rec is not None else False
+            critic_bn_weight_ids = getattr(rec, "_critic_bn_weight_ids", frozenset()) if rec is not None else frozenset()
+            critic_pre_bn_conv_ids = getattr(rec, "_critic_pre_bn_conv_ids", frozenset()) if rec is not None else frozenset()
             p_dec = 0.9995 if s_therm >= 0.5 else 1.0
             pending_dense: Dict[
                 Tuple[int, int, bool, bool],
@@ -1711,6 +1746,9 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     grad = p.grad
                     if grad is None:
                         continue
+                    is_bn_w = bool(critic_bn_weight_ids) and p.ndim == 1 and p.numel() >= 2 and id(p) in critic_bn_weight_ids
+                    if is_bn_w:
+                        grad = _project_bn_weight_tangent_grad(p, grad)
                     st = self.state[p]
                     step_t = int(st.get("step", 0)) + 1
                     st["step"] = step_t
@@ -1733,11 +1771,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         factor = 1.0 / math.sqrt(float(scalar_width))
                         sv_denom_sqrt = 1.0
                     elif is_conv:
-                        polar_meta = (
-                            self._cached_spatial_conv_polar_metrics(p, is_critic=True)
-                            if use_bn_spatial_polar
-                            else None
-                        )
+                        polar_meta = self._cached_spatial_conv_polar_metrics(p, is_critic=True)
                         if polar_meta is not None:
                             r_d, c_d, m_dim, factor, sv_denom_sqrt, _, _ = polar_meta
                             use_conv_polar = True
@@ -1800,6 +1834,8 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         denom_u = torch.hypot(d_norm_u, s_scaled).clamp_min(1e-30) if has_smooth else d_norm_u.clamp_min(1e-30)
                         unit_u = torch.where(g_active & (d_norm_u > 1e-30), direc_u / denom_u, torch.zeros_like(direc_u))
                         p.add_((unit_u * ((-rate_p * factor) * coh)).to(p.dtype))
+                        if is_bn_w:
+                            _retract_bn_weight_unit_rms(p)
                         if is_scalar and (not is_scalar_bias) and s_therm > 0.0:
                             disp_s6_sc = _schatten6_spectral_decay_scalar(
                                 p, torch.where(g_active, gf_safe.new_full((), rate_p * s_therm), gf_safe.new_zeros(()))
@@ -1814,7 +1850,11 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth, False)
                         pending_dense.setdefault(m_key, []).append((p, mat_canon, step_mult, s_eff_t, False, needs_t))
 
-            self._flush_pending_dense(pending_dense, count_critic_ns=True)
+            self._flush_pending_dense(
+                pending_dense,
+                count_critic_ns=True,
+                preserve_norm_ids=critic_pre_bn_conv_ids,
+            )
             self.last_step_gain = 1.0
             self.last_probe_consumed = False
         finally:
@@ -1864,8 +1904,17 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
             s_therm = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
             is_simp = bool(getattr(rec, "_simplicial_step", False)) if rec is not None else False
             is_cond_fiber = bool(getattr(rec, "t1c_cond_initialized", False)) if rec is not None else False
-            use_bn_spatial_polar = bool(getattr(rec, "_critic_has_batchnorm", False)) if rec is not None else False
             is_critic_opt = getattr(self, "critic", None) is not None
+            critic_bn_weight_ids = (
+                getattr(rec, "_critic_bn_weight_ids", frozenset())
+                if (is_critic_opt and rec is not None)
+                else frozenset()
+            )
+            critic_pre_bn_conv_ids = (
+                getattr(rec, "_critic_pre_bn_conv_ids", frozenset())
+                if (is_critic_opt and rec is not None)
+                else frozenset()
+            )
             is_multi_obj = (
                 self.direction_blend
                 and self._protected is not None
@@ -2080,6 +2129,14 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     grad = p.grad
                     if grad is None:
                         continue
+                    if (
+                        is_critic_role
+                        and bool(critic_bn_weight_ids)
+                        and p.ndim == 1
+                        and p.numel() >= 2
+                        and id(p) in critic_bn_weight_ids
+                    ):
+                        grad = _project_bn_weight_tangent_grad(p, grad)
                     st = self.state[p]
                     step_t = int(st.get("step", 0)) + 1
                     st["step"] = step_t
@@ -2112,11 +2169,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         and grad.dtype == torch.float32
                     ):
                         if is_conv:
-                            polar_meta = (
-                                self._cached_spatial_conv_polar_metrics(p, is_critic=is_critic_role)
-                                if use_bn_spatial_polar
-                                else None
-                            )
+                            polar_meta = self._cached_spatial_conv_polar_metrics(p, is_critic=is_critic_role)
                             if polar_meta is not None:
                                 r_d, c_d, _m_dim_c, factor, sv_denom_sqrt, conv_mg, s6_scale = polar_meta
                                 s6_norm_idx = -1
@@ -2530,7 +2583,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     pr_gate = _smoothstep01((cur_pr - 0.30) / 0.25) if math.isfinite(cur_pr) else 0.0
                     pr_spike = (
                         _smoothstep01((cur_pr - _SPIKE_LOCK_PUSH_LO) / _SPIKE_LOCK_PUSH_WIDTH)
-                        if (use_bn_spatial_polar and math.isfinite(cur_pr))
+                        if math.isfinite(cur_pr)
                         else 0.0
                     )
                     if getattr(rec, "margin_initialized", False):
@@ -2538,13 +2591,13 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         mg_gate = _smoothstep01((cur_m - 1.00) / 0.50) if math.isfinite(cur_m) else 0.0
                         mg_spike = (
                             _smoothstep01((cur_m - _SPIKE_LOCK_MARGIN_LO) / _SPIKE_LOCK_MARGIN_WIDTH)
-                            if (use_bn_spatial_polar and math.isfinite(cur_m))
+                            if math.isfinite(cur_m)
                             else 0.0
                         )
                     else:
                         mg_gate = 0.0
                         mg_spike = 0.0
-                    spike_off = _SPIKE_LOCK_GATE_SCALE * max(pr_spike, mg_spike) if use_bn_spatial_polar else 0.0
+                    spike_off = _SPIKE_LOCK_GATE_SCALE * max(pr_spike, mg_spike)
                     if is_multi_obj and (not is_cond_fiber) and (not is_simp) and (not is_critic_opt):
                         # Multi-objective steps disable the single-objective secant trust band (gen_probe_active=False),
                         # so relax initial auxiliary-loss gradient peaks cleanly whenever off-manifold.
@@ -2557,7 +2610,6 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     relax_gate = shock_gate
             else:
                 relax_gate = shock_gate
-            off_gate_d = off_gate if ((not is_critic_opt) or use_bn_spatial_polar) else 0.0
 
             gen_v4_mult_f = (
                 (v4_g_scale_f * v4_pre_g_f)
@@ -2606,7 +2658,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 else:
                     fast_prev = float(st.get("fast_rms_val", peak_prev))
                 peak_new, fast_new = _update_scale_envelope_f(
-                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, off_gate_d
+                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, off_gate
                 )
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
@@ -2643,7 +2695,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                 else:
                     fast_prev = float(st.get("fast_rms_val", peak_prev))
                 peak_new, fast_new = _update_scale_envelope_f(
-                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, off_gate_d
+                    peak_prev, fast_prev, cur_sv, p_dec, relax_gate, off_gate
                 )
                 st["peak_rms_val"] = peak_new
                 st["fast_rms_val"] = fast_new
@@ -2733,11 +2785,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     if it_s[9]:
                         p_sc = it_s[0]
                         if self._is_spatial_conv(p_sc):
-                            polar_sc = (
-                                self._cached_spatial_conv_polar_metrics(p_sc, is_critic=True)
-                                if use_bn_spatial_polar
-                                else None
-                            )
+                            polar_sc = self._cached_spatial_conv_polar_metrics(p_sc, is_critic=True)
                             sv_sc = polar_sc[4] if polar_sc is not None else self._cached_conv_metrics(p_sc)[1]
                         elif (not self._is_broadcast_vector(p_sc)) and p_sc.numel() > 1 and p_sc.ndim >= 2:
                             _, _, _, _, sv_sc = self._cached_dense_metrics(p_sc)
@@ -2794,6 +2842,14 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     factor_eff = factor_eff * ro_flip_gain
                 alpha_i = -(rate_p * factor_eff) / denom
                 p.add_(g, alpha=alpha_i)
+                if (
+                    is_critic_role
+                    and bool(critic_bn_weight_ids)
+                    and p.ndim == 1
+                    and p.numel() >= 2
+                    and id(p) in critic_bn_weight_ids
+                ):
+                    _retract_bn_weight_unit_rms(p)
                 self.fast_path_updates += 1
                 if s6_norm_idx >= 0:
                     w_norm_before = all_norm_vals[n_fast + n_dense2d + s6_norm_idx]
@@ -2873,11 +2929,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     sc_s = torch.where(ga_s, gm_s, torch.ones_like(gm_s))
                     gu_s = torch.where(ga_s, gfs_safe / sc_s, torch.zeros_like(gfs_safe))
                     if self._is_spatial_conv(p_s):
-                        polar_s = (
-                            self._cached_spatial_conv_polar_metrics(p_s, is_critic=bool(s_item[9]))
-                            if use_bn_spatial_polar
-                            else None
-                        )
+                        polar_s = self._cached_spatial_conv_polar_metrics(p_s, is_critic=bool(s_item[9]))
                         sv_s = polar_s[4] if polar_s is not None else self._cached_conv_metrics(p_s)[1]
                     elif (not self._is_broadcast_vector(p_s)) and p_s.numel() > 1 and p_s.ndim >= 2:
                         _, _, _, _, sv_s = self._cached_dense_metrics(p_s)
@@ -2901,7 +2953,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                             st_s.pop("fast_rms_val", None)
                     pk_s, fk_s = _update_scale_envelope_t(
                         st_s["peak_rms"], st_s["fast_rms"], csv_s, fin_s & torch.isfinite(csv_s), p_dec,
-                        relax_gate, off_gate_d,
+                        relax_gate, off_gate,
                     )
                     st_s["peak_rms"].copy_(pk_s)
                     st_s["fast_rms"].copy_(fk_s)
@@ -2962,7 +3014,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     s_therm=s_therm,
                     p_dec=p_dec,
                     relax_gate=relax_gate,
-                    off_gate=off_gate_d,
+                    off_gate=off_gate,
                     stiff_gate=stiff_gate,
                     is_critic_role=is_critic_role,
                     deep_critic_polar=(is_critic_role and use_deep_critic_polar),
@@ -2971,7 +3023,13 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     critic_rel_mult=critic_rel_eff,
                     critic_sv_floor=critic_sv_floor,
                     critic_dom_gate=critic_dom_gate,
-                    use_bn_spatial_polar=use_bn_spatial_polar,
+                    is_critic_bn_weight=(
+                        is_critic_role
+                        and bool(critic_bn_weight_ids)
+                        and p.ndim == 1
+                        and p.numel() >= 2
+                        and id(p) in critic_bn_weight_ids
+                    ),
                     critic_ro_flip_gain=ro_flip_gain,
                     lr_base_p=lr_p_no_v4,
                     track_secant=track_sec,
@@ -2994,12 +3052,17 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                     g_ref_t=slow_g_ref_t,
                     p_dec=p_dec,
                     relax_gate=shock_gate,
-                    off_gate=off_gate if use_bn_spatial_polar else 0.0,
+                    off_gate=off_gate,
                     sampled_req=sampled_req_pr,
                 )
 
-            # 3. Batched 5-step Quintic NS for Generator & Depth-Gated Deep Critic 2D / 1x1 Conv2d matrices:
-            self._flush_pending_dense(pending_dense, applied_deltas=applied_deltas, count_critic_ns=is_critic_opt)
+            # 3. Batched 5-step Quintic NS for Generator, Spatial-Conv & Depth-Gated Deep Critic 2D / 1x1 Conv2d matrices:
+            self._flush_pending_dense(
+                pending_dense,
+                applied_deltas=applied_deltas,
+                count_critic_ns=is_critic_opt,
+                preserve_norm_ids=critic_pre_bn_conv_ids,
+            )
 
             # 4. Law 4 Generator-Only C^1 Secant Trust Band with Verified Iterative Backtracking (0 critic probes!):
             alpha_gain = 1.0
@@ -3254,7 +3317,7 @@ class UnifiedV19Optimizer(UnifiedV11EquilibratedOptimizer):
                         if self._player(grp_d["role"]) != "critic":
                             continue
                         for p_d in grp_d["params"]:
-                            if p_d.ndim == 1:
+                            if p_d.ndim == 1 and id(p_d) not in critic_bn_weight_ids:
                                 p_d.mul_(b_scale)
 
             self.last_step_gain = float(alpha_gain)
