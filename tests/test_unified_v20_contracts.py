@@ -2670,15 +2670,29 @@ def test_unified_v20_phase3f_cooling_h1_h6_sync_and_bit_exact_fusion(monkeypatch
     assert oh_hits[0] == 0, f"P3F-1 charts must make 0 F.one_hot calls, got {oh_hits[0]}"
     assert len(d_sc_out) == 1 and abs(d_sc_out[0] - float(y_ch.abs().amax().clamp_min(1e-6).item())) < 1e-6
 
-    # 3. P3F-2: Batched _etc_both_half_chords matches 2x _etc_half_chords & zero-eff_rho short-circuits!
-    x_e = torch.randn(32, 8, generator=gen)
-    va1, ma1, da1, ra1 = _etc_half_chords(x_e[:16], x_e[:16])
-    vb1, mb1, db1, rb1 = _etc_half_chords(x_e[16:], x_e[16:])
-    va2, vb2, m2, d2, r2 = _etc_both_half_chords(x_e, x_e, 16)
-    assert torch.allclose(va1, va2, atol=1e-6) and torch.allclose(vb1, vb2, atol=1e-6)
-    assert torch.allclose(torch.stack((ma1, mb1)), m2, atol=1e-6)
-    assert torch.allclose(torch.stack((da1, db1)), d2, atol=1e-6)
-    assert torch.allclose(torch.stack((ra1, rb1)), r2, atol=1e-6)
+    # 3. P3F-2: Batched _etc_both_half_chords matches 2x _etc_half_chords on even & odd halves (CUDA-deterministic sort median!) & zero-eff_rho short-circuits!
+    for half_n in (15, 16):
+        x_e = torch.randn(2 * half_n, 8, generator=gen)
+        va1, ma1, da1, ra1 = _etc_half_chords(x_e[:half_n], x_e[:half_n])
+        vb1, mb1, db1, rb1 = _etc_half_chords(x_e[half_n:], x_e[half_n:])
+        va2, vb2, m2, d2, r2 = _etc_both_half_chords(x_e, x_e, half_n)
+        assert torch.allclose(va1, va2, atol=1e-6) and torch.allclose(vb1, vb2, atol=1e-6)
+        assert torch.allclose(torch.stack((ma1, mb1)), m2, atol=1e-6)
+        assert torch.allclose(torch.stack((da1, db1)), d2, atol=1e-6)
+        assert torch.allclose(torch.stack((ra1, rb1)), r2, atol=1e-6)
+
+    # Static AST guard: forbid CUDA-nondeterministic median-with-indices (.median(dim=...) / torch.median(x, dim)) in particlegan/_unified_v20/!
+    v20_pkg = REPO_ROOT / "particlegan" / "_unified_v20"
+    for py_path in sorted(v20_pkg.glob("*.py")):
+        tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr == "median":
+                has_dim_kw = any(kw.arg == "dim" for kw in node.keywords)
+                is_torch_med = isinstance(node.func.value, ast.Name) and node.func.value.id == "torch"
+                has_dim_pos = (len(node.args) >= 2) if is_torch_med else (len(node.args) >= 1)
+                assert not (has_dim_kw or has_dim_pos), (
+                    f"CUDA-nondeterministic median(dim=...) forbidden in {py_path.name}:{node.lineno}"
+                )
 
     rec_etc = UnifiedV20StepRecord()
     rec_etc.ema_push_res = 0.05

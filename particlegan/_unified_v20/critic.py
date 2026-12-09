@@ -186,11 +186,20 @@ def _etc_both_half_chords(
     dmat_2 = torch.cdist(feat_2, feat_2, p=2.0)
     triu = _cached_etc_triu(half, dmat_2.device)
     tri_vals_2 = dmat_2[:, triu[0], triu[1]]
-    med_2 = tri_vals_2.median(dim=1).values if tri_vals_2.shape[1] > 0 else dmat_2.new_zeros((2,))
+    n_tri = int(tri_vals_2.shape[1])
+    if n_tri > 0:
+        tri_s = tri_vals_2.sort(dim=1).values
+        med_raw = tri_s[:, (n_tri - 1) // 2]
+        med_2 = torch.where(torch.isfinite(tri_s[:, -1]), med_raw, tri_s[:, -1])
+    else:
+        med_2 = dmat_2.new_zeros((2,))
     dmat_2.diagonal(dim1=-2, dim2=-1).fill_(float("inf"))
     nn_d_2, nn_idx_2 = dmat_2.min(dim=2)
     safe_med_2 = torch.where(med_2 > 1e-12, med_2, med_2.new_ones(()))
-    r_nn_2 = torch.where(med_2 > 1e-12, nn_d_2.median(dim=1).values / safe_med_2, med_2.new_zeros(()))
+    nn_s = nn_d_2.sort(dim=1).values
+    nn_med_raw = nn_s[:, (half - 1) // 2]
+    nn_med_2 = torch.where(torch.isfinite(nn_s[:, -1]), nn_med_raw, nn_s[:, -1])
+    r_nn_2 = torch.where(med_2 > 1e-12, nn_med_2 / safe_med_2, med_2.new_zeros(()))
     dup_2 = (nn_d_2 <= (1e-5 * safe_med_2.unsqueeze(1))).to(dtype=torch.float32).mean(dim=1)
     v_a = flat_2[0].index_select(0, nn_idx_2[0]) - flat_2[0]
     v_b = flat_2[1].index_select(0, nn_idx_2[1]) - flat_2[1]
