@@ -147,9 +147,17 @@ def test_wfr_core_recipe_forge_contracts_and_clockfree():
     validate_documentation(ROOT, doc, "wfr_core")
     tasks = load_tasks(ROOT)
     proto = json.loads((ROOT / "configs/forge/protocols/screening.json").read_text())
+    scoped_component_diagnostics = {
+        "cap_pareto_conflict",
+        "cpu_update_overhead",
+        "mixed_derivative_r1r2",
+    }
     for tid, task in tasks.items():
         blockers = task_preflight(task, idea, proto, root=ROOT, tasks=tasks)
-        assert blockers == [], f"{tid} blocked: {blockers}"
+        if tid in scoped_component_diagnostics:
+            assert blockers, f"{tid} should report formulation/component scope blocker for wfr_core"
+        else:
+            assert blockers == [], f"{tid} blocked: {blockers}"
 
 
 # ---------------------------------------------------------------------------

@@ -46,6 +46,7 @@ from particlegan import (
     UnifiedV17CondFiberBank,
     UnifiedV17GANLoss,
     UnifiedV17StepRecord,
+    UnifiedV19GANLoss,
     bind_formulation_records,
     critic_g_step_mode,
     get_recipe,
@@ -901,7 +902,7 @@ def _run_default_recipe_paired_steps(
 ) -> Tuple[Any, nn.Module, nn.Module]:
     recipe = get_recipe(batch_size=b_n, z_dim=4, num_particles=16)
     gan = recipe.make_loss()
-    assert isinstance(gan, UnifiedV17GANLoss)
+    assert isinstance(gan, UnifiedV19GANLoss)
 
     gen_m = _init_small_deterministic(_WidePairedGen(recipe.z_dim, d_c, d_x, hidden=4), seed=seed)
     disc_m = _init_small_deterministic(_WidePairedCritic(d_x, d_c, hidden=4), seed=seed + 1)

@@ -204,4 +204,5 @@ def test_problem_summary_follows_actual_selected_table_not_stale_historical_clai
         line = next(line for line in text.splitlines() if line.startswith(prefix))
         expected = ("Selected recorded PASS: " + ", ".join(passers) if passers else "No selected recorded PASS")
         assert expected in line
-    assert "Historical diagnosis (2026-10-15)" in text
+    evidence_date = read_json(ROOT / "reports/forge/problem-definitions.json")["evidence_date"]
+    assert f"Historical diagnosis ({evidence_date})" in text

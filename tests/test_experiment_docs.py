@@ -408,7 +408,7 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
     assert set(catalog["experiments"]) == {p.stem for p in _all_base_task_paths()}
-    assert catalog["full_suite_count"] == 66
+    assert catalog["full_suite_count"] == 70
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256

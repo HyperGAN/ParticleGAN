@@ -2,7 +2,7 @@
   "automation_digest": "975631e907a1ca668dde96bd2837db3d6c54dadeacaf628069d8333c4539ee33",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "2dcded3113fa14872fea53f88056765a2d1b82a4b8a3937c3319ba9014863630",
+  "input_digest": "41229affb8a1b0a5a6954dac6fcd49ef37c902a80e29b7a53d11745e38c7d06c",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -1859,7 +1859,7 @@
     "configs/forge/tasks/interp_saddle_barycentric.json": "1a17c7521b728f0954eb897ea1d51dc3190807c1c0ee4f2813c1fa36ac7008dd",
     "configs/forge/tasks/interp_sparse_arc.json": "be49876c9255cdcf8d148eec28c17a67545cf4ffb3089d6f14df6df98cf2b45a",
     "configs/forge/tasks/matched_hex_codebook_noise.json": "aa94ba1dacd9dc6bc17631f859aa3c3e7747f19acb28281c67188dd102f20715",
-    "configs/forge/tasks/mixed_derivative_r1r2.json": "04f55e97babdf52a48a7316c7225ba4167d7159a34b13b224a6d03f64430f975",
+    "configs/forge/tasks/mixed_derivative_r1r2.json": "b594401f8144ed42225a9740b6522abc8029c790363fcae877f51d8c02e27e84",
     "configs/forge/tasks/model_ae_gan_multimodal.json": "29e7bfd255002c01bc8d97b57d53ddb2711312aa934d61a08acab88945140a25",
     "configs/forge/tasks/model_ae_reconstruction.json": "e3f52a2d6e7e0b86d31d9a20c7bfed46022d9b2c0546494e99760817bf959728",
     "configs/forge/tasks/model_misgan_four_mode.json": "7639e3e717e3f28a0b89a0f1f690b7d06dde0408cc7e105b533e4f30f1f2f97e",
@@ -9042,7 +9042,7 @@
   },
   "operational_lifecycle_digest": "a9af4314073c4377eb6fc81c5cb20417930f4e0c3e36165961fca921a04ab15b",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "2f0427a7f744abfbed257109d77e49545e746cce0f66a6aea4c70356faae0ce8",
+    "reports/forge/EXPERIMENT_MEMORY.md": "cb71355a577792342cd462d45cde386a47e0c075703817741fcd218cfffad7f4",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],

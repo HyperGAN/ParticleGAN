@@ -536,7 +536,7 @@ def test_critic_peak_rms_spike_lock_relaxation_preserves_nash_settling_degree0_a
         gen = torch.Generator().manual_seed(1801)
         with torch.no_grad():
             for m in d_mod:
-                nn.init.orthogonal_(m.weight, gain=0.05)
+                nn.init.orthogonal_(m.weight, gain=0.05, generator=gen)
         targets = (0.10 * math.sqrt(32.0), 0.01 * math.sqrt(32.0), 0.50)
         basis: list[tuple[torch.Tensor, torch.Tensor]] = []
         for m, target_norm in zip(d_mod, targets):
@@ -693,9 +693,9 @@ def test_critic_peak_rms_spike_lock_relaxation_preserves_nash_settling_degree0_a
 
     # 5. Fast -> Slow -> Fast envelope handoff must not revert relaxed peak_rms back to stale peak_rms_val.
     d_hs = nn.Linear(32, 32, bias=False)
-    with torch.no_grad():
-        nn.init.orthogonal_(d_hs.weight, gain=0.05)
     gen_hs = torch.Generator().manual_seed(1802)
+    with torch.no_grad():
+        nn.init.orthogonal_(d_hs.weight, gain=0.05, generator=gen_hs)
     u_hs = torch.randn((32, 32), generator=gen_hs)
     u_hs = u_hs / u_hs.norm()
     v_hs = torch.randn((32, 32), generator=gen_hs)
