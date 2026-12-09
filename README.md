@@ -25,7 +25,7 @@ sustain quality on matched hardware. [The agent research loop for GAN stabilizat
 Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.16.2)
+python -m pip install particlegan           # the library (0.17.0)
 ```
 
 To run the examples, experiments and tests, install from source with the extras you need:
@@ -79,7 +79,7 @@ A model family selects what is being trained. A trainer preset supplies its
 losses, optimizers, penalties and prior update rule. For example,
 `get_recipe("ae_gan", trainer="ka2")` selects an autoencoder GAN with KA2
 updates in a caller-owned loop. For the unconditional scalar GAN above,
-`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v18.
+`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v19.
 [Recipe selector](particlegan/recipes.py) · [Recipe settings](docs/api.md#recipes-and-defaults) · [Unified family results](reports/forge/families/unified.md)
 
 Without `prior=`, the trainer builds a randomly drawn particle table. Networks
