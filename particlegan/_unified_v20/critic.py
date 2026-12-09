@@ -464,6 +464,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._critic_has_batchnorm: bool = False
         self._critic_bn_weight_ids: FrozenSet[int] = frozenset()
         self._critic_pre_bn_conv_ids: FrozenSet[int] = frozenset()
+        self._c64_cache: Dict[str, Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]] = {}
         self.cond_fiber_bank = UnifiedV20CondFiberBank()
         self._live_captures: List[List[Any]] = []
         self._last_probe_actual_input: Optional[torch.Tensor] = None
@@ -477,6 +478,44 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._v20_y_atomic_b12_cache: Any = None
         self._v20_y_contrast_cache: Any = None
         self._v20_y_mask_bin_cache: Any = None
+
+    def _get_c64_consts(
+        self, dev: torch.device
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+        key = str(dev)
+        cached = self._c64_cache.get(key)
+        if cached is not None:
+            return cached
+        z64 = torch.zeros((), device=dev, dtype=torch.float64)
+        o64 = torch.ones((), device=dev, dtype=torch.float64)
+        w0 = _MEM_PUSH_HI - _MEM_PUSH_LO
+        w1 = _MEM_MARGIN_HI - _MEM_MARGIN_LO
+        ss_mul = torch.stack(
+            [
+                torch.full((), v, device=dev, dtype=torch.float64)
+                for v in (-1.0 / w0, -1.0 / w1, 1.0 / _MEM_MARGIN_LO_WIDTH, -1.0 / _MEM_STARVED_MARGIN_WIDTH)
+            ]
+        )
+        ss_add = torch.stack(
+            [
+                torch.full((), v, device=dev, dtype=torch.float64)
+                for v in (
+                    _MEM_PUSH_HI / w0,
+                    _MEM_MARGIN_HI / w1,
+                    -_MEM_MARGIN_LO_FLOOR / _MEM_MARGIN_LO_WIDTH,
+                    -_MEM_STARVED_MARGIN_LO / _MEM_STARVED_MARGIN_WIDTH,
+                )
+            ]
+        )
+        beta2 = torch.stack(
+            (torch.full((), 0.90, device=dev, dtype=torch.float64), torch.full((), _MEM_RT_EMA_BETA, device=dev, dtype=torch.float64))
+        )
+        om_beta2 = torch.stack(
+            (torch.full((), 0.10, device=dev, dtype=torch.float64), torch.full((), 1.0 - _MEM_RT_EMA_BETA, device=dev, dtype=torch.float64))
+        )
+        cached = (z64, o64, ss_mul, ss_add, beta2, om_beta2)
+        self._c64_cache[key] = cached
+        return cached
 
     @property
     def _g_probe_cache(self) -> Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]]:
@@ -676,48 +715,80 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
             return
         dev = real_logits.device
-        r_flat = real_logits.detach().float()
-        f_flat = fake_logits.detach().float()
-        if r_flat.ndim == 1 or (r_flat.ndim == 2 and int(r_flat.shape[1]) == 1):
-            r_vec = r_flat.reshape(-1)
-            r_mean_f = r_vec.mean()
-            r_m = r_mean_f.double()
+        z64, o64, ss_mul, ss_add, beta2, om_beta2 = self._get_c64_consts(dev)
+        r_flat = real_logits.detach()
+        if r_flat.dtype != torch.float32:
+            r_flat = r_flat.float()
+        f_flat = fake_logits.detach()
+        if f_flat.dtype != torch.float32:
+            f_flat = f_flat.float()
+        r_is_vec = r_flat.ndim == 1 or (r_flat.ndim == 2 and int(r_flat.shape[1]) == 1)
+        f_is_vec = f_flat.ndim == 1 or (f_flat.ndim == 2 and int(f_flat.shape[1]) == 1)
+        rf_stacked: Optional[torch.Tensor] = None
+        if r_is_vec and f_is_vec and r_flat.numel() == f_flat.numel():
+            rf_stacked = torch.stack((r_flat.reshape(-1), f_flat.reshape(-1)), dim=0)
+            rf_m = rf_stacked.mean(dim=1)
+            r_mean_f, f_mean_f = rf_m[0], rf_m[1]
+            margin = (r_mean_f.double() - f_mean_f.double()).clamp(-50.0, 50.0)
+            r_vec = rf_stacked[0]
+            f_vec = rf_stacked[1]
         else:
-            r_vec = r_flat.reshape(r_flat.shape[0], -1).mean(dim=-1) if r_flat.ndim >= 1 else r_flat.reshape(-1)
-            r_mean_f = r_vec.mean()
-            r_m = r_flat.mean().double()
-        if f_flat.ndim == 1 or (f_flat.ndim == 2 and int(f_flat.shape[1]) == 1):
-            f_vec = f_flat.reshape(-1)
-            f_mean_f = f_vec.mean()
-            f_m = f_mean_f.double()
-        else:
-            f_vec = f_flat.reshape(f_flat.shape[0], -1).mean(dim=-1) if f_flat.ndim >= 1 else f_flat.reshape(-1)
-            f_mean_f = f_vec.mean()
-            f_m = f_flat.mean().double()
-        margin = (r_m - f_m).clamp(-50.0, 50.0)
-        fin_m = torch.isfinite(margin)
+            if r_is_vec:
+                r_vec = r_flat.reshape(-1)
+                r_mean_f = r_vec.mean()
+                r_m = r_mean_f.double()
+            else:
+                r_vec = r_flat.reshape(r_flat.shape[0], -1).mean(dim=-1) if r_flat.ndim >= 1 else r_flat.reshape(-1)
+                r_mean_f = r_vec.mean()
+                r_m = r_flat.mean().double()
+            if f_is_vec:
+                f_vec = f_flat.reshape(-1)
+                f_mean_f = f_vec.mean()
+                f_m = f_mean_f.double()
+            else:
+                f_vec = f_flat.reshape(f_flat.shape[0], -1).mean(dim=-1) if f_flat.ndim >= 1 else f_flat.reshape(-1)
+                f_mean_f = f_vec.mean()
+                f_m = f_flat.mean().double()
+            margin = (r_m - f_m).clamp(-50.0, 50.0)
 
-        if self._ema_margin_t is not None and self._ema_margin_t.device == dev:
-            prev_m = self._ema_margin_t
-        else:
-            if self._ema_margin_t is not None:
-                self._flush_ema_scalars()
-            prev_m = real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
+        # Load pending or host (prev_m, prev_rt, prev_pm) with at most 1 packed H2D tensor.
+        m_on = self._ema_margin_t is not None and self._ema_margin_t.device == dev
+        rt_on = self._ema_rt_t is not None and self._ema_rt_t.device == dev
+        pm_on = self._p_mem_t is not None and self._p_mem_t.device == dev
+        if (
+            (self._ema_margin_t is not None and not m_on)
+            or (self._ema_rt_t is not None and not rt_on)
+            or (self._p_mem_t is not None and not pm_on)
+        ):
+            self._flush_ema_scalars()
+            m_on = rt_on = pm_on = False
+        prev_m = (
+            self._ema_margin_t
+            if (m_on and self._ema_margin_t is not None)
+            else real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
+        )
+        prev_rt = (
+            self._ema_rt_t
+            if (rt_on and self._ema_rt_t is not None)
+            else real_logits.new_full((), self._ema_rt_val, dtype=torch.float64)
+        )
+        prev_pm = (
+            self._p_mem_t
+            if (pm_on and self._p_mem_t is not None)
+            else real_logits.new_full((), self._p_mem_val, dtype=torch.float64)
+        )
 
-        if self._margin_init_t is not None and self._margin_init_t.device == dev:
-            prev_init = self._margin_init_t
+        was_init_host = bool(self._margin_initialized_val and self._margin_init_t is None)
+        if was_init_host:
+            was_init_t: Optional[torch.Tensor] = None
         else:
-            if self._margin_init_t is not None:
-                self._flush_ema_scalars()
-            prev_init = real_logits.new_full((), 1.0 if self._margin_initialized_val else 0.0, dtype=torch.float64)
-
-        was_init = prev_init > 0.5
-        self._step_margin_jump_t = torch.where(was_init & fin_m, (margin - prev_m).abs(), margin.new_zeros(()))
-        self._step_margin_jump_val = 0.0
-        self._step_margin_observed = True
-        updated_m = torch.where(was_init, 0.90 * prev_m + 0.10 * margin, margin)
-        self._ema_margin_t = torch.where(fin_m, updated_m, prev_m)
-        self._margin_init_t = torch.where(fin_m, prev_init.new_full((), 1.0), prev_init)
+            if self._margin_init_t is not None and self._margin_init_t.device == dev:
+                prev_init = self._margin_init_t
+            else:
+                if self._margin_init_t is not None:
+                    self._flush_ema_scalars()
+                prev_init = o64 if self._margin_initialized_val else z64
+            was_init_t = prev_init > 0.5
 
         # For batch-coupled critics (BatchNorm/Dropout), separate real/fake train-mode passes confound D_real vs D_fake
         # with mini-batch statistics; once approaching the manifold (prev_pr < 0.26; 0 calls off-manifold / on dcgan_r256),
@@ -766,30 +837,42 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
 
         if bn_eval_pair is not None:
             r_rt, f_rt = bn_eval_pair
-            r_rt_m = r_rt.mean()
-            f_rt_m = f_rt.mean()
-            mid = 0.5 * (r_rt_m + f_rt_m)
-            rt_d = (0.5 * (torch.sign(r_rt - mid).mean() + torch.sign(-(f_rt - mid)).mean())).double()
-            m_mem_raw = (r_rt_m - f_rt_m).double().clamp(-50.0, 50.0)
+            rf_ev = torch.stack((r_rt, f_rt), dim=0)
+            rf_ev_m = rf_ev.mean(dim=1)
+            mid = rf_ev_m.mean()
+            sgn_ev = torch.sign(rf_ev - mid).mean(dim=1)
+            rt_d = (0.5 * (sgn_ev[0] - sgn_ev[1])).double()
+            m_mem_raw: Optional[torch.Tensor] = (rf_ev_m[0] - rf_ev_m[1]).double().clamp(-50.0, 50.0)
+        elif rf_stacked is not None:
+            mid = 0.5 * (r_mean_f + f_mean_f)
+            sgn_rf = torch.sign(rf_stacked - mid).mean(dim=1)
+            rt_d = (0.5 * (sgn_rf[0] - sgn_rf[1])).double()
+            m_mem_raw = None
         else:
             mid = 0.5 * (r_mean_f + f_mean_f)
             rt_d = (0.5 * (torch.sign(r_vec - mid).mean() + torch.sign(-(f_vec - mid)).mean())).double()
             m_mem_raw = None
-        fin_rt = torch.isfinite(rt_d)
-        if self._ema_rt_t is not None and self._ema_rt_t.device == dev:
-            prev_rt = self._ema_rt_t
+
+        # Vectorized [2] update for (ema_margin, ema_rt) + margin jump:
+        cur2 = torch.stack((margin, rt_d))
+        prev2 = torch.stack((prev_m, prev_rt))
+        fin2 = torch.isfinite(cur2)
+        if was_init_host:
+            upd2 = beta2 * prev2 + om_beta2 * cur2
+            next2 = torch.where(fin2, upd2, prev2)
+            m_ema, ema_rt_raw = next2.unbind(0)
+            self._step_margin_jump_t = torch.where(fin2[0], (margin - prev_m).abs(), z64)
         else:
-            if self._ema_rt_t is not None:
-                self._flush_ema_scalars()
-            prev_rt = real_logits.new_full((), self._ema_rt_val, dtype=torch.float64)
-        if self._p_mem_t is not None and self._p_mem_t.device == dev:
-            prev_pm = self._p_mem_t
-        else:
-            if self._p_mem_t is not None:
-                self._flush_ema_scalars()
-            prev_pm = real_logits.new_full((), self._p_mem_val, dtype=torch.float64)
-        new_rt = torch.where(was_init, _MEM_RT_EMA_BETA * prev_rt + (1.0 - _MEM_RT_EMA_BETA) * rt_d, rt_d)
-        ema_rt = torch.where(fin_rt, new_rt.clamp(-1.0, 1.0), prev_rt)
+            assert was_init_t is not None
+            upd2 = torch.where(was_init_t, beta2 * prev2 + om_beta2 * cur2, cur2)
+            next2 = torch.where(fin2, upd2, prev2)
+            m_ema, ema_rt_raw = next2.unbind(0)
+            self._step_margin_jump_t = torch.where(was_init_t & fin2[0], (margin - prev_m).abs(), z64)
+            self._margin_init_t = torch.where(fin2[0], o64, prev_init)
+        self._step_margin_jump_val = 0.0
+        self._step_margin_observed = True
+        self._ema_margin_t = m_ema
+        ema_rt = ema_rt_raw.clamp(-1.0, 1.0)
         self._ema_rt_t = ema_rt
 
         pr_val = (
@@ -797,49 +880,26 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             if (self._ema_push_res_t is not None and self._ema_push_res_t.device == dev)
             else real_logits.new_full((), self._ema_push_res_val, dtype=torch.float64)
         )
-        m_ema = (
-            self._ema_margin_t
-            if (self._ema_margin_t is not None and self._ema_margin_t.device == dev)
-            else real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
-        )
         m_val = m_mem_raw if m_mem_raw is not None else m_ema
-        z64 = prev_pm.new_zeros(())
         m_abs = m_val.abs()
-        m_fin = torch.isfinite(m_val)
-        g_pr = torch.where(
-            torch.isfinite(pr_val),
-            _etc_smoothstep01_t((_MEM_PUSH_HI - pr_val) / (_MEM_PUSH_HI - _MEM_PUSH_LO)),
-            z64,
-        )
-        g_m_hi = torch.where(
-            m_fin,
-            _etc_smoothstep01_t((_MEM_MARGIN_HI - m_abs) / (_MEM_MARGIN_HI - _MEM_MARGIN_LO)),
-            z64,
-        )
-        g_m_lo = torch.where(
-            m_fin,
-            _etc_smoothstep01_t((m_val - _MEM_MARGIN_LO_FLOOR) / _MEM_MARGIN_LO_WIDTH),
-            z64,
-        )
-        g_starved = torch.where(
-            m_fin,
-            _etc_smoothstep01_t((-m_val - _MEM_STARVED_MARGIN_LO) / _MEM_STARVED_MARGIN_WIDTH),
-            z64,
-        )
+
+        # F2 packed [4] smoothstep (8 ops total vs ~38 ops across 4 separate _etc_smoothstep01_t calls):
+        g_in = torch.stack((pr_val, m_abs, m_val, m_val)) * ss_mul + ss_add
+        g_t = g_in.clamp(0.0, 1.0)
+        g_ss = torch.where(torch.isfinite(g_in), g_t * g_t * (3.0 - 2.0 * g_t), z64)
+        g_pr, g_m_hi, g_m_lo, g_starved = g_ss.unbind(0)
+
         g_eq = g_pr * g_m_hi
         rt_target_base = _MEM_BN_RT_TARGET if bn_eval_pair is not None else _MEM_RT_TARGET
         rt_hold_lo = _MEM_BN_RT_HOLD_LO if bn_eval_pair is not None else _MEM_RT_HOLD_LO
         r_target_eff = rt_target_base + _MEM_MARGIN_SLOPE * torch.relu(m_abs - _MEM_MARGIN_KNEE)
         err_up = ema_rt - r_target_eff
         err_lo = ema_rt - rt_hold_lo
-        dp_up = g_eq * g_m_lo * (_MEM_ETA_UP * err_up)
-        dp_dn_hold = g_eq * (_MEM_ETA_DOWN_HOLD * err_up)
-        dp_dn_fast = g_eq * (_MEM_ETA_DOWN_FAST * err_lo)
-        dp_dn = torch.where(err_lo < 0.0, dp_dn_hold + dp_dn_fast, dp_dn_hold)
+        dp_up = (g_eq * g_m_lo) * (_MEM_ETA_UP * err_up)
+        dp_dn = g_eq * (_MEM_ETA_DOWN_HOLD * err_up + torch.where(err_lo < 0.0, _MEM_ETA_DOWN_FAST * err_lo, z64))
         dp_starved = g_starved * (-_MEM_OFF_RELAX * prev_pm)
         dp_in = torch.where(err_up >= 0.0, dp_up + dp_starved, torch.minimum(dp_dn, dp_starved))
-        dp = torch.where(g_eq > 0.0, dp_in, -_MEM_OFF_RELAX * prev_pm)
-        new_pm = (prev_pm + dp).clamp(0.0, 1.0)
+        new_pm = (prev_pm + torch.where(g_eq > 0.0, dp_in, -_MEM_OFF_RELAX * prev_pm)).clamp(0.0, 1.0)
         self._p_mem_t = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)
 
     @torch.no_grad()
@@ -854,8 +914,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         if x_real is None or x_real.numel() == 0:
             return
         dev = x_real.device
+        z64, o64 = self._get_c64_consts(dev)[:2]
         step_tag = int(getattr(self, "observed_steps", 0))
-        xr = x_real.detach().reshape(x_real.shape[0], -1).float()
+        xr_raw = x_real.detach().reshape(x_real.shape[0], -1)
+        xr = xr_raw if xr_raw.dtype == torch.float32 else xr_raw.float()
         dim_s = int(xr.shape[1])
         has_fake_pair = (
             x_fake is not None
@@ -863,31 +925,51 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             and int(x_fake.shape[0]) == int(x_real.shape[0])
             and int(x_fake.numel()) == int(x_real.numel())
         )
-        xf: Optional[torch.Tensor] = (
-            x_fake.detach().reshape(x_fake.shape[0], -1).float() if has_fake_pair else None
-        )
-        is_sparse: Optional[torch.Tensor] = None
-        if dim_s >= 128 and not _has_spatial_dims(x_real):
-            obs_rate = (xr != 0).float().mean().double()
-            is_sparse = (obs_rate < 0.50) & (obs_rate > 1e-4)
-            p_eff = torch.where(is_sparse, obs_rate.clamp_min(1e-4), obs_rate.new_full((), 1.0))
-            sc_sq = xr.square().sum(dim=-1).mean().double() / p_eff
-            sc_real_raw = sc_sq.clamp_min(0.0).sqrt()
-        else:
-            sc_real_raw = xr.square().sum(dim=-1).mean().sqrt().double()
-        if xf is not None:
-            sc_fake_raw = xf.square().sum(dim=-1).mean().double().sqrt()
+        xf: Optional[torch.Tensor] = None
+        if has_fake_pair:
+            assert x_fake is not None
+            xf_raw = x_fake.detach().reshape(x_fake.shape[0], -1)
+            xf = xf_raw if xf_raw.dtype == torch.float32 else xf_raw.float()
+
+        use_sparse_check = dim_s >= 128 and not _has_spatial_dims(x_real)
+        xrf_stacked: Optional[torch.Tensor] = None
+        if xf is not None and not use_sparse_check:
+            # F2 stacked [2, B, D] reductions for sc_real, sc_fake, mean_gap, std_gap in one pass:
+            xrf_stacked = torch.stack((xr, xf), dim=0)
+            sc_both = (xrf_stacked * xrf_stacked).sum(dim=-1).mean(dim=-1).double().sqrt()
+            sc_real_raw, sc_fake_raw = sc_both.unbind(0)
             sc = torch.where(sc_real_raw <= (1e-12 * sc_fake_raw), sc_fake_raw, sc_real_raw).clamp_min(1e-12)
         else:
-            sc = sc_real_raw.clamp_min(1e-12)
+            if use_sparse_check:
+                obs_rate = (xr != 0).float().mean().double()
+                is_sparse = (obs_rate < 0.50) & (obs_rate > 1e-4)
+                p_eff = torch.where(is_sparse, obs_rate.clamp_min(1e-4), o64)
+                sc_sq = (xr * xr).sum(dim=-1).mean().double() / p_eff
+                sc_real_raw = sc_sq.clamp_min(0.0).sqrt()
+            else:
+                sc_real_raw = (xr * xr).sum(dim=-1).mean().sqrt().double()
+            if xf is not None:
+                sc_fake_raw = (xf * xf).sum(dim=-1).mean().double().sqrt()
+                sc = torch.where(sc_real_raw <= (1e-12 * sc_fake_raw), sc_fake_raw, sc_real_raw).clamp_min(1e-12)
+            else:
+                sc = sc_real_raw.clamp_min(1e-12)
         fin_sc = torch.isfinite(sc)
 
-        if self._ema_data_scale_t is not None and self._ema_data_scale_t.device == dev:
-            prev_sc = self._ema_data_scale_t
-        else:
-            if self._ema_data_scale_t is not None:
-                self._flush_ema_scalars()
-            prev_sc = x_real.new_full((), self._ema_data_scale_val, dtype=torch.float64)
+        sc_on = self._ema_data_scale_t is not None and self._ema_data_scale_t.device == dev
+        pr_on = self._ema_push_res_t is not None and self._ema_push_res_t.device == dev
+        if (self._ema_data_scale_t is not None and not sc_on) or (self._ema_push_res_t is not None and not pr_on):
+            self._flush_ema_scalars()
+            sc_on = pr_on = False
+        prev_sc = (
+            self._ema_data_scale_t
+            if (sc_on and self._ema_data_scale_t is not None)
+            else x_real.new_full((), self._ema_data_scale_val, dtype=torch.float64)
+        )
+        prev_pr_init = (
+            self._ema_push_res_t
+            if (pr_on and self._ema_push_res_t is not None)
+            else (x_real.new_full((), self._ema_push_res_val, dtype=torch.float64) if xf is not None else None)
+        )
 
         if step_tag > 0:
             safe_prev_sc = prev_sc.clamp_min(1e-30)
@@ -895,8 +977,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             ds_shift_s = torch.where(ds_ratio_s >= 1.0, ds_ratio_s, 1.0 / ds_ratio_s.clamp_min(1e-30))
             self._step_scale_shock_t = torch.where(
                 fin_sc & (prev_sc > 1e-30) & (ds_shift_s > 1.5),
-                sc.new_ones(()),
-                sc.new_zeros(()),
+                o64,
+                z64,
             )
             self._step_scale_shock_val = False
         else:
@@ -909,20 +991,19 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._ema_data_scale_t = new_sc
 
         if xf is not None:
-            mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm().double()
-            std_gap = (xf.std().double() - xr.std().double()).abs()
+            assert prev_pr_init is not None
+            if xrf_stacked is not None:
+                m_both = xrf_stacked.mean(dim=1)
+                mean_gap = (m_both[1] - m_both[0]).norm().double()
+                s_both = xrf_stacked.flatten(1).std(dim=1).double()
+                std_gap = (s_both[1] - s_both[0]).abs()
+            else:
+                mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm().double()
+                std_gap = (xf.std().double() - xr.std().double()).abs()
             rel_gap = ((mean_gap + 0.5 * std_gap) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
             fin_rg = torch.isfinite(rel_gap)
-
-            if self._ema_push_res_t is not None and self._ema_push_res_t.device == dev:
-                prev_pr = self._ema_push_res_t
-            else:
-                if self._ema_push_res_t is not None:
-                    self._flush_ema_scalars()
-                prev_pr = x_real.new_full((), self._ema_push_res_val, dtype=torch.float64)
-
-            cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr + 0.08 * rel_gap)
-            self._ema_push_res_t = torch.where(fin_rg, cand_pr, prev_pr)
+            cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
+            self._ema_push_res_t = torch.where(fin_rg, cand_pr, prev_pr_init)
 
     def clear_transient_captures(self) -> None:
         if hasattr(self, "_live_captures") and self._live_captures:
@@ -1248,11 +1329,17 @@ def _unified_v20_critic_pre_hook(
         v_b_d = v_b if v_b.device == dev else v_b.to(device=dev)
         rho_d = eff_rho_t if eff_rho_t.device == dev else eff_rho_t.to(device=dev)
         hx = bx // 2
-        g1 = _etc_splitmix_randn((hx, n_b), phi, salt * 2, dev)
-        g2 = _etc_splitmix_randn((bx - hx, n_a), phi, salt * 2 + 1, dev)
-        d1 = (g1 @ v_b_d) * (rho_d * (1.0 / math.sqrt(float(max(1, n_b)))))
-        d2 = (g2 @ v_a_d) * (rho_d * (1.0 / math.sqrt(float(max(1, n_a)))))
-        delta = torch.cat((d1, d2), dim=0).reshape_as(x)
+        if n_a == n_b:
+            # F2 merged SplitMix draw when half-batch sizes match (saves 1 full _etc_splitmix_randn pass):
+            g_all = _etc_splitmix_randn((bx, n_b), phi, salt * 2, dev)
+            rho_s = rho_d * (1.0 / math.sqrt(float(max(1, n_b))))
+            delta = (torch.cat((g_all[:hx] @ v_b_d, g_all[hx:] @ v_a_d), dim=0) * rho_s).reshape_as(x)
+        else:
+            g1 = _etc_splitmix_randn((hx, n_b), phi, salt * 2, dev)
+            g2 = _etc_splitmix_randn((bx - hx, n_a), phi, salt * 2 + 1, dev)
+            d1 = (g1 @ v_b_d) * (rho_d * (1.0 / math.sqrt(float(max(1, n_b)))))
+            d2 = (g2 @ v_a_d) * (rho_d * (1.0 / math.sqrt(float(max(1, n_a)))))
+            delta = torch.cat((d1, d2), dim=0).reshape_as(x)
         delta = torch.where(torch.isfinite(delta), delta, torch.zeros_like(delta)).to(dtype=x.dtype)
     x_tilde = x + delta
     if getattr(module, "_t2_pending_source_key", None) is None:

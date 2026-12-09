@@ -1066,7 +1066,7 @@ def _critic_needs_secant(critic: Optional[nn.Module]) -> bool:
 def _scale_safe_row_norm(flat: torch.Tensor) -> torch.Tensor:
     """Exact ``1e-30``-safe, overflow-safe per-row Euclidean norm without FP32 squaring underflow."""
     max_abs = flat.abs().amax(dim=1, keepdim=True)
-    safe_max = torch.where(max_abs > 0.0, max_abs, torch.ones_like(max_abs))
+    safe_max = torch.where(max_abs > 0.0, max_abs, max_abs.new_ones(()))
     return (flat / safe_max).norm(dim=1) * max_abs.squeeze(1)
 
 
@@ -2405,14 +2405,15 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             if init_t is not None and hasattr(rec, "_flush_ema_scalars"):
                 rec._flush_ema_scalars()
             init_flag = bool(_read_rec_host_attr(rec, "_margin_initialized_val", "margin_initialized", False))
-            is_init = torch.tensor(init_flag, device=dev, dtype=torch.bool)
+            is_init = torch.full((), init_flag, device=dev, dtype=torch.bool)
         m_t = getattr(rec, "_ema_margin_t", None)
         if m_t is not None and m_t.device == dev:
             m_val = m_t.detach().double()
         else:
             if m_t is not None and hasattr(rec, "_flush_ema_scalars"):
                 rec._flush_ema_scalars()
-            m_val = torch.tensor(
+            m_val = torch.full(
+                (),
                 float(_read_rec_host_attr(rec, "_ema_margin_val", "ema_margin", 0.0)),
                 device=dev,
                 dtype=torch.float64,
@@ -2462,7 +2463,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         else:
             if gs_t is not None and hasattr(rec, "_flush_ema_scalars"):
                 rec._flush_ema_scalars()
-            gs = torch.tensor(
+            gs = torch.full(
+                (),
                 max(0.0, float(_read_rec_host_attr(rec, "_ema_grad_sq_val", "ema_grad_sq", 0.0))),
                 device=dev,
                 dtype=torch.float64,
@@ -2473,7 +2475,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         else:
             if gi_t is not None and hasattr(rec, "_flush_ema_scalars"):
                 rec._flush_ema_scalars()
-            gi = torch.tensor(
+            gi = torch.full(
+                (),
                 bool(_read_rec_host_attr(rec, "_grad_sq_initialized_val", "grad_sq_initialized", False)),
                 device=dev,
                 dtype=torch.bool,
@@ -2484,7 +2487,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         else:
             if pm_t is not None and hasattr(rec, "_flush_ema_scalars"):
                 rec._flush_ema_scalars()
-            pm = torch.tensor(
+            pm = torch.full(
+                (),
                 float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0)),
                 device=dev,
                 dtype=torch.float64,
@@ -2495,7 +2499,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         else:
             if pr_t is not None and hasattr(rec, "_flush_ema_scalars"):
                 rec._flush_ema_scalars()
-            pr = torch.tensor(
+            pr = torch.full(
+                (),
                 float(_read_rec_host_attr(rec, "_ema_push_res_val", "ema_push_res", 1.0)),
                 device=dev,
                 dtype=torch.float64,
@@ -2610,13 +2615,9 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             )
         )
         if guaranteed_fire:
-            if has_gs_t and hasattr(rec, "_flush_ema_scalars"):
-                rec._flush_ema_scalars()
-                grad_init_host = bool(getattr(rec, "grad_sq_initialized", False))
-                r_bar_host = math.sqrt(max(0.0, float(getattr(rec, "ema_grad_sq", 0.0))))
-                ema_pr_exact: Optional[float] = float(getattr(rec, "ema_push_res", 1.0))
-            else:
-                ema_pr_exact = prev_pr_host if not has_pr_t else None
+            # F5 zero-sync guaranteed_fire: use cached host EMAs without forcing a D2H flush
+            # (r_bar_host only gates optional chord-Sinkhorn bypass; opt_d flushes all EMAs in its norm sync).
+            ema_pr_exact: Optional[float] = prev_pr_host if not has_pr_t else None
             rec.d_action_acc = 0.0
             rec.d_amort_count = 0.0
             return True, max(1.0, cnt_new), grad_init_host, r_bar_host, ema_pr_exact

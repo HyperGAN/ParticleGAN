@@ -369,42 +369,48 @@ def _polar_express_prepare(
     """Scale-safe Schatten-8 pre-scaling + free ``PR/m`` extraction (reuses ``A, A2`` directly in step 1)."""
     b_sz, r_dim, c_dim = int(mats.shape[0]), int(mats.shape[1]), int(mats.shape[2])
     orig_dtype = mats.dtype
-    x_f32 = mats.float()
+    x_f32 = mats if orig_dtype == torch.float32 else mats.float()
     if isinstance(smoothing, torch.Tensor):
-        s_ten = smoothing.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1).clamp_min(0.0)
+        s_ten = (
+            smoothing.reshape(b_sz, 1, 1).clamp_min(0.0)
+            if (smoothing.device == mats.device and smoothing.dtype == torch.float32)
+            else smoothing.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1).clamp_min(0.0)
+        )
         has_smooth = True
     else:
         s_val = float(smoothing)
         has_smooth = s_val > 0.0
         s_ten = x_f32.new_full((b_sz, 1, 1), s_val) if has_smooth else None
     max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
-    finite_mat = torch.isfinite(x_f32).all(dim=(1, 2), keepdim=True)
+    # IEEE-754 amax propagates NaN & +Inf, so isfinite(max_abs) is exact for the entire [R, C] slice.
+    finite_mat = torch.isfinite(max_abs)
     m_small = min(r_dim, c_dim)
     use_aug = bool(has_smooth and s_ten is not None and m_small <= 512 and (not post_settle))
     if use_aug:
         assert s_ten is not None
-        scale_ref = torch.maximum(torch.where(finite_mat, max_abs, torch.zeros_like(max_abs)), s_ten)
-        safe_max = torch.where(scale_ref > 0.0, scale_ref, torch.ones_like(scale_ref))
-        x_scaled = torch.where(finite_mat, x_f32 / safe_max, torch.zeros_like(x_f32))
+        scale_ref = torch.maximum(torch.where(finite_mat, max_abs, max_abs.new_zeros(())), s_ten)
+        safe_max = torch.where(scale_ref > 0.0, scale_ref, scale_ref.new_ones(()))
+        x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
         s_scaled = s_ten / safe_max
         frob = x_scaled.flatten(1).norm(dim=1).view(b_sz, 1, 1)
         active = finite_mat & (frob > 1e-30)
         if r_dim == 1 or c_dim == 1:
             unit = x_scaled / torch.hypot(frob, s_scaled).clamp_min(1e-30)
-            return torch.where(active, unit, torch.zeros_like(unit)).to(orig_dtype), None
+            out_1 = torch.where(active, unit, unit.new_zeros(()))
+            return (out_1 if orig_dtype == torch.float32 else out_1.to(orig_dtype)), None
         transposed = r_dim > c_dim
         x_in = x_scaled.transpose(1, 2) if transposed else x_scaled
         m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
-        aug_frob = torch.sqrt(frob.square() + float(m_dim) * s_scaled.square()).clamp_min(1e-30)
+        aug_frob = torch.sqrt(frob * frob + float(m_dim) * (s_scaled * s_scaled)).clamp_min(1e-30)
         inv_aug = 1.0 / aug_frob
         work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
-        x_part = (x_in * inv_aug).to(dtype=work_dtype)
+        x_part = (x_in * inv_aug) if work_dtype == torch.float32 else (x_in * inv_aug).to(dtype=work_dtype)
         eye_b = _cached_eye(m_dim, mats.device, work_dtype).unsqueeze(0).expand(b_sz, m_dim, m_dim)
-        y_part = eye_b * (s_scaled * inv_aug).to(dtype=work_dtype)
-        x0 = torch.cat((x_part, y_part), dim=2)
+        y_scale = (s_scaled * inv_aug) if work_dtype == torch.float32 else (s_scaled * inv_aug).to(dtype=work_dtype)
+        x0 = torch.cat((x_part, eye_b * y_scale), dim=2)
     else:
-        safe_max = torch.where(finite_mat & (max_abs > 0.0), max_abs, torch.ones_like(max_abs))
-        x_scaled = torch.where(finite_mat, x_f32 / safe_max, torch.zeros_like(x_f32))
+        safe_max = torch.where(finite_mat & (max_abs > 0.0), max_abs, max_abs.new_ones(()))
+        x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
         frob = x_scaled.flatten(1).norm(dim=1).view(b_sz, 1, 1)
         active = finite_mat & (frob > 1e-30)
         if r_dim == 1 or c_dim == 1:
@@ -412,31 +418,38 @@ def _polar_express_prepare(
             if has_smooth and s_ten is not None:
                 g_rms = frob * safe_max
                 unit = unit * (g_rms / torch.hypot(g_rms, s_ten).clamp_min(1e-38))
-            return torch.where(active, unit, torch.zeros_like(unit)).to(orig_dtype), None
+            out_1 = torch.where(active, unit, unit.new_zeros(()))
+            return (out_1 if orig_dtype == torch.float32 else out_1.to(orig_dtype)), None
         transposed = r_dim > c_dim
         x_in = x_scaled.transpose(1, 2) if transposed else x_scaled
         m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
         work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
-        x0 = (x_in / frob.clamp_min(1e-30)).to(dtype=work_dtype)
+        x_normed = x_in / frob.clamp_min(1e-30)
+        x0 = x_normed if work_dtype == torch.float32 else x_normed.to(dtype=work_dtype)
 
     # Free Schatten-8 upper bound ||X0||_{S_8} >= sigma_1(X0) & exact Participation Ratio PR/m (reused in step 1!):
     gram0 = torch.bmm(x0, x0.transpose(1, 2))
     gram2_0 = torch.bmm(gram0, gram0)
-    g1_frob_sq = gram0.float().flatten(1).norm(dim=1).square().clamp_min(1e-30)
+    gram0_f = gram0 if work_dtype == torch.float32 else gram0.float()
+    gram2_f = gram2_0 if work_dtype == torch.float32 else gram2_0.float()
+    g1_frob_sq = (gram0_f * gram0_f).sum(dim=(1, 2)).clamp_min(1e-30)
     pr_ratio = (1.0 / (float(m_dim) * g1_frob_sq)).clamp(1.0 / float(m_dim), 1.0)
     pr_min_t = torch.where(active.view(b_sz), pr_ratio, pr_ratio.new_ones(())).amin()
     s8_floor = max(1e-6, (float(m_dim) ** -0.375) * 0.99)
-    s8 = (gram2_0.float().flatten(1).norm(dim=1).view(b_sz, 1, 1).pow(0.25) * 1.01).clamp_min(s8_floor)
-    inv_s8 = (1.0 / s8).to(dtype=work_dtype)
-    inv_s8_2 = (1.0 / s8.square()).to(dtype=work_dtype)
-    inv_s8_4 = (1.0 / s8.pow(4.0)).to(dtype=work_dtype)
-    x_s8 = x0 * inv_s8
-    gram_s8 = gram0 * inv_s8_2
-    gram2_s8 = gram2_0 * inv_s8_4
+    s8 = (gram2_f.flatten(1).norm(dim=1).view(b_sz, 1, 1).pow(0.25) * 1.01).clamp_min(s8_floor)
+    inv_s8_f = 1.0 / s8
+    inv_s8_2_f = inv_s8_f * inv_s8_f
+    inv_s8_4_f = inv_s8_2_f * inv_s8_2_f
+    if work_dtype == torch.float32:
+        inv_s8, inv_s8_2, inv_s8_4 = inv_s8_f, inv_s8_2_f, inv_s8_4_f
+    else:
+        inv_s8 = inv_s8_f.to(dtype=work_dtype)
+        inv_s8_2 = inv_s8_2_f.to(dtype=work_dtype)
+        inv_s8_4 = inv_s8_4_f.to(dtype=work_dtype)
     return None, {
-        "x": x_s8,
-        "gram": gram_s8,
-        "gram2": gram2_s8,
+        "x": x0 * inv_s8,
+        "gram": gram0 * inv_s8_2,
+        "gram2": gram2_0 * inv_s8_4,
         "pr_min_t": pr_min_t,
         "use_aug": use_aug,
         "has_smooth": has_smooth,
@@ -477,28 +490,29 @@ def _polar_express_finish(
     target_frob = math.sqrt(float(m_dim))
 
     if prep["use_aug"]:
-        z_f32 = x.float()
-        joint_frob = z_f32.flatten(1).norm(dim=1).view(b_sz, 1, 1).clamp_min(1e-8)
+        z_f32 = x if x.dtype == torch.float32 else x.float()
+        joint_frob_raw = z_f32.flatten(1).norm(dim=1).view(b_sz, 1, 1)
         x_out = z_f32[:, :, :n_dim]
         if transposed:
             x_out = x_out.transpose(1, 2)
-        out = x_out * (target_frob / joint_frob).clamp_max(1.15)
+        out = x_out * (target_frob / joint_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
+        out_ok = active & torch.isfinite(joint_frob_raw)
     else:
         if transposed:
             x = x.transpose(1, 2)
-        out = x.float()
-        out_frob = out.flatten(1).norm(dim=1).view(b_sz, 1, 1).clamp_min(1e-8)
-        frob_gain = (target_frob / out_frob).clamp_max(1.15)
+        out = x if x.dtype == torch.float32 else x.float()
+        out_frob_raw = out.flatten(1).norm(dim=1).view(b_sz, 1, 1)
+        frob_gain = (target_frob / out_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
         if prep["has_smooth"] and prep["s_ten"] is not None:
             g_rms = (prep["frob"] * prep["safe_max"]) / max(target_frob, 1.0)
             s_scale = g_rms / torch.hypot(g_rms, prep["s_ten"]).clamp_min(1e-38)
             out = out * (frob_gain * s_scale)
         else:
             out = out * frob_gain
+        out_ok = active & torch.isfinite(out_frob_raw)
 
-    out_ok = active & torch.isfinite(out).all(dim=(1, 2), keepdim=True)
-    out = torch.where(out_ok, out, torch.zeros_like(out))
-    return out.to(orig_dtype)
+    out = torch.where(out_ok, out, out.new_zeros(()))
+    return out if orig_dtype == torch.float32 else out.to(orig_dtype)
 
 
 @torch.no_grad()
@@ -759,6 +773,34 @@ def _s6_power_init(w_canon: torch.Tensor) -> torch.Tensor:
 
 
 @torch.no_grad()
+def _s6_power_step_batch(
+    w_canons: List[torch.Tensor],
+    u_prevs: List[torch.Tensor],
+) -> Tuple[List[torch.Tensor], torch.Tensor]:
+    """Batched multi-tensor power step across K critic weights (0 syncs; F4 op fusion)."""
+    w_f_list = [w.detach() if w.dtype == torch.float32 else w.detach().float() for w in w_canons]
+    w_max_v = torch.stack(torch._foreach_norm(w_f_list, ord=float("inf")))
+    ok_w_v = torch.isfinite(w_max_v) & (w_max_v > 1e-38)
+    safe_sc_v = torch.where(ok_w_v, w_max_v, w_max_v.new_ones(()))
+    inv_sc_v = torch.where(ok_w_v, 1.0 / safe_sc_v, w_max_v.new_zeros(()))
+    w_u_list = torch._foreach_mul(w_f_list, inv_sc_v.unbind(0))
+    v_list = [w_u.T @ u_p for w_u, u_p in zip(w_u_list, u_prevs)]
+    vn_v = torch.stack(torch._foreach_norm(v_list))
+    ok_v_v = ok_w_v & torch.isfinite(vn_v) & (vn_v > 1e-30)
+    inv_vn_v = torch.where(ok_v_v, 1.0 / vn_v.clamp_min(1e-30), vn_v.new_zeros(()))
+    v_unit_list = torch._foreach_mul(v_list, inv_vn_v.unbind(0))
+    u_raw_list = [w_u @ v_u for w_u, v_u in zip(w_u_list, v_unit_list)]
+    un_v = torch.stack(torch._foreach_norm(u_raw_list))
+    ok_u_v = ok_v_v & torch.isfinite(un_v) & (un_v > 1e-30)
+    inv_un_v = torch.where(ok_u_v, 1.0 / un_v.clamp_min(1e-30), un_v.new_zeros(()))
+    u_unit_list = torch._foreach_mul(u_raw_list, inv_un_v.unbind(0))
+    ok_u_u = ok_u_v.unbind(0)
+    u_next_list = [torch.where(ok_i, u_i, up_i) for ok_i, u_i, up_i in zip(ok_u_u, u_unit_list, u_prevs)]
+    sigma_est_v = torch.where(ok_u_v, un_v * safe_sc_v, safe_sc_v.new_zeros(()))
+    return u_next_list, sigma_est_v
+
+
+@torch.no_grad()
 def _s6_power_step(w_canon: torch.Tensor, u_prev: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
     """Single scale-safe mat-vec power step returning ``(u_next, sigma_est)`` (0 syncs)."""
     wf = w_canon.detach().float()
@@ -797,12 +839,8 @@ def _schatten32_inv_ratio_t(mat_u: torch.Tensor) -> torch.Tensor:
     n3 = a4.norm()
     a4 = a4 / n3.clamp_min(1e-30)
     n4 = (a4 @ a4).norm()
-    n32 = (
-        n1.clamp_min(1e-30).sqrt()
-        * n2.clamp_min(1e-30).pow(0.25)
-        * n3.clamp_min(1e-30).pow(0.125)
-        * n4.clamp_min(1e-30).pow(0.0625)
-    )
+    n_all = torch.stack((n1, n2, n3, n4)).clamp_min(1e-30)
+    n32 = (((n_all[3].sqrt() * n_all[2]).sqrt() * n_all[1]).sqrt() * n_all[0]).sqrt()
     ok = ok & torch.isfinite(n32) & (n32 > 1e-12)
     m_ceil = math.sqrt(float(min(r_d, c_d)))
     ratio = (1.0 / n32.clamp_min(1e-12)).clamp(1.0, m_ceil)
@@ -1097,6 +1135,229 @@ def _h1_cos_g_m_prev(grad: torch.Tensor, m_buf: torch.Tensor, m_sc: torch.Tensor
     denom = (g_n * m_n).clamp_min(1e-30)
     cos_v = ((g_safe * m_f).sum() / denom).clamp(-1.0, 1.0)
     return torch.where(pair_ok, cos_v, cos_v.new_zeros(())), pair_ok.to(dtype=torch.float32)
+
+
+_H1_ROLL_IDX_CACHE: Dict[Tuple[int, str], torch.Tensor] = {}
+
+
+def _get_h1_roll_idx(n_items: int, device: torch.device) -> torch.Tensor:
+    key = (n_items, str(device))
+    cached = _H1_ROLL_IDX_CACHE.get(key)
+    if cached is not None:
+        return cached
+    j = torch.arange(_H1_SKETCH_DIM, device=device, dtype=torch.long).unsqueeze(0)
+    shifts = ((torch.arange(n_items, device=device, dtype=torch.long) * 37) % _H1_SKETCH_DIM).unsqueeze(1)
+    idx = (j - shifts) % _H1_SKETCH_DIM
+    _H1_ROLL_IDX_CACHE[key] = idx
+    return idx
+
+
+@torch.no_grad()
+def _h1_pre_step_batch(
+    h1_items: List[Tuple[torch.Tensor, torch.Tensor, Dict[str, Any]]],
+) -> Tuple[
+    torch.Tensor,
+    Optional[torch.Tensor],
+    Optional[torch.Tensor],
+    Dict[int, torch.Tensor],
+    Dict[int, torch.Tensor],
+]:
+    """F1 vectorized H1 CountSketch + <g_hat, m_prev> cosine across all N H1 params (0 extra syncs)."""
+    n_items = len(h1_items)
+    dev = h1_items[0][1].device
+    g_f_list = [g.detach() if g.dtype == torch.float32 else g.detach().float() for _, g, _ in h1_items]
+    g_max_list = list(torch._foreach_norm(g_f_list, ord=float("inf")))
+    g_max_map: Dict[int, torch.Tensor] = {id(item[0]): g_max_list[i] for i, item in enumerate(h1_items)}
+    g_max_v = torch.stack(g_max_list)
+    g_ok_v = torch.isfinite(g_max_v) & (g_max_v > 1e-38)
+    safe_sc_v = torch.where(g_ok_v, g_max_v, g_max_v.new_ones(()))
+    inv_sc_v = torch.where(g_ok_v, 1.0 / safe_sc_v, g_max_v.new_zeros(()))
+    g_u_list = list(torch._foreach_mul(g_f_list, inv_sc_v.unbind(0)))
+
+    # 1. Batched 256-dim CountSketch with 1 norm + 1 gather-roll reduction across all N params
+    sk_list: List[torch.Tensor] = []
+    for gu in g_u_list:
+        flat = gu.reshape(-1)
+        n_el = int(flat.numel())
+        rem = n_el % _H1_SKETCH_DIM
+        if rem:
+            flat = torch.cat((flat, flat.new_zeros(_H1_SKETCH_DIM - rem)), dim=0)
+        rows = flat.view(-1, _H1_SKETCH_DIM)
+        sk_list.append((rows[0::2].sum(dim=0) - rows[1::2].sum(dim=0)) if int(rows.shape[0]) > 1 else rows[0])
+    sk_mat = torch.stack(sk_list, dim=0)
+    sk_n = sk_mat.norm(dim=1, keepdim=True)
+    sk_ok = g_ok_v.unsqueeze(1) & torch.isfinite(sk_n)
+    sk_mat = torch.where(sk_ok, sk_mat / sk_n.clamp_min(1e-30), sk_mat.new_zeros(()))
+    roll_idx = _get_h1_roll_idx(n_items, dev)
+    h1_sk_sum = sk_mat.gather(1, roll_idx).sum(dim=0)
+
+    # 2. Batched <g_hat, m_hat_prev> cosine via 3 foreach kernels + 1 [K] vector reduction; caches m_buf.float()
+    cos_indices: List[int] = []
+    m_f_list: List[torch.Tensor] = []
+    m_sc_list: List[torch.Tensor] = []
+    m_f_map: Dict[int, torch.Tensor] = {}
+    for i, (p_i, _, st_i) in enumerate(h1_items):
+        if "h1_m_buf" in st_i and "h1_m_sc" in st_i:
+            mf = st_i["h1_m_buf"].float()
+            cos_indices.append(i)
+            m_f_list.append(mf)
+            m_sc_list.append(st_i["h1_m_sc"])
+            m_f_map[id(p_i)] = mf
+
+    if not cos_indices:
+        return h1_sk_sum, None, None, g_max_map, m_f_map
+
+    g_cos_list = g_u_list if len(cos_indices) == n_items else [g_u_list[i] for i in cos_indices]
+    g_n_v = torch.stack(torch._foreach_norm(g_cos_list))
+    m_n_v = torch.stack(torch._foreach_norm(m_f_list))
+    gm_prods = torch._foreach_mul(g_cos_list, m_f_list)
+    dot_v = torch.stack([t.sum() for t in gm_prods])
+    m_sc_v = torch.stack(m_sc_list)
+    g_ok_cos = g_ok_v if len(cos_indices) == n_items else torch.stack([g_ok_v[i] for i in cos_indices])
+    pair_ok_v = (
+        g_ok_cos
+        & torch.isfinite(g_n_v)
+        & (g_n_v > 1e-30)
+        & torch.isfinite(m_sc_v)
+        & (m_sc_v > 1e-38)
+        & torch.isfinite(m_n_v)
+        & (m_n_v > 1e-30)
+    )
+    cos_v = (dot_v / (g_n_v * m_n_v).clamp_min(1e-30)).clamp(-1.0, 1.0)
+    h1_cema_sum_t = torch.where(pair_ok_v, cos_v, cos_v.new_zeros(())).sum()
+    h1_cema_cnt_t = pair_ok_v.to(dtype=torch.float32).sum()
+    return h1_sk_sum, h1_cema_sum_t, h1_cema_cnt_t, g_max_map, m_f_map
+
+
+@torch.no_grad()
+def _h1_step_update_batch(
+    entries: List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, Any]]],
+    g_max_map: Dict[int, torch.Tensor],
+    m_f_map: Dict[int, torch.Tensor],
+    *,
+    shock_reset: bool,
+    use_bnc: bool,
+    w_bnc: float,
+    alpha_t: float,
+) -> Tuple[Dict[int, Tuple[torch.Tensor, torch.Tensor, bool]], bool]:
+    """F1 vectorized BF16 HBSM + Wiener SNR batch update across all fast+dense H1 params (0 extra syncs)."""
+    n_ent = len(entries)
+    p_list: List[torch.Tensor] = []
+    g_list: List[torch.Tensor] = []
+    g_norm_t_list: List[torch.Tensor] = []
+    m_buf_list: List[torch.Tensor] = []
+    m_sc_list: List[torch.Tensor] = []
+    v_rms_list: List[torch.Tensor] = []
+    m_f_list: List[torch.Tensor] = []
+    g_max_list: List[torch.Tensor] = []
+
+    for p, g, g_norm_t, st in entries:
+        if "h1_m_buf" not in st:
+            st["h1_m_buf"] = torch.zeros_like(p, dtype=torch.bfloat16)
+            st["h1_m_sc"] = torch.zeros((), device=p.device, dtype=torch.float32)
+            st["h1_v_rms"] = torch.zeros((), device=p.device, dtype=torch.float32)
+        p_list.append(p)
+        g_list.append(g)
+        g_norm_t_list.append(g_norm_t)
+        m_buf_list.append(st["h1_m_buf"])
+        m_sc_list.append(st["h1_m_sc"])
+        v_rms_list.append(st["h1_v_rms"])
+        mf = m_f_map.get(id(p))
+        m_f_list.append(mf if mf is not None else st["h1_m_buf"].float())
+        gm = g_max_map.get(id(p))
+        g_max_list.append(gm if gm is not None else g.abs().amax())
+
+    g_norm_v = torch.stack(g_norm_t_list)
+    if shock_reset:
+        torch._foreach_zero_(m_buf_list)
+        torch._foreach_zero_(m_sc_list)
+        torch._foreach_copy_(v_rms_list, g_norm_v.unbind(0))
+        ones_u = g_norm_v.new_ones(n_ent).unbind(0)
+        return {id(p): (g, o_i, False) for p, g, o_i in zip(p_list, g_list, ones_u)}, False
+
+    g_max_v = torch.stack(g_max_list)
+    m_sc_prev_v = torch.stack(m_sc_list)
+    v_rms_prev_v = torch.stack(v_rms_list)
+    has_prev_v = m_sc_prev_v > 1e-38
+    sc_v = torch.maximum(m_sc_prev_v, g_max_v).clamp_min(1e-38)
+    m_scale_v = m_sc_prev_v / sc_v
+    m_prev_list = list(torch._foreach_mul(m_f_list, m_scale_v.unbind(0)))
+    g_inv_sc_v = 1.0 / sc_v
+    g_s_w_v = torch.where(has_prev_v, (1.0 - _H1_BETA_M) * g_inv_sc_v, g_inv_sc_v)
+    m_prev_w_v = torch.where(has_prev_v, m_sc_prev_v.new_full((), _H1_BETA_M), m_sc_prev_v.new_zeros(()))
+    m_next_list = list(
+        torch._foreach_add(
+            torch._foreach_mul(m_prev_list, m_prev_w_v.unbind(0)),
+            torch._foreach_mul(g_list, g_s_w_v.unbind(0)),
+        )
+    )
+
+    m_next_max_v = torch.stack(torch._foreach_norm(m_next_list, ord=float("inf")))
+    m_next_act_v = torch.isfinite(m_next_max_v) & (m_next_max_v > 1e-38)
+    m_next_inv_v = torch.where(
+        m_next_act_v,
+        1.0 / torch.where(m_next_act_v, m_next_max_v, m_next_max_v.new_ones(())),
+        m_next_max_v.new_zeros(()),
+    )
+    m_unit_f32 = torch._foreach_mul(m_next_list, m_next_inv_v.unbind(0))
+    torch._foreach_copy_(m_buf_list, [t.to(torch.bfloat16) for t in m_unit_f32])
+    m_sc_new_v = torch.where(m_next_act_v, m_next_max_v, m_next_max_v.new_zeros(())) * sc_v
+    torch._foreach_copy_(m_sc_list, m_sc_new_v.unbind(0))
+
+    v_has_prev_v = v_rms_prev_v > 1e-38
+    v_sc_v = torch.maximum(v_rms_prev_v, g_norm_v).clamp_min(1e-38)
+    v_upd_v = torch.hypot(
+        math.sqrt(_H1_BETA_V) * (v_rms_prev_v / v_sc_v),
+        math.sqrt(1.0 - _H1_BETA_V) * (g_norm_v / v_sc_v),
+    ) * v_sc_v
+    v_next_v = torch.where(v_has_prev_v, v_upd_v, g_norm_v)
+    torch._foreach_copy_(v_rms_list, v_next_v.unbind(0))
+
+    m_next_norm_v = torch.stack(torch._foreach_norm(m_next_list))
+    v_scaled_v = (v_next_v / sc_v).clamp_min(1e-38)
+    snr_ratio_sq_v = (m_next_norm_v / v_scaled_v).square()
+    chi_raw_v = ((snr_ratio_sq_v - _H1_NOISE_FLOOR) / (1.0 - _H1_NOISE_FLOOR)).clamp(0.0, 1.0)
+    chi_v = torch.where(has_prev_v & (v_next_v > 1e-38), chi_raw_v, chi_raw_v.new_ones(()))
+
+    # Algebraic identity: ((1-w)*g_u + w*m_u) * g_s_norm * sc == (1-w)*g + (w*g_norm/m_norm)*m
+    g_s_norm_v = g_norm_v * g_inv_sc_v
+    if use_bnc:
+        use_blend_v = has_prev_v & (g_s_norm_v > 1e-30) & (m_next_norm_v > 1e-30)
+        cg_v = torch.where(use_blend_v, g_norm_v.new_full((), 1.0 - w_bnc), g_norm_v.new_ones(()))
+        cm_v = torch.where(
+            use_blend_v,
+            w_bnc * (g_norm_v / m_next_norm_v.clamp_min(1e-30)),
+            g_norm_v.new_zeros(()),
+        )
+        u_dir_list = list(
+            torch._foreach_add(
+                torch._foreach_mul(g_list, cg_v.unbind(0)),
+                torch._foreach_mul(m_next_list, cm_v.unbind(0)),
+            )
+        )
+        u_mod = True
+    elif abs(alpha_t) > 1e-9:
+        m_prev_norm_v = torch.stack(torch._foreach_norm(m_prev_list))
+        use_blend_v = has_prev_v & (g_s_norm_v > 1e-30) & (m_prev_norm_v > 1e-30)
+        cg_v = torch.where(use_blend_v, g_norm_v.new_full((), 1.0 + alpha_t), g_norm_v.new_ones(()))
+        cm_v = torch.where(
+            use_blend_v,
+            (-alpha_t) * (g_norm_v / m_prev_norm_v.clamp_min(1e-30)),
+            g_norm_v.new_zeros(()),
+        )
+        u_dir_list = list(
+            torch._foreach_add(
+                torch._foreach_mul(g_list, cg_v.unbind(0)),
+                torch._foreach_mul(m_prev_list, cm_v.unbind(0)),
+            )
+        )
+        u_mod = True
+    else:
+        u_dir_list = g_list
+        u_mod = False
+
+    chi_u = chi_v.unbind(0)
+    return {id(p): (u_i, c_i, u_mod) for p, u_i, c_i in zip(p_list, u_dir_list, chi_u)}, u_mod
 
 
 @torch.no_grad()
@@ -2434,8 +2695,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         *,
         count_critic_ns: bool = False,
         preserve_norm_ids: FrozenSet[int] = frozenset(),
+        pre_pe_cache: Optional[Dict[Tuple[int, ...], Tuple[Optional[torch.Tensor], Optional[Dict[str, Any]], float]]] = None,
     ) -> None:
-        """Apply batched Polar Express (2026) + S8 (or legacy 5-step Quintic NS) with at most 1 PR sync."""
+        """Apply batched Polar Express (2026) + S8 (or legacy 5-step Quintic NS) with 0 syncs on pre-packed buckets."""
         if not pending_dense:
             return
         pe_prepared: Dict[
@@ -2444,11 +2706,26 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         ] = {}
         pr_keys: List[Tuple[int, int, bool, bool, str]] = []
         pr_tensors: List[torch.Tensor] = []
+        pr_vals: Dict[Tuple[int, int, bool, bool, str], float] = {}
 
-        # Pass 1: prepare Polar Express Schatten-8 states & collect all adaptive PR/m scalars for 1 single sync
+        # Pass 1: reuse pre-prepared states packed into step()'s norm sync (0 extra syncs!), else prepare now
         for key_b, bucket in pending_dense.items():
             _, _, has_s_b, post_settle_b, pe_mode_b = key_b
             if pe_mode_b == "legacy":
+                continue
+            b_pids = tuple(id(b_item[0]) for b_item in bucket)
+            cached_pe = pre_pe_cache.get(b_pids) if (pre_pe_cache is not None and post_settle_b) else None
+            if cached_pe is not None:
+                direct_out, prep, pre_pr_v = cached_pe
+                if prep is not None:
+                    prep["has_smooth"] = bool(has_s_b)
+                    prep["s_ten"] = (
+                        torch.stack([b_item[3] for b_item in bucket], dim=0).reshape(len(bucket), 1, 1).clamp_min(0.0)
+                        if has_s_b
+                        else None
+                    )
+                pe_prepared[key_b] = (direct_out, prep)
+                pr_vals[key_b] = pre_pr_v
                 continue
             mats = torch.stack([b_item[1] for b_item in bucket], dim=0)
             s_batch = torch.stack([b_item[3] for b_item in bucket], dim=0) if has_s_b else 0.0
@@ -2458,7 +2735,6 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 pr_keys.append(key_b)
                 pr_tensors.append(prep["pr_min_t"])
 
-        pr_vals: Dict[Tuple[int, int, bool, bool, str], float] = {}
         if pr_tensors:
             ref_d = pr_tensors[0].device
             if all(t.device == ref_d for t in pr_tensors):
@@ -2495,22 +2771,37 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     self.critic_ns_calls += len(bucket)
             else:
                 self.fast_path_updates += len(bucket)
-            for idx_b, (p_i, _, mult_i, _, trk_i, needs_t, h1_guard_i) in enumerate(bucket):
-                orth_b = orths[idx_b].T if needs_t else orths[idx_b]
-                delta_f = (orth_b * mult_i).reshape_as(p_i)
-                if h1_guard_i and p_i.grad is not None:
-                    # Exact zero-sync K=1 non-ascent guard: if H1 optimism/bounce made <g_i, delta_i> > 0,
-                    # project delta_i onto the non-ascent half-space {<g_i, d> <= 0} on-device (0 clones, 0 syncs).
-                    g_raw_f = p_i.grad.detach().float()
-                    dot_gd = (g_raw_f * delta_f).sum()
-                    g_sq = (g_raw_f * g_raw_f).sum()
-                    proj_scale = torch.where(
-                        (dot_gd > 0.0) & (g_sq > 1e-38) & torch.isfinite(dot_gd) & torch.isfinite(g_sq),
-                        dot_gd / g_sq.clamp_min(1e-38),
-                        dot_gd.new_zeros(()),
-                    )
-                    delta_f = delta_f - proj_scale * g_raw_f
-                delta_i = delta_f.to(p_i.dtype)
+            b_len = len(bucket)
+            mult_b = torch.stack([b_item[2] for b_item in bucket]).view(b_len, 1, 1)
+            deltas_b = orths * mult_b
+            # F1 vectorized h1_guard across stacked [B_b, m_r, m_c] bucket tensor (0 CUDA syncs!):
+            guard_flags = [bool(b_item[6] and b_item[0].grad is not None) for b_item in bucket]
+            if any(guard_flags):
+                g_raw_list: List[torch.Tensor] = []
+                for b_item, gf_flag in zip(bucket, guard_flags):
+                    if gf_flag:
+                        g_m = b_item[0].grad.detach()  # type: ignore[union-attr]
+                        if g_m.dtype != torch.float32:
+                            g_m = g_m.float()
+                        g_m = g_m.reshape(m_c, m_r).T if b_item[5] else g_m.reshape(m_r, m_c)
+                        g_raw_list.append(g_m)
+                    else:
+                        g_raw_list.append(deltas_b.new_zeros((m_r, m_c)))
+                g_raw_b = torch.stack(g_raw_list, dim=0)
+                dot_gd = (g_raw_b * deltas_b).sum(dim=(1, 2), keepdim=True)
+                g_sq = (g_raw_b * g_raw_b).sum(dim=(1, 2), keepdim=True)
+                ok_g = (dot_gd > 0.0) & (g_sq > 1e-38) & torch.isfinite(dot_gd) & torch.isfinite(g_sq)
+                if not all(guard_flags):
+                    guard_m = torch.stack(
+                        [deltas_b.new_full((), 1.0 if f else 0.0) for f in guard_flags]
+                    ).bool().view(b_len, 1, 1)
+                    ok_g = ok_g & guard_m
+                proj_scale = torch.where(ok_g, dot_gd / g_sq.clamp_min(1e-38), dot_gd.new_zeros(()))
+                deltas_b = deltas_b - proj_scale * g_raw_b
+            for idx_b, (p_i, _, _, _, trk_i, needs_t, _) in enumerate(bucket):
+                delta_mat = deltas_b[idx_b].T if needs_t else deltas_b[idx_b]
+                delta_f = delta_mat.reshape_as(p_i)
+                delta_i = delta_f if p_i.dtype == torch.float32 else delta_f.to(p_i.dtype)
                 if preserve_norm_ids and id(p_i) in preserve_norm_ids:
                     w_norm_before = p_i.detach().float().norm()
                     p_i.add_(delta_i)
@@ -2871,6 +3162,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             h1_sk_idx = 0
             h1_cema_sum_t: Optional[torch.Tensor] = None
             h1_cema_cnt_t: Optional[torch.Tensor] = None
+            h1_pre_items: List[Tuple[torch.Tensor, torch.Tensor, Dict[str, Any]]] = []
+            h1_g_max_map: Dict[int, torch.Tensor] = {}
+            h1_m_f_map: Dict[int, torch.Tensor] = {}
 
             # Depth-gated Polar-Then-Settle for deep (>= 8 non-spatial m>=2 layers) neural critics & generators:
             # leaves all shallow networks (2-4L) and all spatial Conv2d DCGAN nets untouched (0 Critic NS, 0 B/p),
@@ -3006,13 +3300,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         and (self._v20_h1_max_elem == 0 or p.numel() <= self._v20_h1_max_elem)
                     )
                     if h1_eligible_p:
-                        sk_h1_l = _sketch_grad_256(grad, (h1_sk_idx * 37) % _H1_SKETCH_DIM)
-                        h1_sk_sum = sk_h1_l if h1_sk_sum is None else (h1_sk_sum + sk_h1_l)
-                        h1_sk_idx += 1
-                        if "h1_m_buf" in st and "h1_m_sc" in st:
-                            cos_i, cnt_i = _h1_cos_g_m_prev(grad, st["h1_m_buf"], st["h1_m_sc"])
-                            h1_cema_sum_t = cos_i if h1_cema_sum_t is None else (h1_cema_sum_t + cos_i)
-                            h1_cema_cnt_t = cnt_i if h1_cema_cnt_t is None else (h1_cema_cnt_t + cnt_i)
+                        h1_pre_items.append((p, grad, st))
                     if is_critic_role and self._is_contracting_critic_readout(p):
                         ro_min_aspect = min(ro_min_aspect, 1.0 / math.sqrt(float(max(1, p.numel()))))
                         sk_ro_l = _sketch_grad_67(grad, (ro_sk_idx * 13) % _FLIP_SKETCH_DIM)
@@ -3141,6 +3429,19 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         )
 
             # 1. Single Batched Foreach-Norm + Zero-Extra-Sync Scalar, H1 Sketch/Cosine & S6-Power-Iter Packing:
+            if h1_pre_items:
+                dev_h1_0 = h1_pre_items[0][1].device
+                if all(item[1].device == dev_h1_0 for item in h1_pre_items):
+                    h1_sk_sum, h1_cema_sum_t, h1_cema_cnt_t, h1_g_max_map, h1_m_f_map = _h1_pre_step_batch(h1_pre_items)
+                else:
+                    for _, g_h1, st_h1 in h1_pre_items:
+                        sk_h1_l = _sketch_grad_256(g_h1, (h1_sk_idx * 37) % _H1_SKETCH_DIM)
+                        h1_sk_sum = sk_h1_l if h1_sk_sum is None else (h1_sk_sum + sk_h1_l)
+                        h1_sk_idx += 1
+                        if "h1_m_buf" in st_h1 and "h1_m_sc" in st_h1:
+                            cos_i, cnt_i = _h1_cos_g_m_prev(g_h1, st_h1["h1_m_buf"], st_h1["h1_m_sc"])
+                            h1_cema_sum_t = cos_i if h1_cema_sum_t is None else (h1_cema_sum_t + cos_i)
+                            h1_cema_cnt_t = cnt_i if h1_cema_cnt_t is None else (h1_cema_cnt_t + cnt_i)
             all_norm_tensors = fast_grads + dense2d_grads + s6_norm_params
             n_fast = len(fast_grads)
             n_dense2d = len(dense2d_grads)
@@ -3192,6 +3493,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
 
             packed_peak_vals: Dict[int, float] = {}
             packed_fast_vals: Dict[int, float] = {}
+            gpu_norm_map: Dict[int, torch.Tensor] = {}
+            pre_pe_cache: Dict[Tuple[int, ...], Tuple[Optional[torch.Tensor], Optional[Dict[str, Any]], float]] = {}
             prot_k1_finite_checked = False
             prot_k1_finite_ok = True
             need_prot_k1_finite = bool(
@@ -3202,6 +3505,10 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             )
             if all_norm_tensors:
                 norms = torch._foreach_norm(all_norm_tensors)
+                for i_fn, it_fn in enumerate(fast_meta):
+                    gpu_norm_map[id(it_fn[0])] = norms[i_fn]
+                for i_dn, it_dn in enumerate(dense2d_meta):
+                    gpu_norm_map[id(it_dn[0])] = norms[n_fast + i_dn]
                 ref_dev = all_norm_tensors[0].device
                 extra_t: List[torch.Tensor] = []
                 idx_gs = idx_pg = idx_gpub = idx_ro_nrm = idx_ro_dot = -1
@@ -3211,6 +3518,28 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 idx_dc_ema = -1
                 idx_spec32 = -1
                 s6_pi_pack_ids: List[Tuple[int, int]] = []
+                pre_pe_pack_entries: List[Tuple[Tuple[int, ...], Optional[torch.Tensor], Optional[Dict[str, Any]], int]] = []
+                # Pack non-H1 post_settle spatial Polar Express PR/m into this single sync (eliminates opt_d _flush sync!):
+                if self._h3_pe and dense2d_meta:
+                    pre_sp_buckets: Dict[Tuple[int, int], List[Tuple[int, torch.Tensor]]] = {}
+                    for it_pe in dense2d_meta:
+                        # (p, g, ..., r_d=10, c_d=11, is_critic=12, ..., is_sp_conv=14, ..., h1_elig=17)
+                        if it_pe[14] and (not it_pe[17]) and it_pe[1].device == ref_dev:
+                            r_pe, c_pe = int(it_pe[10]), int(it_pe[11])
+                            mat_pe = it_pe[1].reshape(r_pe, c_pe)
+                            mat_pe_c = mat_pe.T if r_pe > c_pe else mat_pe
+                            sh_pe = (int(mat_pe_c.shape[0]), int(mat_pe_c.shape[1]))
+                            pre_sp_buckets.setdefault(sh_pe, []).append((id(it_pe[0]), mat_pe_c))
+                    for b_entries_pe in pre_sp_buckets.values():
+                        b_pids_pe = tuple(x[0] for x in b_entries_pe)
+                        mats_pe = torch.stack([x[1] for x in b_entries_pe], dim=0)
+                        d_out_pe, prep_pe = _polar_express_prepare(mats_pe, smoothing=0.0, post_settle=True)
+                        if d_out_pe is None and prep_pe is not None:
+                            idx_pe_t = len(norms) + len(extra_t)
+                            extra_t.append(prep_pe["pr_min_t"].to(device=ref_dev, dtype=torch.float32))
+                            pre_pe_pack_entries.append((b_pids_pe, d_out_pe, prep_pe, idx_pe_t))
+                        else:
+                            pre_pe_cache[b_pids_pe] = (d_out_pe, prep_pe, 1.0)
                 if need_prot_k1_finite and self._protected is not None and self._protected.device == ref_dev:
                     idx_prot_fin = len(norms) + len(extra_t)
                     extra_t.append(torch.isfinite(self._protected).all().to(device=ref_dev, dtype=torch.float32))
@@ -3230,15 +3559,22 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                             r_inv_f = _schatten32_inv_ratio_t(mat_u_f)
                         extra_t.append(r_inv_f.to(device=ref_dev, dtype=torch.float32))
                 if self._h3_pe and s6_power_meta:
+                    s6_active_ids: List[int] = []
+                    s6_w_canons: List[torch.Tensor] = []
+                    s6_u_prevs: List[torch.Tensor] = []
                     for s6_idx_m, p_s6, r_s6, c_s6 in s6_power_meta:
                         st_s6 = self.state.get(p_s6)
                         if st_s6 and "s6_v" in st_s6 and p_s6.device == ref_dev:
                             w_s6 = p_s6.detach().reshape(r_s6, c_s6)
-                            w_s6_c = w_s6.T if r_s6 > c_s6 else w_s6
-                            u_next, sig_est = _s6_power_step(w_s6_c, st_s6["s6_v"])
-                            st_s6["s6_v"].copy_(u_next)
+                            s6_active_ids.append(s6_idx_m)
+                            s6_w_canons.append(w_s6.T if r_s6 > c_s6 else w_s6)
+                            s6_u_prevs.append(st_s6["s6_v"])
+                    if s6_active_ids:
+                        u_next_list, sig_est_v = _s6_power_step_batch(s6_w_canons, s6_u_prevs)
+                        torch._foreach_copy_(s6_u_prevs, u_next_list)
+                        for s6_idx_m, sig_t in zip(s6_active_ids, sig_est_v.to(device=ref_dev, dtype=torch.float32).unbind(0)):
                             s6_pi_pack_ids.append((s6_idx_m, len(norms) + len(extra_t)))
-                            extra_t.append(sig_est.to(device=ref_dev, dtype=torch.float32))
+                            extra_t.append(sig_t)
                 if isinstance(self._v4_g_scale, torch.Tensor):
                     idx_gs = len(norms) + len(extra_t)
                     extra_t.append(self._v4_g_scale.to(device=ref_dev, dtype=torch.float32))
@@ -3271,8 +3607,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     if dc_tens_cand and all(t.device == ref_dev for t in dc_tens_cand):
                         idx_dc_ema = len(norms) + len(extra_t)
                         dc_ema_keys = dc_keys_cand
-                        for t_e in dc_tens_cand:
-                            extra_t.append(t_e.to(device=ref_dev, dtype=torch.float32))
+                        extra_t.extend(torch.stack(dc_tens_cand).to(device=ref_dev, dtype=torch.float32).unbind(0))
                 peak_pack_ids: List[Tuple[int, int, bool]] = []
                 for it_m in fast_meta:
                     p_m = it_m[0]
@@ -3310,6 +3645,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     sv_pi = float(packed[idx_pk_s6])
                     if math.isfinite(sv_pi) and sv_pi >= 0.0:
                         s6_power_sigmas[s6_idx_m] = sv_pi
+                for b_pids_pe, d_out_pe, prep_pe, idx_pe_t in pre_pe_pack_entries:
+                    pre_pe_cache[b_pids_pe] = (d_out_pe, prep_pe, float(packed[idx_pe_t]))
                 for pid_m, idx_m, is_pk_m in peak_pack_ids:
                     if is_pk_m:
                         packed_peak_vals[pid_m] = float(packed[idx_m])
@@ -3866,10 +4203,44 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     sv_mean_c = sum(sv_list_c) / float(len(sv_list_c))
                     critic_sv_floor = 1.0 + critic_eq_gate * max(0.0, sv_mean_c - 1.0)
 
+            # F1 batched H1 HBSM + Wiener SNR update across all eligible fast_ready + dense2d_ready params (0 CUDA syncs):
+            h1_batch_results: Dict[int, Tuple[torch.Tensor, torch.Tensor, bool]] = {}
+            if self._h1_h4 and (not is_critic_opt):
+                h1_upd_entries: List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, Any]]] = []
+                for item_f, g_norm_f, _, _, _ in fast_ready:
+                    if item_f[19]:
+                        rate_chk = item_f[3] * (gen_v4_mult_f if item_f[4] else (d_couple_f if item_f[11] else 1.0))
+                        if rate_chk > 0.0:
+                            gn_t = gpu_norm_map.get(id(item_f[0]))
+                            if gn_t is None:
+                                gn_t = item_f[1].new_full((), g_norm_f)
+                            h1_upd_entries.append((item_f[0], item_f[1], gn_t, self.state[item_f[0]]))
+                for item_d, g_norm_d, _, _ in dense2d_ready:
+                    if item_d[17]:
+                        rate_chk = item_d[3] * (gen_v4_mult_f if item_d[4] else (d_couple_f if item_d[12] else 1.0))
+                        if rate_chk > 0.0:
+                            gn_t = gpu_norm_map.get(id(item_d[0]))
+                            if gn_t is None:
+                                gn_t = item_d[1].new_full((), g_norm_d)
+                            h1_upd_entries.append((item_d[0], item_d[1], gn_t, self.state[item_d[0]]))
+                if h1_upd_entries:
+                    dev_h1_u = h1_upd_entries[0][1].device
+                    if all(e[1].device == dev_h1_u for e in h1_upd_entries):
+                        h1_batch_results, _ = _h1_step_update_batch(
+                            h1_upd_entries,
+                            h1_g_max_map,
+                            h1_m_f_map,
+                            shock_reset=h1_shock_reset,
+                            use_bnc=h1_use_bnc,
+                            w_bnc=h1_w_bnc,
+                            alpha_t=h1_alpha_t,
+                        )
+
             # Zero-State, Zero-Copy Foreach Frobenius-MP Fast Path (Spatial Conv2d, Neural-G Critic D, 1D, m=1):
             d_step_sq_sum = 0.0
             d_step_n = 0
             h6_step_rms_valid = True
+            fast_h1_queue: List[Tuple[torch.Tensor, torch.Tensor, float, torch.Tensor, torch.Tensor, bool, float, float, float, float, float, bool]] = []
             for (
                 (
                     p, g, step_t, lr_p_no_v4, is_gen_v4, b2_eff,
@@ -3911,41 +4282,31 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 if is_critic_role and ro_flip_gain < 1.0 and self._is_contracting_critic_readout(p):
                     factor_eff = factor_eff * ro_flip_gain
                 if h1_elig_f:
-                    g_max_f = g.abs().amax()
-                    g_norm_t = g.new_full((), g_norm)
-                    ok_t = g_norm_t > 1e-38
-                    u_dir_f, chi_f_t, u_mod_f = _h1_step_update(
-                        self.state[p],
-                        p,
-                        g,
-                        g_max_f,
-                        g_norm_t,
-                        ok_t,
-                        ok_t,
-                        shock_reset=h1_shock_reset,
-                        use_bnc=h1_use_bnc,
-                        w_bnc=h1_w_bnc,
-                        alpha_t=h1_alpha_t,
-                    )
-                    if u_mod_f and self.direction_blend and (id(p) not in protected_param_ids):
-                        dot_gu_f = (g * u_dir_f).sum()
-                        u_dir_f = torch.where(dot_gu_f > 0.0, u_dir_f, g)
-                    u_norm_t = u_dir_f.norm() if u_mod_f else g_norm_t
-                    if h4_wiener_scale > 0.0:
-                        s_eff_f_t = torch.minimum(
-                            g.new_full((), s_eff) + (h4_wiener_scale * fast_new) * (1.0 - chi_f_t),
-                            g.new_full((), _REL_SMOOTH_MAX * peak_new),
-                        )
-                        denom_t = torch.hypot(u_norm_t, s_eff_f_t * sv_s_eff).clamp_min(1e-30)
-                    elif s_eff > 0.0:
-                        denom_t = torch.hypot(u_norm_t, g.new_full((), s_eff * sv_s_eff)).clamp_min(1e-30)
+                    h1_res = h1_batch_results.get(id(p))
+                    if h1_res is not None:
+                        u_dir_f, chi_f_t, u_mod_f = h1_res
                     else:
-                        denom_t = u_norm_t.clamp_min(1e-30)
-                    delta_f = (u_dir_f * (-(rate_p * factor_eff) / denom_t)).to(p.dtype)
-                    p.add_(delta_f)
+                        g_max_f = h1_g_max_map.get(id(p), g.abs().amax())
+                        g_norm_t = g.new_full((), g_norm)
+                        ok_t = g_norm_t > 1e-38
+                        u_dir_f, chi_f_t, u_mod_f = _h1_step_update(
+                            self.state[p],
+                            p,
+                            g,
+                            g_max_f,
+                            g_norm_t,
+                            ok_t,
+                            ok_t,
+                            shock_reset=h1_shock_reset,
+                            use_bnc=h1_use_bnc,
+                            w_bnc=h1_w_bnc,
+                            alpha_t=h1_alpha_t,
+                        )
+                    fast_h1_queue.append(
+                        (p, g, g_norm, u_dir_f, chi_f_t, u_mod_f, s_eff, fast_new, peak_new, sv_s_eff, rate_p * factor_eff, track_sec)
+                    )
                     self.fast_path_updates += 1
                     if track_sec:
-                        applied_deltas.append((p, delta_f))
                         fast_coh_count += 1
                         d_step_sq_sum += (rate_p * factor_eff) ** 2
                         d_step_n += 1
@@ -3989,6 +4350,69 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     d_step_sq_sum += (rate_p * factor_eff) ** 2
                     d_step_n += 1
 
+            # Flush batched fast_ready H1 updates via _foreach_* (0 CUDA H2D syncs — async full kernels only!):
+            if fast_h1_queue:
+                dev_fh = fast_h1_queue[0][0].device
+                if all(item[0].device == dev_fh for item in fast_h1_queue):
+                    p_fh = [it[0] for it in fast_h1_queue]
+                    g_fh = [it[1] for it in fast_h1_queue]
+                    u_fh = [it[3] for it in fast_h1_queue]
+                    u_mod_any = any(it[5] for it in fast_h1_queue)
+                    if u_mod_any and self.direction_blend:
+                        grd_idx = [i for i, it in enumerate(fast_h1_queue) if it[5] and (id(it[0]) not in protected_param_ids)]
+                        if grd_idx:
+                            prods_fh = torch._foreach_mul([g_fh[i] for i in grd_idx], [u_fh[i] for i in grd_idx])
+                            dots_fh = torch.stack([t.sum() for t in prods_fh])
+                            ok_dots = (dots_fh > 0.0).unbind(0)
+                            for k_i, ok_d in zip(grd_idx, ok_dots):
+                                u_fh[k_i] = torch.where(ok_d, u_fh[k_i], g_fh[k_i])
+                    if u_mod_any:
+                        u_norm_fh = torch.stack(torch._foreach_norm(u_fh))
+                    else:
+                        u_norm_fh = torch.stack(
+                            [gpu_norm_map.get(id(it[0]), it[1].new_full((), it[2])) for it in fast_h1_queue]
+                        )
+                    neg_rf_fh = torch.stack([u_norm_fh.new_full((), -it[10]) for it in fast_h1_queue])
+                    if h4_wiener_scale > 0.0:
+                        chi_fh = torch.stack([it[4] for it in fast_h1_queue])
+                        s_eff_fh = torch.stack([u_norm_fh.new_full((), it[6]) for it in fast_h1_queue])
+                        w_fast_fh = torch.stack([u_norm_fh.new_full((), h4_wiener_scale * it[7]) for it in fast_h1_queue])
+                        cap_pk_fh = torch.stack([u_norm_fh.new_full((), _REL_SMOOTH_MAX * it[8]) for it in fast_h1_queue])
+                        sv_fh = torch.stack([u_norm_fh.new_full((), it[9]) for it in fast_h1_queue])
+                        s_eff_fh = torch.minimum(s_eff_fh + w_fast_fh * (1.0 - chi_fh), cap_pk_fh)
+                        denom_fh = torch.hypot(u_norm_fh, s_eff_fh * sv_fh).clamp_min(1e-30)
+                    elif any(it[6] > 0.0 for it in fast_h1_queue):
+                        s_sv_fh = torch.stack([u_norm_fh.new_full((), it[6] * it[9]) for it in fast_h1_queue])
+                        denom_fh = torch.hypot(u_norm_fh, s_sv_fh).clamp_min(1e-30)
+                    else:
+                        denom_fh = u_norm_fh.clamp_min(1e-30)
+                    scale_fh = neg_rf_fh / denom_fh
+                    deltas_fh = list(torch._foreach_mul(u_fh, scale_fh.unbind(0)))
+                    torch._foreach_add_(p_fh, deltas_fh)
+                    for it, d_fh in zip(fast_h1_queue, deltas_fh):
+                        if it[11]:
+                            applied_deltas.append((it[0], d_fh))
+                else:
+                    for p, g, g_norm, u_dir_f, chi_f_t, u_mod_f, s_eff, fast_new, peak_new, sv_s_eff, rf_val, track_sec in fast_h1_queue:
+                        if u_mod_f and self.direction_blend and (id(p) not in protected_param_ids):
+                            dot_gu_f = (g * u_dir_f).sum()
+                            u_dir_f = torch.where(dot_gu_f > 0.0, u_dir_f, g)
+                        u_norm_t = u_dir_f.norm() if u_mod_f else g.new_full((), g_norm)
+                        if h4_wiener_scale > 0.0:
+                            s_eff_f_t = torch.minimum(
+                                g.new_full((), s_eff) + (h4_wiener_scale * fast_new) * (1.0 - chi_f_t),
+                                g.new_full((), _REL_SMOOTH_MAX * peak_new),
+                            )
+                            denom_t = torch.hypot(u_norm_t, s_eff_f_t * sv_s_eff).clamp_min(1e-30)
+                        elif s_eff > 0.0:
+                            denom_t = torch.hypot(u_norm_t, g.new_full((), s_eff * sv_s_eff)).clamp_min(1e-30)
+                        else:
+                            denom_t = u_norm_t.clamp_min(1e-30)
+                        delta_f = (u_dir_f * (-rf_val / denom_t)).to(p.dtype)
+                        p.add_(delta_f)
+                        if track_sec:
+                            applied_deltas.append((p, delta_f))
+
             # 1b. Non-stiff Generator, Spatial-Conv & Deep-Critic 2D Matrices (min(r, c) >= 2 -> batched Polar Express / NS):
             for (
                 (
@@ -4026,22 +4450,26 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 s_eff_ten = g.new_full((), s_eff)
                 h1_guard_d = False
                 if h1_elig_d:
-                    g_max_d = g.abs().amax()
-                    g_norm_d_t = g.new_full((), g_norm)
-                    ok_d_t = g_norm_d_t > 1e-38
-                    u_dir_d, chi_d_t, u_mod_d = _h1_step_update(
-                        self.state[p],
-                        p,
-                        g,
-                        g_max_d,
-                        g_norm_d_t,
-                        ok_d_t,
-                        ok_d_t,
-                        shock_reset=h1_shock_reset,
-                        use_bnc=h1_use_bnc,
-                        w_bnc=h1_w_bnc,
-                        alpha_t=h1_alpha_t,
-                    )
+                    h1_res_d = h1_batch_results.get(id(p))
+                    if h1_res_d is not None:
+                        u_dir_d, chi_d_t, u_mod_d = h1_res_d
+                    else:
+                        g_max_d = h1_g_max_map.get(id(p), g.abs().amax())
+                        g_norm_d_t = g.new_full((), g_norm)
+                        ok_d_t = g_norm_d_t > 1e-38
+                        u_dir_d, chi_d_t, u_mod_d = _h1_step_update(
+                            self.state[p],
+                            p,
+                            g,
+                            g_max_d,
+                            g_norm_d_t,
+                            ok_d_t,
+                            ok_d_t,
+                            shock_reset=h1_shock_reset,
+                            use_bnc=h1_use_bnc,
+                            w_bnc=h1_w_bnc,
+                            alpha_t=h1_alpha_t,
+                        )
                     g_input = u_dir_d
                     h1_guard_d = bool(self.direction_blend and u_mod_d and (id(p) not in protected_param_ids))
                     if h4_wiener_scale > 0.0:
@@ -4269,6 +4697,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 applied_deltas=applied_deltas,
                 count_critic_ns=is_critic_opt,
                 preserve_norm_ids=critic_pre_bn_conv_ids,
+                pre_pe_cache=pre_pe_cache if pre_pe_cache else None,
             )
 
             # 4. Law 4 Generator-Only Event-Triggered C^1 Secant Trust Band with Verified Backtracking (0 critic probes!):
