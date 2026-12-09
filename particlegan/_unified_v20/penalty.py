@@ -3178,42 +3178,90 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
     ) -> Tuple[torch.Tensor, Dict[str, Any]]:
         norm_r = (sq_r.clamp_min(0.0) + 1e-12).sqrt()
         norm_f = (sq_f.clamp_min(0.0) + 1e-12).sqrt()
-        # 3I-3: Exact per-sample vector hinge (zero Jensen bias in exact/kNN vector paths); preserves H2
-        # signal-exempt floor and H5 EMA tracking while leaving high-D image Hutchinson Hill-Cap untouched.
-        cap_r = F.softplus(norm_r - self.kappa, beta=eff_beta).square().mean()
-        cap_f = F.softplus(norm_f - self.kappa, beta=eff_beta).square().mean()
-        if sq_c is not None:
-            norm_c = (sq_c.clamp_min(0.0) + 1e-12).sqrt()
-            cap_c = F.softplus(norm_c - self.kappa, beta=eff_beta).square().mean()
-            total = self.real_weight * cap_r + self.fake_weight * (
-                (1.0 - self.chord_weight) * cap_f + self.chord_weight * cap_c
-            )
-        else:
-            total = self.real_weight * cap_r + self.fake_weight * cap_f
-
-        if self.lambda_floor > 0.0:
-            fl_r = sq_floor_r if (self.h2_hill and sq_floor_r is not None) else sq_r
-            fl_f = sq_floor_f if (self.h2_hill and sq_floor_f is not None) else sq_f
-            total = total + (self.lambda_floor * float(w_acc)) * (
-                self.real_weight * fl_r.mean() + self.fake_weight * fl_f.mean()
-            )
-        if self.h2_hill or self.h5_amort:
+        if self.h2_hill:
+            if sq_c is not None:
+                sq_cap_mean = self.real_weight * sq_r.mean() + self.fake_weight * (
+                    (1.0 - self.chord_weight) * sq_f.mean() + self.chord_weight * sq_c.mean()
+                )
+            else:
+                sq_cap_mean = self.real_weight * sq_r.mean() + self.fake_weight * sq_f.mean()
             w_sum = float(self.real_weight + self.fake_weight)
             if w_sum > 0.0:
-                s_batch = (self.real_weight * sq_r.mean() + self.fake_weight * sq_f.mean()) / w_sum
-                s_obs_ovr: Optional[torch.Tensor] = None
+                s_batch = sq_cap_mean / w_sum
+                s_obs = s_batch.detach().double().clamp_min(0.0)
                 if s_obs_extra is not None:
-                    s_obs_ovr = s_batch.detach().double().clamp_min(0.0) + (
-                        s_obs_extra.detach().to(device=s_batch.device, dtype=torch.float64).clamp_min(0.0)
-                    )
-                self._compute_zero_jensen_hill_lambda(
+                    s_obs = s_obs + s_obs_extra.detach().to(device=s_obs.device, dtype=torch.float64).clamp_min(0.0)
+                lam_cap = self._compute_zero_jensen_hill_lambda(
                     s_batch,
                     img_floor=0.0,
                     coord_var=None,
                     w_acc=1.0,
-                    s_obs_override=s_obs_ovr,
+                    s_obs_override=s_obs,
                     seed_on_uninit=seed_on_uninit,
                 )
+                total = lam_cap * sq_cap_mean
+            else:
+                lam_cap = x_real.new_zeros((), dtype=torch.float32)
+                total = x_real.new_zeros((), dtype=torch.float32)
+
+            # 3H-3 + 3J-3 (U4_pou_k100_w50): Partition-of-Unity vector kink/outlier guard at 1.0*kappa
+            # (beta >= 10.0) with w_out = 1.0 - 0.80*lam_cap on dim <= 16 (exact low-D) and
+            # w_out = 0.50 - 0.30*lam_cap on dim > 16 (halving probe-noise drag while catching escaping
+            # modes above 1.0*kappa and joining 0.20 continuously as lam_cap -> 1).
+            n_out_r = (sq_outlier_r.clamp_min(0.0) + 1e-12).sqrt() if sq_outlier_r is not None else norm_r
+            n_out_f = (sq_outlier_f.clamp_min(0.0) + 1e-12).sqrt() if sq_outlier_f is not None else norm_f
+            dim_v = int(x_real[0].numel()) if (x_real.ndim >= 2 and int(x_real.shape[0]) > 0) else 1
+            w_out = (
+                (1.0 - 0.80 * lam_cap).detach()
+                if dim_v <= 16
+                else (0.50 - 0.30 * lam_cap).detach()
+            )
+            b_out = max(float(eff_beta), 10.0)
+            k_out = self.kappa
+            out_r = w_out * F.softplus(n_out_r - k_out, beta=b_out).square().mean()
+            out_f = w_out * F.softplus(n_out_f - k_out, beta=b_out).square().mean()
+            if sq_c is not None:
+                norm_c = (sq_c.clamp_min(0.0) + 1e-12).sqrt()
+                out_c = w_out * F.softplus(norm_c - k_out, beta=b_out).square().mean()
+                total = total + self.real_weight * out_r + self.fake_weight * (
+                    (1.0 - self.chord_weight) * out_f + self.chord_weight * out_c
+                )
+            else:
+                total = total + self.real_weight * out_r + self.fake_weight * out_f
+
+            if self.lambda_floor > 0.0:
+                fl_r = sq_floor_r if sq_floor_r is not None else sq_r
+                fl_f = sq_floor_f if sq_floor_f is not None else sq_f
+                total = total + (self.lambda_floor * float(w_acc)) * (
+                    self.real_weight * fl_r.mean() + self.fake_weight * fl_f.mean()
+                )
+        else:
+            cap_r = F.softplus(norm_r - self.kappa, beta=eff_beta).square().mean()
+            cap_f = F.softplus(norm_f - self.kappa, beta=eff_beta).square().mean()
+            if sq_c is not None:
+                norm_c = (sq_c.clamp_min(0.0) + 1e-12).sqrt()
+                cap_c = F.softplus(norm_c - self.kappa, beta=eff_beta).square().mean()
+                total = self.real_weight * cap_r + self.fake_weight * (
+                    (1.0 - self.chord_weight) * cap_f + self.chord_weight * cap_c
+                )
+            else:
+                total = self.real_weight * cap_r + self.fake_weight * cap_f
+
+            if self.lambda_floor > 0.0:
+                total = total + (self.lambda_floor * float(w_acc)) * (
+                    self.real_weight * sq_r.mean() + self.fake_weight * sq_f.mean()
+                )
+            if self.h5_amort:
+                w_sum = float(self.real_weight + self.fake_weight)
+                if w_sum > 0.0:
+                    s_batch = (self.real_weight * sq_r.mean() + self.fake_weight * sq_f.mean()) / w_sum
+                    self._compute_zero_jensen_hill_lambda(
+                        s_batch,
+                        img_floor=0.0,
+                        coord_var=None,
+                        w_acc=1.0,
+                        seed_on_uninit=seed_on_uninit,
+                    )
         mean_logit, gauge_pen = self._compute_gauge_penalty(d_r_2d, d_f_2d, x_real)
 
         norm_stat = 0.5 * (norm_r.detach().mean() + norm_f.detach().mean())

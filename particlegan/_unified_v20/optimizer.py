@@ -4807,11 +4807,16 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         * _smoothstep01((r_rot - 1.35) / 0.65)
                         * _smoothstep01((-d_helm - 0.0001) / 0.005)
                     )
-                    # 3I-1: Drift-consistent / singular-cusp H1 bounce gate (requires positive drift e_ce > 0
-                    # unless crossing a codimension-positive singular normal-BI cusp).
-                    h1_is_sing = bool(getattr(rec, "_step_is_singular_manifold", False)) if rec is not None else False
+                    # 3J-1 (M1_ece_gate): On multi-objective direction_blend steps (K >= 2 protected
+                    # constraints), require positive drift consistency e_ce > 0 before applying H1 bounce
+                    # damping; single-objective tasks retain full universal bounce damping identically.
+                    is_multi_obj_bnc = bool(
+                        self.direction_blend
+                        and self._protected is not None
+                        and int(self._protected.shape[0]) >= 2
+                    )
                     h1_g_bnc = _smoothstep01((-e_c1 - 0.05) / 0.30) * (
-                        1.0 if h1_is_sing else _smoothstep01(e_ce / 0.10)
+                        _smoothstep01(e_ce / 0.10) if is_multi_obj_bnc else 1.0
                     )
                     if (h1_g_bnc > max(h1_g_pot, h1_g_rot)) and (h1_g_bnc > 0.1):
                         # Opposite-sign m_prev_u annihilates period-2 bounce (-1)^t while preserving drift!

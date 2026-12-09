@@ -1171,8 +1171,7 @@ def test_unified_v20_spec_o1_h1_four_quadrant_wiener_shock_and_symmetries():
     cos_step_last = 0.0
     for t in range(16):
         sign = 1.0 if (t % 2 == 0) else -1.0
-        # 3I-1: Drift-consistent bounce (0.60^2 > (1-beta)/(1+beta) -> e_ce > 0.10 and e_c1 < -0.25)
-        gt = 0.60 * drift + sign * bounce_v
+        gt = 0.35 * drift + sign * bounce_v
         w_before = p_bnc.detach().clone()
         loss_k1 = (p_bnc * gt).sum()
         opt_bnc.zero_grad()
@@ -2953,76 +2952,81 @@ def test_unified_v20_phase3h_fused_ns5_spatial_h3_and_deep_g_h1_gate() -> None:
         assert has_buf is expect_h1, f"3H-2 H1 gate mismatch for {label}: got has_buf={has_buf}, expected {expect_h1}"
 
 
-def test_unified_v20_phase3i_1_drift_consistent_and_singular_cusp_bounce_gate() -> None:
-    """Phase 3I 3I-1: H1 bounce requires e_ce > 0 unless singular normal-BI cusp active; transient flag resets cleanly."""
-    from particlegan._unified_v20.loss import UnifiedV20CouplingLoss
-
+def test_unified_v20_phase3j_1_multi_obj_direction_blend_bounce_gate() -> None:
+    """Phase 3J 3J-1 (M1_ece_gate): e_ce bounce gate applies ONLY on multi-objective direction_blend (K>=2); K=1 stays universal."""
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     gen = torch.Generator().manual_seed(2026391)
 
-    # 1. Weak-drift antipodal flip (e_ce <= 0):
-    #    - _step_is_singular_manifold=False -> h1_g_bnc == 0 (mode-shaping gradients NOT canceled!)
-    #    - _step_is_singular_manifold=True  -> full period-2 normal-cusp bounce damping boosts drift cosine!
     drift = torch.randn(16, 16, generator=gen)
     drift = drift / drift.norm()
     bounce_v = torch.randn(16, 16, generator=gen)
     bounce_v = bounce_v - (bounce_v * drift).sum() * drift
     bounce_v = bounce_v / bounce_v.norm()
 
-    cos_by_sing: dict[bool, float] = {}
-    for is_sing in (False, True):
+    # 1. Weak-drift antipodal flip (e_ce <= 0):
+    #    - Single-objective (K=1, _protected is None): universal H1 bounce damping boosts drift cosine!
+    #    - Multi-objective (K=2, _protected.shape[0] == 2): M1_ece_gate disables bounce cancellation (e_ce <= 0)!
+    cos_by_k: dict[int, float] = {}
+    for k_obj in (1, 2):
         p_t = nn.Parameter(torch.zeros(16, 16))
-        rec_t = UnifiedV20StepRecord()
-        rec_t._step_is_singular_manifold = is_sing
-        opt_t = UnifiedV20Optimizer([p_t], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, h1_h4=True, h3_pe=True)
-        opt_t.record = rec_t
+        opt_t = UnifiedV20Optimizer(
+            [p_t], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, direction_blend=True, h1_h4=True, h3_pe=True
+        )
         cos_last = 0.0
         for t in range(16):
             sign = 1.0 if (t % 2 == 0) else -1.0
             gt = 0.08 * drift + sign * bounce_v
             w0 = p_t.detach().clone()
-            p_t.grad = gt.clone()
+            opt_t.zero_grad()
+            if k_obj == 1:
+                loss_1 = (p_t * gt).sum()
+                opt_t.backward_with_protected(loss_1, None)
+                assert opt_t._protected is None and opt_t._protected_single_exact is True
+            else:
+                # Two aligned protected objectives summing to gt -> _protected.shape[0] == 2, total grad == gt
+                loss_a = (p_t * (0.5 * gt)).sum()
+                loss_b = (p_t * (0.5 * gt)).sum()
+                opt_t.bind_protected_losses([loss_a, loss_b])
+                assert opt_t._protected is not None and int(opt_t._protected.shape[0]) == 2
+                (loss_a + loss_b).backward()
             opt_t.step()
             dw = p_t.detach() - w0
             cos_last = float((dw * (-drift)).sum().item() / max(float(dw.norm().item()), 1e-12))
         assert opt_t._h1_ema_c1 < -0.50 and opt_t._h1_ema_cema <= 0.0
-        cos_by_sing[is_sing] = cos_last
+        cos_by_k[k_obj] = cos_last
 
-    assert cos_by_sing[False] < 0.15, f"3I-1 non-singular e_ce<=0 should not damp mode gradient: {cos_by_sing}"
-    assert cos_by_sing[True] > cos_by_sing[False] + 0.15, (
-        f"3I-1 singular cusp bounce gate should strongly boost drift cosine: {cos_by_sing}"
+    assert cos_by_k[2] < 0.15, f"3J-1 multi-objective e_ce<=0 should not damp mode gradient: {cos_by_k}"
+    assert cos_by_k[1] > cos_by_k[2] + 0.15, (
+        f"3J-1 single-objective universal bounce damping must strongly boost drift cosine vs K=2: {cos_by_k}"
     )
 
-    # 2. Live loss.py sets record._step_is_singular_manifold=True on 2D-in-6D singular submanifold
-    #    and False on full-rank 6D batch; checkpoint restore & copy reset it to False with zero schema change.
-    coupling = UnifiedV20CouplingLoss()
-    rec_l = UnifiedV20StepRecord()
-    u_lat = torch.randn((48, 2), generator=gen)
-    y_sing = torch.cat(
-        [u_lat, u_lat[:, :1] + u_lat[:, 1:], torch.maximum(u_lat[:, :1], u_lat[:, 1:]),
-         torch.minimum(u_lat[:, :1], u_lat[:, 1:]), (u_lat[:, :1] - u_lat[:, 1:]).abs()],
-        dim=1,
+    # 2. Multi-objective (K=2) WITH coherent positive drift (e_ce > 0.10) STILL engages bounce damping!
+    p_m = nn.Parameter(torch.zeros(16, 16))
+    opt_m = UnifiedV20Optimizer(
+        [p_m], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, direction_blend=True, h1_h4=True, h3_pe=True
     )
-    x_f6 = torch.randn((48, 6), generator=gen, requires_grad=True)
-    d_r6 = torch.zeros((48, 1))
-    d_f6 = torch.zeros((48, 1))
-    _ = coupling(x_f6, y_sing, d_f6, d_r6, record=rec_l)
-    assert rec_l._step_is_singular_manifold is True, "loss.py must mark singular 2D-in-6D submanifold True"
+    cos_raw_m = 0.0
+    cos_step_m = 0.0
+    for t in range(16):
+        sign = 1.0 if (t % 2 == 0) else -1.0
+        gt = 0.60 * drift + sign * bounce_v
+        w0 = p_m.detach().clone()
+        opt_m.zero_grad()
+        loss_a = (p_m * (0.5 * gt)).sum()
+        loss_b = (p_m * (0.5 * gt)).sum()
+        opt_m.bind_protected_losses([loss_a, loss_b])
+        (loss_a + loss_b).backward()
+        opt_m.step()
+        dw = p_m.detach() - w0
+        cos_raw_m = float((-gt * (-drift)).sum().item() / gt.norm().item())
+        cos_step_m = float((dw * (-drift)).sum().item() / max(float(dw.norm().item()), 1e-12))
+    assert opt_m._h1_ema_c1 < -0.25 and opt_m._h1_ema_cema > 0.10
+    assert cos_step_m > cos_raw_m + 0.10, f"3J-1 multi-obj drift-consistent bounce failed: {cos_step_m} vs {cos_raw_m}"
 
-    # Transient copy & checkpoint restore reset _step_is_singular_manifold to False (0 schema changes)
-    rec_dup = copy.deepcopy(rec_l)
-    assert rec_dup._step_is_singular_manifold is False
-    pkt = rec_l.state_dict()
-    assert "_step_is_singular_manifold" not in pkt
-    rec_rest = UnifiedV20StepRecord()
-    rec_rest._step_is_singular_manifold = True
-    rec_rest.load_state_dict(pkt)
-    assert rec_rest._step_is_singular_manifold is False
-
-    y_full = torch.randn((48, 6), generator=gen)
-    _ = coupling(x_f6, y_full, d_f6, d_r6, record=rec_l)
-    assert rec_l._step_is_singular_manifold is False, "loss.py must clear _step_is_singular_manifold on full-rank batch"
+    # 3. Verify clean reversion of 3I-1's transient _step_is_singular_manifold flag on record
+    rec_chk = UnifiedV20StepRecord()
+    assert not hasattr(rec_chk, "_step_is_singular_manifold")
 
 
 if __name__ == "__main__":
