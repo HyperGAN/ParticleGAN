@@ -1150,7 +1150,7 @@ def _combine_signal_exempt_rank1(
     c_t = (1.0 - g_off) * wt
     c_e = we
     raw = c_t.unsqueeze(1) * t_al + c_e.unsqueeze(1) * e_vec
-    raw_n = _scale_safe_row_norm(raw)
+    raw_n = raw.norm(dim=-1)
     valid = (raw_n > 1e-8) & torch.isfinite(raw_n)
     q1 = torch.where(valid.unsqueeze(1), raw / raw_n.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(raw))
     a1 = torch.where(valid, (c_t + c_e).clamp(0.0, 1.0), torch.zeros_like(raw_n))
@@ -1171,7 +1171,7 @@ def _combine_signal_exempt_rank2(
     v2 = torch.where(use_e_first.unsqueeze(1), t_vec, e_vec)
     w2 = torch.where(use_e_first, wt, we)
     v2_orth = v2 - (v2 * q1).sum(dim=1, keepdim=True) * q1
-    n2 = _scale_safe_row_norm(v2_orth)
+    n2 = v2_orth.norm(dim=-1)
     ok2 = (w2 > 0.0) & (n2 > 1e-4) & torch.isfinite(n2)
     q2 = torch.where(ok2.unsqueeze(1), v2_orth / n2.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(v2_orth))
     a2 = torch.where(ok2, w2.clamp(0.0, 1.0), torch.zeros_like(w2))
@@ -1219,12 +1219,13 @@ def _build_signal_exempt_basis(
     c_scale = torch.maximum(max_r, max_f).clamp_min(1e-38)
     fr_u = fr_c / c_scale
     ff_u = ff_c / c_scale
-    scale_r_u = _scale_safe_row_norm(fr_u).mean() if b_r > 0 else xr_f.new_zeros(())
-    scale_f_u = _scale_safe_row_norm(ff_u).mean() if b_f > 0 else xr_f.new_zeros(())
+    same_feat_space = feat_r is xr_f and feat_f is xf_f
+    scale_r_u = fr_u.norm(dim=-1).mean() if b_r > 0 else xr_f.new_zeros(())
+    scale_f_u = ff_u.norm(dim=-1).mean() if b_f > 0 else xr_f.new_zeros(())
     scale_rf_u = torch.maximum(scale_r_u, scale_f_u)
 
     if (not is_conditioned) and b_r >= 2:
-        if b_r <= 512:
+        if b_r <= 1024:
             d_rr = torch.cdist(fr_u, fr_u, p=2.0)
             d_rr.fill_diagonal_(float("inf"))
             if b_r >= 3:
@@ -1237,12 +1238,12 @@ def _build_signal_exempt_basis(
                 nn_d_rr2, nn_rr2 = nn_d_rr, nn_rr
             del d_rr
         else:
-            # R4.2: Tiled 512-row 2-NN (peak 4 MiB at b_r=2048 vs 64+ MiB, 0 syncs, bit-exact)
+            # R4.2 + C6.2: Tiled 1024-row 2-NN (peak 8 MiB at b_r=2048 vs 64+ MiB, 0 syncs, bit-exact)
             nn_d_rr = fr_u.new_empty((b_r,))
             nn_rr = torch.empty((b_r,), device=dev, dtype=torch.long)
             nn_d_rr2 = fr_u.new_empty((b_r,))
             nn_rr2 = torch.empty((b_r,), device=dev, dtype=torch.long)
-            blk = 512
+            blk = 1024
             for i0 in range(0, b_r, blk):
                 i1 = min(i0 + blk, b_r)
                 d_blk = torch.cdist(fr_u[i0:i1], fr_u, p=2.0)
@@ -1257,30 +1258,58 @@ def _build_signal_exempt_basis(
         is_dup = (scale_r_u <= 1e-12) | (nn_d_rr < dup_thresh_r)
         dup_frac = is_dup.float().mean()
         g_cont = 1.0 - _smoothstep01_t((dup_frac - 0.02) / 0.06)
-        diff_rr = xr_f.index_select(0, nn_rr) - xr_f
-        len_rr = _scale_safe_row_norm(diff_rr)
-        valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr > 0.0) & torch.isfinite(len_rr)
-        t_r = torch.where(valid_t.unsqueeze(1), diff_rr / len_rr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
-        del diff_rr
+        if same_feat_space:
+            diff_rr_u = fr_u.index_select(0, nn_rr) - fr_u
+            len_rr_u = diff_rr_u.norm(dim=-1)
+            len_rr = len_rr_u * c_scale
+            valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr_u > 0.0) & torch.isfinite(len_rr)
+            t_r = torch.where(
+                valid_t.unsqueeze(1), diff_rr_u / len_rr_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f)
+            )
+            del diff_rr_u
+        else:
+            diff_rr = xr_f.index_select(0, nn_rr) - xr_f
+            len_rr = _scale_safe_row_norm(diff_rr)
+            valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr > 0.0) & torch.isfinite(len_rr)
+            t_r = torch.where(valid_t.unsqueeze(1), diff_rr / len_rr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
+            del diff_rr
         # R4.1: Exact dimension-free 2-NN excess squared collinearity A_thin = (E[<u1,u2>^2] - 1/d)/(1 - 1/d):
         # g_thin == 1.0 on thin curves/manifolds (S^1_R, 1D/2D curves), 0.0 on codim-0 Gaussian clusters (ring16/grid100)!
         if b_r >= 3 and dim >= 2:
-            diff_rr2 = xr_f.index_select(0, nn_rr2) - xr_f
-            len_rr2 = _scale_safe_row_norm(diff_rr2)
-            valid_t2 = (
-                valid_t
-                & torch.isfinite(nn_d_rr2)
-                & (nn_d_rr2 >= dup_thresh_r)
-                & (len_rr2 > 0.0)
-                & torch.isfinite(len_rr2)
-            )
-            u2 = torch.where(
-                valid_t2.unsqueeze(1),
-                diff_rr2 / len_rr2.clamp_min(1e-38).unsqueeze(1),
-                torch.zeros_like(xr_f),
-            )
+            if same_feat_space:
+                diff_rr2_u = fr_u.index_select(0, nn_rr2) - fr_u
+                len_rr2_u = diff_rr2_u.norm(dim=-1)
+                valid_t2 = (
+                    valid_t
+                    & torch.isfinite(nn_d_rr2)
+                    & (nn_d_rr2 >= dup_thresh_r)
+                    & (len_rr2_u > 0.0)
+                    & torch.isfinite(len_rr2_u)
+                )
+                u2 = torch.where(
+                    valid_t2.unsqueeze(1),
+                    diff_rr2_u / len_rr2_u.clamp_min(1e-38).unsqueeze(1),
+                    torch.zeros_like(xr_f),
+                )
+                del diff_rr2_u
+            else:
+                diff_rr2 = xr_f.index_select(0, nn_rr2) - xr_f
+                len_rr2 = _scale_safe_row_norm(diff_rr2)
+                valid_t2 = (
+                    valid_t
+                    & torch.isfinite(nn_d_rr2)
+                    & (nn_d_rr2 >= dup_thresh_r)
+                    & (len_rr2 > 0.0)
+                    & torch.isfinite(len_rr2)
+                )
+                u2 = torch.where(
+                    valid_t2.unsqueeze(1),
+                    diff_rr2 / len_rr2.clamp_min(1e-38).unsqueeze(1),
+                    torch.zeros_like(xr_f),
+                )
+                del diff_rr2
             cos12_sq = (t_r * u2).sum(dim=1).square().clamp(0.0, 1.0)
-            del diff_rr2, u2
+            del u2
             valid_f = valid_t2.float()
             n_val = valid_f.sum()
             mean_cos12_sq = torch.where(
@@ -1325,18 +1354,18 @@ def _build_signal_exempt_basis(
             valid_er = torch.zeros((b_r,), device=dev, dtype=torch.bool)
             valid_ef = torch.zeros((b_f,), device=dev, dtype=torch.bool)
     elif b_r > 0 and b_f > 0:
-        if b_r <= 512:
+        if b_r <= 1024:
             d_rf = torch.cdist(fr_u, ff_u, p=2.0)
             nn_d_rf, nn_rf = d_rf.min(dim=1)
             nn_d_fr, nn_fr = d_rf.min(dim=0)
             del d_rf
         else:
-            # R4.2: Tiled 512-row cross 1-NN (peak 4 MiB at b_r=2048, 0 syncs, bit-exact tie-breaking)
+            # R4.2 + C6.2: Tiled 1024-row cross 1-NN (peak 8 MiB at b_r=2048, 0 syncs, bit-exact tie-breaking)
             nn_d_rf = fr_u.new_empty((b_r,))
             nn_rf = torch.empty((b_r,), device=dev, dtype=torch.long)
             nn_d_fr = fr_u.new_full((b_f,), float("inf"))
             nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long)
-            blk = 512
+            blk = 1024
             for i0 in range(0, b_r, blk):
                 i1 = min(i0 + blk, b_r)
                 d_blk = torch.cdist(fr_u[i0:i1], ff_u, p=2.0)
@@ -1348,13 +1377,27 @@ def _build_signal_exempt_basis(
                 nn_d_fr = torch.where(better, c_d, nn_d_fr)
                 nn_fr = torch.where(better, c_i + i0, nn_fr)
                 del d_blk, r_d, r_i, c_d, c_i, better
-        diff_rf = xr_f - xf_f.index_select(0, nn_rf)
-        diff_fr = xr_f.index_select(0, nn_fr) - xf_f
-        len_rf = _scale_safe_row_norm(diff_rf)
-        len_fr = _scale_safe_row_norm(diff_fr)
         dup_thresh_rf = 1e-4 * scale_rf_u
-        valid_er = (scale_rf_u > 1e-12) & (nn_d_rf >= dup_thresh_rf) & (len_rf > 0.0) & torch.isfinite(len_rf)
-        valid_ef = (scale_rf_u > 1e-12) & (nn_d_fr >= dup_thresh_rf) & (len_fr > 0.0) & torch.isfinite(len_fr)
+        if same_feat_space:
+            diff_rf = fr_u - ff_u.index_select(0, nn_rf)
+            diff_fr = fr_u.index_select(0, nn_fr) - ff_u
+            len_rf_u = diff_rf.norm(dim=-1)
+            len_fr_u = diff_fr.norm(dim=-1)
+            len_rf = len_rf_u * c_scale
+            len_fr = len_fr_u * c_scale
+            valid_er = (scale_rf_u > 1e-12) & (nn_d_rf >= dup_thresh_rf) & (len_rf_u > 0.0) & torch.isfinite(len_rf)
+            valid_ef = (scale_rf_u > 1e-12) & (nn_d_fr >= dup_thresh_rf) & (len_fr_u > 0.0) & torch.isfinite(len_fr)
+            e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
+            e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
+        else:
+            diff_rf = xr_f - xf_f.index_select(0, nn_rf)
+            diff_fr = xr_f.index_select(0, nn_fr) - xf_f
+            len_rf = _scale_safe_row_norm(diff_rf)
+            len_fr = _scale_safe_row_norm(diff_fr)
+            valid_er = (scale_rf_u > 1e-12) & (nn_d_rf >= dup_thresh_rf) & (len_rf > 0.0) & torch.isfinite(len_rf)
+            valid_ef = (scale_rf_u > 1e-12) & (nn_d_fr >= dup_thresh_rf) & (len_fr > 0.0) & torch.isfinite(len_fr)
+            e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
+            e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
     else:
         nn_rf = torch.zeros((b_r,), device=dev, dtype=torch.long)
         nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long)
@@ -1364,9 +1407,11 @@ def _build_signal_exempt_basis(
         len_fr = xf_f.new_zeros((b_f,))
         valid_er = torch.zeros((b_r,), device=dev, dtype=torch.bool)
         valid_ef = torch.zeros((b_f,), device=dev, dtype=torch.bool)
-
-    e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
-    e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
+        e_r = torch.zeros_like(xr_f)
+        e_f = torch.zeros_like(xf_f)
+    if is_conditioned:
+        e_r = torch.where(valid_er.unsqueeze(1), diff_rf / len_rf.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
+        e_f = torch.where(valid_ef.unsqueeze(1), diff_fr / len_fr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xf_f))
     we_r = torch.where(valid_er, g_off, torch.zeros_like(len_rf))
     we_f = torch.where(valid_ef, g_off, torch.zeros_like(len_fr))
     if (not is_conditioned) and b_r >= 2 and b_f > 0:
@@ -1461,36 +1506,65 @@ def _project_probes_signal_exempt(
     af_col = any_full.unsqueeze(1)
     eff_dim = float(dim) - full1.float() - full2.float()
 
+    # C4 1-pass fused in-place projection for single-probe high-D images/vectors (12x DRAM cut; 0 dead torch.roll!):
+    if (not has_q2) and k_eff == 1 and dim >= 32:
+        u = probes[0].reshape(b_p, dim).to(dtype=torch.float32, copy=True)
+        coeff1 = torch.where(f1_col, c1.new_ones(()), c1)
+        dot1 = (u * q1).sum(dim=1, keepdim=True)
+        u.addcmul_(q1, -(coeff1 * dot1))
+        nrm_f = u.norm(dim=1, keepdim=True)
+        scale_row = torch.where(f1_col & (nrm_f > 1e-8), 1.0 / nrm_f.clamp_min(1e-8), nrm_f.new_ones(()))
+        u.mul_(scale_row)
+        out0 = u if out_dtype == torch.float32 else u.to(dtype=out_dtype)
+        return [out0.reshape(out_shape)], eff_dim
+
     proj_f: List[torch.Tensor] = []
-    for k in range(k_eff):
-        u_orig = probes[k].reshape(b_p, dim).float()
-        u_f = torch.where(f1_col, u_orig - (u_orig * q1).sum(dim=1, keepdim=True) * q1, u_orig)
-        if has_q2 and q2 is not None:
-            u_f = torch.where(f2_col, u_f - (u_f * q2).sum(dim=1, keepdim=True) * q2, u_f)
-        for prev in proj_f:
-            u_f = u_f - (u_f * prev).sum(dim=1, keepdim=True) * prev
-        nrm_f = u_f.norm(dim=1, keepdim=True)
-        for shift_try in (1, 2):
-            bad = any_full & (nrm_f.squeeze(1) < 1e-4)
-            alt = torch.roll(u_orig, shifts=k + shift_try, dims=1)
-            alt[:, (k + shift_try - 1) % dim] = -alt[:, (k + shift_try - 1) % dim]
-            alt = torch.where(f1_col, alt - (alt * q1).sum(dim=1, keepdim=True) * q1, alt)
-            if has_q2 and q2 is not None:
-                alt = torch.where(f2_col, alt - (alt * q2).sum(dim=1, keepdim=True) * q2, alt)
+    if dim >= 32:
+        f1_f = f1_col.to(dtype=torch.float32)
+        f2_f = f2_col.to(dtype=torch.float32) if (has_q2 and q2 is not None) else None
+        af_f = af_col.to(dtype=torch.float32)
+        for k in range(k_eff):
+            u_orig = probes[k].reshape(b_p, dim).float()
+            u_f = u_orig.clone()
+            u_f.addcmul_(q1, -(f1_f * (u_f * q1).sum(dim=1, keepdim=True)))
+            if has_q2 and q2 is not None and f2_f is not None:
+                u_f.addcmul_(q2, -(f2_f * (u_f * q2).sum(dim=1, keepdim=True)))
             for prev in proj_f:
-                alt = alt - (alt * prev).sum(dim=1, keepdim=True) * prev
-            u_f = torch.where(bad.unsqueeze(1), alt, u_f)
+                u_f.addcmul_(prev, -(af_f * (u_f * prev).sum(dim=1, keepdim=True)))
             nrm_f = u_f.norm(dim=1, keepdim=True)
-        u_f = torch.where(nrm_f > 1e-8, u_f / nrm_f.clamp_min(1e-8), u_orig)
-        u = torch.where(af_col, u_f, u_orig)
-        proj_f.append(u)
+            u_f.mul_(torch.where(af_col & (nrm_f > 1e-8), 1.0 / nrm_f.clamp_min(1e-8), nrm_f.new_ones(())))
+            u = torch.where(af_col & (nrm_f <= 1e-8), u_orig, u_f)
+            proj_f.append(u)
+    else:
+        for k in range(k_eff):
+            u_orig = probes[k].reshape(b_p, dim).float()
+            u_f = torch.where(f1_col, u_orig - (u_orig * q1).sum(dim=1, keepdim=True) * q1, u_orig)
+            if has_q2 and q2 is not None:
+                u_f = torch.where(f2_col, u_f - (u_f * q2).sum(dim=1, keepdim=True) * q2, u_f)
+            for prev in proj_f:
+                u_f = u_f - (u_f * prev).sum(dim=1, keepdim=True) * prev
+            nrm_f = u_f.norm(dim=1, keepdim=True)
+            for shift_try in (1, 2):
+                bad = any_full & (nrm_f.squeeze(1) < 1e-4)
+                alt = torch.roll(u_orig, shifts=k + shift_try, dims=1)
+                alt[:, (k + shift_try - 1) % dim] = -alt[:, (k + shift_try - 1) % dim]
+                alt = torch.where(f1_col, alt - (alt * q1).sum(dim=1, keepdim=True) * q1, alt)
+                if has_q2 and q2 is not None:
+                    alt = torch.where(f2_col, alt - (alt * q2).sum(dim=1, keepdim=True) * q2, alt)
+                for prev in proj_f:
+                    alt = alt - (alt * prev).sum(dim=1, keepdim=True) * prev
+                u_f = torch.where(bad.unsqueeze(1), alt, u_f)
+                nrm_f = u_f.norm(dim=1, keepdim=True)
+            u_f = torch.where(nrm_f > 1e-8, u_f / nrm_f.clamp_min(1e-8), u_orig)
+            u = torch.where(af_col, u_f, u_orig)
+            proj_f.append(u)
 
     out_probes: List[torch.Tensor] = []
     for u in proj_f:
-        u_out = u - c1 * (u * q1).sum(dim=1, keepdim=True) * q1
+        u.addcmul_(q1, -(c1 * (u * q1).sum(dim=1, keepdim=True)))
         if has_q2 and q2 is not None and c2 is not None:
-            u_out = u_out - c2 * (u_out * q2).sum(dim=1, keepdim=True) * q2
-        out_probes.append(u_out.to(dtype=out_dtype).reshape(out_shape))
+            u.addcmul_(q2, -(c2 * (u * q2).sum(dim=1, keepdim=True)))
+        out_probes.append((u if out_dtype == torch.float32 else u.to(dtype=out_dtype)).reshape(out_shape))
     return out_probes, eff_dim
 
 
@@ -2638,6 +2712,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         x_fake: torch.Tensor,
         cond_sig: Tuple[Any, ...],
         allow_live_reuse: bool,
+        allow_gauge_reuse: Optional[bool] = None,
     ) -> Tuple[bool, float, bool, float, Optional[float]]:
         """Clock-free arc-length & headroom-gated H5 fwAD amortization decision (0 syncs on guaranteed fire)."""
         rec = self.record
@@ -2715,9 +2790,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         p_mem = float(getattr(rec, "p_mem", 0.0))
         ema_pr = float(getattr(rec, "ema_push_res", 1.0))
         m_jump = float(getattr(rec, "_step_margin_jump_val", 0.0))
+        can_reuse_chk = allow_live_reuse if allow_gauge_reuse is None else bool(allow_gauge_reuse)
         if (
             not getattr(rec, "_step_margin_observed", False)
-            and allow_live_reuse
+            and can_reuse_chk
             and bool(getattr(rec, "margin_initialized", False))
         ):
             hit_r_chk = self._lookup_live_endpoint(x_real, cond_sig)
@@ -2731,7 +2807,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             if hit_r_chk is not None and hit_f_chk is not None:
                 m_cur_val = float((hit_r_chk[1].detach().float().mean() - hit_f_chk[1].detach().float().mean()).item())
                 if math.isfinite(m_cur_val):
-                    m_jump = abs(m_cur_val - float(getattr(rec, "ema_margin", 0.0)))
+                    # C5: Sigmoid-gauge tanh jump 4*|tanh(m/4) - tanh(m_bar/4)| (identical to |m - m_bar| near 0, bounded in saturation).
+                    m_jump = 4.0 * abs(
+                        math.tanh(m_cur_val * 0.25) - math.tanh(float(getattr(rec, "ema_margin", 0.0)) * 0.25)
+                    )
         sc_shock = bool(getattr(rec, "_step_scale_shock_val", False)) or ext_shock
 
         if not grad_init or self.kappa <= 0.0:
@@ -3028,21 +3107,23 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         collect_stats: bool,
         cond_sig: Tuple[Any, ...],
         allow_live_reuse: bool,
+        allow_gauge_reuse: Optional[bool] = None,
         has_batchnorm: bool,
         critic_module: Optional[nn.Module],
         is_image_tensor: bool,
     ) -> Tuple[torch.Tensor, Dict[str, Any]]:
         """Execute an H5-amortized skipped step: exact FREE zero-mean logit gauge reusing live ``d_loss`` endpoints."""
         reused_endpoints = False
+        can_reuse_gauge = allow_live_reuse if allow_gauge_reuse is None else bool(allow_gauge_reuse)
         try:
-            hit_r = self._lookup_live_endpoint(x_real, cond_sig) if allow_live_reuse else None
+            hit_r = self._lookup_live_endpoint(x_real, cond_sig) if can_reuse_gauge else None
             hit_f = (
                 self._lookup_live_endpoint(
                     x_fake,
                     cond_sig,
                     exclude_out=hit_r[1] if hit_r is not None else None,
                 )
-                if allow_live_reuse
+                if can_reuse_gauge
                 else None
             )
             reused_endpoints = bool(hit_r is not None and hit_f is not None)
@@ -4145,6 +4226,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         cond_tensors: Sequence[torch.Tensor] = (),
         cond_sig: Tuple[Any, ...] = (),
         allow_live_reuse: bool = True,
+        allow_gauge_reuse: Optional[bool] = None,
         can_concat_batches: bool = False,
         can_interleave_eval: bool = False,
         can_slice_batch: Optional[bool] = None,
@@ -4185,7 +4267,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         self.record.calls += 1
         coefficient = self.coeff * self.lazy_k if self.lazy_k > 1 else self.coeff
         should_fire, w_acc, grad_init_pre, r_bar_pre, ema_pr_pre = self._step_h5_amort_gate(
-            x_real, x_fake, cond_sig, allow_live_reuse
+            x_real, x_fake, cond_sig, allow_live_reuse, allow_gauge_reuse=allow_gauge_reuse
         )
         if not should_fire:
             return self._finish_h5_skipped_step(
@@ -4196,6 +4278,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 collect_stats=collect_stats,
                 cond_sig=cond_sig,
                 allow_live_reuse=allow_live_reuse,
+                allow_gauge_reuse=allow_gauge_reuse,
                 has_batchnorm=has_batchnorm,
                 critic_module=critic_module,
                 is_image_tensor=is_image_tensor,
@@ -5051,6 +5134,7 @@ class UnifiedV20CriticPenalty(_K3PCriticPenalty):
                 )
             )
         allow_live_reuse = (output is _first_output) and not has_batch_state
+        allow_gauge_reuse = output is _first_output
         can_interleave_eval = (
             not is_conditioned
             and not has_batch_distance
@@ -5091,6 +5175,7 @@ class UnifiedV20CriticPenalty(_K3PCriticPenalty):
             cond_tensors=cond_tensors,
             cond_sig=cond_sig,
             allow_live_reuse=allow_live_reuse,
+            allow_gauge_reuse=allow_gauge_reuse,
             can_concat_batches=can_concat_batches,
             can_interleave_eval=can_interleave_eval,
             can_slice_batch=can_slice_batch,

@@ -365,7 +365,7 @@ def _compute_pythagorean_smoothed_cells_v20(
 
     sqrt_d = math.sqrt(float(dim))
     diff_cc = proto_c.unsqueeze(1) - proto_c.unsqueeze(0)  # [K, K, D]
-    d_cc = diff_cc.square().sum(dim=-1).clamp_min(0.0).sqrt()
+    d_cc = diff_cc.norm(dim=-1)
     u_cc = diff_cc / d_cc.clamp_min(1e-15).unsqueeze(-1)
 
     hits = proto_hits.float().clamp_min(1.0) if proto_hits is not None else proto_w.new_ones((k,))
@@ -862,7 +862,7 @@ class UnifiedV20PriorRegularizer(nn.Module):
             delta_z = z_sub[iso_knn_idx] - z_sub.unsqueeze(1)
             m_loc = torch.einsum("nkd,nke->nde", delta_z, delta_z) / max(1, k_iso)
             tr_m = torch.diagonal(m_loc, dim1=-2, dim2=-1).sum(dim=-1, keepdim=True).unsqueeze(-1)
-            a_loc = m_loc - (tr_m / d) * torch.eye(d, device=rows.device, dtype=rows.dtype).unsqueeze(0)
+            a_loc = m_loc - (tr_m / d) * self._get_eye(d, rows.device, rows.dtype).unsqueeze(0)
             local_iso_loss = (a_loc.pow(2).sum(dim=(-2, -1)) / ((tr_m.squeeze(-1).squeeze(-1) / d) + 1e-6).pow(2)).mean()
 
         is_small_latent = fb._is_small_latent(n, d)
@@ -1070,7 +1070,7 @@ class UnifiedV20PriorRegularizer(nn.Module):
         if self.push_cov is None or tuple(self.push_cov.shape) != (k, dim, dim) or self.push_cov.device != x.device:
             self.push_cov = self.proto_cov.clone()
 
-        c_prev = self.proto_c.clone()
+        c_prev = self.proto_c
         d2 = torch.cdist(x, c_prev, p=2.0).square()
         d2_min, assign = d2.min(dim=1)
 
@@ -1116,7 +1116,9 @@ class UnifiedV20PriorRegularizer(nn.Module):
             self.proto_hits,
         )
 
-        alpha_w_t64 = 0.02 + 0.48 * (shock_t64 * shock_t64)
+        shock_sq64 = shock_t64 * shock_t64
+        shock_sq_f = shock_sq64.float()
+        alpha_w_t64 = 0.02 + 0.48 * shock_sq64
         alpha_w_t = alpha_w_t64.float()
         next_proto_w = (1.0 - alpha_w_t64).float() * self.proto_w + alpha_w_t * b_w
         next_proto_w = next_proto_w / next_proto_w.sum().clamp_min(1e-12)
@@ -1125,7 +1127,8 @@ class UnifiedV20PriorRegularizer(nn.Module):
         hit = b_cnt > 0
         b_cnt_safe = b_cnt.clamp_min(1.0)
         b_mean = b_sum / b_cnt_safe.unsqueeze(1)
-        cov_est = b_cov_sum / b_cnt_safe.view(k, 1, 1) + (var_floor * eye_d.unsqueeze(0))
+        var_eye = var_floor * eye_d.unsqueeze(0)
+        cov_est = b_cov_sum / b_cnt_safe.view(k, 1, 1) + var_eye
         # Geometric trust-region during extreme upward scale spikes: cap single-step covariance
         # expansion to <= 4x current prototype scale so transient 1e4x spikes cannot inflate
         # proto_cov by 1e8x while genuine persistent scale shifts still adapt geometrically.
@@ -1136,8 +1139,8 @@ class UnifiedV20PriorRegularizer(nn.Module):
 
         # Symmetric hit-annealed covariance EMA: fast (0.14-0.25) on newly initialized/split/teleported
         # prototypes, smoothly annealing to 0.045 once settled (zero one-sided shrinkage bias).
-        alpha_base_c = (0.045 + 0.16 / torch.sqrt(hits_0)).clamp_max(0.22)
-        alpha_cov_t = (alpha_base_c + (0.48 * (shock_t64 * shock_t64)).float()).clamp_max(0.60).view(k, 1, 1)
+        alpha_base_c = (0.045 + 0.16 * torch.rsqrt(hits_0)).clamp_max(0.22)
+        alpha_cov_t = (alpha_base_c + 0.48 * shock_sq_f).clamp_max(0.60).view(k, 1, 1)
         next_proto_cov = torch.where(
             hit.view(k, 1, 1),
             (1.0 - alpha_cov_t) * self.proto_cov + alpha_cov_t * cov_est,
@@ -1145,11 +1148,11 @@ class UnifiedV20PriorRegularizer(nn.Module):
         )
         # During a genuine global downward scale shock, contract prototype geometry smoothly by 0.5x
         # (variance by 0.25x) toward x_med without injecting stale (x - c_prev)^2 into proto_cov.
-        drop_cov = 0.25 * self.proto_cov + (var_floor * eye_d.unsqueeze(0))
+        drop_cov = 0.25 * self.proto_cov + var_eye
         next_proto_cov_f = torch.where(is_scale_drop_t, drop_cov, next_proto_cov)
         next_push_cov_f = torch.where(
             is_scale_drop_t,
-            0.25 * self.push_cov + (var_floor * eye_d.unsqueeze(0)),
+            0.25 * self.push_cov + var_eye,
             self.push_cov,
         )
         next_proto_var_f = torch.diagonal(next_proto_cov_f, dim1=-2, dim2=-1).mean(dim=-1).clamp_min(var_floor)
@@ -1163,7 +1166,7 @@ class UnifiedV20PriorRegularizer(nn.Module):
         new_hits = (hits_0 + b_cnt).clamp_max(2000.0)
         next_hits = torch.where(hit, new_hits, hits_0)
         next_proto_hits_f = torch.where(is_scale_drop_t, (0.5 * hits_0).clamp_min(1.0), next_hits)
-        base_c = (0.035 + 0.25 / torch.sqrt(next_proto_hits_f)) + (0.38 * (shock_t64 * shock_t64)).float()
+        base_c = (0.035 + 0.25 * torch.rsqrt(next_proto_hits_f)) + 0.38 * shock_sq_f
         alpha_c = (base_c * (b_cnt / (b_cnt + 2.0))).clamp_max(0.50).unsqueeze(1)
         step_c = alpha_c * (b_mean - c_prev)
         step_c_norm = step_c.norm(dim=-1, keepdim=True).clamp_min(1e-24)
@@ -2375,7 +2378,6 @@ def unified_v20_pullback_step(
         # Law of Total Variance + 0.995 Quartic-Frobenius Jensen Centering (P3 zero-sync masked mean)
         raw_sig_i = sigma_bar_all[target_p_G]
         raw_cov_i = cov_bar_all[target_p_G]
-        shrink_i = torch.ones(b, device=yr.device, dtype=torch.float32)
         if any_coal_i_flag and (not use_ledger or v_mu_star_all is not None):
             assert cid_i is not None
             in_halo_sh = is_coal_i & (
@@ -2394,9 +2396,15 @@ def unified_v20_pullback_step(
             rho_elem = (v_mu_all / raw_sig_i.square().clamp_min(1e-24)).clamp(0.0, 0.75)
             rho_mu = torch.where(valid_sh, rho_elem, rho_elem.new_zeros(())).sum() / n_valid_sh.clamp_min(1).float()
             shrink = torch.sqrt((0.995 - rho_mu).clamp_min(0.25))
-            shrink_i = torch.where(is_coal_i & (n_valid_sh > 0), shrink.expand(b), shrink_i)
-        eff_raw_sig_i = raw_sig_i * shrink_i
-        cov_eff_i = raw_cov_i * shrink_i.square().view(b, 1, 1)
+            shrink_i: Optional[torch.Tensor] = torch.where(
+                is_coal_i & (n_valid_sh > 0), shrink.expand(b), raw_sig_i.new_ones((b,))
+            )
+            eff_raw_sig_i = raw_sig_i * shrink_i
+            cov_eff_i = raw_cov_i * shrink_i.square().view(b, 1, 1)
+        else:
+            shrink_i = None
+            eff_raw_sig_i = raw_sig_i
+            cov_eff_i = raw_cov_i
         sigma_eff_i = eff_raw_sig_i.to(fake_flat.dtype)
 
         if use_ledger and ledger_comp_w is not None:
@@ -2405,7 +2413,6 @@ def unified_v20_pullback_step(
         else:
             inv_w_i = ((1.0 / (float(k_proto) * reg.proto_w[target_p_G]).clamp_min(1e-4)).sqrt().clamp(0.5, 4.0).to(fake_flat.dtype))
 
-        w_sat_vec = torch.ones(b, device=yr.device, dtype=fake_flat.dtype)
         if has_sigma and eps_g is not None:
             e_norm_raw = eps_g.float().norm(dim=-1)
             valid_e = e_norm_raw >= 0.45
@@ -2423,6 +2430,8 @@ def unified_v20_pullback_step(
                 is_rail = valid_e & (drift_d > (1.35 * math.sqrt(float(dim)) * raw_sig_i)) & (s_obs < (0.40 * s_target))
                 w_boost = (0.45 * s_target / s_obs.clamp_min(1e-12)).clamp(1.0, 8.0)
                 w_sat_vec = torch.where(is_rail, w_boost, torch.ones_like(w_boost)).to(fake_flat.dtype)
+        else:
+            w_sat_vec = torch.ones(b, device=yr.device, dtype=fake_flat.dtype)
 
         y_bound = yf.abs().amax(dim=0, keepdim=True) + 3.5 * sigma_cell_med
         # Scale-invariant OT reference (Part A = r_macro_safe to eliminate deep-MLP OT ringing;
@@ -2565,9 +2574,13 @@ def unified_v20_pullback_step(
                     # F3: reuse cached cov_bar_all eigendecomposition directly (cov_eff = cov_bar[idx] * shrink^2 has identical eigenvectors!).
                     assert cov_bar_eig is not None
                     tp_sub = target_p_G[:m_iso]
-                    sh_sq_sub = shrink_i[:m_iso].square()
-                    lam1_2 = (cov_bar_eig[0][tp_sub] * sh_sq_sub).clamp_min(1e-24)
-                    lam2_2 = (cov_bar_eig[1][tp_sub] * sh_sq_sub).clamp_min(1e-24)
+                    if shrink_i is not None:
+                        sh_sq_sub = shrink_i[:m_iso].square()
+                        lam1_2 = (cov_bar_eig[0][tp_sub] * sh_sq_sub).clamp_min(1e-24)
+                        lam2_2 = (cov_bar_eig[1][tp_sub] * sh_sq_sub).clamp_min(1e-24)
+                    else:
+                        lam1_2 = cov_bar_eig[0][tp_sub].clamp_min(1e-24)
+                        lam2_2 = cov_bar_eig[1][tp_sub].clamp_min(1e-24)
                     c_th2 = cov_bar_eig[2][tp_sub]
                     s_th2 = cov_bar_eig[3][tp_sub]
                     lam2_2_safe = torch.maximum(lam2_2, 1e-4 * lam1_2)
@@ -2579,22 +2592,18 @@ def unified_v20_pullback_step(
                     inv_s2 = t_lam2.rsqrt().to(fake_flat.dtype)
                     c_dt2 = torch.where(is_aniso_i, c_th2, c_th2.new_ones(())).to(fake_flat.dtype)
                     s_dt2 = torch.where(is_aniso_i, s_th2, s_th2.new_zeros(())).to(fake_flat.dtype)
-                dx_w0 = torch.stack(
+                # C6.4 batched [2, m_iso, 2] eigenframe whitening + norm (halves small eager op count on ring16/grid100):
+                dx_both = torch.stack((dx_0, dx_p), dim=0)
+                dx_w_both = torch.stack(
                     (
-                        (c_dt2 * dx_0[:, 0] + s_dt2 * dx_0[:, 1]) * inv_s1,
-                        (-s_dt2 * dx_0[:, 0] + c_dt2 * dx_0[:, 1]) * inv_s2,
+                        (c_dt2.unsqueeze(0) * dx_both[:, :, 0] + s_dt2.unsqueeze(0) * dx_both[:, :, 1]) * inv_s1.unsqueeze(0),
+                        (-s_dt2.unsqueeze(0) * dx_both[:, :, 0] + c_dt2.unsqueeze(0) * dx_both[:, :, 1]) * inv_s2.unsqueeze(0),
                     ),
                     dim=-1,
                 )
-                dx_wp = torch.stack(
-                    (
-                        (c_dt2 * dx_p[:, 0] + s_dt2 * dx_p[:, 1]) * inv_s1,
-                        (-s_dt2 * dx_p[:, 0] + c_dt2 * dx_p[:, 1]) * inv_s2,
-                    ),
-                    dim=-1,
-                )
-                w0_n = dx_w0.norm(dim=-1)
-                wp_n = dx_wp.norm(dim=-1)
+                w_n_both = dx_w_both.norm(dim=-1)
+                w0_n, wp_n = w_n_both[0], w_n_both[1]
+                dx_w0, dx_wp = dx_w_both[0], dx_w_both[1]
                 with torch.no_grad():
                     min_w_n = torch.minimum(w0_n.detach(), wp_n.detach())
                     w_iso_sat = (1.0 / min_w_n.clamp_min(0.15)).clamp(1.0, 4.0)
@@ -2747,9 +2756,9 @@ def unified_v20_pullback_step(
                     with torch.no_grad():
                         # F3: reuse cached cov_bar_all eigendecomposition & packed sm_vm from p_sums (0 trig recompute!).
                         assert cov_bar_eig is not None and x_c_iso is not None
-                        if use_qmc_iso:
-                            lam1 = cov_bar_eig[0][iso_target_p]
-                            lam2 = cov_bar_eig[1][iso_target_p]
+                        if use_qmc_iso or shrink_i is None:
+                            lam1 = cov_bar_eig[0][iso_target_p].clamp_min(1e-24)
+                            lam2 = cov_bar_eig[1][iso_target_p].clamp_min(1e-24)
                         else:
                             sh_sq_iso = shrink_i.square()
                             lam1 = (cov_bar_eig[0][iso_target_p] * sh_sq_iso).clamp_min(1e-24)
@@ -2914,11 +2923,12 @@ def unified_v20_pullback_step(
             else:
                 iso_gate64 = ((iso_err64 - 0.22) / 0.45).clamp(0.0, 1.0)
                 iso_gain = 0.28
+            one64 = res_ema64.new_ones(())
             g_scale_norm64 = torch.maximum(
                 g_floor64,
-                torch.minimum(res_ema64.new_full((), 1.0), torch.maximum(res_ema64 / 0.10, iso_gain * iso_gate64)),
+                torch.minimum(one64, torch.maximum(res_ema64 / 0.10, iso_gain * iso_gate64)),
             )
-            g_scale_t = torch.where(scale_ratio_t < 0.60, res_ema64.new_full((), 1.0), g_scale_norm64)
+            g_scale_t = torch.where(scale_ratio_t < 0.60, one64, g_scale_norm64)
 
     has_v4_mod = hasattr(trainer.opt_g, "bind_v4_modulation")
     pre_u_rows: Optional[torch.Tensor] = None

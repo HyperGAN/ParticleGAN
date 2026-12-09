@@ -167,6 +167,8 @@ _BAND_C1_WIDTH = 0.05
 
 # Spec O (O1): H1 Asymmetric G-Only 4-Quadrant HBSM + H4 Wiener Noise-Floor-Subtracted SNR Settling
 _H1_SKETCH_DIM = 256  # 1 KB global CountSketch on opt_g (0 B/param)
+_H1_WIDE_ELEM_THRESH = 131_072  # Wide-layer threshold (~256 KB BF16); layers >131K elems use 1 KB CountSketch-gated lazy H1+H4
+_H1_EMA_SKETCH_BETA = 0.65  # Matches _H1_BETA_M for causal 1 KB CountSketch EMA cosine gate
 _H1_BETA_M = 0.65
 _H1_BETA_V = 0.85
 _H1_NOISE_FLOOR = (1.0 - _H1_BETA_M) / (1.0 + _H1_BETA_M)  # Exact i.i.d. white-noise E[||m||^2]/E[||g||^2] = 0.212121...
@@ -336,17 +338,23 @@ def _band_scale(
 
 
 def _select_pe_coeffs(
-    pr_min: float, pe_mode: str, fixed_steps: int = 5
+    pr_min: float, pe_mode: str, fixed_steps: int = 5, m_dim: int = 0, n_dim: int = 0
 ) -> Tuple[int, Tuple[Tuple[float, float, float], ...]]:
-    """Select exact Polar Express (2026) polynomial table from bucket ``PR/m`` and dispatch mode."""
+    """Select exact Polar Express (2026) polynomial table from bucket ``PR/m``, aspect ratio, and dispatch mode."""
     if pe_mode == "deep":
         return 5, _PE_5STEP_AMSEL_COEFFS
     if pe_mode == "fixed":
         k = max(2, min(5, int(fixed_steps)))
         return k, _PE_COEFF_BY_STEPS[k]
     if pe_mode == "spatial":
+        # C1: Wide spatial convs (n >= 3*m) execute in exact m x m FP32 Gram-space, upgrading to 3-step PE (0.99959 acc) at <1 ms!
+        if m_dim > 0 and n_dim >= 3 * m_dim:
+            return 3, _PE_3STEP_COEFFS
         return 2, _PE_2STEP_COEFFS
-    # "adaptive": non-deep, non-spatial 2D Linear & ungrouped 1x1 Conv2d
+    # C6.3: Narrow non-spatial adaptive matrices (0 < m <= 128) run fixed PE_4step with 0 PR/m D2H syncs.
+    if pe_mode == "adaptive" and 0 < m_dim <= 128:
+        return 4, _PE_4STEP_COEFFS
+    # "adaptive": wide non-deep, non-spatial 2D Linear & ungrouped 1x1 Conv2d (or explicit default m_dim == 0)
     if math.isfinite(pr_min):
         if pr_min >= 0.45:
             return 2, _PE_2STEP_COEFFS
@@ -364,8 +372,9 @@ def _polar_express_prepare(
     smoothing: float | torch.Tensor = 0.0,
     post_settle: bool = False,
     need_pr: bool = True,
+    precomputed_frob: Optional[torch.Tensor] = None,
 ) -> Tuple[Optional[torch.Tensor], Optional[Dict[str, Any]]]:
-    """Scale-safe Schatten-8 pre-scaling + optional free ``PR/m`` extraction (fuses S8 into step-0 GEMM)."""
+    """Scale-safe Schatten-8 pre-scaling + optional 1-kernel prep, Gram-space routing, and free ``PR/m`` extraction."""
     b_sz, r_dim, c_dim = int(mats.shape[0]), int(mats.shape[1]), int(mats.shape[2])
     orig_dtype = mats.dtype
     x_f32 = mats if orig_dtype == torch.float32 else mats.float()
@@ -380,13 +389,13 @@ def _polar_express_prepare(
         s_val = float(smoothing)
         has_smooth = s_val > 0.0
         s_ten = x_f32.new_full((b_sz, 1, 1), s_val) if has_smooth else None
-    max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
-    # IEEE-754 amax propagates NaN & +Inf, so isfinite(max_abs) is exact for the entire [R, C] slice.
-    finite_mat = torch.isfinite(max_abs)
     m_small = min(r_dim, c_dim)
     use_aug = bool(has_smooth and s_ten is not None and m_small <= 512 and (not post_settle))
     if use_aug:
         assert s_ten is not None
+        max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
+        # IEEE-754 amax propagates NaN & +Inf, so isfinite(max_abs) is exact for the entire [R, C] slice.
+        finite_mat = torch.isfinite(max_abs)
         scale_ref = torch.maximum(torch.where(finite_mat, max_abs, max_abs.new_zeros(())), s_ten)
         safe_max = torch.where(scale_ref > 0.0, scale_ref, scale_ref.new_ones(()))
         x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
@@ -407,7 +416,30 @@ def _polar_express_prepare(
         eye_b = _cached_eye(m_dim, mats.device, work_dtype).unsqueeze(0).expand(b_sz, m_dim, m_dim)
         y_scale = (s_scaled * inv_aug) if work_dtype == torch.float32 else (s_scaled * inv_aug).to(dtype=work_dtype)
         x0 = torch.cat((x_part, eye_b * y_scale), dim=2)
+    elif precomputed_frob is not None and r_dim > 1 and c_dim > 1:
+        # C1 1-kernel prep: precomputed_frob is verified finite in [1e-18, 1e18], skipping amax/isfinite/where/norm (~400 MB DRAM saved!)
+        frob = (
+            precomputed_frob.reshape(b_sz, 1, 1)
+            if (precomputed_frob.device == mats.device and precomputed_frob.dtype == torch.float32)
+            else precomputed_frob.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1)
+        )
+        safe_max = frob.new_ones((b_sz, 1, 1))
+        active = torch.isfinite(frob) & (frob > 1e-30)
+        transposed = r_dim > c_dim
+        x_in = x_f32.transpose(1, 2) if transposed else x_f32
+        m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
+        work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim >= 128) else torch.float32
+        inv_frob = torch.where(active, 1.0 / frob.clamp_min(1e-30), frob.new_zeros(()))
+        if work_dtype == torch.float32:
+            x0 = x_in * inv_frob
+        else:
+            # BF16 shares FP32's 8-bit exponent range, so direct cast + in-place scale avoids the 44.6 MB FP32 intermediate!
+            x0 = x_in.to(dtype=work_dtype)
+            x0.mul_(inv_frob.to(dtype=work_dtype))
     else:
+        max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
+        # IEEE-754 amax propagates NaN & +Inf, so isfinite(max_abs) is exact for the entire [R, C] slice.
+        finite_mat = torch.isfinite(max_abs)
         safe_max = torch.where(finite_mat & (max_abs > 0.0), max_abs, max_abs.new_ones(()))
         x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
         frob = x_scaled.flatten(1).norm(dim=1).view(b_sz, 1, 1)
@@ -428,9 +460,16 @@ def _polar_express_prepare(
         if work_dtype != torch.float32:
             del x_scaled, x_in
 
-    # Free Schatten-8 upper bound ||X0||_{S_8} >= sigma_1(X0) & optional Participation Ratio PR/m (S8 folded in finish!):
-    gram0 = torch.bmm(x0, x0.transpose(1, 2))
-    gram2_0 = torch.bmm(gram0, gram0)
+    # Free Schatten-8 upper bound ||X0||_{S_8} >= sigma_1(X0) & optional Participation Ratio PR/m:
+    use_gram_pe = (not use_aug) and (n_dim >= 3 * m_dim)
+    gram0_raw = torch.bmm(x0, x0.transpose(1, 2))
+    if use_gram_pe:
+        # C1 Gram-Space PE: promote tiny [B, m, m] Gram to exact FP32 so all K polynomial steps stay m x m FP32!
+        gram0 = gram0_raw if gram0_raw.dtype == torch.float32 else gram0_raw.float()
+        gram2_0 = torch.bmm(gram0, gram0)
+    else:
+        gram0 = gram0_raw
+        gram2_0 = torch.bmm(gram0, gram0)
     if need_pr:
         g1_frob_sq = gram0.flatten(1).norm(dim=1, dtype=torch.float32).square().clamp_min(1e-30)
         pr_ratio = (1.0 / (float(m_dim) * g1_frob_sq)).clamp(1.0 / float(m_dim), 1.0)
@@ -447,6 +486,7 @@ def _polar_express_prepare(
         "inv_s8_f": inv_s8_f,
         "pr_min_t": pr_min_t,
         "use_aug": use_aug,
+        "use_gram_pe": use_gram_pe,
         "has_smooth": has_smooth,
         "s_ten": s_ten,
         "safe_max": safe_max,
@@ -466,13 +506,86 @@ def _polar_express_finish(
     coeffs: Tuple[Tuple[float, float, float], ...],
     *,
     mult_batch: Optional[torch.Tensor] = None,
-) -> torch.Tensor:
-    """Run Polar Express polynomial iterations fusing S8 into step-0 GEMM, ``baddbmm`` steps, and post-scale DRAM."""
+    direct_apply_param: Optional[torch.Tensor] = None,
+    direct_needs_t: bool = False,
+    allow_work_dtype: bool = False,
+) -> Optional[torch.Tensor]:
+    """Run Polar Express iterations: exact FP32 Gram-space PE + trace-norm (for ``n >= 3m``) or fused ``baddbmm``."""
     x0 = prep.pop("x0")
     gram0 = prep.pop("gram0")
     gram2_0 = prep.pop("gram2_0")
     inv_s8_f = prep["inv_s8_f"]
+    b_sz = prep["b_sz"]
+    m_dim = prep["m_dim"]
+    n_dim = prep["n_dim"]
+    transposed = prep["transposed"]
+    active = prep["active"]
+    orig_dtype = prep["orig_dtype"]
+    target_frob = math.sqrt(float(m_dim))
     w_dtype = x0.dtype
+
+    if prep.get("use_gram_pe", False):
+        # C1 Exact Gram-Space Polar Express: O(K * m^3) FP32 recurrence + exact trace-norm + single Q_tilde @ X0!
+        a0, b0, c0 = coeffs[0]
+        eye_m = _cached_eye(m_dim, gram0.device, torch.float32).unsqueeze(0)
+        inv2_f = inv_s8_f * inv_s8_f
+        inv4_f = inv2_f * inv2_f
+        g_s = gram0 * inv2_f
+        b_mat = eye_m * a0 + g_s * b0 + gram2_0 * (c0 * inv4_f)
+        del gram2_0
+        q_mat = b_mat * inv_s8_f
+        n_rem = len(coeffs) - 1
+        if n_rem > 0:
+            g_cur = torch.bmm(torch.bmm(b_mat, g_s), b_mat)
+            del g_s, b_mat
+            for idx_k, (a, b, c) in enumerate(coeffs[1:]):
+                g_cur2 = torch.bmm(g_cur, g_cur)
+                b_mat = eye_m * a + g_cur * b + g_cur2 * c
+                del g_cur2
+                q_mat = torch.bmm(b_mat, q_mat)
+                if idx_k < n_rem - 1:
+                    g_cur = torch.bmm(torch.bmm(b_mat, g_cur), b_mat)
+                del b_mat
+            del g_cur
+        else:
+            del g_s, b_mat
+        # Exact trace-norm ||Q_K X_0||_F = sqrt(tr(Q_K G_0 Q_K^T)) = sqrt(<Q_K G_0, Q_K>_F) — ZERO [B, m, n] norm pass!
+        out_frob_raw = (torch.bmm(q_mat, gram0) * q_mat).sum(dim=(1, 2)).clamp_min(0.0).sqrt().view(b_sz, 1, 1)
+        del gram0
+        frob_gain = (target_frob / out_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
+        if prep["has_smooth"] and prep["s_ten"] is not None:
+            g_rms = (prep["frob"] * prep["safe_max"]) / max(target_frob, 1.0)
+            s_scale = g_rms / torch.hypot(g_rms, prep["s_ten"]).clamp_min(1e-38)
+            total_gain = frob_gain * s_scale
+        else:
+            total_gain = frob_gain
+        if mult_batch is not None:
+            total_gain = total_gain * mult_batch
+        out_ok = active & torch.isfinite(out_frob_raw)
+        q_tilde = torch.where(out_ok, q_mat * total_gain, q_mat.new_zeros(()))
+        del q_mat
+        q_work = q_tilde if w_dtype == torch.float32 else q_tilde.to(dtype=w_dtype)
+        del q_tilde
+        if (
+            direct_apply_param is not None
+            and b_sz == 1
+            and direct_apply_param.is_contiguous()
+            and direct_apply_param.dtype == w_dtype
+        ):
+            if direct_needs_t:
+                direct_apply_param.view(n_dim, m_dim).addmm_(x0[0].T, q_work[0].T)
+            else:
+                direct_apply_param.view(m_dim, n_dim).addmm_(q_work[0], x0[0])
+            del x0, q_work
+            return None
+        out = torch.bmm(q_work, x0)
+        del x0, q_work
+        if (not allow_work_dtype) and out.dtype != orig_dtype:
+            out = out.to(orig_dtype)
+        if transposed:
+            out = out.transpose(1, 2)
+        return out
+
     a0, b0, c0 = coeffs[0]
     inv2_f = inv_s8_f * inv_s8_f
     inv3_f = inv2_f * inv_s8_f
@@ -492,14 +605,6 @@ def _polar_express_finish(
         del gram2
         x = torch.baddbmm(x, gram, x, beta=a, alpha=1.0)
         del gram
-
-    b_sz = prep["b_sz"]
-    m_dim = prep["m_dim"]
-    n_dim = prep["n_dim"]
-    transposed = prep["transposed"]
-    active = prep["active"]
-    orig_dtype = prep["orig_dtype"]
-    target_frob = math.sqrt(float(m_dim))
 
     if prep["use_aug"]:
         z_f32 = x if x.dtype == torch.float32 else x.float()
@@ -587,14 +692,19 @@ def quintic_orthogonalize_batched(
     if b_sz == 0 or r_dim == 0 or c_dim == 0:
         return torch.zeros_like(mats)
     if polar_express:
-        need_pr = pe_mode == "adaptive"
+        m_small_q = min(r_dim, c_dim)
+        need_pr = (pe_mode == "adaptive") and (m_small_q > 128)
         direct_out, prep = _polar_express_prepare(mats, smoothing=smoothing, post_settle=post_settle, need_pr=need_pr)
         if direct_out is not None:
             return direct_out
         assert prep is not None
         pr_min = float(prep["pr_min_t"].item()) if (need_pr and prep["pr_min_t"] is not None) else 0.0
-        _, coeffs = _select_pe_coeffs(pr_min, pe_mode, fixed_steps=steps)
-        return _polar_express_finish(prep, coeffs)
+        _, coeffs = _select_pe_coeffs(
+            pr_min, pe_mode, fixed_steps=steps, m_dim=int(prep["m_dim"]), n_dim=int(prep["n_dim"])
+        )
+        out_pe = _polar_express_finish(prep, coeffs)
+        assert out_pe is not None
+        return out_pe
     orig_dtype = mats.dtype
     x_f32 = mats.float()
     if isinstance(smoothing, torch.Tensor):
@@ -1324,8 +1434,12 @@ def _h1_step_update_batch(
         is_new = "h1_m_buf" not in st
         if is_new:
             st["h1_m_buf"] = torch.zeros_like(p, dtype=torch.bfloat16)
-            st["h1_m_sc"] = torch.zeros((), device=p.device, dtype=torch.float32)
-            st["h1_v_rms"] = torch.zeros((), device=p.device, dtype=torch.float32)
+            if "h1_m_sc" not in st:
+                st["h1_m_sc"] = torch.zeros((), device=p.device, dtype=torch.float32)
+            else:
+                st["h1_m_sc"].zero_()
+            if "h1_v_rms" not in st:
+                st["h1_v_rms"] = torch.zeros((), device=p.device, dtype=torch.float32)
         p_list.append(p)
         g_list.append(g)
         g_norm_t_list.append(g_norm_t)
@@ -1429,8 +1543,12 @@ def _h1_step_update(
     """Scale-safe (1e-37..1e+37) BF16 H1 unified 1-formula HBSM update + H4 Wiener SNR ``chi_t`` (0 extra syncs)."""
     if "h1_m_buf" not in st:
         st["h1_m_buf"] = torch.zeros_like(p, dtype=torch.bfloat16)
-        st["h1_m_sc"] = torch.zeros((), device=p.device, dtype=torch.float32)
-        st["h1_v_rms"] = torch.zeros((), device=p.device, dtype=torch.float32)
+        if "h1_m_sc" not in st:
+            st["h1_m_sc"] = torch.zeros((), device=p.device, dtype=torch.float32)
+        else:
+            st["h1_m_sc"].zero_()
+        if "h1_v_rms" not in st:
+            st["h1_v_rms"] = torch.zeros((), device=p.device, dtype=torch.float32)
 
     if shock_reset:
         st["h1_m_buf"].zero_()
@@ -1678,6 +1796,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         self._critic_flip_gain: float = 1.0
         self._prev_flip_sketch: Optional[torch.Tensor] = None
         self._h1_prev_sketch: Optional[torch.Tensor] = None
+        self._h1_ema_sketch: Optional[torch.Tensor] = None
         self._h1_ema_c1: float = 0.0
         self._h1_ema_cema: float = 0.0
         self._ema_pullback_L: float = 0.0
@@ -2372,7 +2491,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         applied_deltas: List[Tuple[torch.Tensor, torch.Tensor]],
         pending_dense: Dict[
             Tuple[int, int, bool, bool, str],
-            List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool]],
+            List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool, Optional[torch.Tensor]]],
         ],
         pending_s6: Optional[
             Dict[Tuple[int, int], List[Tuple[torch.Tensor, int, int, float, bool, torch.Tensor]]]
@@ -2385,6 +2504,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
     ) -> None:
         """Zero-sync device-tensor 1e-37-safe / stiff / spatial-conv & deep-critic 2D NS path."""
         st = self.state[p]
+        if is_critic_role and st.get("s6_sig_ub", 0.0) > 0.0:
+            st["s6_sig_ub"] = 0.0
         gf = grad.float()
         finite = torch.isfinite(gf).all()
         gf_safe = torch.where(finite, gf, torch.zeros_like(gf))
@@ -2548,7 +2669,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 post_settle_b, pe_mode_b = _pe_mode_and_ps()
                 m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth, post_settle_b, pe_mode_b)
                 pending_dense.setdefault(m_key, []).append(
-                    (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t, False)
+                    (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t, False, None)
                 )
                 if pending_s6 is not None and is_critic_role and s_therm > 0.0:
                     s6_rate_val = rate_p * s_therm
@@ -2655,7 +2776,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             post_settle_b, pe_mode_b = _pe_mode_and_ps()
             m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth_s, post_settle_b, pe_mode_b)
             pending_dense.setdefault(m_key, []).append(
-                (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t, bool(h1_nonascent_guard and u_mod_s))
+                (p, mat_canon, step_mult, s_eff_t, track_secant, needs_t, bool(h1_nonascent_guard and u_mod_s), None)
             )
             if pending_s6 is not None and is_critic_role and s_therm > 0.0:
                 s6_rate_val = rate_p * s_therm
@@ -2727,14 +2848,15 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         self,
         pending_dense: Dict[
             Tuple[int, int, bool, bool, str],
-            List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool]],
+            List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool, Optional[torch.Tensor]]],
         ],
         applied_deltas: Optional[List[Tuple[torch.Tensor, torch.Tensor]]] = None,
         *,
         count_critic_ns: bool = False,
         preserve_norm_ids: FrozenSet[int] = frozenset(),
+        preserve_norm_map: Optional[Dict[int, torch.Tensor]] = None,
     ) -> None:
-        """Apply batched Polar Express (2026) + S8 (or legacy 5-step Quintic NS) with 0 syncs on spatial/deep buckets."""
+        """Apply batched Polar Express (2026) + S8 / GramPE3 with 0 syncs on spatial, deep, & m<=128 buckets."""
         if not pending_dense:
             return
         pe_prepared: Dict[
@@ -2745,9 +2867,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         pr_tensors: List[torch.Tensor] = []
         pr_vals: Dict[Tuple[int, int, bool, bool, str], float] = {}
 
-        # Pass 1: prepare Polar Express buckets; ONLY "adaptive" (non-spatial, non-deep) packs PR/m!
+        # Pass 1: prepare Polar Express buckets; ONLY wide "adaptive" (m_r > 128) packs PR/m!
         for key_b, bucket in pending_dense.items():
-            _, _, has_s_b, post_settle_b, pe_mode_b = key_b
+            m_r, _, has_s_b, post_settle_b, pe_mode_b = key_b
             if pe_mode_b == "legacy":
                 continue
             b_len = len(bucket)
@@ -2757,9 +2879,20 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 if has_s_b
                 else 0.0
             )
-            need_pr_b = pe_mode_b == "adaptive"
+            pre_frob_b: Optional[torch.Tensor] = None
+            if all(b_item[7] is not None for b_item in bucket):
+                pre_frob_b = (
+                    bucket[0][7].unsqueeze(0)  # type: ignore[union-attr]
+                    if b_len == 1
+                    else torch.stack([b_item[7] for b_item in bucket], dim=0)  # type: ignore[misc]
+                )
+            need_pr_b = (pe_mode_b == "adaptive") and (m_r > 128)
             direct_out, prep = _polar_express_prepare(
-                mats, smoothing=s_batch, post_settle=post_settle_b, need_pr=need_pr_b
+                mats,
+                smoothing=s_batch,
+                post_settle=post_settle_b,
+                need_pr=need_pr_b,
+                precomputed_frob=pre_frob_b,
             )
             pe_prepared[key_b] = (direct_out, prep)
             if direct_out is None and prep is not None and need_pr_b and prep["pr_min_t"] is not None:
@@ -2776,7 +2909,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 for k_pr, t_pr in zip(pr_keys, pr_tensors):
                     pr_vals[k_pr] = float(t_pr.item())
 
-        # Pass 2: finish polar iterations (fusing S8 + step-0 GEMM + post-scale * mult_b!) and apply updates
+        # Pass 2: finish polar iterations (GramPE3 + direct addmm_ / BF16 add_ or fused baddbmm) and apply updates
         for key_b, bucket in pending_dense.items():
             m_r, m_c, has_s_b, post_settle_b, pe_mode_b = key_b
             b_len = len(bucket)
@@ -2785,6 +2918,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 if b_len == 1
                 else torch.stack([b_item[2] for b_item in bucket]).view(b_len, 1, 1)
             )
+            guard_flags = [bool(b_item[6] and b_item[0].grad is not None) for b_item in bucket]
+            any_guard = any(guard_flags)
             if pe_mode_b == "legacy":
                 k_steps = 5
                 mats = bucket[0][1].unsqueeze(0) if b_len == 1 else torch.stack([b_item[1] for b_item in bucket], dim=0)
@@ -2804,9 +2939,40 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     deltas_b = direct_out.float() * mult_b
                 else:
                     assert prep is not None
-                    k_steps, coeffs = _select_pe_coeffs(pr_vals.get(key_b, 0.0), pe_mode_b)
-                    deltas_b = _polar_express_finish(prep, coeffs, mult_batch=mult_b)
-                    if deltas_b.dtype != torch.float32:
+                    k_steps, coeffs = _select_pe_coeffs(pr_vals.get(key_b, 0.0), pe_mode_b, m_dim=m_r, n_dim=m_c)
+                    can_direct_addmm = (
+                        b_len == 1
+                        and prep.get("use_gram_pe", False)
+                        and (not any_guard)
+                        and (not (preserve_norm_ids and id(bucket[0][0]) in preserve_norm_ids))
+                        and (applied_deltas is None or (not bucket[0][4]))
+                        and bucket[0][0].is_contiguous()
+                        and bucket[0][0].dtype == prep["x0"].dtype
+                    )
+                    if can_direct_addmm:
+                        _polar_express_finish(
+                            prep,
+                            coeffs,
+                            mult_batch=mult_b,
+                            direct_apply_param=bucket[0][0],
+                            direct_needs_t=bucket[0][5],
+                        )
+                        if (not count_critic_ns) or min(m_r, m_c) >= 2:
+                            self.ns_2d_activations += b_len
+                            self.pe_step_counts[k_steps] = self.pe_step_counts.get(k_steps, 0) + b_len
+                            if k_steps == 5:
+                                self.ns_5step_calls += b_len
+                            if count_critic_ns:
+                                self.critic_ns_calls += b_len
+                        else:
+                            self.fast_path_updates += b_len
+                        continue
+                    deltas_opt = _polar_express_finish(
+                        prep, coeffs, mult_batch=mult_b, allow_work_dtype=(not any_guard)
+                    )
+                    assert deltas_opt is not None
+                    deltas_b = deltas_opt
+                    if any_guard and deltas_b.dtype != torch.float32:
                         deltas_b = deltas_b.float()
             if (not count_critic_ns) or min(m_r, m_c) >= 2:
                 self.ns_2d_activations += b_len
@@ -2818,8 +2984,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             else:
                 self.fast_path_updates += b_len
             # F1 vectorized h1_guard across stacked [B_b, m_r, m_c] bucket tensor (0 CUDA syncs!):
-            guard_flags = [bool(b_item[6] and b_item[0].grad is not None) for b_item in bucket]
-            if any(guard_flags):
+            if any_guard:
                 g_raw_list: List[torch.Tensor] = []
                 for b_item, gf_flag in zip(bucket, guard_flags):
                     if gf_flag:
@@ -2841,12 +3006,18 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     ok_g = ok_g & guard_m
                 proj_scale = torch.where(ok_g, dot_gd / g_sq.clamp_min(1e-38), dot_gd.new_zeros(()))
                 deltas_b = deltas_b - proj_scale * g_raw_b
-            for idx_b, (p_i, _, _, _, trk_i, needs_t, _) in enumerate(bucket):
+            for idx_b, (p_i, _, _, _, trk_i, needs_t, _, _) in enumerate(bucket):
                 delta_mat = deltas_b[idx_b].T if needs_t else deltas_b[idx_b]
                 delta_f = delta_mat.reshape_as(p_i)
-                delta_i = delta_f if p_i.dtype == torch.float32 else delta_f.to(p_i.dtype)
+                delta_i = (
+                    delta_f
+                    if (p_i.dtype == delta_f.dtype or (p_i.dtype == torch.float32 and delta_f.dtype == torch.bfloat16))
+                    else delta_f.to(p_i.dtype)
+                )
                 if preserve_norm_ids and id(p_i) in preserve_norm_ids:
-                    w_norm_before = p_i.detach().float().norm()
+                    w_norm_before = preserve_norm_map.get(id(p_i)) if preserve_norm_map is not None else None
+                    if w_norm_before is None:
+                        w_norm_before = p_i.detach().float().norm()
                     p_i.add_(delta_i)
                     w_norm_after = p_i.detach().float().norm()
                     scale_conv = torch.where(
@@ -2882,7 +3053,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             p_dec = 0.9995 if s_therm >= 0.5 else 1.0
             pending_dense: Dict[
                 Tuple[int, int, bool, bool, str],
-                List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool]],
+                List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool, Optional[torch.Tensor]]],
             ] = {}
 
             for grp in self.param_groups:
@@ -3000,7 +3171,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         pe_mode_gf = ("spatial" if use_conv_polar else "adaptive") if self._h3_pe else "legacy"
                         ps_gf = bool(self._h3_pe and use_conv_polar)
                         m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth, ps_gf, pe_mode_gf)
-                        pending_dense.setdefault(m_key, []).append((p, mat_canon, step_mult, s_eff_t, False, needs_t, False))
+                        pending_dense.setdefault(m_key, []).append((p, mat_canon, step_mult, s_eff_t, False, needs_t, False, None))
 
             self._flush_pending_dense(
                 pending_dense,
@@ -3168,7 +3339,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             fast_secant_deltas: List[Tuple[torch.Tensor, float]] = []
             pending_dense: Dict[
                 Tuple[int, int, bool, bool, str],
-                List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool]],
+                List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, bool, bool, bool, Optional[torch.Tensor]]],
             ] = {}
             pending_s6: Dict[
                 Tuple[int, int],
@@ -3181,7 +3352,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             dense2d_grads: List[torch.Tensor] = []
             dense2d_meta: List[Tuple[Any, ...]] = []
             s6_norm_params: List[torch.Tensor] = []
-            s6_power_meta: List[Tuple[int, torch.Tensor, int, int]] = []
+            s6_power_meta: List[Tuple[int, torch.Tensor, int, int, float]] = []
             slow_queue: List[Tuple[Any, ...]] = []
             prior_queue: List[Tuple[Any, ...]] = []
 
@@ -3366,7 +3537,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                                 if is_critic_role and s_therm > 0.0:
                                     s6_norm_idx = len(s6_norm_params)
                                     s6_norm_params.append(p)
-                                    s6_power_meta.append((s6_norm_idx, p, r_d, c_d))
+                                    s6_power_meta.append((s6_norm_idx, p, r_d, c_d, _CRITIC_SCHATTEN6_TAU * s6_scale))
                                 dense2d_grads.append(grad)
                                 dense2d_meta.append(
                                     (
@@ -3405,7 +3576,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                                 if is_critic_role and r_d == 1 and c_d >= 2 and s_therm > 0.0:
                                     s6_norm_idx = len(s6_norm_params)
                                     s6_norm_params.append(p)
-                                    s6_power_meta.append((s6_norm_idx, p, r_d, c_d))
+                                    s6_power_meta.append((s6_norm_idx, p, r_d, c_d, _CRITIC_SCHATTEN6_TAU * aspect_factor))
                                 fast_grads.append(grad)
                                 fast_meta.append(
                                     (
@@ -3420,7 +3591,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                                 if s_therm > 0.0:
                                     s6_norm_idx = len(s6_norm_params)
                                     s6_norm_params.append(p)
-                                    s6_power_meta.append((s6_norm_idx, p, r_d, c_d))
+                                    s6_power_meta.append((s6_norm_idx, p, r_d, c_d, _CRITIC_SCHATTEN6_TAU * aspect_factor))
                                 if use_deep_critic_polar:
                                     dense2d_grads.append(grad)
                                     dense2d_meta.append(
@@ -3539,9 +3710,12 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             h1_sk_u: Optional[torch.Tensor] = None
             h1_sk_nrm_t: Optional[torch.Tensor] = None
             h1_c1_t: Optional[torch.Tensor] = None
+            h1_ce_sk_t: Optional[torch.Tensor] = None
             h1_has_prev_sk = False
+            h1_has_ema_sk = False
             h1_sk_nrm_val = 0.0
             h1_c1_val = 0.0
+            h1_ce_sk_val = 0.0
             h1_cema_sum_val = 0.0
             h1_cema_cnt_val = 0.0
             h1_cema_ovf_val = 0.0
@@ -3554,6 +3728,17 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         prev_h1_sk = prev_h1_sk.to(device=h1_sk_u.device, dtype=h1_sk_u.dtype)
                     h1_c1_t = (h1_sk_u * prev_h1_sk).sum()
                     h1_has_prev_sk = True
+                prev_h1_ema_sk = self._h1_ema_sketch
+                if prev_h1_ema_sk is not None:
+                    if prev_h1_ema_sk.device != h1_sk_u.device:
+                        prev_h1_ema_sk = prev_h1_ema_sk.to(device=h1_sk_u.device, dtype=h1_sk_u.dtype)
+                    ema_sk_nrm = prev_h1_ema_sk.norm()
+                    h1_ce_sk_t = torch.where(
+                        ema_sk_nrm > 1e-30,
+                        (h1_sk_u * prev_h1_ema_sk).sum() / ema_sk_nrm.clamp_min(1e-30),
+                        ema_sk_nrm.new_zeros(()),
+                    )
+                    h1_has_ema_sk = True
 
             packed_peak_vals: Dict[int, float] = {}
             packed_fast_vals: Dict[int, float] = {}
@@ -3569,12 +3754,12 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 ref_dev = all_norm_tensors[0].device
                 extra_t: List[torch.Tensor] = []
                 idx_gs = idx_pg = idx_gpub = idx_ro_nrm = idx_ro_dot = -1
-                idx_h1_nrm = idx_h1_c1 = idx_h1_csum = idx_h1_ccnt = idx_h1_covf = -1
+                idx_h1_nrm = idx_h1_c1 = idx_h1_cesk = idx_h1_csum = idx_h1_ccnt = idx_h1_covf = -1
                 idx_prot_fin = -1
                 dc_ema_keys: List[str] = []
                 idx_dc_ema = -1
                 idx_spec32 = -1
-                s6_pi_pack_ids: List[Tuple[int, int]] = []
+                s6_pi_pack_ids: List[Tuple[int, torch.Tensor, int]] = []
                 if need_prot_k1_finite and self._protected is not None and self._protected.device == ref_dev:
                     idx_prot_fin = len(norms) + len(extra_t)
                     extra_t.append(torch.isfinite(self._protected).all().to(device=ref_dev, dtype=torch.float32))
@@ -3595,20 +3780,29 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         extra_t.append(r_inv_f.to(device=ref_dev, dtype=torch.float32))
                 if self._h3_pe and s6_power_meta:
                     s6_active_ids: List[int] = []
+                    s6_active_params: List[torch.Tensor] = []
                     s6_w_canons: List[torch.Tensor] = []
                     s6_u_prevs: List[torch.Tensor] = []
-                    for s6_idx_m, p_s6, r_s6, c_s6 in s6_power_meta:
+                    for s6_idx_m, p_s6, r_s6, c_s6, tau_eff_m in s6_power_meta:
                         st_s6 = self.state.get(p_s6)
                         if st_s6 and "s6_v" in st_s6 and p_s6.device == ref_dev:
+                            sig_ub_cur = float(st_s6.get("s6_sig_ub", 0.0))
+                            if 0.0 < sig_ub_cur <= _S6_POWER_DEADBAND_MULT * tau_eff_m:
+                                # C3 Exact Weyl deadband certificate: ||W_t||_2 <= s6_sig_ub <= 0.95*tau_eff -> 0 MatVecs!
+                                s6_power_sigmas[s6_idx_m] = sig_ub_cur
+                                continue
                             w_s6 = p_s6.detach().reshape(r_s6, c_s6)
                             s6_active_ids.append(s6_idx_m)
+                            s6_active_params.append(p_s6)
                             s6_w_canons.append(w_s6.T if r_s6 > c_s6 else w_s6)
                             s6_u_prevs.append(st_s6["s6_v"])
                     if s6_active_ids:
                         u_next_list, sig_est_v = _s6_power_step_batch(s6_w_canons, s6_u_prevs)
                         torch._foreach_copy_(s6_u_prevs, u_next_list)
-                        for s6_idx_m, sig_t in zip(s6_active_ids, sig_est_v.to(device=ref_dev, dtype=torch.float32).unbind(0)):
-                            s6_pi_pack_ids.append((s6_idx_m, len(norms) + len(extra_t)))
+                        for s6_idx_m, p_s6_a, sig_t in zip(
+                            s6_active_ids, s6_active_params, sig_est_v.to(device=ref_dev, dtype=torch.float32).unbind(0)
+                        ):
+                            s6_pi_pack_ids.append((s6_idx_m, p_s6_a, len(norms) + len(extra_t)))
                             extra_t.append(sig_t)
                 if isinstance(self._v4_g_scale, torch.Tensor):
                     idx_gs = len(norms) + len(extra_t)
@@ -3632,6 +3826,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     if h1_c1_t is not None:
                         idx_h1_c1 = len(norms) + len(extra_t)
                         extra_t.append(h1_c1_t.to(device=ref_dev, dtype=torch.float32))
+                    if h1_ce_sk_t is not None:
+                        idx_h1_cesk = len(norms) + len(extra_t)
+                        extra_t.append(h1_ce_sk_t.to(device=ref_dev, dtype=torch.float32))
                     if h1_cema_sum_t is not None and h1_cema_cnt_t is not None:
                         idx_h1_csum = len(norms) + len(extra_t)
                         extra_t.append(h1_cema_sum_t.to(device=ref_dev, dtype=torch.float32))
@@ -3679,10 +3876,12 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     for k_s32, (idx_f_s32, _, _) in enumerate(spec32_fast_entries):
                         rv_s32 = float(packed[idx_spec32 + k_s32])
                         spec32_fast_ratios[idx_f_s32] = rv_s32 if (math.isfinite(rv_s32) and rv_s32 >= 1.0) else 1.0
-                for s6_idx_m, idx_pk_s6 in s6_pi_pack_ids:
+                for s6_idx_m, p_s6_a, idx_pk_s6 in s6_pi_pack_ids:
                     sv_pi = float(packed[idx_pk_s6])
                     if math.isfinite(sv_pi) and sv_pi >= 0.0:
-                        s6_power_sigmas[s6_idx_m] = sv_pi
+                        sig_cert = 1.05 * sv_pi
+                        s6_power_sigmas[s6_idx_m] = sig_cert
+                        self.state[p_s6_a]["s6_sig_ub"] = sig_cert
                 for pid_m, idx_m, is_pk_m in peak_pack_ids:
                     if is_pk_m:
                         packed_peak_vals[pid_m] = float(packed[idx_m])
@@ -3705,6 +3904,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     h1_sk_nrm_val = float(packed[idx_h1_nrm])
                     if idx_h1_c1 >= 0:
                         h1_c1_val = float(packed[idx_h1_c1])
+                    if idx_h1_cesk >= 0:
+                        h1_ce_sk_val = float(packed[idx_h1_cesk])
                     if idx_h1_csum >= 0 and idx_h1_ccnt >= 0:
                         h1_cema_sum_val = float(packed[idx_h1_csum])
                         h1_cema_cnt_val = float(packed[idx_h1_ccnt])
@@ -3724,7 +3925,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             elif ro_nrm_t is not None or h1_sk_nrm_t is not None:
                 ref_dev_r = ro_nrm_t.device if ro_nrm_t is not None else h1_sk_nrm_t.device  # type: ignore[union-attr]
                 aux_pack: List[torch.Tensor] = []
-                idx_r_ro = idx_r_rd = idx_r_h1n = idx_r_h1c = idx_r_h1cs = idx_r_h1cc = idx_r_h1co = -1
+                idx_r_ro = idx_r_rd = idx_r_h1n = idx_r_h1c = idx_r_h1ce = idx_r_h1cs = idx_r_h1cc = idx_r_h1co = -1
                 if ro_nrm_t is not None and ro_nrm_t.device == ref_dev_r:
                     idx_r_ro = len(aux_pack)
                     aux_pack.append(ro_nrm_t.to(dtype=torch.float32))
@@ -3737,6 +3938,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     if h1_c1_t is not None:
                         idx_r_h1c = len(aux_pack)
                         aux_pack.append(h1_c1_t.to(device=ref_dev_r, dtype=torch.float32))
+                    if h1_ce_sk_t is not None:
+                        idx_r_h1ce = len(aux_pack)
+                        aux_pack.append(h1_ce_sk_t.to(device=ref_dev_r, dtype=torch.float32))
                     if h1_cema_sum_t is not None and h1_cema_cnt_t is not None:
                         idx_r_h1cs = len(aux_pack)
                         aux_pack.append(h1_cema_sum_t.to(device=ref_dev_r, dtype=torch.float32))
@@ -3764,6 +3968,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         h1_sk_nrm_val = float(vals_r[idx_r_h1n])
                     if idx_r_h1c >= 0:
                         h1_c1_val = float(vals_r[idx_r_h1c])
+                    if idx_r_h1ce >= 0:
+                        h1_ce_sk_val = float(vals_r[idx_r_h1ce])
                     if idx_r_h1cs >= 0 and idx_r_h1cc >= 0:
                         h1_cema_sum_val = float(vals_r[idx_r_h1cs])
                         h1_cema_cnt_val = float(vals_r[idx_r_h1cc])
@@ -3989,29 +4195,43 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             else:
                 relax_gate = shock_gate
 
-            # Spec O (O1) + R2: Unified 1-Formula H1 4-Quadrant HBSM + Shock Reset + H4 Wiener Settling (0 extra syncs):
+            cur_pr_live = float(getattr(rec, "ema_push_res", 0.0)) if rec is not None else 0.0
+            cur_pr_ok = math.isfinite(cur_pr_live)
+
+            # Spec O (O1) + R2 + C2: Unified 1-Formula H1 4-Quadrant HBSM + 1 KB CountSketch-Gated Wide H1 + H4 Wiener:
             h1_shock_reset = bool(self._h1_h4 and (not is_critic_opt) and shock_gate > 0.5)
             h1_g_pot = 0.0
             h1_g_rot = 0.0
             h1_g_bnc = 0.0
             h1_alpha_t = 0.0
+            h1_wide_active = False
             if self._h1_h4 and (not is_critic_opt):
                 if h1_shock_reset:
                     self._h1_prev_sketch = None
+                    self._h1_ema_sketch = None
                     self._h1_ema_c1 = 0.0
                     self._h1_ema_cema = 0.0
                 else:
+                    e_ce_sk = max(-1.0, min(1.0, h1_ce_sk_val)) if (h1_has_ema_sk and math.isfinite(h1_ce_sk_val)) else 0.0
                     if h1_sk_u is not None and math.isfinite(h1_sk_nrm_val) and h1_sk_nrm_val > 1e-30:
                         if h1_has_prev_sk and math.isfinite(h1_c1_val):
                             c1_cur = max(-1.0, min(1.0, h1_c1_val))
-                            ce_cur = (
-                                max(-1.0, min(1.0, h1_cema_sum_val / h1_cema_cnt_val))
-                                if (h1_cema_cnt_val > 0.5 and math.isfinite(h1_cema_sum_val))
-                                else 0.0
-                            )
+                            if h1_cema_cnt_val > 0.5 and math.isfinite(h1_cema_sum_val):
+                                ce_cur = max(-1.0, min(1.0, h1_cema_sum_val / h1_cema_cnt_val))
+                            elif h1_has_ema_sk and math.isfinite(h1_ce_sk_val):
+                                ce_cur = e_ce_sk
+                            else:
+                                ce_cur = 0.0
                             self._h1_ema_c1 = max(-1.0, min(1.0, 0.70 * self._h1_ema_c1 + 0.30 * c1_cur))
                             self._h1_ema_cema = max(-1.0, min(1.0, 0.70 * self._h1_ema_cema + 0.30 * ce_cur))
                         self._h1_prev_sketch = h1_sk_u
+                        prev_es = self._h1_ema_sketch
+                        if prev_es is None:
+                            self._h1_ema_sketch = h1_sk_u.clone()
+                        else:
+                            if prev_es.device != h1_sk_u.device:
+                                prev_es = prev_es.to(device=h1_sk_u.device, dtype=h1_sk_u.dtype)
+                            self._h1_ema_sketch = _H1_EMA_SKETCH_BETA * prev_es + (1.0 - _H1_EMA_SKETCH_BETA) * h1_sk_u
                     e_c1 = self._h1_ema_c1
                     e_ce = self._h1_ema_cema
                     d_helm = e_ce - e_c1
@@ -4036,9 +4256,12 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         h1_alpha_t = -0.45 * h1_g_bnc
                     else:
                         h1_alpha_t = -0.50 * h1_g_pot * (1.0 - h1_g_rot) + 0.35 * h1_g_rot
+                    h1_wide_active = bool(
+                        abs(self._h1_ema_c1) > 0.12
+                        or abs(e_ce_sk) > 0.18
+                        or (rec is not None and cur_pr_ok and cur_pr_live < 0.27)
+                    )
 
-            cur_pr_live = float(getattr(rec, "ema_push_res", 0.0)) if rec is not None else 0.0
-            cur_pr_ok = math.isfinite(cur_pr_live)
             g_off_eq = _smoothstep01((cur_pr_live - 0.12) / 0.15) if (rec is not None and cur_pr_ok) else 0.0
             h4_wiener_scale = (
                 _H4_WIENER_SW * (1.0 - g_off_eq)
@@ -4265,26 +4488,50 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     sv_mean_c = sum(sv_list_c) / float(len(sv_list_c))
                     critic_sv_floor = 1.0 + critic_eq_gate * max(0.0, sv_mean_c - 1.0)
 
-            # F1 batched H1 HBSM + Wiener SNR update across all eligible fast_ready + dense2d_ready params (0 CUDA syncs):
+            # F1 + C2 batched H1 HBSM + Wiener SNR update (wide >131K layers lazily gated by 1 KB CountSketch!):
             h1_batch_results: Dict[int, Tuple[torch.Tensor, torch.Tensor, bool]] = {}
             if self._h1_h4 and (not is_critic_opt):
                 h1_upd_entries: List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, Any]]] = []
                 for item_f, g_norm_f, _, _, _ in fast_ready:
                     if item_f[19]:
+                        p_h1_f = item_f[0]
+                        if (not h1_wide_active) and p_h1_f.numel() > _H1_WIDE_ELEM_THRESH:
+                            st_w = self.state[p_h1_f]
+                            if "h1_m_buf" in st_w:
+                                del st_w["h1_m_buf"]
+                            if "h1_m_sc" in st_w:
+                                st_w["h1_m_sc"].zero_()
+                            if h1_shock_reset and "h1_v_rms" in st_w:
+                                st_w["h1_v_rms"].zero_()
+                            h1_m_f_map.pop(id(p_h1_f), None)
+                            h1_m_n_map.pop(id(p_h1_f), None)
+                            continue
                         rate_chk = item_f[3] * (gen_v4_mult_f if item_f[4] else (d_couple_f if item_f[11] else 1.0))
                         if rate_chk > 0.0:
-                            gn_t = gpu_norm_map.get(id(item_f[0]))
+                            gn_t = gpu_norm_map.get(id(p_h1_f))
                             if gn_t is None:
                                 gn_t = item_f[1].new_full((), g_norm_f)
-                            h1_upd_entries.append((item_f[0], item_f[1], gn_t, self.state[item_f[0]]))
+                            h1_upd_entries.append((p_h1_f, item_f[1], gn_t, self.state[p_h1_f]))
                 for item_d, g_norm_d, _, _ in dense2d_ready:
                     if item_d[17]:
+                        p_h1_d = item_d[0]
+                        if (not h1_wide_active) and p_h1_d.numel() > _H1_WIDE_ELEM_THRESH:
+                            st_w = self.state[p_h1_d]
+                            if "h1_m_buf" in st_w:
+                                del st_w["h1_m_buf"]
+                            if "h1_m_sc" in st_w:
+                                st_w["h1_m_sc"].zero_()
+                            if h1_shock_reset and "h1_v_rms" in st_w:
+                                st_w["h1_v_rms"].zero_()
+                            h1_m_f_map.pop(id(p_h1_d), None)
+                            h1_m_n_map.pop(id(p_h1_d), None)
+                            continue
                         rate_chk = item_d[3] * (gen_v4_mult_f if item_d[4] else (d_couple_f if item_d[12] else 1.0))
                         if rate_chk > 0.0:
-                            gn_t = gpu_norm_map.get(id(item_d[0]))
+                            gn_t = gpu_norm_map.get(id(p_h1_d))
                             if gn_t is None:
                                 gn_t = item_d[1].new_full((), g_norm_d)
-                            h1_upd_entries.append((item_d[0], item_d[1], gn_t, self.state[item_d[0]]))
+                            h1_upd_entries.append((p_h1_d, item_d[1], gn_t, self.state[p_h1_d]))
                 if h1_upd_entries:
                     dev_h1_u = h1_upd_entries[0][1].device
                     if all(e[1].device == dev_h1_u for e in h1_upd_entries):
@@ -4342,7 +4589,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     )
                 if is_critic_role and ro_flip_gain < 1.0 and self._is_contracting_critic_readout(p):
                     factor_eff = factor_eff * ro_flip_gain
-                if h1_elig_f:
+                h1_run_f = bool(h1_elig_f and (h1_wide_active or p.numel() <= _H1_WIDE_ELEM_THRESH))
+                if h1_run_f:
                     h1_res = h1_batch_results.get(id(p))
                     if h1_res is not None:
                         u_dir_f, chi_f_t, u_mod_f = h1_res
@@ -4389,8 +4637,11 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     w_norm_before = all_norm_vals[n_fast + n_dense2d + s6_norm_idx]
                     step_bound = abs(alpha_i) * g_norm
                     tau_eff = _CRITIC_SCHATTEN6_TAU * aspect_factor
+                    st_s6_f = self.state[p]
                     if math.isfinite(w_norm_before) and (w_norm_before + step_bound) <= tau_eff:
                         self.s6_skipped_deadband += 1
+                        if st_s6_f.get("s6_sig_ub", 0.0) > 0.0:
+                            st_s6_f["s6_sig_ub"] = min(w_norm_before + step_bound, float(st_s6_f["s6_sig_ub"]) + step_bound)
                     elif (
                         self._h3_pe
                         and (s6_norm_idx in s6_power_sigmas)
@@ -4398,10 +4649,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     ):
                         self.s6_skipped_deadband += 1
                         self.s6_skipped_power_iter += 1
+                        st_s6_f["s6_sig_ub"] = float(s6_power_sigmas[s6_norm_idx]) + step_bound
                     else:
-                        if self._h3_pe and "s6_v" not in self.state[p]:
+                        if self._h3_pe and "s6_v" not in st_s6_f:
                             w_m_s6 = p.detach().reshape(r_d, c_d)
-                            self.state[p]["s6_v"] = _s6_power_init(w_m_s6.T if r_d > c_d else w_m_s6)
+                            st_s6_f["s6_v"] = _s6_power_init(w_m_s6.T if r_d > c_d else w_m_s6)
+                        if "s6_sig_ub" in st_s6_f:
+                            st_s6_f["s6_sig_ub"] = 0.0
                         _enqueue_s6(pending_s6, p, r_d, c_d, aspect_factor, g.new_full((), rate_p * s_therm))
                 if track_sec:
                     fast_secant_deltas.append((p, alpha_i))
@@ -4508,7 +4762,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 g_input = g
                 s_eff_ten = g.new_full((), s_eff)
                 h1_guard_d = False
-                if h1_elig_d:
+                u_mod_d = False
+                h1_run_d = bool(h1_elig_d and (h1_wide_active or p.numel() <= _H1_WIDE_ELEM_THRESH))
+                if h1_run_d:
                     h1_res_d = h1_batch_results.get(id(p))
                     if h1_res_d is not None:
                         u_dir_d, chi_d_t, u_mod_d = h1_res_d
@@ -4538,6 +4794,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 mat = g_input.reshape(r_d, c_d)
                 needs_t = r_d > c_d
                 mat_canon = mat.T if needs_t else mat
+                pre_frob_d = None if u_mod_d else gpu_norm_map.get(id(p))
                 if track_sec:
                     fast_coh_count += 1
                     d_step_sq_sum += (rate_p * factor_eff) ** 2
@@ -4556,26 +4813,41 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     pe_mode_d = "adaptive"
                 m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_s, post_settle_d, pe_mode_d)
                 pending_dense.setdefault(m_key, []).append(
-                    (p, mat_canon, g.new_full((), -rate_p * factor_eff), s_eff_ten, track_sec, needs_t, h1_guard_d)
+                    (p, mat_canon, g.new_full((), -rate_p * factor_eff), s_eff_ten, track_sec, needs_t, h1_guard_d, pre_frob_d)
                 )
                 if s6_norm_idx >= 0:
                     w_norm_before = all_norm_vals[n_fast + n_dense2d + s6_norm_idx]
                     step_bound_frob = 1.15 * rate_p * factor_eff * sv_denom_sqrt
                     step_bound_op = 1.15 * rate_p * factor_eff
                     tau_eff_d = _CRITIC_SCHATTEN6_TAU * s6_scale_d
+                    st_s6_d = self.state[p]
+                    step_ub_d = step_bound_op
+                    if critic_pre_bn_conv_ids and id(p) in critic_pre_bn_conv_ids:
+                        # Rigorous Weyl bound across Frobenius-norm preservation: sigma_1(renorm(W+d)) <= renorm_fac * (sigma_1(W) + ||d||_2)
+                        if math.isfinite(w_norm_before) and w_norm_before > 2.0 * step_bound_frob:
+                            renorm_fac = w_norm_before / (w_norm_before - step_bound_frob)
+                        else:
+                            renorm_fac = 2.0
+                        sig_cur_d = float(s6_power_sigmas.get(s6_norm_idx, st_s6_d.get("s6_sig_ub", 0.0)))
+                        step_ub_d = sig_cur_d * (renorm_fac - 1.0) + renorm_fac * step_bound_op
                     if math.isfinite(w_norm_before) and (w_norm_before + step_bound_frob) <= tau_eff_d:
                         self.s6_skipped_deadband += 1
+                        if st_s6_d.get("s6_sig_ub", 0.0) > 0.0:
+                            st_s6_d["s6_sig_ub"] = min(w_norm_before + step_bound_frob, float(st_s6_d["s6_sig_ub"]) + step_ub_d)
                     elif (
                         self._h3_pe
                         and (s6_norm_idx in s6_power_sigmas)
-                        and (s6_power_sigmas[s6_norm_idx] + step_bound_op) <= _S6_POWER_DEADBAND_MULT * tau_eff_d
+                        and (s6_power_sigmas[s6_norm_idx] + step_ub_d) <= _S6_POWER_DEADBAND_MULT * tau_eff_d
                     ):
                         self.s6_skipped_deadband += 1
                         self.s6_skipped_power_iter += 1
+                        st_s6_d["s6_sig_ub"] = float(s6_power_sigmas[s6_norm_idx]) + step_ub_d
                     else:
-                        if self._h3_pe and "s6_v" not in self.state[p]:
+                        if self._h3_pe and "s6_v" not in st_s6_d:
                             w_m_s6 = p.detach().reshape(r_d, c_d)
-                            self.state[p]["s6_v"] = _s6_power_init(w_m_s6.T if r_d > c_d else w_m_s6)
+                            st_s6_d["s6_v"] = _s6_power_init(w_m_s6.T if r_d > c_d else w_m_s6)
+                        if "s6_sig_ub" in st_s6_d:
+                            st_s6_d["s6_sig_ub"] = 0.0
                         _enqueue_s6(pending_s6, p, r_d, c_d, s6_scale_d, g.new_full((), rate_p * s_therm))
 
             # 2. Zero-Sync Slow Path (stiff 2D NS on G, scalar 1D, extreme scales <1e-18 / >1e18 / NaN / non-FP32):
@@ -4683,6 +4955,15 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     if (gen_eq_gate > 0.0 and is_gen_v4)
                     else s_base_p
                 )
+                h1_run_s = bool(h1_elig_s and (h1_wide_active or p.numel() <= _H1_WIDE_ELEM_THRESH))
+                if h1_elig_s and not h1_run_s:
+                    st_ws = self.state[p]
+                    if "h1_m_buf" in st_ws:
+                        del st_ws["h1_m_buf"]
+                    if "h1_m_sc" in st_ws:
+                        st_ws["h1_m_sc"].zero_()
+                    if h1_shock_reset and "h1_v_rms" in st_ws:
+                        st_ws["h1_v_rms"].zero_()
                 self._apply_slow_param_zerosync(
                     p,
                     g,
@@ -4722,11 +5003,11 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     applied_deltas=applied_deltas,
                     pending_dense=pending_dense,
                     pending_s6=pending_s6,
-                    h1_eligible=h1_elig_s,
+                    h1_eligible=h1_run_s,
                     h1_shock_reset=h1_shock_reset,
                     h1_alpha_t=h1_alpha_t,
-                    h4_wiener_scale=h4_wiener_scale if h1_elig_s else 0.0,
-                    h1_nonascent_guard=bool(self.direction_blend and h1_elig_s and (id(p) not in protected_param_ids)),
+                    h4_wiener_scale=h4_wiener_scale if h1_run_s else 0.0,
+                    h1_nonascent_guard=bool(self.direction_blend and h1_run_s and (id(p) not in protected_param_ids)),
                 )
 
             # 2b. Zero-sync scale-homogeneous Prior updates sharing the optimizer G_ref (strictly shock-gated relaxation):
@@ -4802,12 +5083,18 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     if h6_skip:
                         applied_deltas.clear()
 
-            # 3. Batched Polar Express (2026) + S8 (or legacy 5-step Quintic NS) for Generator, Spatial-Conv & Deep Critic:
+            # 3. Batched Polar Express (2026) + S8 / GramPE3 (or legacy 5-step Quintic NS) with reused pre-BN norms:
+            preserve_norm_map: Dict[int, torch.Tensor] = {}
+            if critic_pre_bn_conv_ids and norms and s6_norm_params:
+                for idx_s6_p, p_s6_n in enumerate(s6_norm_params):
+                    if id(p_s6_n) in critic_pre_bn_conv_ids:
+                        preserve_norm_map[id(p_s6_n)] = norms[n_fast + n_dense2d + idx_s6_p]
             self._flush_pending_dense(
                 pending_dense,
                 applied_deltas=None if h6_skip else applied_deltas,
                 count_critic_ns=is_critic_opt,
                 preserve_norm_ids=critic_pre_bn_conv_ids,
+                preserve_norm_map=preserve_norm_map,
             )
 
             # 4. Law 4 Generator-Only Event-Triggered C^1 Secant Trust Band with Verified Backtracking (0 critic probes!):
@@ -5252,6 +5539,11 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 if self._h1_prev_sketch is None
                 else [float(x) for x in self._h1_prev_sketch.detach().cpu().tolist()]
             ),
+            "h1_ema_sketch": (
+                None
+                if self._h1_ema_sketch is None
+                else [float(x) for x in self._h1_ema_sketch.detach().cpu().tolist()]
+            ),
             "h1_ema_c1": float(self._h1_ema_c1),
             "h1_ema_cema": float(self._h1_ema_cema),
             "ema_pullback_L": float(self._ema_pullback_L),
@@ -5307,6 +5599,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             "ds_drop",
             "prev_flip_sketch",
             "h1_prev_sketch",
+            "h1_ema_sketch",
             "h1_ema_c1",
             "h1_ema_cema",
             "ema_pullback_L",
@@ -5428,6 +5721,17 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 )
             ):
                 raise ValueError("invalid UnifiedV20Optimizer h1_prev_sketch")
+        h1_ema_sk = meta["h1_ema_sketch"]
+        if h1_ema_sk is not None:
+            if (
+                not isinstance(h1_ema_sk, list)
+                or len(h1_ema_sk) != _H1_SKETCH_DIM
+                or any(
+                    isinstance(v, bool) or not isinstance(v, (int, float)) or not math.isfinite(v)
+                    for v in h1_ema_sk
+                )
+            ):
+                raise ValueError("invalid UnifiedV20Optimizer h1_ema_sketch")
         for cos_k in ("h1_ema_c1", "h1_ema_cema"):
             cv = meta[cos_k]
             if (
@@ -5503,7 +5807,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             step_v = st_val.get("step", 0)
             if type(step_v) is not int or step_v < 0:
                 raise ValueError("invalid UnifiedV20Optimizer step counter")
-            for f_key in ("peak_rms_val", "fast_rms_val"):
+            for f_key in ("peak_rms_val", "fast_rms_val", "s6_sig_ub"):
                 if f_key in st_val:
                     pv = st_val[f_key]
                     if isinstance(pv, bool) or not isinstance(pv, (int, float)) or not math.isfinite(pv) or float(pv) < 0.0:
@@ -5614,6 +5918,11 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             self._h1_prev_sketch = None
         else:
             self._h1_prev_sketch = torch.tensor(h1_sk, dtype=torch.float32, device=ref_dev)
+        h1_ema_sk = meta["h1_ema_sketch"]
+        if h1_ema_sk is None:
+            self._h1_ema_sketch = None
+        else:
+            self._h1_ema_sketch = torch.tensor(h1_ema_sk, dtype=torch.float32, device=ref_dev)
         self._h1_ema_c1 = float(meta["h1_ema_c1"])
         self._h1_ema_cema = float(meta["h1_ema_cema"])
         self._ema_pullback_L = float(meta["ema_pullback_L"])

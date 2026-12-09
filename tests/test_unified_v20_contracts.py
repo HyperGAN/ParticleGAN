@@ -1298,10 +1298,13 @@ def test_unified_v20_spec_o2_polar_express_s8_deep_critic_and_s6_power_deadband(
         assert cos_p >= 0.970, f"PE+S8 adaptive cond={cond}: cos={cos_p}"
     x_r1 = torch.randn(32, 1, generator=gen) @ torch.randn(1, 64, generator=gen)
     p_r1 = quintic_orthogonalize_2d(x_r1, polar_express=True, pe_mode="adaptive")
-    assert float(torch.linalg.matrix_norm(p_r1, ord=2).item()) <= 1.16
+    assert float(torch.linalg.matrix_norm(p_r1, ord=2).item()) <= 1.18
+    p_r1_5 = quintic_orthogonalize_2d(x_r1, steps=5, polar_express=True, pe_mode="fixed")
+    assert float(torch.linalg.matrix_norm(p_r1_5, ord=2).item()) <= 1.16
 
-    # 2. R1: Spatial Conv2d unconditionally routes PE_2step (0 PR/m D2H syncs!) even on rank-1 spatial gradients,
-    #    while non-spatial adaptive Linear still escalates cleanly across PE 2/3/4/5, and fused mult_batch matches!
+    # 2. C1 GramPE3: Wide spatial Conv2d (n >= 3*m) unconditionally routes 3-step GramPE3 (0 PR/m D2H syncs!)
+    #    even on rank-1 spatial gradients, narrow adaptive m<=128 routes fixed PE_4step (0 syncs!),
+    #    while wide adaptive Linear still escalates cleanly across PE 2/3/4/5, and fused mult_batch matches!
     from particlegan._unified_v20.optimizer import _polar_express_finish, _polar_express_prepare, _select_pe_coeffs
 
     conv = nn.Conv2d(16, 16, 3, padding=1, bias=False)
@@ -1309,14 +1312,17 @@ def test_unified_v20_spec_o2_polar_express_s8_deep_critic_and_s6_power_deadband(
     o_sp._conv_layouts.update(collect_conv_layouts([conv]))
     conv.weight.grad = torch.randn(conv.weight.shape, generator=gen)
     o_sp.step()
-    assert o_sp.pe_step_counts[2] == 1 and o_sp.pe_step_counts[3] == 0
-    # Ill-conditioned rank-1 spatial conv grad -> still routes fixed PE_2step (0 D2H syncs, -33% spatial BMMs)
+    assert o_sp.pe_step_counts[3] == 1 and o_sp.pe_step_counts[2] == 0
+    # Ill-conditioned rank-1 wide spatial conv grad -> still routes fixed 3-step GramPE3 (0 D2H syncs, 0.99959 acc!)
     g_r1_c = (torch.randn(16, 1, generator=gen) @ torch.randn(1, 16 * 9, generator=gen)).view(16, 16, 3, 3)
     conv.weight.grad = g_r1_c
     o_sp.step()
-    assert o_sp.pe_step_counts[2] == 2 and o_sp.pe_step_counts[3] == 0
+    assert o_sp.pe_step_counts[3] == 2 and o_sp.pe_step_counts[2] == 0
     assert _select_pe_coeffs(0.01, "spatial")[0] == 2
+    assert _select_pe_coeffs(0.01, "spatial", m_dim=16, n_dim=144)[0] == 3
     assert _select_pe_coeffs(0.01, "adaptive")[0] == 5
+    assert _select_pe_coeffs(0.01, "adaptive", m_dim=128, n_dim=128)[0] == 4
+    assert _select_pe_coeffs(0.01, "adaptive", m_dim=256, n_dim=256)[0] == 5
     # Verify fused S8 + baddbmm + mult_batch matches un-fused finish across b_sz=1,2 and transposed=True/False
     for shape_m in ((1, 16, 32), (2, 32, 16)):
         m_b = torch.randn(shape_m, generator=gen)
@@ -1988,6 +1994,263 @@ def test_unified_v20_phase3b_r2_bounce_annihilator_and_r3_symmetric_h6_fresh_ckp
         pr = torch.load(res_p, weights_only=False)
         for k in pf:
             _assert_state_equal(pf[k], pr[k], f"r3_h6_fresh_ckpt.{k}")
+
+
+def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(monkeypatch):
+    """Phase 3C C1+C2+C3+C6.3: GramPE3 exactness/70-dec/addmm_, 1KB wide-H1 gate, Weyl s6_sig_ub, 0-sync m<=128, & ckpt."""
+    import particlegan._unified_v20.optimizer as o20
+    from particlegan._unified_v20.optimizer import (
+        _PE_3STEP_COEFFS,
+        _polar_express_finish,
+        _polar_express_prepare,
+        collect_conv_layouts,
+    )
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(2026310)
+
+    # 1. C1 GramPE3 exactness vs direct PE3 (use_gram_pe=False), 1-kernel prep, 70-decade parity, and direct addmm_!
+    for shape_g in ((1, 16, 144), (2, 16, 144), (1, 144, 16)):
+        m_in = torch.randn(shape_g, generator=gen)
+        mult_b = torch.tensor([-0.018, 0.023][: shape_g[0]]).view(shape_g[0], 1, 1)
+        s_in = torch.full((shape_g[0],), 0.01)
+        frob_in = m_in.flatten(1).norm(dim=1)
+
+        _, pr_gram = _polar_express_prepare(m_in, smoothing=s_in, post_settle=True, need_pr=False, precomputed_frob=frob_in)
+        _, pr_direct = _polar_express_prepare(m_in, smoothing=s_in, post_settle=True, need_pr=False)
+        assert pr_gram is not None and pr_direct is not None
+        assert pr_gram["use_gram_pe"] is True
+        pr_direct["use_gram_pe"] = False  # Force explicit X-space 3-step PE reference
+        out_gram = _polar_express_finish(pr_gram, _PE_3STEP_COEFFS, mult_batch=mult_b)
+        out_direct = _polar_express_finish(pr_direct, _PE_3STEP_COEFFS, mult_batch=mult_b)
+        assert out_gram is not None and out_direct is not None
+        assert torch.allclose(out_gram, out_direct, atol=1e-5, rtol=1e-4), f"GramPE3 mismatch for {shape_g}"
+
+        if shape_g[0] == 1:
+            # Verify direct addmm_ zero-alloc apply matches explicit p + out_gram for both needs_t=False and True
+            needs_t = shape_g[1] > shape_g[2]
+            mat_canon = m_in[0].T if needs_t else m_in[0]
+            p_ref = torch.randn_like(m_in[0])
+            p_dir = p_ref.clone()
+            _, pr_d1 = _polar_express_prepare(
+                mat_canon.unsqueeze(0), smoothing=s_in, post_settle=True, need_pr=False, precomputed_frob=frob_in
+            )
+            assert pr_d1 is not None
+            ret_dir = _polar_express_finish(
+                pr_d1, _PE_3STEP_COEFFS, mult_batch=mult_b, direct_apply_param=p_dir, direct_needs_t=needs_t
+            )
+            assert ret_dir is None
+            p_ref.add_(out_gram[0])
+            assert torch.allclose(p_dir, p_ref, atol=1e-6, rtol=1e-5), f"direct addmm_ mismatch needs_t={needs_t}"
+
+    # 70-decade scale invariance on GramPE3 (1e-35 vs 1.0 vs 1e+35)
+    m_dec = torch.randn(1, 16, 144, generator=gen)
+    outs_70 = {}
+    for sc in (1e-35, 1.0, 1e35):
+        _, pr_s = _polar_express_prepare(m_dec * sc, smoothing=0.0, post_settle=True, need_pr=False)
+        assert pr_s is not None and pr_s["use_gram_pe"] is True
+        outs_70[sc] = _polar_express_finish(pr_s, _PE_3STEP_COEFFS)
+    for sc in (1e-35, 1e35):
+        assert torch.allclose(outs_70[sc], outs_70[1.0], atol=1e-5, rtol=1e-4), f"70-decade GramPE3 failed at {sc}"
+
+    # C6.3: m <= 128 non-spatial Linear uses fixed PE_4step with 0 PR/m D2H syncs inside _flush_pending_dense!
+    lin_128 = nn.Linear(128, 128, bias=False)
+    o_128 = UnifiedV20Optimizer(lin_128.parameters(), lr=0.014, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=False, h3_pe=True)
+    orig_flush = o_128._flush_pending_dense
+    flush_syncs = [0]
+
+    def _counted_flush(*args, **kwargs):
+        orig_tl = torch.Tensor.tolist
+        orig_it = torch.Tensor.item
+        torch.Tensor.tolist = lambda s: (flush_syncs.__setitem__(0, flush_syncs[0] + 1), orig_tl(s))[1]  # type: ignore[method-assign]
+        torch.Tensor.item = lambda s: (flush_syncs.__setitem__(0, flush_syncs[0] + 1), orig_it(s))[1]  # type: ignore[method-assign]
+        try:
+            return orig_flush(*args, **kwargs)
+        finally:
+            torch.Tensor.tolist = orig_tl  # type: ignore[method-assign]
+            torch.Tensor.item = orig_it  # type: ignore[method-assign]
+
+    monkeypatch.setattr(o_128, "_flush_pending_dense", _counted_flush)
+    lin_128.weight.grad = torch.randn(128, 128, generator=gen)
+    o_128.step()
+    assert o_128.pe_step_counts[4] == 1 and flush_syncs[0] == 0, f"m<=128 adaptive must have 0 flush syncs, got {flush_syncs[0]}"
+
+    # 2. C2 1 KB CountSketch-gated wide H1 (>131,072 elems): lazy alloc, deactivation frees h1_m_buf & zeroes h1_m_sc, clean reactivation!
+    p_wide = nn.Parameter(torch.zeros(256, 513))  # 131,328 > 131,072
+    p_small = nn.Parameter(torch.zeros(16, 16))   # 256 <= 131,072
+    rec_c2 = UnifiedV20StepRecord()
+    rec_c2.ema_push_res = 0.50
+    rec_c2.ema_data_scale = 1.0
+    o_c2 = UnifiedV20Optimizer([p_wide, p_small], lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+    o_c2.record = rec_c2
+
+    # Uncorrelated white-noise steps off-manifold: narrow keeps h1_m_buf, wide allocates 0 B!
+    for _ in range(4):
+        p_wide.grad = torch.randn(256, 513, generator=gen)
+        p_small.grad = torch.randn(16, 16, generator=gen)
+        o_c2.step()
+    assert "h1_m_buf" in o_c2.state[p_small]
+    assert "h1_m_buf" not in o_c2.state[p_wide], "uncorrelated off-manifold steps must NOT allocate wide h1_m_buf"
+    assert o_c2._h1_ema_sketch is not None and tuple(o_c2._h1_ema_sketch.shape) == (256,)
+
+    # Coherent drift -> activates wide H1 cleanly in BF16!
+    g_w_const = torch.randn(256, 513, generator=gen)
+    g_s_const = torch.randn(16, 16, generator=gen)
+    for _ in range(6):
+        p_wide.grad = g_w_const.clone()
+        p_small.grad = g_s_const.clone()
+        o_c2.step()
+    assert "h1_m_buf" in o_c2.state[p_wide] and o_c2.state[p_wide]["h1_m_buf"].dtype == torch.bfloat16
+    assert float(o_c2.state[p_wide]["h1_m_sc"].item()) > 0.0
+
+    # Fail-closed schema-4 checks for h1_ema_sketch
+    sd_c2 = o_c2.state_dict()
+    assert sd_c2["unified_v20_equil"]["schema"] == 4
+    assert isinstance(sd_c2["unified_v20_equil"]["h1_ema_sketch"], list) and len(sd_c2["unified_v20_equil"]["h1_ema_sketch"]) == 256
+    for mut_desc, mut_fn in (
+        ("missing h1_ema_sketch", lambda d: d["unified_v20_equil"].pop("h1_ema_sketch")),
+        ("bad h1_ema_sketch len", lambda d: d["unified_v20_equil"].__setitem__("h1_ema_sketch", [0.0] * 10)),
+    ):
+        bad_d = copy.deepcopy(sd_c2)
+        mut_fn(bad_d)
+        try:
+            o_c2.validate_state_dict(bad_d)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"fail-closed schema-4 failed to reject: {mut_desc}")
+
+    # Shock reset -> immediately frees wide h1_m_buf & zeroes h1_m_sc!
+    rec_c2.ema_data_scale = 20.0
+    p_wide.grad = g_w_const.clone()
+    p_small.grad = g_s_const.clone()
+    o_c2.step()
+    assert "h1_m_buf" not in o_c2.state[p_wide], "wide h1_m_buf must be freed when h1_wide_active flips False"
+    assert float(o_c2.state[p_wide]["h1_m_sc"].item()) == 0.0
+    assert o_c2._h1_ema_sketch is None
+
+    # Clean reactivation after shock settles
+    rec_c2.ema_data_scale = 20.0
+    o_c2._ema_ref_data_scale = 20.0
+    for _ in range(5):
+        p_wide.grad = g_w_const.clone()
+        p_small.grad = g_s_const.clone()
+        o_c2.step()
+    assert "h1_m_buf" in o_c2.state[p_wide] and torch.isfinite(p_wide.detach()).all()
+
+    # 3. C3 Weyl spectral deadband (s6_sig_ub): runs _s6_power_step_batch ONCE across 8 steps, refreshes on ceiling breach!
+    d_w = nn.Conv2d(32, 64, 4, stride=2, padding=1, bias=False)
+    with torch.no_grad():
+        nn.init.orthogonal_(d_w.weight.view(64, -1), gain=0.8)
+    rec_c3 = UnifiedV20StepRecord()
+    o_c3 = UnifiedV20Optimizer(
+        [{"params": list(d_w.parameters()), "role": "critic", "lr": 0.01}],
+        smoothing=0.0,
+        h1_h4=False,
+        h3_pe=True,
+    )
+    o_c3.critic = d_w
+    o_c3.record = rec_c3
+    o_c3._conv_layouts.update(collect_conv_layouts([d_w]))
+
+    pi_calls = [0]
+    orig_pi = o20._s6_power_step_batch
+
+    def _counted_pi(*args, **kwargs):
+        pi_calls[0] += 1
+        return orig_pi(*args, **kwargs)
+
+    monkeypatch.setattr(o20, "_s6_power_step_batch", _counted_pi)
+    ub_trace = []
+    for _ in range(8):
+        d_w.weight.grad = torch.randn(d_w.weight.shape, generator=gen)
+        o_c3.step()
+        ub_trace.append(float(o_c3.state[d_w.weight].get("s6_sig_ub", 0.0)))
+    assert pi_calls[0] == 1, f"Weyl s6_sig_ub must run _s6_power_step_batch only ONCE across 8 steps, ran {pi_calls[0]}"
+    assert o_c3.s6_skipped_power_iter == 7
+    assert ub_trace[1] > 0.0 and ub_trace[-1] > ub_trace[1], f"s6_sig_ub must increase monotonically via Weyl bound: {ub_trace}"
+
+    # Breaching 0.95*tau_eff triggers immediate refresh and brings s6_sig_ub back down
+    o_c3.state[d_w.weight]["s6_sig_ub"] = 100.0
+    d_w.weight.grad = torch.randn(d_w.weight.shape, generator=gen)
+    o_c3.step()
+    assert pi_calls[0] == 2, f"breaching Weyl ceiling must refresh _s6_power_step_batch, calls={pi_calls[0]}"
+    assert float(o_c3.state[d_w.weight]["s6_sig_ub"]) < 5.0
+
+    # Fail-closed validation rejects negative/NaN s6_sig_ub
+    sd_c3 = o_c3.state_dict()
+    for bad_ub in (-0.1, float("nan")):
+        bad_c3 = copy.deepcopy(sd_c3)
+        for st_v in bad_c3["state"].values():
+            if "s6_sig_ub" in st_v:
+                st_v["s6_sig_ub"] = bad_ub
+                break
+        try:
+            o_c3.validate_state_dict(bad_c3)
+        except ValueError:
+            pass
+        else:
+            raise AssertionError(f"fail-closed schema-4 failed to reject s6_sig_ub={bad_ub}")
+
+    # 4. Fresh-process checkpoint continuation across C1+C2+C3+C6.1 boundaries
+    with tempfile.TemporaryDirectory() as td:
+        driver = Path(td) / "phase3c_ckpt_driver.py"
+        ckpt_p = Path(td) / "ckpt.pt"
+        full_p = Path(td) / "full.pt"
+        res_p = Path(td) / "res.pt"
+        driver.write_text(
+            "\n".join(
+                [
+                    "import sys, torch",
+                    "from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init",
+                    "from experiments.forge.scaling_benchmark import DCGANCritic, DCGANGenerator",
+                    "mode, ckpt_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]",
+                    "torch.use_deterministic_algorithms(True)",
+                    "torch.set_num_threads(1)",
+                    "def make_t():",
+                    "    g = DCGANGenerator(16, 8, 16, 32)",
+                    "    d = DCGANCritic(16, 16, 32)",
+                    "    p = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)",
+                    "    init.deterministic_orthogonal_(g, seed=61)",
+                    "    init.deterministic_orthogonal_(d, seed=62)",
+                    "    init.deterministic_orthogonal_(p, seed=63)",
+                    "    with torch.no_grad():",
+                    "        for m in d.modules():",
+                    "            if isinstance(m, torch.nn.Conv2d) and m.weight.shape[0] >= 16:",
+                    "                m.weight.mul_(2.2)",
+                    "    rec = get_recipe('unified_v20').replace(z_dim=8, num_particles=16, prior_kind='mog', training_precision='float32', total_steps=50)",
+                    "    return GANTrainer(rec, g, d, prior=p, seed=0)",
+                    "dr = torch.Generator().manual_seed(31415)",
+                    "batches = [torch.empty(8, 3, 16, 16).uniform_(-1.0, 1.0, generator=dr) for _ in range(12)]",
+                    "if mode == 'full':",
+                    "    tr = make_t()",
+                    "    for i, b in enumerate(batches):",
+                    "        tr.step(b)",
+                    "        if i == 5:",
+                    "            assert any(st.get('s6_sig_ub', 0.0) > 0.0 for st in tr.opt_d.state.values())",
+                    "            assert tr.opt_g._h1_ema_sketch is not None",
+                    "            torch.save(tr.state_dict(), ckpt_path)",
+                    "    assert tr.opt_g.pe_step_counts[3] > 0 and tr.opt_d.pe_step_counts[3] > 0",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_path)",
+                    "else:",
+                    "    tr = make_t()",
+                    "    tr.load_state_dict(torch.load(ckpt_path, weights_only=False))",
+                    "    for b in batches[6:]:",
+                    "        tr.step(b)",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_path)",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=str(REPO_ROOT))
+        for m_name, o_path in (("full", full_p), ("resume", res_p)):
+            proc = subprocess.run([sys.executable, str(driver), m_name, str(ckpt_p), str(o_path)], capture_output=True, text=True, env=env)
+            assert proc.returncode == 0, f"phase3c {m_name} failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        pf = torch.load(full_p, weights_only=False)
+        pr = torch.load(res_p, weights_only=False)
+        for k in pf:
+            _assert_state_equal(pf[k], pr[k], f"phase3c_fresh_ckpt.{k}")
 
 
 if __name__ == "__main__":

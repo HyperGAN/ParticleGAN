@@ -424,6 +424,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
     """Unified-v20 critic record mixin combining 4-Law persistent state and zero-`eigh` CondFiberBank."""
 
     def _init_unified_v20_fields(self) -> None:
+        # C6.1: Persistent packed [6] FP64 GPU EMA tensor (0:margin, 1:rt, 2:p_mem, 3:data_scale, 4:push_res, 5:margin_init)
+        # initialized BEFORE _init_t1c_fields() because _init_t1c_fields sets self.ema_data_scale via property setter.
+        self._ema6_t: Optional[torch.Tensor] = None
+        self._ema6_dirty: int = 0
         self._init_t1c_fields()
         self._step_scale: float = 1.0
         self._t1c_disc_gate: float = 0.0
@@ -441,14 +445,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._step_margin_jump_val: float = 0.0
         self._step_scale_shock_val: bool = False
         self._step_margin_observed: bool = False
-        self._ema_margin_t: Optional[torch.Tensor] = None
-        self._ema_data_scale_t: Optional[torch.Tensor] = None
-        self._ema_push_res_t: Optional[torch.Tensor] = None
-        self._margin_init_t: Optional[torch.Tensor] = None
         self._ema_grad_sq_t: Optional[torch.Tensor] = None
         self._grad_sq_init_t: Optional[torch.Tensor] = None
-        self._ema_rt_t: Optional[torch.Tensor] = None
-        self._p_mem_t: Optional[torch.Tensor] = None
         self._step_margin_jump_t: Optional[torch.Tensor] = None
         self._step_scale_shock_t: Optional[torch.Tensor] = None
         self._g_func_gain: float = 1.0
@@ -530,18 +528,115 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._g_probe_pending = None
         self._g_probe_cache_val = val
 
+    def _ensure_ema6(self, dev: torch.device) -> torch.Tensor:
+        """Return persistent [6] FP32 EMA tensor on ``dev`` (exact match with opt FP32 packed sync; 0 steady-state allocs)."""
+        ema6 = self._ema6_t
+        if ema6 is not None and ema6.device == dev:
+            return ema6
+        if ema6 is not None and self._ema6_dirty:
+            self._flush_ema_scalars()
+        vals = (
+            float(self._ema_margin_val),
+            float(self._ema_rt_val),
+            float(self._p_mem_val),
+            float(self._ema_data_scale_val),
+            float(self._ema_push_res_val),
+            1.0 if self._margin_initialized_val else 0.0,
+        )
+        ema6 = torch.stack([torch.full((), v, device=dev, dtype=torch.float32) for v in vals])
+        self._ema6_t = ema6
+        return ema6
+
+    def _sync_host_ema6_slot(self, idx: int, val: float) -> None:
+        self._ema6_dirty &= ~(1 << idx)
+        if self._ema6_t is not None:
+            if self._ema6_dirty == 0:
+                self._ema6_t = None
+            else:
+                self._ema6_t[idx].fill_(float(val))
+
+    def _get_ema6_slot_t(self, idx: int) -> Optional[torch.Tensor]:
+        if self._ema6_t is not None and (self._ema6_dirty & (1 << idx)):
+            return self._ema6_t[idx].double()
+        return None
+
+    def _set_ema6_slot_t(self, idx: int, val: Optional[torch.Tensor]) -> None:
+        if val is None:
+            self._ema6_dirty &= ~(1 << idx)
+            return
+        ema6 = self._ensure_ema6(val.device)
+        ema6[idx].copy_(val.detach().to(device=ema6.device, dtype=torch.float32).reshape(()))
+        self._ema6_dirty |= 1 << idx
+
+    @property
+    def _ema_margin_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(0)
+
+    @_ema_margin_t.setter
+    def _ema_margin_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(0, val)
+
+    @property
+    def _ema_rt_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(1)
+
+    @_ema_rt_t.setter
+    def _ema_rt_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(1, val)
+
+    @property
+    def _p_mem_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(2)
+
+    @_p_mem_t.setter
+    def _p_mem_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(2, val)
+
+    @property
+    def _ema_data_scale_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(3)
+
+    @_ema_data_scale_t.setter
+    def _ema_data_scale_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(3, val)
+
+    @property
+    def _ema_push_res_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(4)
+
+    @_ema_push_res_t.setter
+    def _ema_push_res_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(4, val)
+
+    @property
+    def _margin_init_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(5)
+
+    @_margin_init_t.setter
+    def _margin_init_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(5, val)
+
     def _take_pending_ema_tensors(self) -> Tuple[List[str], List[torch.Tensor]]:
         keys: List[str] = []
         tens: List[torch.Tensor] = []
+        ema6 = self._ema6_t
+        dirty = self._ema6_dirty
+        if ema6 is not None and dirty:
+            ema6_d = ema6.double()
+            for bit, k in (
+                (0, "ema_margin"),
+                (3, "ema_data_scale"),
+                (4, "ema_push_res"),
+                (5, "margin_initialized"),
+                (1, "ema_rt"),
+                (2, "p_mem"),
+            ):
+                if dirty & (1 << bit):
+                    keys.append(k)
+                    tens.append(ema6_d[bit])
         for k, attr in (
-            ("ema_margin", "_ema_margin_t"),
-            ("ema_data_scale", "_ema_data_scale_t"),
-            ("ema_push_res", "_ema_push_res_t"),
-            ("margin_initialized", "_margin_init_t"),
             ("ema_grad_sq", "_ema_grad_sq_t"),
             ("grad_sq_initialized", "_grad_sq_init_t"),
-            ("ema_rt", "_ema_rt_t"),
-            ("p_mem", "_p_mem_t"),
             ("_step_margin_jump", "_step_margin_jump_t"),
             ("_step_scale_shock", "_step_scale_shock_t"),
         ):
@@ -555,16 +650,16 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         for k, v in zip(keys, vals):
             if k == "ema_margin":
                 self._ema_margin_val = float(v)
-                self._ema_margin_t = None
+                self._ema6_dirty &= ~(1 << 0)
             elif k == "ema_data_scale":
                 self._ema_data_scale_val = float(v)
-                self._ema_data_scale_t = None
+                self._ema6_dirty &= ~(1 << 3)
             elif k == "ema_push_res":
                 self._ema_push_res_val = float(v)
-                self._ema_push_res_t = None
+                self._ema6_dirty &= ~(1 << 4)
             elif k == "margin_initialized":
                 self._margin_initialized_val = bool(v > 0.5)
-                self._margin_init_t = None
+                self._ema6_dirty &= ~(1 << 5)
             elif k == "ema_grad_sq":
                 self._ema_grad_sq_val = float(v)
                 self._ema_grad_sq_t = None
@@ -573,10 +668,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 self._grad_sq_init_t = None
             elif k == "ema_rt":
                 self._ema_rt_val = max(-1.0, min(1.0, float(v)))
-                self._ema_rt_t = None
+                self._ema6_dirty &= ~(1 << 1)
             elif k == "p_mem":
                 self._p_mem_val = max(0.0, min(1.0, float(v)))
-                self._p_mem_t = None
+                self._ema6_dirty &= ~(1 << 2)
             elif k == "_step_margin_jump":
                 self._step_margin_jump_val = max(0.0, float(v)) if math.isfinite(v) else 0.0
                 self._step_margin_jump_t = None
@@ -593,47 +688,51 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
 
     @property
     def ema_margin(self) -> float:
-        if self._ema_margin_t is not None:
+        if self._ema6_dirty & (1 << 0):
             self._flush_ema_scalars()
         return self._ema_margin_val
 
     @ema_margin.setter
     def ema_margin(self, val: float) -> None:
-        self._ema_margin_val = float(val)
-        self._ema_margin_t = None
+        v = float(val)
+        self._ema_margin_val = v
+        self._sync_host_ema6_slot(0, v)
 
     @property
     def ema_data_scale(self) -> float:
-        if self._ema_data_scale_t is not None:
+        if self._ema6_dirty & (1 << 3):
             self._flush_ema_scalars()
         return self._ema_data_scale_val
 
     @ema_data_scale.setter
     def ema_data_scale(self, val: float) -> None:
-        self._ema_data_scale_val = float(val)
-        self._ema_data_scale_t = None
+        v = float(val)
+        self._ema_data_scale_val = v
+        self._sync_host_ema6_slot(3, v)
 
     @property
     def ema_push_res(self) -> float:
-        if self._ema_push_res_t is not None:
+        if self._ema6_dirty & (1 << 4):
             self._flush_ema_scalars()
         return self._ema_push_res_val
 
     @ema_push_res.setter
     def ema_push_res(self, val: float) -> None:
-        self._ema_push_res_val = float(val)
-        self._ema_push_res_t = None
+        v = float(val)
+        self._ema_push_res_val = v
+        self._sync_host_ema6_slot(4, v)
 
     @property
     def margin_initialized(self) -> bool:
-        if self._margin_init_t is not None:
+        if self._ema6_dirty & (1 << 5):
             self._flush_ema_scalars()
         return self._margin_initialized_val
 
     @margin_initialized.setter
     def margin_initialized(self, val: bool) -> None:
-        self._margin_initialized_val = bool(val)
-        self._margin_init_t = None
+        b_v = bool(val)
+        self._margin_initialized_val = b_v
+        self._sync_host_ema6_slot(5, 1.0 if b_v else 0.0)
 
     @property
     def ema_grad_sq(self) -> float:
@@ -659,25 +758,27 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
 
     @property
     def ema_rt(self) -> float:
-        if self._ema_rt_t is not None:
+        if self._ema6_dirty & (1 << 1):
             self._flush_ema_scalars()
         return self._ema_rt_val
 
     @ema_rt.setter
     def ema_rt(self, val: float) -> None:
-        self._ema_rt_val = max(-1.0, min(1.0, float(val)))
-        self._ema_rt_t = None
+        v = max(-1.0, min(1.0, float(val)))
+        self._ema_rt_val = v
+        self._sync_host_ema6_slot(1, v)
 
     @property
     def p_mem(self) -> float:
-        if self._p_mem_t is not None:
+        if self._ema6_dirty & (1 << 2):
             self._flush_ema_scalars()
         return self._p_mem_val
 
     @p_mem.setter
     def p_mem(self, val: float) -> None:
-        self._p_mem_val = max(0.0, min(1.0, float(val)))
-        self._p_mem_t = None
+        v = max(0.0, min(1.0, float(val)))
+        self._p_mem_val = v
+        self._sync_host_ema6_slot(2, v)
 
     @property
     def ema_residual(self) -> float:
@@ -751,43 +852,19 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 f_m = f_flat.mean().double()
             margin = (r_m - f_m).clamp(-50.0, 50.0)
 
-        # Load pending or host (prev_m, prev_rt, prev_pm) with at most 1 packed H2D tensor.
-        m_on = self._ema_margin_t is not None and self._ema_margin_t.device == dev
-        rt_on = self._ema_rt_t is not None and self._ema_rt_t.device == dev
-        pm_on = self._p_mem_t is not None and self._p_mem_t.device == dev
-        if (
-            (self._ema_margin_t is not None and not m_on)
-            or (self._ema_rt_t is not None and not rt_on)
-            or (self._p_mem_t is not None and not pm_on)
-        ):
-            self._flush_ema_scalars()
-            m_on = rt_on = pm_on = False
-        prev_m = (
-            self._ema_margin_t
-            if (m_on and self._ema_margin_t is not None)
-            else real_logits.new_full((), self._ema_margin_val, dtype=torch.float64)
-        )
-        prev_rt = (
-            self._ema_rt_t
-            if (rt_on and self._ema_rt_t is not None)
-            else real_logits.new_full((), self._ema_rt_val, dtype=torch.float64)
-        )
-        prev_pm = (
-            self._p_mem_t
-            if (pm_on and self._p_mem_t is not None)
-            else real_logits.new_full((), self._p_mem_val, dtype=torch.float64)
-        )
+        # C6.1: Read persistent [6] EMA tensor (0 allocations on steady-state steps; FP64 compute, FP32 storage!).
+        ema6 = self._ensure_ema6(dev)
+        ema6_d = ema6.double()
+        prev_m = ema6_d[0]
+        prev_pm = ema6_d[2]
+        prev2 = ema6_d[:2]
 
-        was_init_host = bool(self._margin_initialized_val and self._margin_init_t is None)
+        was_init_host = bool(self._margin_initialized_val and (not (self._ema6_dirty & (1 << 5))))
         if was_init_host:
             was_init_t: Optional[torch.Tensor] = None
+            prev_init = o64
         else:
-            if self._margin_init_t is not None and self._margin_init_t.device == dev:
-                prev_init = self._margin_init_t
-            else:
-                if self._margin_init_t is not None:
-                    self._flush_ema_scalars()
-                prev_init = o64 if self._margin_initialized_val else z64
+            prev_init = ema6_d[5]
             was_init_t = prev_init > 0.5
 
         # For batch-coupled critics (BatchNorm/Dropout), separate real/fake train-mode passes confound D_real vs D_fake
@@ -853,33 +930,29 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             rt_d = (0.5 * (torch.sign(r_vec - mid).mean() + torch.sign(-(f_vec - mid)).mean())).double()
             m_mem_raw = None
 
-        # Vectorized [2] update for (ema_margin, ema_rt) + margin jump:
+        # Vectorized [2] update for (ema_margin, ema_rt) + C5 sigmoid-gauge tanh margin jump:
+        # 4*|tanh(m/4) - tanh(m_bar/4)| matches |m - m_bar| near equilibrium while remaining bounded in deep saturation!
         cur2 = torch.stack((margin, rt_d))
-        prev2 = torch.stack((prev_m, prev_rt))
         fin2 = torch.isfinite(cur2)
+        j_tanh = 4.0 * (torch.tanh(margin * 0.25) - torch.tanh(prev_m * 0.25)).abs()
         if was_init_host:
             upd2 = beta2 * prev2 + om_beta2 * cur2
             next2 = torch.where(fin2, upd2, prev2)
             m_ema, ema_rt_raw = next2.unbind(0)
-            self._step_margin_jump_t = torch.where(fin2[0], (margin - prev_m).abs(), z64)
+            self._step_margin_jump_t = torch.where(fin2[0], j_tanh, z64)
         else:
             assert was_init_t is not None
             upd2 = torch.where(was_init_t, beta2 * prev2 + om_beta2 * cur2, cur2)
             next2 = torch.where(fin2, upd2, prev2)
             m_ema, ema_rt_raw = next2.unbind(0)
-            self._step_margin_jump_t = torch.where(was_init_t & fin2[0], (margin - prev_m).abs(), z64)
-            self._margin_init_t = torch.where(fin2[0], o64, prev_init)
+            self._step_margin_jump_t = torch.where(was_init_t & fin2[0], j_tanh, z64)
+            ema6[5].copy_(torch.where(fin2[0], o64, prev_init))
+            self._ema6_dirty |= 1 << 5
         self._step_margin_jump_val = 0.0
         self._step_margin_observed = True
-        self._ema_margin_t = m_ema
         ema_rt = ema_rt_raw.clamp(-1.0, 1.0)
-        self._ema_rt_t = ema_rt
 
-        pr_val = (
-            self._ema_push_res_t
-            if (self._ema_push_res_t is not None and self._ema_push_res_t.device == dev)
-            else real_logits.new_full((), self._ema_push_res_val, dtype=torch.float64)
-        )
+        pr_val = ema6[4].double()
         m_val = m_mem_raw if m_mem_raw is not None else m_ema
         m_abs = m_val.abs()
 
@@ -900,7 +973,9 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dp_starved = g_starved * (-_MEM_OFF_RELAX * prev_pm)
         dp_in = torch.where(err_up >= 0.0, dp_up + dp_starved, torch.minimum(dp_dn, dp_starved))
         new_pm = (prev_pm + torch.where(g_eq > 0.0, dp_in, -_MEM_OFF_RELAX * prev_pm)).clamp(0.0, 1.0)
-        self._p_mem_t = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)
+        new_pm_safe = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)
+        ema6[:3].copy_(torch.stack((m_ema, ema_rt, new_pm_safe)).float())
+        self._ema6_dirty |= (1 << 0) | (1 << 1) | (1 << 2)
 
     @torch.no_grad()
     def observe_scale(
@@ -955,21 +1030,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 sc = sc_real_raw.clamp_min(1e-12)
         fin_sc = torch.isfinite(sc)
 
-        sc_on = self._ema_data_scale_t is not None and self._ema_data_scale_t.device == dev
-        pr_on = self._ema_push_res_t is not None and self._ema_push_res_t.device == dev
-        if (self._ema_data_scale_t is not None and not sc_on) or (self._ema_push_res_t is not None and not pr_on):
-            self._flush_ema_scalars()
-            sc_on = pr_on = False
-        prev_sc = (
-            self._ema_data_scale_t
-            if (sc_on and self._ema_data_scale_t is not None)
-            else x_real.new_full((), self._ema_data_scale_val, dtype=torch.float64)
-        )
-        prev_pr_init = (
-            self._ema_push_res_t
-            if (pr_on and self._ema_push_res_t is not None)
-            else (x_real.new_full((), self._ema_push_res_val, dtype=torch.float64) if xf is not None else None)
-        )
+        ema6 = self._ensure_ema6(dev)
+        prev_sc_pr = ema6[3:5].double()
+        prev_sc = prev_sc_pr[0]
+        prev_pr_init = prev_sc_pr[1]
 
         if step_tag > 0:
             safe_prev_sc = prev_sc.clamp_min(1e-30)
@@ -988,10 +1052,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         sc_cap = sc if step_tag == 0 else sc.clamp(min=prev_sc * 0.25, max=prev_sc * 4.0)
         cand_sc = sc if step_tag == 0 else (0.95 * prev_sc + 0.05 * sc_cap)
         new_sc = torch.where(fin_sc, cand_sc, prev_sc)
-        self._ema_data_scale_t = new_sc
 
         if xf is not None:
-            assert prev_pr_init is not None
             if xrf_stacked is not None:
                 m_both = xrf_stacked.mean(dim=1)
                 mean_gap = (m_both[1] - m_both[0]).norm().double()
@@ -1003,7 +1065,12 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             rel_gap = ((mean_gap + 0.5 * std_gap) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
             fin_rg = torch.isfinite(rel_gap)
             cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
-            self._ema_push_res_t = torch.where(fin_rg, cand_pr, prev_pr_init)
+            new_pr = torch.where(fin_rg, cand_pr, prev_pr_init)
+            ema6[3:5].copy_(torch.stack((new_sc, new_pr)).float())
+            self._ema6_dirty |= (1 << 3) | (1 << 4)
+        else:
+            ema6[3].copy_(new_sc.float())
+            self._ema6_dirty |= 1 << 3
 
     def clear_transient_captures(self) -> None:
         if hasattr(self, "_live_captures") and self._live_captures:
@@ -1129,6 +1196,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self.p_mem = float(packet["p_mem"])
         self.d_action_acc = float(packet["d_action_acc"])
         self.d_amort_count = float(packet["d_amort_count"])
+        self._ema6_t = None
+        self._ema6_dirty = 0
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
         self._t1c_disc_gate = 0.0
         self._simplicial_step = False
@@ -1160,6 +1229,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup.p_mem = float(self.p_mem)
         dup.d_action_acc = float(self.d_action_acc)
         dup.d_amort_count = float(self.d_amort_count)
+        dup._ema6_t = None
+        dup._ema6_dirty = 0
         dup._step_margin_jump_t = None
         dup._step_scale_shock_t = None
         dup._step_margin_jump_val = 0.0

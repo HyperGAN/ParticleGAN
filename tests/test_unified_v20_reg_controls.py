@@ -1132,9 +1132,9 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
     assert float(_apply_exact_signal_exempt_floor(g_ray, torch.ones(128), b_blob_off["q1_r"], b_blob_off["a1_r"]).mean()) < 1e-2
     assert float(_apply_exact_signal_exempt_floor(g_nrm, torch.ones(128), b_blob_off["q1_r"], b_blob_off["a1_r"]).mean()) > 0.99
 
-    # 2. R4.2 Tiled b_r = 600 > 512 bit-exact parity against untiled torch.cdist reference
-    xr_t = torch.randn((600, 3), generator=gen)
-    xf_t = torch.randn((600, 3), generator=gen) + 1.5
+    # 2. R4.2 + C6.2 Tiled b_r = 1200 > 1024 bit-exact parity against untiled torch.cdist reference
+    xr_t = torch.randn((1200, 3), generator=gen)
+    xf_t = torch.randn((1200, 3), generator=gen) + 1.5
     b_tiled = _build_signal_exempt_basis(
         xr_t, xf_t, ema_push_res_t=torch.tensor(0.40), is_conditioned=False, max_rank=1
     )
@@ -1208,6 +1208,171 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
             rec.p_mem = 0.06
         pen_fn(disc, xr_h5, xf_h5)
         assert pen_fn.last_stats["fwad_skipped"] is False, f"R3 #4 failed to immediately fire on {case_name}"
+
+
+def test_phase3c_c4_fused_probe_proj_c5_jtanh_bn_gauge_and_c6_ema6(monkeypatch) -> None:
+    """Phase 3C C4+C5+C6.1: 1-pass probe proj (0 roll for dim>=32), j_tanh saturation/reversal, BN gauge reuse, & _ema6_t."""
+    from particlegan._unified_v20.penalty import _project_probes_signal_exempt
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(2026311)
+
+    # Reference implementation of _project_probes_signal_exempt
+    def _ref_proj(probes, q1, a1, q2=None, a2=None):
+        b_p, dim = int(q1.shape[0]), int(q1.shape[1])
+        full1 = a1 >= 0.9999
+        part1 = (a1 > 0.0) & (~full1)
+        c1 = torch.where(part1, 1.0 - torch.sqrt((1.0 - a1).clamp_min(0.0)), torch.zeros_like(a1)).unsqueeze(1)
+        has_q2 = q2 is not None and a2 is not None
+        if has_q2:
+            full2 = a2 >= 0.9999
+            part2 = (a2 > 0.0) & (~full2)
+            c2 = torch.where(part2, 1.0 - torch.sqrt((1.0 - a2).clamp_min(0.0)), torch.zeros_like(a2)).unsqueeze(1)
+        else:
+            full2 = torch.zeros_like(full1)
+            c2 = None
+        af = (full1 | full2).unsqueeze(1)
+        f1c, f2c = full1.unsqueeze(1), full2.unsqueeze(1)
+        pf = []
+        for k, pk in enumerate(probes):
+            uo = pk.reshape(b_p, dim).float()
+            uf = torch.where(f1c, uo - (uo * q1).sum(dim=1, keepdim=True) * q1, uo)
+            if has_q2:
+                uf = torch.where(f2c, uf - (uf * q2).sum(dim=1, keepdim=True) * q2, uf)
+            for prev in pf:
+                uf = uf - (uf * prev).sum(dim=1, keepdim=True) * prev
+            nf = uf.norm(dim=1, keepdim=True)
+            uf = torch.where(nf > 1e-8, uf / nf.clamp_min(1e-8), uo)
+            pf.append(torch.where(af, uf, uo))
+        out = []
+        for u in pf:
+            uo = u - c1 * (u * q1).sum(dim=1, keepdim=True) * q1
+            if has_q2:
+                uo = uo - c2 * (uo * q2).sum(dim=1, keepdim=True) * q2
+            out.append(uo.reshape(probes[0].shape))
+        return out
+
+    # 1. C4 exact parity across dim=(8, 64, 256), k_eff=(1, 2), has_q2=(False, True), mixed full/part/zero rows, & 0 roll for dim>=32
+    for dim in (8, 64, 256):
+        b_p = 6
+        q1 = torch.randn((b_p, dim), generator=gen)
+        q1 = q1 / q1.norm(dim=1, keepdim=True)
+        q2 = torch.randn((b_p, dim), generator=gen)
+        q2 = q2 - (q2 * q1).sum(dim=1, keepdim=True) * q1
+        q2 = q2 / q2.norm(dim=1, keepdim=True)
+        a1 = torch.tensor([1.0, 1.0, 0.5, 0.25, 0.0, 0.0])
+        a2 = torch.tensor([0.0, 1.0, 1.0, 0.4, 0.6, 0.0])
+        for k_eff in (1, 2):
+            for use_q2 in (False, True):
+                probes = [torch.randn((b_p, dim), generator=gen) for _ in range(k_eff)]
+                probes = [p / p.norm(dim=1, keepdim=True) for p in probes]
+                probes_snap = [p.clone() for p in probes]
+                ref_out = _ref_proj(probes, q1, a1, q2 if use_q2 else None, a2 if use_q2 else None)
+                if dim >= 32:
+                    orig_roll = torch.roll
+                    monkeypatch.setattr(torch, "roll", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("torch.roll must not run for dim>=32")))
+                    try:
+                        got_out, eff_d = _project_probes_signal_exempt(
+                            probes, q1=q1, a1=a1, q2=q2 if use_q2 else None, a2=a2 if use_q2 else None
+                        )
+                    finally:
+                        monkeypatch.setattr(torch, "roll", orig_roll)
+                else:
+                    got_out, eff_d = _project_probes_signal_exempt(
+                        probes, q1=q1, a1=a1, q2=q2 if use_q2 else None, a2=a2 if use_q2 else None
+                    )
+                for p_after, p_before in zip(probes, probes_snap):
+                    assert torch.equal(p_after, p_before), "probes must never be mutated in-place"
+                for g_p, r_p in zip(got_out, ref_out):
+                    assert torch.allclose(g_p, r_p, atol=1e-5, rtol=1e-4), f"C4 mismatch dim={dim}, k={k_eff}, q2={use_q2}"
+                assert eff_d.shape == (b_p,)
+
+    # 2. C5 j_tanh deep saturation skip vs sign-reversal fire + BN/batch-state allow_gauge_reuse (0 extra D fwds!)
+    class _BNBatchStateCritic(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.net = nn.Sequential(
+                nn.Conv2d(3, 8, 3, padding=1, bias=False),
+                nn.BatchNorm2d(8),
+                nn.SiLU(),
+                nn.AdaptiveAvgPool2d(1),
+                nn.Flatten(),
+                nn.Linear(8, 1),
+            )
+            self.batch_buf = torch.zeros(8, 1)  # Triggers has_batch_state=True!
+            self.fwd_calls = 0
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            self.fwd_calls += 1
+            return self.net(x)
+
+    disc_bn = _BNBatchStateCritic()
+    with torch.no_grad():
+        for p in disc_bn.parameters():
+            p.mul_(0.10)
+    recipe = get_recipe("unified_v20", num_particles=16, z_dim=4, batch_size=8)
+    _, opt_d = recipe.make_optimizers(nn.Linear(4, 4), disc_bn, recipe.make_prior())
+    pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
+    rec = opt_d.record
+    xr_bn = torch.randn((8, 3, 8, 8), generator=gen)
+    xf_bn = xr_bn + 2.5
+
+    # (a) Deep sigmoid saturation: m_bar=10 -> m=18 gives j_tanh ~ 0.053 < 0.35 -> H5 MUST skip AND reuse live endpoints (0 extra D fwds!)
+    data_sc_bn = float(xr_bn.reshape(8, -1).square().sum(dim=-1).mean().sqrt().item())
+    rec.ema_data_scale = data_sc_bn
+    rec.ema_push_res = 0.50
+    rec.p_mem = 0.0
+    rec.ema_grad_sq = 0.20 ** 2
+    rec.grad_sq_initialized = True
+    rec.ema_margin = 10.0
+    rec.margin_initialized = True
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    rec.observed_steps = 5
+    disc_bn.train()
+    disc_bn.fwd_calls = 0
+    live_pair = (disc_bn(xr_bn), disc_bn(xf_bn))
+    assert disc_bn.fwd_calls == 2 and all(t.requires_grad for t in live_pair)
+    # Feed saturated logits (margin=18.0 vs ema_margin=10.0)
+    rec.observe_margin_and_scale(torch.full((8, 1), 9.0), torch.full((8, 1), -9.0), xr_bn, xf_bn)
+    rec.ema_push_res = 0.50
+    rec.p_mem = 0.0
+    pen_val = pen_fn(disc_bn, xr_bn, xf_bn)
+    assert pen_fn.last_stats["fwad_skipped"] is True, "C5 j_tanh deep saturation (10->18) must skip H5"
+    assert pen_fn.last_stats["live_endpoints_reused"] is True, "C5 allow_gauge_reuse must reuse live d_loss endpoints on BN/batch-state skip"
+    assert disc_bn.fwd_calls == 2, f"expected 0 extra D forwards on BN H5 skip, got {disc_bn.fwd_calls - 2}"
+    assert pen_val.requires_grad
+
+    # (b) Sign reversal (ema_margin=10.0 -> margin=-10.0): j_tanh ~ 7.89 >> 0.50 -> H5 MUST fire immediately!
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    rec.ema_push_res = 0.50
+    rec.p_mem = 0.0
+    rec.ema_grad_sq = 0.20 ** 2
+    rec.grad_sq_initialized = True
+    rec.ema_margin = 10.0
+    rec.margin_initialized = True
+    rec.observed_steps = 6
+    rec.observe_margin_and_scale(torch.full((8, 1), -5.0), torch.full((8, 1), 5.0), xr_bn, xf_bn)
+    rec.ema_push_res = 0.50
+    rec.p_mem = 0.0
+    pen_fn(disc_bn, xr_bn, xf_bn)
+    assert pen_fn.last_stats["fwad_skipped"] is False, "C5 j_tanh sign reversal (+10 -> -10) must fire H5 immediately"
+
+    # 3. C6.1 persistent packed [6] _ema6_t stays alive across observe + flush cycles (0 re-allocations!)
+    rec6 = UnifiedV20StepRecord()
+    rl6, fl6 = torch.full((8, 1), 0.5), torch.full((8, 1), -0.5)
+    x6r, x6f = torch.randn((8, 2), generator=gen), torch.randn((8, 2), generator=gen)
+    rec6.observe_margin_and_scale(rl6, fl6, x6r, x6f)
+    assert rec6._ema6_t is not None and rec6._ema6_t.shape == (6,)
+    assert rec6._ema_push_res_t is not None
+    ema6_id_0 = id(rec6._ema6_t)
+    rec6._flush_ema_scalars()
+    assert rec6._ema_push_res_t is None
+    assert rec6._ema6_t is not None and id(rec6._ema6_t) == ema6_id_0
+    rec6.observe_margin_and_scale(rl6, fl6, x6r, x6f)
+    assert id(rec6._ema6_t) == ema6_id_0, "C6.1 _ema6_t must be reused across steps with 0 re-allocations"
 
 
 
