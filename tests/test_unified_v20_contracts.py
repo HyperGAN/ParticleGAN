@@ -1300,18 +1300,33 @@ def test_unified_v20_spec_o2_polar_express_s8_deep_critic_and_s6_power_deadband(
     p_r1 = quintic_orthogonalize_2d(x_r1, polar_express=True, pe_mode="adaptive")
     assert float(torch.linalg.matrix_norm(p_r1, ord=2).item()) <= 1.16
 
-    # 2. Spatial Conv2d routes PE_2step when healthy (PR/m >= 0.45) and escalates to PE_3step when ill-conditioned
+    # 2. R1: Spatial Conv2d unconditionally routes PE_2step (0 PR/m D2H syncs!) even on rank-1 spatial gradients,
+    #    while non-spatial adaptive Linear still escalates cleanly across PE 2/3/4/5, and fused mult_batch matches!
+    from particlegan._unified_v20.optimizer import _polar_express_finish, _polar_express_prepare, _select_pe_coeffs
+
     conv = nn.Conv2d(16, 16, 3, padding=1, bias=False)
     o_sp = UnifiedV20Optimizer(conv.parameters(), lr=0.014, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=False, h3_pe=True)
     o_sp._conv_layouts.update(collect_conv_layouts([conv]))
     conv.weight.grad = torch.randn(conv.weight.shape, generator=gen)
     o_sp.step()
     assert o_sp.pe_step_counts[2] == 1 and o_sp.pe_step_counts[3] == 0
-    # Ill-conditioned rank-1 spatial conv grad (PR/m = 1/16 < 0.45) -> escalates to PE_3step
+    # Ill-conditioned rank-1 spatial conv grad -> still routes fixed PE_2step (0 D2H syncs, -33% spatial BMMs)
     g_r1_c = (torch.randn(16, 1, generator=gen) @ torch.randn(1, 16 * 9, generator=gen)).view(16, 16, 3, 3)
     conv.weight.grad = g_r1_c
     o_sp.step()
-    assert o_sp.pe_step_counts[3] == 1
+    assert o_sp.pe_step_counts[2] == 2 and o_sp.pe_step_counts[3] == 0
+    assert _select_pe_coeffs(0.01, "spatial")[0] == 2
+    assert _select_pe_coeffs(0.01, "adaptive")[0] == 5
+    # Verify fused S8 + baddbmm + mult_batch matches un-fused finish across b_sz=1,2 and transposed=True/False
+    for shape_m in ((1, 16, 32), (2, 32, 16)):
+        m_b = torch.randn(shape_m, generator=gen)
+        mult_b = torch.tensor([-0.015, 0.022][: shape_m[0]]).view(shape_m[0], 1, 1)
+        _, pr_a = _polar_express_prepare(m_b, smoothing=0.01, post_settle=True, need_pr=False)
+        _, pr_b = _polar_express_prepare(m_b, smoothing=0.01, post_settle=True, need_pr=False)
+        assert pr_a is not None and pr_b is not None
+        out_fused = _polar_express_finish(pr_a, _select_pe_coeffs(0.0, "spatial")[1], mult_batch=mult_b)
+        out_sep = _polar_express_finish(pr_b, _select_pe_coeffs(0.0, "spatial")[1]) * mult_b
+        assert torch.allclose(out_fused, out_sep, atol=1e-6, rtol=1e-5)
 
     # 3. Bounce/margin-gated deep-critic d_depth_sc (16L 64-wide critic) + PE_5step_Amsel
     deep_d_pe = nn.Sequential(*[nn.Linear(32, 32, bias=False) for _ in range(12)])
@@ -1525,9 +1540,19 @@ def test_unified_v20_spec_o3_h6_event_probe_rng_fastpath_adabb_and_fresh_ckpt():
         c_sk["unified_v20_equil"]["h1_prev_sketch"] = [0.0] * 10
         bad_cases.append((og_chk, c_sk, "bad h1_prev_sketch len"))
 
+        # R3.1 raised h6_adabb_boost ceiling to 16.0: accept 2.5 & 16.0, fail-closed on >16.0 and <1.0
+        c_adabb_ok = copy.deepcopy(sd_g)
+        c_adabb_ok["unified_v20_equil"]["h6_adabb_boost"] = 2.5
+        og_chk.load_state_dict(c_adabb_ok)
+        assert math.isclose(og_chk._h6_adabb_boost, 2.5, abs_tol=1e-9)
+
         c_adabb = copy.deepcopy(sd_g)
-        c_adabb["unified_v20_equil"]["h6_adabb_boost"] = 2.5
-        bad_cases.append((og_chk, c_adabb, "out-of-range h6_adabb_boost"))
+        c_adabb["unified_v20_equil"]["h6_adabb_boost"] = 16.5
+        bad_cases.append((og_chk, c_adabb, "out-of-range h6_adabb_boost > 16.0"))
+
+        c_adabb_lo = copy.deepcopy(sd_g)
+        c_adabb_lo["unified_v20_equil"]["h6_adabb_boost"] = 0.9
+        bad_cases.append((og_chk, c_adabb_lo, "out-of-range h6_adabb_boost < 1.0"))
 
         c_dtype = copy.deepcopy(sd_g)
         for st_v in c_dtype["state"].values():
@@ -1725,6 +1750,7 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
                     "        rec_d.p_mem = 0.0",
                     "        rec_d.ema_grad_sq = 0.01",
                     "        rec_d.grad_sq_initialized = True",
+                    "        rec_d.margin_initialized = False",
                     "        rec_d.d_action_acc = 0.0",
                     "        rec_d.d_amort_count = 0.0",
                     "else:",
@@ -1749,6 +1775,7 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
                     "        rec_d.p_mem = 0.0",
                     "        rec_d.ema_grad_sq = 0.01",
                     "        rec_d.grad_sq_initialized = True",
+                    "        rec_d.margin_initialized = False",
                     "        rec_d.d_action_acc = 0.0",
                     "        rec_d.d_amort_count = 0.0",
                     "if mode == 'full':",
@@ -1827,6 +1854,140 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
             p_res = torch.load(res_p, weights_only=False)
             for key in p_full:
                 _assert_state_equal(p_full[key], p_res[key], f"v20_full_fresh_ckpt.{kind}.{key}")
+
+
+def test_unified_v20_phase3b_r2_bounce_annihilator_and_r3_symmetric_h6_fresh_ckpt():
+    """Phase 3B R2+R3: m_prev pure bounce annihilation, stride-sketch 50-decade parity, & R3 H6 boosted skips + fresh ckpt."""
+    from particlegan._unified_v20.optimizer import _h1_pre_step_batch, _h1_step_update, _h1_step_update_batch
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(202638)
+
+    # 1. R2 pure period-2 bounce annihilation: m_prev_u opposes g_t so (1 - 0.45)*g_u + 0.45*m_prev_u ~ 0.10*g_u!
+    v_bnc = torch.randn(32, 32, generator=gen)
+    v_bnc = v_bnc / v_bnc.norm()
+    p_b1 = nn.Parameter(torch.zeros(32, 32))
+    p_b2 = nn.Parameter(torch.zeros(32, 32))
+    st_b1: dict[str, object] = {}
+    st_b2: dict[str, object] = {}
+    u_ratio_last = 1.0
+    for t in range(12):
+        g_t = (1.0 if (t % 2 == 0) else -1.0) * v_bnc
+        _, _, _, _, gm_map, mf_map, mn_map = _h1_pre_step_batch([(p_b1, g_t, st_b1)])
+        gn_t = g_t.norm()
+        res_batch, u_mod_b = _h1_step_update_batch(
+            [(p_b1, g_t, gn_t, st_b1)], gm_map, mf_map, mn_map, shock_reset=False, alpha_t=-0.45
+        )
+        u_b, chi_b, _ = res_batch[id(p_b1)]
+        ok_t = torch.tensor(True)
+        u_s, chi_s, u_mod_s = _h1_step_update(
+            st_b2, p_b2, g_t, g_t.abs().amax(), gn_t, ok_t, ok_t, shock_reset=False, alpha_t=-0.45
+        )
+        assert u_mod_b == u_mod_s
+        assert torch.allclose(u_b, u_s, atol=5e-5, rtol=1e-3)
+        assert torch.allclose(chi_b, chi_s, atol=1e-4, rtol=1e-3)
+        if t >= 6:
+            u_ratio_last = float(u_b.norm().item() / gn_t.item())
+    assert u_ratio_last < 0.20, f"R2 m_prev bounce annihilator failed to attenuate pure (-1)^t flip: ratio={u_ratio_last}"
+
+    # 2. R2 stride-sampled H1 CountSketch (numel = 131,072 > 65,536) preserves exact 50-decade scale parity!
+    g_big_seq = [torch.randn(512, 256, generator=gen) for _ in range(4)]
+    w_big0 = torch.randn(512, 256, generator=gen) * 0.02
+    c1_by_sc = {}
+    ce_by_sc = {}
+    for sc in (1e-25, 1.0, 1e25):
+        p_big = nn.Parameter(w_big0.clone())
+        o_big = UnifiedV20Optimizer([p_big], lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+        for gt in g_big_seq:
+            p_big.grad = gt * sc
+            o_big.step()
+        c1_by_sc[sc] = o_big._h1_ema_c1
+        ce_by_sc[sc] = o_big._h1_ema_cema
+    for sc in (1e-25, 1e25):
+        assert math.isclose(c1_by_sc[sc], c1_by_sc[1.0], abs_tol=1e-4), f"stride sketch c1 mismatch at {sc}"
+        assert math.isclose(ce_by_sc[sc], ce_by_sc[1.0], abs_tol=1e-4), f"stride sketch ce mismatch at {sc}"
+
+    # 3. R3 symmetric H6 under-stepping boost (>1.50 <=16.0), skips while boosted, pre-flush skip, & fresh-process ckpt!
+    with tempfile.TemporaryDirectory() as td:
+        driver = Path(td) / "r3_h6_ckpt_driver.py"
+        ckpt_p = Path(td) / "ckpt.pt"
+        full_p = Path(td) / "full.pt"
+        res_p = Path(td) / "res.pt"
+        driver.write_text(
+            "\n".join(
+                [
+                    "import sys, torch",
+                    "import torch.nn as nn",
+                    "from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init",
+                    "mode, ckpt_path, out_path = sys.argv[1], sys.argv[2], sys.argv[3]",
+                    "torch.use_deterministic_algorithms(True)",
+                    "torch.set_num_threads(1)",
+                    "class _SmoothG(nn.Module):",
+                    "    def __init__(self):",
+                    "        super().__init__()",
+                    "        self.net = nn.Sequential(nn.Linear(8, 32), nn.Tanh(), nn.Linear(32, 8), nn.Tanh())",
+                    "    def forward(self, z):",
+                    "        return 0.45 * self.net(z)",
+                    "class _SmoothD(nn.Module):",
+                    "    def __init__(self):",
+                    "        super().__init__()",
+                    "        self.net = nn.Sequential(nn.Linear(8, 32), nn.SiLU(), nn.Linear(32, 1))",
+                    "    def forward(self, x):",
+                    "        return self.net(x)",
+                    "def make_t():",
+                    "    g = _SmoothG()",
+                    "    d = _SmoothD()",
+                    "    p = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)",
+                    "    init.deterministic_orthogonal_(g, seed=51)",
+                    "    init.deterministic_orthogonal_(d, seed=52)",
+                    "    init.deterministic_orthogonal_(p, seed=53)",
+                    "    rec = get_recipe('unified_v20').replace(z_dim=8, num_particles=16, prior_kind='mog', training_precision='float32', total_steps=60)",
+                    "    return GANTrainer(rec, g, d, prior=p, seed=0)",
+                    "dr = torch.Generator().manual_seed(4242)",
+                    "batches = [torch.randn(16, 8, generator=dr) * 1.0 + 2.0 for _ in range(25)]",
+                    "split_i = 10",
+                    "if mode == 'full':",
+                    "    tr = make_t()",
+                    "    max_boost = 1.0",
+                    "    skips_while_boosted = 0",
+                    "    for i, b in enumerate(batches):",
+                    "        prev_sk = tr.opt_g.h6_probes_skipped",
+                    "        tr.step(b)",
+                    "        b_cur = float(tr.opt_g._h6_adabb_boost)",
+                    "        max_boost = max(max_boost, b_cur)",
+                    "        if tr.opt_g.h6_probes_skipped > prev_sk and b_cur > 1.50:",
+                    "            skips_while_boosted += 1",
+                    "        if i == split_i:",
+                    "            assert b_cur > 1.50, f'expected under-stepping boost > 1.50 at ckpt split, got {b_cur}'",
+                    "            torch.save(tr.state_dict(), ckpt_path)",
+                    "    assert 1.50 < max_boost <= 16.0 + 1e-6, f'expected R3 boost in (1.5, 16.0], got {max_boost}'",
+                    "    assert skips_while_boosted >= 3, f'expected >=3 H6 skips while boosted > 1.50, got {skips_while_boosted}'",
+                    "    # Verify immediate reset to 1.0 when on-manifold (ema_push_res <= 0.18)",
+                    "    tr.opt_d.record.ema_push_res = 0.0",
+                    "    tr.step(batches[-1])",
+                    "    assert tr.opt_g._h6_adabb_boost == 1.0, f'boost failed to reset on-manifold: {tr.opt_g._h6_adabb_boost}'",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_path)",
+                    "else:",
+                    "    tr = make_t()",
+                    "    tr.load_state_dict(torch.load(ckpt_path, weights_only=False))",
+                    "    for b in batches[split_i + 1:]:",
+                    "        tr.step(b)",
+                    "    tr.opt_d.record.ema_push_res = 0.0",
+                    "    tr.step(batches[-1])",
+                    "    torch.save({'G': tr.G.state_dict(), 'D': tr.D.state_dict(), 'opt_g': tr.opt_g.state_dict(), 'opt_d': tr.opt_d.state_dict()}, out_path)",
+                ]
+            ),
+            encoding="utf-8",
+        )
+        env = dict(os.environ, CUDA_VISIBLE_DEVICES="", PYTHONPATH=str(REPO_ROOT))
+        for m_name, o_path in (("full", full_p), ("resume", res_p)):
+            proc = subprocess.run([sys.executable, str(driver), m_name, str(ckpt_p), str(o_path)], capture_output=True, text=True, env=env)
+            assert proc.returncode == 0, f"r3_h6 {m_name} failed:\nSTDOUT:\n{proc.stdout}\nSTDERR:\n{proc.stderr}"
+        pf = torch.load(full_p, weights_only=False)
+        pr = torch.load(res_p, weights_only=False)
+        for k in pf:
+            _assert_state_equal(pf[k], pr[k], f"r3_h6_fresh_ckpt.{k}")
 
 
 if __name__ == "__main__":

@@ -1224,9 +1224,35 @@ def _build_signal_exempt_basis(
     scale_rf_u = torch.maximum(scale_r_u, scale_f_u)
 
     if (not is_conditioned) and b_r >= 2:
-        d_rr = torch.cdist(fr_u, fr_u, p=2.0)
-        d_rr.fill_diagonal_(float("inf"))
-        nn_d_rr, nn_rr = d_rr.min(dim=1)
+        if b_r <= 512:
+            d_rr = torch.cdist(fr_u, fr_u, p=2.0)
+            d_rr.fill_diagonal_(float("inf"))
+            if b_r >= 3:
+                top2_d, top2_i = torch.topk(d_rr, k=2, dim=1, largest=False)
+                nn_d_rr, nn_rr = top2_d[:, 0], top2_i[:, 0]
+                nn_d_rr2, nn_rr2 = top2_d[:, 1], top2_i[:, 1]
+                del top2_d, top2_i
+            else:
+                nn_d_rr, nn_rr = d_rr.min(dim=1)
+                nn_d_rr2, nn_rr2 = nn_d_rr, nn_rr
+            del d_rr
+        else:
+            # R4.2: Tiled 512-row 2-NN (peak 4 MiB at b_r=2048 vs 64+ MiB, 0 syncs, bit-exact)
+            nn_d_rr = fr_u.new_empty((b_r,))
+            nn_rr = torch.empty((b_r,), device=dev, dtype=torch.long)
+            nn_d_rr2 = fr_u.new_empty((b_r,))
+            nn_rr2 = torch.empty((b_r,), device=dev, dtype=torch.long)
+            blk = 512
+            for i0 in range(0, b_r, blk):
+                i1 = min(i0 + blk, b_r)
+                d_blk = torch.cdist(fr_u[i0:i1], fr_u, p=2.0)
+                d_blk[:, i0:i1].fill_diagonal_(float("inf"))
+                t2_d, t2_i = torch.topk(d_blk, k=2, dim=1, largest=False)
+                nn_d_rr[i0:i1] = t2_d[:, 0]
+                nn_rr[i0:i1] = t2_i[:, 0]
+                nn_d_rr2[i0:i1] = t2_d[:, 1]
+                nn_rr2[i0:i1] = t2_i[:, 1]
+                del d_blk, t2_d, t2_i
         dup_thresh_r = 1e-4 * scale_r_u
         is_dup = (scale_r_u <= 1e-12) | (nn_d_rr < dup_thresh_r)
         dup_frac = is_dup.float().mean()
@@ -1235,7 +1261,39 @@ def _build_signal_exempt_basis(
         len_rr = _scale_safe_row_norm(diff_rr)
         valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr > 0.0) & torch.isfinite(len_rr)
         t_r = torch.where(valid_t.unsqueeze(1), diff_rr / len_rr.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(xr_f))
-        wt_r = torch.where(valid_t, g_cont, torch.zeros_like(len_rr))
+        del diff_rr
+        # R4.1: Exact dimension-free 2-NN excess squared collinearity A_thin = (E[<u1,u2>^2] - 1/d)/(1 - 1/d):
+        # g_thin == 1.0 on thin curves/manifolds (S^1_R, 1D/2D curves), 0.0 on codim-0 Gaussian clusters (ring16/grid100)!
+        if b_r >= 3 and dim >= 2:
+            diff_rr2 = xr_f.index_select(0, nn_rr2) - xr_f
+            len_rr2 = _scale_safe_row_norm(diff_rr2)
+            valid_t2 = (
+                valid_t
+                & torch.isfinite(nn_d_rr2)
+                & (nn_d_rr2 >= dup_thresh_r)
+                & (len_rr2 > 0.0)
+                & torch.isfinite(len_rr2)
+            )
+            u2 = torch.where(
+                valid_t2.unsqueeze(1),
+                diff_rr2 / len_rr2.clamp_min(1e-38).unsqueeze(1),
+                torch.zeros_like(xr_f),
+            )
+            cos12_sq = (t_r * u2).sum(dim=1).square().clamp(0.0, 1.0)
+            del diff_rr2, u2
+            valid_f = valid_t2.float()
+            n_val = valid_f.sum()
+            mean_cos12_sq = torch.where(
+                n_val > 0.5,
+                (cos12_sq * valid_f).sum() / n_val.clamp_min(1.0),
+                xr_f.new_zeros(()),
+            )
+            inv_d = 1.0 / float(dim)
+            a_thin = (mean_cos12_sq - inv_d) / max(1.0 - inv_d, 1e-12)
+            g_thin = torch.where(n_val > 0.5, _smoothstep01_t((a_thin - 0.25) / 0.35), xr_f.new_zeros(()))
+        else:
+            g_thin = xr_f.new_zeros(())
+        wt_r = torch.where(valid_t, g_cont * g_thin, torch.zeros_like(len_rr))
     else:
         nn_rr = torch.arange(b_r, device=dev, dtype=torch.long)
         len_rr = xr_f.new_zeros((b_r,))
@@ -1243,6 +1301,7 @@ def _build_signal_exempt_basis(
         t_r = torch.zeros_like(xr_f)
         wt_r = xr_f.new_zeros((b_r,))
         g_cont = xr_f.new_zeros(())
+        g_thin = xr_f.new_zeros(())
 
     if is_conditioned:
         if b_r == b_f and b_r > 0:
@@ -1266,9 +1325,29 @@ def _build_signal_exempt_basis(
             valid_er = torch.zeros((b_r,), device=dev, dtype=torch.bool)
             valid_ef = torch.zeros((b_f,), device=dev, dtype=torch.bool)
     elif b_r > 0 and b_f > 0:
-        d_rf = torch.cdist(fr_u, ff_u, p=2.0)
-        nn_d_rf, nn_rf = d_rf.min(dim=1)
-        nn_d_fr, nn_fr = d_rf.min(dim=0)
+        if b_r <= 512:
+            d_rf = torch.cdist(fr_u, ff_u, p=2.0)
+            nn_d_rf, nn_rf = d_rf.min(dim=1)
+            nn_d_fr, nn_fr = d_rf.min(dim=0)
+            del d_rf
+        else:
+            # R4.2: Tiled 512-row cross 1-NN (peak 4 MiB at b_r=2048, 0 syncs, bit-exact tie-breaking)
+            nn_d_rf = fr_u.new_empty((b_r,))
+            nn_rf = torch.empty((b_r,), device=dev, dtype=torch.long)
+            nn_d_fr = fr_u.new_full((b_f,), float("inf"))
+            nn_fr = torch.zeros((b_f,), device=dev, dtype=torch.long)
+            blk = 512
+            for i0 in range(0, b_r, blk):
+                i1 = min(i0 + blk, b_r)
+                d_blk = torch.cdist(fr_u[i0:i1], ff_u, p=2.0)
+                r_d, r_i = d_blk.min(dim=1)
+                nn_d_rf[i0:i1] = r_d
+                nn_rf[i0:i1] = r_i
+                c_d, c_i = d_blk.min(dim=0)
+                better = c_d < nn_d_fr
+                nn_d_fr = torch.where(better, c_d, nn_d_fr)
+                nn_fr = torch.where(better, c_i + i0, nn_fr)
+                del d_blk, r_d, r_i, c_d, c_i, better
         diff_rf = xr_f - xf_f.index_select(0, nn_rf)
         diff_fr = xr_f.index_select(0, nn_fr) - xf_f
         len_rf = _scale_safe_row_norm(diff_rf)
@@ -1325,6 +1404,7 @@ def _build_signal_exempt_basis(
         "valid_ef": valid_ef,
         "g_off": g_off,
         "g_cont": g_cont,
+        "g_thin": g_thin,
         "max_rank": int(max_rank),
     }
 
@@ -2592,6 +2672,22 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         ext_shock = float(getattr(rec, "shock_gate", 0.0)) > 0.0
         step_tag = int(getattr(rec, "observed_steps", 0))
 
+        pr_high = (
+            ((not has_pr_t) and prev_pr_host >= 0.25)
+            or (has_pr_t and step_tag > 0 and math.isfinite(prev_pr_host) and prev_pr_host >= 0.25)
+        )
+        pm_high = (
+            ((not has_pm_t) and prev_pm_host >= 0.15)
+            or (has_pm_t and math.isfinite(prev_pm_host) and prev_pm_host >= 0.15)
+        )
+        pm_floor_hi = (
+            ((not has_pm_t) and prev_pm_host >= 0.05)
+            or (has_pm_t and step_tag > 0 and math.isfinite(prev_pm_host) and prev_pm_host >= 0.05)
+        )
+        r_floor_hi = (
+            ((not has_gs_t) and r_bar_host >= 0.55 * self.kappa)
+            or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= 0.55 * self.kappa)
+        )
         guaranteed_fire = bool(
             acc_new >= 4.0
             or cnt_new >= 4.0
@@ -2599,20 +2695,9 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             or (self.kappa <= 0.0 and acc_new >= 1.0)
             or ((not has_gs_t) and (not grad_init_host))
             or ((not has_gs_t) and r_bar_host >= 0.75 * self.kappa and acc_new >= 1.0)
-            or (
-                acc_new >= 1.0
-                and (
-                    ((not has_pr_t) and prev_pr_host >= 0.25)
-                    or (has_pr_t and step_tag > 0 and math.isfinite(prev_pr_host) and prev_pr_host >= 0.25)
-                )
-            )
-            or (
-                acc_new >= 1.0
-                and (
-                    ((not has_pm_t) and prev_pm_host >= 0.15)
-                    or (has_pm_t and math.isfinite(prev_pm_host) and prev_pm_host >= 0.15)
-                )
-            )
+            or (acc_new >= 2.05 and pr_high)
+            or (acc_new >= 1.0 and pr_high and (r_floor_hi or pm_floor_hi))
+            or (acc_new >= 1.0 and pm_high)
         )
         if guaranteed_fire:
             # F5 zero-sync guaranteed_fire: use cached host EMAs without forcing a D2H flush
@@ -2653,11 +2738,20 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             h_lip = 0.0
         else:
             k_eff = float(self.kappa)
-            h_lip = (
+            h_lip_on = (
                 _smoothstep01((0.75 * k_eff - r_bar) / max(0.20 * k_eff, 1e-12))
                 * _smoothstep01((0.15 - p_mem) / 0.10)
                 * _smoothstep01((0.25 - ema_pr) / 0.15)
             )
+            # R3 #4: Safe off-manifold H5 headroom floor when critic is deep in flat interior (r_bar < 0.55*k, p_mem < 0.05, m_jump <= 0.35):
+            h_lip_floor = (
+                0.35
+                * _smoothstep01((0.55 * k_eff - r_bar) / max(0.15 * k_eff, 1e-12))
+                * _smoothstep01((0.05 - p_mem) / 0.05)
+                if m_jump <= 0.35
+                else 0.0
+            )
+            h_lip = max(h_lip_on, h_lip_floor)
         should_fire = bool(
             (not grad_init)
             or (acc_new >= (1.0 + 3.0 * h_lip))
@@ -3256,6 +3350,17 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     want_exact_exempt = bool(self.h2_hill and dim >= 2 and self.lambda_floor > 0.0)
                     g_r: Optional[torch.Tensor] = None
                     g_f: Optional[torch.Tensor] = None
+                    ex_basis: Optional[Dict[str, Any]] = None
+                    # R4.2: Hoist _build_signal_exempt_basis BEFORE _eval_fwad_exact_sq (runs outside live fwAD graph!)
+                    if want_exact_exempt:
+                        _, _, _, pr_t = self._device_pre_update_scalars(x_real.device)
+                        ex_basis = _build_signal_exempt_basis(
+                            x_real,
+                            x_fake,
+                            ema_push_res_t=pr_t,
+                            is_conditioned=is_conditioned,
+                            max_rank=(2 if dim >= 4 else 1),
+                        )
                     try:
                         if safe_concat and not is_conditioned and x_real.shape == x_fake.shape and x_real.dtype == x_fake.dtype:
                             stack_parts = [x_real, x_fake] + ([x_chord] if x_chord is not None else [])
@@ -3315,22 +3420,21 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                                     has_instancenorm=has_instancenorm,
                                     critic_module=critic_module,
                                 )
-                        if want_exact_exempt and g_r is not None and g_f is not None and sq_r is not None and sq_f is not None:
-                            _, _, _, pr_t = self._device_pre_update_scalars(x_real.device)
-                            max_rank = 2 if dim >= 4 else 1
-                            ex_basis = _build_signal_exempt_basis(
-                                x_real,
-                                x_fake,
-                                ema_push_res_t=pr_t,
-                                is_conditioned=is_conditioned,
-                                max_rank=max_rank,
-                            )
+                        if (
+                            want_exact_exempt
+                            and ex_basis is not None
+                            and g_r is not None
+                            and g_f is not None
+                            and sq_r is not None
+                            and sq_f is not None
+                        ):
                             sq_floor_r = _apply_exact_signal_exempt_floor(
                                 g_r, sq_r, ex_basis["q1_r"], ex_basis["a1_r"], ex_basis["q2_r"], ex_basis["a2_r"]
                             )
                             sq_floor_f = _apply_exact_signal_exempt_floor(
                                 g_f, sq_f, ex_basis["q1_f"], ex_basis["a1_f"], ex_basis["q2_f"], ex_basis["a2_f"]
                             )
+                        ex_basis = None
                     except (RuntimeError, NotImplementedError, TypeError) as exc:
                         if _is_oom_error(exc):
                             raise
@@ -3338,6 +3442,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                         needs_secant = True
                         d_r_2d = d_f_2d = sq_r = sq_f = sq_c = None
                         sq_floor_r = sq_floor_f = None
+                        ex_basis = None
 
                 if needs_secant or d_r_2d is None or d_f_2d is None or sq_r is None or sq_f is None:
                     grad_mode = "secant_debiased"
@@ -4288,6 +4393,16 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             want_img_ld_exempt = bool(self.h2_hill and dim >= 2 and self.lambda_floor > 0.0)
                             g_ir: Optional[torch.Tensor] = None
                             g_if: Optional[torch.Tensor] = None
+                            img_ld_basis: Optional[Dict[str, Any]] = None
+                            if want_img_ld_exempt:
+                                _, _, _, pr_t = self._device_pre_update_scalars(z_r.device)
+                                img_ld_basis = _build_signal_exempt_basis(
+                                    z_r,
+                                    z_f,
+                                    ema_push_res_t=pr_t,
+                                    is_conditioned=is_conditioned,
+                                    max_rank=(2 if dim >= 4 else 1),
+                                )
                             if can_cat_rf:
                                 x_cat = torch.cat((z_r, z_f), dim=0)
                                 res_ic = self._eval_fwad_exact_sq(
@@ -4333,15 +4448,14 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                                 sq_f_raw = res_if[1]
                                 if want_img_ld_exempt:
                                     g_if = res_if[2]
-                            if want_img_ld_exempt and g_ir is not None and g_if is not None and sq_r_raw is not None and sq_f_raw is not None:
-                                _, _, _, pr_t = self._device_pre_update_scalars(z_r.device)
-                                img_ld_basis = _build_signal_exempt_basis(
-                                    z_r,
-                                    z_f,
-                                    ema_push_res_t=pr_t,
-                                    is_conditioned=is_conditioned,
-                                    max_rank=(2 if dim >= 4 else 1),
-                                )
+                            if (
+                                want_img_ld_exempt
+                                and img_ld_basis is not None
+                                and g_ir is not None
+                                and g_if is not None
+                                and sq_r_raw is not None
+                                and sq_f_raw is not None
+                            ):
                                 sq_floor_img_r = _apply_exact_signal_exempt_floor(
                                     g_ir,
                                     sq_r_raw,
@@ -4358,6 +4472,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                                     img_ld_basis["q2_f"],
                                     img_ld_basis["a2_f"],
                                 )
+                            img_ld_basis = None
                         else:
                             grad_mode = "fwad_debiased"
                             want_img_hd_exempt = self._highd_can_signal_exempt_host()

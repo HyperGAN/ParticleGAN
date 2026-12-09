@@ -1082,3 +1082,132 @@ else:
     assert t50.opt_d.record.d_amort_count == t5000.opt_d.record.d_amort_count
 
 
+def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
+    """Phase 3B R4 + R3 #4: codim-0 vs S^1 g_thin gate, b_r>512 tiled 2-NN/1-NN exactness, & off-manifold H5 floor."""
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(202639)
+
+    # 1. R4.1 g_thin codimension gate: ~1.0 on thin S^1_R curve, 0.0 on codim-0 Gaussian clusters / 2D square / 8D Gaussian!
+    th = torch.linspace(0.0, 2.0 * math.pi, 129)[:-1]
+    x_s1 = torch.stack((torch.cos(th), torch.sin(th)), dim=1)
+    b_s1 = _build_signal_exempt_basis(
+        x_s1, x_s1 + 0.01 * torch.randn(x_s1.shape, generator=gen),
+        ema_push_res_t=torch.tensor(0.05), is_conditioned=False, max_rank=1,
+    )
+    assert float(b_s1["g_thin"].item()) > 0.99, f"S^1_R must keep g_thin~1.0: {b_s1['g_thin'].item()}"
+    assert float(b_s1["a1_r"].mean().item()) > 0.99
+
+    # 16-cluster 2D Gaussian blobs (ring16-like codim-0): MUST stay 100% isotropic at equilibrium!
+    ang16 = (torch.randint(0, 16, (512,), generator=gen).float() / 16.0) * (2.0 * math.pi)
+    x_ring16 = torch.stack((torch.cos(ang16), torch.sin(ang16)), dim=-1) * 4.0 + 0.15 * torch.randn((512, 2), generator=gen)
+    b_ring16 = _build_signal_exempt_basis(
+        x_ring16, x_ring16 + 0.05 * torch.randn((512, 2), generator=gen),
+        ema_push_res_t=torch.tensor(0.05), is_conditioned=False, max_rank=1,
+    )
+    assert float(b_ring16["g_thin"].item()) == 0.0, f"ring16 2D Gaussian blobs must have g_thin==0, got {b_ring16['g_thin'].item()}"
+    assert float(b_ring16["a1_r"].abs().max().item()) == 0.0, "codim-0 blobs at equilibrium must stay 100% isotropic"
+
+    # 2D uniform square & 8D isotropic Gaussian: g_thin == 0.0!
+    for x_codim0, label in (
+        (torch.empty((256, 2)).uniform_(-1.0, 1.0, generator=gen), "2D square"),
+        (torch.randn((256, 8), generator=gen), "8D Gaussian"),
+    ):
+        b_c0 = _build_signal_exempt_basis(
+            x_codim0, x_codim0 + 0.02 * torch.randn(x_codim0.shape, generator=gen),
+            ema_push_res_t=torch.tensor(0.05), is_conditioned=False, max_rank=(2 if x_codim0.shape[1] >= 4 else 1),
+        )
+        assert float(b_c0["g_thin"].item()) == 0.0, f"{label} must have g_thin==0, got {b_c0['g_thin'].item()}"
+        assert float(b_c0["a1_r"].abs().max().item()) == 0.0, f"{label} must stay 100% isotropic at equilibrium"
+
+    # Off-manifold 2D Gaussian blobs still keep 100% g_off transport-ray exemption even when g_thin == 0.0!
+    x_blob_r = 0.2 * torch.randn((128, 2), generator=gen)
+    x_blob_f = x_blob_r + torch.tensor([[6.0, 0.0]])
+    b_blob_off = _build_signal_exempt_basis(
+        x_blob_r, x_blob_f, ema_push_res_t=torch.tensor(0.50), is_conditioned=False, max_rank=1,
+    )
+    assert float(b_blob_off["g_thin"].item()) == 0.0
+    g_ray = torch.tensor([[[1.0, 0.0]]]).expand(128, 1, 2)
+    g_nrm = torch.tensor([[[0.0, 1.0]]]).expand(128, 1, 2)
+    assert float(_apply_exact_signal_exempt_floor(g_ray, torch.ones(128), b_blob_off["q1_r"], b_blob_off["a1_r"]).mean()) < 1e-2
+    assert float(_apply_exact_signal_exempt_floor(g_nrm, torch.ones(128), b_blob_off["q1_r"], b_blob_off["a1_r"]).mean()) > 0.99
+
+    # 2. R4.2 Tiled b_r = 600 > 512 bit-exact parity against untiled torch.cdist reference
+    xr_t = torch.randn((600, 3), generator=gen)
+    xf_t = torch.randn((600, 3), generator=gen) + 1.5
+    b_tiled = _build_signal_exempt_basis(
+        xr_t, xf_t, ema_push_res_t=torch.tensor(0.40), is_conditioned=False, max_rank=1
+    )
+    mean_r = xr_t.mean(dim=0, keepdim=True)
+    fr_c, ff_c = xr_t - mean_r, xf_t - mean_r
+    c_sc = torch.maximum(fr_c.abs().amax(), ff_c.abs().amax()).clamp_min(1e-38)
+    fr_u, ff_u = fr_c / c_sc, ff_c / c_sc
+    d_rr_ref = torch.cdist(fr_u, fr_u, p=2.0)
+    d_rr_ref.fill_diagonal_(float("inf"))
+    _, top2_ref = torch.topk(d_rr_ref, k=2, dim=1, largest=False)
+    d_rf_ref = torch.cdist(fr_u, ff_u, p=2.0)
+    _, nn_rf_ref = d_rf_ref.min(dim=1)
+    _, nn_fr_ref = d_rf_ref.min(dim=0)
+    assert torch.equal(b_tiled["nn_rr"], top2_ref[:, 0]), "tiled 2-NN nn_rr mismatch"
+    assert torch.equal(b_tiled["nn_rf"], nn_rf_ref), "tiled 1-NN nn_rf mismatch"
+    assert torch.equal(b_tiled["nn_fr"], nn_fr_ref), "tiled 1-NN nn_fr mismatch"
+    assert float(b_tiled["g_thin"].item()) == 0.0
+
+    # 3. R3 #4 Off-manifold H5 headroom floor (ema_push_res=0.50):
+    #    skips in flat interior (r_bar < 0.40*k, p_mem=0, m_jump<=0.35), fires IMMEDIATELY on r_bar>=0.55*k / p_mem>=0.05 / m_jump>0.35!
+    disc = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+    with torch.no_grad():
+        for p in disc.parameters():
+            p.mul_(0.10)
+    recipe = get_recipe("unified_v20", num_particles=16, z_dim=2, batch_size=16)
+    _, opt_d = recipe.make_optimizers(nn.Linear(2, 2), disc, recipe.make_prior())
+    pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
+    rec = opt_d.record
+    xr_h5 = torch.randn((16, 2), generator=gen)
+    xf_h5 = xr_h5 + 3.0
+
+    # Flat off-manifold interior -> MUST skip!
+    rec.ema_push_res = 0.50
+    rec.p_mem = 0.0
+    rec.ema_grad_sq = 0.20 ** 2  # r_bar = 0.20 < 0.40 * kappa -> h_lip_floor = 0.35 -> threshold = 2.05
+    rec.grad_sq_initialized = True
+    rec.ema_margin = 0.0
+    rec.margin_initialized = True
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    rec.observed_steps = 5
+    dr = disc(xr_h5)
+    df = disc(xf_h5)
+    rec.observe_margin_and_scale(dr, df, xr_h5, xf_h5)
+    rec.ema_push_res = 0.50
+    rec.p_mem = 0.0
+    pen_fn(disc, xr_h5, xf_h5)
+    assert pen_fn.last_stats["fwad_skipped"] is True, "R3 #4 off-manifold flat interior should skip H5"
+
+    # Immediate fire checks: r_bar >= 0.55*k, p_mem >= 0.05, m_jump > 0.35!
+    for case_name in ("r_bar_hi", "p_mem_hi", "m_jump_hi"):
+        rec.d_action_acc = 0.0
+        rec.d_amort_count = 0.0
+        rec.ema_push_res = 0.50
+        rec.p_mem = 0.0
+        rec.ema_grad_sq = 0.20 ** 2
+        rec.grad_sq_initialized = True
+        rec.ema_margin = 0.0
+        rec.margin_initialized = True
+        rec.observed_steps = 5
+        if case_name == "r_bar_hi":
+            rec.ema_grad_sq = 0.60 ** 2
+            rec.observe_margin_and_scale(torch.zeros((16, 1)), torch.zeros((16, 1)), xr_h5, xf_h5)
+        elif case_name == "p_mem_hi":
+            rec.p_mem = 0.06
+            rec.observe_margin_and_scale(torch.zeros((16, 1)), torch.zeros((16, 1)), xr_h5, xf_h5)
+        else:
+            rec.observe_margin_and_scale(torch.full((16, 1), 0.40), torch.zeros((16, 1)), xr_h5, xf_h5)
+        rec.ema_push_res = 0.50
+        if case_name == "p_mem_hi":
+            rec.p_mem = 0.06
+        pen_fn(disc, xr_h5, xf_h5)
+        assert pen_fn.last_stats["fwad_skipped"] is False, f"R3 #4 failed to immediately fire on {case_name}"
+
+
+
