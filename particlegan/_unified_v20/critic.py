@@ -91,6 +91,8 @@ _UNIFIED_V20_PACKET_KEYS = frozenset({
     "etc_phase",
     "ema_rt",
     "p_mem",
+    "d_action_acc",
+    "d_amort_count",
     "cond_fiber_bank",
 })
 
@@ -393,6 +395,23 @@ def _validate_unified_v20_packet(packet: Any) -> Dict[str, Any]:
         or float(p_mem) > 1.0
     ):
         raise ValueError("invalid unified_v20 p_mem outside [0, 1]")
+    d_action_acc = packet["d_action_acc"]
+    if (
+        isinstance(d_action_acc, bool)
+        or not isinstance(d_action_acc, (int, float))
+        or not math.isfinite(d_action_acc)
+        or float(d_action_acc) < 0.0
+    ):
+        raise ValueError("invalid unified_v20 d_action_acc")
+    d_amort_count = packet["d_amort_count"]
+    if (
+        isinstance(d_amort_count, bool)
+        or not isinstance(d_amort_count, (int, float))
+        or not math.isfinite(d_amort_count)
+        or float(d_amort_count) < 0.0
+        or float(d_amort_count) > 4.0
+    ):
+        raise ValueError("invalid unified_v20 d_amort_count outside [0, 4]")
     validate_v20_bank_packet(packet["cond_fiber_bank"])
     t1c_sub = {k: packet[k] for k in _T1C_PACKET_KEYS}
     if "atomic_ledger" in packet:
@@ -417,6 +436,11 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._grad_sq_initialized_val: bool = False
         self._ema_rt_val: float = 0.0
         self._p_mem_val: float = 0.0
+        self.d_action_acc: float = 4.0
+        self.d_amort_count: float = 0.0
+        self._step_margin_jump_val: float = 0.0
+        self._step_scale_shock_val: bool = False
+        self._step_margin_observed: bool = False
         self._ema_margin_t: Optional[torch.Tensor] = None
         self._ema_data_scale_t: Optional[torch.Tensor] = None
         self._ema_push_res_t: Optional[torch.Tensor] = None
@@ -425,6 +449,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._grad_sq_init_t: Optional[torch.Tensor] = None
         self._ema_rt_t: Optional[torch.Tensor] = None
         self._p_mem_t: Optional[torch.Tensor] = None
+        self._step_margin_jump_t: Optional[torch.Tensor] = None
+        self._step_scale_shock_t: Optional[torch.Tensor] = None
         self._g_func_gain: float = 1.0
         self.etc_phase: float = 0.0
         self._etc_active: bool = False
@@ -477,6 +503,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             ("grad_sq_initialized", "_grad_sq_init_t"),
             ("ema_rt", "_ema_rt_t"),
             ("p_mem", "_p_mem_t"),
+            ("_step_margin_jump", "_step_margin_jump_t"),
+            ("_step_scale_shock", "_step_scale_shock_t"),
         ):
             t = getattr(self, attr, None)
             if t is not None:
@@ -510,6 +538,12 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             elif k == "p_mem":
                 self._p_mem_val = max(0.0, min(1.0, float(v)))
                 self._p_mem_t = None
+            elif k == "_step_margin_jump":
+                self._step_margin_jump_val = max(0.0, float(v)) if math.isfinite(v) else 0.0
+                self._step_margin_jump_t = None
+            elif k == "_step_scale_shock":
+                self._step_scale_shock_val = bool(v > 0.5)
+                self._step_scale_shock_t = None
 
     def _flush_ema_scalars(self) -> None:
         keys, tens = self._take_pending_ema_tensors()
@@ -678,6 +712,9 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             prev_init = real_logits.new_full((), 1.0 if self._margin_initialized_val else 0.0, dtype=torch.float64)
 
         was_init = prev_init > 0.5
+        self._step_margin_jump_t = torch.where(was_init & fin_m, (margin - prev_m).abs(), margin.new_zeros(()))
+        self._step_margin_jump_val = 0.0
+        self._step_margin_observed = True
         updated_m = torch.where(was_init, 0.90 * prev_m + 0.10 * margin, margin)
         self._ema_margin_t = torch.where(fin_m, updated_m, prev_m)
         self._margin_init_t = torch.where(fin_m, prev_init.new_full((), 1.0), prev_init)
@@ -852,6 +889,20 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 self._flush_ema_scalars()
             prev_sc = x_real.new_full((), self._ema_data_scale_val, dtype=torch.float64)
 
+        if step_tag > 0:
+            safe_prev_sc = prev_sc.clamp_min(1e-30)
+            ds_ratio_s = sc / safe_prev_sc
+            ds_shift_s = torch.where(ds_ratio_s >= 1.0, ds_ratio_s, 1.0 / ds_ratio_s.clamp_min(1e-30))
+            self._step_scale_shock_t = torch.where(
+                fin_sc & (prev_sc > 1e-30) & (ds_shift_s > 1.5),
+                sc.new_ones(()),
+                sc.new_zeros(()),
+            )
+            self._step_scale_shock_val = False
+        else:
+            self._step_scale_shock_t = None
+            self._step_scale_shock_val = False
+
         sc_cap = sc if step_tag == 0 else sc.clamp(min=prev_sc * 0.25, max=prev_sc * 4.0)
         cand_sc = sc if step_tag == 0 else (0.95 * prev_sc + 0.05 * sc_cap)
         new_sc = torch.where(fin_sc, cand_sc, prev_sc)
@@ -877,6 +928,11 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         if hasattr(self, "_live_captures") and self._live_captures:
             _clear_live_capture_entries(self._live_captures)
         self._last_probe_actual_input = None
+        self._step_margin_jump_t = None
+        self._step_scale_shock_t = None
+        self._step_margin_jump_val = 0.0
+        self._step_scale_shock_val = False
+        self._step_margin_observed = False
 
     def clear_step_probes(self) -> None:
         if hasattr(self, "_d_probe_list") and self._d_probe_list:
@@ -896,6 +952,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             "etc_phase": float(self.etc_phase),
             "ema_rt": float(self.ema_rt),
             "p_mem": float(self.p_mem),
+            "d_action_acc": float(self.d_action_acc),
+            "d_amort_count": float(self.d_amort_count),
             "cond_fiber_bank": self.cond_fiber_bank.to_packet(),
         }
 
@@ -988,6 +1046,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self.etc_phase = float(packet["etc_phase"])
         self.ema_rt = float(packet["ema_rt"])
         self.p_mem = float(packet["p_mem"])
+        self.d_action_acc = float(packet["d_action_acc"])
+        self.d_amort_count = float(packet["d_amort_count"])
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
         self._t1c_disc_gate = 0.0
         self._simplicial_step = False
@@ -1017,6 +1077,13 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup.etc_phase = float(self.etc_phase)
         dup.ema_rt = float(self.ema_rt)
         dup.p_mem = float(self.p_mem)
+        dup.d_action_acc = float(self.d_action_acc)
+        dup.d_amort_count = float(self.d_amort_count)
+        dup._step_margin_jump_t = None
+        dup._step_scale_shock_t = None
+        dup._step_margin_jump_val = 0.0
+        dup._step_scale_shock_val = False
+        dup._step_margin_observed = False
         dup.cond_fiber_bank = self.cond_fiber_bank.copy()
         dup._t1c_disc_gate = 0.0
         dup._simplicial_step = False
