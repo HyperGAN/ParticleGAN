@@ -1366,17 +1366,19 @@ def test_unified_v20_spec_o2_polar_express_s8_deep_critic_and_s6_power_deadband(
     assert o_dp_pe.pe_step_counts[5] == 12
     dw_pe_early = float((deep_d_pe[0].weight.detach() - w0_deep).norm().item())
     dw_leg_early = float((deep_d_leg[0].weight.detach() - w0_deep).norm().item())
-    # Early margin=0.20 -> full 1.0x vs legacy 1/sqrt(12/4) = 0.577x (~1.73x faster!)
-    assert dw_pe_early > dw_leg_early * 1.50, f"deep critic early boost missing: {dw_pe_early} vs {dw_leg_early}"
+    # 3H-1: Deep non-spatial critics use unconditional 1/sqrt(n_deep/4) scaling & fused 5-step Quintic NS (exact parity!)
+    assert abs(dw_pe_early - dw_leg_early) / max(dw_leg_early, 1e-8) < 1e-4, (
+        f"3H-1 deep critic unconditional d_depth_sc parity mismatch: {dw_pe_early} vs {dw_leg_early}"
+    )
 
-    # When margin saturates (ema_margin=1.20), d_depth_eff damps smoothly back to 1/sqrt(12/4)
-    rec_deep.ema_margin = 1.20
+    # Law 4.3 exact-deadband logistic margin saturation brake: 1.0 for ema_margin <= 8.2, damps cleanly above 8.2
+    rec_deep.ema_margin = 10.0
     w1_deep = deep_d_pe[0].weight.detach().clone()
     for l_pe in deep_d_pe:
         l_pe.weight.grad = torch.randn(32, 32, generator=gen)
     o_dp_pe.step()
     dw_pe_sat = float((deep_d_pe[0].weight.detach() - w1_deep).norm().item())
-    assert dw_pe_sat < dw_pe_early * 0.70, f"deep critic saturation damping missing: {dw_pe_sat} vs {dw_pe_early}"
+    assert dw_pe_sat < dw_pe_early * 0.50, f"deep critic margin saturation damping missing: {dw_pe_sat} vs {dw_pe_early}"
 
     # 4. Power-Iter S6 deadband (s6_v): lazy-init when ||W||_F > tau*s6_scale yet sigma_1 <= 1.0, then skips S6!
     d_wide = nn.Conv2d(32, 64, 4, stride=2, padding=1, bias=False)
@@ -2088,7 +2090,7 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
     for sc in (1e-35, 1e35):
         assert torch.allclose(outs_70[sc], outs_70[1.0], atol=1e-5, rtol=1e-4), f"70-decade GramPE3 failed at {sc}"
 
-    # C6.3: m <= 128 non-spatial Linear uses fixed PE_4step with 0 PR/m D2H syncs inside _flush_pending_dense!
+    # 3H-1: m <= 128 non-spatial Linear uses fused 5-step Quintic NS ("legacy") with 0 flush syncs!
     lin_128 = nn.Linear(128, 128, bias=False)
     o_128 = UnifiedV20Optimizer(lin_128.parameters(), lr=0.014, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=False, h3_pe=True)
     orig_flush = o_128._flush_pending_dense
@@ -2108,7 +2110,9 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
     monkeypatch.setattr(o_128, "_flush_pending_dense", _counted_flush)
     lin_128.weight.grad = torch.randn(128, 128, generator=gen)
     o_128.step()
-    assert o_128.pe_step_counts[4] == 1 and flush_syncs[0] == 0, f"m<=128 adaptive must have 0 flush syncs, got {flush_syncs[0]}"
+    assert o_128.pe_step_counts[5] == 1 and flush_syncs[0] == 0, (
+        f"3H-1 non-spatial Linear must use fused 5-step NS with 0 flush syncs, got counts={o_128.pe_step_counts}, syncs={flush_syncs[0]}"
+    )
 
     # 2. 3E-D2 hard Law-4 DRAM cap (>131,072 elems NEVER allocates h1_m_buf); narrow (<=131K) keeps BF16 h1_m_buf + schema-4!
     p_wide = nn.Parameter(torch.zeros(256, 513))  # 131,328 > 131,072
@@ -2877,6 +2881,75 @@ def test_unified_v20_phase3g_m1_h6_parity_and_p3g_1_2_3_4_exactness() -> None:
     )
     for a_v, b_v in zip(res_np, res_pt):
         assert abs(a_v - b_v) < 1e-5, f"P3G-4 _split_two_sample_residuals NumPy vs Torch mismatch: {res_np} vs {res_pt}"
+
+
+def test_unified_v20_phase3h_fused_ns5_spatial_h3_and_deep_g_h1_gate() -> None:
+    """Phase 3H 3H-1 + 3H-2: _quintic_ns5_fused 70-decade parity, spatial-only H3, & deep non-spatial G H1 gate."""
+    from particlegan._unified_v20.optimizer import (
+        _quintic_ns5_fused,
+        collect_conv_layouts,
+        quintic_orthogonalize_batched,
+    )
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(2026380)
+
+    # 1. 3H-1: _quintic_ns5_fused matches quintic_orthogonalize_batched(..., steps=5) across 70 decades,
+    #    both augmented (post_settle=False) & post_settle=True, tall/wide shapes, precomputed_frob, & mult_batch!
+    for shape in ((2, 16, 32), (1, 32, 16), (2, 24, 24)):
+        mats = torch.randn(shape, generator=gen)
+        for post_settle in (False, True):
+            for s_base in (0.0, 0.05):
+                for sc in (1e-35, 1.0, 1e35):
+                    m_sc = mats * sc
+                    s_sc = s_base * sc
+                    mult_f = -0.014
+                    ref = quintic_orthogonalize_batched(m_sc, steps=5, smoothing=s_sc, post_settle=post_settle) * mult_f
+                    got = _quintic_ns5_fused(m_sc, smoothing=s_sc, post_settle=post_settle, mult_batch=mult_f)
+                    rel = float((got - ref).norm().item() / max(float(ref.norm().item()), 1e-12))
+                    assert rel < 5.5e-5, f"_quintic_ns5_fused parity failed for {shape} ps={post_settle} s={s_base} sc={sc}: {rel}"
+                    if sc == 1.0:
+                        frob_v = m_sc.flatten(1).norm(dim=1)
+                        got_pf = _quintic_ns5_fused(
+                            m_sc,
+                            smoothing=s_sc,
+                            post_settle=post_settle,
+                            precomputed_frob=frob_v,
+                            frob_verified=True,
+                            s_nonneg=True,
+                            mult_batch=mult_f,
+                        )
+                        rel_pf = float((got_pf - ref).norm().item() / max(float(ref.norm().item()), 1e-12))
+                        assert rel_pf < 5.5e-5, f"_quintic_ns5_fused precomputed_frob parity failed: {rel_pf}"
+
+    # 2. 3H-1: Spatial Conv2d keeps PE_2step/3step while non-spatial 2D Linear & 1x1 Conv2d route to fused 5-step NS!
+    c_sp = nn.Conv2d(16, 16, 3, padding=1, bias=False)
+    c_1x1 = nn.Conv2d(16, 16, 1, bias=False)
+    lin_2d = nn.Linear(16, 16, bias=False)
+    m_mix = nn.Sequential(c_sp, c_1x1, lin_2d)
+    opt_mix = UnifiedV20Optimizer(m_mix.parameters(), lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=False, h3_pe=True)
+    opt_mix._conv_layouts.update(collect_conv_layouts([m_mix]))
+    for p in m_mix.parameters():
+        p.grad = torch.randn(p.shape, generator=gen)
+    opt_mix.step()
+    assert opt_mix.pe_step_counts[3] == 1, f"spatial Conv2d must keep PE_3step, got {opt_mix.pe_step_counts}"
+    assert opt_mix.pe_step_counts[5] == 2, f"1x1 Conv2d & Linear must route to fused 5-step NS, got {opt_mix.pe_step_counts}"
+
+    # 3. 3H-2: Deep (>=8L) non-spatial generator disables H1 momentum (0 h1_m_buf allocated),
+    #    while shallow 3L MLP & spatial Conv2d generator retain H1 BF16 h1_m_buf cleanly!
+    deep_g = nn.Sequential(*[nn.Linear(16, 16, bias=False) for _ in range(10)])
+    shallow_g = nn.Sequential(*[nn.Linear(16, 16, bias=False) for _ in range(3)])
+    conv_g = nn.Sequential(*[nn.Conv2d(16, 16, 3, padding=1, bias=False) for _ in range(10)])
+    for mod, expect_h1, label in ((deep_g, False, "10L MLP"), (shallow_g, True, "3L MLP"), (conv_g, True, "10L Conv2d")):
+        opt_g = UnifiedV20Optimizer(mod.parameters(), lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+        opt_g._conv_layouts.update(collect_conv_layouts([mod]))
+        for _ in range(3):
+            for p in mod.parameters():
+                p.grad = torch.randn(p.shape, generator=gen)
+            opt_g.step()
+        has_buf = any("h1_m_buf" in opt_g.state[p] for p in mod.parameters())
+        assert has_buf is expect_h1, f"3H-2 H1 gate mismatch for {label}: got has_buf={has_buf}, expected {expect_h1}"
 
 
 if __name__ == "__main__":

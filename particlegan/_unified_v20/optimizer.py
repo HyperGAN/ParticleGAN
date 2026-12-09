@@ -720,6 +720,188 @@ def _polar_express_finish(
 
 
 @torch.no_grad()
+def _quintic_ns5_fused(
+    mats: torch.Tensor,
+    *,
+    smoothing: float | torch.Tensor = 0.0,
+    post_settle: bool = False,
+    precomputed_frob: Optional[torch.Tensor] = None,
+    frob_verified: bool = False,
+    s_nonneg: bool = False,
+    mult_batch: Optional[float | torch.Tensor] = None,
+) -> torch.Tensor:
+    """3H-1 fused zero-SVD 5-step Quintic NS (``_QUINTIC_COEFFS``, ``frob*1.02``) with 1-pass prep & ``baddbmm``."""
+    b_sz, r_dim, c_dim = int(mats.shape[0]), int(mats.shape[1]), int(mats.shape[2])
+    if b_sz == 0 or r_dim == 0 or c_dim == 0:
+        return torch.zeros_like(mats)
+    orig_dtype = mats.dtype
+    x_f32 = mats if orig_dtype == torch.float32 else mats.float()
+    if isinstance(smoothing, torch.Tensor):
+        if smoothing.device == mats.device and smoothing.dtype == torch.float32:
+            s_ten: Optional[torch.Tensor] = (
+                smoothing.view(b_sz, 1, 1) if s_nonneg else smoothing.reshape(b_sz, 1, 1).clamp_min(0.0)
+            )
+        else:
+            s_ten = smoothing.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1)
+            if not s_nonneg:
+                s_ten = s_ten.clamp_min(0.0)
+        has_smooth = True
+    else:
+        s_val = float(smoothing)
+        has_smooth = s_val > 0.0
+        s_ten = x_f32.new_full((1, 1, 1), s_val) if has_smooth else None
+
+    m_small = min(r_dim, c_dim)
+    use_aug = bool(has_smooth and s_ten is not None and m_small <= 512 and (not post_settle))
+    if use_aug:
+        assert s_ten is not None
+        if precomputed_frob is not None and frob_verified and r_dim > 1 and c_dim > 1:
+            # 3E-P2 + 3H-1 1-pass augmented prep: safe_max cancels algebraically out of (x_in, s_ten) / (1.02 * hypot).
+            frob = (
+                precomputed_frob.view(b_sz, 1, 1)
+                if (precomputed_frob.device == mats.device and precomputed_frob.dtype == torch.float32)
+                else precomputed_frob.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1)
+            )
+            active: Optional[torch.Tensor] = None
+            transposed = r_dim > c_dim
+            x_in = x_f32.transpose(1, 2) if transposed else x_f32
+            m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
+            aug_frob = torch.hypot(frob, math.sqrt(float(m_dim)) * s_ten).clamp_min(1e-30)
+            inv_aug = 1.0 / (aug_frob * 1.02)
+            work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
+            x_part = (x_in * inv_aug) if work_dtype == torch.float32 else (x_in * inv_aug).to(dtype=work_dtype)
+            eye_1 = _cached_eye_3d(m_dim, mats.device, work_dtype)
+            eye_b = eye_1 if b_sz == 1 else eye_1.expand(b_sz, m_dim, m_dim)
+            y_scale = (s_ten * inv_aug) if work_dtype == torch.float32 else (s_ten * inv_aug).to(dtype=work_dtype)
+            z = torch.cat((x_part, eye_b * y_scale), dim=2)
+        else:
+            max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
+            finite_mat = torch.isfinite(max_abs)
+            scale_ref = torch.maximum(torch.where(finite_mat, max_abs, max_abs.new_zeros(())), s_ten)
+            safe_max = torch.where(scale_ref > 0.0, scale_ref, scale_ref.new_ones(()))
+            x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
+            s_scaled = s_ten / safe_max
+            frob = x_scaled.norm(dim=(1, 2), keepdim=True)
+            active = finite_mat & (frob > 1e-30)
+            if r_dim == 1 or c_dim == 1:
+                unit = x_scaled / torch.hypot(frob, s_scaled).clamp_min(1e-30)
+                if mult_batch is not None:
+                    unit = unit * mult_batch
+                out_1 = torch.where(active, unit, unit.new_zeros(()))
+                return out_1 if orig_dtype == torch.float32 else out_1.to(orig_dtype)
+            transposed = r_dim > c_dim
+            x_in = x_scaled.transpose(1, 2) if transposed else x_scaled
+            m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
+            aug_frob = torch.sqrt(frob * frob + float(m_dim) * (s_scaled * s_scaled)).clamp_min(1e-30)
+            inv_aug = 1.0 / (aug_frob * 1.02)
+            work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
+            x_part = (x_in * inv_aug) if work_dtype == torch.float32 else (x_in * inv_aug).to(dtype=work_dtype)
+            eye_1 = _cached_eye_3d(m_dim, mats.device, work_dtype)
+            eye_b = eye_1 if b_sz == 1 else eye_1.expand(b_sz, m_dim, m_dim)
+            y_scale = (s_scaled * inv_aug) if work_dtype == torch.float32 else (s_scaled * inv_aug).to(dtype=work_dtype)
+            z = torch.cat((x_part, eye_b * y_scale), dim=2)
+        for a, b, c in _QUINTIC_COEFFS[:5]:
+            gram = torch.bmm(z, z.transpose(1, 2))
+            gram2 = torch.bmm(gram, gram)
+            gram.mul_(b).add_(gram2, alpha=c)
+            del gram2
+            z = torch.baddbmm(z, gram, z, beta=a, alpha=1.0)
+            del gram
+        z_f32 = z if z.dtype == torch.float32 else z.float()
+        joint_frob_raw = z_f32.norm(dim=(1, 2), keepdim=True)
+        gain_aug = (math.sqrt(float(m_dim)) / joint_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
+        if mult_batch is not None:
+            gain_aug = gain_aug * mult_batch
+        out_ok = torch.isfinite(joint_frob_raw) if active is None else (active & torch.isfinite(joint_frob_raw))
+        gain_aug = torch.where(out_ok, gain_aug, gain_aug.new_zeros(()))
+        x_out = z_f32[:, :, :n_dim]
+        if transposed:
+            x_out = x_out.transpose(1, 2)
+        out = x_out * gain_aug
+        return out if orig_dtype == torch.float32 else out.to(orig_dtype)
+
+    if precomputed_frob is not None and r_dim > 1 and c_dim > 1:
+        frob = (
+            precomputed_frob.view(b_sz, 1, 1)
+            if (precomputed_frob.device == mats.device and precomputed_frob.dtype == torch.float32)
+            else precomputed_frob.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1)
+        )
+        safe_max: Optional[torch.Tensor] = None
+        transposed = r_dim > c_dim
+        x_in = x_f32.transpose(1, 2) if transposed else x_f32
+        m_dim = int(x_in.shape[1])
+        work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
+        if frob_verified:
+            active = None
+            inv_frob = 1.0 / (frob * 1.02)
+        else:
+            active = torch.isfinite(frob) & (frob > 1e-30)
+            inv_frob = torch.where(active, 1.0 / (frob * 1.02 + 1e-30), frob.new_zeros(()))
+        if work_dtype == torch.float32:
+            x = x_in * inv_frob
+        else:
+            x = x_in.to(dtype=work_dtype)
+            x.mul_(inv_frob.to(dtype=work_dtype))
+    else:
+        max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
+        finite_mat = torch.isfinite(max_abs)
+        safe_max = torch.where(finite_mat & (max_abs > 0.0), max_abs, max_abs.new_ones(()))
+        x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
+        frob = x_scaled.norm(dim=(1, 2), keepdim=True)
+        active = finite_mat & (frob > 1e-30)
+        if r_dim == 1 or c_dim == 1:
+            unit = x_scaled / frob.clamp_min(1e-30)
+            if has_smooth and s_ten is not None:
+                g_rms = frob * safe_max
+                unit = unit * (g_rms / torch.hypot(g_rms, s_ten).clamp_min(1e-38))
+            if mult_batch is not None:
+                unit = unit * mult_batch
+            out_1 = torch.where(active, unit, unit.new_zeros(()))
+            return out_1 if orig_dtype == torch.float32 else out_1.to(orig_dtype)
+        transposed = r_dim > c_dim
+        x_scaled.mul_(1.0 / (frob * 1.02 + 1e-30))
+        x_in = x_scaled.transpose(1, 2) if transposed else x_scaled
+        m_dim = int(x_in.shape[1])
+        work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
+        x = x_in if work_dtype == torch.float32 else x_in.to(dtype=work_dtype)
+
+    for a, b, c in _QUINTIC_COEFFS[:5]:
+        gram = torch.bmm(x, x.transpose(1, 2))
+        gram2 = torch.bmm(gram, gram)
+        gram.mul_(b).add_(gram2, alpha=c)
+        del gram2
+        x = torch.baddbmm(x, gram, x, beta=a, alpha=1.0)
+        del gram
+
+    target_frob = math.sqrt(float(m_dim))
+    out_frob_raw = x.norm(dim=(1, 2), keepdim=True, dtype=torch.float32)
+    frob_gain = (target_frob / out_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
+    if has_smooth and s_ten is not None:
+        g_rms = (frob if safe_max is None else (frob * safe_max)) / max(target_frob, 1.0)
+        s_scale = g_rms / torch.hypot(g_rms, s_ten).clamp_min(1e-38)
+        total_gain = frob_gain * s_scale
+    else:
+        total_gain = frob_gain
+    if mult_batch is not None:
+        total_gain = total_gain * mult_batch
+    out_ok = torch.isfinite(out_frob_raw) if active is None else (active & torch.isfinite(out_frob_raw))
+    total_gain = torch.where(out_ok, total_gain, total_gain.new_zeros(()))
+    if x.dtype == torch.float32:
+        x.mul_(total_gain)
+        out = x if orig_dtype == torch.float32 else x.to(orig_dtype)
+    elif orig_dtype == torch.float32:
+        out = x * total_gain
+    elif orig_dtype == x.dtype:
+        x.mul_(total_gain.to(dtype=x.dtype))
+        out = x
+    else:
+        out = (x * total_gain).to(orig_dtype)
+    if transposed:
+        out = out.transpose(1, 2)
+    return out
+
+
+@torch.no_grad()
 def quintic_orthogonalize_2d(
     mat: torch.Tensor,
     steps: int = 5,
@@ -2830,17 +3012,15 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         )
 
         def _pe_mode_and_ps() -> Tuple[bool, str]:
-            if not self._h3_pe:
-                ps = bool(
-                    (is_critic_role and deep_critic_polar and (not is_conv))
-                    or ((not is_critic_role) and deep_gen_polar)
-                )
-                return ps, "legacy"
-            if is_conv:
+            # 3H-1 (H3CLEAN): Restrict Polar Express strictly to spatial convs (PE_2step/GramPE3);
+            # route all non-spatial 2D & 1x1-Conv layers to exact fused 5-step Quintic NS ("legacy").
+            if self._h3_pe and is_conv:
                 return True, "spatial"
-            if (is_critic_role and deep_critic_polar) or ((not is_critic_role) and deep_gen_polar):
-                return True, "deep"
-            return False, "adaptive"
+            ps = bool(
+                (is_critic_role and deep_critic_polar and (not is_conv))
+                or ((not is_critic_role) and deep_gen_polar)
+            )
+            return ps, "legacy"
 
         if use_moments:
             b1_use = max(b1_eff, 0.80) if is_scalar else b1_eff
@@ -3167,8 +3347,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 if not has_s_b:
                     s_batch_l: float | torch.Tensor = 0.0
                 elif b_len == 1:
-                    s0_l = bucket[0][3]
-                    s_batch_l = s0_l if isinstance(s0_l, float) else s0_l.unsqueeze(0)
+                    s_batch_l = bucket[0][3]
                 elif all(isinstance(b_item[3], float) for b_item in bucket):
                     s_batch_l = _pack_scalar_vec([float(b_item[3]) for b_item in bucket], mats)
                 else:
@@ -3179,10 +3358,24 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         ],
                         dim=0,
                     )
-                deltas_b = (
-                    quintic_orthogonalize_batched(mats, steps=5, smoothing=s_batch_l, post_settle=post_settle_b).float()
-                    * mult_b
+                pre_frob_l: Optional[torch.Tensor] = None
+                if all(b_item[7] is not None for b_item in bucket):
+                    pre_frob_l = (
+                        bucket[0][7]
+                        if b_len == 1
+                        else torch.stack([b_item[7] for b_item in bucket], dim=0)  # type: ignore[misc]
+                    )
+                deltas_b = _quintic_ns5_fused(
+                    mats,
+                    smoothing=s_batch_l,
+                    post_settle=post_settle_b,
+                    precomputed_frob=pre_frob_l,
+                    frob_verified=(pre_frob_l is not None),
+                    s_nonneg=True,
+                    mult_batch=mult_b,
                 )
+                if deltas_b.dtype != torch.float32:
+                    deltas_b = deltas_b.float()
             else:
                 direct_out, prep = pe_prepared[key_b]
                 if direct_out is not None:
@@ -3455,7 +3648,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         step_mult = (-rate_p * factor) * coh
                         needs_t = r_d > c_d
                         mat_canon = mat.T if needs_t else mat
-                        pe_mode_gf = ("spatial" if use_conv_polar else "adaptive") if self._h3_pe else "legacy"
+                        pe_mode_gf = "spatial" if (self._h3_pe and use_conv_polar) else "legacy"
                         ps_gf = bool(self._h3_pe and use_conv_polar)
                         m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_smooth, ps_gf, pe_mode_gf)
                         pending_dense.setdefault(m_key, []).append((p, mat_canon, step_mult, s_eff_t, False, needs_t, False, None))
@@ -3755,6 +3948,9 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                                 n_deep_gen += 1
                 if (not has_spatial_gen_conv) and n_deep_gen >= _DEEP_CRITIC_MIN_LAYERS:
                     use_deep_gen_polar = True
+                    # 3H-2: Disable H1 momentum on deep (>=8L) non-spatial generator cascades to prevent
+                    # compound depth phase-lag equilibrium center oscillations (0 impact on 2-4L MLPs & DCGANs).
+                    h1_enabled = False
 
             fg_damp_raw = _smoothstep01((0.30 - ema_fg_rel) / 0.12)
 
@@ -3799,10 +3995,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     is_gen_v4 = True
                 elif is_critic_role:
                     pre_gain_applied = 1.0
-                    # Under H3, bounce/margin-gated d_depth_sc is applied after live ema_margin & ema_flip_cos sync.
-                    lr_no_v4 = float(grp["lr"]) * step_scale * (
-                        d_depth_sc if (use_deep_critic_polar and not self._h3_pe) else 1.0
-                    )
+                    # 3H-1: Unconditional 1/sqrt(n_deep/4) deep-critic depth scaling prevents equilibrium 2x LR limit cycles.
+                    lr_no_v4 = float(grp["lr"]) * step_scale * (d_depth_sc if use_deep_critic_polar else 1.0)
                     is_gen_v4 = False
                 else:
                     lr_no_v4 = float(grp["lr"]) * step_scale * self._v4_prior_scale
@@ -4492,23 +4686,6 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     ex_m = (sat_m - _CRITIC_MARGIN_BRAKE_LO) / _CRITIC_MARGIN_BRAKE_TEMP
                     d_couple_f *= 2.0 / (1.0 + math.exp(min(ex_m, 40.0)))
 
-            # Spec O (O2.3): Bounce/margin-gated deep-critic depth scaling (full 1.0x early AUC speed on deep critics,
-            # smoothly engaging 1/sqrt(n_deep/4) damping only when deep D saturates or bounces).
-            if is_critic_opt and use_deep_critic_polar and self._h3_pe and n_deep_critic > 0:
-                ema_m_dc = (
-                    abs(float(getattr(rec, "ema_margin", 0.0)))
-                    if (rec is not None and getattr(rec, "margin_initialized", False))
-                    else 0.0
-                )
-                if not math.isfinite(ema_m_dc):
-                    ema_m_dc = 0.0
-                g_damp_dc = max(
-                    _smoothstep01((ema_m_dc - 0.60) / 0.40),
-                    _smoothstep01((-float(self._ema_flip_cos) - 0.30) / 0.30),
-                )
-                d_depth_eff = 1.0 - g_damp_dc * (1.0 - d_depth_sc)
-                d_couple_f *= d_depth_eff
-
             # Law 4.2 degree-0 non-stationary shock, covariant scale gauge transport & off-manifold peak relaxation (0 extra syncs):
             shock_gate = 0.0
             off_gate = 0.0
@@ -5173,18 +5350,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     fast_coh_count += 1
                     d_step_sq_sum += (rate_p * factor_eff) ** 2
                     d_step_n += 1
-                if not self._h3_pe:
-                    post_settle_d = bool((is_critic_polar and (not is_spatial_conv_polar)) or use_deep_gen_polar)
-                    pe_mode_d = "legacy"
-                elif is_spatial_conv_polar:
+                if self._h3_pe and is_spatial_conv_polar:
                     post_settle_d = True
                     pe_mode_d = "spatial"
-                elif is_critic_polar or use_deep_gen_polar:
-                    post_settle_d = True
-                    pe_mode_d = "deep"
                 else:
-                    post_settle_d = False
-                    pe_mode_d = "adaptive"
+                    # 3H-1 (H3CLEAN): Non-spatial 2D & 1x1-Conv use exact fused 5-step Quintic NS ("legacy").
+                    post_settle_d = bool((is_critic_polar and (not is_spatial_conv_polar)) or use_deep_gen_polar)
+                    pe_mode_d = "legacy"
                 m_key = (int(mat_canon.shape[0]), int(mat_canon.shape[1]), has_s, post_settle_d, pe_mode_d)
                 pending_dense.setdefault(m_key, []).append(
                     (p, mat_canon, -rate_p * factor_eff, s_eff_val, track_sec, needs_t, h1_guard_d, pre_frob_d)

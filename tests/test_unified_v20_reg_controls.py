@@ -540,9 +540,21 @@ def test_spec_p_h2_hill_cap_and_signal_exempt_normal_bundle() -> None:
     )
     p_h2, _ = kern_h2.penalty(lin, x_r, x_f, step=1)
     p_old, _ = kern_old.penalty(lin, x_r, x_f, step=1)
-    assert float(p_h2.item()) < 0.25 * float(p_old.item()), (
-        f"H2 smooth Hill-Cap should be far gentler than stiff beta wall at norm=1.0: {p_h2.item()} vs {p_old.item()}"
+    # 3H-3 low-D convex kink guard engages cleanly at 1.0*kappa while signal-exempt floor halves boundary drag;
+    # strictly inside the interior (norm=0.80 < kappa), penalty drops below 25% of legacy penalty.
+    assert float(p_h2.item()) < 0.60 * float(p_old.item()), (
+        f"3H-3 H2 + signal-exempt penalty should be substantially lower than legacy at norm=1.0: {p_h2.item()} vs {p_old.item()}"
     )
+    with torch.no_grad():
+        lin.weight.copy_(torch.tensor([[0.80, 0.0]]))
+    rec_h2.ema_grad_sq = 0.70 ** 2
+    p_h2_in, _ = kern_h2.penalty(lin, x_r, x_f, step=1)
+    p_old_in, _ = kern_old.penalty(lin, x_r, x_f, step=1)
+    assert float(p_h2_in.item()) < 0.25 * float(p_old_in.item()), (
+        f"3H-3 interior penalty at norm=0.80 should stay <25% of legacy: {p_h2_in.item()} vs {p_old_in.item()}"
+    )
+    with torch.no_grad():
+        lin.weight.copy_(torch.tensor([[1.0, 0.0]]))
 
     # Now set pre-update r_bar = 1.15 > 0.85 * kappa: Hill-Cap MUST engage at FULL isotropic strength even along e_1!
     rec_h2.ema_grad_sq = 1.15 ** 2
@@ -892,7 +904,7 @@ def test_spec_p_h5_clockfree_amortization_bypass_kprobes_and_k2(monkeypatch) -> 
     finally:
         hb.remove()
 
-    # 5. Low-D 4 < d <= 16 unbiased K=2 probes when r_bar < 0.78*kappa, reverting to exact eye(d) when r_bar >= 0.78*kappa!
+    # 5. 3H-3: Low-D 4 < d <= 16 keeps exact GPU-vectorized eye(d) ("fwad_exact", use_lowd_k2=False) across all r_bar!
     disc8 = nn.Sequential(nn.Linear(8, 16), nn.SiLU(), nn.Linear(16, 1))
     _, od8 = recipe.make_optimizers(nn.Linear(4, 4), disc8, recipe.make_prior())
     pen8 = recipe.make_critic_penalty(od8, collect_stats=True)
@@ -903,14 +915,14 @@ def test_spec_p_h5_clockfree_amortization_bypass_kprobes_and_k2(monkeypatch) -> 
     pen8(disc8, x8_r, x8_f)
     assert pen8.last_stats["grad_mode"] == "fwad_exact"
 
-    # Settled r_bar < 0.78*kappa: switches to K=2 orthonormal probes ("fwad_lowd_k2")
+    # Settled r_bar < 0.78*kappa: 3H-3 keeps noise-free exact eye(8) ("fwad_exact")
     od8.record.d_action_acc = 4.0
     od8.record.ema_grad_sq = 0.40 ** 2
     od8.record.grad_sq_initialized = True
     pen8(disc8, x8_r, x8_f)
-    assert pen8.last_stats["grad_mode"] == "fwad_lowd_k2"
+    assert pen8.last_stats["grad_mode"] == "fwad_exact"
 
-    # Above boundary r_bar >= 0.78*kappa: reverts seamlessly to exact eye(8) ("fwad_exact")
+    # Above boundary r_bar >= 0.78*kappa: stays on exact eye(8) ("fwad_exact")
     od8.record.d_action_acc = 4.0
     od8.record.ema_grad_sq = 0.82 ** 2
     pen8(disc8, x8_r, x8_f)
@@ -1651,6 +1663,80 @@ def test_unified_v20_phase3g_m1_wide_psn_signal_exempt_parity() -> None:
         assert got is exp_exempt, (
             f"3G-M1 _highd_can_signal_exempt_host mismatch for (psn={has_psn}, bn={has_bn}, cap={sp_cap}): got {got}"
         )
+
+
+def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) -> None:
+    """Phase 3H 3H-3: low-D max_rank=1, convex partition-of-unity kink guard at 1.0*kappa, & high-D 1.45*kappa preservation."""
+    import torch.nn.functional as F
+    import particlegan._unified_v20.penalty as p20
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(2026383)
+
+    # 1. Verify fwad_exact passes max_rank=1 on dim=6 (algebraic_net geometry: never exempts 100% of a 2D manifold!)
+    seen_ranks: list[int] = []
+    orig_build = p20._build_signal_exempt_basis
+
+    def _spy_build(*args, **kwargs):
+        seen_ranks.append(int(kwargs.get("max_rank", -1)))
+        return orig_build(*args, **kwargs)
+
+    monkeypatch.setattr(p20, "_build_signal_exempt_basis", _spy_build)
+    d6 = nn.Sequential(nn.Linear(6, 16), nn.SiLU(), nn.Linear(16, 1))
+    rec6 = UnifiedV20StepRecord()
+    rec6.ema_grad_sq = 0.40 ** 2
+    rec6.grad_sq_initialized = True
+    kern6 = _UnifiedV20PenaltyKernel(
+        record=rec6, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=True
+    )
+    xr6 = torch.randn((16, 6), generator=gen)
+    xf6 = torch.randn((16, 6), generator=gen)
+    p6, stats6 = kern6.penalty(d6, xr6, xf6, step=1, collect_stats=True)
+    monkeypatch.undo()
+    assert torch.isfinite(p6) and stats6["grad_mode"] == "fwad_exact"
+    assert seen_ranks == [1], f"3H-3 low-D fwad_exact must pass max_rank=1, got {seen_ranks}"
+
+    # 2. Verify low-D (dim=6 <= 16) convex partition-of-unity kink guard:
+    #    - At lam_cap == 0 (r_bar=0.50 < 0.85*kappa): w_out=1.0, beta>=10.0, k_out=1.0*kappa ->
+    #      < 0.0005 leakage at norm=0.80, strong kink clamping at norm=1.30!
+    #    - At high-D (dim=32 > 16): preserves 0.20 * softplus(n - 1.45*kappa, beta=4.0)^2 untouched!
+    rec_c = UnifiedV20StepRecord()
+    rec_c.ema_grad_sq = 0.50 ** 2
+    rec_c.grad_sq_initialized = True
+    kern_c = _UnifiedV20PenaltyKernel(
+        record=rec_c, coeff=1.0, kappa=1.0, lambda_floor=0.0, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+    )
+    d_dummy = torch.zeros((8, 1))
+    # Low-D dim=6 at norm=0.80 (< 0.9*kappa): leakage < 0.0005
+    sq_lo = torch.full((8,), 0.80 ** 2)
+    p_lo, _ = kern_c._finish_vector_penalty(
+        xr6[:8], d_dummy, d_dummy, sq_lo, sq_lo, None,
+        coefficient=1.0, eff_beta=4.0, collect_stats=False, grad_mode="fwad_exact",
+    )
+    exp_lo = float(F.softplus(torch.tensor(0.80 - 1.0), beta=10.0).square().item())
+    assert abs(float(p_lo.item()) - exp_lo) < 1e-5 and float(p_lo.item()) < 5e-4
+
+    # Low-D dim=6 at norm=1.30 (kink spike above 1.0*kappa, lam_cap == 0): full w_out=1.0 clamping!
+    rec_c.ema_grad_sq = 0.50 ** 2
+    sq_hi = torch.full((8,), 1.30 ** 2)
+    p_hi, _ = kern_c._finish_vector_penalty(
+        xr6[:8], d_dummy, d_dummy, sq_hi, sq_hi, None,
+        coefficient=1.0, eff_beta=4.0, collect_stats=False, grad_mode="fwad_exact",
+    )
+    exp_hi = float(F.softplus(torch.tensor(1.30 - 1.0), beta=10.0).square().item())
+    assert abs(float(p_hi.item()) - exp_hi) < 1e-4 and float(p_hi.item()) > 0.08
+
+    # High-D dim=32 at norm=1.30 (lam_cap == 0): keeps 0.20 * softplus(1.30 - 1.45, beta=4.0)^2 untouched!
+    rec_c.ema_grad_sq = 0.50 ** 2
+    xr32 = torch.randn((8, 32), generator=gen)
+    p_hd, _ = kern_c._finish_vector_penalty(
+        xr32, d_dummy, d_dummy, sq_hi, sq_hi, None,
+        coefficient=1.0, eff_beta=4.0, collect_stats=False, grad_mode="fwad_highd_k2",
+    )
+    exp_hd = 0.20 * float(F.softplus(torch.tensor(1.30 - 1.45), beta=4.0).square().item())
+    assert abs(float(p_hd.item()) - exp_hd) < 1e-5
+
 
 
 

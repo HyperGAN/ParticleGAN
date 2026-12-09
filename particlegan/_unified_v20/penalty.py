@@ -3206,16 +3206,28 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 )
                 total = lam_cap * sq_cap_mean
             else:
+                lam_cap = x_real.new_zeros((), dtype=torch.float32)
                 total = x_real.new_zeros((), dtype=torch.float32)
 
-            # Soft outlier guard strictly above 1.45 * kappa (beta=4.0 cuts sliding-mode flips cleanly).
+            # 3H-3: Low-D (dim <= 16) Convex Partition-of-Unity kink guard at 1.0*kappa (beta >= 10.0)
+            # eliminates piecewise-linear fold overshoots when lam_cap == 0 with zero double-counting above kappa;
+            # high-D (dim > 16) noisy Hutchinson probes retain the 1.45*kappa (beta=4.0) outlier guard untouched.
             n_out_r = (sq_outlier_r.clamp_min(0.0) + 1e-12).sqrt() if sq_outlier_r is not None else norm_r
             n_out_f = (sq_outlier_f.clamp_min(0.0) + 1e-12).sqrt() if sq_outlier_f is not None else norm_f
-            out_r = 0.20 * F.softplus(n_out_r - 1.45 * self.kappa, beta=4.0).square().mean()
-            out_f = 0.20 * F.softplus(n_out_f - 1.45 * self.kappa, beta=4.0).square().mean()
+            dim_v = int(x_real[0].numel()) if (x_real.ndim >= 2 and int(x_real.shape[0]) > 0) else 1
+            if dim_v <= 16:
+                w_out = (1.0 - 0.80 * lam_cap).detach()
+                b_out = max(float(eff_beta), 10.0)
+                k_out = self.kappa
+            else:
+                w_out = 0.20
+                b_out = 4.0
+                k_out = 1.45 * self.kappa
+            out_r = w_out * F.softplus(n_out_r - k_out, beta=b_out).square().mean()
+            out_f = w_out * F.softplus(n_out_f - k_out, beta=b_out).square().mean()
             if sq_c is not None:
                 norm_c = (sq_c.clamp_min(0.0) + 1e-12).sqrt()
-                out_c = 0.20 * F.softplus(norm_c - 1.45 * self.kappa, beta=4.0).square().mean()
+                out_c = w_out * F.softplus(norm_c - k_out, beta=b_out).square().mean()
                 total = total + self.real_weight * out_r + self.fake_weight * (
                     (1.0 - self.chord_weight) * out_f + self.chord_weight * out_c
                 )
@@ -3458,14 +3470,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 if hasattr(self.record, "t1c_chord_phase"):
                     self.record.t1c_chord_phase = (phi + _GOLDEN_CONJ) % 1.0
 
-            use_lowd_k2 = bool(
-                self.h5_amort
-                and (4 < dim <= 16)
-                and grad_init_pre
-                and self.kappa > 0.0
-                and (r_bar_pre < 0.78 * self.kappa)
-                and not needs_secant
-            )
+            # 3H-3: Exact GPU-vectorized fwad_exact across all low-D (dim <= 16) tasks (faster & noise-free vs K=2).
+            use_lowd_k2 = False
 
             self.record._in_penalty = True
             try:
@@ -3641,7 +3647,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             x_fake,
                             ema_push_res_t=pr_t,
                             is_conditioned=is_conditioned,
-                            max_rank=(2 if dim >= 4 else 1),
+                            max_rank=1,
                             need_secant_meta=False,
                         )
                     g_rf_fused: Optional[torch.Tensor] = None
