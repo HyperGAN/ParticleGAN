@@ -296,7 +296,7 @@ def _update_scale_envelope_t(
     """Exact degree-1, 1e-37-safe zero-sync device-tensor Huber-clamped fast scale + shock-relaxing peak envelope."""
     cur_safe = torch.where(valid, cur_sv, peak_prev.new_zeros(()))
     has_fast = fast_prev > 1e-38
-    fast_clamped = torch.minimum(torch.maximum(cur_safe, fast_prev * _FAST_RATIO_LO), fast_prev * _FAST_RATIO_HI)
+    fast_clamped = cur_safe.clamp(min=fast_prev * _FAST_RATIO_LO, max=fast_prev * _FAST_RATIO_HI)
     fast_cand = torch.where(has_fast, fast_clamped, cur_safe)
     fast_ok = valid & torch.isfinite(fast_cand)
     fast_new = torch.where(fast_ok, fast_cand, fast_prev)
@@ -2537,39 +2537,45 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
         else:
             dir_r = gr_safe
 
+        # P3F-6: Single scale-normalized norm per row & RMS (50-decade safe, -28 ops vs dual unscaled+scaled norms!).
         g_max_r = gr_safe.abs().amax(dim=-1, keepdim=True)
-        g_ext_r = (g_max_r > 1e-38) & ((g_max_r < 1e-18) | (g_max_r > 1e18))
-        g_sc_r = torch.where(g_ext_r, g_max_r, torch.ones_like(g_max_r))
-        g_norm = torch.where(g_ext_r, (gr_safe / g_sc_r).norm(dim=-1, keepdim=True) * g_sc_r, gr_safe.norm(dim=-1, keepdim=True))
+        g_sc_r = g_max_r.clamp_min(1e-38)
+        g_norm = torch.where(
+            g_max_r > 1e-38,
+            (gr_safe / g_sc_r).norm(dim=-1, keepdim=True) * g_sc_r,
+            g_max_r.new_zeros(()),
+        )
         if b1_eff > 0.0:
             d_max_r = dir_r.abs().amax(dim=-1, keepdim=True)
-            d_ext_r = (d_max_r > 1e-38) & ((d_max_r < 1e-18) | (d_max_r > 1e18))
-            d_sc_r = torch.where(d_ext_r, d_max_r, torch.ones_like(d_max_r))
-            d_norm = torch.where(d_ext_r, (dir_r / d_sc_r).norm(dim=-1, keepdim=True) * d_sc_r, dir_r.norm(dim=-1, keepdim=True))
+            d_sc_r = d_max_r.clamp_min(1e-38)
+            d_norm = torch.where(
+                d_max_r > 1e-38,
+                (dir_r / d_sc_r).norm(dim=-1, keepdim=True) * d_sc_r,
+                d_max_r.new_zeros(()),
+            )
         else:
             d_norm = g_norm
 
         if use_zerosync_sort and is_first is not None and w_u_col is not None and n_unique_t is not None:
             active_r = is_first.unsqueeze(1) & fin_row & (g_norm > 1e-36) & (d_norm > 1e-36)
-            d_u = torch.where(is_first.unsqueeze(1), d_norm, torch.zeros_like(d_norm))
-            cur_raw = ((d_norm.square() * w_u_col).sum() / n_unique_t).sqrt()
+            d_u = torch.where(is_first.unsqueeze(1), d_norm, d_norm.new_zeros(()))
             d_u_max = d_u.amax()
-            d_u_ext = torch.isfinite(d_u_max) & (d_u_max > 1e-38) & ((d_u_max < 1e-18) | (d_u_max > 1e18))
-            safe_d_u = torch.where(d_u_ext, d_u_max, d_u_max.new_ones(()))
+            d_u_ok = torch.isfinite(d_u_max) & (d_u_max > 1e-38)
+            safe_d_u = torch.where(d_u_ok, d_u_max, d_u_max.new_ones(()))
             cur_row_rms = torch.where(
-                d_u_ext,
+                d_u_ok,
                 ((d_u / safe_d_u).square().sum() / n_unique_t).sqrt() * safe_d_u,
-                cur_raw,
+                d_u_max.new_zeros(()),
             )
         else:
             active_r = fin_row & (g_norm > 1e-36) & (d_norm > 1e-36)
             d_u_max = d_norm.amax()
-            d_u_ext = torch.isfinite(d_u_max) & (d_u_max > 1e-38) & ((d_u_max < 1e-18) | (d_u_max > 1e18))
-            safe_d_u = torch.where(d_u_ext, d_u_max, d_u_max.new_ones(()))
+            d_u_ok = torch.isfinite(d_u_max) & (d_u_max > 1e-38)
+            safe_d_u = torch.where(d_u_ok, d_u_max, d_u_max.new_ones(()))
             cur_row_rms = torch.where(
-                d_u_ext,
+                d_u_ok,
                 (d_norm / safe_d_u).square().mean().sqrt() * safe_d_u,
-                d_norm.square().mean().sqrt(),
+                d_u_max.new_zeros(()),
             )
 
         if "peak_rms" not in st:
@@ -3156,7 +3162,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 g_raw_b = torch.stack(g_raw_list, dim=0)
                 dot_gd = (g_raw_b * deltas_b).sum(dim=(1, 2), keepdim=True)
                 g_sq = (g_raw_b * g_raw_b).sum(dim=(1, 2), keepdim=True)
-                ok_g = (dot_gd > 0.0) & (g_sq > 1e-38) & torch.isfinite(dot_gd) & torch.isfinite(g_sq)
+                fin_gd = torch.isfinite(torch.cat((dot_gd, g_sq), dim=1)).all(dim=1, keepdim=True)
+                ok_g = (dot_gd > 0.0) & (g_sq > 1e-38) & fin_gd
                 if not all(guard_flags):
                     guard_m = torch.stack(
                         [deltas_b.new_full((), 1.0 if f else 0.0) for f in guard_flags]
@@ -4453,6 +4460,10 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         h1_alpha_t = -0.45 * h1_g_bnc
                     else:
                         h1_alpha_t = -0.50 * h1_g_pot * (1.0 - h1_g_rot) + 0.35 * h1_g_rot
+                    # 3F-P1: Smoothly fade H1 heavy-ball momentum during thermal cooling (s_therm < 0.5) so stale
+                    # higher-temperature momentum never bounces final settling; 100% bit-exact when s_therm >= 0.5!
+                    if s_therm < 0.5:
+                        h1_alpha_t *= _smoothstep01((s_therm - 0.15) / 0.35)
 
             g_off_eq = _smoothstep01((cur_pr_live - 0.12) / 0.15) if (rec is not None and cur_pr_ok) else 0.0
             h4_wiener_scale = (
@@ -4865,13 +4876,17 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         )
                     neg_rf_fh = torch.stack([u_norm_fh.new_full((), -it[10]) for it in fast_h1_queue])
                     if h4_wiener_scale > 0.0:
+                        # P3F-6: Pre-multiply sv_s_eff in Python to drop sv_fh stack + GPU mul (-N-2 ops, bit-exact!).
                         chi_fh = torch.stack([it[4] for it in fast_h1_queue])
-                        s_eff_fh = torch.stack([u_norm_fh.new_full((), it[6]) for it in fast_h1_queue])
-                        w_fast_fh = torch.stack([u_norm_fh.new_full((), h4_wiener_scale * it[7]) for it in fast_h1_queue])
-                        cap_pk_fh = torch.stack([u_norm_fh.new_full((), _REL_SMOOTH_MAX * it[8]) for it in fast_h1_queue])
-                        sv_fh = torch.stack([u_norm_fh.new_full((), it[9]) for it in fast_h1_queue])
-                        s_eff_fh = torch.minimum(s_eff_fh + w_fast_fh * (1.0 - chi_fh), cap_pk_fh)
-                        denom_fh = torch.hypot(u_norm_fh, s_eff_fh * sv_fh).clamp_min(1e-30)
+                        s_sv_fh = torch.stack([u_norm_fh.new_full((), it[6] * it[9]) for it in fast_h1_queue])
+                        wf_sv_fh = torch.stack(
+                            [u_norm_fh.new_full((), h4_wiener_scale * it[7] * it[9]) for it in fast_h1_queue]
+                        )
+                        cap_sv_fh = torch.stack(
+                            [u_norm_fh.new_full((), _REL_SMOOTH_MAX * it[8] * it[9]) for it in fast_h1_queue]
+                        )
+                        s_eff_sv = torch.minimum(s_sv_fh + wf_sv_fh * (1.0 - chi_fh), cap_sv_fh)
+                        denom_fh = torch.hypot(u_norm_fh, s_eff_sv).clamp_min(1e-30)
                     elif any(it[6] > 0.0 for it in fast_h1_queue):
                         s_sv_fh = torch.stack([u_norm_fh.new_full((), it[6] * it[9]) for it in fast_h1_queue])
                         denom_fh = torch.hypot(u_norm_fh, s_sv_fh).clamp_min(1e-30)
@@ -5248,7 +5263,8 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         self._g_probe_arc = float(self._g_probe_arc) + arc_step
                         arc_lim = min(0.04 if adabb_mult > 2.0 else 0.12, 0.70 * delta_g_max_p)
                         h6_skip = bool(
-                            self._ema_pullback_L > 0.0
+                            s_therm >= 0.5
+                            and self._ema_pullback_L > 0.0
                             and d_step_rms > 0.0
                             and math.isfinite(delta_pred)
                             and delta_pred >= 1.35 * delta_g_min_p

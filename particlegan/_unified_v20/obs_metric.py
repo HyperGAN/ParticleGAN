@@ -1471,17 +1471,67 @@ def is_singular_local_manifold_batch(
     if record is not None:
         cached = getattr(record, "_singular_manifold_cache", None)
         if cached is not None:
-            ref, c_ver, c_shape, c_th, c_res = cached
+            ref, c_ver, c_shape, c_th, c_res = cached[:5]
             if ref() is real and c_ver == ver and c_shape == shape and c_th == th:
                 return bool(c_res)
-    res = local_manifold_det_ratio(real) < th
+    is_vec = real.ndim == 2 or (real.ndim >= 3 and all(int(s) == 1 for s in real.shape[2:]))
+    b_r = int(real.shape[0]) if is_vec else 0
+    d = int(real.shape[1]) if (is_vec and real.ndim >= 2) else 0
+    if not is_vec or not (3 <= d <= 64) or b_r < d + 4:
+        res = False
+        yf_cache: Any = None
+    else:
+        with torch.no_grad():
+            yf_cpu = real.detach().reshape(b_r, d).to(device="cpu", dtype=_F64)
+            if b_r > 128:
+                n_det = 128
+                idx_det = (torch.arange(128, dtype=_LONG) * b_r) // 128
+                y_det = yf_cpu.index_select(0, idx_det)
+                same_y_det = False
+            else:
+                n_det = b_r
+                y_det = yf_cpu
+                same_y_det = True
+            mu_det = y_det.mean(dim=0, keepdim=True)
+            yc_det = y_det - mu_det
+            rms_det = yc_det.square().mean().sqrt()
+            det_ratio = 1.0
+            if bool(torch.isfinite(rms_det).item()) and float(rms_det.item()) > 1e-30:
+                xn = yc_det / rms_det
+                k_det = min(max(d + 2, 8), n_det - 1)
+                m_det = min(16, n_det)
+                c_idx = (torch.arange(m_det, dtype=_LONG) * n_det) // m_det
+                centers = xn.index_select(0, c_idx)
+                dist_d = torch.cdist(centers, xn, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
+                dist_d[torch.arange(m_det, dtype=_LONG), c_idx] = _INF
+                _, nn_idx = torch.topk(dist_d, k=k_det, dim=1, largest=False)
+                nbrs = xn.index_select(0, nn_idx.reshape(-1)).reshape(m_det, k_det, d)
+                nbrs_c = nbrs - nbrs.mean(dim=1, keepdim=True)
+                cov_d = torch.bmm(nbrs_c.transpose(1, 2), nbrs_c) / float(k_det)
+                tr_d = cov_d.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
+                valid_tr = torch.isfinite(tr_d) & (tr_d > 1e-18)
+                if int(valid_tr.sum().item()) >= max(1, m_det // 2):
+                    cov_v = cov_d[valid_tr]
+                    scale_v = (tr_d[valid_tr] / float(d)).unsqueeze(-1).unsqueeze(-1)
+                    cov_n = cov_v / scale_v
+                    eye_d = torch.eye(d, dtype=_F64).unsqueeze(0)
+                    chol_d, info_d = torch.linalg.cholesky_ex(cov_n + 1e-12 * eye_d)
+                    ok_d = info_d == 0
+                    if not bool(ok_d.any().item()):
+                        det_ratio = 0.0
+                    else:
+                        diag_d = chol_d[ok_d].diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
+                        det_ratio = float((2.0 * diag_d.log().mean(dim=-1)).exp().median().item())
+            res = det_ratio < th
+            # P3F-5: When singular, stash tiny detached CPU (yf_cpu, mu_det, yc_det, rms_det) for singular_submanifold_normal_bi_if_singular!
+            yf_cache = (yf_cpu, mu_det, yc_det, rms_det, same_y_det) if res else None
     if record is not None:
         try:
             ref_new = weakref.ref(real)
         except TypeError:
             record._singular_manifold_cache = None
         else:
-            record._singular_manifold_cache = (ref_new, ver, shape, th, res)
+            record._singular_manifold_cache = (ref_new, ver, shape, th, res, yf_cache)
     return res
 
 
@@ -1556,6 +1606,168 @@ def singular_submanifold_normal_bi_loss(
     return float(weight) * bi.mean()
 
 
+def singular_submanifold_normal_bi_if_singular(
+    x_fake: torch.Tensor,
+    y_real: torch.Tensor,
+    *,
+    weight: float = 2.0,
+    threshold: float = 1e-3,
+    record: Any = None,
+    reg_rel: float = 1e-4,
+    ell_frac: float = 0.05,
+) -> Tuple[bool, Optional[torch.Tensor]]:
+    """P3F-5 fused singular-manifold detector + normal Born-Infeld loss in ONE GPU->CPU FP64 transfer (bit-exact)."""
+    is_vec = y_real.ndim == 2 or (y_real.ndim >= 3 and all(int(s) == 1 for s in y_real.shape[2:]))
+    if not is_vec:
+        return False, None
+    b_r = int(y_real.shape[0])
+    d = int(y_real.shape[1])
+    if not (3 <= d <= 64) or b_r < d + 4:
+        return False, None
+
+    th = float(threshold)
+    ver = int(getattr(y_real, "_version", 0))
+    shape = tuple(y_real.shape)
+    b_f = int(x_fake.shape[0])
+    want_loss = bool(x_fake.requires_grad and float(weight) > 0.0 and b_f >= 1)
+
+    xf = x_fake.reshape(b_f, -1)
+    yf = y_real.detach().reshape(b_r, d)
+    cached_y_tuple: Any = None
+    if record is not None:
+        cached = getattr(record, "_singular_manifold_cache", None)
+        if cached is not None:
+            ref, c_ver, c_shape, c_th, c_res = cached[:5]
+            if ref() is y_real and c_ver == ver and c_shape == shape and c_th == th:
+                is_sing = bool(c_res)
+                if (not is_sing) or (not want_loss):
+                    return is_sing, None
+                cached_y_tuple = cached[5] if len(cached) > 5 else None
+                if cached_y_tuple is None:
+                    return True, singular_submanifold_normal_bi_loss(
+                        x_fake, y_real, weight=weight, reg_rel=reg_rel, ell_frac=ell_frac
+                    )
+
+    with torch.no_grad():
+        if cached_y_tuple is not None:
+            # P3F-5: Prior step already transferred y_real to CPU -> only transfer x_fake & reuse (mu_det, yc_det, rms_det)!
+            yf_cpu, mu_det, yc_det, rms_det, same_y_det = cached_y_tuple
+            xf_cpu = xf.detach().to(device="cpu", dtype=_F64)
+            is_sing = True
+        else:
+            if want_loss:
+                both_cpu = torch.cat((xf.detach(), yf), dim=0).to(device="cpu", dtype=_F64)
+                xf_cpu = both_cpu[:b_f]
+                yf_cpu = both_cpu[b_f:]
+            else:
+                xf_cpu = None
+                yf_cpu = yf.to(device="cpu", dtype=_F64)
+
+            # 1. Exact local_manifold_det_ratio on yf_cpu (subsampling to 128 when b_r > 128, matching local_manifold_det_ratio).
+            if b_r > 128:
+                n_det = 128
+                idx_det = (torch.arange(128, dtype=_LONG) * b_r) // 128
+                y_det = yf_cpu.index_select(0, idx_det)
+                mu_det = y_det.mean(dim=0, keepdim=True)
+                yc_det = y_det - mu_det
+                rms_det = yc_det.square().mean().sqrt()
+                same_y_det = False
+            else:
+                n_det = b_r
+                mu_det = yf_cpu.mean(dim=0, keepdim=True)
+                yc_det = yf_cpu - mu_det
+                rms_det = yc_det.square().mean().sqrt()
+                same_y_det = True
+
+            det_ratio = 1.0
+            if bool(torch.isfinite(rms_det).item()) and float(rms_det.item()) > 1e-30:
+                xn = yc_det / rms_det
+                k_det = min(max(d + 2, 8), n_det - 1)
+                m_det = min(16, n_det)
+                c_idx = (torch.arange(m_det, dtype=_LONG) * n_det) // m_det
+                centers = xn.index_select(0, c_idx)
+                dist_d = torch.cdist(centers, xn, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
+                dist_d[torch.arange(m_det, dtype=_LONG), c_idx] = _INF
+                _, nn_idx = torch.topk(dist_d, k=k_det, dim=1, largest=False)
+                nbrs = xn.index_select(0, nn_idx.reshape(-1)).reshape(m_det, k_det, d)
+                nbrs_c = nbrs - nbrs.mean(dim=1, keepdim=True)
+                cov_d = torch.bmm(nbrs_c.transpose(1, 2), nbrs_c) / float(k_det)
+                tr_d = cov_d.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
+                valid_tr = torch.isfinite(tr_d) & (tr_d > 1e-18)
+                if int(valid_tr.sum().item()) >= max(1, m_det // 2):
+                    cov_v = cov_d[valid_tr]
+                    scale_v = (tr_d[valid_tr] / float(d)).unsqueeze(-1).unsqueeze(-1)
+                    cov_n = cov_v / scale_v
+                    eye_d = torch.eye(d, dtype=_F64).unsqueeze(0)
+                    chol_d, info_d = torch.linalg.cholesky_ex(cov_n + 1e-12 * eye_d)
+                    ok_d = info_d == 0
+                    if not bool(ok_d.any().item()):
+                        det_ratio = 0.0
+                    else:
+                        diag_d = chol_d[ok_d].diagonal(dim1=-2, dim2=-1).clamp_min(1e-12)
+                        det_ratio = float((2.0 * diag_d.log().mean(dim=-1)).exp().median().item())
+
+            is_sing = det_ratio < th
+            if record is not None:
+                try:
+                    ref_new = weakref.ref(y_real)
+                except TypeError:
+                    record._singular_manifold_cache = None
+                else:
+                    yf_c = (yf_cpu, mu_det, yc_det, rms_det, same_y_det) if is_sing else None
+                    record._singular_manifold_cache = (ref_new, ver, shape, th, is_sing, yf_c)
+
+        if (not is_sing) or (not want_loss) or xf_cpu is None:
+            return is_sing, None
+
+        # 2. Reuse already-transferred (xf_cpu, yf_cpu, mu_det, yc_det, rms_det) for exact singular_submanifold_normal_bi_loss!
+        if same_y_det:
+            mu_g, yc, sc = mu_det, yc_det, rms_det
+        else:
+            mu_g = yf_cpu.mean(dim=0, keepdim=True)
+            yc = yf_cpu - mu_g
+            sc = yc.square().mean().sqrt()
+        if not bool(torch.isfinite(sc).item()):
+            return True, xf[:0].sum()
+        sc_f = float(sc.item())
+        if sc_f <= 1e-30:
+            return True, xf[:0].sum()
+        yu = yc / sc_f
+        xu = (xf_cpu - mu_g) / sc_f
+        k = min(max(d + 2, 10), b_r - 1)
+        dist = torch.cdist(xu, yu, p=2.0, compute_mode="donot_use_mm_for_euclid_dist")
+        idx = torch.topk(dist, k=k, dim=1, largest=False).indices
+        nb_u = yu.index_select(0, idx.reshape(-1)).reshape(b_f, k, d)
+        y0_u = nb_u[:, 0, :]
+        delta = nb_u - y0_u.unsqueeze(1)
+        cov = torch.bmm(delta.transpose(1, 2), delta) / float(k)
+        tr = cov.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
+        valid = torch.isfinite(tr) & (tr > 1e-18)
+        lam = (float(reg_rel) * tr.clamp_min(1e-18) / float(d)).view(b_f, 1, 1)
+        eye = torch.eye(d, dtype=_F64).unsqueeze(0).expand(b_f, d, d)
+        chol, info = torch.linalg.cholesky_ex(cov + lam * eye)
+        ok = valid & (info == 0)
+        inv_reg = torch.cholesky_solve(eye, chol)
+        p_perp_cpu = torch.where(ok.view(b_f, 1, 1), lam * inv_reg, torch.zeros_like(inv_reg))
+        y0_cpu = yf_cpu.index_select(0, idx[:, 0])
+        packed_dev = torch.cat((p_perp_cpu.reshape(b_f, d * d), y0_cpu), dim=1).to(
+            device=xf.device, dtype=torch.float32
+        )
+        p_perp_dev = packed_dev[:, : d * d].reshape(b_f, d, d)
+        y0_dev = packed_dev[:, d * d :]
+
+    inv_sc = 1.0 / sc_f
+    ell_u = float(ell_frac)
+    diff_u = (xf.float() - y0_dev) * inv_sc
+    v_perp_u = torch.bmm(p_perp_dev, diff_u.unsqueeze(-1)).squeeze(-1)
+    sq_u = v_perp_u.square().sum(dim=-1)
+    rad_u = torch.sqrt(ell_u * ell_u + sq_u)
+    bi_u = sq_u / (rad_u + ell_u).clamp_min(1e-30)
+    fmax = torch.finfo(xf.dtype).max * (0.25 / math.sqrt(float(d) + 1.0))
+    bi = (bi_u * sc_f).clamp_max(fmax).to(dtype=xf.dtype)
+    return True, float(weight) * bi.mean()
+
+
 __all__ = [
     "IntrinsicSubspace",
     "co_observed_born_infeld_cost",
@@ -1572,6 +1784,7 @@ __all__ = [
     "local_manifold_det_ratio",
     "mask_conditioned_fiber_transport_loss",
     "masked_observation_transport_loss",
+    "singular_submanifold_normal_bi_if_singular",
     "singular_submanifold_normal_bi_loss",
     "subspace_split_transport_loss",
 ]

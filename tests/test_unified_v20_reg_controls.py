@@ -1550,14 +1550,49 @@ def test_unified_v20_phase3d_m2_stage2_r1_p1_minimax_d1_h5_mid_and_d3_dedup() ->
     assert ref_xa() is None, "observe_scale dedup key must not retain strong tensor references"
 
 
-def test_unified_v20_phase3e_p1_exact_signal_exempt_host_gate(monkeypatch) -> None:
-    """Phase 3E 3E-P1: fwad_exact skips _build_signal_exempt_basis when lam_cap > 0 or p_mem >= 0.15, and runs in floor regime."""
+def test_unified_v20_phase3f_m1_wide_psn_h5_guard_and_p1_exact_exempt(monkeypatch) -> None:
+    """Phase 3F 3F-M1 + 3F-P1: wide non-BN PSN critics never H5-skip (stops Arm C sawtooth); fwad_exact retains signal-exempt basis."""
     import particlegan._unified_v20.penalty as p20
 
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    gen = torch.Generator().manual_seed(2026351)
+    gen = torch.Generator().manual_seed(2026361)
 
+    # 1. 3F-M1: Wide non-BN per-sample-norm spatial critic (spatial_cap > 0, has_psn=True, has_bn=False)
+    #    MUST fire fwAD every step (w_acc=1.0), even when r_bar=0.02 & p_mem=0.0 & ema_push_res=0.05!
+    #    Meanwhile BN, NoNorm, and narrow GN (spatial_cap=0.0, Arm B) still skip cleanly under H5.
+    xr_sp = torch.randn((4, 32), generator=gen)
+    xf_sp = torch.randn((4, 32), generator=gen)
+    for has_psn, has_bn, sp_cap, exp_fire in (
+        (True, False, 1.0, True),   # Wide GN ResNet (Arm C) -> 0% H5 skip (always fires!)
+        (True, True, 1.0, False),   # BN critic -> H5 skip untouched
+        (False, False, 1.0, False), # NoNorm / DCGAN critic -> H5 skip untouched
+        (True, False, 0.0, False),  # Narrow GN (Arm B) / MLP -> H5 skip untouched
+    ):
+        rec_f = UnifiedV20StepRecord()
+        rec_f._critic_has_per_sample_norm = has_psn
+        rec_f._critic_has_batchnorm = has_bn
+        rec_f._critic_spatial_cap = sp_cap
+        rec_f.ema_grad_sq = 0.02 ** 2
+        rec_f.grad_sq_initialized = True
+        rec_f.ema_push_res = 0.05
+        rec_f.p_mem = 0.0
+        rec_f.ema_margin = 0.05
+        rec_f.margin_initialized = True
+        rec_f.d_action_acc = 0.0
+        rec_f.d_amort_count = 0.0
+        rec_f.observed_steps = 10
+        kern_f = _UnifiedV20PenaltyKernel(
+            record=rec_f, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True
+        )
+        got_fire, got_w, _, _, _ = kern_f._step_h5_amort_gate(xr_sp, xf_sp, (), allow_live_reuse=False)
+        assert got_fire is exp_fire, (
+            f"3F-M1 H5 guard mismatch for (psn={has_psn}, bn={has_bn}, cap={sp_cap}): got {(got_fire, got_w)}"
+        )
+        if exp_fire:
+            assert got_w == 1.0
+
+    # 2. 3F-P1: fwad_exact retains exact signal-exempt basis across Hill-Cap & floor regimes (reverts 3E-P1 for polytope cost_angle_ks!).
     calls = [0]
     orig_build = p20._build_signal_exempt_basis
 
@@ -1574,44 +1609,21 @@ def test_unified_v20_phase3e_p1_exact_signal_exempt_host_gate(monkeypatch) -> No
     kern = _UnifiedV20PenaltyKernel(
         record=rec, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
     )
+    for st_i, r_val in ((1, 1.10), (2, 0.60)):
+        rec.ema_grad_sq = r_val ** 2
+        rec.grad_sq_initialized = True
+        rec.p_mem = 0.0
+        calls[0] = 0
+        pv, _ = kern.penalty(critic_v, xr_v, xf_v, step=st_i)
+        assert torch.isfinite(pv) and calls[0] == 1, f"3F-P1 fwad_exact must keep signal-exempt basis active at r_bar={r_val}"
 
-    # 1. r_bar = 1.10 > 0.85*kappa (Hill-Cap active): exact signal-exempt basis MUST be skipped (0 calls)!
-    rec.ema_grad_sq = 1.10 ** 2
-    rec.grad_sq_initialized = True
-    rec.p_mem = 0.0
-    calls[0] = 0
-    pv_hi, _ = kern.penalty(critic_v, xr_v, xf_v, step=1)
-    assert torch.isfinite(pv_hi) and calls[0] == 0, f"3E-P1 must skip signal-exempt basis at r_bar=1.10, got {calls[0]} calls"
-
-    # 2. p_mem = 0.20 >= 0.15 (memorization regime): exact signal-exempt basis MUST be skipped (0 calls)!
-    rec.ema_grad_sq = 0.40 ** 2
-    rec.p_mem = 0.20
-    calls[0] = 0
-    pv_pm, _ = kern.penalty(critic_v, xr_v, xf_v, step=2)
-    assert torch.isfinite(pv_pm) and calls[0] == 0, f"3E-P1 must skip signal-exempt basis at p_mem=0.20, got {calls[0]} calls"
-
-    # 3. Pure floor regime (r_bar = 0.60 <= 0.85*kappa & p_mem = 0.0): exact signal-exempt basis MUST run (1 call)!
-    rec.ema_grad_sq = 0.60 ** 2
-    rec.p_mem = 0.0
-    calls[0] = 0
-    pv_fl, _ = kern.penalty(critic_v, xr_v, xf_v, step=3)
-    assert torch.isfinite(pv_fl) and calls[0] == 1, f"3E-P1 must run signal-exempt basis in floor regime, got {calls[0]} calls"
-
-    # 4. Low-D image fwad_exact (dim = 1*4*4 = 16): same 3E-P1 gate applies cleanly!
     critic_i = nn.Sequential(nn.Flatten(), nn.Linear(16, 16), nn.SiLU(), nn.Linear(16, 1))
     xr_i = torch.randn((8, 1, 4, 4), generator=gen)
     xf_i = torch.randn((8, 1, 4, 4), generator=gen)
     rec.ema_grad_sq = 1.10 ** 2
-    rec.p_mem = 0.0
     calls[0] = 0
-    pi_hi, _ = kern.penalty(critic_i, xr_i, xf_i, step=4)
-    assert torch.isfinite(pi_hi) and calls[0] == 0, f"3E-P1 low-D image must skip at r_bar=1.10, got {calls[0]} calls"
-
-    rec.ema_grad_sq = 0.60 ** 2
-    rec.p_mem = 0.0
-    calls[0] = 0
-    pi_fl, _ = kern.penalty(critic_i, xr_i, xf_i, step=5)
-    assert torch.isfinite(pi_fl) and calls[0] == 1, f"3E-P1 low-D image must run in floor regime, got {calls[0]} calls"
+    pi, _ = kern.penalty(critic_i, xr_i, xf_i, step=3)
+    assert torch.isfinite(pi) and calls[0] == 1, "3F-P1 low-D image fwad_exact must keep signal-exempt basis active"
 
 
 

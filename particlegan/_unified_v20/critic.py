@@ -139,6 +139,20 @@ def _etc_splitmix_randn(
     return z_all.reshape(shape)
 
 
+_ETC_TRIU_CACHE: Dict[Tuple[int, str], torch.Tensor] = {}
+
+
+def _cached_etc_triu(b: int, device: torch.device) -> torch.Tensor:
+    key = (int(b), str(device))
+    cached = _ETC_TRIU_CACHE.get(key)
+    if cached is None:
+        if len(_ETC_TRIU_CACHE) >= 64:
+            _ETC_TRIU_CACHE.clear()
+        cached = torch.triu_indices(b, b, offset=1, device=device)
+        _ETC_TRIU_CACHE[key] = cached
+    return cached
+
+
 @torch.no_grad()
 def _etc_half_chords(
     x_half: torch.Tensor,
@@ -148,17 +162,39 @@ def _etc_half_chords(
     b = int(x_half.shape[0])
     flat = x_half.detach().float().reshape(b, -1)
     dmat = torch.cdist(feat_half, feat_half, p=2.0)
-    triu = torch.triu_indices(b, b, offset=1, device=dmat.device)
+    triu = _cached_etc_triu(b, dmat.device)
     tri_vals = dmat[triu[0], triu[1]]
     med_all = tri_vals.median() if tri_vals.numel() > 0 else dmat.new_zeros(())
-    dmat_nd = dmat.clone()
-    dmat_nd.fill_diagonal_(float("inf"))
-    nn_d, nn_idx = dmat_nd.min(dim=1)
+    dmat.fill_diagonal_(float("inf"))
+    nn_d, nn_idx = dmat.min(dim=1)
     safe_med = torch.where(med_all > 1e-12, med_all, med_all.new_ones(()))
     r_nn = torch.where(med_all > 1e-12, nn_d.median() / safe_med, med_all.new_zeros(()))
     dup_frac = (nn_d <= (1e-5 * safe_med)).to(dtype=torch.float32).mean()
     chords = flat.index_select(0, nn_idx) - flat
     return chords, med_all, dup_frac, r_nn
+
+
+@torch.no_grad()
+def _etc_both_half_chords(
+    x_det: torch.Tensor,
+    feat: torch.Tensor,
+    half: int,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """P3F-2 batched dual-half empirical tangent chords (1 batched cdist/min/median + cached triu_indices)."""
+    flat_2 = x_det[: 2 * half].float().reshape(2, half, -1)
+    feat_2 = feat[: 2 * half].reshape(2, half, -1)
+    dmat_2 = torch.cdist(feat_2, feat_2, p=2.0)
+    triu = _cached_etc_triu(half, dmat_2.device)
+    tri_vals_2 = dmat_2[:, triu[0], triu[1]]
+    med_2 = tri_vals_2.median(dim=1).values if tri_vals_2.shape[1] > 0 else dmat_2.new_zeros((2,))
+    dmat_2.diagonal(dim1=-2, dim2=-1).fill_(float("inf"))
+    nn_d_2, nn_idx_2 = dmat_2.min(dim=2)
+    safe_med_2 = torch.where(med_2 > 1e-12, med_2, med_2.new_ones(()))
+    r_nn_2 = torch.where(med_2 > 1e-12, nn_d_2.median(dim=1).values / safe_med_2, med_2.new_zeros(()))
+    dup_2 = (nn_d_2 <= (1e-5 * safe_med_2.unsqueeze(1))).to(dtype=torch.float32).mean(dim=1)
+    v_a = flat_2[0].index_select(0, nn_idx_2[0]) - flat_2[0]
+    v_b = flat_2[1].index_select(0, nn_idx_2[1]) - flat_2[1]
+    return v_a, v_b, med_2, dup_2, r_nn_2
 
 
 def _has_spatial_dims(x: torch.Tensor) -> bool:
@@ -1171,17 +1207,18 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 feat = project_transport_features(x_det, max_spatial=8).float()
             if feat.ndim != 2 or int(feat.shape[0]) != b:
                 feat = x_det.reshape(b, -1).float()
-            v_a, med_a, dup_a, rnn_a = _etc_half_chords(x_det[:half], feat[:half])
-            v_b, med_b, dup_b, rnn_b = _etc_half_chords(x_det[half : 2 * half], feat[half : 2 * half])
-            ok_a = torch.isfinite(med_a) & (med_a > 1e-12) & (dup_a <= _ETC_DUP_MAX) & torch.isfinite(v_a).all()
-            ok_b = torch.isfinite(med_b) & (med_b > 1e-12) & (dup_b <= _ETC_DUP_MAX) & torch.isfinite(v_b).all()
-            both_ok = ok_a & ok_b
-            g_a = torch.where(ok_a, _etc_smoothstep01_t((rnn_a - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_a.new_zeros(()))
-            g_b = torch.where(ok_b, _etc_smoothstep01_t((rnn_b - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_b.new_zeros(()))
-            g_sp = 0.5 * (g_a + g_b)
+            v_a, v_b, med_2, dup_2, rnn_2 = _etc_both_half_chords(x_det, feat, half)
+            fin_v = torch.stack((torch.isfinite(v_a).all(), torch.isfinite(v_b).all()))
+            ok_2 = torch.isfinite(med_2) & (med_2 > 1e-12) & (dup_2 <= _ETC_DUP_MAX) & fin_v
+            both_ok = ok_2.all()
+            g_2 = torch.where(ok_2, _etc_smoothstep01_t((rnn_2 - _ETC_RNN_LO) / _ETC_RNN_WIDTH), med_2.new_zeros(()))
+            g_sp = 0.5 * g_2.sum()
             eff_rho_t = torch.where(both_ok, g_sp * (_ETC_BASE_RHO * g_onman * p_etc), g_sp.new_zeros(()))
-            self._etc_v_a = torch.where(both_ok, v_a, torch.zeros_like(v_a))
-            self._etc_v_b = torch.where(both_ok, v_b, torch.zeros_like(v_b))
+            # P3F-2: Short-circuit when eff_rho == 0 (saves 84 hook ops/step on polytope; 0 entries on grid100/dcgan_r256!).
+            if float(eff_rho_t.item()) <= 0.0:
+                return
+            self._etc_v_a = v_a
+            self._etc_v_b = v_b
             self._etc_eff_rho = eff_rho_t
             self._etc_shape = tuple(int(s) for s in x_det.shape[1:])
             self._etc_call_salt = 0

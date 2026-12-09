@@ -1270,6 +1270,7 @@ def _build_signal_exempt_basis(
     max_r = fr_c.abs().amax() if b_r > 0 else xr_f.new_zeros(())
     max_f = ff_c.abs().amax() if b_f > 0 else xr_f.new_zeros(())
     c_scale = torch.maximum(max_r, max_f).clamp_min(1e-38)
+    fin_c_scale = torch.isfinite(c_scale)
     fr_u = fr_c / c_scale
     ff_u = ff_c / c_scale
     same_feat_space = feat_r is xr_f and feat_f is xf_f
@@ -1279,14 +1280,14 @@ def _build_signal_exempt_basis(
 
     if (not is_conditioned) and b_r >= 2:
         top2_i_mat: Optional[torch.Tensor] = None
+        top2_d_mat: Optional[torch.Tensor] = None
         if b_r <= 1024:
             d_rr = torch.cdist(fr_u, fr_u, p=2.0)
             d_rr.fill_diagonal_(float("inf"))
             if b_r >= 3:
-                top2_d, top2_i_mat = torch.topk(d_rr, k=2, dim=1, largest=False)
-                nn_d_rr, nn_rr = top2_d[:, 0], top2_i_mat[:, 0]
-                nn_d_rr2, nn_rr2 = top2_d[:, 1], top2_i_mat[:, 1]
-                del top2_d
+                top2_d_mat, top2_i_mat = torch.topk(d_rr, k=2, dim=1, largest=False)
+                nn_d_rr, nn_rr = top2_d_mat[:, 0], top2_i_mat[:, 0]
+                nn_d_rr2, nn_rr2 = top2_d_mat[:, 1], top2_i_mat[:, 1]
             else:
                 nn_d_rr, nn_rr = d_rr.min(dim=1)
                 nn_d_rr2, nn_rr2 = nn_d_rr, nn_rr
@@ -1312,28 +1313,26 @@ def _build_signal_exempt_basis(
         dup_frac = is_dup.float().mean()
         g_cont = 1.0 - _smoothstep01_t((dup_frac - 0.02) / 0.06)
         if same_feat_space and top2_i_mat is not None and b_r >= 3 and dim >= 2:
-            # 3D-P2: Fused single top-2 gather + norm + normalize for both tangent t_r and 2-NN collinearity g_thin:
+            # 3D-P2 + P3F-7: Fused single top-2 gather + norm + 1 packed isfinite across top2_d & len_top2_u!
             diff_top2 = fr_u[top2_i_mat] - fr_u.unsqueeze(1)
             len_top2_u = diff_top2.norm(dim=-1)
             len_rr_u = len_top2_u[:, 0]
             len_rr2_u = len_top2_u[:, 1]
             u_top2 = diff_top2 / len_top2_u.clamp_min(1e-38).unsqueeze(-1)
             del diff_top2, top2_i_mat
+            if top2_d_mat is None:
+                top2_d_mat = torch.stack((nn_d_rr, nn_d_rr2), dim=1)
+            fin_t2 = torch.isfinite(torch.cat((top2_d_mat, len_top2_u), dim=1))
+            del top2_d_mat
             if need_secant_meta:
                 len_rr = len_rr_u * c_scale
                 fin_rr = torch.isfinite(len_rr)
             else:
                 len_rr = len_rr_u
-                fin_rr = torch.isfinite(len_rr_u) & torch.isfinite(c_scale)
-            valid_t = (~is_dup) & torch.isfinite(nn_d_rr) & (len_rr_u > 0.0) & fin_rr
+                fin_rr = fin_t2[:, 2] & fin_c_scale
+            valid_t = (~is_dup) & fin_t2[:, 0] & (len_rr_u > 0.0) & fin_rr
             t_r = torch.where(valid_t.unsqueeze(1), u_top2[:, 0], torch.zeros_like(xr_f))
-            valid_t2 = (
-                valid_t
-                & torch.isfinite(nn_d_rr2)
-                & (nn_d_rr2 >= dup_thresh_r)
-                & (len_rr2_u > 0.0)
-                & torch.isfinite(len_rr2_u)
-            )
+            valid_t2 = valid_t & fin_t2[:, 1] & (nn_d_rr2 >= dup_thresh_r) & (len_rr2_u > 0.0) & fin_t2[:, 3]
             cos12_sq = (u_top2[:, 0] * u_top2[:, 1]).sum(dim=1).square().clamp(0.0, 1.0)
             del u_top2
             valid_f = valid_t2.float()
@@ -1470,7 +1469,7 @@ def _build_signal_exempt_basis(
                 len_rf, len_fr = len_e[:b_r], len_e[b_r:]
             else:
                 len_rf, len_fr = None, None
-                fin_e = torch.isfinite(len_e_u) & torch.isfinite(c_scale)
+                fin_e = torch.isfinite(len_e_u) & fin_c_scale
             valid_e = (scale_rf_u > 1e-12) & (nn_d_e >= dup_thresh_rf) & (len_e_u > 0.0) & fin_e
             e_rf_batched = torch.where(
                 valid_e.unsqueeze(1), diff_e / len_e_u.clamp_min(1e-38).unsqueeze(1), torch.zeros_like(diff_e)
@@ -2824,7 +2823,14 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         rec = self.record
         grad_init_host = bool(_read_rec_host_attr(rec, "_grad_sq_initialized_val", "grad_sq_initialized", False))
         r_bar_host = math.sqrt(max(0.0, float(_read_rec_host_attr(rec, "_ema_grad_sq_val", "ema_grad_sq", 0.0))))
-        if not self.h5_amort or self.lazy_k > 1:
+        # 3F-M1: Prevent H5 fwAD/cov_floor skipping on wide non-BN per-sample-norm spatial critics (e.g. GN ResNet Arm C),
+        # eliminating the 3-step unregularized memorization sawtooth while keeping BN, NoNorm, MLP, & Arm B untouched.
+        wide_psn_non_bn = bool(
+            getattr(rec, "_critic_has_per_sample_norm", False)
+            and (not getattr(rec, "_critic_has_batchnorm", False))
+            and float(getattr(rec, "_critic_spatial_cap", 0.0)) > 0.0
+        )
+        if not self.h5_amort or self.lazy_k > 1 or wide_psn_non_bn:
             if getattr(rec, "_ema_grad_sq_t", None) is not None or getattr(rec, "_grad_sq_init_t", None) is not None:
                 grad_init_host = bool(getattr(rec, "grad_sq_initialized", False))
                 r_bar_host = math.sqrt(max(0.0, float(getattr(rec, "ema_grad_sq", 0.0))))
@@ -3588,8 +3594,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
 
                 if (not use_lowd_k2) and (not needs_secant):
                     grad_mode = "fwad_exact"
-                    # 3E-P1: Gate exact signal-exempt basis & grad-vec on _highd_can_signal_exempt_host() (-236 disps when lam_cap > 0!).
-                    want_exact_exempt = bool(dim >= 2 and self._highd_can_signal_exempt_host())
+                    # 3F-P1: Keep exact signal-exempt basis active on fwad_exact (reverts 3E-P1 for polytope cost_angle_ks!).
+                    want_exact_exempt = bool(self.h2_hill and dim >= 2 and self.lambda_floor > 0.0)
                     g_r: Optional[torch.Tensor] = None
                     g_f: Optional[torch.Tensor] = None
                     ex_basis: Optional[Dict[str, Any]] = None
@@ -4649,8 +4655,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     try:
                         if dim <= 16:
                             grad_mode = "fwad_exact"
-                            # 3E-P1: Same 0-sync host pre-check for low-D image exact signal exemption.
-                            want_img_ld_exempt = bool(dim >= 2 and self._highd_can_signal_exempt_host())
+                            want_img_ld_exempt = bool(self.h2_hill and dim >= 2 and self.lambda_floor > 0.0)
                             g_ir: Optional[torch.Tensor] = None
                             g_if: Optional[torch.Tensor] = None
                             img_ld_basis: Optional[Dict[str, Any]] = None

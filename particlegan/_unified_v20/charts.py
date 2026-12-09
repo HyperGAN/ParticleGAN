@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import math
 import struct
-from typing import Optional, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import torch
 import torch.nn.functional as F
@@ -20,6 +20,25 @@ from .._stats import pairwise_sq_dist
 
 _PHI1 = 0.6180339887498949
 _PHI2 = 0.7548776662466927
+_WEYL_CPU_CACHE: Dict[int, torch.Tensor] = {}
+
+
+def _one_hot_f32(idx: torch.Tensor, num_classes: int) -> torch.Tensor:
+    """Zero-sync FP32 one-hot encoding for indices already guaranteed in ``[0, num_classes - 1]``."""
+    out = torch.zeros((int(idx.shape[0]), int(num_classes)), device=idx.device, dtype=torch.float32)
+    return out.scatter_(1, idx.unsqueeze(1), 1.0)
+
+
+def _cached_weyl_cpu(n: int) -> torch.Tensor:
+    """Cached deterministic 1D CPU Weyl tie-breaker vector (avoids per-call arange/mul/remainder)."""
+    key = int(n)
+    cached = _WEYL_CPU_CACHE.get(key)
+    if cached is None:
+        if len(_WEYL_CPU_CACHE) >= 64:
+            _WEYL_CPU_CACHE.clear()
+        cached = torch.remainder((torch.arange(key, dtype=torch.float32, device="cpu") + 0.5) * _PHI1, 1.0)
+        _WEYL_CPU_CACHE[key] = cached
+    return cached
 
 
 def _quantile_1d_sorted(s: torch.Tensor, q: float) -> torch.Tensor:
@@ -172,7 +191,7 @@ def _estimate_initial_sq_dev(points: torch.Tensor, y_u_ref: Optional[torch.Tenso
         ell_ref = _batch_nn_scale_u(y_u_ref, quantile=0.25) * scale
         d2_yc = pairwise_sq_dist(y_u_ref * scale / scale, points / scale)
         assign = d2_yc.argmin(dim=1)
-        oh = F.one_hot(assign, num_classes=k).to(dtype=torch.float32)
+        oh = _one_hot_f32(assign, k)
         counts = oh.sum(dim=0)
         diff_sq = (y_u_ref * scale - points[assign]).square().sum(dim=1)
         sq_sum = oh.mT @ diff_sq
@@ -222,6 +241,7 @@ def update_streaming_charts(
     split_eps: float = 1e-3,
     max_spatial: int = 8,
     allow_dead_revival: bool = True,
+    _out_d_scale: Optional[List[float]] = None,
 ) -> Tuple[
     torch.Tensor,
     torch.Tensor,
@@ -247,7 +267,8 @@ def update_streaming_charts(
         raise ValueError("y_real must have positive batch size and feature dimension")
 
     k_cap = max(2, int(max_charts))
-    scale_init = y.abs().amax().clamp_min(1e-12)
+    y_amax = y.abs().amax()
+    scale_init = y_amax.clamp_min(1e-12)
     y_u_init = y / scale_init
 
     if (
@@ -269,7 +290,7 @@ def update_streaming_charts(
         k0 = c_init.shape[0]
         d2_init = pairwise_sq_dist(y_u_init, c_init / scale_init)
         assign0 = d2_init.argmin(dim=1)
-        oh0 = F.one_hot(assign0, num_classes=k0).to(dtype=torch.float32)
+        oh0 = _one_hot_f32(assign0, k0)
         b_cnt0 = oh0.sum(dim=0)
         new_count = b_cnt0.clamp_min(0.5)
         b_sum0 = oh0.mT @ y
@@ -362,7 +383,7 @@ def update_streaming_charts(
 
     k = cur_sum.shape[0]
     centroids_prev = cur_sum / cur_count.clamp_min(1e-8).unsqueeze(1)
-    scale_u = torch.maximum(y.abs().amax(), centroids_prev.abs().amax()).clamp_min(1e-12)
+    scale_u = torch.maximum(y_amax, centroids_prev.abs().amax()).clamp_min(1e-12)
     y_u = y / scale_u
     c_u = centroids_prev / scale_u
 
@@ -370,7 +391,7 @@ def update_streaming_charts(
     d2_min_u, assign = d2_u.min(dim=1)
     d2_min = d2_min_u * (scale_u * scale_u)
 
-    oh_batch = F.one_hot(assign, num_classes=k).to(dtype=torch.float32)
+    oh_batch = _one_hot_f32(assign, k)
     batch_count = oh_batch.sum(dim=0)
     batch_sum = oh_batch.mT @ y
 
@@ -390,7 +411,24 @@ def update_streaming_charts(
     r2c_rms_t = torch.sqrt(d2_min_u.mean() / pair_spread_u)
     prev_var = (cur_sq_dev / cur_count.clamp_min(1e-8)).clamp_min((1e-10 * scale_u * scale_u).clamp_min(1e-24))
     out_of_chart = (d2_min > 12.0 * prev_var[assign]).to(dtype=torch.float32).mean()
-    r2c_rms, out_frac = torch.stack((r2c_rms_t, out_of_chart)).tolist()
+    # P3F-1: Precompute on-device dead_mask & pack into the existing shock sync (-1 full CUDA sync/step, bit-exact!).
+    shock_t = torch.maximum(((r2c_rms_t - 0.50) / 0.35).clamp(0.0, 1.0), ((out_of_chart - 0.55) / 0.30).clamp(0.0, 1.0))
+    alpha_eff_t = (float(alpha) + (0.65 - float(alpha)) * (shock_t * shock_t)).clamp_max(0.65)
+    new_count = (1.0 - alpha_eff_t) * cur_count + alpha_eff_t * batch_count
+    mean_count = new_count.mean()
+    dead_mask = new_count < (float(revival_tau) * mean_count)
+    dead_any_t = (
+        dead_mask.any().to(dtype=torch.float32)
+        if (allow_dead_revival and k >= 2)
+        else r2c_rms_t.new_zeros(())
+    )
+    if _out_d_scale is not None:
+        r2c_rms, out_frac, dead_any_f, d_sc_v = torch.stack(
+            (r2c_rms_t, out_of_chart, dead_any_t, y_amax.clamp_min(1e-6))
+        ).tolist()
+        _out_d_scale.append(float(d_sc_v))
+    else:
+        r2c_rms, out_frac, dead_any_f = torch.stack((r2c_rms_t, out_of_chart, dead_any_t)).tolist()
     shock_r2c = max(0.0, min(1.0, (float(r2c_rms) - 0.50) / 0.35))
     shock_out = max(0.0, min(1.0, (float(out_frac) - 0.55) / 0.30))
     shock = max(shock_r2c, shock_out)
@@ -399,7 +437,7 @@ def update_streaming_charts(
         k_new = c_new.shape[0]
         d2_n = pairwise_sq_dist(y / scale_u, c_new / scale_u)
         asg_n = d2_n.argmin(dim=1)
-        b_cnt_n = F.one_hot(asg_n, num_classes=k_new).to(dtype=torch.float32).sum(dim=0)
+        b_cnt_n = _one_hot_f32(asg_n, k_new).sum(dim=0)
         new_count = b_cnt_n.clamp_min(0.5)
         new_sum = c_new * new_count.unsqueeze(1)
         var_new = _estimate_initial_sq_dev(c_new, y_u_ref=y_u)
@@ -423,18 +461,15 @@ def update_streaming_charts(
     alpha_eff = float(min(0.65, alpha + (0.65 - alpha) * (shock * shock)))
 
     new_sum = (1.0 - alpha_eff) * cur_sum + alpha_eff * batch_sum
-    new_count = (1.0 - alpha_eff) * cur_count + alpha_eff * batch_count
     # Keep variance anchored when batch_count == 0 on an unvisited mode:
     # both new_sq_dev and new_count decay by (1 - alpha_eff), so their ratio V_k / N_k
     # remains exact on unvisited modes without decaying toward zero!
     new_sq_dev = ((1.0 - alpha_eff) * cur_sq_dev + alpha_eff * batch_sq_dev).clamp_min(1e-24)
 
-    mean_count = new_count.mean()
-    dead_mask = new_count < (float(revival_tau) * mean_count)
     phase = float(revival_phase)
     total_revivals = int(revivals)
 
-    if allow_dead_revival and bool(dead_mask.any()) and k >= 2:
+    if allow_dead_revival and (float(dead_any_f) > 0.5) and k >= 2:
         dead_indices = torch.nonzero(dead_mask, as_tuple=False).squeeze(1).tolist()
         coord_std = y.std(dim=0, unbiased=False) + (1e-6 * scale_u).clamp_min(1e-15)
         dim_idx = torch.arange(1, dim + 1, device=y.device, dtype=torch.float32)
@@ -509,11 +544,15 @@ def compute_chart_valley_gate(
     scale = torch.maximum(y_feat.abs().amax(), charts.abs().amax()).clamp_min(1e-12)
     y_u = y_feat.float() / scale
     c_u = charts.float() / scale
-    d_yc = torch.cdist(y_u, c_u, p=2.0)
-    yc_q75 = _quantile_1d_fast(d_yc.amin(dim=1), 0.75) * scale
     y_mid_u = 0.5 * (y_u + torch.roll(y_u, shifts=1, dims=0))
-    d_mc = torch.cdist(y_mid_u, c_u, p=2.0)
-    mid_q75 = _quantile_1d_fast(d_mc.amin(dim=1), 0.75) * scale
+    d_both = torch.cdist(torch.cat((y_u, y_mid_u), dim=0), c_u, p=2.0).amin(dim=1).view(2, b_r)
+    s_both = d_both.sort(dim=1).values
+    qf = struct.unpack("f", struct.pack("f", 0.75))[0]
+    pos = qf * float(b_r - 1)
+    lo = int(math.floor(pos))
+    hi = int(math.ceil(pos))
+    q75_both = (s_both[:, lo] if lo == hi else torch.lerp(s_both[:, lo], s_both[:, hi], pos - float(lo))) * scale
+    yc_q75, mid_q75 = q75_both.unbind(0)
     denom = torch.maximum(yc_q75, ell_chart.detach().float()).clamp_min((1e-6 * scale).clamp_min(1e-15))
     nu_val = mid_q75 / denom
     u_val = ((nu_val - 0.85 * float(rho)) / 1.50).clamp(0.0, 1.0)
@@ -589,12 +628,12 @@ def laguerre_hard_commitment(
         rem = int(b_f - int(quotas.sum().item()))
         if rem > 0:
             frac = raw_q - quotas.to(dtype=torch.float32)
-            weyl_k = torch.remainder((torch.arange(k, dtype=torch.float32, device="cpu") + 0.5) * _PHI1, 1.0)
+            weyl_k = _cached_weyl_cpu(k)
             rem_score = frac + 1e-4 * prox_k + 1e-7 * weyl_k
             top_rem = torch.topk(rem_score, k=min(rem, k), largest=True).indices
             quotas[top_rem] += 1
         top2 = torch.topk(s_cpu, k=2, dim=1, largest=True).values
-        weyl_b = torch.remainder((torch.arange(b_f, dtype=torch.float32, device="cpu") + 0.5) * _PHI1, 1.0)
+        weyl_b = _cached_weyl_cpu(b_f)
         margins = top2[:, 0] - top2[:, 1] + 1e-7 * weyl_b
         order = torch.argsort(margins, descending=True)
         row_order = torch.argsort(s_cpu, dim=1, descending=True, stable=True).tolist()
@@ -667,7 +706,7 @@ def deconflicted_chart_routing(
     # Update persistent in-basin fake chart occupancy EMA (zero RNG, clock-free, CUDA-deterministic, 0-sync).
     in_basin = d_near <= basin_near
     batch_fake_cnt = (
-        F.one_hot(near_idx, num_classes=k).to(dtype=torch.float32)
+        _one_hot_f32(near_idx, k)
         * in_basin.to(dtype=torch.float32).unsqueeze(1)
     ).sum(dim=0)
     batch_fake_frac = batch_fake_cnt / float(max(1, b_f))
@@ -710,8 +749,13 @@ def deconflicted_chart_routing(
     #    since target_idx reduces identically to near_idx and g_rebal_row is identically zero.
     u_th = min(1.0, max(0.0, (float(s_thermal) - 0.02) / 0.18))
     s_th_gate = u_th * u_th * (3.0 - 2.0 * u_th)
-    total_def = float(deficit_k.sum().item()) if s_th_gate > 1e-4 else 0.0
-    need_rebal = total_def > 1e-4 and s_th_gate > 1e-4
+    # P3F-1: When s_th_gate > 0.5, Laguerre always runs & cross_chart already checks (win_def > 0) -> skip total_def CUDA sync!
+    if s_th_gate > 0.5:
+        need_rebal = True
+    elif s_th_gate > 1e-4:
+        need_rebal = float(deficit_k.sum().item()) > 1e-4
+    else:
+        need_rebal = False
     if s_th_gate > 0.5 or need_rebal:
         w_target = w_real.float() + 2.0 * deficit_k
         w_target = w_target / w_target.sum().clamp_min(1e-8)

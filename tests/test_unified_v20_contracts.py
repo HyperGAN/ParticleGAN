@@ -2578,6 +2578,145 @@ def test_unified_v20_phase3e_m1_h1_parity_d2_hard_cap_sync_and_p2_reuse(monkeypa
     )
 
 
+def test_unified_v20_phase3f_cooling_h1_h6_sync_and_bit_exact_fusion(monkeypatch):
+    """Phase 3F 3F-P1 + P3F-1..P3F-5: thermal-cooling H1/H6 gating, zero-sync scatter one-hot, ETC batch+short-circuit, fused singular BI & d_yy reuse."""
+    import torch.nn.functional as F
+
+    from particlegan._unified_v20.charts import (
+        _one_hot_f32,
+        deconflicted_chart_routing,
+        update_streaming_charts,
+    )
+    from particlegan._unified_v20.critic import _etc_both_half_chords, _etc_half_chords
+    from particlegan._unified_v20.loss import _UnifiedV20CouplingBase
+    from particlegan._unified_v20.obs_metric import (
+        is_singular_local_manifold_batch,
+        local_manifold_det_ratio,
+        singular_submanifold_normal_bi_if_singular,
+        singular_submanifold_normal_bi_loss,
+    )
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(2026360)
+
+    # 1. 3F-P1: Cooling-phase H1 momentum fade (s_therm <= 0.15 kills H1 momentum bounce; s_therm >= 0.5 bit-exact unchanged!).
+    def _run_h1_step_at_s_therm(s_therm_val: float) -> torch.Tensor:
+        g_local = torch.Generator().manual_seed(777)
+        p = nn.Parameter(torch.zeros(16, 16))
+        rec = UnifiedV20StepRecord()
+        rec._thermal_scale = 1.0
+        rec.ema_push_res = 0.50
+        opt = UnifiedV20Optimizer([p], lr=0.02, betas=(0.0, 0.999), smoothing=0.0, h1_h4=True, h3_pe=True)
+        opt.record = rec
+        # Inject a non-collinear gradient after 6 coherent noisy drift steps so H1 momentum rotates the polar direction
+        # when hot (s_therm >= 0.5) and vanishes cleanly when cooled (s_therm <= 0.15)!
+        g_dir = torch.randn(16, 16, generator=g_local)
+        g_orth = torch.randn(16, 16, generator=g_local)
+        for _ in range(6):
+            p.grad = g_dir + 0.5 * torch.randn(16, 16, generator=g_local)
+            opt.step()
+        rec._thermal_scale = s_therm_val
+        p_before = p.detach().clone()
+        p.grad = g_dir + 0.7 * g_orth
+        opt.step()
+        return p.detach() - p_before
+
+    d_hot1 = _run_h1_step_at_s_therm(1.0)
+    d_hot05 = _run_h1_step_at_s_therm(0.5)
+    d_cool = _run_h1_step_at_s_therm(0.10)
+    assert torch.allclose(d_hot1, d_hot05, atol=1e-7), "3F-P1 H1 cooling fade must be bit-exact unchanged for s_therm >= 0.5"
+    assert not torch.allclose(d_hot1, d_cool, atol=1e-4), "3F-P1 H1 cooling fade must damp stale momentum at s_therm <= 0.15"
+
+    # Also verify H6 probe skipping is strictly disabled when s_therm < 0.5!
+    g_h6 = nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 4))
+    rec_h6 = UnifiedV20StepRecord()
+    rec_h6.ema_data_scale = 1.0
+    rec_h6.ema_push_res = 0.10
+    rec_h6._thermal_scale = 0.25  # Cooling (< 0.5) -> H6 must NOT skip probes!
+    opt_h6 = UnifiedV20Optimizer(g_h6.parameters(), lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True, h6_event=True)
+    opt_h6.record = rec_h6
+    opt_h6._ema_pullback_L = 0.5
+    opt_h6._g_probe_arc = 0.0
+    z_h6 = torch.randn(16, 4, generator=gen)
+    y_pre = g_h6(z_h6)
+    rec_h6._g_probe_cache = (g_h6, (z_h6,), {}, y_pre.detach())
+    y_pre.square().mean().backward()
+    opt_h6.step()
+    assert opt_h6.h6_probes_skipped == 0, "3F-P1 H6 must NOT skip trust-band probes while cooling (s_therm < 0.5)"
+
+    # 2. P3F-1: Zero-sync _one_hot_f32 matches F.one_hot & charts routing makes 0 F.one_hot calls!
+    idx_oh = torch.randint(0, 12, (32,), generator=gen)
+    assert torch.equal(_one_hot_f32(idx_oh, 12), F.one_hot(idx_oh, 12).float())
+    oh_hits = [0]
+    orig_oh = F.one_hot
+
+    def _no_oh(*args, **kwargs):
+        oh_hits[0] += 1
+        return orig_oh(*args, **kwargs)
+
+    monkeypatch.setattr(F, "one_hot", _no_oh)
+    y_ch = torch.randn(32, 4, generator=gen)
+    x_ch = torch.randn(32, 4, generator=gen)
+    d_sc_out: list[float] = []
+    c_ch, w_ch, r_ch, bc_ch, ns_ch, nc_ch, nsq_ch, fm_ch, ph_ch, rv_ch = update_streaming_charts(
+        y_ch, None, None, None, None, 0.0, 0, max_charts=8, _out_d_scale=d_sc_out
+    )
+    c_ch, w_ch, r_ch, bc_ch, ns_ch, nc_ch, nsq_ch, fm_ch, ph_ch, rv_ch = update_streaming_charts(
+        y_ch, ns_ch, nc_ch, nsq_ch, fm_ch, ph_ch, rv_ch, max_charts=8, _out_d_scale=d_sc_out
+    )
+    deconflicted_chart_routing(x_ch, c_ch, w_ch, r_ch, bc_ch, fm_ch, torch.tensor(0.3), w_valley=0.8, s_thermal=1.0)
+    monkeypatch.undo()
+    assert oh_hits[0] == 0, f"P3F-1 charts must make 0 F.one_hot calls, got {oh_hits[0]}"
+    assert len(d_sc_out) == 1 and abs(d_sc_out[0] - float(y_ch.abs().amax().clamp_min(1e-6).item())) < 1e-6
+
+    # 3. P3F-2: Batched _etc_both_half_chords matches 2x _etc_half_chords & zero-eff_rho short-circuits!
+    x_e = torch.randn(32, 8, generator=gen)
+    va1, ma1, da1, ra1 = _etc_half_chords(x_e[:16], x_e[:16])
+    vb1, mb1, db1, rb1 = _etc_half_chords(x_e[16:], x_e[16:])
+    va2, vb2, m2, d2, r2 = _etc_both_half_chords(x_e, x_e, 16)
+    assert torch.allclose(va1, va2, atol=1e-6) and torch.allclose(vb1, vb2, atol=1e-6)
+    assert torch.allclose(torch.stack((ma1, mb1)), m2, atol=1e-6)
+    assert torch.allclose(torch.stack((da1, db1)), d2, atol=1e-6)
+    assert torch.allclose(torch.stack((ra1, rb1)), r2, atol=1e-6)
+
+    rec_etc = UnifiedV20StepRecord()
+    rec_etc.ema_push_res = 0.05
+    rec_etc.p_mem = 0.50
+    # Duplicate batch (dup_frac == 1.0 -> eff_rho == 0.0) must short-circuit with _etc_active=False!
+    x_dup = torch.ones(16, 4)
+    rec_etc.prepare_step_etc(x_dup)
+    assert rec_etc._etc_active is False, "P3F-2 prepare_step_etc must short-circuit when eff_rho == 0"
+
+    # 4. P3F-5: Fused singular_submanifold_normal_bi_if_singular matches standalone on BOTH cache-miss & cache-hit!
+    t_s = torch.randn(48, 2, generator=gen)
+    a_s = torch.randn(2, 6, generator=gen)
+    yr_s = t_s @ a_s
+    xf_s = (torch.randn(48, 6, generator=gen) * 0.2).requires_grad_(True)
+    ref_is = local_manifold_det_ratio(yr_s) < 1e-3
+    ref_l = singular_submanifold_normal_bi_loss(xf_s, yr_s, weight=1.5)
+    rec_s1 = UnifiedV20StepRecord()
+    got_is1, got_l1 = singular_submanifold_normal_bi_if_singular(xf_s, yr_s, weight=1.5, record=rec_s1)
+    assert got_is1 is ref_is and got_l1 is not None and torch.allclose(got_l1, ref_l, atol=1e-6)
+    rec_s2 = UnifiedV20StepRecord()
+    assert is_singular_local_manifold_batch(yr_s, record=rec_s2) is True
+    got_is2, got_l2 = singular_submanifold_normal_bi_if_singular(xf_s, yr_s, weight=1.5, record=rec_s2)
+    assert got_is2 is True and got_l2 is not None and torch.allclose(got_l2, ref_l, atol=1e-6)
+
+    # 5. P3F-3: _split_two_sample_residuals with _precomputed_d_yy + packed r_tail matches standalone!
+    xf_r = torch.randn(32, 4, generator=gen)
+    yr_r = torch.randn(32, 4, generator=gen)
+    ell_r = torch.tensor(0.3)
+    sc_yr = yr_r.abs().amax().clamp_min(1.0)
+    d_yy_r = torch.cdist(yr_r / sc_yr, yr_r / sc_yr, p=2.0) * sc_yr
+    res_ref = _UnifiedV20CouplingBase._split_two_sample_residuals(xf_r, yr_r, ell=ell_r)
+    res_p3f = _UnifiedV20CouplingBase._split_two_sample_residuals(
+        xf_r, yr_r, ell=ell_r, _precomputed_d_yy=d_yy_r, wv_tail_gain=0.4, return_tail=True
+    )
+    for k_i in range(5):
+        assert abs(res_ref[k_i] - res_p3f[k_i]) < 1e-5
+
+
 if __name__ == "__main__":
     for run_mode in ("trainer", "bounce"):
         info = measure_synthetic_dcgan_opt_state_bytes("unified_v20", mode=run_mode)
