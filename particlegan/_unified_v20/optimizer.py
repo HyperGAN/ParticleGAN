@@ -4807,7 +4807,12 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         * _smoothstep01((r_rot - 1.35) / 0.65)
                         * _smoothstep01((-d_helm - 0.0001) / 0.005)
                     )
-                    h1_g_bnc = _smoothstep01((-e_c1 - 0.05) / 0.30)
+                    # 3I-1: Drift-consistent / singular-cusp H1 bounce gate (requires positive drift e_ce > 0
+                    # unless crossing a codimension-positive singular normal-BI cusp).
+                    h1_is_sing = bool(getattr(rec, "_step_is_singular_manifold", False)) if rec is not None else False
+                    h1_g_bnc = _smoothstep01((-e_c1 - 0.05) / 0.30) * (
+                        1.0 if h1_is_sing else _smoothstep01(e_ce / 0.10)
+                    )
                     if (h1_g_bnc > max(h1_g_pot, h1_g_rot)) and (h1_g_bnc > 0.1):
                         # Opposite-sign m_prev_u annihilates period-2 bounce (-1)^t while preserving drift!
                         h1_alpha_t = -0.45 * h1_g_bnc

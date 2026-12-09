@@ -1938,6 +1938,8 @@ class _UnifiedV20CouplingBase(nn.Module):
             singular_manifold, sing_bi_loss = singular_submanifold_normal_bi_if_singular(
                 x_fake, y_real, weight=w_norm, record=record
             )
+        if record is not None:
+            record._step_is_singular_manifold = bool(singular_manifold)
         if self.relativistic_weight > 0.0:
             active_rel = (
                 P_xy_act * F.softplus(d_real_tilde.unsqueeze(0) - d_fake_tilde.unsqueeze(1))

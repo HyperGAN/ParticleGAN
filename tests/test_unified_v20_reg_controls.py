@@ -556,20 +556,33 @@ def test_spec_p_h2_hill_cap_and_signal_exempt_normal_bundle() -> None:
     with torch.no_grad():
         lin.weight.copy_(torch.tensor([[1.0, 0.0]]))
 
-    # Now set pre-update r_bar = 1.15 > 0.85 * kappa: Hill-Cap MUST engage at FULL isotropic strength even along e_1!
+    # 3I-3: Vector penalties use exact per-sample softplus hinge above kappa (NEVER weakened by signal exemption!).
+    with torch.no_grad():
+        lin.weight.copy_(torch.tensor([[1.50, 0.0]]))
     rec_h2.ema_grad_sq = 1.15 ** 2
     rec_h2.grad_sq_initialized = True
     lin.zero_grad()
     p_cap, _ = kern_h2.penalty(lin, x_r, x_f, step=2)
     p_cap.backward()
-    ex = 1.15 - 0.85
-    lam_cap_expected = (ex * ex) / (ex * ex + 0.30 * 0.30)
-    # Penalty = 0.5 * coeff * [lam_cap * (1+1)*1.0 + 2*0.20*softplus(1-1.45, beta=4)^2 + floor(~0)]
-    expected_cap_part = 0.5 * lam_cap_expected * 2.0
-    assert float(p_cap.item()) >= expected_cap_part * 0.99, (
-        f"lam_cap weakened by signal exemption: got {p_cap.item()}, expected >= {expected_cap_part}"
+    assert float(p_cap.item()) > 0.20, f"3I-3 vector hinge weakened along e_1: got {p_cap.item()}"
+    assert float(lin.weight.grad[0, 0].item()) > 0.45, "3I-3 vector hinge gradient along e_1 must stay full isotropic!"
+
+    # High-D image critic retains Zero-Jensen Causal Hill-Cap (lam_cap) untouched above 0.85 * kappa!
+    img_lin = nn.Sequential(nn.Flatten(), nn.Linear(3 * 8 * 8, 1, bias=False))
+    with torch.no_grad():
+        img_lin[1].weight.zero_()
+        img_lin[1].weight[0, 0] = 1.0
+    xr_img = torch.randn((8, 3, 8, 8), generator=gen)
+    xf_img = torch.randn((8, 3, 8, 8), generator=gen)
+    rec_img = UnifiedV20StepRecord()
+    rec_img.ema_push_res = 0.60
+    rec_img.ema_grad_sq = 1.15 ** 2
+    rec_img.grad_sq_initialized = True
+    kern_img = _UnifiedV20PenaltyKernel(
+        record=rec_img, coeff=1.0, kappa=1.0, lambda_floor=0.0, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
     )
-    assert float(lin.weight.grad[0, 0].item()) > 0.45, "lam_cap gradient along e_1 must stay full isotropic!"
+    p_img, _ = kern_img.penalty(img_lin, xr_img, xf_img, step=1)
+    assert torch.isfinite(p_img) and float(p_img.item()) > 0.05, f"high-D image Hill-Cap failed: {p_img.item()}"
 
     # 2. Signal-Exempt Normal-Bundle Projection exact controls across d=1, 2, 3, 6:
     # 2a. d == 2 off-equilibrium (g_off=1): zero floor drag along transport ray e_1, full floor along normal e_2!
@@ -1576,10 +1589,11 @@ def test_unified_v20_phase3f_m1_wide_psn_h5_guard_and_p1_exact_exempt(monkeypatc
     xr_sp = torch.randn((4, 32), generator=gen)
     xf_sp = torch.randn((4, 32), generator=gen)
     for has_psn, has_bn, sp_cap, exp_fire in (
-        (True, False, 1.0, True),   # Wide GN ResNet (Arm C) -> 0% H5 skip (always fires!)
-        (True, True, 1.0, False),   # BN critic -> H5 skip untouched
-        (False, False, 1.0, False), # NoNorm / DCGAN critic -> H5 skip untouched
-        (True, False, 0.0, False),  # Narrow GN (Arm B) / MLP -> H5 skip untouched
+        (True, False, 1.0, True),    # Wide GN ResNet (Arm C) -> 0% H5 skip (always fires!)
+        (True, False, 0.0, True),    # 3I-2: Narrow GN/ViT non-BN PSN -> 0% H5 skip (preserves cos_ror!)
+        (True, True, 1.0, False),    # BN critic -> H5 skip untouched
+        (False, False, 1.0, False),  # NoNorm / DCGAN critic -> H5 skip untouched
+        (False, False, 0.0, False),  # MLP critic -> H5 skip untouched
     ):
         rec_f = UnifiedV20StepRecord()
         rec_f._critic_has_per_sample_norm = has_psn
@@ -1644,9 +1658,10 @@ def test_unified_v20_phase3g_m1_wide_psn_signal_exempt_parity() -> None:
     torch.use_deterministic_algorithms(True)
     for has_psn, has_bn, sp_cap, exp_exempt in (
         (True, False, 1.0, False),  # Wide GN ResNet (Arm A/C) -> full-ray fwAD R1 (NEVER exempt q1!)
+        (True, False, 0.0, False),  # 3I-2: Narrow GN/ViT non-BN PSN -> full-ray fwAD R1 (never exempt q1!)
         (True, True, 1.0, True),    # BN DCGAN -> signal-exempt untouched
         (False, False, 1.0, True),  # NoNorm DCGAN -> signal-exempt untouched
-        (True, False, 0.0, True),   # Narrow GN (Arm B) / MLP -> signal-exempt untouched
+        (False, False, 0.0, True),  # MLP -> signal-exempt untouched
     ):
         rec_g = UnifiedV20StepRecord()
         rec_g._critic_has_per_sample_norm = has_psn
@@ -1697,45 +1712,46 @@ def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) 
     assert torch.isfinite(p6) and stats6["grad_mode"] == "fwad_exact"
     assert seen_ranks == [1], f"3H-3 low-D fwad_exact must pass max_rank=1, got {seen_ranks}"
 
-    # 2. Verify low-D (dim=6 <= 16) convex partition-of-unity kink guard:
-    #    - At lam_cap == 0 (r_bar=0.50 < 0.85*kappa): w_out=1.0, beta>=10.0, k_out=1.0*kappa ->
-    #      < 0.0005 leakage at norm=0.80, strong kink clamping at norm=1.30!
-    #    - At high-D (dim=32 > 16): preserves 0.20 * softplus(n - 1.45*kappa, beta=4.0)^2 untouched!
+    # 2. 3I-3: Exact per-sample softplus vector hinge in _finish_vector_penalty across BOTH dim=6 and dim=32,
+    #    preserving H2 signal-exempt floor (sq_floor_r/f) and H5 EMA tracking (rec.ema_grad_sq)!
     rec_c = UnifiedV20StepRecord()
     rec_c.ema_grad_sq = 0.50 ** 2
     rec_c.grad_sq_initialized = True
     kern_c = _UnifiedV20PenaltyKernel(
-        record=rec_c, coeff=1.0, kappa=1.0, lambda_floor=0.0, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+        record=rec_c, coeff=1.0, kappa=1.0, lambda_floor=0.0, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=True
     )
     d_dummy = torch.zeros((8, 1))
-    # Low-D dim=6 at norm=0.80 (< 0.9*kappa): leakage < 0.0005
     sq_lo = torch.full((8,), 0.80 ** 2)
-    p_lo, _ = kern_c._finish_vector_penalty(
-        xr6[:8], d_dummy, d_dummy, sq_lo, sq_lo, None,
-        coefficient=1.0, eff_beta=4.0, collect_stats=False, grad_mode="fwad_exact",
-    )
-    exp_lo = float(F.softplus(torch.tensor(0.80 - 1.0), beta=10.0).square().item())
-    assert abs(float(p_lo.item()) - exp_lo) < 1e-5 and float(p_lo.item()) < 5e-4
-
-    # Low-D dim=6 at norm=1.30 (kink spike above 1.0*kappa, lam_cap == 0): full w_out=1.0 clamping!
-    rec_c.ema_grad_sq = 0.50 ** 2
     sq_hi = torch.full((8,), 1.30 ** 2)
-    p_hi, _ = kern_c._finish_vector_penalty(
-        xr6[:8], d_dummy, d_dummy, sq_hi, sq_hi, None,
-        coefficient=1.0, eff_beta=4.0, collect_stats=False, grad_mode="fwad_exact",
-    )
-    exp_hi = float(F.softplus(torch.tensor(1.30 - 1.0), beta=10.0).square().item())
-    assert abs(float(p_hi.item()) - exp_hi) < 1e-4 and float(p_hi.item()) > 0.08
-
-    # High-D dim=32 at norm=1.30 (lam_cap == 0): keeps 0.20 * softplus(1.30 - 1.45, beta=4.0)^2 untouched!
-    rec_c.ema_grad_sq = 0.50 ** 2
     xr32 = torch.randn((8, 32), generator=gen)
-    p_hd, _ = kern_c._finish_vector_penalty(
-        xr32, d_dummy, d_dummy, sq_hi, sq_hi, None,
-        coefficient=1.0, eff_beta=4.0, collect_stats=False, grad_mode="fwad_highd_k2",
+    for x_case, sq_case, mode_case in (
+        (xr6[:8], sq_lo, "fwad_exact"),
+        (xr6[:8], sq_hi, "fwad_exact"),
+        (xr32, sq_hi, "fwad_debiased"),
+    ):
+        p_got, _ = kern_c._finish_vector_penalty(
+            x_case, d_dummy, d_dummy, sq_case, sq_case, None,
+            coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode=mode_case,
+        )
+        n_val = float((sq_case[0] + 1e-12).sqrt().item())
+        exp_val = float(F.softplus(torch.tensor(n_val - 1.0), beta=12.0).square().item())
+        assert abs(float(p_got.item()) - exp_val) < 1e-5, f"3I-3 exact vector hinge mismatch ({mode_case}): {p_got.item()} vs {exp_val}"
+    assert rec_c.ema_grad_sq > 0.50 ** 2, "3I-3 H5 EMA tracking must update rec.ema_grad_sq cleanly"
+
+    # Verify H2 signal-exempt floor is preserved on _finish_vector_penalty when lambda_floor > 0
+    kern_fl = _UnifiedV20PenaltyKernel(
+        record=UnifiedV20StepRecord(), coeff=1.0, kappa=1.0, lambda_floor=0.05, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=True
     )
-    exp_hd = 0.20 * float(F.softplus(torch.tensor(1.30 - 1.45), beta=4.0).square().item())
-    assert abs(float(p_hd.item()) - exp_hd) < 1e-5
+    p_fl_ex, _ = kern_fl._finish_vector_penalty(
+        xr6[:8], d_dummy, d_dummy, sq_lo, sq_lo, None,
+        coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_exact",
+        sq_floor_r=torch.zeros_like(sq_lo), sq_floor_f=torch.zeros_like(sq_lo),
+    )
+    p_fl_full, _ = kern_fl._finish_vector_penalty(
+        xr6[:8], d_dummy, d_dummy, sq_lo, sq_lo, None,
+        coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_exact",
+    )
+    assert float(p_fl_full.item()) - float(p_fl_ex.item()) > 0.03, "3I-3 must preserve H2 signal-exempt floor"
 
 
 

@@ -531,6 +531,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._in_probe: bool = False
         self._enable_secant_probe: bool = True
         self._singular_manifold_cache: Any = None
+        self._step_is_singular_manifold: bool = False
         self._v20_y_manifold_cache: Any = None
         self._v20_y_atomic_b12_cache: Any = None
         self._v20_y_contrast_cache: Any = None
@@ -1305,6 +1306,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._d_probe_list = []
         self._g_probe_cache = None
         self._singular_manifold_cache = None
+        self._step_is_singular_manifold = False
         self._v20_y_manifold_cache = None
         self._v20_y_atomic_b12_cache = None
         self._v20_y_contrast_cache = None
@@ -1345,6 +1347,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup._d_probe_list = []
         dup._g_probe_cache = None
         dup._singular_manifold_cache = None
+        dup._step_is_singular_manifold = False
         dup._v20_y_manifold_cache = None
         dup._v20_y_atomic_b12_cache = None
         dup._v20_y_contrast_cache = None
