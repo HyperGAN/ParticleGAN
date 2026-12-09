@@ -167,7 +167,8 @@ _BAND_C1_WIDTH = 0.05
 
 # Spec O (O1): H1 Asymmetric G-Only 4-Quadrant HBSM + H4 Wiener Noise-Floor-Subtracted SNR Settling
 _H1_SKETCH_DIM = 256  # 1 KB global CountSketch on opt_g (0 B/param)
-_H1_WIDE_ELEM_THRESH = 131_072  # Wide-layer threshold (~256 KB BF16); layers >131K elems use 1 KB CountSketch-gated lazy H1+H4
+_H1_WIDE_ELEM_THRESH = 131_072  # 3E-D2 hard Law-4 DRAM cap (~256 KB BF16/layer): layers >131K elems stay zero-state (276 KB on dcgan_r256)
+_H1_MAX_ELEM = _H1_WIDE_ELEM_THRESH
 _H1_EMA_SKETCH_BETA = 0.65  # Matches _H1_BETA_M for causal 1 KB CountSketch EMA cosine gate
 _H1_BETA_M = 0.65
 _H1_BETA_V = 0.85
@@ -394,29 +395,49 @@ def _polar_express_prepare(
     use_aug = bool(has_smooth and s_ten is not None and m_small <= 512 and (not post_settle))
     if use_aug:
         assert s_ten is not None
-        max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
-        # IEEE-754 amax propagates NaN & +Inf, so isfinite(max_abs) is exact for the entire [R, C] slice.
-        finite_mat = torch.isfinite(max_abs)
-        scale_ref = torch.maximum(torch.where(finite_mat, max_abs, max_abs.new_zeros(())), s_ten)
-        safe_max = torch.where(scale_ref > 0.0, scale_ref, scale_ref.new_ones(()))
-        x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
-        s_scaled = s_ten / safe_max
-        frob = x_scaled.flatten(1).norm(dim=1).view(b_sz, 1, 1)
-        active = finite_mat & (frob > 1e-30)
-        if r_dim == 1 or c_dim == 1:
-            unit = x_scaled / torch.hypot(frob, s_scaled).clamp_min(1e-30)
-            out_1 = torch.where(active, unit, unit.new_zeros(()))
-            return (out_1 if orig_dtype == torch.float32 else out_1.to(orig_dtype)), None
-        transposed = r_dim > c_dim
-        x_in = x_scaled.transpose(1, 2) if transposed else x_scaled
-        m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
-        aug_frob = torch.sqrt(frob * frob + float(m_dim) * (s_scaled * s_scaled)).clamp_min(1e-30)
-        inv_aug = 1.0 / aug_frob
-        work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
-        x_part = (x_in * inv_aug) if work_dtype == torch.float32 else (x_in * inv_aug).to(dtype=work_dtype)
-        eye_b = _cached_eye(m_dim, mats.device, work_dtype).unsqueeze(0).expand(b_sz, m_dim, m_dim)
-        y_scale = (s_scaled * inv_aug) if work_dtype == torch.float32 else (s_scaled * inv_aug).to(dtype=work_dtype)
-        x0 = torch.cat((x_part, eye_b * y_scale), dim=2)
+        if precomputed_frob is not None and frob_verified and r_dim > 1 and c_dim > 1:
+            # 3E-P2 1-pass augmented prep: safe_max cancels algebraically out of (x_in, s_ten) / hypot(||X||_F, sqrt(m)*s_ten).
+            frob = (
+                precomputed_frob.reshape(b_sz, 1, 1)
+                if (precomputed_frob.device == mats.device and precomputed_frob.dtype == torch.float32)
+                else precomputed_frob.to(device=mats.device, dtype=torch.float32).reshape(b_sz, 1, 1)
+            )
+            safe_max = None  # type: ignore[assignment]
+            active = None  # type: ignore[assignment]
+            transposed = r_dim > c_dim
+            x_in = x_f32.transpose(1, 2) if transposed else x_f32
+            m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
+            aug_frob = torch.hypot(frob, math.sqrt(float(m_dim)) * s_ten).clamp_min(1e-30)
+            inv_aug = 1.0 / aug_frob
+            work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
+            x_part = (x_in * inv_aug) if work_dtype == torch.float32 else (x_in * inv_aug).to(dtype=work_dtype)
+            eye_b = _cached_eye(m_dim, mats.device, work_dtype).unsqueeze(0).expand(b_sz, m_dim, m_dim)
+            y_scale = (s_ten * inv_aug) if work_dtype == torch.float32 else (s_ten * inv_aug).to(dtype=work_dtype)
+            x0 = torch.cat((x_part, eye_b * y_scale), dim=2)
+        else:
+            max_abs = x_f32.abs().amax(dim=(1, 2), keepdim=True)
+            # IEEE-754 amax propagates NaN & +Inf, so isfinite(max_abs) is exact for the entire [R, C] slice.
+            finite_mat = torch.isfinite(max_abs)
+            scale_ref = torch.maximum(torch.where(finite_mat, max_abs, max_abs.new_zeros(())), s_ten)
+            safe_max = torch.where(scale_ref > 0.0, scale_ref, scale_ref.new_ones(()))
+            x_scaled = torch.where(finite_mat, x_f32 / safe_max, x_f32.new_zeros(()))
+            s_scaled = s_ten / safe_max
+            frob = x_scaled.norm(dim=(1, 2), keepdim=True)
+            active = finite_mat & (frob > 1e-30)
+            if r_dim == 1 or c_dim == 1:
+                unit = x_scaled / torch.hypot(frob, s_scaled).clamp_min(1e-30)
+                out_1 = torch.where(active, unit, unit.new_zeros(()))
+                return (out_1 if orig_dtype == torch.float32 else out_1.to(orig_dtype)), None
+            transposed = r_dim > c_dim
+            x_in = x_scaled.transpose(1, 2) if transposed else x_scaled
+            m_dim, n_dim = int(x_in.shape[1]), int(x_in.shape[2])
+            aug_frob = torch.sqrt(frob * frob + float(m_dim) * (s_scaled * s_scaled)).clamp_min(1e-30)
+            inv_aug = 1.0 / aug_frob
+            work_dtype = torch.bfloat16 if (mats.is_cuda and m_dim > 256) else torch.float32
+            x_part = (x_in * inv_aug) if work_dtype == torch.float32 else (x_in * inv_aug).to(dtype=work_dtype)
+            eye_b = _cached_eye(m_dim, mats.device, work_dtype).unsqueeze(0).expand(b_sz, m_dim, m_dim)
+            y_scale = (s_scaled * inv_aug) if work_dtype == torch.float32 else (s_scaled * inv_aug).to(dtype=work_dtype)
+            x0 = torch.cat((x_part, eye_b * y_scale), dim=2)
     elif precomputed_frob is not None and r_dim > 1 and c_dim > 1:
         # C1 + D2a 1-kernel prep: precomputed_frob is verified finite in [1e-18, 1e18], skipping amax/isfinite/where/norm (~400 MB DRAM saved!)
         frob = (
@@ -477,7 +498,7 @@ def _polar_express_prepare(
         gram0 = gram0_raw
         gram2_0 = torch.bmm(gram0, gram0)
     if need_pr:
-        g1_frob_sq = gram0.flatten(1).norm(dim=1, dtype=torch.float32).square().clamp_min(1e-30)
+        g1_frob_sq = gram0.norm(dim=(1, 2), dtype=torch.float32).square().clamp_min(1e-30)
         pr_ratio = (1.0 / (float(m_dim) * g1_frob_sq)).clamp(1.0 / float(m_dim), 1.0)
         pr_min_t: Optional[torch.Tensor] = (
             pr_ratio.amin()
@@ -487,7 +508,7 @@ def _polar_express_prepare(
     else:
         pr_min_t = None
     s8_floor = max(1e-6, (float(m_dim) ** -0.375) * 0.99)
-    s8 = (gram2_0.flatten(1).norm(dim=1, dtype=torch.float32).view(b_sz, 1, 1).pow(0.25) * 1.01).clamp_min(s8_floor)
+    s8 = (gram2_0.norm(dim=(1, 2), keepdim=True, dtype=torch.float32).pow(0.25) * 1.01).clamp_min(s8_floor)
     inv_s8_f = 1.0 / s8
     return None, {
         "x0": x0,
@@ -620,7 +641,7 @@ def _polar_express_finish(
 
     if prep["use_aug"]:
         z_f32 = x if x.dtype == torch.float32 else x.float()
-        joint_frob_raw = z_f32.flatten(1).norm(dim=1).view(b_sz, 1, 1)
+        joint_frob_raw = z_f32.norm(dim=(1, 2), keepdim=True)
         gain_aug = (target_frob / joint_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
         if mult_batch is not None:
             gain_aug = gain_aug * mult_batch
@@ -633,7 +654,7 @@ def _polar_express_finish(
         return out if orig_dtype == torch.float32 else out.to(orig_dtype)
 
     # Fused post-scale directly on BF16/FP32 contiguous x (eliminates x.float() + frob + where + mult_b copies!):
-    out_frob_raw = x.flatten(1).norm(dim=1, dtype=torch.float32).view(b_sz, 1, 1)
+    out_frob_raw = x.norm(dim=(1, 2), keepdim=True, dtype=torch.float32)
     frob_gain = (target_frob / out_frob_raw.clamp_min(1e-8)).clamp_max(1.15)
     if prep["has_smooth"] and prep["s_ten"] is not None:
         sm_b = prep["safe_max"]
@@ -1479,8 +1500,17 @@ def _h1_pre_step_batch(
     if not cos_indices:
         return h1_sk_sum, None, None, None, g_max_map, m_f_map, m_n_map
 
-    g_cos_list = g_f_list if len(cos_indices) == n_items else [g_f_list[i] for i in cos_indices]
-    inv_sc_cos = inv_sc_v if len(cos_indices) == n_items else inv_sc_v[cos_indices]
+    if len(cos_indices) == n_items:
+        g_cos_list = g_f_list
+        inv_sc_cos = inv_sc_v
+        g_ok_cos = g_ok_v
+    else:
+        # 3E-D2: unbind+stack instead of inv_sc_v[list] (zero CUDA Python-list indexing H2D/D2H syncs!).
+        g_cos_list = [g_f_list[i] for i in cos_indices]
+        inv_sc_u = inv_sc_v.unbind(0)
+        inv_sc_cos = torch.stack([inv_sc_u[i] for i in cos_indices])
+        g_ok_u = g_ok_v.unbind(0)
+        g_ok_cos = torch.stack([g_ok_u[i] for i in cos_indices])
     g_raw_n_list: List[Optional[torch.Tensor]] = []
     miss_pos: List[int] = []
     miss_tensors: List[torch.Tensor] = []
@@ -1501,21 +1531,19 @@ def _h1_pre_step_batch(
     for k_c, idx_i in enumerate(cos_indices):
         m_n_map[id(h1_items[idx_i][0])] = m_n_list[k_c]
     m_n_v = torch.stack(m_n_list)
-    dot_v = torch.stack([torch.dot(gf.reshape(-1), mf.reshape(-1)) for gf, mf in zip(g_cos_list, m_f_list)]) * inv_sc_cos
+    # 3E-P2: all H1 params are capped <=131K elems (<550 KB total), so _foreach_mul + sum & packed 5-way isfinite save disps cleanly.
+    dot_v = torch.stack([t.sum() for t in torch._foreach_mul(g_cos_list, m_f_list)]) * inv_sc_cos
     m_sc_v = torch.stack(m_sc_list)
-    g_ok_cos = g_ok_v if len(cos_indices) == n_items else torch.stack([g_ok_v[i] for i in cos_indices])
-    raw_n_safe = torch.isfinite(g_raw_n_v) & (g_raw_n_v > 1e-18) & (g_raw_n_v < 1e18)
+    fin5 = torch.isfinite(torch.stack((g_raw_n_v, g_n_v, m_sc_v, m_n_v, dot_v)))
+    raw_n_safe = fin5[0] & (g_raw_n_v > 1e-18) & (g_raw_n_v < 1e18)
     h1_cema_ovf_t = (g_ok_cos & (m_sc_v > 1e-38) & (~raw_n_safe)).any().to(dtype=torch.float32)
     pair_ok_v = (
         g_ok_cos
         & raw_n_safe
-        & torch.isfinite(g_n_v)
+        & fin5.all(dim=0)
         & (g_n_v > 1e-30)
-        & torch.isfinite(m_sc_v)
         & (m_sc_v > 1e-38)
-        & torch.isfinite(m_n_v)
         & (m_n_v > 1e-30)
-        & torch.isfinite(dot_v)
     )
     cos_v = (dot_v / (g_n_v * m_n_v).clamp_min(1e-30)).clamp(-1.0, 1.0)
     h1_cema_sum_t = torch.where(pair_ok_v, cos_v, cos_v.new_zeros(())).sum()
@@ -3387,6 +3415,11 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             is_cond_fiber = bool(getattr(rec, "t1c_cond_initialized", False)) if rec is not None else False
             is_critic_opt = getattr(self, "critic", None) is not None
             use_spatial_polar = self._use_spatial_polar(rec)
+            # 3E-M1 Two-Player Spatial Momentum Parity: when critic is pure Frobenius (use_spatial_polar=False, e.g. GN critic),
+            # generator also disables H1/H4 heavy-ball momentum so both players maintain exact step-size/momentum parity.
+            h1_enabled = bool(self._h1_h4 and (not is_critic_opt) and use_spatial_polar)
+            # 3E-D2 Hard Law-4 DRAM cap: never allocate BF16 h1_m_buf for wide >131K layers (24.4 MB -> 276 KB on dcgan_r256).
+            h1_eff_max_elem = _H1_MAX_ELEM if self._v20_h1_max_elem == 0 else min(self._v20_h1_max_elem, _H1_MAX_ELEM)
             critic_bn_weight_ids = (
                 getattr(rec, "_critic_bn_weight_ids", frozenset())
                 if (is_critic_opt and rec is not None)
@@ -3668,13 +3701,11 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     is_conv = self._is_spatial_conv(p)
                     is_bcast_vec = (not is_conv) and self._is_broadcast_vector(p)
                     h1_eligible_p = bool(
-                        self._h1_h4
-                        and (not is_critic_opt)
+                        h1_enabled
                         and player == "generator"
                         and b1_eff == 0.0
                         and stiff_gate == 0.0
-                        and p.numel() >= 2
-                        and (self._v20_h1_max_elem == 0 or p.numel() <= self._v20_h1_max_elem)
+                        and 2 <= p.numel() <= h1_eff_max_elem
                     )
                     if h1_eligible_p:
                         h1_pre_items.append((p, grad, st))
@@ -4365,14 +4396,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             cur_pr_live = float(getattr(rec, "ema_push_res", 0.0)) if rec is not None else 0.0
             cur_pr_ok = math.isfinite(cur_pr_live)
 
-            # Spec O (O1) + R2 + C2: Unified 1-Formula H1 4-Quadrant HBSM + 1 KB CountSketch-Gated Wide H1 + H4 Wiener:
-            h1_shock_reset = bool(self._h1_h4 and (not is_critic_opt) and shock_gate > 0.5)
+            # Spec O (O1) + R2 + 3E-M1/3E-D2: Unified 1-Formula H1 4-Quadrant HBSM + H4 Wiener (parity- & 131K-DRAM-capped):
+            h1_shock_reset = bool(h1_enabled and shock_gate > 0.5)
             h1_g_pot = 0.0
             h1_g_rot = 0.0
             h1_g_bnc = 0.0
             h1_alpha_t = 0.0
-            h1_wide_active = False
-            if self._h1_h4 and (not is_critic_opt):
+            if h1_enabled:
                 if h1_shock_reset:
                     self._h1_prev_sketch = None
                     self._h1_ema_sketch = None
@@ -4427,19 +4457,12 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             g_off_eq = _smoothstep01((cur_pr_live - 0.12) / 0.15) if (rec is not None and cur_pr_ok) else 0.0
             h4_wiener_scale = (
                 _H4_WIENER_SW * (1.0 - g_off_eq)
-                if (self._h1_h4 and (not is_critic_opt) and self.smoothing > 0.0 and (not h1_shock_reset))
+                if (h1_enabled and self.smoothing > 0.0 and (not h1_shock_reset))
                 else 0.0
             )
-            if self._h1_h4 and (not is_critic_opt) and (not h1_shock_reset):
-                # D2c: Gate wide (>131K) BF16 H1 buffers strictly on non-trivial modulation (>2% > 2.5 BF16 ULPs,
-                # eliminating allocator thrashing on 0.06% noise crossings and dropping 24.4 MB -> 276 KB on neutral DCGAN!).
-                h1_wide_active = bool(
-                    abs(h1_alpha_t) > 0.02
-                    or (h4_wiener_scale > 1e-4 and rec is not None and cur_pr_ok and cur_pr_live < 0.20)
-                )
 
             # R3.1: Symmetric Two-Sided H6 Predictive Gain (under-stepping <=16.0, headroom <=1.50, 0 schema-key changes):
-            e_c1_h6 = self._h1_ema_c1 if self._h1_h4 else self._ema_flip_cos
+            e_c1_h6 = self._h1_ema_c1 if h1_enabled else self._ema_flip_cos
             h6_adabb_base = bool(
                 self._h6_event
                 and (not is_critic_opt)
@@ -4661,24 +4684,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     sv_mean_c = sum(sv_list_c) / float(len(sv_list_c))
                     critic_sv_floor = 1.0 + critic_eq_gate * max(0.0, sv_mean_c - 1.0)
 
-            # F1 + C2 batched H1 HBSM + Wiener SNR update (wide >131K layers lazily gated by 1 KB CountSketch!):
+            # F1 + 3E-M1/3E-D2 batched H1 HBSM + Wiener SNR update (strictly <=131K layers, parity-gated):
             h1_batch_results: Dict[int, Tuple[torch.Tensor, torch.Tensor, bool]] = {}
-            if self._h1_h4 and (not is_critic_opt):
+            if h1_enabled:
                 h1_upd_entries: List[Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, Any]]] = []
                 for item_f, g_norm_f, _, _, _ in fast_ready:
                     if item_f[19]:
                         p_h1_f = item_f[0]
-                        if (not h1_wide_active) and p_h1_f.numel() > _H1_WIDE_ELEM_THRESH:
-                            st_w = self.state[p_h1_f]
-                            if "h1_m_buf" in st_w:
-                                del st_w["h1_m_buf"]
-                            if "h1_m_sc" in st_w:
-                                st_w["h1_m_sc"].zero_()
-                            if h1_shock_reset and "h1_v_rms" in st_w:
-                                st_w["h1_v_rms"].zero_()
-                            h1_m_f_map.pop(id(p_h1_f), None)
-                            h1_m_n_map.pop(id(p_h1_f), None)
-                            continue
                         rate_chk = item_f[3] * (gen_v4_mult_f if item_f[4] else (d_couple_f if item_f[11] else 1.0))
                         if rate_chk > 0.0:
                             gn_t = gpu_norm_map.get(id(p_h1_f))
@@ -4688,17 +4700,6 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 for item_d, g_norm_d, _, _ in dense2d_ready:
                     if item_d[17]:
                         p_h1_d = item_d[0]
-                        if (not h1_wide_active) and p_h1_d.numel() > _H1_WIDE_ELEM_THRESH:
-                            st_w = self.state[p_h1_d]
-                            if "h1_m_buf" in st_w:
-                                del st_w["h1_m_buf"]
-                            if "h1_m_sc" in st_w:
-                                st_w["h1_m_sc"].zero_()
-                            if h1_shock_reset and "h1_v_rms" in st_w:
-                                st_w["h1_v_rms"].zero_()
-                            h1_m_f_map.pop(id(p_h1_d), None)
-                            h1_m_n_map.pop(id(p_h1_d), None)
-                            continue
                         rate_chk = item_d[3] * (gen_v4_mult_f if item_d[4] else (d_couple_f if item_d[12] else 1.0))
                         if rate_chk > 0.0:
                             gn_t = gpu_norm_map.get(id(p_h1_d))
@@ -4763,7 +4764,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     )
                 if is_critic_role and ro_flip_gain < 1.0 and self._is_contracting_critic_readout(p):
                     factor_eff = factor_eff * ro_flip_gain
-                h1_run_f = bool(h1_elig_f and (h1_wide_active or p.numel() <= _H1_WIDE_ELEM_THRESH))
+                h1_run_f = bool(h1_elig_f)
                 if h1_run_f:
                     h1_res = h1_batch_results.get(id(p))
                     if h1_res is not None:
@@ -4940,7 +4941,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 s_eff_ten = g.new_full((), s_eff)
                 h1_guard_d = False
                 u_mod_d = False
-                h1_run_d = bool(h1_elig_d and (h1_wide_active or p.numel() <= _H1_WIDE_ELEM_THRESH))
+                h1_run_d = bool(h1_elig_d)
                 if h1_run_d:
                     h1_res_d = h1_batch_results.get(id(p))
                     if h1_res_d is not None:
@@ -5140,15 +5141,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                     if (gen_eq_gate > 0.0 and is_gen_v4)
                     else s_base_p
                 )
-                h1_run_s = bool(h1_elig_s and (h1_wide_active or p.numel() <= _H1_WIDE_ELEM_THRESH))
-                if h1_elig_s and not h1_run_s:
-                    st_ws = self.state[p]
-                    if "h1_m_buf" in st_ws:
-                        del st_ws["h1_m_buf"]
-                    if "h1_m_sc" in st_ws:
-                        st_ws["h1_m_sc"].zero_()
-                    if h1_shock_reset and "h1_v_rms" in st_ws:
-                        st_ws["h1_v_rms"].zero_()
+                h1_run_s = bool(h1_elig_s)
                 self._apply_slow_param_zerosync(
                     p,
                     g,

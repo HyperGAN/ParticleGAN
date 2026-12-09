@@ -1462,13 +1462,17 @@ def test_unified_v20_phase3d_m2_stage2_r1_p1_minimax_d1_h5_mid_and_d3_dedup() ->
         ref_m = _prim_mst_max(d_mat)
         assert float((got_m - ref_m).abs().item()) == 0.0, f"3D-P1 minimax mismatch at n={n_pts}"
 
-    # 3. D1: Safety-audited H5 mid-band 1-skip/1-fire cap & clock-free deep-saturation m_jump guard!
+    # 3. 3E-D1: Safety-audited spatial-only (dim > 16) H5 mid-band 1-skip/1-fire cap & deep-saturation m_jump guard!
     rec_d1 = UnifiedV20StepRecord()
     kern_d1 = _UnifiedV20PenaltyKernel(record=rec_d1, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True)
-    xr1 = torch.randn((4, 8), generator=gen)
-    xf1 = torch.randn((4, 8), generator=gen)
+    xr1_hi = torch.randn((4, 32), generator=gen)
+    xf1_hi = torch.randn((4, 32), generator=gen)
+    xr1_lo = torch.randn((4, 8), generator=gen)
+    xf1_lo = torch.randn((4, 8), generator=gen)
 
-    # (a) Mid-band r_bar=0.65 in [0.55, 0.82): strict 1-skip/1-fire (NEVER 2 consecutive skips!)
+    # (a) Mid-band r_bar=0.65 in [0.55, 0.82):
+    #     - Spatial/high-D (dim=32 > 16): strict 1-skip/1-fire (NEVER 2 consecutive skips!)
+    #     - Low-D (dim=8 <= 16): fires immediately (tight 0.55*kappa floor!)
     rec_d1.ema_grad_sq = 0.65 ** 2
     rec_d1.grad_sq_initialized = True
     rec_d1.ema_push_res = 0.30
@@ -1478,17 +1482,22 @@ def test_unified_v20_phase3d_m2_stage2_r1_p1_minimax_d1_h5_mid_and_d3_dedup() ->
     rec_d1.d_action_acc = 0.0
     rec_d1.d_amort_count = 0.0
     rec_d1.observed_steps = 10
-    f1, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
-    f2, w2, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
-    assert (f1 is False) and (f2 is True) and (w2 == 2.0), f"D1 mid-band must be strict 1-skip/1-fire, got {(f1, f2, w2)}"
+    f1, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1_hi, xf1_hi, (), allow_live_reuse=False)
+    f2, w2, _, _, _ = kern_d1._step_h5_amort_gate(xr1_hi, xf1_hi, (), allow_live_reuse=False)
+    assert (f1 is False) and (f2 is True) and (w2 == 2.0), f"3E-D1 spatial mid-band must be strict 1-skip/1-fire, got {(f1, f2, w2)}"
 
-    # (b) Above 0.82*kappa OR p_mem >= 0.05: 0% skip (fires every step!)
+    rec_d1.d_action_acc = 0.0
+    rec_d1.d_amort_count = 0.0
+    f_lo, w_lo, _, _, _ = kern_d1._step_h5_amort_gate(xr1_lo, xf1_lo, (), allow_live_reuse=False)
+    assert (f_lo is True) and (w_lo == 1.0), f"3E-D1 low-D dim<=16 must fire immediately at r_bar=0.65, got {(f_lo, w_lo)}"
+
+    # (b) Above 0.82*kappa OR p_mem >= 0.05: 0% skip (fires every step even for dim=32!)
     for r_hi, pm_hi in ((0.83, 0.0), (0.65, 0.06)):
         rec_d1.ema_grad_sq = r_hi ** 2
         rec_d1.p_mem = pm_hi
         rec_d1.d_action_acc = 0.0
         rec_d1.d_amort_count = 0.0
-        fire_now, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
+        fire_now, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1_hi, xf1_hi, (), allow_live_reuse=False)
         assert fire_now is True, f"D1 must fire immediately at r_bar={r_hi}, p_mem={pm_hi}"
 
     # (c) Deep same-sign saturation m_jump relaxation: skips ONLY when r_bar<0.35*k & |ema_m|>2.0 & same-sign!
@@ -1509,7 +1518,7 @@ def test_unified_v20_phase3d_m2_stage2_r1_p1_minimax_d1_h5_mid_and_d3_dedup() ->
         rec_d1._step_margin_jump_val = 0.80  # > 0.50 raw jump!
         rec_d1.d_action_acc = 0.0
         rec_d1.d_amort_count = 0.0
-        got_fire, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1, xf1, (), allow_live_reuse=False)
+        got_fire, _, _, _, _ = kern_d1._step_h5_amort_gate(xr1_hi, xf1_hi, (), allow_live_reuse=False)
         assert got_fire is exp_fire, f"D1 deep-sat guard mismatch for (r={r_v}, em={em_v}, mc={mc_v}): got {got_fire}"
 
     # 4. D3: observe_scale weakref+version dedup (skips exact duplicate, re-runs on mutation, 0 tensor retention!)
@@ -1539,6 +1548,71 @@ def test_unified_v20_phase3d_m2_stage2_r1_p1_minimax_d1_h5_mid_and_d3_dedup() ->
     ref_xa = weakref.ref(xa)
     del xa, xb
     assert ref_xa() is None, "observe_scale dedup key must not retain strong tensor references"
+
+
+def test_unified_v20_phase3e_p1_exact_signal_exempt_host_gate(monkeypatch) -> None:
+    """Phase 3E 3E-P1: fwad_exact skips _build_signal_exempt_basis when lam_cap > 0 or p_mem >= 0.15, and runs in floor regime."""
+    import particlegan._unified_v20.penalty as p20
+
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(2026351)
+
+    calls = [0]
+    orig_build = p20._build_signal_exempt_basis
+
+    def _counted_build(*args, **kwargs):
+        calls[0] += 1
+        return orig_build(*args, **kwargs)
+
+    monkeypatch.setattr(p20, "_build_signal_exempt_basis", _counted_build)
+
+    critic_v = nn.Sequential(nn.Linear(8, 16), nn.SiLU(), nn.Linear(16, 1))
+    xr_v = torch.randn((16, 8), generator=gen)
+    xf_v = torch.randn((16, 8), generator=gen)
+    rec = UnifiedV20StepRecord()
+    kern = _UnifiedV20PenaltyKernel(
+        record=rec, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+    )
+
+    # 1. r_bar = 1.10 > 0.85*kappa (Hill-Cap active): exact signal-exempt basis MUST be skipped (0 calls)!
+    rec.ema_grad_sq = 1.10 ** 2
+    rec.grad_sq_initialized = True
+    rec.p_mem = 0.0
+    calls[0] = 0
+    pv_hi, _ = kern.penalty(critic_v, xr_v, xf_v, step=1)
+    assert torch.isfinite(pv_hi) and calls[0] == 0, f"3E-P1 must skip signal-exempt basis at r_bar=1.10, got {calls[0]} calls"
+
+    # 2. p_mem = 0.20 >= 0.15 (memorization regime): exact signal-exempt basis MUST be skipped (0 calls)!
+    rec.ema_grad_sq = 0.40 ** 2
+    rec.p_mem = 0.20
+    calls[0] = 0
+    pv_pm, _ = kern.penalty(critic_v, xr_v, xf_v, step=2)
+    assert torch.isfinite(pv_pm) and calls[0] == 0, f"3E-P1 must skip signal-exempt basis at p_mem=0.20, got {calls[0]} calls"
+
+    # 3. Pure floor regime (r_bar = 0.60 <= 0.85*kappa & p_mem = 0.0): exact signal-exempt basis MUST run (1 call)!
+    rec.ema_grad_sq = 0.60 ** 2
+    rec.p_mem = 0.0
+    calls[0] = 0
+    pv_fl, _ = kern.penalty(critic_v, xr_v, xf_v, step=3)
+    assert torch.isfinite(pv_fl) and calls[0] == 1, f"3E-P1 must run signal-exempt basis in floor regime, got {calls[0]} calls"
+
+    # 4. Low-D image fwad_exact (dim = 1*4*4 = 16): same 3E-P1 gate applies cleanly!
+    critic_i = nn.Sequential(nn.Flatten(), nn.Linear(16, 16), nn.SiLU(), nn.Linear(16, 1))
+    xr_i = torch.randn((8, 1, 4, 4), generator=gen)
+    xf_i = torch.randn((8, 1, 4, 4), generator=gen)
+    rec.ema_grad_sq = 1.10 ** 2
+    rec.p_mem = 0.0
+    calls[0] = 0
+    pi_hi, _ = kern.penalty(critic_i, xr_i, xf_i, step=4)
+    assert torch.isfinite(pi_hi) and calls[0] == 0, f"3E-P1 low-D image must skip at r_bar=1.10, got {calls[0]} calls"
+
+    rec.ema_grad_sq = 0.60 ** 2
+    rec.p_mem = 0.0
+    calls[0] = 0
+    pi_fl, _ = kern.penalty(critic_i, xr_i, xf_i, step=5)
+    assert torch.isfinite(pi_fl) and calls[0] == 1, f"3E-P1 low-D image must run in floor regime, got {calls[0]} calls"
+
 
 
 

@@ -257,7 +257,9 @@ class _UnifiedV20CouplingBase(nn.Module):
         x: torch.Tensor,
         y: torch.Tensor,
         ell: torch.Tensor,
-    ) -> Tuple[torch.Tensor, torch.Tensor]:
+        *,
+        return_dist: bool = False,
+    ) -> Any:
         """Pure-FP32 scale-normalized overflow-safe C^infinity Born-Infeld pairwise costs.
 
         Normalizes ``(x, y, ell)`` by detached ``max(|x|, |y|, ell, 1)`` so inputs up to
@@ -296,6 +298,9 @@ class _UnifiedV20CouplingBase(nn.Module):
             val_hat = val_s.detach() / ell_s
             ratio_max = torch.finfo(torch.float32).max * (0.25 / math.sqrt(float(dim) + 1.0))
             c_hat = val_hat.clamp_max(ratio_max).to(x_flat.dtype)
+            if return_dist:
+                d_xy = torch.sqrt(sq_s.detach().clamp_min(0.0)) * scale
+                return c_phys, c_hat, d_xy
         return c_phys, c_hat
 
     @staticmethod
@@ -645,15 +650,29 @@ class _UnifiedV20CouplingBase(nn.Module):
 
     @staticmethod
     @torch.no_grad()
-    def _blocked_floyd_warshall_sym(g_mat: torch.Tensor, block_size: int = 16) -> torch.Tensor:
-        """Exact symmetric all-pairs shortest paths via 16x16 blocked Floyd-Warshall (25x less memory than 3D FW, 0 syncs)."""
+    def _blocked_floyd_warshall_sym(g_mat: torch.Tensor, block_size: Optional[int] = None) -> torch.Tensor:
+        """Exact symmetric all-pairs shortest paths via untiled (n<=128) or <=64 MiB blocked Floyd-Warshall (0 syncs)."""
         n = int(g_mat.shape[0])
+        if n <= 1:
+            return g_mat.clone()
+        if n <= 128 and block_size is None:
+            # 3E-P2: Untiled exact min-plus squaring for n<=128 (<=8 MiB, ~31 disps vs >150 blocked).
+            d = g_mat.clone()
+            n_steps = max(1, (n - 1).bit_length())
+            for _ in range(n_steps):
+                d = torch.minimum(d, (d.unsqueeze(2) + d.unsqueeze(0)).amin(dim=1))
+            return d
         d = g_mat.clone()
-        blk = max(1, int(block_size))
+        # 3E-P2: Adaptive <=64 MiB block size (at N=320: blk=163 -> 2 blocks, ~88 disps vs 337 at blk=16!).
+        blk = (
+            max(1, int(block_size))
+            if block_size is not None
+            else min(n, max(32, (64 * 1024 * 1024) // max(1, 4 * n * n)))
+        )
         for s in range(0, n, blk):
             e = min(n, s + blk)
             bs = e - s
-            # Phase 1: exact APSP on diagonal [bs, bs] block via ceil(log2(bs)) <= 4 tiny squarings
+            # Phase 1: exact APSP on diagonal [bs, bs] block via ceil(log2(bs)) squarings
             d_ss = d[s:e, s:e]
             n_sub = max(1, (bs - 1).bit_length()) if bs > 1 else 0
             for _ in range(n_sub):
@@ -664,7 +683,7 @@ class _UnifiedV20CouplingBase(nn.Module):
             row = torch.minimum(row, (d_ss.unsqueeze(2) + row.unsqueeze(0)).amin(dim=1))
             d[s:e, :] = row
             d[:, s:e] = row.T
-            # Phase 3: outer min-plus update [n, bs, n] -> [n, n] (9 MB at N=384 vs 226 MB)
+            # Phase 3: outer min-plus update [n, bs, n] -> [n, n] (<=64 MiB peak)
             cand = (row.T.unsqueeze(2) + row.unsqueeze(0)).amin(dim=1)
             torch.minimum(d, cand, out=d)
         return d
@@ -1035,6 +1054,7 @@ class _UnifiedV20CouplingBase(nn.Module):
         cond_real: Optional[torch.Tensor] = None,
         return_metrics: bool = True,
         _precomputed_y_gates: Optional[Tuple[float, float, Optional[float]]] = None,
+        _macro_xy_cache: Optional[Dict[str, torch.Tensor]] = None,
     ) -> Tuple[torch.Tensor, Dict[str, float]]:
         discrete_step = bool(self._discrete_prior_step)
         simplicial_step = bool(self._simplicial_active_step)
@@ -1434,7 +1454,16 @@ class _UnifiedV20CouplingBase(nn.Module):
                         ell_xy = torch.sqrt(ell_x_loc.unsqueeze(1) * ell_y_loc.unsqueeze(0))
                         ell_xx = torch.sqrt(ell_x_loc.unsqueeze(1) * ell_x_loc.unsqueeze(0))
 
-        c_phys_xy, c_hat_xy = self._born_infeld_pair_fp32(x_aug, y_aug, ell_xy)
+        if _macro_xy_cache is not None and feat_fake is None and feat_real is None and (not is_dn_spatial):
+            c_phys_xy, c_hat_xy, d_xy_det = self._born_infeld_pair_fp32(
+                x_aug, y_aug, ell_xy, return_dist=True
+            )
+            _macro_xy_cache["d_xy"] = d_xy_det
+            _macro_xy_cache["ell"] = ell
+            if ell_xy is ell:
+                _macro_xy_cache["c_hat"] = c_hat_xy
+        else:
+            c_phys_xy, c_hat_xy = self._born_infeld_pair_fp32(x_aug, y_aug, ell_xy)
         c_phys_xx, c_hat_xx = self._born_infeld_pair_fp32(x_aug, x_aug, ell_xx)
 
         d_fake_tilde, d_real_tilde = self._centered_log_odds(
@@ -1743,6 +1772,7 @@ class _UnifiedV20CouplingBase(nn.Module):
         cond_real: Optional[torch.Tensor] = None,
         return_metrics: bool = True,
         _precomputed_y_gates: Optional[Tuple[float, float, Optional[float]]] = None,
+        _macro_xy_cache: Optional[Dict[str, torch.Tensor]] = None,
     ) -> Tuple[torch.Tensor, Dict[str, float]]:
         """Slack-screened relativistic joint BiGAN loss on ``(G(z), z)`` vs ``(x, E(x))``."""
         if self.weight == 0.0:
@@ -2435,7 +2465,7 @@ class _UnifiedV20CouplingBase(nn.Module):
                     d_v = torch.cdist(v_cloud, v_cloud, p=2.0)
                     h_step = max(1e-4, 1.35 * q90_y_u)
                     g_mat = d_v * (1.0 + (d_v / h_step).square())
-                    g_mat = self._blocked_floyd_warshall_sym(g_mat, block_size=16)
+                    g_mat = self._blocked_floyd_warshall_sym(g_mat)
                     g_vv = g_mat[:m_p, :m_p].float()
                     off_mask = ~torch.eye(m_p, dtype=torch.bool, device=z_table.device)
                     g_rms = torch.sqrt(g_vv[off_mask].square().mean().clamp_min(1e-12))
@@ -2738,7 +2768,7 @@ class _UnifiedV20CouplingV4Base(_UnifiedV20CouplingBase):
                     d_v = torch.cdist(v_cloud, v_cloud, p=2.0)
                     h_step = max(1e-4, 1.35 * q90_y_u)
                     g_mat = d_v * (1.0 + (d_v / h_step).square())
-                    g_mat = self._blocked_floyd_warshall_sym(g_mat, block_size=16)
+                    g_mat = self._blocked_floyd_warshall_sym(g_mat)
                     g_vv = g_mat[:m_p, :m_p].float()
                     off_mask = ~torch.eye(m_p, dtype=torch.bool, device=z_table.device)
                     g_rms = torch.sqrt(g_vv[off_mask].square().mean().clamp_min(1e-12))
@@ -4004,6 +4034,19 @@ class UnifiedV20GANLoss(GANLoss):
         if is_simplicial and saved_cw > 0.0:
             self.t1c.chart_weight = saved_cw * max(0.0, 1.0 - float(g_conn_fwd))
 
+        want_macro_block = bool(
+            self.macro_slack_weight > 0.0
+            and not is_simplicial
+            and cond_f is None
+            and cond_r is None
+            and is_flat_vec
+            and 2 <= dim <= 256
+            and g_conn_fwd <= 0.05
+            and b_f >= 4
+            and b_r >= 4
+        )
+        macro_xy_cache: Optional[Dict[str, torch.Tensor]] = {} if want_macro_block else None
+
         try:
             loss_val, _ = self.t1c(
                 x_f,
@@ -4017,30 +4060,35 @@ class UnifiedV20GANLoss(GANLoss):
                 cond_real=cond_r,
                 return_metrics=False,
                 _precomputed_y_gates=precomputed_y_gates,
+                _macro_xy_cache=macro_xy_cache,
             )
             if is_simplicial and rec is not None and hasattr(rec, "_t1c_disc_gate"):
                 rec._t1c_disc_gate = 0.0
         finally:
             self.t1c.chart_weight = saved_cw
 
-        if (
-            self.macro_slack_weight > 0.0
-            and not is_simplicial
-            and cond_f is None
-            and cond_r is None
-            and is_flat_vec
-            and 2 <= dim <= 256
-            and g_conn_fwd <= 0.05
-            and b_f >= 4
-            and b_r >= 4
-        ):
+        if want_macro_block:
             x_f_m = x_f.reshape(b_f, -1) if x_f.ndim > 2 else x_f
             x_r_m = x_r.reshape(b_r, -1) if x_r.ndim > 2 else x_r
             with torch.no_grad():
-                ell_m = self.t1c._update_ell(x_r_m, record=rec, allow_update=False)
-                c_hat_m, d_xy_m = self.t1c._born_infeld_c_hat_detached(
-                    x_f_m, x_r_m, ell_m, max_spatial=self.t1c.max_spatial, return_dist=True
-                )
+                if macro_xy_cache is not None and "c_hat" in macro_xy_cache and "d_xy" in macro_xy_cache:
+                    # 3E-P2: Reuse c_hat_xy & d_xy computed inside self.t1c (0 duplicate _born_infeld_c_hat_detached!).
+                    c_hat_m = macro_xy_cache["c_hat"]
+                    d_xy_m = macro_xy_cache["d_xy"]
+                elif macro_xy_cache is not None and "d_xy" in macro_xy_cache and "ell" in macro_xy_cache:
+                    d_xy_m = macro_xy_cache["d_xy"]
+                    ell_f = macro_xy_cache["ell"].detach().float().clamp_min(1e-6)
+                    sc_m = torch.maximum(d_xy_m.amax(), ell_f.amax()).clamp_min(1.0)
+                    du_m = d_xy_m / sc_m
+                    eu_m = (ell_f / sc_m).clamp_min(1e-20)
+                    rad_m = torch.sqrt(eu_m.square() + du_m.square())
+                    ratio_max = torch.finfo(torch.float32).max * (0.25 / math.sqrt(float(max(1, dim)) + 1.0))
+                    c_hat_m = (du_m.square() / ((rad_m + eu_m) * eu_m).clamp_min(1e-38)).clamp_max(ratio_max).to(x_f_m.dtype)
+                else:
+                    ell_m = self.t1c._update_ell(x_r_m, record=rec, allow_update=False)
+                    c_hat_m, d_xy_m = self.t1c._born_infeld_c_hat_detached(
+                        x_f_m, x_r_m, ell_m, max_spatial=self.t1c.max_spatial, return_dist=True
+                    )
 
             def _compute_macro_slack() -> Tuple[torch.Tensor, torch.Tensor]:
                 with torch.no_grad():

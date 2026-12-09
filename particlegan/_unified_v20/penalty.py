@@ -2791,15 +2791,20 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         return bool(math.isfinite(pr_exact) and pr_exact < 0.30)
 
     def _highd_can_signal_exempt_host(self) -> bool:
-        """Fast 0-sync host pre-check for High-D pure floor regime (``lam_cap == 0`` & ``p_mem < 0.15``)."""
+        """Fast 0-sync host pre-check for pure floor regime (``lam_cap == 0`` & ``p_mem < 0.15``)."""
         if not self.h2_hill or self.lambda_floor <= 0.0:
             return False
         rec = self.record
-        if getattr(rec, "_grad_sq_init_t", None) is None and getattr(rec, "_ema_grad_sq_t", None) is None:
-            if bool(_read_rec_host_attr(rec, "_grad_sq_initialized_val", "grad_sq_initialized", False)):
-                r_bar = math.sqrt(max(0.0, float(_read_rec_host_attr(rec, "_ema_grad_sq_val", "ema_grad_sq", 0.0))))
+        has_gs_t = (getattr(rec, "_grad_sq_init_t", None) is not None) or (getattr(rec, "_ema_grad_sq_t", None) is not None)
+        grad_init_host = bool(_read_rec_host_attr(rec, "_grad_sq_initialized_val", "grad_sq_initialized", False))
+        if grad_init_host:
+            r_bar = math.sqrt(max(0.0, float(_read_rec_host_attr(rec, "_ema_grad_sq_val", "ema_grad_sq", 0.0))))
+            if not has_gs_t:
                 if r_bar > 0.85 * self.kappa:
                     return False
+            elif int(getattr(rec, "observed_steps", 0)) > 0 and r_bar > 1.06 * self.kappa:
+                # Even with alpha_ema=0.35 and 0 next obs, sqrt(0.65)*1.06 = 0.8546 > 0.85 (guaranteed lam_cap > 0, 0 syncs).
+                return False
         if getattr(rec, "_p_mem_t", None) is None:
             if float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0)) >= 0.15:
                 return False
@@ -2848,6 +2853,12 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         ext_shock = float(getattr(rec, "shock_gate", 0.0)) > 0.0
         step_tag = int(getattr(rec, "observed_steps", 0))
 
+        dim_h5 = max(1, int(x_real[0].numel())) if int(x_real.shape[0]) > 0 else 1
+        # 3E-D1: Gate mid-band [0.55, 0.82)*kappa H5 skip strictly on high-D spatial tasks (dim > 16)
+        # so low-D tasks keep the tight 0.55*kappa floor while spatial DCGAN retains full 62% H5 skip.
+        is_spatial_h5 = dim_h5 > 16
+        r_hi_mult = 0.82 if is_spatial_h5 else 0.55
+
         pr_high = (
             ((not has_pr_t) and prev_pr_host >= 0.25)
             or (has_pr_t and step_tag > 0 and math.isfinite(prev_pr_host) and prev_pr_host >= 0.25)
@@ -2861,12 +2872,15 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             or (has_pm_t and step_tag > 0 and math.isfinite(prev_pm_host) and prev_pm_host >= 0.05)
         )
         r_floor_hi = (
-            ((not has_gs_t) and r_bar_host >= 0.82 * self.kappa)
-            or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= 0.82 * self.kappa)
+            ((not has_gs_t) and r_bar_host >= r_hi_mult * self.kappa)
+            or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= r_hi_mult * self.kappa)
         )
-        r_mid_hi = (
-            ((not has_gs_t) and r_bar_host >= 0.55 * self.kappa)
-            or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= 0.55 * self.kappa)
+        r_mid_hi = bool(
+            is_spatial_h5
+            and (
+                ((not has_gs_t) and r_bar_host >= 0.55 * self.kappa)
+                or (has_gs_t and step_tag > 0 and math.isfinite(r_bar_host) and r_bar_host >= 0.55 * self.kappa)
+            )
         )
         guaranteed_fire = bool(
             acc_new >= 4.0
@@ -2874,7 +2888,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             or ext_shock
             or (self.kappa <= 0.0 and acc_new >= 1.0)
             or ((not has_gs_t) and (not grad_init_host))
-            or ((not has_gs_t) and r_bar_host >= 0.82 * self.kappa and acc_new >= 1.0)
+            or ((not has_gs_t) and r_bar_host >= r_hi_mult * self.kappa and acc_new >= 1.0)
             or (acc_new >= 2.05 and pr_high)
             or (acc_new >= 1.75 and pr_high and r_mid_hi)
             or (acc_new >= 1.0 and pr_high and (r_floor_hi or pm_floor_hi))
@@ -2943,8 +2957,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 * _smoothstep01((0.15 - p_mem) / 0.10)
                 * _smoothstep01((0.25 - ema_pr) / 0.15)
             )
-            # R3 #4 + D1: Safe off-manifold H5 headroom floor (<0.55*k: max 2-skip/1-fire) +
-            # mid-band cap ([0.55, 0.82)*k: h_lip_mid <= 0.25 -> strict max 1-skip/1-fire, max 1-step lag):
+            # R3 #4 + 3E-D1: Safe off-manifold H5 headroom floor (<0.55*k: max 2-skip/1-fire) +
+            # spatial-only (dim > 16) mid-band cap ([0.55, 0.82)*k: h_lip_mid <= 0.25 -> strict max 1-skip/1-fire):
             if m_jump_eff <= 0.35:
                 pm_gate_fl = _smoothstep01((0.05 - p_mem) / 0.05)
                 h_lip_floor = (
@@ -2956,6 +2970,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     0.25
                     * _smoothstep01((0.82 * k_eff - r_bar) / max(0.15 * k_eff, 1e-12))
                     * pm_gate_fl
+                    if is_spatial_h5
+                    else 0.0
                 )
             else:
                 h_lip_floor = 0.0
@@ -3572,7 +3588,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
 
                 if (not use_lowd_k2) and (not needs_secant):
                     grad_mode = "fwad_exact"
-                    want_exact_exempt = bool(self.h2_hill and dim >= 2 and self.lambda_floor > 0.0)
+                    # 3E-P1: Gate exact signal-exempt basis & grad-vec on _highd_can_signal_exempt_host() (-236 disps when lam_cap > 0!).
+                    want_exact_exempt = bool(dim >= 2 and self._highd_can_signal_exempt_host())
                     g_r: Optional[torch.Tensor] = None
                     g_f: Optional[torch.Tensor] = None
                     ex_basis: Optional[Dict[str, Any]] = None
@@ -4632,7 +4649,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     try:
                         if dim <= 16:
                             grad_mode = "fwad_exact"
-                            want_img_ld_exempt = bool(self.h2_hill and dim >= 2 and self.lambda_floor > 0.0)
+                            # 3E-P1: Same 0-sync host pre-check for low-D image exact signal exemption.
+                            want_img_ld_exempt = bool(dim >= 2 and self._highd_can_signal_exempt_host())
                             g_ir: Optional[torch.Tensor] = None
                             g_if: Optional[torch.Tensor] = None
                             img_ld_basis: Optional[Dict[str, Any]] = None

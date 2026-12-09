@@ -2110,7 +2110,7 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
     o_128.step()
     assert o_128.pe_step_counts[4] == 1 and flush_syncs[0] == 0, f"m<=128 adaptive must have 0 flush syncs, got {flush_syncs[0]}"
 
-    # 2. C2 1 KB CountSketch-gated wide H1 (>131,072 elems): lazy alloc, deactivation frees h1_m_buf & zeroes h1_m_sc, clean reactivation!
+    # 2. 3E-D2 hard Law-4 DRAM cap (>131,072 elems NEVER allocates h1_m_buf); narrow (<=131K) keeps BF16 h1_m_buf + schema-4!
     p_wide = nn.Parameter(torch.zeros(256, 513))  # 131,328 > 131,072
     p_small = nn.Parameter(torch.zeros(16, 16))   # 256 <= 131,072
     rec_c2 = UnifiedV20StepRecord()
@@ -2124,19 +2124,21 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
         p_wide.grad = torch.randn(256, 513, generator=gen)
         p_small.grad = torch.randn(16, 16, generator=gen)
         o_c2.step()
-    assert "h1_m_buf" in o_c2.state[p_small]
+    assert "h1_m_buf" in o_c2.state[p_small] and o_c2.state[p_small]["h1_m_buf"].dtype == torch.bfloat16
     assert "h1_m_buf" not in o_c2.state[p_wide], "uncorrelated off-manifold steps must NOT allocate wide h1_m_buf"
     assert o_c2._h1_ema_sketch is not None and tuple(o_c2._h1_ema_sketch.shape) == (256,)
 
-    # Coherent noisy drift (d_helm = e_ce - e_c1 > 0 -> strong |h1_alpha_t| > 0.02) activates wide H1 cleanly in BF16!
+    # Even under strong coherent noisy drift + low push_res, hard 131K Law-4 DRAM cap keeps wide h1_m_buf unallocated!
+    rec_c2.ema_push_res = 0.05
     g_w_const = torch.randn(256, 513, generator=gen)
     g_s_const = torch.randn(16, 16, generator=gen)
     for _ in range(8):
         p_wide.grad = g_w_const + 0.65 * torch.randn(256, 513, generator=gen)
         p_small.grad = g_s_const + 0.65 * torch.randn(16, 16, generator=gen)
         o_c2.step()
-    assert "h1_m_buf" in o_c2.state[p_wide] and o_c2.state[p_wide]["h1_m_buf"].dtype == torch.bfloat16
-    assert float(o_c2.state[p_wide]["h1_m_sc"].item()) > 0.0
+    assert "h1_m_buf" not in o_c2.state[p_wide], "3E-D2 hard 131K cap must NEVER allocate wide h1_m_buf"
+    assert "h1_m_buf" in o_c2.state[p_small] and o_c2.state[p_small]["h1_m_buf"].dtype == torch.bfloat16
+    assert float(o_c2.state[p_small]["h1_m_sc"].item()) > 0.0
 
     # Fail-closed schema-4 checks for h1_ema_sketch
     sd_c2 = o_c2.state_dict()
@@ -2155,23 +2157,23 @@ def test_unified_v20_phase3c_c1_grampe3_c2_wide_h1_c3_weyl_s6_and_fresh_ckpt(mon
         else:
             raise AssertionError(f"fail-closed schema-4 failed to reject: {mut_desc}")
 
-    # Shock reset -> immediately frees wide h1_m_buf & zeroes h1_m_sc!
+    # Shock reset -> clears _h1_ema_sketch and zeroes narrow h1_m_sc cleanly!
     rec_c2.ema_data_scale = 20.0
     p_wide.grad = g_w_const.clone()
     p_small.grad = g_s_const.clone()
     o_c2.step()
-    assert "h1_m_buf" not in o_c2.state[p_wide], "wide h1_m_buf must be freed when h1_wide_active flips False"
-    assert float(o_c2.state[p_wide]["h1_m_sc"].item()) == 0.0
+    assert "h1_m_buf" not in o_c2.state[p_wide]
     assert o_c2._h1_ema_sketch is None
 
-    # Clean reactivation after shock settles
+    # Clean recovery after shock settles: narrow resumes H1, wide stays 0 B & finite!
     rec_c2.ema_data_scale = 20.0
     o_c2._ema_ref_data_scale = 20.0
     for _ in range(8):
         p_wide.grad = g_w_const + 0.65 * torch.randn(256, 513, generator=gen)
         p_small.grad = g_s_const + 0.65 * torch.randn(16, 16, generator=gen)
         o_c2.step()
-    assert "h1_m_buf" in o_c2.state[p_wide] and torch.isfinite(p_wide.detach()).all()
+    assert "h1_m_buf" not in o_c2.state[p_wide] and torch.isfinite(p_wide.detach()).all()
+    assert "h1_m_buf" in o_c2.state[p_small] and torch.isfinite(p_small.detach()).all()
 
     # 3. C3 Weyl spectral deadband (s6_sig_ub): runs _s6_power_step_batch ONCE across 8 steps, refreshes on ceiling breach!
     d_w = nn.Conv2d(32, 64, 4, stride=2, padding=1, bias=False)
@@ -2453,6 +2455,127 @@ def test_unified_v20_phase3d_m1_psn_parity_d2_c2_bn_foreach_and_fresh_ckpt():
         pr = torch.load(res_p, weights_only=False)
         for k in pf:
             _assert_state_equal(pf[k], pr[k], f"phase3d_gn_fresh_ckpt.{k}")
+
+
+def test_unified_v20_phase3e_m1_h1_parity_d2_hard_cap_sync_and_p2_reuse(monkeypatch):
+    """Phase 3E 3E-M1 + 3E-D2 + 3E-P2: GN-critic H1 parity, hard 131K cap + 0 list-indexing syncs, PE aug fast prep, Laguerre/FW/BI reuse."""
+    from particlegan._unified_v20.charts import laguerre_hard_commitment
+    from particlegan._unified_v20.loss import _UnifiedV20CouplingBase
+    from particlegan._unified_v20.optimizer import (
+        _PE_4STEP_COEFFS,
+        _h1_pre_step_batch,
+        _polar_express_finish,
+        _polar_express_prepare,
+    )
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    gen = torch.Generator().manual_seed(2026350)
+
+    # 1. 3E-M1 Two-Player Spatial Momentum Parity:
+    #    - GroupNorm spatial critic (use_spatial_polar=False) disables H1/H4 on G (0 B h1_m_buf & _h1_ema_sketch=None).
+    #    - BatchNorm and NoNorm spatial critics keep H1/H4 enabled on G (BF16 h1_m_buf on <=131K layers).
+    for has_bn, has_psn, expect_h1 in ((False, True, False), (True, False, True), (False, False, True)):
+        p_g = nn.Parameter(torch.zeros(16, 16))
+        rec_p = UnifiedV20StepRecord()
+        rec_p._critic_has_batchnorm = has_bn
+        rec_p._critic_has_per_sample_norm = has_psn
+        rec_p.ema_push_res = 0.10
+        opt_g = UnifiedV20Optimizer([p_g], lr=0.01, betas=(0.0, 0.999), smoothing=0.0061, h1_h4=True, h3_pe=True)
+        opt_g.record = rec_p
+        g_const = torch.randn(16, 16, generator=gen)
+        for _ in range(4):
+            p_g.grad = g_const + 0.25 * torch.randn(16, 16, generator=gen)
+            opt_g.step()
+        if expect_h1:
+            assert "h1_m_buf" in opt_g.state[p_g] and opt_g.state[p_g]["h1_m_buf"].dtype == torch.bfloat16
+            assert opt_g._h1_ema_sketch is not None
+        else:
+            assert "h1_m_buf" not in opt_g.state[p_g], "3E-M1 GN critic must disable H1 on G for parity"
+            assert opt_g._h1_ema_sketch is None
+
+    # 2. 3E-D2: _h1_pre_step_batch with partial cos_indices uses unbind+stack (ZERO Python-list tensor indexing!).
+    p1 = nn.Parameter(torch.randn(8, 8, generator=gen))
+    p2 = nn.Parameter(torch.randn(8, 8, generator=gen))
+    p3 = nn.Parameter(torch.randn(8, 8, generator=gen))
+    g1 = torch.randn(8, 8, generator=gen)
+    g2 = torch.randn(8, 8, generator=gen)
+    g3 = torch.randn(8, 8, generator=gen)
+    st1: dict[str, Any] = {"h1_m_buf": torch.randn(8, 8, generator=gen).to(torch.bfloat16), "h1_m_sc": torch.tensor(1.0)}
+    st2: dict[str, Any] = {}  # Missing h1_m_buf -> forces len(cos_indices) < n_items!
+    st3: dict[str, Any] = {"h1_m_buf": torch.randn(8, 8, generator=gen).to(torch.bfloat16), "h1_m_sc": torch.tensor(0.5)}
+    list_index_hits = [0]
+    orig_getitem = torch.Tensor.__getitem__
+
+    def _guarded_getitem(self_t, idx):
+        if isinstance(idx, list):
+            list_index_hits[0] += 1
+        return orig_getitem(self_t, idx)
+
+    monkeypatch.setattr(torch.Tensor, "__getitem__", _guarded_getitem)
+    sk_s, csum, ccnt, covf, _, _, _ = _h1_pre_step_batch([(p1, g1, st1), (p2, g2, st2), (p3, g3, st3)])
+    monkeypatch.undo()
+    assert list_index_hits[0] == 0, f"3E-D2 _h1_pre_step_batch must NOT index tensors with Python list (got {list_index_hits[0]})"
+    assert sk_s.shape == (256,) and csum is not None and ccnt is not None and covf is not None
+    assert float(ccnt.item()) == 2.0 and float(covf.item()) == 0.0
+
+    # 3. 3E-P2: Verified-frob use_aug Polar Express prep matches unverified abs().amax() path exactly.
+    m_aug = torch.randn(2, 64, 128, generator=gen)
+    s_aug = torch.tensor([0.008, 0.015])
+    frob_aug = m_aug.norm(dim=(1, 2))
+    _, pr_fast = _polar_express_prepare(
+        m_aug, smoothing=s_aug, post_settle=False, need_pr=False, precomputed_frob=frob_aug, frob_verified=True
+    )
+    _, pr_ref = _polar_express_prepare(m_aug, smoothing=s_aug, post_settle=False, need_pr=False)
+    assert pr_fast is not None and pr_ref is not None
+    out_fast = _polar_express_finish(pr_fast, _PE_4STEP_COEFFS)
+    out_ref = _polar_express_finish(pr_ref, _PE_4STEP_COEFFS)
+    assert out_fast is not None and out_ref is not None
+    assert torch.allclose(out_fast, out_ref, atol=1e-5, rtol=1e-4), "3E-P2 verified-frob use_aug PE mismatch"
+
+    # 4. 3E-P2: laguerre_hard_commitment _d_xc_u/_scale reuse + adaptive _blocked_floyd_warshall_sym exactness.
+    xf_c = torch.randn(32, 8, generator=gen)
+    cf_c = torch.randn(10, 8, generator=gen)
+    w_c = torch.rand(10, generator=gen)
+    w_c = w_c / w_c.sum()
+    rad_c = torch.full((10,), 0.4)
+    ell_c = torch.tensor(0.25)
+    sc_c = torch.maximum(torch.maximum(xf_c.abs().amax(), cf_c.abs().amax()), ell_c).clamp_min(1e-12)
+    d_u_c = torch.cdist(xf_c / sc_c, cf_c / sc_c, p=2.0)
+    lag_ref = laguerre_hard_commitment(xf_c, cf_c, w_c, rad_c, ell_c)
+    lag_re = laguerre_hard_commitment(xf_c, cf_c, w_c, rad_c, ell_c, _d_xc_u=d_u_c, _scale=sc_c)
+    assert torch.equal(lag_ref[2], lag_re[2]) and torch.allclose(lag_ref[0], lag_re[0], atol=1e-6)
+
+    for n_fw in (64, 128, 320):
+        pts_fw = torch.randn(n_fw, 4, generator=gen)
+        d_fw = torch.cdist(pts_fw, pts_fw, p=2.0)
+        g_fw = d_fw * (1.0 + d_fw.square())
+        fw_ad = _UnifiedV20CouplingBase._blocked_floyd_warshall_sym(g_fw)
+        fw_16 = _UnifiedV20CouplingBase._blocked_floyd_warshall_sym(g_fw, block_size=16)
+        assert torch.allclose(fw_ad, fw_16, atol=1e-5, rtol=1e-5), f"3E-P2 adaptive FW mismatch at n={n_fw}"
+
+    # 5. 3E-P2: UnifiedGANLoss g_loss macro-deficit block reuses self.t1c's (c_hat, d_xy) with 0 duplicate _born_infeld_c_hat_detached calls!
+    import particlegan as pg
+
+    g_bi = nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 4))
+    d_bi = nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 1))
+    tr_bi = pg.GANTrainer(pg.get_recipe("unified_v20", z_dim=4), g_bi, d_bi, seed=0)
+    xr_bi = torch.cat((torch.randn(16, 4, generator=gen) - 4.0, torch.randn(16, 4, generator=gen) + 4.0), dim=0)
+    loss_bi = tr_bi.loss
+    bi_det_calls = [0]
+    orig_bi_det = loss_bi.t1c._born_infeld_c_hat_detached
+
+    def _count_bi_det(*args, **kwargs):
+        bi_det_calls[0] += 1
+        return orig_bi_det(*args, **kwargs)
+
+    # d_loss calls _born_infeld_c_hat_detached once; g_loss macro-deficit path must add 0 extra calls!
+    monkeypatch.setattr(loss_bi.t1c, "_born_infeld_c_hat_detached", _count_bi_det)
+    res_bi = tr_bi.step(xr_bi)
+    monkeypatch.undo()
+    assert all(math.isfinite(float(v)) for v in res_bi.values() if isinstance(v, (int, float))) and bi_det_calls[0] <= 1, (
+        f"3E-P2 g_loss macro-deficit must reuse t1c (c_hat, d_xy) (<=1 d_loss call total), got {bi_det_calls[0]}"
+    )
 
 
 if __name__ == "__main__":

@@ -530,6 +530,8 @@ def laguerre_hard_commitment(
     *,
     eps_chart: float = 0.08,
     iters: int = 8,
+    _d_xc_u: Optional[torch.Tensor] = None,
+    _scale: Optional[torch.Tensor] = None,
 ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Balanced semi-discrete Laguerre assignment with hard Monge chart selection.
 
@@ -545,11 +547,16 @@ def laguerre_hard_commitment(
     w = weights.detach().float().clamp_min(1e-12)
     w = w / w.sum().clamp_min(1e-12)
 
-    scale = torch.maximum(
-        torch.maximum(xf.abs().amax(), cf.abs().amax()),
-        ell_chart.detach().float(),
-    ).clamp_min(1e-12)
-    d2_u = pairwise_sq_dist(xf / scale, cf / scale)
+    if _d_xc_u is not None and _scale is not None:
+        # 3E-P2: Reuse scale & unit-scaled pairwise distance already computed by deconflicted_chart_routing!
+        scale = _scale
+        d2_u = _d_xc_u.square()
+    else:
+        scale = torch.maximum(
+            torch.maximum(xf.abs().amax(), cf.abs().amax()),
+            ell_chart.detach().float(),
+        ).clamp_min(1e-12)
+        d2_u = pairwise_sq_dist(xf / scale, cf / scale)
     ell_u = (ell_chart.detach().float() / scale).clamp_min(1e-6)
     bi_u = torch.sqrt(ell_u.square() + d2_u) - ell_u
     med_bi = bi_u.median().clamp_min(1e-8)
@@ -651,7 +658,8 @@ def deconflicted_chart_routing(
         r_halo_all = float(halo_mult) * radii_eff
         basin_rad_all = 1.35 * r_halo_all
 
-    d_xc = torch.cdist(xf / scale, cf / scale, p=2.0) * scale
+    d_xc_u = torch.cdist(xf / scale, cf / scale, p=2.0)
+    d_xc = d_xc_u * scale
     d_near, near_idx = d_xc.min(dim=1)
     r_halo_near = r_halo_all[near_idx]
     basin_near = basin_rad_all[near_idx]
@@ -708,7 +716,7 @@ def deconflicted_chart_routing(
         w_target = w_real.float() + 2.0 * deficit_k
         w_target = w_target / w_target.sum().clamp_min(1e-8)
         _, _, win_idx = laguerre_hard_commitment(
-            xf, cf, w_target, radii_eff, ell_f, eps_chart=0.08, iters=8
+            xf, cf, w_target, radii_eff, ell_f, eps_chart=0.08, iters=8, _d_xc_u=d_xc_u, _scale=scale
         )
         if need_rebal:
             win_def = deficit_k[win_idx]
