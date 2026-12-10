@@ -115,7 +115,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v19` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law4_cond_swap_deep_critic_v3.gif) |
+| **Unified** | `unified-v20` | `DIAG_PASS` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v19/fl_law4_cond_swap_deep_critic_v3.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -126,6 +126,7 @@ flowchart LR
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.109` | 1.81 kJ (J-to-PASS) | final_min_margin=0.1098, finite_fraction=1, hq=0.9988, main_arm_critic_valley_auc=0.3943 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.109` | 2.06 kJ (J-to-PASS) | final_min_margin=0.1098, finite_fraction=1, hq=0.9988, main_arm_critic_valley_auc=0.5483 | [94ba377e76584eeb9d563b44cd081f6f.json](../technique-receipts/94ba377e76584eeb9d563b44cd081f6f.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.109` | 1.15 kJ (J-to-PASS) | final_min_margin=0.1095, finite_fraction=1, hq=0.9985, main_arm_critic_valley_auc=0.5154 | [da5dff5b76ad4a588bb7bbd1f6e497c5.json](../technique-receipts/da5dff5b76ad4a588bb7bbd1f6e497c5.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.109` | 1.29 kJ (J-to-PASS) | final_min_margin=0.1095, finite_fraction=1, hq=0.9985, main_arm_critic_valley_auc=0.5006 | [9c553c05f9214571ad91f63f512f3d9e.json](../technique-receipts/9c553c05f9214571ad91f63f512f3d9e.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | `+0.102` | 1.78 kJ (J-to-PASS) | final_min_margin=0.103, finite_fraction=1, hq=0.9927, main_arm_critic_valley_auc=0.5956 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 
@@ -136,6 +137,7 @@ flowchart LR
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.109` | 2.06 kJ (J-to-PASS) | final_min_margin=0.1098, finite_fraction=1, hq=0.9988, main_arm_critic_valley_auc=0.5483 | [94ba377e76584eeb9d563b44cd081f6f.json](../technique-receipts/94ba377e76584eeb9d563b44cd081f6f.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.109` | 1.15 kJ (J-to-PASS) | final_min_margin=0.1095, finite_fraction=1, hq=0.9985, main_arm_critic_valley_auc=0.5154 | [da5dff5b76ad4a588bb7bbd1f6e497c5.json](../technique-receipts/da5dff5b76ad4a588bb7bbd1f6e497c5.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.109` | 1.29 kJ (J-to-PASS) | final_min_margin=0.1095, finite_fraction=1, hq=0.9985, main_arm_critic_valley_auc=0.5006 | [9c553c05f9214571ad91f63f512f3d9e.json](../technique-receipts/9c553c05f9214571ad91f63f512f3d9e.json) |
 
 ## Reproduce This Experiment

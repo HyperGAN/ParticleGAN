@@ -547,7 +547,11 @@ tracking, zero-sync Deep-Nash equilibrium settling with depth-gated batched FP32
 zero SVD/`eigh`/`pinv`, `bf16_channels_last`, smoothing `.0061`), and constant G/E, D and prior rates
 `.014`, `.021` and `.0406`.
 `GANTrainer` binds sampled rows and the protected adversarial objective automatically. Additive
-training noise and KA2 interventions are disabled. Explicit `get_recipe("unified_v18")`,
+training noise and KA2 interventions are disabled. Explicit `get_recipe("unified_v20")` selects the promoted rev-26 screening cohort (`unified-v20`,
+`particlegan/_unified_v20/`, schema-4 fail-closed checkpoints, `default_adoption: false`), adding
+algebraic `K=1`/sparse-aux `direction_blend`, spatial GramPE3 + fused 5-step Quintic NS, Weyl S6
+deadband certification, H6 event-triggered secant probing, and clock-free amortized `fwAD` on top
+of `unified_v19`. Explicit `get_recipe("unified_v18")`,
 `get_recipe("unified_v17")` (0.16.x default), `get_recipe("unified_v16")` (0.15.0 default),
 `get_recipe("axiom")` (0.14.0 default), `get_recipe("wfr_core")`, `get_recipe("unified_v15")`,
 `get_recipe("unified_v12")` (0.12.0 default), and `get_recipe("unified_v11")` (0.11.x preset) retain
@@ -1149,7 +1153,7 @@ defines the format/scaling rules, higher-precision operations, gates and native
 validation still needed. Existing precision settings and recipes are unchanged.
 
 Explicit `"empf"` and `"bispf_optimized"` select both policies (the current `"unified_v19"`
-default and explicit `"unified_v18"` / `"unified_v17"` / `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
+default and explicit `"unified_v20"` / `"unified_v18"` / `"unified_v17"` / `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
 zero-SVD Law-4 equilibration, while explicit `"rhbi_optimized"` uses `optimizer_svd_backend="native"`,
 `optimizer_dense_profile="polar_cpu_v1"` and `training_precision="float32"`):
 
@@ -1344,7 +1348,8 @@ examples, gradient caveats, DDGAN integration and measured evidence.
 ```python
 get_recipe(**overrides)        # Current default: Unified-v19 (DEFAULT_RECIPE = "unified_v19").
 get_recipe("gan", **overrides) # Named components, current shared hyperparameters.
-get_recipe("unified_v19", **overrides) # Explicit Unified preset (unified-v19, current default).
+get_recipe("unified_v20", **overrides) # Promoted rev-26 Unified cohort (unified-v20, default_adoption=false).
+get_recipe("unified_v19", **overrides) # Explicit Unified-v19 preset (unified-v19, current DEFAULT_RECIPE).
 get_recipe("unified_v18", **overrides) # Explicit Unified-v18 preset (unified-v18).
 get_recipe("unified_v17", **overrides) # Explicit 0.16.x Unified preset (unified-v17).
 get_recipe("unified_v16", **overrides) # Explicit 0.15.0 Unified preset (unified-v16).
@@ -1399,6 +1404,17 @@ passes on `global_minima_algebraic_net`, `global_minima_lp_polytope`,
 `80.45 ms/step` med / `199.46 img/s` / `5.565 J/step` / `769.77 MiB` / `8 B` total (`0 B` critic)
 optimizer state on uncontended Colab L4 `dcgan_r256` in
 [`l4-unified-v19-energy-benchmark.json`](../reports/forge/studies/l4-unified-v19-energy-benchmark.json)).
+Explicit `get_recipe("unified_v20")` selects the promoted rev-26 screening cohort
+[`unified-v20` candidate](../configs/forge/ideas/unified-v20.json) (`particlegan/_unified_v20/`,
+schema-4 fail-closed checkpoints, `default_adoption: false`; rev-26 NVIDIA L4 at `de32c8c19f67`:
+`Screening Tier 1`, `64/70` fixed full-suite = `91.4%` / `65/71` total / `65/70` non-blocked
+runnable = `92.9%`, `102/107` counted view requirements, `41/42` required flipping
+`interp_img_patch_shift` and `bytegan_bigan_dictionary` UP, `14/14` L4 Occam, `21/26` runnable /
+`13/17` L4 `aligned-laws-v5` dynamical probes at `78.45 kJ` [-18.2%], `-16.2%` rev-26 suite energy
+`561.30 kJ`, and all-time L4 NVML energy records `5.178 J/step` [`2.844` dyn] / `90.93 ms` med /
+`874 MiB` res / `284 KB` state / `2.6` syncs on `dcgan_r256`, `-39.3%` `ring16` J_sp, and `-35.7%`
+`grid100` totJ in
+[`l4-unified-v20-energy-benchmark.json`](../reports/forge/studies/l4-unified-v20-energy-benchmark.json)).
 Explicit `get_recipe("unified_v18")` retains the prior [`unified-v18` candidate](../configs/forge/ideas/unified-v18.json)
 (`particlegan/_unified_v18/`, [`l4-unified-v18-energy-benchmark.json`](../reports/forge/studies/l4-unified-v18-energy-benchmark.json)).
 Explicit
@@ -1518,7 +1534,8 @@ and fields are rejected. Restore a complete saved configuration with
 | Name | Components and dimensions |
 | --- | --- |
 | `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2, no sampling noise (inherits `DEFAULT_RECIPE = "unified_v19"`) |
-| `unified_v19` | Selected research default (`unified-v19`, `particlegan/_unified_v19/`); `Screening Tier 1`, `66/71` total (`65/70` fixed full-suite = `92.9%`, `66/70` non-blocked = `94.3%`, `106/107` counted view requirements, `15/15` Tier-1) rev-26 L4 `discriminator_stability`, `17/17` (`100%`) L4 `aligned-laws-v5` dynamical probes (`0.00 kJ` wasted, `5.64 kJ/PASS`), `10/10` L4 `four-laws-adherence-v2` (`54.73 kJ`), `14/14` L4 Occam, first-ever passes on `global_minima_algebraic_net`, `global_minima_lp_polytope`, `cap_finite_sample_critic_memorization`, and `ae_ddgan_bimodal_chain_v2`, and `80.45 ms/step` / `199.46 img/s` / `5.565 J/step` / `769.77 MiB` / `8 B` total (`0 B` critic) L4 `dcgan_r256`; zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v19_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
+| `unified_v20` | Promoted rev-26 screening cohort (`unified-v20`, `particlegan/_unified_v20/`, `default_adoption: false`); `Screening Tier 1`, `64/70` fixed full-suite (`91.4%`) / `65/71` total (`65/70` non-blocked = `92.9%`), `102/107` counted view requirements, `41/42` required (`interp_img_patch_shift` & `bytegan_bigan_dictionary` PASS), `15/15` Tier-1, `14/14` L4 Occam, `21/26` runnable (`13/17` dynamical probes at `78.45 kJ`, `-18.2%`) L4 `aligned-laws-v5`, `-16.2%` rev-26 suite energy (`561.30 kJ`), and `5.178 J/step` (`2.844` dyn) / `90.93 ms` med / `874 MiB` res / `284 KB` state / `2.6` syncs L4 `dcgan_r256` (`-39.3%` `ring16` J_sp, `-35.7%` `grid100` totJ); zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v20_equil`, schema-4 checkpoints, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
+| `unified_v19` | Current package default (`DEFAULT_RECIPE = "unified_v19"`, `unified-v19`, `particlegan/_unified_v19/`); `Screening Tier 1`, `66/71` total (`65/70` fixed full-suite = `92.9%`, `66/70` non-blocked = `94.3%`, `106/107` counted view requirements, `15/15` Tier-1) rev-26 L4 `discriminator_stability`, `17/17` (`100%`) L4 `aligned-laws-v5` dynamical probes (`0.00 kJ` wasted, `5.64 kJ/PASS`), `10/10` L4 `four-laws-adherence-v2` (`54.73 kJ`), `14/14` L4 Occam, first-ever passes on `global_minima_algebraic_net`, `global_minima_lp_polytope`, `cap_finite_sample_critic_memorization`, and `ae_ddgan_bimodal_chain_v2`, and `80.45 ms/step` / `199.46 img/s` / `5.565 J/step` / `769.77 MiB` / `8 B` total (`0 B` critic) L4 `dcgan_r256`; zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v19_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
 | `unified_v18` | Explicit Unified-v18 preset (`unified-v18`, `particlegan/_unified_v18/`); `59/71` (`58/70` active = `82.9%`, `14/15` Tier-1 incl. `cap_temporal_shock_and_cold_wakeup` PASS) rev-26 L4 `discriminator_stability`, `15/16` measured L4 `aligned-laws-v5` probes, `10/10` L4 `four-laws-adherence-v2`, `14/14` L4 Occam, `131.66 ms/step` / `11.342 J/step` / `903.6 MiB` L4 `dcgan_r256`, `unified_v18_equil` ([family report](../reports/forge/families/unified.md)) |
 | `unified_v17` | Explicit 0.16.x preset (`unified-v17`, `particlegan/_unified_v17/`); `17/17` (100%) RTX A6000 `aligned-laws-v5`, `16/17` `aligned-laws-v4`, `3/3` `cap_*`, `10/10` L4 `four-laws-adherence-v2`, `63/67` (`62/66` active = `93.9%`) rev-23 L4 `discriminator_stability`, `45.68 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v17_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
 | `unified_v16` | Explicit 0.15.0 preset (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, `unified_v16_equil` ([family report](../reports/forge/families/unified.md)) |
