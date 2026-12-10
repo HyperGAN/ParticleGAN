@@ -540,21 +540,11 @@ def test_spec_p_h2_hill_cap_and_signal_exempt_normal_bundle() -> None:
     )
     p_h2, _ = kern_h2.penalty(lin, x_r, x_f, step=1)
     p_old, _ = kern_old.penalty(lin, x_r, x_f, step=1)
-    # 3H-3 low-D convex kink guard engages cleanly at 1.0*kappa while signal-exempt floor halves boundary drag;
-    # strictly inside the interior (norm=0.80 < kappa), penalty drops below 25% of legacy penalty.
-    assert float(p_h2.item()) < 0.60 * float(p_old.item()), (
-        f"3H-3 H2 + signal-exempt penalty should be substantially lower than legacy at norm=1.0: {p_h2.item()} vs {p_old.item()}"
+    # 3M (no_h2_exempt_lowd): Low-D (dim <= 16) uses exact isotropic R1 floor + 1.0*kappa kink guard
+    # (matching legacy at lam_cap == 0, then engaging causal Hill-Cap cleanly above 0.85*kappa!).
+    assert abs(float(p_h2.item()) - float(p_old.item())) < 1e-5, (
+        f"3M low-D lam_cap==0 should match exact isotropic R1 floor + kink guard: {p_h2.item()} vs {p_old.item()}"
     )
-    with torch.no_grad():
-        lin.weight.copy_(torch.tensor([[0.80, 0.0]]))
-    rec_h2.ema_grad_sq = 0.70 ** 2
-    p_h2_in, _ = kern_h2.penalty(lin, x_r, x_f, step=1)
-    p_old_in, _ = kern_old.penalty(lin, x_r, x_f, step=1)
-    assert float(p_h2_in.item()) < 0.25 * float(p_old_in.item()), (
-        f"3H-3 interior penalty at norm=0.80 should stay <25% of legacy: {p_h2_in.item()} vs {p_old_in.item()}"
-    )
-    with torch.no_grad():
-        lin.weight.copy_(torch.tensor([[1.0, 0.0]]))
 
     # Now set pre-update r_bar = 1.15 > 0.85 * kappa: Hill-Cap MUST engage at FULL isotropic strength even along e_1!
     rec_h2.ema_grad_sq = 1.15 ** 2
@@ -740,20 +730,20 @@ def test_spec_p_h5_clockfree_amortization_bypass_kprobes_and_k2(monkeypatch) -> 
     torch.use_deterministic_algorithms(True)
     gen = torch.Generator().manual_seed(202618)
 
-    # 1. Step 1 always fires -> settled high-D interior (dim=32 > 16, 3L) skips 3 steps with FREE exact logit gauge & 0 D forwards -> step 5 fires w_acc=4!
-    disc = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+    # 1. Step 1 always fires -> settled interior skips 3 steps with FREE exact logit gauge & 0 D forwards -> step 5 fires w_acc=4!
+    disc = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
     with torch.no_grad():
         for p in disc.parameters():
             p.mul_(0.15)  # Small gradient norm (< 0.55 * kappa) so h_lip = 1.0 in settled interior
         disc[-1].bias.fill_(0.80)  # Nonzero mean logit to verify exact free gauge gradient!
     recipe = get_recipe("unified_v20", num_particles=16, z_dim=2, batch_size=16)
-    g_dummy = nn.Linear(2, 32)
+    g_dummy = nn.Linear(2, 2)
     _, opt_d = recipe.make_optimizers(g_dummy, disc, recipe.make_prior())
     pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
     rec = opt_d.record
 
-    xr = torch.randn((16, 32), generator=gen) * 0.25
-    xf = xr + 0.02 * torch.randn((16, 32), generator=gen)
+    xr = torch.randn((16, 2), generator=gen)
+    xf = xr + 0.02 * torch.randn((16, 2), generator=gen)
 
     # Step 1: d_action_acc=4.0 forces immediate fire (w_acc=1.0), resets accumulators to 0
     dr1, df1 = disc(xr), disc(xf)
@@ -955,8 +945,8 @@ def test_spec_p_fresh_process_checkpoint_continuation_across_h5_skip_fire_and_cl
         tmp = Path(tmpdir)
         bp, cp, rp, sp = tmp / "batches.pt", tmp / "ckpt.pt", tmp / "ref.pt", tmp / "res.pt"
         bg = torch.Generator().manual_seed(202620)
-        # Compact 32D (dim > 16, 3L) batches so settled interior triggers skips reliably
-        batches = [torch.randn((32, 32), generator=bg) * 0.25 for _ in range(12)]
+        # Compact 2D batches so settled interior triggers skips reliably
+        batches = [torch.randn((32, 2), generator=bg) * 0.25 for _ in range(12)]
         torch.save(batches, bp)
         driver = f"""
 import sys, torch
@@ -968,8 +958,8 @@ torch.set_num_threads(1)
 torch.use_deterministic_algorithms(True)
 
 def make_tr(seed):
-    g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 32))
-    d = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+    g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2))
+    d = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
     pr = MoGParticlePrior(num_particles=16, z_dim=2, sigma=0.05)
     init.deterministic_orthogonal_(g, seed=seed)
     init.deterministic_orthogonal_(d, seed=seed + 1)
@@ -1072,10 +1062,10 @@ else:
         for k in ("G", "D", "prior", "opt_g", "opt_d"):
             _assert_nested_eq(ra[k], rb[k], k)
 
-    # 2. Clock-free horizon invariance (total_steps=50 vs 5000) across H5 skip/fire boundaries (bit-exact on dim=32 > 16!)
+    # 2. Clock-free horizon invariance (total_steps=50 vs 5000) across H5 skip/fire boundaries (bit-exact!)
     def _mk_cf(total_steps: int) -> GANTrainer:
-        g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 32))
-        d = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+        g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2))
+        d = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
         pr = MoGParticlePrior(num_particles=16, z_dim=2, sigma=0.05)
         init.deterministic_orthogonal_(g, seed=0)
         init.deterministic_orthogonal_(d, seed=1)
@@ -1092,7 +1082,7 @@ else:
     cg = torch.Generator().manual_seed(999)
     seen_skip = False
     for step_idx in range(8):
-        batch = torch.randn((32, 32), generator=cg) * 0.25
+        batch = torch.randn((32, 2), generator=cg) * 0.25
         if step_idx >= 1:
             t50.opt_d.record.ema_push_res = 0.05
             t5000.opt_d.record.ema_push_res = 0.05
@@ -1182,28 +1172,25 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
     assert float(b_tiled["g_thin"].item()) == 0.0
 
     # 3. R3 #4 Off-manifold H5 headroom floor (ema_push_res=0.50):
-    # 3. R3 #4 + 3K (H5_NOFL_ONLY): Off-manifold H5 headroom floor is spatial-only (dim > 16):
-    #    on dim=32 > 16, skips in flat interior (r_bar < 0.40*k, p_mem=0, m_jump<=0.35), fires IMMEDIATELY on
-    #    r_bar>=0.82*k / p_mem>=0.05 / m_jump>0.35; on low-D dim=2 <= 16, fires IMMEDIATELY off-manifold!
-    disc = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+    #    skips in flat interior (r_bar < 0.40*k, p_mem=0, m_jump<=0.35), fires IMMEDIATELY on r_bar>=0.55*k / p_mem>=0.05 / m_jump>0.35!
+    disc = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
     with torch.no_grad():
         for p in disc.parameters():
             p.mul_(0.10)
     recipe = get_recipe("unified_v20", num_particles=16, z_dim=2, batch_size=16)
-    _, opt_d = recipe.make_optimizers(nn.Linear(2, 32), disc, recipe.make_prior())
+    _, opt_d = recipe.make_optimizers(nn.Linear(2, 2), disc, recipe.make_prior())
     pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
     rec = opt_d.record
-    xr_h5 = torch.randn((16, 32), generator=gen)
+    xr_h5 = torch.randn((16, 2), generator=gen)
     xf_h5 = xr_h5 + 3.0
 
-    # Spatial/high-D (dim=32 > 16) flat off-manifold interior -> MUST skip!
+    # Flat off-manifold interior -> MUST skip!
     rec.ema_push_res = 0.50
     rec.p_mem = 0.0
     rec.ema_grad_sq = 0.20 ** 2  # r_bar = 0.20 < 0.40 * kappa -> h_lip_floor = 0.35 -> threshold = 2.05
     rec.grad_sq_initialized = True
     rec.ema_margin = 0.0
     rec.margin_initialized = True
-    rec.ema_data_scale = float(xr_h5.norm(dim=1).mean().item())
     rec.d_action_acc = 0.0
     rec.d_amort_count = 0.0
     rec.observed_steps = 5
@@ -1213,7 +1200,7 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
     rec.ema_push_res = 0.50
     rec.p_mem = 0.0
     pen_fn(disc, xr_h5, xf_h5)
-    assert pen_fn.last_stats["fwad_skipped"] is True, "R3 #4 + 3K spatial off-manifold flat interior should skip H5"
+    assert pen_fn.last_stats["fwad_skipped"] is True, "R3 #4 off-manifold flat interior should skip H5"
 
     # Immediate fire checks: r_bar >= 0.55*k, p_mem >= 0.05, m_jump > 0.35!
     for case_name in ("r_bar_hi", "p_mem_hi", "m_jump_hi"):
@@ -1624,7 +1611,8 @@ def test_unified_v20_phase3f_m1_wide_psn_h5_guard_and_p1_exact_exempt(monkeypatc
         if exp_fire:
             assert got_w == 1.0
 
-    # 2. 3F-P1: fwad_exact retains exact signal-exempt basis across Hill-Cap & floor regimes (reverts 3E-P1 for polytope cost_angle_ks!).
+    # 2. 3M (no_h2_exempt_lowd): Low-D (dim <= 16) skips _build_signal_exempt_basis completely (exact isotropic R1 floor),
+    #    while high-D (dim > 16) retains signal-exemption on BN/NoNorm/MLP critics (protecting five_word & dcgan_r256)!
     calls = [0]
     orig_build = p20._build_signal_exempt_basis
 
@@ -1647,15 +1635,24 @@ def test_unified_v20_phase3f_m1_wide_psn_h5_guard_and_p1_exact_exempt(monkeypatc
         rec.p_mem = 0.0
         calls[0] = 0
         pv, _ = kern.penalty(critic_v, xr_v, xf_v, step=st_i)
-        assert torch.isfinite(pv) and calls[0] == 1, f"3F-P1 fwad_exact must keep signal-exempt basis active at r_bar={r_val}"
+        assert torch.isfinite(pv) and calls[0] == 0, f"3M low-D fwad_exact must NOT call _build_signal_exempt_basis at r_bar={r_val}"
 
     critic_i = nn.Sequential(nn.Flatten(), nn.Linear(16, 16), nn.SiLU(), nn.Linear(16, 1))
     xr_i = torch.randn((8, 1, 4, 4), generator=gen)
     xf_i = torch.randn((8, 1, 4, 4), generator=gen)
-    rec.ema_grad_sq = 1.10 ** 2
+    rec.ema_grad_sq = 0.40 ** 2
     calls[0] = 0
     pi, _ = kern.penalty(critic_i, xr_i, xf_i, step=3)
-    assert torch.isfinite(pi) and calls[0] == 1, "3F-P1 low-D image fwad_exact must keep signal-exempt basis active"
+    assert torch.isfinite(pi) and calls[0] == 0, "3M low-D image (dim<=16) must NOT call _build_signal_exempt_basis"
+
+    critic_hi = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+    xr_hi32 = torch.randn((16, 32), generator=gen)
+    xf_hi32 = torch.randn((16, 32), generator=gen)
+    rec.ema_grad_sq = 0.40 ** 2
+    rec.p_mem = 0.0
+    calls[0] = 0
+    phi, _ = kern.penalty(critic_hi, xr_hi32, xf_hi32, step=4)
+    assert torch.isfinite(phi) and calls[0] == 1, "3M high-D (dim>16) must KEEP signal-exempt basis active!"
 
 
 def test_unified_v20_phase3g_m1_wide_psn_signal_exempt_parity() -> None:
@@ -1695,7 +1692,8 @@ def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) 
     torch.use_deterministic_algorithms(True)
     gen = torch.Generator().manual_seed(2026383)
 
-    # 1. Verify fwad_exact passes max_rank=1 on dim=6 (algebraic_net geometry: never exempts 100% of a 2D manifold!)
+    # 1. 3M (no_h2_exempt_lowd): dim=6 fwad_exact skips _build_signal_exempt_basis completely (0 calls),
+    #    while high-D dim=32 retains max_rank=1 signal-exempt basis!
     seen_ranks: list[int] = []
     orig_build = p20._build_signal_exempt_basis
 
@@ -1714,9 +1712,17 @@ def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) 
     xr6 = torch.randn((16, 6), generator=gen)
     xf6 = torch.randn((16, 6), generator=gen)
     p6, stats6 = kern6.penalty(d6, xr6, xf6, step=1, collect_stats=True)
-    monkeypatch.undo()
     assert torch.isfinite(p6) and stats6["grad_mode"] == "fwad_exact"
-    assert seen_ranks == [1], f"3H-3 low-D fwad_exact must pass max_rank=1, got {seen_ranks}"
+    assert seen_ranks == [], f"3M low-D fwad_exact must skip _build_signal_exempt_basis, got {seen_ranks}"
+
+    d32 = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+    rec6.ema_grad_sq = 0.40 ** 2
+    rec6.d_action_acc = 4.0
+    xr32_s = torch.randn((16, 32), generator=gen)
+    xf32_s = torch.randn((16, 32), generator=gen)
+    p32, _ = kern6.penalty(d32, xr32_s, xf32_s, step=2, collect_stats=True)
+    monkeypatch.undo()
+    assert torch.isfinite(p32) and seen_ranks == [1], f"3M high-D dim>16 must keep max_rank=1 signal-exempt, got {seen_ranks}"
 
     # 2. 3H-3 + 3J-3 (U4_pou_k100_w50): Partition-of-Unity vector kink/outlier guard at 1.0*kappa (beta >= 10.0):
     #    - dim <= 16: w_out = 1.0 - 0.80 * lam_cap (< 5e-4 leakage at norm=0.80, strong clamping at norm=1.30)
@@ -1788,63 +1794,90 @@ def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) 
     assert float(p_fl_full.item()) - float(p_fl_ex.item()) > 0.03, "3J-3 must preserve H2 signal-exempt floor"
 
 
-def test_unified_v20_phase3l_spatial_only_h5_amortization_and_lowd_zero_sync_fire(monkeypatch) -> None:
-    """Phase 3L (H5_LOWD_OFF): H5 amortization is strictly high-D/spatial (dim>16, cnt_cap=4.0); low-D fires w_acc=1.0 zero-sync."""
+def test_unified_v20_phase3m_no_h2_exempt_lowd_and_restored_h5_parity(monkeypatch) -> None:
+    """Phase 3M (no_h2_exempt_lowd): low-D uses exact isotropic floor (0 basis calls) + restored H5; high-D keeps H2 exempt & 3I-2."""
+    import particlegan._unified_v20.penalty as p20
+
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
-    gen = torch.Generator().manual_seed(20263110)
+    gen = torch.Generator().manual_seed(20263130)
 
-    rec = UnifiedV20StepRecord()
-    kern = _UnifiedV20PenaltyKernel(
-        record=rec, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True
+    # 1. Low-D (dim=2 <= 16) pure transport-ray critic: exact isotropic floor (fl == sq, NEVER exempts e_1)
+    #    AND zero _build_signal_exempt_basis calls, while Hill-Cap + 3J-3 PoU + H5 amortization all remain active!
+    calls = [0]
+    orig_build = p20._build_signal_exempt_basis
+
+    def _spy_build(*args, **kwargs):
+        calls[0] += 1
+        return orig_build(*args, **kwargs)
+
+    monkeypatch.setattr(p20, "_build_signal_exempt_basis", _spy_build)
+    lin2 = nn.Linear(2, 1, bias=False)
+    with torch.no_grad():
+        lin2.weight.copy_(torch.tensor([[0.60, 0.0]]))
+    xr2 = torch.randn((16, 2), generator=gen)
+    xf2 = xr2 + torch.tensor([[4.0, 0.0]])  # Pure separation along e_1
+    rec2 = UnifiedV20StepRecord()
+    rec2.ema_push_res = 0.60
+    rec2.ema_grad_sq = 0.40 ** 2
+    rec2.grad_sq_initialized = True
+    kern2 = _UnifiedV20PenaltyKernel(
+        record=rec2, coeff=1.0, kappa=1.0, lambda_floor=0.05, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=True
     )
-    xr_hi = torch.randn((4, 32), generator=gen)
-    xf_hi = torch.randn((4, 32), generator=gen)
-    xr_lo = torch.randn((4, 8), generator=gen)
-    xf_lo = torch.randn((4, 8), generator=gen)
+    p2, _ = kern2.penalty(lin2, xr2, xf2, step=1)
+    # Exact isotropic floor contribution: 0.5 * 1.0 * 0.05 * (1 + 1) * 0.60^2 = 0.0180 (plus tiny softplus tail)
+    assert calls[0] == 0, f"3M low-D must never invoke _build_signal_exempt_basis, got {calls[0]}"
+    assert float(p2.item()) >= 0.0175, f"3M low-D isotropic R1 floor weakened: {p2.item()}"
 
-    # 1. High-D / spatial (dim=32 > 16): keeps full off-manifold h_lip_floor skip AND on-manifold cnt_cap=4.0!
-    rec.ema_grad_sq = 0.20 ** 2
-    rec.grad_sq_initialized = True
-    rec.ema_push_res = 0.35
-    rec.p_mem = 0.0
-    rec.ema_margin = 0.2
-    rec.margin_initialized = True
-    rec.d_action_acc = 0.0
-    rec.d_amort_count = 0.0
-    rec.observed_steps = 10
-    f_hi, w_hi, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
-    assert f_hi is False and w_hi == 0.0, f"3L high-D dim>16 must keep off-manifold h_lip_floor skip: {(f_hi, w_hi)}"
+    # 2. Restored 2285feb1 H5 amortization on low-D (dim=8 <= 16): skips 3 steps on-manifold, fires w_acc=4.0 on step 4,
+    #    AND skips off-manifold flat interior via h_lip_floor!
+    rec_h = UnifiedV20StepRecord()
+    kern_h = _UnifiedV20PenaltyKernel(
+        record=rec_h, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True
+    )
+    xr8 = torch.randn((4, 8), generator=gen)
+    xf8 = torch.randn((4, 8), generator=gen)
+    rec_h.ema_grad_sq = 0.20 ** 2
+    rec_h.grad_sq_initialized = True
+    rec_h.ema_push_res = 0.35
+    rec_h.p_mem = 0.0
+    rec_h.ema_margin = 0.2
+    rec_h.margin_initialized = True
+    rec_h.d_action_acc = 0.0
+    rec_h.d_amort_count = 0.0
+    rec_h.observed_steps = 10
+    f_off, w_off, _, _, _ = kern_h._step_h5_amort_gate(xr8, xf8, (), allow_live_reuse=False)
+    assert f_off is False and w_off == 0.0, f"3M must restore 2285feb1 low-D off-manifold h_lip_floor skip: {(f_off, w_off)}"
 
-    rec.ema_push_res = 0.05
-    rec.d_action_acc = 0.0
-    rec.d_amort_count = 0.0
-    for expected_skip_cnt in (1.0, 2.0, 3.0):
-        f_on, w_on, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
-        assert f_on is False and w_on == 0.0 and rec.d_amort_count == expected_skip_cnt
-    f_on4, w_on4, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
-    assert f_on4 is True and w_on4 == 4.0 and rec.d_amort_count == 0.0, f"3L high-D must preserve cnt_cap=4.0: {(f_on4, w_on4)}"
+    rec_h.ema_push_res = 0.05
+    rec_h.d_action_acc = 0.0
+    rec_h.d_amort_count = 0.0
+    for expected_cnt in (1.0, 2.0, 3.0):
+        f_on, w_on, _, _, _ = kern_h._step_h5_amort_gate(xr8, xf8, (), allow_live_reuse=False)
+        assert f_on is False and w_on == 0.0 and rec_h.d_amort_count == expected_cnt
+    f_on4, w_on4, _, _, _ = kern_h._step_h5_amort_gate(xr8, xf8, (), allow_live_reuse=False)
+    assert f_on4 is True and w_on4 == 4.0 and rec_h.d_amort_count == 0.0
 
-    # 2. Low-D (dim=8 <= 16): fires IMMEDIATELY (w_acc=1.0) via zero-sync guaranteed_fire (0 _flush_ema_scalars calls)
-    #    BOTH off-manifold (ema_push_res=0.35) AND on-manifold (ema_push_res=0.05)!
-    flushes = [0]
-    orig_flush = rec._flush_ema_scalars
-
-    def _spy_flush() -> None:
-        flushes[0] += 1
-        orig_flush()
-
-    monkeypatch.setattr(rec, "_flush_ema_scalars", _spy_flush)
-    for pr_val in (0.35, 0.05):
-        rec.ema_push_res = pr_val
-        rec.d_action_acc = 0.0
-        rec.d_amort_count = 0.0
-        f_lo, w_lo, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
-        assert f_lo is True and w_lo == 1.0 and rec.d_amort_count == 0.0, (
-            f"3L low-D dim<=16 must fire immediately at pr={pr_val}: {(f_lo, w_lo)}"
+    # 3. High-D (dim=32 > 16): keeps signal-exempt floor ON for MLP/BN/NoNorm and OFF for non-BN per-sample-norm (3I-2)!
+    d32 = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
+    xr32 = torch.randn((16, 32), generator=gen)
+    xf32 = torch.randn((16, 32), generator=gen)
+    for is_psn, is_bn, exp_calls in ((False, False, 1), (True, True, 1), (True, False, 0)):
+        rec32 = UnifiedV20StepRecord()
+        rec32._critic_has_per_sample_norm = is_psn
+        rec32._critic_has_batchnorm = is_bn
+        rec32.ema_grad_sq = 0.40 ** 2
+        rec32.grad_sq_initialized = True
+        rec32.p_mem = 0.0
+        kern32 = _UnifiedV20PenaltyKernel(
+            record=rec32, coeff=1.0, kappa=1.0, lambda_floor=0.005, gamma_gauge=0.0, chord_weight=0.0, h2_hill=True, h5_amort=False
+        )
+        calls[0] = 0
+        p32, _ = kern32.penalty(d32, xr32, xf32, step=1)
+        assert torch.isfinite(p32) and calls[0] == exp_calls, (
+            f"3M high-D signal-exempt mismatch for (psn={is_psn}, bn={is_bn}): got {calls[0]}, exp {exp_calls}"
         )
     monkeypatch.undo()
-    assert flushes[0] == 0, f"3L low-D guaranteed_fire must skip _flush_ema_scalars, got {flushes[0]}"
 
 
 
