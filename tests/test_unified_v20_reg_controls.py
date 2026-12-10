@@ -1182,25 +1182,28 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
     assert float(b_tiled["g_thin"].item()) == 0.0
 
     # 3. R3 #4 Off-manifold H5 headroom floor (ema_push_res=0.50):
-    #    skips in flat interior (r_bar < 0.40*k, p_mem=0, m_jump<=0.35), fires IMMEDIATELY on r_bar>=0.55*k / p_mem>=0.05 / m_jump>0.35!
-    disc = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+    # 3. R3 #4 + 3K (H5_NOFL_ONLY): Off-manifold H5 headroom floor is spatial-only (dim > 16):
+    #    on dim=32 > 16, skips in flat interior (r_bar < 0.40*k, p_mem=0, m_jump<=0.35), fires IMMEDIATELY on
+    #    r_bar>=0.82*k / p_mem>=0.05 / m_jump>0.35; on low-D dim=2 <= 16, fires IMMEDIATELY off-manifold!
+    disc = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
     with torch.no_grad():
         for p in disc.parameters():
             p.mul_(0.10)
     recipe = get_recipe("unified_v20", num_particles=16, z_dim=2, batch_size=16)
-    _, opt_d = recipe.make_optimizers(nn.Linear(2, 2), disc, recipe.make_prior())
+    _, opt_d = recipe.make_optimizers(nn.Linear(2, 32), disc, recipe.make_prior())
     pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
     rec = opt_d.record
-    xr_h5 = torch.randn((16, 2), generator=gen)
+    xr_h5 = torch.randn((16, 32), generator=gen)
     xf_h5 = xr_h5 + 3.0
 
-    # Flat off-manifold interior -> MUST skip!
+    # Spatial/high-D (dim=32 > 16) flat off-manifold interior -> MUST skip!
     rec.ema_push_res = 0.50
     rec.p_mem = 0.0
     rec.ema_grad_sq = 0.20 ** 2  # r_bar = 0.20 < 0.40 * kappa -> h_lip_floor = 0.35 -> threshold = 2.05
     rec.grad_sq_initialized = True
     rec.ema_margin = 0.0
     rec.margin_initialized = True
+    rec.ema_data_scale = float(xr_h5.norm(dim=1).mean().item())
     rec.d_action_acc = 0.0
     rec.d_amort_count = 0.0
     rec.observed_steps = 5
@@ -1210,7 +1213,7 @@ def test_phase3b_r4_codim_g_thin_tiling_and_r3_off_manifold_h5_floor() -> None:
     rec.ema_push_res = 0.50
     rec.p_mem = 0.0
     pen_fn(disc, xr_h5, xf_h5)
-    assert pen_fn.last_stats["fwad_skipped"] is True, "R3 #4 off-manifold flat interior should skip H5"
+    assert pen_fn.last_stats["fwad_skipped"] is True, "R3 #4 + 3K spatial off-manifold flat interior should skip H5"
 
     # Immediate fire checks: r_bar >= 0.55*k, p_mem >= 0.05, m_jump > 0.35!
     for case_name in ("r_bar_hi", "p_mem_hi", "m_jump_hi"):
@@ -1783,6 +1786,62 @@ def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) 
         coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_exact",
     )
     assert float(p_fl_full.item()) - float(p_fl_ex.item()) > 0.03, "3J-3 must preserve H2 signal-exempt floor"
+
+
+def test_unified_v20_phase3k_spatial_only_off_manifold_h5_floor_and_cnt_cap4(monkeypatch) -> None:
+    """Phase 3K (H5_NOFL_ONLY): off-manifold h_lip_floor is spatial-only (dim>16), low-D fires zero-sync, cnt_cap=4.0 preserved."""
+    torch.set_num_threads(1)
+    torch.use_deterministic_algorithms(True)
+    gen = torch.Generator().manual_seed(20263110)
+
+    rec = UnifiedV20StepRecord()
+    kern = _UnifiedV20PenaltyKernel(
+        record=rec, coeff=1.0, kappa=1.0, lambda_floor=0.005, h2_hill=True, h5_amort=True
+    )
+    xr_hi = torch.randn((4, 32), generator=gen)
+    xf_hi = torch.randn((4, 32), generator=gen)
+    xr_lo = torch.randn((4, 8), generator=gen)
+    xf_lo = torch.randn((4, 8), generator=gen)
+
+    # 1. Off-manifold flat interior (ema_push_res=0.35 >= 0.25, r_bar=0.20 < 0.40*k, p_mem=0.0):
+    #    - Spatial/high-D (dim=32 > 16): skips via h_lip_floor=0.35!
+    rec.ema_grad_sq = 0.20 ** 2
+    rec.grad_sq_initialized = True
+    rec.ema_push_res = 0.35
+    rec.p_mem = 0.0
+    rec.ema_margin = 0.2
+    rec.margin_initialized = True
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    rec.observed_steps = 10
+    f_hi, w_hi, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
+    assert f_hi is False and w_hi == 0.0, f"3K spatial dim>16 must keep off-manifold h_lip_floor skip: {(f_hi, w_hi)}"
+
+    #    - Low-D (dim=8 <= 16): fires IMMEDIATELY via zero-sync guaranteed_fire (0 _flush_ema_scalars calls!)
+    flushes = [0]
+    orig_flush = rec._flush_ema_scalars
+
+    def _spy_flush() -> None:
+        flushes[0] += 1
+        orig_flush()
+
+    monkeypatch.setattr(rec, "_flush_ema_scalars", _spy_flush)
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    f_lo, w_lo, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
+    monkeypatch.undo()
+    assert f_lo is True and w_lo == 1.0, f"3K low-D dim<=16 off-manifold must fire immediately: {(f_lo, w_lo)}"
+    assert flushes[0] == 0, f"3K low-D off-manifold guaranteed_fire must skip _flush_ema_scalars, got {flushes[0]}"
+
+    # 2. On-manifold low-D (ema_push_res=0.05, r_bar=0.20, p_mem=0.0): preserves cnt_cap=4.0 (3 skips + fire w_acc=4.0)!
+    rec.ema_push_res = 0.05
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    for expected_skip_cnt in (1.0, 2.0, 3.0):
+        f_on, w_on, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
+        assert f_on is False and w_on == 0.0 and rec.d_amort_count == expected_skip_cnt
+    f_on4, w_on4, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
+    assert f_on4 is True and w_on4 == 4.0 and rec.d_amort_count == 0.0, f"3K must preserve cnt_cap=4.0 on-manifold: {(f_on4, w_on4)}"
 
 
 

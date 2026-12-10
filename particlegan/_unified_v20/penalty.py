@@ -2928,6 +2928,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             or (acc_new >= 2.05 and pr_high)
             or (acc_new >= 1.75 and pr_high and r_mid_hi)
             or (acc_new >= 1.0 and pr_high and (r_floor_hi or pm_floor_hi))
+            or (acc_new >= 1.0 and pr_high and (not is_spatial_h5))
             or (acc_new >= 1.0 and pm_high)
         )
         if guaranteed_fire:
@@ -2993,9 +2994,11 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 * _smoothstep01((0.15 - p_mem) / 0.10)
                 * _smoothstep01((0.25 - ema_pr) / 0.15)
             )
-            # R3 #4 + 3E-D1: Safe off-manifold H5 headroom floor (<0.55*k: max 2-skip/1-fire) +
-            # spatial-only (dim > 16) mid-band cap ([0.55, 0.82)*k: h_lip_mid <= 0.25 -> strict max 1-skip/1-fire):
-            if m_jump_eff <= 0.35:
+            # R3 #4 + 3E-D1 + 3K (H5_NOFL_ONLY): Spatial-only (dim > 16) off-manifold H5 headroom floor
+            # (<0.55*k: max 2-skip/1-fire) & mid-band cap ([0.55, 0.82)*k: h_lip_mid <= 0.25 -> max 1-skip/1-fire);
+            # low-D (dim <= 16) fires every off-manifold step (eliminating period-4 H5 x H4 sawtooth) while
+            # keeping on-manifold cnt_cap=4.0 unchanged.
+            if is_spatial_h5 and m_jump_eff <= 0.35:
                 pm_gate_fl = _smoothstep01((0.05 - p_mem) / 0.05)
                 h_lip_floor = (
                     0.35
@@ -3006,8 +3009,6 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     0.25
                     * _smoothstep01((0.82 * k_eff - r_bar) / max(0.15 * k_eff, 1e-12))
                     * pm_gate_fl
-                    if is_spatial_h5
-                    else 0.0
                 )
             else:
                 h_lip_floor = 0.0
