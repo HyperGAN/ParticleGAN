@@ -780,5 +780,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `fa285fd819281ed7dc16e76fa2c5584cf4355be50787efe85c4bfb06f09e585d`.
+Publication input digest `b364c471a6e1a0ebdab53b87a2246e4eef6c0421e37161d93e6f866d0edd03fb`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.
