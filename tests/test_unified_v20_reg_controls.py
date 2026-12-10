@@ -740,20 +740,20 @@ def test_spec_p_h5_clockfree_amortization_bypass_kprobes_and_k2(monkeypatch) -> 
     torch.use_deterministic_algorithms(True)
     gen = torch.Generator().manual_seed(202618)
 
-    # 1. Step 1 always fires -> settled interior skips 3 steps with FREE exact logit gauge & 0 D forwards -> step 5 fires w_acc=4!
-    disc = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+    # 1. Step 1 always fires -> settled high-D interior (dim=32 > 16, 3L) skips 3 steps with FREE exact logit gauge & 0 D forwards -> step 5 fires w_acc=4!
+    disc = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
     with torch.no_grad():
         for p in disc.parameters():
             p.mul_(0.15)  # Small gradient norm (< 0.55 * kappa) so h_lip = 1.0 in settled interior
         disc[-1].bias.fill_(0.80)  # Nonzero mean logit to verify exact free gauge gradient!
     recipe = get_recipe("unified_v20", num_particles=16, z_dim=2, batch_size=16)
-    g_dummy = nn.Linear(2, 2)
+    g_dummy = nn.Linear(2, 32)
     _, opt_d = recipe.make_optimizers(g_dummy, disc, recipe.make_prior())
     pen_fn = recipe.make_critic_penalty(opt_d, collect_stats=True)
     rec = opt_d.record
 
-    xr = torch.randn((16, 2), generator=gen)
-    xf = xr + 0.02 * torch.randn((16, 2), generator=gen)
+    xr = torch.randn((16, 32), generator=gen) * 0.25
+    xf = xr + 0.02 * torch.randn((16, 32), generator=gen)
 
     # Step 1: d_action_acc=4.0 forces immediate fire (w_acc=1.0), resets accumulators to 0
     dr1, df1 = disc(xr), disc(xf)
@@ -955,8 +955,8 @@ def test_spec_p_fresh_process_checkpoint_continuation_across_h5_skip_fire_and_cl
         tmp = Path(tmpdir)
         bp, cp, rp, sp = tmp / "batches.pt", tmp / "ckpt.pt", tmp / "ref.pt", tmp / "res.pt"
         bg = torch.Generator().manual_seed(202620)
-        # Compact 2D batches so settled interior triggers skips reliably
-        batches = [torch.randn((32, 2), generator=bg) * 0.25 for _ in range(12)]
+        # Compact 32D (dim > 16, 3L) batches so settled interior triggers skips reliably
+        batches = [torch.randn((32, 32), generator=bg) * 0.25 for _ in range(12)]
         torch.save(batches, bp)
         driver = f"""
 import sys, torch
@@ -968,8 +968,8 @@ torch.set_num_threads(1)
 torch.use_deterministic_algorithms(True)
 
 def make_tr(seed):
-    g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2))
-    d = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+    g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 32))
+    d = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
     pr = MoGParticlePrior(num_particles=16, z_dim=2, sigma=0.05)
     init.deterministic_orthogonal_(g, seed=seed)
     init.deterministic_orthogonal_(d, seed=seed + 1)
@@ -1072,10 +1072,10 @@ else:
         for k in ("G", "D", "prior", "opt_g", "opt_d"):
             _assert_nested_eq(ra[k], rb[k], k)
 
-    # 2. Clock-free horizon invariance (total_steps=50 vs 5000) across H5 skip/fire boundaries (bit-exact!)
+    # 2. Clock-free horizon invariance (total_steps=50 vs 5000) across H5 skip/fire boundaries (bit-exact on dim=32 > 16!)
     def _mk_cf(total_steps: int) -> GANTrainer:
-        g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 2))
-        d = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 1))
+        g = nn.Sequential(nn.Linear(2, 16), nn.SiLU(), nn.Linear(16, 32))
+        d = nn.Sequential(nn.Linear(32, 16), nn.SiLU(), nn.Linear(16, 1))
         pr = MoGParticlePrior(num_particles=16, z_dim=2, sigma=0.05)
         init.deterministic_orthogonal_(g, seed=0)
         init.deterministic_orthogonal_(d, seed=1)
@@ -1092,7 +1092,7 @@ else:
     cg = torch.Generator().manual_seed(999)
     seen_skip = False
     for step_idx in range(8):
-        batch = torch.randn((32, 2), generator=cg) * 0.25
+        batch = torch.randn((32, 32), generator=cg) * 0.25
         if step_idx >= 1:
             t50.opt_d.record.ema_push_res = 0.05
             t5000.opt_d.record.ema_push_res = 0.05
@@ -1788,8 +1788,8 @@ def test_unified_v20_phase3h_3_lowd_geometry_and_convex_kink_guard(monkeypatch) 
     assert float(p_fl_full.item()) - float(p_fl_ex.item()) > 0.03, "3J-3 must preserve H2 signal-exempt floor"
 
 
-def test_unified_v20_phase3k_spatial_only_off_manifold_h5_floor_and_cnt_cap4(monkeypatch) -> None:
-    """Phase 3K (H5_NOFL_ONLY): off-manifold h_lip_floor is spatial-only (dim>16), low-D fires zero-sync, cnt_cap=4.0 preserved."""
+def test_unified_v20_phase3l_spatial_only_h5_amortization_and_lowd_zero_sync_fire(monkeypatch) -> None:
+    """Phase 3L (H5_LOWD_OFF): H5 amortization is strictly high-D/spatial (dim>16, cnt_cap=4.0); low-D fires w_acc=1.0 zero-sync."""
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     gen = torch.Generator().manual_seed(20263110)
@@ -1803,8 +1803,7 @@ def test_unified_v20_phase3k_spatial_only_off_manifold_h5_floor_and_cnt_cap4(mon
     xr_lo = torch.randn((4, 8), generator=gen)
     xf_lo = torch.randn((4, 8), generator=gen)
 
-    # 1. Off-manifold flat interior (ema_push_res=0.35 >= 0.25, r_bar=0.20 < 0.40*k, p_mem=0.0):
-    #    - Spatial/high-D (dim=32 > 16): skips via h_lip_floor=0.35!
+    # 1. High-D / spatial (dim=32 > 16): keeps full off-manifold h_lip_floor skip AND on-manifold cnt_cap=4.0!
     rec.ema_grad_sq = 0.20 ** 2
     rec.grad_sq_initialized = True
     rec.ema_push_res = 0.35
@@ -1815,9 +1814,19 @@ def test_unified_v20_phase3k_spatial_only_off_manifold_h5_floor_and_cnt_cap4(mon
     rec.d_amort_count = 0.0
     rec.observed_steps = 10
     f_hi, w_hi, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
-    assert f_hi is False and w_hi == 0.0, f"3K spatial dim>16 must keep off-manifold h_lip_floor skip: {(f_hi, w_hi)}"
+    assert f_hi is False and w_hi == 0.0, f"3L high-D dim>16 must keep off-manifold h_lip_floor skip: {(f_hi, w_hi)}"
 
-    #    - Low-D (dim=8 <= 16): fires IMMEDIATELY via zero-sync guaranteed_fire (0 _flush_ema_scalars calls!)
+    rec.ema_push_res = 0.05
+    rec.d_action_acc = 0.0
+    rec.d_amort_count = 0.0
+    for expected_skip_cnt in (1.0, 2.0, 3.0):
+        f_on, w_on, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
+        assert f_on is False and w_on == 0.0 and rec.d_amort_count == expected_skip_cnt
+    f_on4, w_on4, _, _, _ = kern._step_h5_amort_gate(xr_hi, xf_hi, (), allow_live_reuse=False)
+    assert f_on4 is True and w_on4 == 4.0 and rec.d_amort_count == 0.0, f"3L high-D must preserve cnt_cap=4.0: {(f_on4, w_on4)}"
+
+    # 2. Low-D (dim=8 <= 16): fires IMMEDIATELY (w_acc=1.0) via zero-sync guaranteed_fire (0 _flush_ema_scalars calls)
+    #    BOTH off-manifold (ema_push_res=0.35) AND on-manifold (ema_push_res=0.05)!
     flushes = [0]
     orig_flush = rec._flush_ema_scalars
 
@@ -1826,22 +1835,16 @@ def test_unified_v20_phase3k_spatial_only_off_manifold_h5_floor_and_cnt_cap4(mon
         orig_flush()
 
     monkeypatch.setattr(rec, "_flush_ema_scalars", _spy_flush)
-    rec.d_action_acc = 0.0
-    rec.d_amort_count = 0.0
-    f_lo, w_lo, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
+    for pr_val in (0.35, 0.05):
+        rec.ema_push_res = pr_val
+        rec.d_action_acc = 0.0
+        rec.d_amort_count = 0.0
+        f_lo, w_lo, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
+        assert f_lo is True and w_lo == 1.0 and rec.d_amort_count == 0.0, (
+            f"3L low-D dim<=16 must fire immediately at pr={pr_val}: {(f_lo, w_lo)}"
+        )
     monkeypatch.undo()
-    assert f_lo is True and w_lo == 1.0, f"3K low-D dim<=16 off-manifold must fire immediately: {(f_lo, w_lo)}"
-    assert flushes[0] == 0, f"3K low-D off-manifold guaranteed_fire must skip _flush_ema_scalars, got {flushes[0]}"
-
-    # 2. On-manifold low-D (ema_push_res=0.05, r_bar=0.20, p_mem=0.0): preserves cnt_cap=4.0 (3 skips + fire w_acc=4.0)!
-    rec.ema_push_res = 0.05
-    rec.d_action_acc = 0.0
-    rec.d_amort_count = 0.0
-    for expected_skip_cnt in (1.0, 2.0, 3.0):
-        f_on, w_on, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
-        assert f_on is False and w_on == 0.0 and rec.d_amort_count == expected_skip_cnt
-    f_on4, w_on4, _, _, _ = kern._step_h5_amort_gate(xr_lo, xf_lo, (), allow_live_reuse=False)
-    assert f_on4 is True and w_on4 == 4.0 and rec.d_amort_count == 0.0, f"3K must preserve cnt_cap=4.0 on-manifold: {(f_on4, w_on4)}"
+    assert flushes[0] == 0, f"3L low-D guaranteed_fire must skip _flush_ema_scalars, got {flushes[0]}"
 
 
 
