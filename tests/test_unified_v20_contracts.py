@@ -203,7 +203,7 @@ def measure_synthetic_dcgan_opt_state_bytes(
 
 
 def test_unified_v20_recipe_resolution_public_api_and_forge_wiring():
-    assert pg.DEFAULT_RECIPE == "unified_v19"
+    assert pg.DEFAULT_RECIPE == "unified_v20"
     recipe = get_recipe("unified_v20")
     assert get_recipe_fields("unified_v20") == asdict(recipe)
 
@@ -1689,13 +1689,30 @@ def test_unified_v20_full_spec_o_and_p_and_zerosync_fresh_ckpt_and_clockfree():
         finally:
             del f
 
-    torch.Tensor.item = lambda s: (_rec_prior("item"), orig_item(s))[1]  # type: ignore[method-assign]
-    torch.Tensor.tolist = lambda s: (_rec_prior("tolist"), orig_tolist(s))[1]  # type: ignore[method-assign]
-    torch.Tensor.__bool__ = lambda s: (_rec_prior("bool"), orig_bool(s))[1]  # type: ignore[method-assign]
-    torch.nonzero = lambda *a, **kw: (_rec_prior("nonzero"), orig_nonzero(*a, **kw))[1]
-    torch.unique = lambda *a, **kw: (_rec_prior("unique"), orig_unique(*a, **kw))[1]
-    torch.Tensor.nonzero = lambda s, *a, **kw: (_rec_prior("t.nonzero"), orig_t_nonzero(s, *a, **kw))[1]  # type: ignore[method-assign]
-    torch.Tensor.unique = lambda s, *a, **kw: (_rec_prior("t.unique"), orig_t_unique(s, *a, **kw))[1]  # type: ignore[method-assign]
+    # Guard against re-entrant counting when a prior test leaves a TorchFunctionMode
+    # (e.g. torch.set_default_device('cpu')) on PyTorch's mode stack.
+    in_sync_wrap = 0
+
+    def _wrap_sync(kind: str, orig_fn: Any) -> Any:
+        def _wrapped(*a: Any, **kw: Any) -> Any:
+            nonlocal in_sync_wrap
+            if in_sync_wrap == 0:
+                _rec_prior(kind)
+            in_sync_wrap += 1
+            try:
+                return orig_fn(*a, **kw)
+            finally:
+                in_sync_wrap -= 1
+
+        return _wrapped
+
+    torch.Tensor.item = _wrap_sync("item", orig_item)  # type: ignore[method-assign]
+    torch.Tensor.tolist = _wrap_sync("tolist", orig_tolist)  # type: ignore[method-assign]
+    torch.Tensor.__bool__ = _wrap_sync("bool", orig_bool)  # type: ignore[method-assign]
+    torch.nonzero = _wrap_sync("nonzero", orig_nonzero)
+    torch.unique = _wrap_sync("unique", orig_unique)
+    torch.Tensor.nonzero = _wrap_sync("t.nonzero", orig_t_nonzero)  # type: ignore[method-assign]
+    torch.Tensor.unique = _wrap_sync("t.unique", orig_t_unique)  # type: ignore[method-assign]
     try:
         n_meas = 8
         for _ in range(n_meas):

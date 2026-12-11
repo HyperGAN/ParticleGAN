@@ -187,7 +187,7 @@ def measure_synthetic_dcgan_opt_state_bytes(
 
 
 def test_unified_v19_recipe_resolution_public_api_and_forge_wiring():
-    assert pg.DEFAULT_RECIPE == "unified_v19"
+    assert pg.DEFAULT_RECIPE == "unified_v20"
     recipe = get_recipe("unified_v19")
     assert get_recipe_fields("unified_v19") == asdict(recipe)
 

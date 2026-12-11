@@ -25,7 +25,7 @@ sustain quality on matched hardware. [The agent research loop for GAN stabilizat
 Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.17.0)
+python -m pip install particlegan           # the library (0.18.0)
 ```
 
 To run the examples, experiments and tests, install from source with the extras you need:
@@ -79,7 +79,7 @@ A model family selects what is being trained. A trainer preset supplies its
 losses, optimizers, penalties and prior update rule. For example,
 `get_recipe("ae_gan", trainer="ka2")` selects an autoencoder GAN with KA2
 updates in a caller-owned loop. For the unconditional scalar GAN above,
-`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v19.
+`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v20.
 [Recipe selector](particlegan/recipes.py) · [Recipe settings](docs/api.md#recipes-and-defaults) · [Unified family results](reports/forge/families/unified.md)
 
 Without `prior=`, the trainer builds a randomly drawn particle table. Networks
@@ -121,10 +121,10 @@ Explore the live research and benchmark evidence across three synchronized views
 
 The published results below identify their recipe, task and hardware cohort.
 
-- **The promoted screening cohort and package default are explicitly disclosed.** Across matched
+- **The selected public default and promoted screening cohort (`unified-v20`) are explicitly disclosed.** Across matched
   single-`source_digest` Colab NVIDIA L4 Forge evaluations (`de32c8c19f67`, `seed = 0`,
-  `deterministic_orthogonal_`), the promoted **`unified-v20`** screening cohort
-  (`get_recipe("unified_v20")`, `particlegan/_unified_v20/`, `default_adoption: false`) reaches
+  `deterministic_orthogonal_`), the selected research default **`unified-v20`**
+  (`DEFAULT_RECIPE = "unified_v20"`, `particlegan/_unified_v20/`, `default_adoption: false`) reaches
   **`Screening Tier 1`** (`15/15` Tier-1 PASS = `11/11` required + `4/4` stretch), **`41/42`
   required PASS** (tying published `unified-v19` while flipping T2 required
   **`interp_img_patch_shift`** and T4 stretch **`bytegan_bigan_dictionary`** UP to PASS;
@@ -148,17 +148,16 @@ The published results below identify their recipe, task and hardware cohort.
   `1.959 J/step` / `2,482.1 J` sustained (-39.3% vs Pub `v19`) / `3,134.5 J` total (-29.7%)**; and
   `grid100` at **`65.56 ms/step` / `2.223 J/step` / `1,667.5 J` first-pass (-35.7%) / `5,558.3 J`
   sustained (-8.2%) / `15,563.2 J` total (-35.7%, `-8.65 kJ` saved; `prec=0.9880`)**.
-  `particlegan/recipes.py` retains **`DEFAULT_RECIPE = "unified_v19"`** (`98ecdf47c2b3`, `17/17`
-  L4 `aligned-laws-v5` probes at `5.64 kJ/PASS`, `65/70` fixed / `66/71` total rev-26 PASS,
-  [`l4-unified-v19-energy-benchmark.json`](reports/forge/studies/l4-unified-v19-energy-benchmark.json))
-  while Forge calibration stays `BLOCKED` (`default_adoption: false`). Prior presets
+  Prior presets **`unified_v19`** (`get_recipe("unified_v19")`, 0.17.0 default, `98ecdf47c2b3`,
+  `17/17` L4 `aligned-laws-v5` probes at `5.64 kJ/PASS`, `65/70` fixed / `66/71` total rev-26 PASS,
+  [`l4-unified-v19-energy-benchmark.json`](reports/forge/studies/l4-unified-v19-energy-benchmark.json)),
   **`unified_v18`** (`get_recipe("unified_v18")`, `ff1aacf48df6`,
-  [`l4-unified-v18-energy-benchmark.json`](reports/forge/studies/l4-unified-v18-energy-benchmark.json))
+  [`l4-unified-v18-energy-benchmark.json`](reports/forge/studies/l4-unified-v18-energy-benchmark.json)),
   and **`unified_v17`** (`get_recipe("unified_v17")`, `0.16.x`, `63ffef5de68b`, PR #709;
   [`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json),
   [`l4-unified-v15-v16-v17-energy-benchmark.json`](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json),
   [`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json))
-  remain explicitly available.
+  remain explicitly available while Forge calibration stays `BLOCKED` (`default_adoption: false`).
   On the canonical [technique inventory](reports/forge/technique-inventory.md)
   (`configs/forge/selections/family-current-v1.json`, `discriminator_stability` rev-26 on
   `NVIDIA L4` across all 13 families with `default_adoption: false` and prior rev-26/rev-23/rev-22
@@ -253,9 +252,9 @@ qualification and review of the winner. The
 acquisition, settling, endurance and recovery required again.
 
 **Changing the default.** A promotion changes one line in
-[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v19"` (retained while Forge calibration is `BLOCKED`; select the promoted rev-26 screening cohort explicitly via `get_recipe("unified_v20")`).
+[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v20"`.
 All model-family factories inherit that trainer preset. Explicit presets such as
-`get_recipe("unified_v20")`, `get_recipe("unified_v18")`, `get_recipe("unified_v17")`, `get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
+`get_recipe("unified_v19")`, `get_recipe("unified_v18")`, `get_recipe("unified_v17")`, `get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
 `get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
 `get_recipe("ka2")` remain available. This is the owner-selected research default;
 Forge calibration remains provisional (`BLOCKED`), Tier 2/3 qualification is incomplete,
@@ -337,7 +336,7 @@ transport their parent's Adam history at half mass.
 ## Learn more
 
 - [Working theory of adversarial learning](docs/theory-laws.md) and [research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names)
-- [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md): rev-26 NVIDIA L4 evaluation of the promoted `unified-v20` cohort (`64/70` fixed full-suite / `65/71` total rev-26 PASS, `41/42` required, `14/14` Occam, `21/26` runnable / `13/17` `aligned-laws-v5` dynamical probes PASS at `78.45 kJ` [-18.2%], `-16.2%` rev-26 suite energy `561.30 kJ`, flipping `interp_img_patch_shift` and `bytegan_bigan_dictionary` UP) and [v20 L4 NVML energy benchmark](reports/forge/studies/l4-unified-v20-energy-benchmark.json) (`5.178 J/step` / `2.844` dyn / `90.93 ms` med / `874 MiB` res / `284 KB` state / `2.6` syncs `dcgan_r256`, `-39.3%` `ring16` J_sp, `-35.7%` `grid100` totJ), alongside `DEFAULT_RECIPE = "unified_v19"` ([v19 L4 NVML energy benchmark](reports/forge/studies/l4-unified-v19-energy-benchmark.json)), prior `unified_v18` ([L4 NVML energy benchmark](reports/forge/studies/l4-unified-v18-energy-benchmark.json)), and `0.16.x` `unified_v17` ([RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json)).
+- [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md): rev-26 NVIDIA L4 evaluation of the selected `unified-v20` default (`DEFAULT_RECIPE = "unified_v20"`; `64/70` fixed full-suite / `65/71` total rev-26 PASS, `41/42` required, `14/14` Occam, `21/26` runnable / `13/17` `aligned-laws-v5` dynamical probes PASS at `78.45 kJ` [-18.2%], `-16.2%` rev-26 suite energy `561.30 kJ`, flipping `interp_img_patch_shift` and `bytegan_bigan_dictionary` UP) and [v20 L4 NVML energy benchmark](reports/forge/studies/l4-unified-v20-energy-benchmark.json) (`5.178 J/step` / `2.844` dyn / `90.93 ms` med / `874 MiB` res / `284 KB` state / `2.6` syncs `dcgan_r256`, `-39.3%` `ring16` J_sp, `-35.7%` `grid100` totJ), alongside prior 0.17.0 default `unified_v19` ([v19 L4 NVML energy benchmark](reports/forge/studies/l4-unified-v19-energy-benchmark.json)), `unified_v18` ([L4 NVML energy benchmark](reports/forge/studies/l4-unified-v18-energy-benchmark.json)), and `0.16.x` `unified_v17` ([RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json)).
 - [Axiom v6 formulation study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks

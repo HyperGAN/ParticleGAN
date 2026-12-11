@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "unified_v19"
+DEFAULT_RECIPE = "unified_v20"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -3431,20 +3431,27 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"unified_v19"`` is the selected Five-Laws capability-complete default
-    (``DEFAULT_RECIPE``, matching ``unified-v19``): an isolated, strictly
-    clock-free core (``particlegan/_unified_v19/``, schema-validated
+    ``"unified_v20"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v20``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v20/``, schema-4 fail-closed
     checkpoints, zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``)
-    extending ``unified_v18`` with zero-state cosine-tiered critic bounce
-    control (``0 B`` critic state, ``8 B`` total), 0-NS spatial Conv2d Frob-MP,
-    single-backward ``direction_blend``, batched attention ``fwAD`` & Sinkhorn
-    (Law 5), rank-1-guarded width-tapered Schatten-32 2D critic equilibration
-    and cross-layer scalar-bias tracking (Law 4), zero-``eigh`` singular
-    submanifold normal Born-Infeld transport (Law 1/3), and anti-windup
-    hysteresis ADA with zero-mutation shared-statistic BN eval observability
-    (Law 2.4, ``optimizer_family="unified_v19_equil"``, ``bf16_channels_last``,
-    ``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``, ``prior_reg=0.02``,
-    ``ebi_beta=12.0``, ``optimizer_smoothing=0.0061``).
+    extending ``unified_v19`` with algebraic ``K=1``/sparse-aux single-backward
+    ``direction_blend``, asymmetric G-only 4-quadrant HBSM (capped at 131,072
+    elements, ``<=284 KB`` state on ``dcgan_r256``) with multi-objective
+    ``direction_blend`` ``e_ce`` bounce gating and Wiener SNR settling,
+    spatial-only FP32 Gram-space Polar Express (``GramPE3``/``PE_2step``) paired
+    with fused 5-step Quintic NS (``_quintic_ns5_fused``) and exact Weyl S6
+    deadband certification, 1-Gram Schatten-4 critic equilibration, H6
+    event-triggered generator secant trust probing, Zero-Jensen Causal Hill-Cap
+    with Partition-of-Unity vector kink/outlier clamping and exact isotropic
+    low-D / ``dim > 16`` signal-exempt normal-bundle R1 floor, clock-free
+    arc-length amortized ``fwAD`` with non-BN per-sample-norm parity, and
+    packed zero-sync / NumPy host fast paths (``optimizer_family="unified_v20_equil"``,
+    ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``,
+    ``prior_reg=0.02``, ``ebi_beta=12.0``, ``optimizer_smoothing=0.0061``).
+    ``"unified_v19"`` retains the explicit 0.17.0 Five-Laws v19 preset (matching
+    ``unified-v19``, ``particlegan/_unified_v19/``,
+    ``optimizer_family="unified_v19_equil"``).
     ``"unified_v18"`` retains the explicit Five-Laws v18 preset (matching
     ``unified-v18``, ``particlegan/_unified_v18/``,
     ``optimizer_family="unified_v18_equil"``).
