@@ -111,7 +111,7 @@ def state_hash(value):
         if isinstance(item, torch.Tensor):
             item = item.detach().cpu().contiguous()
             h.update(str((str(item.dtype), tuple(item.shape))).encode())
-            h.update(item.numpy().tobytes())
+            h.update(item.reshape(-1).view(torch.uint8).numpy().tobytes())
         elif isinstance(item, np.ndarray):
             h.update(str((str(item.dtype), tuple(item.shape))).encode())
             h.update(item.tobytes())

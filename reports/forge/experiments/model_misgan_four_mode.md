@@ -131,7 +131,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `BLOCKED` | four-mode MisGAN cannot execute the intact recipe mechanisms: output_noise_std, input_nois | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v19` | **FAIL** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/model_misgan_four_mode.gif) |
+| **Unified** | `unified-v20` | **FAIL** | recomputed complete live curve and terminal suffix | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/model_misgan_four_mode.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | recomputed complete live curve and terminal suffix | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/model_misgan_four_mode.gif) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
@@ -149,6 +149,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 9.98 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [f5d7e3417739445ca4f7ab34a924dafb.json](../technique-receipts/f5d7e3417739445ca4f7ab34a924dafb.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **FAIL** | — | 14.98 kJ | ambiguous_hq=0.9553, ambiguous_mass_tv=0.304, ambiguous_query_coverage=1, ambiguous_std_ratio=0.804 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 12.84 kJ | ambiguous_hq=0.3484, ambiguous_mass_tv=0.4392, ambiguous_query_coverage=0, ambiguous_std_ratio=0.5395 | [2ca5f9281a0140dab0849c11efc97ad6.json](../technique-receipts/2ca5f9281a0140dab0849c11efc97ad6.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | — | 9.28 kJ | ambiguous_hq=0.8035, ambiguous_mass_tv=0.3083, ambiguous_query_coverage=0.9375, ambiguous_std_ratio=0.7591 | [75b66abf54c041a7a304e5e509b81260.json](../technique-receipts/75b66abf54c041a7a304e5e509b81260.json) |
 | `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 3.97 kJ | ambiguous_hq=0.0009766, ambiguous_mass_tv=0.541, ambiguous_query_coverage=0, ambiguous_std_ratio=0.188 | [80690c0533494a279d3dd6ece1b1f696.json](../technique-receipts/80690c0533494a279d3dd6ece1b1f696.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **FAIL** | — | 5.25 kJ | ambiguous_hq=0.0004883, ambiguous_mass_tv=0.2617, ambiguous_query_coverage=1, ambiguous_std_ratio=0.302 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
@@ -163,6 +164,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | — | 11.43 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [8ab138ff2ee747d0bebbaa12271a756b.json](../technique-receipts/8ab138ff2ee747d0bebbaa12271a756b.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 9.98 kJ | ambiguous_hq=0.9304, ambiguous_mass_tv=0.4465, ambiguous_query_coverage=0, ambiguous_std_ratio=0.4571 | [f5d7e3417739445ca4f7ab34a924dafb.json](../technique-receipts/f5d7e3417739445ca4f7ab34a924dafb.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 12.84 kJ | ambiguous_hq=0.3484, ambiguous_mass_tv=0.4392, ambiguous_query_coverage=0, ambiguous_std_ratio=0.5395 | [2ca5f9281a0140dab0849c11efc97ad6.json](../technique-receipts/2ca5f9281a0140dab0849c11efc97ad6.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | — | 9.28 kJ | ambiguous_hq=0.8035, ambiguous_mass_tv=0.3083, ambiguous_query_coverage=0.9375, ambiguous_std_ratio=0.7591 | [75b66abf54c041a7a304e5e509b81260.json](../technique-receipts/75b66abf54c041a7a304e5e509b81260.json) |
 | `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 3.97 kJ | ambiguous_hq=0.0009766, ambiguous_mass_tv=0.541, ambiguous_query_coverage=0, ambiguous_std_ratio=0.188 | [80690c0533494a279d3dd6ece1b1f696.json](../technique-receipts/80690c0533494a279d3dd6ece1b1f696.json) |
 
 ## Reproduce This Experiment

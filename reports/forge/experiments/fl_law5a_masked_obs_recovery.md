@@ -103,7 +103,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v19` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/fl_law5a_masked_obs_recovery.gif) |
+| **Unified** | `unified-v20` | **PASS** | recomputed fl_law5a_masked_obs_recovery gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law5a_masked_obs_recovery.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | law5_probe task fl_law5a_masked_obs_recovery requires effective mog(sigma=0.05) | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | failed fl_law5a_masked_obs_recovery thresholds: hq >= 0.85 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law5a_masked_obs_recovery.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law5a_masked_obs_recovery.gif) |
@@ -123,6 +123,7 @@ flowchart LR
 
 | Candidate | Family | GPU | Revision | Outcome | `min_margin` | NVML Energy | Key Recorded Metrics | Receipt |
 | --- | --- | --- | --- | :---: | ---: | ---: | --- | --- |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.117` | 837 J (J-to-PASS) | final_min_margin=0.1615, finite_fraction=1, hq=0.9873, mass_tv=0.03613 | [b99382a1b200418b9a078635fcb5f0b3.json](../technique-receipts/b99382a1b200418b9a078635fcb5f0b3.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.078` | 981 J (J-to-PASS) | final_min_margin=0.1546, finite_fraction=1, hq=0.9814, mass_tv=0.03174 | [ccb34d1a60434b4da56d347fdeb2947d.json](../technique-receipts/ccb34d1a60434b4da56d347fdeb2947d.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.058` | 940 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [146b60741b7b4f928dc075ed147b1928.json](../technique-receipts/146b60741b7b4f928dc075ed147b1928.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.058` | 818 J (J-to-PASS) | final_min_margin=0.1696, finite_fraction=1, hq=0.9941, mass_tv=0.0376 | [398183c2fb714ca5b3d2f2871440a5cf.json](../technique-receipts/398183c2fb714ca5b3d2f2871440a5cf.json) |

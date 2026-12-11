@@ -110,7 +110,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v19` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | — |
+| **Unified** | `unified-v20` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

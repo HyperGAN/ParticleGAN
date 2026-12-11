@@ -103,7 +103,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed every extension observation without selecting another window | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/ring_extension_v2.gif) |
-| **Unified** | `unified-v19` | **PASS** | recomputed every extension observation without selecting another window | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/ring_extension_v2.gif) |
+| **Unified** | `unified-v20` | **PASS** | recomputed every extension observation without selecting another window | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/ring_extension_v2.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | no compatible result | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
@@ -127,6 +127,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 3.27 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [3133cc7fa8434f75a01a1d4351aa0a3e.json](../technique-receipts/3133cc7fa8434f75a01a1d4351aa0a3e.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 3.07 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [8bcd911a5bf1484384bebb47ee6d2d67.json](../technique-receipts/8bcd911a5bf1484384bebb47ee6d2d67.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | — | 3.52 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [d436311647ea4085a917004f349453d4.json](../technique-receipts/d436311647ea4085a917004f349453d4.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 2.81 kJ (J-to-PASS) | confirmation_checks=200, converged_step=1400, extension_checks=300, extension_passing=300 | [2002dd0ffab048ffbdf491e87d3e9e11.json](../technique-receipts/2002dd0ffab048ffbdf491e87d3e9e11.json) |
 | `wfr-core` | `wfr_core` | NVIDIA L4 | `30a996c1` | **FAIL** | — | 7.47 kJ | confirmation_checks=200, hold_budget=1200, hold_checks=0, longest_settling_streak=27 | [0ecdef620680461f932641a7cc55a3b8.json](../technique-receipts/0ecdef620680461f932641a7cc55a3b8.json) |
 
 ## Reproduce This Experiment

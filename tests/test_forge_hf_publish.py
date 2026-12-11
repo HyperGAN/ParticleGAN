@@ -174,7 +174,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert u18_l4["r256_joules_per_step"] == pytest.approx(11.342, rel=1e-2)
     assert u18_l4["r256_ms_per_step"] == pytest.approx(131.66, rel=1e-2)
 
-    # Verify new uncontended Colab NVIDIA L4 energy benchmark for unified-v19.
+    # Verify uncontended Colab NVIDIA L4 energy benchmark for unified-v19.
     u19_l4 = next(
         row
         for row in exports["energy_rows"]
@@ -188,15 +188,29 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert u19_l4["r256_joules_per_step"] == pytest.approx(5.565, rel=1e-2)
     assert u19_l4["r256_ms_per_step"] == pytest.approx(80.45, rel=1e-2)
 
+    # Verify new uncontended Colab NVIDIA L4 energy benchmark for unified-v20.
+    u20_l4 = next(
+        row
+        for row in exports["energy_rows"]
+        if row["candidate_id"] == "unified-v20"
+        and row["hardware_gpu"] == "NVIDIA L4"
+        and row["evidence_scope"] == "study_energy_benchmark"
+    )
+    assert u20_l4["family_id"] == "unified"
+    assert u20_l4["contended"] is False
+    assert u20_l4["occam_pass"] == 14 and u20_l4["occam_executed"] == 14 and u20_l4["occam_timeouts"] == 0
+    assert u20_l4["r256_joules_per_step"] == pytest.approx(5.178, rel=1e-2)
+    assert u20_l4["r256_ms_per_step"] == pytest.approx(90.93, rel=1e-2)
+
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
-    assert unified["candidate_id"] == "unified-v19"
+    assert unified["candidate_id"] == "unified-v20"
     assert unified["tier1_pass"] == 28 and unified["tier1_total"] == 28
-    assert unified["total_pass"] == 106 and unified["total_required"] == 107
-    assert unified["full_suite_pass"] == 65 and unified["full_suite_total"] == 70
-    assert unified["stretch_total_pass"] == 24 and unified["stretch_total"] == 28
+    assert unified["total_pass"] == 102 and unified["total_required"] == 107
+    assert unified["full_suite_pass"] == 64 and unified["full_suite_total"] == 70
+    assert unified["stretch_total_pass"] == 23 and unified["stretch_total"] == 28
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] == pytest.approx(5.565, rel=1e-2)
+    assert unified["r256_joules_per_step"] == pytest.approx(5.178, rel=1e-2)
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 

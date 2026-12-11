@@ -108,7 +108,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed the declared final zero-tanh bounds | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/zero_tanh_smoke.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **PASS** | recomputed the declared final zero-tanh bounds | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/zero_tanh_smoke.gif) |
 | **RHBI** | `rhbi-v12` | **PASS** | recomputed the declared final zero-tanh bounds | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/zero_tanh_smoke.gif) |
-| **Unified** | `unified-v19` | **PASS** | recomputed the declared final zero-tanh bounds | [Unified](../families/unified.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v18/zero_tanh_smoke.gif) |
+| **Unified** | `unified-v20` | **PASS** | recomputed the declared final zero-tanh bounds | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/zero_tanh_smoke.gif) |
 | **WFR-Core** | `wfr-core` | **PASS** | recomputed the declared final zero-tanh bounds | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/zero_tanh_smoke.gif) |
 | **E22** | `e22` | `BLOCKED` | zero_tanh_smoke: clean/live scoring has no declared policy-control evidence and served-sam | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
 
@@ -121,6 +121,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 278 J (J-to-PASS) | mean_abs_error=7.458e-13, p99_abs_error=1.006e-12, rms_error=7.572e-13, saturated_fraction=0 | [d277646853654129b03530347fbd017f.json](../technique-receipts/d277646853654129b03530347fbd017f.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 396 J (J-to-PASS) | mean_abs_error=7.539e-13, p99_abs_error=1.01e-12, rms_error=7.645e-13, saturated_fraction=0 | [readout-4073c1be2458b0743355360e.json](../records/readout-4073c1be2458b0743355360e.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | — | 326 J (J-to-PASS) | mean_abs_error=7.255e-13, p99_abs_error=9.956e-13, rms_error=7.4e-13, saturated_fraction=0 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 316 J (J-to-PASS) | mean_abs_error=8.37e-13, p99_abs_error=9.945e-13, rms_error=8.396e-13, saturated_fraction=0 | [39cf4cb4cbe9467caa527ce5cc3506db.json](../technique-receipts/39cf4cb4cbe9467caa527ce5cc3506db.json) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -135,6 +136,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **PASS** | — | 338 J (J-to-PASS) | mean_abs_error=7.539e-13, p99_abs_error=1.01e-12, rms_error=7.645e-13, saturated_fraction=0 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 278 J (J-to-PASS) | mean_abs_error=7.458e-13, p99_abs_error=1.006e-12, rms_error=7.572e-13, saturated_fraction=0 | [d277646853654129b03530347fbd017f.json](../technique-receipts/d277646853654129b03530347fbd017f.json) |
 | `unified-v17` | `unified` | NVIDIA RTX A6000 | `4e999f2f` | **PASS** | — | 396 J (J-to-PASS) | mean_abs_error=7.539e-13, p99_abs_error=1.01e-12, rms_error=7.645e-13, saturated_fraction=0 | [readout-764d61e41d9a536ae8f20b45.json](../records/readout-764d61e41d9a536ae8f20b45.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 316 J (J-to-PASS) | mean_abs_error=8.37e-13, p99_abs_error=9.945e-13, rms_error=8.396e-13, saturated_fraction=0 | [39cf4cb4cbe9467caa527ce5cc3506db.json](../technique-receipts/39cf4cb4cbe9467caa527ce5cc3506db.json) |
 | `wfr-core` | `wfr_core` | NVIDIA RTX A6000 | `b9ed6efa` | **PASS** | — | 1.54 kJ (J-to-PASS) | mean_abs_error=0.004589, p99_abs_error=0.02036, rms_error=0.006297, saturated_fraction=0 | [readout-f8b0220736a87ab39c69ea30.json](../records/readout-f8b0220736a87ab39c69ea30.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
@@ -154,6 +156,7 @@ flowchart LR
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 571 J (J-to-PASS) | mean_abs_error=0.001193, p99_abs_error=0.01115, rms_error=0.002571, saturated_fraction=0 | [64ca441018b94a158387f5ccc3a71500.json](../technique-receipts/64ca441018b94a158387f5ccc3a71500.json) |
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | — | 304 J (J-to-PASS) | mean_abs_error=7.458e-13, p99_abs_error=1.006e-12, rms_error=7.572e-13, saturated_fraction=0 | [36ce04374f364e6dbffad78cf5dbbf8c.json](../technique-receipts/36ce04374f364e6dbffad78cf5dbbf8c.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | — | 278 J (J-to-PASS) | mean_abs_error=7.458e-13, p99_abs_error=1.006e-12, rms_error=7.572e-13, saturated_fraction=0 | [d277646853654129b03530347fbd017f.json](../technique-receipts/d277646853654129b03530347fbd017f.json) |
+| `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | — | 316 J (J-to-PASS) | mean_abs_error=8.37e-13, p99_abs_error=9.945e-13, rms_error=8.396e-13, saturated_fraction=0 | [39cf4cb4cbe9467caa527ce5cc3506db.json](../technique-receipts/39cf4cb4cbe9467caa527ce5cc3506db.json) |
 
 ## Reproduce This Experiment
 
