@@ -6,19 +6,72 @@
 
 **GANs with a learnable particle prior, for PyTorch.**
 
+## Current default winner: Unified-v20
+
+**Unified-v20** — `get_recipe("unified_v20")`, pinned as `DEFAULT_RECIPE = "unified_v20"`
+in [`particlegan/recipes.py`](particlegan/recipes.py) — is the selected research default:
+a clock-free, constant-learning-rate formulation that unites the mechanisms which survived
+the Forge battery across all five learning laws, with zero `torch.autograd.grad`,
+`torch.linalg.svd`/`eigh` and `torch.linalg.pinv` calls in the update path.
+
+Its score on the fixed Forge full suite (70 toy problems, rev-26 NVIDIA L4 receipts):
+
+```
+Full suite     ██████████████████████████████████████████████░░░░  64/70 PASS · 91.4%
+```
+
+[Details](reports/forge/families/unified.md)
+
+## What ParticleGAN does
+
+If you already train GANs, the one-sentence version: **ParticleGAN makes the latent
+prior a trainable part of the game, and packages everything else that decides whether
+a GAN trains at all — critic penalty, optimizer interventions, prior update rule — as
+a *recipe* you select rather than a loop you hand-tune.**
+
 A GAN usually draws its latent code from a fixed Gaussian. ParticleGAN replaces that
 noise with a table of learnable latent vectors (*particles*), optimized together with
-the generator, so that the prior itself can move toward the data's modes. You write an
-ordinary PyTorch GAN loop, or call `GANTrainer`, and a *recipe* builds the optimizers,
-critic penalty and prior regularizer.
+the generator, so the prior itself can move toward the data's modes. You write an
+ordinary PyTorch GAN loop, or call `GANTrainer`, and the recipe builds the optimizers,
+critic penalty and prior regularizer. Model families (`gan`, `mog`, `ddgan`, `ae_gan`,
+…) select *what* is trained; the recipe selects *how the game is played*.
 
-We use this library to discover how to stabilize GAN training with less energy.
-An agent starts with an unexpected result, isolates what the learner needs to
-do, and asks which explanation predicts the failure. That capability guides a
-recipe change. Testing the same recipe against the target and its controls can
-expose a missing capability or a gap in the theory. We check the resulting
-prediction on an untouched task and compare the joules needed to reach and
-sustain quality on matched hardware. [The agent research loop for GAN stabilization](docs/forge-hill-climb-process.md)
+### A hill-climb to working GANs, run on toy problems
+
+This library is the scoreboard of a standing hill-climb. GAN failure is rarely the
+loss on paper — it is the interaction of penalty geometry, optimizer dynamics and
+prior support — so candidate formulations are treated as falsifiable claims and run
+against **Forge**, a fixed battery of ~70 small toy problems chosen to isolate one
+capability each: mode coverage on 100-Gaussian grids, rings, discrete image toys,
+BiGAN inversion, conditional fibers, endurance holds. Families (`unified`, `axiom`,
+`wfr_core`, `bispf`, `e22`, …) compete on the same battery, and the score counts both
+pass gates *and* joules-to-quality on matched hardware — a recipe that wins by
+burning twice the energy has not won. An explanation only gets promoted to a **law**
+(five today: chart economy; potential force & dissipation geometry; observation,
+metric & fiber identifiability; realizable, contractive dynamics; finite-action work
+efficiency) when it survives its controls and a check on an untouched task. Promoting
+a winner to the default is one line — `DEFAULT_RECIPE` in
+[`particlegan/recipes.py`](particlegan/recipes.py) — and the losers stay in the record.
+[The agent research loop for GAN stabilization](docs/forge-hill-climb-process.md)
+
+What the climb has established so far:
+
+- **The prior should be trained, not sampled.** In the matched prior ablation (only
+  the prior policy changes), the learned particle table passes 7/15 graded toys
+  against 5/15 for a frozen table and 5/15 for fresh Gaussian noise, with ring16
+  sample quality `hq` 0.95 vs 0.61 / 0.53
+  ([ablation](reports/prior-ablation-2026-10-25/README.md)).
+- **Stability mechanisms compose, and each one is load-bearing.** Unified-v20 unites
+  the surviving mechanism from each law, and the family report records the knockouts:
+  removing 2D Newton–Schulz collapses `grid100` from 0.9929 to 0.0244; removing
+  Laguerre mass balancing drops a 14/16 battery to 7/15
+  ([Unified family report](reports/forge/families/unified.md)).
+- **Energy is measurable progress.** Unified-v20 holds unified-v19's required-gate
+  score (41/42) while cutting full-suite energy 16.2% (561.30 vs 669.94 kJ) and
+  runner wall time 10.0% on the same L4 cohort.
+- **The frontier is explicit.** The 5 remaining FAILs and the blocked screening
+  calibration are the next rung of the climb, kept visible in the
+  [technique inventory](reports/forge/technique-inventory.md) rather than averaged away.
 
 ## Install
 
