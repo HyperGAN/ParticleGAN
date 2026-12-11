@@ -14,29 +14,13 @@ a clock-free, constant-learning-rate formulation that unites the mechanisms whic
 the Forge battery across all five learning laws, with zero `torch.autograd.grad`,
 `torch.linalg.svd`/`eigh` and `torch.linalg.pinv` calls in the update path.
 
-Its score on the fixed Forge full suite (70 toy problems, list
-`technique-inventory-full-suite-2026-12-06`, rev-26 NVIDIA L4 receipts):
+Its score on the fixed Forge full suite (70 toy problems, rev-26 NVIDIA L4 receipts):
 
 ```
 Full suite     ██████████████████████████████████████████████░░░░  64/70 PASS · 91.4%
-Requirements   ████████████████████████████████████████████████░░  102/107 · 95.3%
-Screening T1   ██████████████████████████████████████████████████  15/15 PASS · 100%
 ```
 
-- Required gates **41/42 PASS** (Tier 1: 28/28 · Tier 2: 67/72 · Tier 3: 7/7 counted
-  requirements), Tier-3 endurance **3/3**, Occam ablation battery **14/14**.
-- Energy is a selection metric here, not a side effect: `dcgan_r256` runs at
-  **5.178 J/step** on an NVIDIA L4, and the full rev-26 suite costs **561.30 kJ —
-  16.2% less than unified-v19** at the same required-gate score.
-- The failures stay published, not hidden: 5 FAIL (`vector_anisotropic`,
-  `fl_law4_cond_swap_deep_critic_v2`, `global_minima_algebraic_net`,
-  `fl_law1_aniso_unequal_modes`, `model_misgan_four_mode`) plus 1 L4-hardware `BLOCKED`
-  task. Forge screening calibration is still `BLOCKED` under `criteria-v1`, so
-  unified-v20 is the owner-selected research default with `default_adoption: false`.
-
-Full record: [Unified family report](reports/forge/families/unified.md) ·
-[Technique inventory](reports/forge/technique-inventory.md) ·
-[Laws hub](reports/forge/LAWS_HUB.md)
+[Details](reports/forge/families/unified.md)
 
 ## What ParticleGAN does
 
@@ -86,7 +70,7 @@ What the climb has established so far:
   score (41/42) while cutting full-suite energy 16.2% (561.30 vs 669.94 kJ) and
   runner wall time 10.0% on the same L4 cohort.
 - **The frontier is explicit.** The 5 remaining FAILs and the blocked screening
-  calibration above are the next rung of the climb, kept visible in the
+  calibration are the next rung of the climb, kept visible in the
   [technique inventory](reports/forge/technique-inventory.md) rather than averaged away.
 
 ## Install
