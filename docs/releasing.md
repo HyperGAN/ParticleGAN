@@ -1,8 +1,8 @@
 # CI, PyPI, and GitHub releases
 
 ParticleGAN is published as `particlegan`, separately from HyperGAN. The package
-version is declared in `pyproject.toml`; release 0.9.0 changes the public recipe
-default. Explicit presets and saved recipe restoration retain their documented
+version is declared in [`pyproject.toml`](../pyproject.toml).
+Explicit presets and saved recipe restoration retain their documented
 contracts. A software release does not requalify archived scientific results.
 
 `develop` always holds the next release. Keep upcoming work there rather than
@@ -11,23 +11,17 @@ notes on `develop` once the release scope is chosen.
 
 ## CI
 
-[Tests](https://github.com/HyperGAN/ParticleGAN/actions/workflows/tests.yml) runs
-on pull requests targeting `develop` or `master` and pushes to those branches.
-Manual dispatches execute tests only on `develop` or `master`; dispatching on
-another branch skips the jobs. The release workflow also calls these checks
-against the exact `master` or tagged source revision.
-New commits to a PR automatically cancel that PR's superseded test run. Branch,
-manual and release runs remain independent and are not canceled by PR updates.
+Check the [Tests runs](https://github.com/HyperGAN/ParticleGAN/actions/workflows/tests.yml)
+for the final `develop` commit and the release pull request. Feature-branch PRs
+skip the test jobs. The [testing guide](testing.md#ci) explains when each job
+runs and how to check changes locally. The [Tests workflow](../.github/workflows/tests.yml)
+defines the branch conditions, shard matrix and wheel checks.
 
-- Python 3.12 runs the complete regression suite in four deterministic file
-  shards with CPU PyTorch, with the bounded late-phase renderer in a separate
-  process. Before building distributions, CI verifies that the shard receipts
-  collected the same suite and cover every test exactly once.
-- Python 3.11 runs the Lunar smoke pipeline and GIF exports.
-- Python 3.11 and 3.12 each build and smoke-test a wheel outside the
-  checkout, including public recipe restoration and checkpoint examples.
-- After every matrix job passes, CI builds a source archive and wheel, checks
-  their contents, metadata and README with Twine, and saves the distributions.
+The [release workflow](../.github/workflows/release.yml) calls Tests on the
+exact `master` or tagged commit. After the CPU and installed-wheel jobs pass,
+the distribution job verifies shard coverage, builds the source archive and
+wheel, checks their contents and validates the metadata and README with Twine.
+The publisher uses those saved distributions.
 
 CUDA optimizer contracts and real-data tests require local GPU verification;
 CPU CI does not establish their numerical or training-quality results. Record

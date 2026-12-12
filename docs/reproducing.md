@@ -1,31 +1,17 @@
 # Reproducing and checking experiments
 
-Use Python 3.11 or newer, as required by [the package metadata](../pyproject.toml).
-The CPU test workflow checks the full non-CUDA suite in four shards on each of
-Python 3.11 and 3.12, and verifies a complete nonoverlapping collection for each
-interpreter. A separate installed-wheel job checks the base public API and exact
-checkpoint continuation on Python 3.11 with Torch 2.13.0 and NumPy 1.26.0. That job
-installs no optional extras; it does not claim minimum-version support for a
-Torchvision/experiment dependency combination it has not tested.
-Run these commands from the repository root:
+Use the [first CPU check](testing.md#first-cpu-check) to set up a source
+checkout and test recipe selection and restoration. Before running all tests,
+install the [full CPU suite dependencies](testing.md#full-cpu-suite).
+The [Tests workflow](../.github/workflows/tests.yml) defines the CI matrix.
+Its minimum-version check covers the base wheel only.
 
-```bash
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install -e '.[experiments,dev]'
-python -m pip check
-OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python -m pytest -q
-```
-
-The `experiments` extra includes the dependencies needed by the experiment scripts,
-including PyYAML and POT (`import ot`) for exact transport evaluation. A CUDA
-installation of PyTorch is useful for full studies. For CPU-only work, install
-PyTorch from its CPU wheel index before installing the project:
-
-```bash
-python -m pip install 'torch>=2.13,<3' --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -e '.[experiments,dev]'
-```
+For a study, follow the [Forge quickstart](../EXPERIMENTATION.md#quickstart)
+and use the declared hardware cohort. The `experiments` extra includes PyYAML
+and POT (`import ot`) for exact transport evaluation. Check the
+[manifest](../pyproject.toml) for task-specific extras such as `images`.
+For CUDA studies, install compatible CUDA builds of PyTorch and torchvision
+before adding the project dependencies.
 
 The tests exercise numerical gradient correctness, evaluation isolation, sparse
 gradient penalties, particle identity bookkeeping, experiment failure/resume

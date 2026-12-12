@@ -6,106 +6,64 @@
 
 **GANs with a learnable particle prior, for PyTorch.**
 
-## Current default winner: Unified-v20
+ParticleGAN draws latent codes from a table of vectors called *particles*.
+By default, the generator and the table learn together. You supply the networks
+and data. A *recipe* selects the losses, optimizers, critic penalty and prior updates.
 
-**Unified-v20** — `get_recipe("unified_v20")`, pinned as `DEFAULT_RECIPE = "unified_v20"`
-in [`particlegan/recipes.py`](particlegan/recipes.py) — is the selected research default:
-a clock-free, constant-learning-rate formulation that unites the mechanisms which survived
-the Forge battery across all five learning laws, with zero `torch.autograd.grad`,
-`torch.linalg.svd`/`eigh` and `torch.linalg.pinv` calls in the update path.
+[Install and try it](#install) · [Train a GAN](#train-a-gan) · [API](docs/api.md#reference-index) · [Contributor guide](docs/contributing.md) · [Tests](docs/testing.md)
 
-Its score on the fixed Forge full suite (70 toy problems, rev-26 NVIDIA L4 receipts):
+## Current research default
+
+**Unified-v20** uses constant learning rates and adjusts training without a step
+schedule. [`get_recipe()`](particlegan/recipes.py) selects it today. Use
+`get_recipe("unified_v20")` to pin it. Forge identifies this candidate as
+[`unified-v20`](configs/forge/ideas/unified-v20.json).
 
 ```
 Full suite     ██████████████████████████████████████████████░░░░  64/70 PASS · 91.4%
 ```
 
-[Details](reports/forge/families/unified.md)
-
-## What ParticleGAN does
-
-If you already train GANs, the one-sentence version: **ParticleGAN makes the latent
-prior a trainable part of the game, and packages everything else that decides whether
-a GAN trains at all — critic penalty, optimizer interventions, prior update rule — as
-a *recipe* you select rather than a loop you hand-tune.**
-
-A GAN usually draws its latent code from a fixed Gaussian. ParticleGAN replaces that
-noise with a table of learnable latent vectors (*particles*), optimized together with
-the generator, so the prior itself can move toward the data's modes. You write an
-ordinary PyTorch GAN loop, or call `GANTrainer`, and the recipe builds the optimizers,
-critic penalty and prior regularizer. Model families (`gan`, `mog`, `ddgan`, `ae_gan`,
-…) select *what* is trained; the recipe selects *how the game is played*.
-
-### A hill-climb to working GANs, run on toy problems
-
-This library is the scoreboard of a standing hill-climb. GAN failure is rarely the
-loss on paper — it is the interaction of penalty geometry, optimizer dynamics and
-prior support — so candidate formulations are treated as falsifiable claims and run
-against **Forge**, a fixed battery of ~70 small toy problems chosen to isolate one
-capability each: mode coverage on 100-Gaussian grids, rings, discrete image toys,
-BiGAN inversion, conditional fibers, endurance holds. Families (`unified`, `axiom`,
-`wfr_core`, `bispf`, `e22`, …) compete on the same battery, and the score counts both
-pass gates *and* joules-to-quality on matched hardware — a recipe that wins by
-burning twice the energy has not won. An explanation only gets promoted to a **law**
-(five today: chart economy; potential force & dissipation geometry; observation,
-metric & fiber identifiability; realizable, contractive dynamics; finite-action work
-efficiency) when it survives its controls and a check on an untouched task. Promoting
-a winner to the default is one line — `DEFAULT_RECIPE` in
-[`particlegan/recipes.py`](particlegan/recipes.py) — and the losers stay in the record.
-[The agent research loop for GAN stabilization](docs/forge-hill-climb-process.md)
-
-What the climb has established so far:
-
-- **The prior should be trained, not sampled.** In the matched prior ablation (only
-  the prior policy changes), the learned particle table passes 7/15 graded toys
-  against 5/15 for a frozen table and 5/15 for fresh Gaussian noise, with ring16
-  sample quality `hq` 0.95 vs 0.61 / 0.53
-  ([ablation](reports/prior-ablation-2026-10-25/README.md)).
-- **Stability mechanisms compose, and each one is load-bearing.** Unified-v20 unites
-  the surviving mechanism from each law, and the family report records the knockouts:
-  removing 2D Newton–Schulz collapses `grid100` from 0.9929 to 0.0244; removing
-  Laguerre mass balancing drops a 14/16 battery to 7/15
-  ([Unified family report](reports/forge/families/unified.md)).
-- **Energy is measurable progress.** Unified-v20 holds unified-v19's required-gate
-  score (41/42) while cutting full-suite energy 16.2% (561.30 vs 669.94 kJ) and
-  runner wall time 10.0% on the same L4 cohort.
-- **The frontier is explicit.** The 5 remaining FAILs and the blocked screening
-  calibration are the next rung of the climb, kept visible in the
-  [technique inventory](reports/forge/technique-inventory.md) rather than averaged away.
+On the recorded rev-26 NVIDIA L4 suite, **64 tests passed, 5 failed and 1 was
+hardware-blocked**. Forge screening reached Tier 1. Calibration remains blocked
+and independent confirmation is still open (`default_adoption: false`).
+[Unified results](reports/forge/families/unified.md) · [Full-suite outcomes](reports/forge/technique-inventory.md#full-suite-results--failures-included)
 
 ## Install
 
-Requires Python 3.11+. PyTorch and NumPy are installed as dependencies.
+Requires Python 3.11+. The library installs PyTorch and NumPy as dependencies.
 
 ```bash
-python -m pip install particlegan           # the library (0.18.0)
+python -m pip install particlegan
 ```
 
-To run the examples, experiments and tests, install from source with the extras you need:
+For the examples, clone the repository and run the [quickstart](examples/quickstart_gan.py)
+in a virtual environment. These two CPU commands save after the first update and
+resume for the second. Each prints the resolved recipe, progress and a final
+message ending in `Saved step 1 to runs/quickstart.pt` or `Saved step 2 to runs/quickstart.pt`.
 
 ```bash
 git clone https://github.com/HyperGAN/ParticleGAN.git
 cd ParticleGAN
-python -m pip install -e '.[dev,experiments]'   # tests plus examples/experiments (the toy100 CI job)
-python -m pip install -e '.[dev,experiments,images,lunar]'   # what the main CI test job installs
+python -m pip install -e '.[dev,experiments]'
+python -u examples/quickstart_gan.py --steps 2 --stop-after 1 --output runs/quickstart.pt
+python -u examples/quickstart_gan.py --steps 2 --resume runs/quickstart.pt --output runs/quickstart.pt
 ```
 
-| Extra | Adds | Needed for |
-| --- | --- | --- |
-| `dev` | pytest | the test suite |
-| `experiments` | NumPy, Matplotlib, Pillow, PyYAML, POT, SciPy | examples, `python -m experiments.forge` and the toy benchmarks |
-| `images` | torchvision, Pillow, torch-fidelity, SciPy <1.18, tqdm | CIFAR and other image experiments, FID |
-| `mog` | SciPy | faster exact nearest-neighbour calibration of mixture-of-Gaussians priors (falls back to Torch without it) |
-| `gym` | Gymnasium with Box2D | Gym control experiments |
-| `lunar` | the `gym` extra plus rich, Pillow and imageio | the Lunar Lander world model and controllers |
+This checks that training and checkpoint loading work. For the full CPU test
+suite, follow the [test setup](docs/testing.md#full-cpu-suite), including
+`images`, `lunar` and `hf`. For other workloads see [optional dependencies](#optional-dependencies).
 
-Version pins live in [`pyproject.toml`](pyproject.toml). For CUDA, install a
-torch/torchvision build that matches your driver before installing the extras.
+## What ParticleGAN does
+
+A [model family](#model-families) selects what is trained. A trainer preset
+specifies how to update it. Use `GANTrainer` for an unconditional scalar GAN
+or the [component API](docs/api.md#recipes-and-defaults) for your own PyTorch loop.
 
 ## Train a GAN
 
-You supply ordinary PyTorch modules. `GANTrainer` binds the recipe's optimizers,
-critic penalty and prior regularizer:
+The example below trains on eight Gaussian clusters. Replace `real_batch` with
+your data loader. Importing ParticleGAN disables multithreaded autograd scheduling
+on the importing thread. [CPU operator thread pools and CUDA parallelism are unchanged.](docs/api.md#gantrainer)
 
 ```python
 import torch
@@ -128,12 +86,11 @@ for _ in range(recipe.total_steps):
 samples = trainer.sample(1024)
 ```
 
-A model family selects what is being trained. A trainer preset supplies its
-losses, optimizers, penalties and prior update rule. For example,
-`get_recipe("ae_gan", trainer="ka2")` selects an autoencoder GAN with KA2
-updates in a caller-owned loop. For the unconditional scalar GAN above,
-`GANTrainer` executes both players’ updates. This example uses the package’s selected research default, Unified-v20.
-[Recipe selector](particlegan/recipes.py) · [Recipe settings](docs/api.md#recipes-and-defaults) · [Unified family results](reports/forge/families/unified.md)
+Each step updates the critic, draws fresh particles, then updates the generator
+and prior. `trainer.sample(1024)` returns 1,024 two-dimensional samples using
+live weights with output noise disabled. The [caller-owned example](examples/pytorch_loop.py)
+illustrates the component factories and reuses a single fake batch across both
+updates. See [the trainer contract](docs/api.md#gantrainer) for the differences.
 
 Without `prior=`, the trainer builds a randomly drawn particle table. Networks
 and device placement belong to the caller. The trainer does not reinitialize
@@ -141,14 +98,10 @@ supplied modules, so load pretrained weights before constructing it and
 initialize only fresh parameters. Optimizers exclude frozen parameters while
 retaining gradients through frozen modules to trainable inputs.
 
-Caller-owned loops use the recipe's role-named factories, including
-`make_optimizers`, `make_critic_penalty` and `make_prior_regularizer`.
-Save the resolved `recipe.to_dict()` and the complete `trainer.state_dict()`
-for continuation; restore the recipe with `Recipe.from_dict(saved_fields)`.
-Changing the current default does not migrate an old run. Bare or partial `Recipe(...)` calls raise
-an error: use `get_recipe()` to select the current public recipe for new runs.
-See the [API reference](docs/api.md#recipes-and-defaults) for component ownership
-and optimizer contracts.
+Use `get_recipe()` for a new run. To resume, restore the saved recipe with
+`Recipe.from_dict(saved_fields)`, construct the same networks and load the
+trainer and data pipeline state. The [quickstart](examples/quickstart_gan.py)
+saves both. For inference alone, see [exporting a generator and its prior](docs/api.md#inference-and-checkpoints).
 
 For categorical data and wide continuous feature vectors, see the
 [BISPF input-domain walkthrough](docs/bispf-input-domains.md). It includes a
@@ -156,6 +109,31 @@ checked numerical example and a runnable four-category GAN with training GIF,
 quality metrics and checkpoint continuation.
 
 ## Results and status
+
+### How Forge compares recipes
+
+Forge tests candidate recipes on small problems such as covering a grid of
+100 modes, recovering latent codes and sustaining quality over longer runs.
+The [inventory](reports/forge/technique-inventory.md) reports which numerical
+gates each recipe passed. We also measure the energy needed to reach and
+sustain quality on matched hardware. The [research loop](docs/forge-hill-climb-process.md)
+explains how these results inform the [five working laws](docs/theory-laws.md)
+and which controls and independent checks a conclusion still needs.
+
+- **Learning the prior helped on some tasks.** In the matched prior ablation (only
+  the prior policy changes), the learned particle table passes 7/15 graded toys
+  against 5/15 for a frozen table and 5/15 for fresh Gaussian noise, with ring16
+  sample quality `hq` 0.95 vs 0.61 / 0.53
+  ([ablation](reports/prior-ablation-2026-10-25/README.md)).
+- **Removing a mechanism can reduce quality.** Removing 2D Newton–Schulz
+  reduced `grid100` from 0.9929 to 0.0244. The Laguerre mass balancing
+  ablation recorded 7/15 passes against 14/16 for its reference
+  ([Unified family report](reports/forge/families/unified.md)).
+- **Energy use fell on matched hardware.** Unified-v20 holds unified-v19's required-gate
+  score (41/42) while cutting full-suite energy 16.2% (561.30 vs 669.94 kJ) and
+  runner wall time 10.0% on the same L4 cohort.
+
+### Reading the evidence
 
 A finite-sample experiment illustrates how a passing result can raise a new
 question. A large critic learned to recognize its 256 training examples. In
@@ -386,10 +364,26 @@ per-update gradient evidence and saves its clock in checkpoints. The optional
 it does not establish repair of the noisy adversarial game. Split rows
 transport their parent's Adam history at half mass.
 
+## Optional dependencies
+
+| Extra | Adds | Needed for |
+| --- | --- | --- |
+| `dev` | pytest and Ruff | tests and lint checks |
+| `experiments` | NumPy, Matplotlib, Pillow, PyYAML, POT, SciPy | examples, `python -m experiments.forge` and the toy benchmarks |
+| `images` | torchvision, Pillow, torch-fidelity, SciPy <1.18, tqdm | CIFAR and other image experiments, FID |
+| `mog` | SciPy | faster exact nearest-neighbour calibration of mixture-of-Gaussians priors (falls back to Torch without it) |
+| `gym` | Gymnasium with Box2D | Gym control experiments |
+| `lunar` | the `gym` extra plus rich, Pillow and imageio | the Lunar Lander world model and controllers |
+| `hf` | huggingface_hub and PyArrow | evidence publication and offline artifact tests |
+| `docs` | MkDocs, Material and PyMdown Extensions | research portal build |
+
+Version pins live in [`pyproject.toml`](pyproject.toml). For CUDA, install a
+torch/torchvision build that matches your driver before installing the extras.
+
 ## Learn more
 
-- [Working theory of adversarial learning](docs/theory-laws.md) and [research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names)
-- [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md): rev-26 NVIDIA L4 evaluation of the selected `unified-v20` default (`DEFAULT_RECIPE = "unified_v20"`; `64/70` fixed full-suite / `65/71` total rev-26 PASS, `41/42` required, `14/14` Occam, `21/26` runnable / `13/17` `aligned-laws-v5` dynamical probes PASS at `78.45 kJ` [-18.2%], `-16.2%` rev-26 suite energy `561.30 kJ`, flipping `interp_img_patch_shift` and `bytegan_bigan_dictionary` UP) and [v20 L4 NVML energy benchmark](reports/forge/studies/l4-unified-v20-energy-benchmark.json) (`5.178 J/step` / `2.844` dyn / `90.93 ms` med / `874 MiB` res / `284 KB` state / `2.6` syncs `dcgan_r256`, `-39.3%` `ring16` J_sp, `-35.7%` `grid100` totJ), alongside prior 0.17.0 default `unified_v19` ([v19 L4 NVML energy benchmark](reports/forge/studies/l4-unified-v19-energy-benchmark.json)), `unified_v18` ([L4 NVML energy benchmark](reports/forge/studies/l4-unified-v18-energy-benchmark.json)), and `0.16.x` `unified_v17` ([RTX A6000 NVML energy benchmark](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json)).
+- [Contributor guide](docs/contributing.md) · [Running tests](docs/testing.md) · [Research glossary](RESEARCH_GLOSSARY.md#acronyms-and-short-names)
+- [Working theory of adversarial learning](docs/theory-laws.md) · [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md) · [Unified-v20 energy benchmark](reports/forge/studies/l4-unified-v20-energy-benchmark.json)
 - [Axiom v6 formulation study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks
@@ -402,7 +396,7 @@ transport their parent's Adam history at half mass.
   [`e22_external_loop.py`](examples/e22_external_loop.py) (E22 in a caller-owned loop),
   [`e22_routed_paired.py`](examples/e22_routed_paired.py) (source/time-conditioned paired-error training),
   [`e22_routed_sites.py`](examples/e22_routed_sites.py) (sequential shared-bank routing and spatial ablations),
-  [`pytorch_loop.py`](examples/pytorch_loop.py) (the full update in your own loop),
+  [`pytorch_loop.py`](examples/pytorch_loop.py) (component loop with one shared fake batch),
   [`100gaussians.py`](examples/100gaussians.py) (the benchmark above),
   [`particle_autoencoder.py`](examples/particle_autoencoder.py) (AE/VAE-GAN),
   [`fast_lander.py`](examples/fast_lander.py) (world model and controllers for Lunar Lander)

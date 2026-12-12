@@ -5,7 +5,8 @@ from pathlib import Path
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-DOCS = ("README.md", "RESEARCH_GLOSSARY.md", "EXPERIMENTATION.md", "FINDINGS.md")
+DOCS = ("README.md", "RESEARCH_GLOSSARY.md", "EXPERIMENTATION.md", "FINDINGS.md", "AGENTS.md",
+        "docs/contributing.md", "docs/api.md", "docs/testing.md", "docs/reproducing.md", "docs/releasing.md")
 LINK = re.compile(r"!?\[(?:[^\]\[]|\[[^\]]*\])*\]\(([^)\s]+)\)")
 INVENTORY = ROOT / "reports/forge/technique-inventory.md"
 BANNER = "<!-- superseded-banner: generated -->"
