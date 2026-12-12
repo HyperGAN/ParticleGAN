@@ -1064,6 +1064,57 @@ def test_full_suite_never_borrows_diagnostic_passes_or_calls_errors_failures(rep
         assert counts == {"passed": 2, "failed": 1, "other": {status: 1}, "total": 4}
 
 
+def test_executive_summaries_account_for_every_fixed_suite_outcome(report):
+    from experiments.forge.leaderboard_contract import FIXED_TEST_LIST, FIXED_TEST_LIST_SCHEMA
+
+    root, publication = report
+    cohort = generate(report)
+    names = ["shared", "failed", "missing", "absent", "held", "error", "invalid", "interrupted", "late"]
+    atomic_json(root / FIXED_TEST_LIST, {
+        "schema": FIXED_TEST_LIST_SCHEMA, "id": "fixed-nine", "dated": "2026-12-06", "tests": names})
+    for task, status in {"held": "BLOCKED", "error": "ERROR", "invalid": "INVALID",
+                         "interrupted": "INCOMPLETE", "late": "TIMEOUT"}.items():
+        cohort["tasks"].setdefault(task, deepcopy(cohort["tasks"]["missing"]))["status"] = status
+    original = deepcopy(publication)
+    page = generated_pages(root, publication)[root / "reports/forge/families/k3p.md"]
+    inventory = render_leaderboard(root, publication, root / "reports/forge/technique-inventory.md")
+    scorecard = inventory.split("## Executive scorecard", 1)[1].split("\n## ", 1)[0]
+    expected = ("**1 PASS** · **1 FAIL** · 2 not measured · 1 blocked · 1 error · "
+                "1 incomplete · 1 invalid · 1 timeout")
+    assert f"{expected} (of 9 distinct tests; fixed list `fixed-nine`)" in page
+    assert f"{expected} (of 9)" in scorecard
+    assert "| 1 | **1** | 2 | 1 blocked; 1 error; 1 incomplete; 1 invalid; 1 timeout |" in inventory
+    assert publication == original
+
+
+def test_screening_badges_keep_blocked_distinct_from_unmeasured(report):
+    root, publication = report
+    cohort = generate(report)
+    for task in cohort["tasks"].values():
+        task["status"] = "BLOCKED"
+    inventory = render_leaderboard(root, publication, root / "reports/forge/technique-inventory.md")
+    assert "0 not measured · 4 blocked (of 4)" in inventory
+    assert "No numerical verdict" in inventory
+    assert "4 unmeasured" not in inventory
+
+    publication["rows"][0]["qualified_tier"] = 1
+    cohort["tasks"]["shared"]["status"] = "PASS"
+    cohort["tasks"]["missing"]["status"] = "UNKNOWN"
+    inventory = render_leaderboard(root, publication, root / "reports/forge/technique-inventory.md")
+    assert "Screening Tier 1 · 0 fails (1 not measured, 2 blocked)" in inventory
+
+
+def test_executive_summary_rejects_a_lost_outcome(report, monkeypatch):
+    from experiments.forge import leaderboard_contract
+
+    root, publication = report
+    generate(report)
+    monkeypatch.setattr(leaderboard_contract, "fixed_outcomes", lambda *args: {
+        "passed": 2, "failed": 1, "not_measured": 0, "other": {}, "total": 4})
+    with pytest.raises(ValueError, match="account for all 4 distinct tests"):
+        generated_pages(root, publication)
+
+
 def test_problem_page_explains_intent_failures_and_scoped_passers(report):
     root, publication = report
     hold_alpha(root)

@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `unified-v20` |
-| Distinct full-suite outcomes | **64 PASS** · **5 FAIL** · 0 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
+| Distinct full-suite outcomes | **64 PASS** · **5 FAIL** · 0 not measured · 1 blocked (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 28/28 · Tier 2: 67/72 · Tier 3: 7/7 · Tier 4: 0/0 · Total: 102/107 |
 | DCGAN r256 speed | unknown |
 | Screening status | Screening Tier 1 (5 fails) |

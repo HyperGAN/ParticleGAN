@@ -9,10 +9,10 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `release07-gan-v3-cloud-v1` |
-| Distinct full-suite outcomes | **0 PASS** · **0 FAIL** · 59 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
+| Distinct full-suite outcomes | **0 PASS** · **0 FAIL** · 59 not measured · 11 blocked (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 0/28 (23 not run, 5 incompatible) · Tier 2: 0/72 (22 not run, 50 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 0/107 (52 not run, 55 incompatible) |
 | DCGAN r256 speed | unknown |
-| Screening status | Incomplete (70 unmeasured) |
+| Screening status | No numerical verdict |
 | Tags | [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [capped-input-gradients](../technique-inventory.md#tag-capped-input-gradients) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [historical-cohort](../technique-inventory.md#tag-historical-cohort) · [learning-rate-annealing](../technique-inventory.md#tag-learning-rate-annealing) |
 
 **Tags:** [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [capped-input-gradients](../technique-inventory.md#tag-capped-input-gradients) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [historical-cohort](../technique-inventory.md#tag-historical-cohort) · [learning-rate-annealing](../technique-inventory.md#tag-learning-rate-annealing)

@@ -505,7 +505,21 @@ if mode == "ref":
     )
 else:
     tr = make_spatial_trainer(seed=99)
-    tr.load_state_dict(torch.load({str(ckpt_path)!r}, weights_only=False))
+    record = tr.opt_d.record
+    checkpoint = torch.load({str(ckpt_path)!r}, weights_only=False)
+    tr.load_state_dict(checkpoint)
+    # Every consumer must still observe the critic's restored history.
+    saved = checkpoint["optimizers"][1]["regularizer"]["record"]
+    assert record.p_mem == saved["unified_v20"]["p_mem"]
+    assert tr.opt_d.record is record
+    for optimizer in (tr.opt_g, tr.opt_d):
+        for alias in ("_unified_v11_record", "_unified_record", "_t1c_record", "_t2_record"):
+            assert getattr(optimizer, alias) is record, alias
+    for consumer in (tr.opt_g, tr.opt_d, tr.G, tr.D, tr.prior):
+        assert consumer._unified_v20_record is record
+    assert tr.loss.record is record
+    assert tr.penalty.regularizer.record is record
+    assert tr.prior_regularizer.unified_v20_record is record
     for i in range(4, 8):
         tr.step(batches[i])
     torch.save(
