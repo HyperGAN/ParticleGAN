@@ -484,3 +484,84 @@ def per_mode_covariance_ratios(
         "per_mode_cov_eig_max_ratio": float(means[1]) if means is not None else float("nan"),
         "per_mode_cov_audited_modes": len(eigenvalues),
     }
+
+
+# =========================
+# Chamfer disentangled distances (arXiv:2611.40442)
+# =========================
+
+def _knn_mean_distance(query, ref, K, chunk=1024):
+    """Mean over query points of the mean distance to the K nearest
+    points in ref (Eq. 1 of arXiv:2611.40442, identity features)."""
+    q = np.asarray(query, dtype=np.float64)
+    r = np.asarray(ref, dtype=np.float64)
+    total = 0.0
+    for i in range(0, q.shape[0], chunk):
+        block = q[i:i + chunk]
+        d = np.sqrt(((block[:, None, :] - r[None, :, :]) ** 2).sum(axis=-1))
+        if K == 1:
+            total += float(d.min(axis=1).sum())
+        else:
+            total += float(np.partition(d, K - 1, axis=1)[:, :K].mean(axis=1).sum())
+    return total / q.shape[0]
+
+
+def chamfer_scores(real, fake, K: int = 1) -> Dict[str, float]:
+    """
+    Chamfer disentangled fidelity/coverage distances (Vashist et al.,
+    "The Fault in Our Metrics: Revisiting Generative Model Evaluation
+    with Chamfer Distance", arXiv:2611.40442, Sec. 4, Eq. 1).
+
+    For sample sets P_n (generated) and Q_m (real), the one-sided
+    discrepancy is
+
+        d(P_n, Q_m) = E_{x ~ P_n} [ (1/K) sum_{j=1..K} ||x - y_j*||_2 ],
+
+    where y_j* are the K nearest neighbours of x in Q_m. The paper
+    evaluates in a pretrained feature space (f = DINOv2 / Inception);
+    in this 2D toy library f is the identity, so the distances are in
+    data units. The two reported directions are
+
+        chamfer_fidelity = d(fake, real)   -- how close generated
+            samples lie to real ones (off-manifold samples are
+            penalized by their actual distance, not admitted by a
+            binary ball-membership test);
+        chamfer_coverage = d(real, fake)   -- how well the generated
+            set covers the real set (a real point far from every
+            generated point contributes its full distance).
+
+    Both are distances: lower is better, 0 iff the sets coincide
+    (with K = 1 a set scored against an exact copy of itself gives
+    exactly 0 via self-matching; evaluation in practice uses
+    independent draws). Unlike KNN-ball metrics (Precision/Recall,
+    Naeem Density/Coverage), no support is estimated and no binary
+    membership test is applied, so the scores cannot saturate at a
+    perfect value for distinct distributions whose ball supports
+    overlap (the paper's two-pentagons counterexample, Table 1), and
+    they keep responding to sampling density and to within-mode
+    contraction after ball coverage has saturated. The price, stated
+    plainly: the scores are pure distance-to-support averages and are
+    blind to multiplicity -- duplicating generated points changes
+    neither direction (that axis is CADMA's, arXiv:2611.12243).
+
+    The paper's benchmarks use K = 1; K here is a caller choice.
+
+    Args:
+        real, fake: (N, D) and (M, D) sample sets (tensor or array).
+        K: number of cross-set nearest neighbours averaged per query.
+
+    Returns:
+        {'chamfer_fidelity', 'chamfer_coverage'} as floats.
+    """
+    a = np.asarray(real, dtype=np.float64)
+    b = np.asarray(fake, dtype=np.float64)
+    if a.ndim != 2 or b.ndim != 2 or a.shape[1] != b.shape[1]:
+        raise ValueError("expected two (N, D) sample sets of equal width")
+    if a.shape[0] == 0 or b.shape[0] == 0:
+        raise ValueError("sample sets must be non-empty")
+    if not 1 <= K <= min(a.shape[0], b.shape[0]):
+        raise ValueError("K must be in [1, min(len(real), len(fake))]")
+    return {
+        "chamfer_fidelity": _knn_mean_distance(b, a, K),
+        "chamfer_coverage": _knn_mean_distance(a, b, K),
+    }
