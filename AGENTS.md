@@ -1,3 +1,7 @@
+For software changes, use the [contributor guide](docs/contributing.md) to
+find the active source, ownership rules and focused tests. Scope package searches
+to `particlegan/` so archived implementations in `reports/` stay separate.
+
 **Experiment work: read [EXPERIMENTATION.md](EXPERIMENTATION.md) first.**
 Query prior evidence with `python -m experiments.forge recall --query "<topic>"` and read
 [reports/forge/problems.md](reports/forge/problems.md) and

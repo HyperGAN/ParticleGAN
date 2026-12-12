@@ -68,21 +68,21 @@ Selection versus holdout for recipes that descend from a registered search:
 
 At-a-glance snapshot combining distinct full-suite counts, per-tier view requirements, separate DCGAN `r256` median update latency (when measured for that exact recipe), and honest screening status. Rows retain their individual sources and tuning budgets; timing receipts confer no scientific qualification or default adoption.
 
-| Family / selected recipe | Distinct PASS / FAIL / Not measured | Tier views (T1 / T2 / T3 / T4) | DCGAN r256 ms/step | Screening status |
+| Family / selected recipe | Distinct full-suite outcomes | Tier views (T1 / T2 / T3 / T4) | DCGAN r256 ms/step | Screening status |
 | --- | ---: | ---: | ---: | --- |
-| [Unified](families/unified.md) | **64** / 5 / 0 (of 70) | T1: 28/28 · T2: 67/72 · T3: 7/7 · T4: 0/0 | unknown | Screening Tier 1 (5 fails) |
-| [Atlas](families/atlas.md) | **5** / 5 / 29 (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [265.83 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) | Measured (5 fails) |
-| [Axiom](families/axiom.md) | **31** / 34 / 3 (of 70) | T1: 14/28 · T2: 36/72 · T3: 6/7 · T4: 0/0 | 41.93 ms | Measured (34 fails) |
-| [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | **7** / 8 / 55 (of 70) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [3,116.94 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bcap-dualnorm-dcgan_performance_r256-cc9cb926156132e3.json) | Measured (8 fails) |
-| [BISPF](families/bispf.md) | **6** / 9 / 55 (of 70) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [341.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bispf-dcgan_performance_r256-e57db770fedc1f01.json) | Measured (9 fails) |
-| [E22](families/e22.md) | **0** / 0 / 0 (of 70) | T1: 0/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [270.46 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/e22-dcgan_performance_r256-f24d5f4adfdb369f.json) | Incomplete (70 unmeasured) |
-| [EMPF](families/empf.md) | **8** / 7 / 55 (of 70) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [129.72 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/empf-dcgan_performance_r256-d4effd0f8863d6ca.json) | Measured (7 fails) |
-| [GAN v3 release 0.7](families/release07-gan-v3.md) | **6** / 9 / 55 (of 70) | T1: 10/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [252.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/release07-gan-v3-dcgan_performance_r256-69dad7c16b6bec97.json) | Measured (9 fails) |
-| [K3P](families/k3p.md) | **7** / 8 / 50 (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [254.57 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/k3p-dcgan_performance_r256-46b107e45b3c208c.json) | Measured (8 fails) |
-| [KA2](families/ka2.md) | **7** / 8 / 50 (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [255.34 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/ka2-dcgan_performance_r256-7c993dab9fb711a1.json) | Measured (8 fails) |
-| [R1/R2](families/r1r2.md) | **7** / 8 / 55 (of 70) | T1: 13/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [253.88 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/r1r2-dcgan_performance_r256-94517517174fcfdd.json) | Measured (8 fails) |
-| [RHBI](families/rhbi.md) | **6** / 9 / 55 (of 70) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [590.59 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/rhbi-dcgan_performance_r256-25269c11b4a157e4.json) | Measured (9 fails) |
-| [WFR-Core](families/wfr_core.md) | **19** / 42 / 7 (of 70) | T1: 18/28 · T2: 29/72 · T3: 0/7 · T4: 0/0 | 41.67 ms | Measured (42 fails) |
+| [Unified](families/unified.md) | **64 PASS** · **5 FAIL** · 0 not measured · 1 blocked (of 70) | T1: 28/28 · T2: 67/72 · T3: 7/7 · T4: 0/0 | unknown | Screening Tier 1 (5 fails) |
+| [Atlas](families/atlas.md) | **5 PASS** · **5 FAIL** · 29 not measured · 31 blocked (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [265.83 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/atlas-dcgan_performance_r256-6b6e3b67ab525b9b.json) | Measured (5 fails) |
+| [Axiom](families/axiom.md) | **31 PASS** · **34 FAIL** · 3 not measured · 1 blocked · 1 incomplete (of 70) | T1: 14/28 · T2: 36/72 · T3: 6/7 · T4: 0/0 | 41.93 ms | Measured (34 fails) |
+| [BCAP](families/bcap-pure.md) · [BCAP dualnorm (experimental starting point)](families/bcap-dualnorm.md) | **7 PASS** · **8 FAIL** · 55 not measured (of 70) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [3,116.94 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bcap-dualnorm-dcgan_performance_r256-cc9cb926156132e3.json) | Measured (8 fails) |
+| [BISPF](families/bispf.md) | **6 PASS** · **9 FAIL** · 55 not measured (of 70) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [341.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/bispf-dcgan_performance_r256-e57db770fedc1f01.json) | Measured (9 fails) |
+| [E22](families/e22.md) | **0 PASS** · **0 FAIL** · 0 not measured · 70 blocked (of 70) | T1: 0/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [270.46 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/e22-dcgan_performance_r256-f24d5f4adfdb369f.json) | No numerical verdict |
+| [EMPF](families/empf.md) | **8 PASS** · **7 FAIL** · 55 not measured (of 70) | T1: 16/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [129.72 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/empf-dcgan_performance_r256-d4effd0f8863d6ca.json) | Measured (7 fails) |
+| [GAN v3 release 0.7](families/release07-gan-v3.md) | **6 PASS** · **9 FAIL** · 55 not measured (of 70) | T1: 10/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [252.38 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/release07-gan-v3-dcgan_performance_r256-69dad7c16b6bec97.json) | Measured (9 fails) |
+| [K3P](families/k3p.md) | **7 PASS** · **8 FAIL** · 50 not measured · 5 blocked (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [254.57 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/k3p-dcgan_performance_r256-46b107e45b3c208c.json) | Measured (8 fails) |
+| [KA2](families/ka2.md) | **7 PASS** · **8 FAIL** · 50 not measured · 5 blocked (of 70) | T1: 14/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [255.34 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/ka2-dcgan_performance_r256-7c993dab9fb711a1.json) | Measured (8 fails) |
+| [R1/R2](families/r1r2.md) | **7 PASS** · **8 FAIL** · 55 not measured (of 70) | T1: 13/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [253.88 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/r1r2-dcgan_performance_r256-94517517174fcfdd.json) | Measured (8 fails) |
+| [RHBI](families/rhbi.md) | **6 PASS** · **9 FAIL** · 55 not measured (of 70) | T1: 15/28 · T2: 0/72 · T3: 0/7 · T4: 0/0 | [590.59 ms](scaling-receipts/dcgan-performance-cloud-e132cf1f36af/rhbi-dcgan_performance_r256-25269c11b4a157e4.json) | Measured (9 fails) |
+| [WFR-Core](families/wfr_core.md) | **19 PASS** · **42 FAIL** · 7 not measured · 1 blocked · 1 incomplete (of 70) | T1: 18/28 · T2: 29/72 · T3: 0/7 · T4: 0/0 | 41.67 ms | Measured (42 fails) |
 
 <a name="capability-matrix"></a>
 
@@ -781,5 +781,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `132f0e6a6b463b1fcdd541c6660839de9cc6fc70c0993a5349fb72abc107a6cb`.
+Publication input digest `f8fe427b4516eba28b1bd72b01ad326b4a3ad192be5e3dca90c6c5a79a291974`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.

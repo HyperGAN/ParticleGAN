@@ -65,7 +65,7 @@
       "report/paired_error_2d": 1,
       "report/prior-ablation-2026-10-25": 3,
       "report/prior-comparison": 3,
-      "report/project": 22,
+      "report/project": 23,
       "report/r1-integrations": 2,
       "report/readme-100gaussians": 9,
       "report/releases": 1,
@@ -115,20 +115,20 @@
       "frozen_driver": 28,
       "frozen_evaluator_or_audit": 2,
       "frozen_support": 28,
-      "narrative": 1003,
+      "narrative": 1004,
       "structured_evidence": 4413,
       "support": 1595,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 9024
+    "files": 9025
   },
   "coverage": {
-    "declared_count": 9024,
+    "declared_count": 9025,
     "missing": [],
     "stale": [],
-    "tracked_count": 9024,
+    "tracked_count": 9025,
     "unclassified": [],
     "valid": true
   },
@@ -7680,7 +7680,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "9ba7b37d16ccc60b403e4cda1f95d2fcb352e256",
+      "git_blob": "2a760a0277e582196deadfc26426b691f034e0d0",
       "path": "experiments/forge/__main__.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8072,7 +8072,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "564b81a4e2b5618b9ad1ab1fb6740235cc1b3090",
+      "git_blob": "7a3ebf921fb6bd6c34c5469540f108aa083f7f94",
       "path": "experiments/forge/family_reports.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -9383,6 +9383,13 @@
       "git_blob": "7a00b7e9562fe14de79758f6ec0adb61ed871a61",
       "path": "reports/atlas-explanation/render_infographics.py",
       "role": "visualization",
+      "suggested_tiers": []
+    },
+    {
+      "family": "report/project",
+      "git_blob": "dd1f35b784cd7700c193eea998ece72b3221664d",
+      "path": "reports/audit-astra-63-2026-12-11.md",
+      "role": "narrative",
       "suggested_tiers": []
     },
     {

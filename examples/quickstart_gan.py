@@ -9,7 +9,7 @@ import torch
 from torch import nn
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from particlegan import BatchDistanceDiscriminator, GANTrainer, get_recipe, init
+from particlegan import BatchDistanceDiscriminator, GANTrainer, Recipe, get_recipe, init
 
 
 def main():
@@ -25,7 +25,14 @@ def main():
     torch.set_num_threads(1)
     torch.manual_seed(0)
     device = torch.device(args.device)
-    recipe = get_recipe(total_steps=args.steps)
+    if args.resume:
+        checkpoint = torch.load(args.resume, map_location="cpu", weights_only=True)
+        # Resolve the original run before constructing modules, even if the package default changed.
+        recipe = Recipe.from_dict(checkpoint["trainer"]["recipe"])
+        if recipe.total_steps != args.steps:
+            parser.error(f"--steps must match the saved budget ({recipe.total_steps})")
+    else:
+        recipe = get_recipe(total_steps=args.steps)
     generator = nn.Sequential(nn.Linear(recipe.z_dim, 64), nn.LeakyReLU(.2),
                               nn.Linear(64, 64), nn.LeakyReLU(.2), nn.Linear(64, 2)).to(device)
     discriminator = BatchDistanceDiscriminator().to(device)
@@ -36,7 +43,6 @@ def main():
     trainer = GANTrainer(recipe, generator, discriminator, prior=prior, seed=0)
     data_rng = torch.Generator(device=device).manual_seed(0)
     if args.resume:
-        checkpoint = torch.load(args.resume, map_location="cpu", weights_only=True)
         trainer.load_state_dict(checkpoint["trainer"])
         data_rng.set_state(checkpoint["data_rng"])
 
