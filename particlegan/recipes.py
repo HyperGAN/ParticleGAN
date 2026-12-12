@@ -3154,11 +3154,6 @@ class Recipe:
                 collect_conv_layouts,
                 collect_scalar_geometries,
             )
-            # The critic optimizer owns one v20 step record. Older attribute
-            # names alias it for shared helpers. The model hooks and prior
-            # below also share it, and bind_formulation_records connects the
-            # loss and prior regularizer. Restore the record in place from
-            # opt_d.state_dict()["regularizer"]["record"] to keep every alias live.
             opt_g._unified_v20_record = opt_d.record
             opt_d._unified_v20_record = opt_d.record
             opt_g._unified_v11_record = opt_d.record

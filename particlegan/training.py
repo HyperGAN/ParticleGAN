@@ -1019,17 +1019,6 @@ class GANTrainer:
                 self.loss.bind_discrete_prior_step(False)
 
     def _step(self, real, *, generator_real=None, collect_stats=False):
-        """Run both player updates within one policy step.
-
-        1. Validate the batch and budget, then get noise scales from begin_step.
-        2. Draw from the training prior and update D with G under no_grad.
-        3. Freeze D and draw again for G from the same training streams
-           (latent_generator and optional prior_noise_generator). The recipe
-           and batch determine whether a pullback helper handles the G/prior
-           update or the shared path applies the configured regularization.
-        4. finish_step updates averages, applies enabled row moves and advances
-           the counter before optional serving and detached diagnostics.
-        """
         self._serve_release()
         recipe = self.recipe
         if self.max_steps is not None and self.completed_steps >= self.max_steps:
