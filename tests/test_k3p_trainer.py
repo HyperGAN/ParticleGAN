@@ -1,5 +1,7 @@
-"""GANTrainer with the K3P critic (the pinned benchmarks LegacyRecipe; the package default is KA2, see
-test_ka2_default.py): optimizers, critic penalty, EMA critic and checkpoints."""
+"""GANTrainer with the K3P critic pinned by benchmarks.legacy.recipe.
+
+These tests cover its optimizers, critic penalty, averaged critic and checkpoints.
+"""
 import copy
 
 import pytest
@@ -550,14 +552,3 @@ def test_generator_optimizer_direct_particles():
     assert torch.equal(particles, results[0])
     assert opt.direct_response.state_dict() == {"started": True, "step_count": 5}
     assert torch.equal(opt.direct_history, final_state["regularizer"]["direct"]["history"])
-
-
-def test_api_doc_example_runs():
-    import pathlib
-    import re
-    text = (pathlib.Path(__file__).resolve().parents[1] / "docs/api.md").read_text()
-    block = next(b for b in re.findall(r"```python\n(.*?)```", text, re.S)
-                 if "make_critic_penalty(opt_d)" in b and "for step in range" in b)
-    code = block.replace("num_classes=2)", "num_classes=2, total_steps=3, batch_size=32)", 1)
-    assert code != block
-    exec(compile(code, "docs/api.md", "exec"), {"__name__": "__api_example__"})

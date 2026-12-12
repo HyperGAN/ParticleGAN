@@ -7,13 +7,28 @@ autoencoder GAN with KA2 updates for a caller-owned training loop. For an
 unconditional scalar GAN, `GANTrainer` can execute the recipe as shown below.
 Install with `python -m pip install particlegan` (PyTorch and NumPy required).
 
+Importing `particlegan` disables multithreaded autograd scheduling **on the
+importing thread**. CPU operation thread pools and CUDA parallelism stay
+unchanged. See [GANTrainer](#gantrainer) for the backward and checkpoint rules.
+
+## Reference index
+
+| I want to… | Start here |
+| --- | --- |
+| Run a first update | [Unconditional GAN](#a-minimal-training-loop) · [Conditional DDGAN](#a-minimal-ddgan--ucd-loop) |
+| Choose a model and trainer | [Recipes and defaults](#recipes-and-defaults) · [Inspect a resolved recipe](#inspect-a-resolved-recipe) · [TOML](#toml-configuration) |
+| Set up the model | [Initialization](#initialization) · [Priors](#priors) · [Particle autoencoders](#particle-autoencoders) |
+| Train and resume | [GANTrainer](#gantrainer) · [E22 policies](#e22-policies) |
+| Write a component loop | [Losses and regularizers](#losses-and-regularizers) · [DDGAN](#ddgan) · [UCD](#ucd) · [Other pipelines](#loss-augmentation-and-teacherstudent-pipelines) |
+| Generate from saved weights | [Inference and checkpoints](#inference-and-checkpoints) |
+
 ## A minimal training loop
 
-This complete example learns a synthetic 2D distribution. Replace `real_batch`
-with your pipeline and the MLPs with your networks. The helper applies one
-shared recipe to optimizers, losses, regularization, decay and EMA. The recipe
-contains configuration and component factories; the separately constructed
-trainer owns the training lifecycle.
+This example trains on a synthetic 2D distribution. Replace `real_batch`
+with your pipeline and the networks with your own. Move models and priors
+to the target device before constructing optimizers. The recipe builds the
+loss, regularizers and optimizers. `GANTrainer` runs each update and tracks
+the state you need to resume.
 
 ```python
 import torch
@@ -52,8 +67,14 @@ python -u examples/quickstart_gan.py --steps 1000 --stop-after 500 --output run.
 python -u examples/quickstart_gan.py --steps 1000 --resume run.pt --output run.pt
 ```
 
-The explicit [component-based loop](../examples/pytorch_loop.py) remains available
-for applications that manage their own updates.
+The [caller-owned loop](../examples/pytorch_loop.py) demonstrates individual
+recipe components on an unconditional 2D GAN. It reuses one fake batch for
+both players and regularizes the sampled rows directly. Use `GANTrainer.step`
+for a fresh latent draw after the critic update and the trainer's full prior
+update policy. See [inference and checkpoints](#inference-and-checkpoints)
+to export and restore the component example.
+
+## E22 policies
 
 For E22, use the installed `get_recipe("e22", **task_overrides)` preset and
 `E22Policy` to coordinate a caller-owned loop. The policy used by `GANTrainer`
@@ -427,9 +448,8 @@ never changes the weights it receives; for deterministic starting weights,
 call [`init.deterministic_orthogonal_`](#initialization) on G, D and a
 recipe-made prior first and pass `prior=`, as in the minimal loop above.
 
-ParticleGAN disables autograd's multithreaded backward scheduling on import.
-`GANTrainer.step` enforces this for the entire update and restores the caller's
-setting afterward. CPU operation thread pools and CUDA parallelism are unchanged.
+`GANTrainer.step` disables multithreaded autograd scheduling for the entire
+update and restores the setting in effect at the start of that step.
 `serial_backward=True` remains accepted for compatibility; False is rejected.
 Checkpoints record True. Unmarked or False historical checkpoints must be
 resumed using their pinned original source because changing scheduling can
@@ -450,8 +470,10 @@ MoG training and sampling keep the declared Gaussian noise, including under
 `recipe.make_prior(sigma=...)` to avoid spacing calibration. A2 supports learned
 row-local locations (`standardize=False`). Standardized reads couple all rows;
 disable A2 explicitly with `latent_damping_max_rate=0` for that formulation.
-The trainer requires configured A2 by default for a learnable prior. Its
-`prior_mechanisms` receipt reports eligibility, activation, and the reason.
+For a learnable prior, the trainer requires A2 only when the recipe enables it
+(`latent_damping_max_rate > 0`) or the caller explicitly requires it. Unified-v20
+disables A2. The trainer's `prior_mechanisms` receipt reports eligibility,
+activation and the reason.
 
 Optional generators isolate component indices (`latent_generator`), MoG draws
 (`prior_noise_generator`), critic input noise (`input_noise_generator`), output
@@ -519,63 +541,16 @@ Schedule-free E22 and Atlas retain `total_steps=None`; pass `max_steps` to bound
 their execution without inserting a schedule. Their policy hooks use that
 external allowance without changing the formulation.
 
-`get_recipe()` constructs the selected **Unified-v20** research recipe
-(`DEFAULT_RECIPE = "unified_v20"`, matching `unified-v20`, `particlegan/_unified_v20/`, schema-4
-fail-closed checkpoints): non-saturating loss augmented with `UnifiedV20GANLoss` / `UnifiedV20CouplingLoss` /
-`UnifiedV20CondFiberBank` (zero-`eigh` singular submanifold local-tangent normal Born-Infeld
-transport with `weakref`-keyed cache, FP64 co-observed masked transport, zero-`eigh` block subspace
-split with Marchenko-Pastur rank guard, spatial distance-contrast confidence skip, affine-invariant
-Stein/KL conditional fiber transport with bounded quadratic OOS radial drift, pooled Cholesky-whitened
-Sinkhorn+SW2 continuous BiGAN inversion, $`O(B^2)`$ tiled persistence/geodesic paths, and bit-exact
-small-D NumPy host paths), `UnifiedV20CriticPenalty` (clock-free arc-length amortized `fwAD` with
-`j_tanh` guard, live-endpoint BN gauge reuse, and persistent 6-slot `_ema6_t`; exact isotropic low-D
-R1 floor + high-D `g_thin` signal-exempt normal-bundle floor; Partition-of-Unity vector kink/outlier
-clamping at `1.0 * kappa`; anti-windup hysteresis ADA with zero-mutation shared-statistic BN `D.eval()`
-observability at canonical `0.60/0.25` thresholds; Zero-Jensen causal Anticipatory $`C^1`$ Hill-Cap
-spatial critic regularization; exact analytical BCE half-curvature-thresholded logit gauge
-conservation at $`\Delta_{\mathrm{half}} = 4 \ln(1 + \sqrt{2})`$; batched attention `fwAD` with
-memory-budgeted checkpointing; and non-BN per-sample-norm parity across GN/LN/IN critics),
-`UnifiedV20PriorRegularizer` (Cholesky-whitened Born-Infeld Burg Log-Det pullback with
-singular-submanifold guard, Marchenko-Pastur shrinkage + 1D Fisher mode isolation, Mahalanobis
-Born-Infeld OT, settled Laguerre Sinkhorn skip, continuous thermal freeze + Feydy vertex debiasing
-`feydy_atomic_v19`, `prior_reg=.02`), `UnifiedV20Optimizer` (`unified_v20_equil`: algebraic `K=1` /
-sparse-aux `direction_blend` via `backward_with_protected`; asymmetric G-only 4-quadrant HBSM capped
-at `131,072` elements [`<= 284 KB` state on `dcgan_r256`] with multi-objective `e_ce` bounce gating,
-deep-G H1 cascade gate, cooling fade, and Wiener SNR settling; spatial-only exact FP32 Gram-space
-Polar Express [`GramPE3`/`PE_2step`] paired with fused 5-step Quintic NS [`_quintic_ns5_fused`] and
-unconditional deep-critic depth scaling on non-spatial 2D/`1x1` layers; 1-Gram Schatten-4 critic
-equilibration; Weyl S6 deadband certification skips; H6 event-triggered generator secant trust probing;
-zero SVD/`eigh`/`pinv`; `bf16_channels_last`; smoothing `.0061`), and constant G/E, D and prior rates
-`.014`, `.021` and `.0406`.
-`GANTrainer` binds sampled rows and the protected adversarial objective automatically. Additive
-training noise and KA2 interventions are disabled. Explicit `get_recipe("unified_v19")` retains the
-0.17.0 default (`unified-v19`, `particlegan/_unified_v19/`), and explicit `get_recipe("unified_v18")`,
-`get_recipe("unified_v17")` (0.16.x default), `get_recipe("unified_v16")` (0.15.0 default),
-`get_recipe("axiom")` (0.14.0 default), `get_recipe("wfr_core")`, `get_recipe("unified_v15")`,
-`get_recipe("unified_v12")` (0.12.0 default), and `get_recipe("unified_v11")` (0.11.x preset) retain
-named presets.
-See [the selected settings and evidence](#recipes-and-defaults).
+`GANTrainer` uses the recipe's `make_optimizers`, `make_loss`,
+`make_prior_regularizer` and `make_critic_penalty` factories. With the
+[current default](#recipes-and-defaults) it binds sampled prior rows and the
+protected adversarial objective automatically. For a caller-owned loop, see
+[regularization factories](#regularization-factories) and the
+[protected backward call](#protected-backward-for-bcap-component-loops).
 
-`get_recipe("ka2")` retains **KA2** ([details](ka2.md)): Rp logistic, the KA2
-critic penalty (coefficient 1, κ 1, EMA-critic anchor gated by the critic's Adam
-moment surprise), critic spike guard
-(ratio 5 after 200 steps), A2 latent-row damping, Adam (0,.999), G/D LR .00425
-and particle LR .0085. G/D rates hold for 60% of a 1,600-update horizon, then
-cosine to 1% (`network_lr_horizon_cap`, `network_lr_floor`); particle rates hold
-for 60% of the budget, then cosine toward 5%. The critic sees annealed input
-noise and the generator output carries warmed-up noise (also in `sample`). There
-is no particle spread or L2 term. Live sampling is the default; EMA is explicit.
-
-`GANTrainer` builds everything through the recipe: `trainer.opt_g, trainer.opt_d
-= recipe.make_optimizers(G, D, prior, ema_critic=...)` (the trainer allocates
-`trainer.ema_D`, a frozen deep copy) and `trainer.penalty =
-recipe.make_critic_penalty(trainer.opt_d)`. Checkpoints use schema 4 (the KA2
-controller and EMA critic are inside the optimizer states, plus a noise
-stream); schema 1–3 checkpoints come from older formulations and raise
-`ValueError` (resume them with the release that wrote them). Caller-owned loops use the same objects with an ordinary loop:
-`penalty(D, real, fake)` in the critic loss, then `opt_d.step()` and
-`opt_g.step()` as usual. See [regularization factories](#regularization-factories). `learning_rate_scales(step, recipe)` returns the
-`(network, prior)` LR multipliers.
+A recipe can add state. For example, [KA2](ka2.md) tracks an averaged
+critic and a controller in its optimizer state. `GANTrainer` uses checkpoint
+schema 4. To load schemas 1–3, use the release that wrote the checkpoint.
 
 ### Optional vector discriminators
 
@@ -599,7 +574,8 @@ Both classes can be passed to `GANTrainer` or used in a custom loop.
 
 ## A minimal DDGAN + UCD loop
 
-This standalone example learns two conditional 2D distributions. G predicts
+This CPU example runs three updates on two conditional 2D distributions
+and samples both classes. Increase `total_steps` to train longer. G predicts
 clean data; DDGAN constructs a reverse transition; UCD selects the requested
 class score without feeding the class label into D's network. Replace the
 synthetic `real` and `labels` with batches from your pipeline.
@@ -613,7 +589,7 @@ from particlegan import DDGAN, UCD, get_recipe, init, scale_learning_rates, ucd_
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
 
 device = torch.device("cpu")
-recipe = get_recipe(model="ddgan", conditioning="ucd", num_classes=2)  # Add total_steps=5 for a smoke check.
+recipe = get_recipe("ddgan", num_classes=2, total_steps=3, batch_size=32)
 process = DDGAN(recipe.alpha_bar).to(device)
 
 class Generator(nn.Module):
@@ -708,26 +684,6 @@ gradient penalty. The G/prior update combines adversarial loss and particle
 regularization. One random transition per example is used during training;
 inference walks through every reverse step. Class-only UCD is the default;
 [joint time/class heads](#ucd) are an independent option.
-
-## Reference index
-
-| Component | Purpose |
-| --- | --- |
-| [Priors](#priors) | Learnable particles, fixed-sigma Gaussian mixtures, or fresh Gaussian samples |
-| [Losses](#losses-and-regularizers) | Adversarial objectives and additive regularizers |
-| [DDGAN](#ddgan) | Forward corruption and reverse transitions |
-| [UCD](#ucd) | Class-score selection and class supervision |
-| [Recipes](#recipes-and-defaults) | Inspectable defaults and optional factories |
-| [GANTrainer](#gantrainer) | Optional unconditional GAN updates, sampling and checkpoints |
-| [TOML](#toml-configuration) | Pass loaded dictionaries to constructors |
-| [Other pipelines](#loss-augmentation-and-teacherstudent-pipelines) | Compose with existing objectives |
-| [Inference](#inference-and-checkpoints) | Generate from saved G and prior states |
-
-All names below are exported from `particlegan`. Modules use ordinary
-`.to(device, dtype)`, `.parameters()`, and `.state_dict()` behavior. Move models
-and priors before constructing optimizers. Stateless loss helpers need no device
-setup. These primitives never step an optimizer. The optional `GANTrainer`
-manages updates and restores RNG state when loading checkpoints.
 
 ## Priors
 
@@ -883,9 +839,10 @@ tracks device and dtype.
 ### `GANLoss`
 
 ```python
-gan = recipe.make_loss()  # RHBIGANLoss on RHBI recipes; GANLoss(recipe.loss, labels=recipe.loss_labels) otherwise
-recipe = get_recipe("bcap", loss="hinge")
-gan = recipe.make_loss()
+from particlegan import GANLoss, get_recipe
+
+gan = get_recipe().make_loss()       # Includes the selected recipe's coupling.
+hinge = GANLoss("hinge")             # Standalone adversarial objective.
 ```
 
 `d_loss(real_logits, fake_logits)` and `g_loss(fake_logits, real_logits=None)`
@@ -893,13 +850,15 @@ return scalar tensors to minimize. Both preserve their input gradient paths;
 the caller decides which scores to detach. Inputs are critic scores, without
 a sigmoid. Use matching shapes such as `[B]` or `[B, 1]` for paired scores.
 
-`Recipe.loss` selects one of these objectives. `r` and `f` are raw real/fake
-scores, and `mean` averages each score tensor independently except for paired
-`relativistic` differences.
+The table describes the base objectives. `GANLoss()` defaults to
+`relativistic`. The Unified-v20 recipe builds on `non_saturating` with
+additional coupling and requires both fake and real scores in `g_loss` when
+`t1c_weight > 0`. Here `r` and `f` are raw real/fake scores, and `mean`
+averages each score tensor independently except for paired differences.
 
 | `loss` | D loss | G loss |
 | --- | --- | --- |
-| `relativistic` (default) | `mean(softplus(f-r))` | `mean(softplus(r-f))` |
+| `relativistic` | `mean(softplus(f-r))` | `mean(softplus(r-f))` |
 | `non_saturating` | `mean(softplus(-r)) + mean(softplus(f))` | `mean(softplus(-f))` |
 | `hinge` | `mean(relu(1-r)) + mean(relu(1+f))` | `-mean(f)` |
 | `wasserstein` | `mean(f) - mean(r)` | `-mean(f)` |
@@ -917,8 +876,8 @@ in `g_loss(fake_logits, real_logits)`:
 `relativistic` pairs scores row by row, while `RHBIGANLoss` resolves the
 critic-captured `(x_fake, x_real)` batch pair from those logits (calling
 1-arg `g_loss(fake_logits)` with `rhbi_weight > 0` raises `ValueError`). The
-other `GANLoss` objectives (including explicit `empf` non-saturating loss) ignore that optional argument. Recompute D's scores after updating
-D; freeze its weights during the G step while retaining the gradient path
+other base `GANLoss` objectives ignore that optional argument. Recompute D's
+scores after updating D. Freeze its weights during the G step while retaining the gradient path
 through the fake input. Unknown loss names raise `ValueError` when constructing
 `Recipe` or `GANLoss`. Alternative objectives are explicit in `recipe.to_dict()`;
 the historical default stays implicit to preserve older configuration packets.
@@ -941,8 +900,8 @@ reverses both discriminator labels. The paired relativistic objective is
 identical to `g_loss(fake, real)`. For other losses, it adds an encoder term to
 the scalar G loss: `mean(softplus(real))` for `non_saturating`, `mean(real)` for
 `hinge`/`wasserstein`, and `mean(real**2)/2` for `least_squares`. Real scores are
-required. Ordinary scalar GANs continue to use `g_loss`, whose unpaired losses
-depend only on fake scores. The five-word joint fixture uses `joint_g_loss`.
+required. Ordinary scalar GANs use `g_loss`. The five-word joint fixture
+uses `joint_g_loss`.
 
 #### Explicit conditional transport inputs (`UnifiedV17GANLoss`)
 
@@ -954,7 +913,7 @@ should not be reused directly as conditional-transport features or context:
 ```python
 from particlegan import ConditionalTransportInputs, get_recipe
 
-gan = get_recipe().make_loss()  # UnifiedV17GANLoss
+gan = get_recipe("unified_v17").make_loss()  # UnifiedV17GANLoss
 # Critic D sees full responses and critic-only arguments (e.g. neutral + teacher reference):
 fake_logits = D(fake_full, torch.cat([neutral, teacher_ref], dim=-1))
 real_logits = D(real_full.detach(), torch.cat([neutral, teacher_ref], dim=-1)).detach()
@@ -1002,16 +961,18 @@ penalty = recipe.make_critic_penalty(opt_d)   # opt_d from recipe.make_optimizer
 d_loss = gan.d_loss(D(real), D(fake.detach())) + penalty(D, real, fake.detach())
 ```
 
-The penalty is a loss term: call it with the critic, reals and detached fakes
-(plus any conditioning, forwarded to the critic and its EMA) and add the
-result to the critic loss. It reads the state it needs from its critic
-optimizer, so build it from the optimizer the recipe made for that critic and
-pass `ema_critic=copy.deepcopy(D)` there. It penalizes the critic's input
-gradient: R1 on reals plus a cap on fakes for its first 799 calls, then an even
-blend with caps on both plus an EMA-critic gradient anchor gated by the critic's
-Adam moment surprise ([how it works](ka2.md)). `reg_coeff`, `reg_kappa` and `reg_every` set its
-strength, cap and lazy interval. It recomputes D on detached inputs and builds
-gradients only for the critic's parameters.
+Build the penalty from the optimizer the recipe made for that critic.
+Call it with the critic, real data, detached fakes and any conditioning.
+Add the result to the critic loss. Unified-v20 uses its own critic penalty
+without an EMA critic.
+
+For `get_recipe("ka2")`, pass `ema_critic=copy.deepcopy(D)` to the optimizer
+factory. Its penalty uses R1 on reals plus a cap on fakes for the first
+799 calls. It then blends that penalty with caps on both, plus an EMA-critic
+gradient anchor gated by the critic's Adam moment surprise ([how it works](ka2.md)).
+`reg_coeff`, `reg_kappa` and `reg_every` set its strength, cap and lazy
+interval. It recomputes D on detached inputs and builds gradients only for
+the critic's parameters.
 
 `get_recipe("ka2", reg_arm="a_r1r2")` selects the fixed zero-centered squared L2
 gradient penalty on real and fake inputs. `reg_arm="b_cap"` selects the fixed
@@ -1025,8 +986,8 @@ the earlier K3P penalty too. `reg_arm=None` follows `critic_formulation`, whose
 restoration default is KA2. These choices are recorded in new source/formulation cohorts.
 
 For the fixed arms, `reg_real_weight` and `reg_fake_weight` separately multiply
-the two mean penalties. Both default to `1`; for example,
-`Recipe(reg_arm="a_r1r2", reg_fake_weight=0)` applies real-only R1 at the
+the two mean penalties. Both default to `1`.
+`get_recipe("ka2", reg_arm="a_r1r2", reg_fake_weight=0)` applies real-only R1 at the
 unchanged `reg_coeff / 2` coefficient. A zero-weight term performs no critic
 forward. Nondefault weights require an explicit fixed arm and form a new
 recipe/checkpoint identity.
@@ -1343,213 +1304,64 @@ examples, gradient caveats, DDGAN integration and measured evidence.
 
 ## Recipes and defaults
 
-```python
-get_recipe(**overrides)        # Current default: Unified-v20 (DEFAULT_RECIPE = "unified_v20").
-get_recipe("gan", **overrides) # Named components, current shared hyperparameters.
-get_recipe("unified_v20", **overrides) # Explicit Unified-v20 preset (unified-v20, current DEFAULT_RECIPE).
-get_recipe("unified_v19", **overrides) # Explicit 0.17.0 Unified preset (unified-v19).
-get_recipe("unified_v18", **overrides) # Explicit Unified-v18 preset (unified-v18).
-get_recipe("unified_v17", **overrides) # Explicit 0.16.x Unified preset (unified-v17).
-get_recipe("unified_v16", **overrides) # Explicit 0.15.0 Unified preset (unified-v16).
-get_recipe("axiom", **overrides) # Clean-slate 9-module trainer (axiom-v6, schema-2 checkpoints, 0.14.0 default).
-get_recipe("wfr_core", **overrides) # Clean-slate WFR-Core preset (RpGAN + Sharp Sinkhorn + ME-Adam).
-get_recipe("unified_v15", **overrides) # Explicit Unified-v15 preset with analytical update rules.
-get_recipe("unified_v12", **overrides) # Explicit 0.12.0 Unified recipe.
-get_recipe("unified_v11", **overrides) # Explicit 0.11.x Unified recipe.
-get_recipe("minimal", **overrides) # Compact zero-NS fast core (minimal-v2).
-get_recipe("empf", **overrides) # Explicit EMPF/DualNorm/newton_schulz_hybrid_v1 recipe (empf-v8).
-get_recipe("rhbi_optimized", **overrides) # Explicit RHBI/DualNorm/polar_cpu_v1 recipe (rhbi-v12).
-get_recipe("rhbi", **overrides) # Original RHBI (rhbi-v1) preset.
-get_recipe("ka2", **overrides) # Previous public trainer, explicitly pinned.
-get_recipe("ae_gan", trainer="ka2", **overrides) # Model with a pinned trainer.
-get_recipe("bcap", **overrides) # Fixed BCAP, direction blend, constant DualNorm rates.
-get_recipe("bcap_adam", **overrides) # Earlier fixed BCAP/native Adam control.
-get_recipe("bispf_optimized", **overrides) # Explicit BISPF/DualNorm/quintic recipe.
-get_recipe("bispf", **overrides) # Original BISPF/formulation optimizer preset.
-get_recipe("halloween", **overrides) # Explicit historical optimizer/loss transfer.
-get_recipe("e22", **overrides) # Schedule-free E22 policy, explicit task settings.
-get_recipe("e22_routed", **overrides) # Conditional dense-bank paired adaptation.
-recipe.replace(**overrides)   # A new immutable Recipe.
-recipe.to_dict()              # Restorable fields; compatible defaults stay implicit.
-get_recipe_fields(**overrides) # Plain complete fields; validate with Recipe before training.
-Recipe.from_dict(resolved_dict)       # Restore explicit fields from a saved run.
-```
+`get_recipe(name="gan", *, trainer=None, **overrides)` builds a validated
+`Recipe`. Choose a model family to specify **what to train** and a trainer
+preset for **how to update it**. Explicit field overrides apply last.
 
-`get_recipe(name="gan", *, trainer=None, **overrides)` selects components without constructing a
-training loop. Explicit keyword fields override the selected configuration.
-
-To promote a future registered trainer preset, change this single line in
-[`particlegan/recipes.py`](../particlegan/recipes.py):
-
-```python
-DEFAULT_RECIPE = "unified_v20"
-```
-
-The selector affects `get_recipe()`, `get_recipe("gan")` and all model-family
-recipes. Explicit presets and `Recipe.from_dict(saved_fields)` remain independent of
-it. Save resolved recipes, rather than resolving the current default when
-resuming. The selected recipe matches the complete
-[`unified-v20` candidate](../configs/forge/ideas/unified-v20.json) (implemented in
-`particlegan/_unified_v20/`, schema-4 fail-closed checkpoints, strictly zero
-`autograd.grad`/SVD/`eigh`/`pinv`, `default_adoption: false`; rev-26 NVIDIA L4 at `de32c8c19f67`:
-`Screening Tier 1`, `64/70` fixed full-suite = `91.4%` / `65/71` total / `65/70` non-blocked
-runnable = `92.9%`, `102/107` counted view requirements, `41/42` required flipping
-`interp_img_patch_shift` and `bytegan_bigan_dictionary` UP, `15/15` Tier-1 PASS, `14/14` L4 Occam,
-`21/26` runnable / `13/17` L4 `aligned-laws-v5` dynamical probes at `78.45 kJ` [-18.2%], `-16.2%`
-rev-26 suite energy `561.30 kJ`, and all-time L4 NVML energy records `5.178 J/step` [`2.844` dyn] /
-`90.93 ms` med / `874 MiB` res / `284 KB` state / `2.6` syncs on `dcgan_r256`, `-39.3%` `ring16`
-J_sp, and `-35.7%` `grid100` totJ in
-[`l4-unified-v20-energy-benchmark.json`](../reports/forge/studies/l4-unified-v20-energy-benchmark.json)).
-Explicit `get_recipe("unified_v19")` retains the 0.17.0
-[`unified-v19` candidate](../configs/forge/ideas/unified-v19.json) (`particlegan/_unified_v19/`,
-rev-26 NVIDIA L4 at `98ecdf47c2b3`: `Screening Tier 1`, `66/71` total / `65/70` fixed full-suite =
-`92.9%` / `66/70` non-blocked runnable = `94.3%` PASS, `106/107` counted view requirements, `15/15`
-Tier-1 PASS, `14/14` L4 Occam PASS, `10/10` L4 `four-laws-adherence-v2` PASS at `54.73 kJ`,
-`17/17` (`100%`) L4 `aligned-laws-v5` dynamical probes PASS at `95.94 kJ` / `0.00 kJ` wasted /
-`5.64 kJ/PASS` in [`readout-c79f36d7`](../reports/forge/records/readout-c79f36d7746376f5c6859dca.json),
-and `80.45 ms/step` med / `199.46 img/s` / `5.565 J/step` / `769.77 MiB` / `8 B` total (`0 B`
-critic) optimizer state on uncontended Colab L4 `dcgan_r256` in
-[`l4-unified-v19-energy-benchmark.json`](../reports/forge/studies/l4-unified-v19-energy-benchmark.json)).
-Explicit `get_recipe("unified_v18")` retains the prior [`unified-v18` candidate](../configs/forge/ideas/unified-v18.json)
-(`particlegan/_unified_v18/`, [`l4-unified-v18-energy-benchmark.json`](../reports/forge/studies/l4-unified-v18-energy-benchmark.json)).
-Explicit
-`get_recipe("unified_v17")` retains the 0.16.x [`unified-v17` candidate](../configs/forge/ideas/unified-v17.json)
-(`particlegan/_unified_v17/`, `17/17` (100%) RTX A6000 `aligned-laws-v5` PASS at
-`0.00 kJ` wasted / `7.57 kJ/PASS`, `16/17` RTX A6000 `aligned-laws-v4` PASS, `3/3` standalone `cap_*`
-PASS, `10/10` NVIDIA L4 `four-laws-adherence-v2` PASS, `63/67` NVIDIA L4 `discriminator_stability`
-rev-23 PASS / `62/66` active full suite = `93.9%`, and `45.68 ms/step` / `348.7 img/s` / `784.3 MiB`
-/ `8 B` optimizer state on uncontended RTX A6000 `dcgan_r256`, documented in
-[`LAWS_HUB.md`](../reports/forge/LAWS_HUB.md),
-[`rtx-a6000-unified-v17-energy-benchmark.json`](../reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json),
-[`unified.md`](../reports/forge/families/unified.md),
-[Working theory of adversarial learning](theory-laws.md),
-[GAN stabilization findings and open questions](theory-learnings.md), and the
-[technique inventory](../reports/forge/technique-inventory.md), which links each selected recipe to its source and hardware cohort).
-The maintainers selected this research default based on its observed capability
-coverage, energy and memory use. Forge calibration remains provisional
-(`BLOCKED`). Full Tier 2/3 qualification and natural-image confirmation remain open. Explicit
-`get_recipe("unified_v16")` retains the 0.15.0 [`unified-v16` candidate](../configs/forge/ideas/unified-v16.json)
-(`particlegan/_unified_v16/`), explicit `get_recipe("axiom")` retains the 0.14.0 [`axiom-v6` candidate](../configs/forge/ideas/axiom-v6.json)
-(9-module clean-slate core in `particlegan/_axiom/`, [`axiom-v6-study.md`](../reports/axiom/axiom-v6-study.md),
-[`axiom.md`](../reports/forge/families/axiom.md)), explicit `get_recipe("wfr_core")` retains the
-clean-slate [`wfr-core` candidate](../configs/forge/ideas/wfr-core.json), explicit
-`get_recipe("unified_v15")` retains the rev-22 pinned [`unified-v15` candidate](../configs/forge/ideas/unified-v15.json),
-explicit `get_recipe("unified_v12")` retains the 0.12.0 [`unified-v12` candidate](../configs/forge/ideas/unified-v12.json)
-(`39.22 ms/step` / `11.37 J/step`), and explicit `get_recipe("unified_v11")` retains the 0.11.x
-[`unified-v11` candidate](../configs/forge/ideas/unified-v11.json). `unified_v20` pairs
-`UnifiedV20GANLoss` / `UnifiedV20CouplingLoss` / `UnifiedV20CondFiberBank` (zero-`eigh` singular
-submanifold local-tangent normal Born-Infeld transport with `weakref`-keyed cache, FP64 co-observed
-masked transport, zero-`eigh` block subspace split, spatial distance-contrast confidence skip,
-Stein/KL conditional fiber transport with bounded quadratic OOS drift, continuous BiGAN inversion,
-$`O(B^2)`$ tiled persistence/geodesics, and bit-exact small-D NumPy host paths),
-`UnifiedV20CriticPenalty` (clock-free arc-length amortized `fwAD` with `j_tanh` guard, live-endpoint
-BN gauge reuse, and persistent 6-slot `_ema6_t`; exact isotropic low-D R1 floor + high-D `g_thin`
-signal-exempt normal-bundle floor; Partition-of-Unity vector kink/outlier clamping at `1.0 * kappa`;
-anti-windup hysteresis ADA with zero-mutation shared-statistic BN `D.eval()` observability at
-`0.60/0.25`; Zero-Jensen Anticipatory $`C^1`$ Hill-Cap spatial critic regularization; exact analytical
-BCE half-curvature-thresholded logit gauge anchor; batched attention `fwAD`; and non-BN
-per-sample-norm parity across GN/LN/IN critics), `UnifiedV20PriorRegularizer` (Cholesky-whitened
-Born-Infeld Burg Log-Det pullback with singular-submanifold guard, Marchenko-Pastur shrinkage + 1D
-Fisher isolation, settled Laguerre Sinkhorn skip, and Feydy vertex debiasing `feydy_atomic_v19`), and
-`UnifiedV20Optimizer` (`unified_v20_equil`, algebraic `K=1`/sparse-aux `direction_blend`, asymmetric
-G-only 4-quadrant HBSM capped at `131,072` elements [`<= 284 KB` state] with multi-objective `e_ce`
-bounce gating and deep-G H1 cascade gate, spatial-only GramPE3 + fused 5-step Quintic NS, 1-Gram
-Schatten-4 critic equilibration, Weyl S6 deadband skips, H6 event-triggered generator secant probing,
-`optimizer_smoothing=.0061`, `bf16_channels_last`, and constant G/E, D, and prior rates `.014`,
-`.021`, and `.0406`). Historical
-Axiom-v4 comparative evidence stays archived
-in the [Axiom comparative Forge study](../reports/axiom/axiom-study.md) ([design spec](../reports/axiom/design-spec.md),
-[Four-Laws benchmark](../reports/axiom/four-laws-benchmark.md)). Explicit `get_recipe("minimal")`
-retains the `<900`-LOC zero-Newton-Schulz fast core (`minimal-v2`),
-`get_recipe("empf")` retains the `empf-v8` preset (`83/115` counted view requirements,
-`23/69` fixed-suite passes), `get_recipe("rhbi_optimized")`
-retains the optimized `rhbi-v12` preset (`83/115` counted view requirements,
-`33/69` fixed-suite passes, and `35/68` stretch view assignments), `get_recipe("rhbi")`
-retains the original `rhbi-v1` preset, and `get_recipe("bispf_optimized")` retains the complete
-[`bispf-throughput-v1` candidate](../configs/forge/ideas/bispf-throughput-v1.json)
-([19 passes and 11 failures](../reports/forge/bispf-throughput/README.md) in its
-30-task readout; 1.02–2.15× observed matched DCGAN speedups over the 0.9.0 quintic
-default across six tasks).
-
-`rhbi_optimized` pairs `RHBIGANLoss` (calibrated non-saturating critic log-odds
-plus debiased Feydy-discrete slack-screened Kantorovich-Hellinger Sinkhorn
-generator transport, Weibull AKT horizon, sparse-mode support completion,
-coordinate-whitened conditional IMQ-CMMD fibre transport with residual step
-damping `0.68`, and discrete-simplex / 1D-curve chart settling) with
-`RHBICriticPenalty` (`ebi_beta=12.0`, `rhbi_settle_beta=16.0`, `rhbi_chord_weight=0.25`,
-`rhbi_gamma_gauge=0.03`), SBNP prior regularization at `.02` (`ucd_weight=.02`),
-and zero-momentum DualNorm (`optimizer_smoothing=.0061`,
-`optimizer_dense_profile="polar_cpu_v1"`, `optimizer_svd_backend="native"`,
-`training_precision="float32"`, direction blending) at constant G/E, D and prior
-step sizes `.014`, `.021` and `.0406`.
-`empf` uses the online *e-means* prototype-chord Born-Infeld penalty (`ebi_beta=6.0`
-with state-driven settling sharpness) and zero-mean logit gauge, non-saturating loss,
-zero-momentum DualNorm (`newton_schulz_hybrid_v1`), smoothing `.001`, direction blending, learned sampled-prior row
-updates and DoF-aware EMPF prior regularization at `.01` (`ucd_weight=.02`). `bispf_optimized` uses the Born-Infeld chord penalty and zero-mean logit gauge,
-non-saturating loss, zero-momentum DualNorm, smoothing `.001`, direction blending,
-learned sampled-prior row updates and SBNP regularization at `.01`, with G/E,
-critic and prior step sizes `.012`, `.018` and `.03`. In all three presets both schedule floors
-are `1`, so rates stay constant. For `empf` and `bispf_optimized`, batched SVD handles small CUDA convolution
-kernels, larger quintic kernels use CUDA graphs, and supported wide convolutional
-networks use BF16/channels-last training. `get_recipe("rhbi")`, `get_recipe("bispf")` and
-`get_recipe("bcap")` retain their explicit presets; `Recipe.from_dict` preserves
-historical snapshots without selecting a new default.
-
-`get_recipe_fields(name="gan", trainer=None, **overrides)` returns all declarative
-fields without constructing or validating runtime components. Configuration
-tools may load `particlegan/recipes.py` directly without importing Torch;
-ordinary `from particlegan import ...` still imports the runtime package.
-Preset and field names are checked, while `Recipe.from_dict(fields)` validates values.
-Persist the returned complete fields with the run so later defaults cannot
-change its training method.
-
-BISPF checkpoints include transport residual/data-scale moving averages and
-the exact thermal scale alongside optimizer counters. Earlier normalized and
-plain-Adam BISPF packets omitted those earned moments and are rejected with an
-explicit compatibility error; use their original package source to inspect or
-continue them. Historical formulation-optimizer packets with the moments but
-without an exact thermal scale retain their previous reconstruction behavior.
-New packets preserve that scale exactly. BCAP and KA2 observer packets keep their
-existing formats.
-
-Model families share the default optimizer, loss, penalty and schedule;
-`trainer="ka2"` pins an explicit trainer while retaining the selected model
-components. `trainer` applies only to model-family names. The
-`bcap` preset supplies fixed caps, zero-momentum DualNorm, direction blending
-and constant rates, with zero additive training noise. Its standard
-`GANTrainer` loop binds the protected adversarial loss automatically; component
-loops use the [protected-backward contract](#protected-backward-for-bcap-component-loops).
-The `e22` preset selects DV12 stationarity control with per-row evidence,
-critic-feature birth/death, learned output noise and served averaging; it
-requires no research JSON or training horizon.
-Unknown names
-and fields are rejected. Restore a complete saved configuration with
-`Recipe.from_dict(saved_fields)`; use `recipe.replace(name="my-run")` to label a run.
-
-| Name | Components and dimensions |
+| Goal | Python call |
 | --- | --- |
-| `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2, no sampling noise (inherits `DEFAULT_RECIPE = "unified_v20"`) |
-| `unified_v20` | Current package default (`DEFAULT_RECIPE = "unified_v20"`, `unified-v20`, `particlegan/_unified_v20/`, `default_adoption: false`); `Screening Tier 1`, `64/70` fixed full-suite (`91.4%`) / `65/71` total (`65/70` non-blocked = `92.9%`), `102/107` counted view requirements, `41/42` required (`interp_img_patch_shift` & `bytegan_bigan_dictionary` PASS), `15/15` Tier-1, `14/14` L4 Occam, `21/26` runnable (`13/17` dynamical probes at `78.45 kJ`, `-18.2%`) L4 `aligned-laws-v5`, `-16.2%` rev-26 suite energy (`561.30 kJ`), and `5.178 J/step` (`2.844` dyn) / `90.93 ms` med / `874 MiB` res / `284 KB` state / `2.6` syncs L4 `dcgan_r256` (`-39.3%` `ring16` J_sp, `-35.7%` `grid100` totJ); zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v20_equil`, schema-4 checkpoints, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
-| `unified_v19` | Explicit 0.17.0 preset (`unified-v19`, `particlegan/_unified_v19/`); `Screening Tier 1`, `66/71` total (`65/70` fixed full-suite = `92.9%`, `66/70` non-blocked = `94.3%`, `106/107` counted view requirements, `15/15` Tier-1) rev-26 L4 `discriminator_stability`, `17/17` (`100%`) L4 `aligned-laws-v5` dynamical probes (`0.00 kJ` wasted, `5.64 kJ/PASS`), `10/10` L4 `four-laws-adherence-v2` (`54.73 kJ`), `14/14` L4 Occam, first-ever passes on `global_minima_algebraic_net`, `global_minima_lp_polytope`, `cap_finite_sample_critic_memorization`, and `ae_ddgan_bimodal_chain_v2`, and `80.45 ms/step` / `199.46 img/s` / `5.565 J/step` / `769.77 MiB` / `8 B` total (`0 B` critic) L4 `dcgan_r256`; zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v19_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
-| `unified_v18` | Explicit Unified-v18 preset (`unified-v18`, `particlegan/_unified_v18/`); `59/71` (`58/70` active = `82.9%`, `14/15` Tier-1 incl. `cap_temporal_shock_and_cold_wakeup` PASS) rev-26 L4 `discriminator_stability`, `15/16` measured L4 `aligned-laws-v5` probes, `10/10` L4 `four-laws-adherence-v2`, `14/14` L4 Occam, `131.66 ms/step` / `11.342 J/step` / `903.6 MiB` L4 `dcgan_r256`, `unified_v18_equil` ([family report](../reports/forge/families/unified.md)) |
-| `unified_v17` | Explicit 0.16.x preset (`unified-v17`, `particlegan/_unified_v17/`); `17/17` (100%) RTX A6000 `aligned-laws-v5`, `16/17` `aligned-laws-v4`, `3/3` `cap_*`, `10/10` L4 `four-laws-adherence-v2`, `63/67` (`62/66` active = `93.9%`) rev-23 L4 `discriminator_stability`, `45.68 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, zero `autograd.grad`/SVD/`eigh`/`pinv`, `unified_v17_equil`, `ebi_beta=12`, `prior_reg=.02`, `bf16_channels_last`, and constant rates ([LAWS_HUB](../reports/forge/LAWS_HUB.md), [family report](../reports/forge/families/unified.md)) |
-| `unified_v16` | Explicit 0.15.0 preset (`unified-v16`, `particlegan/_unified_v16/`); `15/17` RTX A6000 `aligned-laws-v4`, `10/10` L4 `four-laws-adherence-v2`, `60/67` rev-23 L4 `discriminator_stability`, `44.90 ms/step` / `784.3 MiB` / `8 B` opt state `dcgan_r256`, `unified_v16_equil` ([family report](../reports/forge/families/unified.md)) |
-| `axiom` | Explicit clean-slate 9-module preset (`axiom-v6`, schema-2 checkpoints, 0.14.0 default); `AxiomGANLoss`/`AxiomTransportLoss`/`AxiomCondFiberBank`, zero-`autograd.grad` `fwAD` + capability-based secant `AxiomCriticPenalty`, anisotropic LTC `PrototypeAtlas` + Whitened Burg Log-Det `AxiomPriorRegularizer`, `AxiomOptimizer` (`ME-Adam`, zero SVD/`eigh`/`pinv`, single-backward `direction_blend`), `prior_reg=.02`, `bf16_channels_last`, and constant rates ([v6 study](../reports/axiom/axiom-v6-study.md), [family report](../reports/forge/families/axiom.md)) |
-| `wfr_core` | Explicit clean-slate WFR-Core preset (`wfr-core`, `particlegan/_wfr_core/`); RpGAN, `fwAD` + `SDPBackend.MATH` Rayleigh-Ritz RoR, isotropic sharp debiased Sinkhorn + SW2 / PT-Resid fibers, and `ME-Adam` with depth-gated `L>=8` Polar ([family report](../reports/forge/families/wfr_core.md)) |
-| `unified_v15` | Explicit Unified-v15 preset (`unified-v15`); `74/79` measured receipts, `16/16` Occam, zero `autograd.grad` / SVD / `eigh` / `pinv`, `unified_v15_equil`, `ebi_beta=12`, `prior_reg=.02`, and constant rates ([family report](../reports/forge/families/unified.md)) |
-| `unified_v12` | Explicit 0.12.0 Unified preset (`unified-v12`); zero `autograd.grad`, zero SVD/`eigh`/`pinv`, `unified_v12_equil` (0 Conv2d NS, Law 4.4 0-NS 2D critic + generator-free fallback, CountSketch stiff-generator preconditioning), zero-`pinv` analytic `direction_blend`, zero-`eigh` conditional fiber bank, `ebi_beta=12`, `prior_reg=.02`, and constant rates |
-| `unified_v11` | Explicit 0.11.x Unified preset (`unified-v11`); zero `autograd.grad`, zero SVD/`eigh`/`pinv`, fused Quintic Tikhonov equilibration, zero-`pinv` analytic `direction_blend`, zero-`eigh` conditional fiber bank, `ebi_beta=12`, `prior_reg=.02`, and constant rates |
-| `minimal` | Compact `<900`-LOC zero-Newton-Schulz fast core (`minimal-v2`); elementwise MP equilibration and parity-interleaved 1st-order secant critic |
-| `empf` | Explicit EMPF preset (`empf-v8`); online *e-means* prototype bank, settling Born-Infeld penalty, DualNorm (`newton_schulz_hybrid_v1`), optimized convolution filter, direction blending, EMPF prior `.01` and constant rates |
-| `rhbi_optimized` | Explicit optimized RHBI preset (`rhbi-v12`); `RHBIGANLoss` + `RHBICriticPenalty` (`ebi_beta=12`), DualNorm (`polar_cpu_v1`, `native` SVD, `float32`), direction blending, SBNP `.02` and constant rates |
-| `rhbi` | Original `rhbi-v1` preset; `RHBIGANLoss` + `RHBICriticPenalty` (`ebi_beta=20`), DualNorm (`polar_cpu_v1`), moment-tether prior `.01` and constant rates |
-| `bispf_optimized` | Explicit optimized BISPF recipe; DualNorm, optimized convolution filter, direction blending, SBNP `.01` and constant rates |
-| `bispf` | Original BISPF recipe with relativistic Sinkhorn loss and formulation optimizer |
-| `bcap` | Scalar GAN, 20,000 particles, latent dimension 2; fixed BCAP, direction blending and DualNorm at constant rates |
-| `bcap_adam` | Earlier pure fixed BCAP preset with native Adam and constant rates |
-| `halloween` | Scalar GAN; distinct G/D rates, moments and epsilon, dense TensorFlow-v1 Adam, least-squares labels `(-1,1,1)`, constant rates and zero critic penalty |
-| `e22` | Scalar GAN, 20,000 particles, latent dimension 2, batch 2,048; E22 controls with learned output noise initially .029 |
-| `e22_routed` | Same E22 controls with `row_policy="routed_paired"`; requires explicit context/routing/feature callbacks and guard observations |
+| Start a new scalar GAN with this release's default | `get_recipe()` or `get_recipe("gan")` |
+| Pin the current trainer for the scalar GAN | `get_recipe("unified_v20")` |
+| Use the default trainer with an autoencoder GAN | `get_recipe("ae_gan")` |
+| Pin the trainer for that model | `get_recipe("ae_gan", trainer="ka2")` |
+| Change a setting on a resolved recipe | `recipe.replace(batch_size=32)` returns a new immutable recipe |
+| Resume a run | `Recipe.from_dict(saved_fields)` restores the saved settings |
+
+The package selects [`DEFAULT_RECIPE`](../particlegan/recipes.py) for all model
+families without an explicit trainer. The current research default is
+Unified-v20. Use **`unified_v20`** in Python and **[`unified-v20`](../configs/forge/ideas/unified-v20.json)**
+for the Forge candidate. The [Unified family report](../reports/forge/families/unified.md)
+explains the update rule. The [technique inventory](../reports/forge/technique-inventory.md)
+records results for the selected source and hardware cohort. Forge calibration
+remains blocked and independent confirmation is open.
+
+### Inspect a resolved recipe
+
+`Recipe.name` is a label. Both autoencoder calls above return `name="ae_gan"`.
+Inspect the resolved components to see which updates each run will perform.
+
+```python
+from particlegan import Recipe, get_recipe, get_recipe_fields
+
+for recipe in (get_recipe("ae_gan"), get_recipe("ae_gan", trainer="ka2")):
+    print(recipe.name, recipe.critic_formulation, recipe.optimizer_family)
+
+recipe = get_recipe()
+fields = get_recipe_fields()
+print(fields["rhbi_self_coupling"], type(recipe.make_loss()).__name__)
+
+saved_fields = recipe.to_dict()
+assert Recipe.from_dict(saved_fields) == recipe
+```
+
+For Unified-v20 the final print shows `feydy_atomic_v20 UnifiedV20GANLoss`.
+The coupling setting belongs to the loss. The prior regularizer is selected
+separately by `recipe.prior_regularizer`.
+
+- Use `trainer=` only with a model family. Unknown presets and fields raise errors.
+- Inspect [common defaults](#default-settings) or call `get_recipe_fields(...)`
+  for every declared field. It checks names only. Validate values with
+  `get_recipe(...)` or `Recipe(**fields)` using the complete set. Bare or
+  partial `Recipe(...)` calls are rejected.
+- Save the compact `recipe.to_dict()` snapshot alongside the run. It omits
+  compatible defaults. Use `Recipe.from_dict` to restore it even if the package
+  default changes. For continuation, also restore [trainer and data state](#gantrainer).
+
+### Model families
+
+| Model | Components and dimensions |
+| --- | --- |
+| `gan` (default) | Scalar GAN, 20,000 particles, latent dimension 2 |
 | `mog` | GAN, 400 MoG components, latent dimension 2, relative sigma .025 |
 | `ddgan` | DDGAN, UCD with 4 classes, discrete particles |
 | `ddgan_mog` | DDGAN, UCD with 4 classes, 400 MoG components, relative sigma .025 |
@@ -1558,10 +1370,35 @@ and fields are rejected. Restore a complete saved configuration with
 | `ae_ddgan` | DDGAN, AE encoding, 1,024 MoG components, latent dimension 64, batch 64 |
 
 The encoder families use relative sigma .025. `ae_ddgan` uses mean routing
-distance and temperature .125; the others use sum distance and temperature .25.
-These component choices retain the original API's model-family structure with
-the new shared hyperparameters. The GAN development-suite evidence does not
-establish convergence of those hyperparameters for every AE/VAE/DDGAN setup.
+distance and temperature .125. The other two use sum distance and temperature
+.25. Validate the settings on your task. Scalar GAN results alone do not
+establish convergence for AE, VAE or DDGAN models.
+
+### Trainer presets
+
+These are common choices. See the [recipe selector](../particlegan/recipes.py)
+for the full set and the [changelog](../CHANGELOG.md) for past defaults.
+
+| Preset | What it selects |
+| --- | --- |
+| `unified_v20` | [Unified](../reports/forge/families/unified.md) loss, critic penalty, prior regularizer and optimizer with constant learning rates |
+| `unified_v19`, `unified_v18`, `unified_v17`, `unified_v16`, `unified_v15`, `unified_v12`, `unified_v11` | Earlier Unified implementations with their own state contracts |
+| `axiom`, `wfr_core` | [Axiom v6](../reports/forge/families/axiom.md) or [WFR-Core](../reports/forge/families/wfr_core.md) |
+| `minimal` | Elementwise preconditioning and a secant critic penalty |
+| `empf` | [EMPF](../reports/forge/families/empf.md) with an online prototype bank and DualNorm |
+| `rhbi`, `rhbi_optimized` | [RHBI](../reports/forge/families/rhbi.md) with moment-tether or SBNP prior regularization, respectively |
+| `bispf`, `bispf_optimized` | [BISPF](../reports/forge/families/bispf.md) with the original or [optimized](bispf-optimization.md) settings |
+| `bcap`, `bcap_adam` | Fixed critic gradient caps with [protected DualNorm updates](#protected-backward-for-bcap-component-loops) or native Adam |
+| `ka2` | [KA2](ka2.md) with an averaged critic, adaptive penalty and latent-row damping |
+| `halloween` | TensorFlow-v1 Adam and least-squares labels `(-1, 1, 1)` |
+| `e22`, `e22_routed` | [E22 policies](#e22-policies) with independent particles or a caller-owned conditional routing loop |
+
+**BISPF checkpoint compatibility.** Current checkpoints store transport
+residual and data-scale moving averages and the exact thermal scale.
+Earlier normalized and plain-Adam packets without those moments require
+their original source. Historical formulation-optimizer packets that include
+the moments but omit the thermal scale retain their original reconstruction
+behavior.
 
 `halloween` transfers the optimizer/loss sections of an archived HyperGAN
 configuration. Its architecture, auxiliary loss, original runtime and decay
@@ -1621,6 +1458,8 @@ process = DDGAN(recipe.alpha_bar).to(device)
 opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 ```
 
+### Default settings
+
 | Shared field | Current `get_recipe()` default |
 | --- | --- |
 | `model`, `conditioning`, `num_classes` | `gan`, `scalar`, `None` |
@@ -1634,12 +1473,13 @@ opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 | `betas`, `d_betas`, `prior_betas` | `(0, .999)`, `None`, `None` (role overrides inherit shared betas) |
 | `eps`, `d_eps`, `prior_eps` | `1e-8`, `None`, `None` (role overrides inherit shared epsilon) |
 | `adam_variant`, `loss_labels` | `pytorch`, `(0,1,1)` |
-| `lr_schedule` | `cosine` (also `constant`, `exponential`) |
+| `lr_schedule` | `cosine` (both floors are 1, so rates stay constant) |
 | `lr_decay_rate`, `lr_decay_steps`, `lr_decay_staircase` | `.96`, `50000`, `False` (exponential schedule only) |
 | `loss` | `non_saturating` (also `relativistic`, `hinge`, `wasserstein`, `least_squares`) |
 | `constraint_geometry_mode` | `direction_blend` |
 | `critic_formulation`, `reg_arm` | `unified_v20`, `None` |
-| `reg_coeff`, `reg_kappa`, `ebi_beta` | `1`, `1`, `12` (Unified-v20 amortized `fwAD` + signal-exempt high-D R1 / isotropic low-D R1 + Zero-Jensen Anticipatory Hill-Cap + BCE half-curvature gauge critic penalty strength, cap, and sharpness) |
+| `rhbi_self_coupling` | `feydy_atomic_v20` |
+| `reg_coeff`, `reg_kappa`, `ebi_beta` | `1`, `1`, `12` (critic penalty strength, cap and sharpness) |
 | `reg_every` | `1` (Unified-v20 critic penalty is clock-free and requires `reg_every=1`) |
 | `prior_update`, `prior_regularizer`, `prior_reg`, `prior_l2`, `ema_decay` | `learned`, `unified_v20`, `.02`, `0`, `0` |
 | `lr_anneal_start`, `lr_floor` | `.6`, `1` (constant prior rate) |
@@ -1654,13 +1494,15 @@ opt_g, opt_d = recipe.make_optimizers(G, D, prior)
 | `ucd_target`, `ucd_weight` | `class`, `.02` |
 | `alpha_bar` | `(1, .9, .5, .05, .0001)` |
 
+### Component factories
+
 Architectures, model/prior choices, data and resource budgets belong to the
 caller.
 
 | Optional factory | Result |
 | --- | --- |
 | `recipe.make_prior(**kwargs)` | Prior selected by `prior_kind`, tables drawn at random ([initialize](#initializing-priors) for R2) |
-| `recipe.make_loss()` | `RHBIGANLoss` on RHBI recipes (`g_loss` requires `real_logits` when `rhbi_weight > 0`); `GANLoss(recipe.loss, labels=recipe.loss_labels)` otherwise |
+| `recipe.make_loss()` | [Objective](#ganloss) selected by the recipe, including any formulation-specific coupling |
 | `recipe.make_optimizers(G, D, prior=None, *, encoder=None, ema_critic=None, separate_encoder_groups=False, **adam_kwargs)` | Build `(opt_g, opt_d)` over the weights as given (see below) |
 | `recipe.make_critic_optimizer(D, *, ema_critic=None, **adam_kwargs)` | Recipe-selected optimizer for one (additional) critic (see below) |
 | `recipe.make_generator_optimizer(params, *, modules=None, latent_table=None, direct_particles=None, **adam_kwargs)` | Recipe-selected optimizer for generator-side params; `modules` binds kernel semantics alongside custom groups |
@@ -1673,8 +1515,8 @@ caller.
 
 ### Regularization factories
 
-The recipe, not the caller, chooses the regularization formulation, and your
-loop stays plain PyTorch. The explicit `get_recipe("ka2")` recipe returns KA2 implementations
+The recipe chooses the regularization formulation.
+The explicit `get_recipe("ka2")` recipe returns KA2 implementations
 (`particlegan.ka2.KA2CriticAdam` and `CriticPenalty`, with
 `particlegan.k3p.K3PGeneratorAdam`). Other recipes select their declared
 optimizers and penalties; the named BCAP component loop uses the
@@ -1683,7 +1525,10 @@ The previous K3P critic replays through
 `benchmarks.legacy.recipe` ([K3P](k3p.md#replaying-k3p)).
 
 The following loop and Adam controller descriptions use the explicit KA2 recipe.
-The default Unified-v20 recipe (`"unified_v20"`) and explicit `"unified_v19"`, `"unified_v18"`, `"unified_v17"`, `"unified_v16"`, `"axiom"`, `"wfr_core"`, `"unified_v15"`, `"unified_v12"`, `"unified_v11"`, `"empf"`, `"rhbi_optimized"`, `"rhbi"`, and `"bispf_optimized"` recipes use the protected-backward contract below, and caller-owned loops should wire `bind_formulation_records` and `critic_g_step_mode` (as shown in `examples/pytorch_loop.py`).
+Recipes with `constraint_geometry_mode="direction_blend"`, including Unified-v20,
+require the [protected backward call](#protected-backward-for-bcap-component-loops).
+For a caller-owned loop see how the [component example](../examples/pytorch_loop.py)
+uses `bind_formulation_records` and `critic_g_step_mode`.
 
 When binding G and E to `UpdatePolicy`, pass `separate_encoder_groups=True`.
 Native Adam then uses distinct homogeneous generator and encoder groups with
@@ -1710,7 +1555,13 @@ See the [input-domain walkthrough and runnable categorical example](bispf-input-
 for the gradient-norm arithmetic, data representation, measured training outputs
 and checkpoint continuation.
 
+#### KA2 component state
+
+The following fragment shows the optimizer state for a KA2 loop with two
+critics. It assumes you supply the models, batches and losses.
+
 ```python
+recipe = get_recipe("ka2")
 opt_g, opt_d = recipe.make_optimizers(G, D, prior, ema_critic=copy.deepcopy(D))
 penalty = recipe.make_critic_penalty(opt_d)
 d_loss = adv_d + penalty(D, real, fake)                  # or penalty(D, x, fake, labels, t=t)
@@ -1728,8 +1579,10 @@ torch.save({"G": G.state_dict(), "D": D.state_dict(), "D2": D2.state_dict(),
 - The KA2 formulation optimizers are `torch.optim.Adam` subclasses: `param_groups`, LR
   schedulers, closures and `state_dict()`/`load_state_dict()` work as usual.
   Their `state_dict()` adds a `"regularizer"` entry holding the EMA critic,
-  KA2 controller, counters, guard count and A2/direct-particle histories, so the
-  usual checkpoint above resumes bit-exactly.
+  KA2 controller, counters, guard count and A2/direct-particle histories.
+  The fragment saves only part of a run. Exact continuation also needs
+  the recipe, prior, served averages, schedule and update position, data
+  position and all consumed random streams.
 - `ema_critic` is caller-allocated (e.g. `copy.deepcopy(D)`); the penalty
   requires it unless `reg_anchor_weight=0`. The optimizer freezes it and only writes it.
 - `penalty(D, real, fake, *condition, **condition_kwargs)` returns a scalar.
@@ -1753,6 +1606,8 @@ torch.save({"G": G.state_dict(), "D": D.state_dict(), "D2": D2.state_dict(),
   `latent_damping_max_rate=0` and `d_guard_ratio=0` for plain Adam steps.
 - `make_generator_optimizer(..., direct_particles=[...])` applies the
   direct-particle response to that param group.
+
+#### Optimizer groups and frozen parameters
 
 Factory keyword arguments override constructor values for that call, without
 changing the recipe. Optimizers exclude frozen parameters; G and prior have
@@ -2005,33 +1860,60 @@ teacher interface, or fixed training loop.
 
 ## Inference and checkpoints
 
-For one-shot inference, save the matched EMA generator and prior from the
-one-shot loop:
+### Export the example generator and prior
+
+Run both examples from the repository root after installing ParticleGAN.
+The first runs two CPU updates of the [caller-owned loop](../examples/pytorch_loop.py)
+to demonstrate saving the generator and prior from the same exponential moving
+average (EMA) snapshot. Two updates only check that the code runs.
 
 ```python
+import torch
+from examples.pytorch_loop import train
+from particlegan import get_recipe
+
+recipe = get_recipe(total_steps=2, batch_size=16)
+ema_g, ema_prior = train(recipe)
 torch.save({"generator": ema_g.state_dict(), "prior": ema_prior.state_dict(),
             "recipe": recipe.to_dict()}, "model.pt")
 ```
 
-In the receiving application, construct the same G architecture and prior size,
-then restore them. The recipe stores hyperparameters, not the generator class:
+### Restore the example for inference
+
+Run this block in a fresh process. The recipe stores the settings, so the
+receiving application also needs the same generator constructor. For this
+Unified-v20 example, `apply_prior_policy` registers the reference buffers
+that optimizer construction added during training. Strict loading restores
+their saved values along with the particle table.
 
 ```python
+import torch
+from examples.pytorch_loop import make_generator
 from particlegan import Recipe
 
+device = torch.device("cpu")
 state = torch.load("model.pt", map_location=device, weights_only=True)
 recipe = Recipe.from_dict(state["recipe"])
-G = nn.Sequential(nn.Linear(recipe.z_dim, 64), nn.LeakyReLU(0.2),
-                  nn.Linear(64, 2)).to(device)
+G = make_generator(recipe.z_dim).to(device)
 prior = recipe.make_prior().to(device)
-G.load_state_dict(state["generator"])
-prior.load_state_dict(state["prior"])
+recipe.apply_prior_policy(prior)
+G.load_state_dict(state["generator"], strict=True)
+prior.load_state_dict(state["prior"], strict=True)
 G.eval()
 prior.eval()
 with torch.inference_mode():
     z, _ = prior.sample(64)
     samples = G(z)
+print(samples.shape)  # torch.Size([64, 2])
 ```
+
+This file is for inference only. To resume training, save the live models,
+optimizers, policy and regularizer state, any schedules and EMA histories,
+the update count, and every consumed random stream, including the data
+stream. The [trainer quickstart](../examples/quickstart_gan.py) demonstrates
+training checkpoints with `GANTrainer.state_dict()` and its separate data RNG.
+
+### DDGAN inference
 
 For DDGAN inference, also restore the schedule (or reconstruct it from the saved
 `alpha_bar`). Given your restored conditional G and labels, the reverse loop is:
@@ -2049,8 +1931,7 @@ with torch.inference_mode():
 
 Here `data_shape` excludes the batch dimension, for example `(3, 32, 32)`.
 Use the model's dtype for `x`, and set G and prior to evaluation mode first.
-Inference needs no discriminator or optimizer. Resuming training additionally
-requires your D, optimizer, scheduler, EMA, update-counter, and RNG state.
+Inference needs no discriminator or optimizer.
 
 The [implementation report](../reports/api.md) records the design, migration,
 and validation. Lower-level names such as `VICRegLikeLoss`,

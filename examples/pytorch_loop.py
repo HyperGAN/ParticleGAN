@@ -1,25 +1,17 @@
-"""A caller-owned PyTorch loop using only Torch and the installed particlegan.
+"""Use recipe components in a caller-owned loop for an unconditional 2D GAN.
 
-CPU smoke: python -u examples/pytorch_loop.py --steps 5 --batch-size 16
-TOML:     python -u examples/pytorch_loop.py --config examples/api.toml
+Run a short CPU check or supply a TOML file from the repository root.
 
-This small MLP demonstrates integration using the recommended defaults --
-the same update GANTrainer performs, with the control flow in your hands:
+    python -u examples/pytorch_loop.py --steps 5 --batch-size 16
+    python -u examples/pytorch_loop.py --config examples/api.toml
 
-* role-wise LR schedule: ``learning_rate_scales`` (network horizon + prior),
-* critic input noise (``InputNoise``) / generator output noise (annealed, one stream),
-* ``recipe.make_optimizers(G, D, prior, ema_critic=copy.deepcopy(D))``:
-  recipe-owned optimizers, currently Unified-v20 (``unified_v20``, matching ``unified-v20``) Five-Laws equilibration with zero-autograd/zero-svd/zero-eigh/zero-pinv direction blending,
-* sampled prior rows and protected generator loss bound before the G step,
-* ``recipe.make_critic_penalty(opt_d)``: the critic penalty, added to the
-  critic loss like any other term.
+This example reuses one fake batch for both players and applies the prior
+regularizer directly to the sampled rows. For the trainer's fresh draw after
+the critic update and its recipe-specific prior updates, use GANTrainer.step.
 
-To checkpoint, save the modules and both optimizers' ``state_dict()`` (they
-carry the EMA critic and every counter). With several critics, build one
-``recipe.make_critic_optimizer(D_k, ema_critic=...)`` and one penalty per
-critic, and call ``particlegan.init.deterministic_orthogonal_(D_k, seed=k)``
-on a fresh extra critic first (seeds 0/1/2 are the examples' G/D/E). Replace
-the networks and synthetic batches with your own.
+See docs/api.md for inference with the returned EMA generator and prior.
+For training checkpoints including optimizer, policy and random-stream
+state, see examples/quickstart_gan.py.
 """
 
 import argparse
@@ -41,6 +33,14 @@ from particlegan import (
 )
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
 from particlegan.training import input_noise_std, output_noise_std
+
+
+def make_generator(z_dim):
+    """Build the same three-layer network for training and inference."""
+    return nn.Sequential(
+        nn.Linear(z_dim, 64), nn.LeakyReLU(0.2),
+        nn.Linear(64, 64), nn.LeakyReLU(0.2), nn.Linear(64, 2),
+    )
 
 
 @torch.no_grad()
@@ -84,10 +84,12 @@ def main():
     torch.manual_seed(42)
     if device.type == "cpu":
         torch.set_num_threads(1)
-    generator = nn.Sequential(
-        nn.Linear(recipe.z_dim, 64), nn.LeakyReLU(0.2),
-        nn.Linear(64, 64), nn.LeakyReLU(0.2), nn.Linear(64, 2),
-    ).to(device)
+    train(recipe, device=device, log_every=args.log_every)
+
+
+def train(recipe, *, device="cpu", log_every=50):
+    """Run the component example and return its matched EMA inference pair."""
+    generator = make_generator(recipe.z_dim).to(device)
     critic = nn.Sequential(
         nn.Linear(2, 64), nn.LeakyReLU(0.2),
         nn.Linear(64, 64), nn.LeakyReLU(0.2), nn.Linear(64, 1),
@@ -120,7 +122,7 @@ def main():
     print(json.dumps({"event": "config", **recipe.to_dict(), "device": str(device)}), flush=True)
     started = time.monotonic()
     for step in range(1, recipe.total_steps + 1):
-        network, prior_scale = learning_rate_scales(step - 1, recipe)
+        network, _ = learning_rate_scales(step - 1, recipe)
         scale_learning_rates(step - 1, recipe, (opt_g, opt_d), base_lrs, prior, penalty=penalty)
         noisy_critic.std = input_noise_std(recipe, step - 1)
         sigma_out = output_noise_std(recipe, step - 1)
@@ -128,6 +130,7 @@ def main():
         # Replace this synthetic batch with a batch from your DataLoader.
         ids = torch.randint(len(centers), (recipe.batch_size,), device=device)
         real = centers[ids] + 0.015 * torch.randn(recipe.batch_size, 2, device=device)
+        # Both phases share this draw. Only the critic phase detaches fake.
         z, particle_ids = prior.sample(recipe.batch_size)
         fake = with_noise(generator(z), sigma_out)
 
@@ -150,7 +153,7 @@ def main():
         update_ema(ema_g, generator, recipe.ema_decay)
         update_ema(ema_prior, prior, recipe.ema_decay)
 
-        if step == 1 or step % args.log_every == 0 or step == recipe.total_steps:
+        if step == 1 or step % log_every == 0 or step == recipe.total_steps:
             print(json.dumps({
                 "event": "train", "step": step,
                 "d_loss": d_loss.detach().item(), "g_loss": g_loss.detach().item(),
@@ -165,6 +168,7 @@ def main():
     if not torch.isfinite(samples).all():
         raise RuntimeError("non-finite generated samples")
     print(json.dumps({"event": "complete", "sample_shape": list(samples.shape)}), flush=True)
+    return ema_g, ema_prior
 
 
 if __name__ == "__main__":
