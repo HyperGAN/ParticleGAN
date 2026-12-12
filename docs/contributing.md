@@ -24,13 +24,38 @@ git grep -n 'def make_prior_regularizer' -- particlegan/
 | Add a recipe field | Check [field ownership](forge-field-boundaries.md) and [`validate_registry`](../experiments/forge/boundaries.py). The task fixes architecture, initialization, initial prior and sampling. The recipe owns the updates and regularization. | [Field coverage](../tests/test_forge_boundaries.py) |
 | Change the published score summary | Follow the [inventory generator](../reports/forge/regenerate_technique_inventory.py) to [family report rendering](../experiments/forge/family_reports.py). Preserve the original receipts. | [Inventory tests](../tests/test_forge_current_technique_inventory.py) |
 
-For example, to trace a prior update, inspect `get_recipe().prior_regularizer`.
-For `unified_v20`, follow `Recipe.make_prior_regularizer` to
-[`_unified_v20/prior.py`](../particlegan/_unified_v20/prior.py). In the trainer,
-`should_use_unified_v20_pullback` helps decide whether that batch takes a
-specialized update. The [component example](../examples/pytorch_loop.py)
-reuses one fake batch for both players. Use the [trainer example](../examples/quickstart_gan.py)
-to trace the fresh draw after the critic update.
+## Trace a Unified-v20 update
+
+Follow the [trainer example](../examples/quickstart_gan.py) into
+[`GANTrainer._step`](../particlegan/training.py#L1021). The
+[component example](../examples/pytorch_loop.py) reuses one fake batch for
+both players. The trainer makes two draws.
+
+1. Check the step budget and batch, then get noise scales from `begin_step`.
+2. Draw from the training prior and run the generator under `no_grad` for
+   the critic update.
+3. Freeze the critic and draw again for the generator using `latent_generator`
+   and, when configured, `prior_noise_generator`. Follow
+   [`should_use_unified_v20_pullback`](../particlegan/_unified_v20/prior.py#L1697)
+   to see when a specialized update handles the generator and prior. On the
+   shared path, trace `get_recipe().prior_regularizer` through
+   `Recipe.make_prior_regularizer`.
+4. `finish_step` updates averages, applies enabled row moves and advances the
+   counter before optional serving and detached diagnostics.
+
+The critic optimizer owns the step record. At the
+[optimizer binding](../particlegan/recipes.py#L3157), even
+`_unified_v11_record` points to `opt_d.record` on both optimizers. The models
+and prior share that object. [`bind_formulation_records`](../particlegan/training.py#L370)
+connects the loss and prior regularizer. Restore the record **in place** from
+`trainer.state_dict()["optimizers"][1]["regularizer"]["record"]` so every
+consumer sees the restored history. The [continuation test](../tests/test_unified_v20_contracts.py)
+checks object identity in a fresh process.
+
+The [mixed-derivative task](../configs/forge/tasks/mixed_derivative_r1r2.json)
+pins the exact bytes of `training.py`, including comments. Keep walkthroughs
+here and run [the source checks](../tests/test_mixed_derivative.py) when
+changing the trainer. Preserve historical source pins.
 
 ## Trace an experiment result
 
@@ -51,6 +76,12 @@ projects with their own registries.
    scope before citing a match. [The glossary](../RESEARCH_GLOSSARY.md)
    defines these terms. Archive copies and diagnostic results retain their
    original scope.
+
+If you edit a report renderer, follow the
+[publication refresh instructions](../EXPERIMENTATION.md#maintain-history-and-coverage).
+The inventory records the renderer hash, and several reports record the
+inventory digest. Check the complete set in a clean checkout with
+`python ops/refresh_forge_readouts.py --check --reports-only`.
 
 Run the [relevant CPU checks](testing.md) before submitting a change. Software
 checks verify behavior. Learned quality requires the declared task, sampling
