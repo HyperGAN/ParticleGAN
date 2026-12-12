@@ -59,9 +59,6 @@ def main():
     parser.add_argument("--device", default="cpu")
     parser.add_argument("--log-every", type=int, default=50)
     args = parser.parse_args()
-    if args.log_every < 1:
-        parser.error("--log-every must be positive")
-
     options = {}
     if args.config:
         try:
@@ -75,20 +72,28 @@ def main():
     if args.batch_size is not None:
         options["batch_size"] = args.batch_size
     recipe = get_recipe(**options)
-    if (recipe.model != "gan" or recipe.conditioning != "scalar"
-            or recipe.encoder_mode != "none"):
-        parser.error("this one-shot example requires model='gan', conditioning='scalar', encoder_mode='none'")
 
     device = torch.device(args.device)
     # These choices belong to this application, not the library.
     torch.manual_seed(42)
     if device.type == "cpu":
         torch.set_num_threads(1)
-    train(recipe, device=device, log_every=args.log_every)
+    try:
+        train(recipe, device=device, log_every=args.log_every)
+    except ValueError as exc:
+        parser.error(str(exc))
 
 
 def train(recipe, *, device="cpu", log_every=50):
     """Run the component example and return its matched EMA inference pair."""
+    if (recipe.model != "gan" or recipe.conditioning != "scalar"
+            or recipe.encoder_mode != "none"):
+        raise ValueError("this example requires model='gan', conditioning='scalar', encoder_mode='none'")
+    if recipe.total_steps is None:
+        raise ValueError("this loop requires a finite total_steps budget")
+    if type(log_every) is not int or log_every < 1:
+        raise ValueError("--log-every must be a positive integer")
+
     generator = make_generator(recipe.z_dim).to(device)
     critic = nn.Sequential(
         nn.Linear(2, 64), nn.LeakyReLU(0.2),

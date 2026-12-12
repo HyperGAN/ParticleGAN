@@ -36,13 +36,13 @@ Requires Python 3.11+. The library installs PyTorch and NumPy as dependencies.
 python -m pip install particlegan
 ```
 
-For the examples, clone the repository and run the [quickstart](examples/quickstart_gan.py)
-in a virtual environment. These two CPU commands save after the first update and
-resume for the second. Each prints the resolved recipe, progress and a final
-message ending in `Saved step 1 to runs/quickstart.pt` or `Saved step 2 to runs/quickstart.pt`.
+For the development examples, use the guide and scripts from the same checkout.
+In a virtual environment, run the [quickstart](examples/quickstart_gan.py) on CPU.
+It prints the resolved recipe and progress. The first command saves after one
+update. The second resumes and prints `Saved step 2 to runs/quickstart.pt`.
 
 ```bash
-git clone https://github.com/HyperGAN/ParticleGAN.git
+git clone --branch develop https://github.com/HyperGAN/ParticleGAN.git
 cd ParticleGAN
 python -m pip install -e '.[dev,experiments]'
 python -u examples/quickstart_gan.py --steps 2 --stop-after 1 --output runs/quickstart.pt

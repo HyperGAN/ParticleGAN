@@ -15,6 +15,24 @@ from tests.api_docs import python_blocks
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.parametrize("name, overrides, log_every, message", [
+    ("ddgan", {"num_classes": 2}, 1, "model='gan'"),
+    ("gan", {"conditioning": "ucd", "num_classes": 2}, 1, "conditioning='scalar'"),
+    ("ae_gan", {}, 1, "encoder_mode='none'"),
+    ("e22", {}, 1, "finite total_steps"),
+    ("gan", {}, 0, "log-every"),
+])
+def test_component_loop_rejects_unsupported_inputs_before_building_models(
+        name, overrides, log_every, message, monkeypatch):
+    from examples import pytorch_loop
+    from particlegan import get_recipe
+
+    recipe = get_recipe(name, **overrides)
+    monkeypatch.setattr(pytorch_loop, "make_generator", lambda _: pytest.fail("unexpected model construction"))
+    with pytest.raises(ValueError, match=message):
+        pytorch_loop.train(recipe, log_every=log_every)
+
+
 def test_component_loop_export_restores_fixed_particle_outputs(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     export, = python_blocks("### Export the example generator and prior")
