@@ -81,6 +81,20 @@ def _has_bf16_convolution(module):
     )
 
 
+def _has_bf16_linear(module):
+    if module is None:
+        return False
+    return any(
+        (
+            isinstance(child, nn.Linear)
+            and min(child.in_features, child.out_features) >= 128
+            and max(child.in_features, child.out_features) > 128
+        )
+        or (isinstance(child, nn.MultiheadAttention) and child.embed_dim >= 128)
+        for child in module.modules()
+    )
+
+
 def uses_channels_last(module, training_precision="bf16_channels_last"):
     """Return True when ``module`` should use CUDA ``channels_last`` (NHWC) layout."""
     precision = _resolve_training_precision(training_precision)
@@ -92,9 +106,11 @@ def uses_channels_last(module, training_precision="bf16_channels_last"):
 def uses_bf16_autocast(module, training_precision="bf16_channels_last"):
     """Return True when ``module`` should run training forwards under CUDA BF16 autocast."""
     precision = _resolve_training_precision(training_precision)
-    if precision == "float32":
+    if precision != "bf16_channels_last":
         return False
-    return uses_channels_last(module, precision)
+    if not (_has_bf16_convolution(module) or _has_bf16_linear(module)):
+        return False
+    return _cuda_bf16_supported(module)
 
 
 def configure_bf16_autocast(recipe, module, enabled):

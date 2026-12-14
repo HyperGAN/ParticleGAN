@@ -1009,10 +1009,10 @@ def full_suite_outcomes(cohort, names):
             "other": dict(sorted(statuses.items())), "total": len(names)}
 
 
-def _outcome_text(counts):
+def _outcome_text(counts, *, separator="; "):
     labels = {"UNKNOWN": "not measured", "NOT_RUN": "not run", "BLOCKED": "blocked",
               "ERROR": "error", "INVALID": "invalid", "INCOMPLETE": "incomplete", "TIMEOUT": "timeout"}
-    return "; ".join(f"{count} {labels.get(status, status.lower())}" for status, count in counts.items()) or "0"
+    return separator.join(f"{count} {labels.get(status, status.lower())}" for status, count in counts.items()) or "0"
 
 
 def _selected_row(publication, cohort):
@@ -1488,7 +1488,20 @@ def _cohort_full_suite_counts(root, progress, cohort):
                if a["importance"] == "required"}
     not_counted = [name for name in names if name not in counted]
     statuses = {test: cohort.get("tasks", {}).get(test, {}).get("status", "UNKNOWN") for test in names}
-    return fixed_outcomes(statuses, names, not_counted), fixed
+    counts = fixed_outcomes(statuses, names, not_counted)
+    accounted = counts["passed"] + counts["failed"] + counts["not_measured"] + sum(counts["other"].values())
+    if accounted != len(names) or counts["total"] != len(names):
+        raise ValueError(f"full-suite outcomes must account for all {len(names)} distinct tests")
+    return counts, fixed
+
+
+def _distinct_outcomes_text(counts):
+    """Use the same outcome breakdown in the scorecard and each family summary."""
+    parts = [f"**{counts['passed']} PASS**", f"**{counts['failed']} FAIL**",
+             f"{counts['not_measured']} not measured"]
+    if counts["other"]:
+        parts.append(_outcome_text(counts["other"], separator=" · "))
+    return " · ".join(parts)
 
 
 def _screening_status_badge(row, counts):
@@ -1496,21 +1509,21 @@ def _screening_status_badge(row, counts):
     passed = counts.get("passed", 0)
     failed = counts.get("failed", 0)
     not_measured = counts.get("not_measured", 0)
-    other_total = sum(counts.get("other", {}).values())
     qualified_tier = row.get("qualified_tier", 0)
     if total == 0 or (passed == 0 and failed == 0 and not_measured == total):
         return "Unmeasured"
     if qualified_tier > 0:
-        if failed == 0 and not_measured == 0 and other_total == 0:
-            return f"Screening Tier {qualified_tier} · 0 fails"
         if failed == 0:
-            return f"Screening Tier {qualified_tier} · 0 fails ({not_measured + other_total} unmeasured)"
+            pending = {"UNKNOWN": not_measured} if not_measured else {}
+            pending.update(counts.get("other", {}))
+            detail = f" ({_outcome_text(pending, separator=', ')})" if pending else ""
+            return f"Screening Tier {qualified_tier} · 0 fails{detail}"
         return f"Screening Tier {qualified_tier} ({failed} fail{'' if failed == 1 else 's'})"
     if passed > 0 and failed == 0:
         return "Measured (0 fails; uncalibrated)"
     if failed > 0:
         return f"Measured ({failed} fail{'' if failed == 1 else 's'})"
-    return f"Incomplete ({not_measured + other_total} unmeasured)"
+    return "No numerical verdict"
 
 
 def _family_display_label(root, page, progress, family, cohort):
@@ -1536,14 +1549,14 @@ def _executive_scorecard_section(root, publication, page, selected, report_tiers
         "separate DCGAN `r256` median update latency (when measured for that exact recipe), and "
         "honest screening status. Rows retain their individual sources and tuning budgets; timing "
         "receipts confer no scientific qualification or default adoption.", "",
-        f"| Family / selected recipe | Distinct PASS / FAIL / Not measured | Tier views ({tier_header}) | DCGAN r256 ms/step | Screening status |",
+        f"| Family / selected recipe | Distinct full-suite outcomes | Tier views ({tier_header}) | DCGAN r256 ms/step | Screening status |",
         "| --- | ---: | ---: | ---: | --- |",
     ]
     for family, cohort in selected:
         row = _cohort_row(publication, cohort)
         label = _family_display_label(root, page, progress, family, cohort)
         counts, _ = _cohort_full_suite_counts(root, progress, cohort)
-        distinct_text = f"**{counts['passed']}** / {counts['failed']} / {counts['not_measured']} (of {counts['total']})"
+        distinct_text = f"{_distinct_outcomes_text(counts)} (of {counts['total']})"
         tier_summary = " · ".join(
             f"T{t}: {cohort['tiers'][t]['passed']}/{cohort['tiers'][t]['total']}"
             for t in report_tiers
@@ -1629,8 +1642,7 @@ def _family_executive_summary(root, publication, page, family, report_tiers):
     tier_parts = [f"Tier {t}: {score(cohort['tiers'][t])}" for t in report_tiers]
     tier_parts.append(f"Total: {score(cohort['total'])}")
     denom_label = f"fixed list `{fixed['id']}`" if fixed else "current views"
-    distinct_text = (f"**{counts['passed']} PASS** · **{counts['failed']} FAIL** · "
-                     f"{counts['not_measured']} not measured (of {counts['total']} distinct tests; {denom_label})"
+    distinct_text = (f"{_distinct_outcomes_text(counts)} (of {counts['total']} distinct tests; {denom_label})"
                      if counts["total"] else "No required or held tests declared")
     candidate_text = f"`{cell(candidate_id)}`"
     if cohort.get("configuration_family"):

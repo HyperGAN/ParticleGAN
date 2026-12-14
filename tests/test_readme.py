@@ -1,12 +1,16 @@
-"""The README's published GANTrainer example runs as written on a tiny budget."""
+"""Run the README training and checkpoint examples on CPU."""
+import json
 import re
 from pathlib import Path
+import runpy
+import shlex
+import sys
 
 import torch
 from particlegan import GANTrainer
 
-README = (Path(__file__).resolve().parents[1] / "README.md").read_text()
-BLOCKS = re.findall(r"```python\n(.*?)```", README, re.S)
+ROOT = Path(__file__).resolve().parents[1]
+README = (ROOT / "README.md").read_text()
 SMALL = "total_steps=3, batch_size=32, num_particles=64"
 
 
@@ -15,8 +19,30 @@ def _shrink(code, original):
     return code.replace(original, f"get_recipe({SMALL})")
 
 
+def test_readme_quickstart_resumes_saved_recipe_after_default_changes(tmp_path, monkeypatch, capsys):
+    first, resume = re.findall(r"^python -u (examples/quickstart_gan\.py .+)$", README, re.M)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "path", sys.path.copy())
+
+    def run(command):
+        args = shlex.split(command)
+        monkeypatch.setattr(sys, "argv", args)
+        with torch.random.fork_rng(devices=[]):
+            runpy.run_path(str(ROOT / args[0]), run_name="__main__")
+        lines = capsys.readouterr().out.splitlines()
+        return json.loads(lines[0]), lines[-1]
+
+    start, message = run(first)
+    assert start["completed_steps"] == 0 and message.startswith("Saved step 1 to ")
+    monkeypatch.setattr("particlegan.recipes.DEFAULT_RECIPE", "ka2")
+    restored, message = run(resume)
+    assert restored["recipe"] == start["recipe"]
+    assert restored["completed_steps"] == 1 and message.startswith("Saved step 2 to ")
+
+
 def test_readme_loop_and_trainer_snippet_run(monkeypatch):
-    trainer = next(b for b in BLOCKS if "GANTrainer(recipe, G, D, prior=prior" in b)
+    section = README.split("## Train a GAN\n", 1)[1].split("\n## ", 1)[0]
+    trainer, = re.findall(r"```python\n(.*?)```", section, re.S)
     observed = []
     original_step = GANTrainer.step
 

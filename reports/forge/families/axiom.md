@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `axiom-v6` |
-| Distinct full-suite outcomes | **31 PASS** · **34 FAIL** · 3 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
+| Distinct full-suite outcomes | **31 PASS** · **34 FAIL** · 3 not measured · 1 blocked · 1 incomplete (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 14/28 · Tier 2: 36/72 (1 not run) · Tier 3: 6/7 (1 not run) · Tier 4: 0/0 · Total: 56/107 (2 not run) |
 | DCGAN r256 speed | 41.93 ms/step |
 | Screening status | Measured (34 fails) |

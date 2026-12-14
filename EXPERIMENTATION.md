@@ -10,6 +10,20 @@ Run every command from the repository root in the project's Python environment
 (`python -m pip install -e '.[experiments,dev]'`). Every step except `run`
 launches no training. `discriminator_stability` is the default view (goal).
 
+Try `python -m experiments.forge recall --query unified-v20 --limit 1`.
+For a declared candidate ID, read `candidate_lookup` first. Empty `matches`
+means no exact candidate record in this search. Check the
+[selection](configs/forge/selections/family-current-v1.json) and
+[inventory](reports/forge/technique-inventory.md) for published evidence.
+Verify `candidate_id`, `exact_identity_match`, source and
+[evidence scope](docs/forge-research-memory.md) before citing a result.
+An exact study ID can belong to another candidate.
+
+`matches` and `related_matches` share `--limit`, with the candidate’s own
+records first. `in_flight` separately lists active work involving the candidate,
+including studies using it as a control. Add `--as-topic` to keep the previous
+broad search behavior. Other queries already use topic search.
+
 ```bash
 # 1. Recall: what has been tried, what failed, what is in flight (no training)
 python -m experiments.forge recall --query "<topic>" --goal discriminator_stability

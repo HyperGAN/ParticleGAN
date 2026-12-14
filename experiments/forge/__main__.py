@@ -225,9 +225,12 @@ def parser():
         if stage == "run":
             c.add_argument("--gpus", help="physical GPU indices or cpu; must match the declaration")
     r = commands.add_parser("recall", help="find successes, failures and unknowns before a new idea")
-    r.add_argument("--query", default="")
+    r.add_argument("--query", default="", help="declared candidate ID or topic to search")
+    r.add_argument("--as-topic", action="store_true",
+                   help="keep all related records and in-flight work together even for a declared candidate ID")
     r.add_argument("--goal", "--view", dest="goal")
-    r.add_argument("--limit", type=int, default=8, help="maximum concise prior-art matches (default 8)")
+    r.add_argument("--limit", type=int, default=8,
+                   help="maximum records across matches and related_matches, excluding in-flight work (default 8)")
     r.add_argument("--full-provenance", action="store_true", help="include complete source file manifests in recall matches")
     compile_parser = commands.add_parser("compile", help="rebuild deterministic memory and leaderboards without training")
     compile_parser.add_argument("--check", action="store_true", help="read-only freshness check; exit nonzero for stale memory")
@@ -322,6 +325,55 @@ def follow_logs(path: Path, args):
         if not args.follow:
             break
         time.sleep(.2)
+
+
+def _involves_candidate(item: dict, candidate_id: str) -> bool:
+    """Open studies can name the candidate as their control, either by ID or by binding."""
+    control = item.get("control_id")
+    if isinstance(control, dict):
+        control = control.get("candidate_id")
+    return candidate_id in (item.get("candidate_id"), control)
+
+
+def _recall_report(root: Path, args: argparse.Namespace) -> dict:
+    """Separate records for a declared candidate from other search hits at the CLI boundary."""
+    from . import knowledge, planning
+    from .trainer_families import CURRENT_SELECTION
+
+    if args.limit < 1:
+        raise ValueError("recall --limit must be positive")
+    matches = knowledge.recall(root, query=args.query, goal=args.goal,
+                               full_provenance=args.full_provenance)
+    in_flight = knowledge.in_flight_work(root, query=args.query, goal=args.goal)
+    report = {}
+    query = args.query.strip()
+    declaration = None
+    if query and not args.as_topic:
+        declarations = {path.stem: path for path in planning.declaration_paths(root)}
+        declaration = declarations.get(query) or declarations.get(query.lower())
+    if declaration is not None:
+        candidate_id = declaration.stem
+        # exact_identity_match also covers study, revision, configuration and record IDs.
+        related = [row for row in matches if row["candidate_id"] != candidate_id]
+        matches = [row for row in matches if row["candidate_id"] == candidate_id]
+        in_flight = [item for item in in_flight if _involves_candidate(item, candidate_id)]
+        report["candidate_lookup"] = {
+            "candidate_id": candidate_id,
+            "declaration": str(declaration.relative_to(root)),
+            "goal": args.goal,
+            "exact_records": len(matches),
+            "message": ("Check evidence_scope and source before comparing records." if matches else
+                        "No exact candidate record in this search. Other candidates' results cannot "
+                        "be attributed to this ID. Check the selection and inventory for published evidence."),
+            "selection": str(CURRENT_SELECTION),
+            "inventory": "reports/forge/technique-inventory.md",
+            "evidence_guide": "docs/forge-research-memory.md",
+        }
+        report["related_matches_total"] = len(related)
+        report["related_matches"] = related[:max(0, args.limit - len(matches))]
+    return {**report, "matches_total": len(matches), "shown": min(len(matches), args.limit),
+            "matches": matches[:args.limit], "in_flight": in_flight, "in_flight_total": len(in_flight),
+            "memory": str(root / "reports/forge/EXPERIMENT_MEMORY.md"), "research_memory": knowledge.freshness(root)}
 
 
 def main(argv=None):
@@ -633,14 +685,7 @@ def main(argv=None):
                     summaries_only = True
             emit(knowledge.compile_memory(root, summaries_only=summaries_only))
         elif command == "recall":
-            if args.limit < 1:
-                raise ValueError("recall --limit must be positive")
-            matches = knowledge.recall(root, query=args.query, goal=args.goal,
-                                       full_provenance=args.full_provenance)
-            in_flight = knowledge.in_flight_work(root, query=args.query, goal=args.goal)
-            emit({"matches_total": len(matches), "shown": min(len(matches), args.limit), "matches": matches[:args.limit],
-                  "in_flight": in_flight,
-                  "memory": str(root / "reports/forge/EXPERIMENT_MEMORY.md"), "research_memory": knowledge.freshness(root)})
+            emit(_recall_report(root, args))
         elif command == "board":
             result = knowledge.board(root, args.goal)
             from .board_filters import filter_rows

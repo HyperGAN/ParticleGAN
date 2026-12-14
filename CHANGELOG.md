@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.18.1 — 2026-12-14
+
+- **Transformer / wide-Linear BF16 autocast and `unified_v20` high-D penalty performance (#745):**
+  - **Enable CUDA BF16 autocast for pure Transformer, MoE, and wide-Linear modules (`particlegan/training.py`):** Added `_has_bf16_linear` (`nn.Linear` with `min(in, out) >= 128 and max(in, out) > 128`, or `nn.MultiheadAttention` with `embed_dim >= 128`) so `uses_bf16_autocast` activates CUDA BF16 autocast on non-convolutional Transformer/wide-Linear models while keeping `uses_channels_last` strictly 4D-Conv-only (`_has_bf16_convolution`) and preserving FP32 on tiny toy MLPs (`<= 128`), narrow-conv flat readout heads (`Linear(N, 1)`), and narrow ViT fixtures (`vit_dim=32`).
+  - **Reuse live `d_loss` endpoints in `_penalty_highd_general` and capture kwarg-only conditional critics (`particlegan/_unified_v20/penalty.py`, `particlegan/_unified_v20/critic.py`):** Wired `cond_sig` and `allow_live_reuse` into `_UnifiedV20PenaltyKernel._penalty_highd_general` via `_lookup_live_endpoint` (eliminating two redundant full critic forwards/backwards per step with exact penalty and gradient parity, matching the image path and `_finish_h5_skipped_step`), and added `_resolve_primary_kwarg` in `_unified_v20_critic_forward_hook` so multi-input conditional critics invoked purely via keyword arguments (`critic(candidate=x, **cond)`) record live endpoint captures with `cond_sig` excluding the candidate key.
+  - **Pass purely non-dual SDPA and LayerNorm straight through `_FwADSafeAttentionMode` (`particlegan/_unified_v20/penalty.py`):** Short-circuited non-dual `F.scaled_dot_product_attention` (when `q`, `k`, `v`, and `attn_mask` all carry no tangent, preserving dual `attn_mask` propagation) and `F.layer_norm` straight to native PyTorch kernels so primal-only conditional critic Transformer backbones stay on Flash/MemEfficient FMHA during `fwAD`.
+  - Refreshed the `configs/forge/tasks/mixed_derivative_r1r2.json` SHA-256 source pin for `particlegan/training.py` and added CPU + CUDA regression coverage in `tests/test_training_precision_api.py` and `tests/test_unified_v20_highd_perf.py`.
+- **Onboarding, trainer tracing, and documentation refreshes (#740–#742):**
+  - Traced `GANTrainer` update phases and guarded shared critic state across restore (`18baa660e`), hardened development/API examples through strict inference and saved-recipe resume, published the `v0.18.0` Hugging Face receipt (`78216de8c`), and refreshed onboarding docs, README winner summary, and verified Forge publication digests.
+
 ## 0.18.0 — 2026-12-10
 
 - **Promote `unified_v20` (`DEFAULT_RECIPE = "unified_v20"`, matching `unified-v20`) as the public Five-Laws energy-efficient research default (`particlegan/_unified_v20/`):**

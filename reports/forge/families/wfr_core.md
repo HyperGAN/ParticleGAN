@@ -9,7 +9,7 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `wfr-core` |
-| Distinct full-suite outcomes | **19 PASS** · **42 FAIL** · 7 not measured (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
+| Distinct full-suite outcomes | **19 PASS** · **42 FAIL** · 7 not measured · 1 blocked · 1 incomplete (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
 | Counted view requirements | Tier 1: 18/28 · Tier 2: 29/72 (1 not run) · Tier 3: 0/7 (3 not run) · Tier 4: 0/0 · Total: 47/107 (4 not run) |
 | DCGAN r256 speed | 41.67 ms/step |
 | Screening status | Measured (42 fails) |

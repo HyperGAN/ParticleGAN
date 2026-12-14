@@ -369,6 +369,12 @@ def _fwad_safe_layer_norm(
     eps: float = 1e-5,
 ) -> torch.Tensor:
     """Exact out-of-place ``fwAD + .backward()``-safe LayerNorm avoiding PyTorch native_layer_norm 2nd-order bug."""
+    xp, xt = fwAD.unpack_dual(x)
+    wt = fwAD.unpack_dual(weight)[1] if isinstance(weight, torch.Tensor) else None
+    bt = fwAD.unpack_dual(bias)[1] if isinstance(bias, torch.Tensor) else None
+    if xt is None and wt is None and bt is None:
+        shape = (normalized_shape,) if isinstance(normalized_shape, int) else normalized_shape
+        return F.layer_norm(xp, shape, weight, bias, eps)
     if isinstance(normalized_shape, int):
         n_dims = 1
     else:
@@ -796,6 +802,20 @@ def _fwad_safe_sdpa(
     """Exact ``fwAD + .backward()``-safe SDPA with analytical zero-``[B,H,L,S]``-saved backward and Q-tiling."""
     if is_causal and attn_mask is not None:
         raise RuntimeError("Explicit attn_mask should not be set when is_causal=True")
+    qp_0, qt_0 = fwAD.unpack_dual(query)
+    kp_0, kt_0 = fwAD.unpack_dual(key)
+    vp_0, vt_0 = fwAD.unpack_dual(value)
+    mask_t_0 = fwAD.unpack_dual(attn_mask)[1] if isinstance(attn_mask, torch.Tensor) else None
+    if qt_0 is None and kt_0 is None and vt_0 is None and mask_t_0 is None:
+        sdpa_kwargs: Dict[str, Any] = {
+            "attn_mask": attn_mask,
+            "dropout_p": dropout_p,
+            "is_causal": is_causal,
+            "scale": scale,
+        }
+        if enable_gqa:
+            sdpa_kwargs["enable_gqa"] = True
+        return F.scaled_dot_product_attention(qp_0, kp_0, vp_0, **sdpa_kwargs)
     l_len, s_len = int(query.size(-2)), int(key.size(-2))
     scale_factor = (1.0 / math.sqrt(float(query.size(-1)))) if scale is None else float(scale)
 
@@ -887,7 +907,19 @@ class _FwADSafeAttentionMode(TorchFunctionMode):
         kwargs: Optional[Dict[str, Any]] = None,
     ) -> Any:
         if func is F.scaled_dot_product_attention:
-            return _fwad_safe_sdpa(*args, **(kwargs or {}))
+            kw = kwargs or {}
+            q0 = args[0] if len(args) > 0 else kw.get("query")
+            k0 = args[1] if len(args) > 1 else kw.get("key")
+            v0 = args[2] if len(args) > 2 else kw.get("value")
+            m0 = args[3] if len(args) > 3 else kw.get("attn_mask")
+            if (
+                (not isinstance(q0, torch.Tensor) or fwAD.unpack_dual(q0)[1] is None)
+                and (not isinstance(k0, torch.Tensor) or fwAD.unpack_dual(k0)[1] is None)
+                and (not isinstance(v0, torch.Tensor) or fwAD.unpack_dual(v0)[1] is None)
+                and (not isinstance(m0, torch.Tensor) or fwAD.unpack_dual(m0)[1] is None)
+            ):
+                return func(*args) if kwargs is None else func(*args, **kwargs)
+            return _fwad_safe_sdpa(*args, **kw)
         if func in _SOFTMAX_FUNCS:
             kw = kwargs or {}
             x = args[0]
@@ -907,7 +939,17 @@ class _FwADSafeAttentionMode(TorchFunctionMode):
                 dtype = args[2] if len(args) > 2 else kw.get("dtype", None)
             return _fwad_safe_softmax(x, dim=dim, dtype=dtype, is_log=True)
         if func in _LAYERNORM_FUNCS:
-            return _fwad_safe_layer_norm(*args, **(kwargs or {}))
+            kw = kwargs or {}
+            x0 = args[0] if len(args) > 0 else kw.get("input")
+            w0 = args[2] if len(args) > 2 else kw.get("weight")
+            b0 = args[3] if len(args) > 3 else kw.get("bias")
+            if (
+                (not isinstance(x0, torch.Tensor) or fwAD.unpack_dual(x0)[1] is None)
+                and (not isinstance(w0, torch.Tensor) or fwAD.unpack_dual(w0)[1] is None)
+                and (not isinstance(b0, torch.Tensor) or fwAD.unpack_dual(b0)[1] is None)
+            ):
+                return func(*args) if kwargs is None else func(*args, **kwargs)
+            return _fwad_safe_layer_norm(*args, **kw)
         bypass = _FWAD_COMPOSITE_BYPASS.get(func)
         if bypass is not None:
             with self:
@@ -4227,6 +4269,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         collect_stats: bool = False,
         *,
         is_conditioned: bool = False,
+        cond_sig: Tuple[Any, ...] = (),
+        allow_live_reuse: bool = True,
         can_concat_batches: bool = False,
         can_slice_batch: bool = False,
         live_slice: Optional[Callable[[torch.Tensor, int, int], torch.Tensor]] = None,
@@ -4268,10 +4312,23 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
         if has_batchnorm and (b_r + b_f) >= 32 and self.h5_amort:
             k_probes = min(k_probes, 2)
 
+        reused_endpoints = False
         try:
             phi = float(getattr(self.record, "t1c_chord_phase", 0.0))
             if hasattr(self.record, "t1c_chord_phase"):
                 self.record.t1c_chord_phase = (phi + _GOLDEN_CONJ) % 1.0
+
+            hit_r = self._lookup_live_endpoint(x_real, cond_sig) if allow_live_reuse else None
+            hit_f = (
+                self._lookup_live_endpoint(
+                    x_fake,
+                    cond_sig,
+                    exclude_out=hit_r[1] if hit_r is not None else None,
+                )
+                if allow_live_reuse
+                else None
+            )
+            reused_endpoints = bool(hit_r is not None and hit_f is not None)
 
             self.record._in_penalty = True
             s_obs_extra: Optional[torch.Tensor] = None
@@ -4281,19 +4338,43 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 sq_f_raw: Optional[torch.Tensor] = None
                 d_r_2d: Optional[torch.Tensor] = None
                 d_f_2d: Optional[torch.Tensor] = None
+                z_r = x_real.detach()
+                z_f = x_fake.detach()
+                if hit_r is not None:
+                    z_r_raw, d_r_raw = hit_r
+                    if isinstance(z_r_raw, torch.Tensor) and z_r_raw.shape == x_real.shape:
+                        z_r = z_r_raw.detach().to(dtype=x_real.dtype)
+                    d_r_2d = _format_logits_2d(d_r_raw, b_r)
+                if hit_f is not None:
+                    z_f_raw, d_f_raw = hit_f
+                    if isinstance(z_f_raw, torch.Tensor) and z_f_raw.shape == x_fake.shape:
+                        z_f = z_f_raw.detach().to(dtype=x_fake.dtype)
+                    d_f_2d = _format_logits_2d(d_f_raw, b_f)
+
                 if not needs_secant:
                     try:
-                        bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
-                            critic_module,
-                            has_batchnorm=has_batchnorm,
-                            has_instancenorm=False,
-                            attach_bf16_dual_hook=False,
-                        )
-                        try:
-                            d_r_2d = _format_logits_2d(live(x_real.detach()), b_r)
-                            d_f_2d = _format_logits_2d(live(x_fake.detach()), b_f)
-                        finally:
-                            self._exit_bn_eval_and_hooks(bn_modes, bn_hooks)
+                        if d_r_2d is None or d_f_2d is None:
+                            bn_modes, bn_hooks = self._enter_bn_eval_and_hooks(
+                                critic_module,
+                                has_batchnorm=has_batchnorm,
+                                has_instancenorm=False,
+                                attach_bf16_dual_hook=False,
+                            )
+                            try:
+                                if d_r_2d is None:
+                                    self.record._last_probe_actual_input = None
+                                    d_r_2d = _format_logits_2d(live(z_r), b_r)
+                                    act_r = getattr(self.record, "_last_probe_actual_input", None)
+                                    if isinstance(act_r, torch.Tensor) and act_r.shape == z_r.shape:
+                                        z_r = act_r.detach().to(dtype=x_real.dtype)
+                                if d_f_2d is None:
+                                    self.record._last_probe_actual_input = None
+                                    d_f_2d = _format_logits_2d(live(z_f), b_f)
+                                    act_f = getattr(self.record, "_last_probe_actual_input", None)
+                                    if isinstance(act_f, torch.Tensor) and act_f.shape == z_f.shape:
+                                        z_f = act_f.detach().to(dtype=x_fake.dtype)
+                            finally:
+                                self._exit_bn_eval_and_hooks(bn_modes, bn_hooks)
                         hg_pr_r: Optional[List[torch.Tensor]] = None
                         hg_sc_r: Optional[torch.Tensor] = None
                         hg_pr_f: Optional[List[torch.Tensor]] = None
@@ -4305,16 +4386,16 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                             r_dev = torch.where(gi_t, gs_t.sqrt(), gs_t.new_zeros(()))
                             use_ex_hg_t = (r_dev <= (0.85 * float(self.kappa))) & (pm_t < 0.15)
                             hg_basis = _build_signal_exempt_basis(
-                                x_real,
-                                x_fake,
+                                z_r,
+                                z_f,
                                 ema_push_res_t=pr_t,
                                 is_conditioned=is_conditioned,
                                 max_rank=1,
                             )
                             a1_r = torch.where(use_ex_hg_t, hg_basis["a1_r"], torch.zeros_like(hg_basis["a1_r"]))
                             a1_f = torch.where(use_ex_hg_t, hg_basis["a1_f"], torch.zeros_like(hg_basis["a1_f"]))
-                            raw_pr_r = _orthogonal_unit_probes(x_real.detach(), phi, salt=3, k_probes=k_probes)
-                            raw_pr_f = _orthogonal_unit_probes(x_fake.detach(), phi, salt=11, k_probes=k_probes)
+                            raw_pr_r = _orthogonal_unit_probes(z_r, phi, salt=3, k_probes=k_probes)
+                            raw_pr_f = _orthogonal_unit_probes(z_f, phi, salt=11, k_probes=k_probes)
                             hg_pr_r, eff_r = _project_probes_signal_exempt(raw_pr_r, q1=hg_basis["q1_r"], a1=a1_r)
                             hg_pr_f, eff_f = _project_probes_signal_exempt(raw_pr_f, q1=hg_basis["q1_f"], a1=a1_f)
                             hg_sc_r = eff_r / float(len(hg_pr_r))
@@ -4322,7 +4403,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                         sq_r_raw = self._eval_fwad_debiased_sq(
                             live,
                             live_rep,
-                            x_real,
+                            z_r,
                             phi,
                             salt=3,
                             dim=dim,
@@ -4340,7 +4421,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                         sq_f_raw = self._eval_fwad_debiased_sq(
                             live,
                             live_rep,
-                            x_fake,
+                            z_f,
                             phi,
                             salt=11,
                             dim=dim,
@@ -4375,10 +4456,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 if needs_secant or sq_r_raw is None or sq_f_raw is None or d_r_2d is None or d_f_2d is None:
                     grad_mode = "secant_debiased"
                     s_obs_extra = None
-                    d_r_2d, sq_r_raw = self._eval_secant_debiased_sq(
+                    sec_d_r_2d, sq_r_raw = self._eval_secant_debiased_sq(
                         live,
                         live_rep,
-                        x_real,
+                        z_r,
                         phi,
                         salt=3,
                         dim=dim,
@@ -4392,10 +4473,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                         live_slice=live_slice,
                         prefer_checkpoint=True,
                     )
-                    d_f_2d, sq_f_raw = self._eval_secant_debiased_sq(
+                    sec_d_f_2d, sq_f_raw = self._eval_secant_debiased_sq(
                         live,
                         live_rep,
-                        x_fake,
+                        z_f,
                         phi,
                         salt=11,
                         dim=dim,
@@ -4409,6 +4490,10 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                         live_slice=live_slice,
                         prefer_checkpoint=True,
                     )
+                    if d_r_2d is None:
+                        d_r_2d = sec_d_r_2d
+                    if d_f_2d is None:
+                        d_f_2d = sec_d_f_2d
                 sq_r_cap = _debiased_fwad_sq(sq_r_raw)
                 sq_f_cap = _debiased_fwad_sq(sq_f_raw)
             finally:
@@ -4428,6 +4513,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 w_acc=w_acc,
                 s_obs_extra=s_obs_extra,
                 seed_on_uninit=(self.lambda_floor <= 0.0),
+                reused_endpoints=reused_endpoints,
             )
         finally:
             if hasattr(self.record, "clear_transient_captures"):
@@ -4564,6 +4650,8 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     step,
                     collect_stats,
                     is_conditioned=is_conditioned,
+                    cond_sig=cond_sig,
+                    allow_live_reuse=allow_live_reuse,
                     can_concat_batches=safe_concat,
                     can_slice_batch=resolved_can_slice,
                     live_slice=live_slice,

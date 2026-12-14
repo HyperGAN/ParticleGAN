@@ -84,3 +84,69 @@ def test_recall_cli_full_provenance_is_explicit(tmp_path, monkeypatch, capsys, f
         assert match["source"] == source
     else:
         assert "files" not in match["source"] and match["source"]["file_count"] == 1
+
+
+def test_candidate_recall_distinguishes_missing_records_from_related_and_active_work(tmp_path, monkeypatch, capsys):
+    from experiments.forge import __main__ as cli
+    from experiments.forge import knowledge
+    from experiments.forge.contracts import atomic_json
+
+    monkeypatch.setattr(knowledge, "freshness", lambda root: {"status": "CURRENT"})
+    atomic_json(tmp_path / "configs/forge/ideas/unified-v20.json", {"id": "unified-v20"})
+    for candidate, goal in [("unified-v2", "stability"), ("unified-v20", "other")]:
+        atomic_json(tmp_path / f"reports/forge/records/{candidate}.json", {
+            "schema_version": 1, "record_id": f"readout-{candidate}", "candidate_id": candidate,
+            "goal": goal, "evidence_scope": "historical",
+        })
+    for name, candidate, control in [
+        ("direct", "unified-v20", "original"),
+        ("control", "another", "unified-v20"),
+        ("unrelated", "unified-v2", "original"),
+    ]:
+        atomic_json(tmp_path / f"configs/forge/studies/{name}.json", {
+            "id": name, "candidate": candidate, "control": {"candidate_id": control},
+            "status": "ready", "scope": {"view": "stability"},
+        })
+    args = ["--root", str(tmp_path), "recall", "--query", "unified-v20", "--goal", "stability", "--limit", "1"]
+    assert cli.main(args) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert next(iter(result)) == "candidate_lookup"
+    lookup = result["candidate_lookup"]
+    assert lookup["candidate_id"] == "unified-v20"
+    assert "No exact candidate record" in lookup["message"]
+    assert lookup["inventory"] == "reports/forge/technique-inventory.md"
+    assert lookup["selection"] == "configs/forge/selections/family-current-v1.json"
+    assert lookup["evidence_guide"] == "docs/forge-research-memory.md"
+    assert lookup["exact_records"] == result["matches_total"] == result["shown"] == 0
+    assert result["matches"] == []
+    assert result["related_matches_total"] == 1
+    assert result["related_matches"][0]["candidate_id"] == "unified-v2"
+    assert result["in_flight_total"] == 2
+    assert {item["study_id"] for item in result["in_flight"]} == {"direct", "control"}
+
+    assert cli.main([*args, "--as-topic"]) == 0
+    broad = json.loads(capsys.readouterr().out)
+    assert "candidate_lookup" not in broad
+    assert broad["matches"] == result["related_matches"]
+    assert broad["in_flight_total"] == 3
+
+
+def test_declared_configuration_beats_an_exact_study_id_with_a_different_candidate(tmp_path, monkeypatch, capsys):
+    from experiments.forge import __main__ as cli
+    from experiments.forge import knowledge
+    from experiments.forge.contracts import atomic_json
+
+    monkeypatch.setattr(knowledge, "freshness", lambda root: {"status": "CURRENT"})
+    atomic_json(tmp_path / "configs/forge/configurations/solver.json", {"id": "solver"})
+    for record, candidate, study in [("first", "another", "solver"), ("second", "solver", "other")]:
+        atomic_json(tmp_path / f"reports/forge/records/{record}.json", {
+            "schema_version": 1, "record_id": record, "candidate_id": candidate, "study_id": study,
+            "evidence_scope": "historical",
+        })
+    assert cli.main(["--root", str(tmp_path), "recall", "--query", "solver", "--limit", "1"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["candidate_lookup"]["exact_records"] == result["matches_total"] == result["shown"] == 1
+    assert result["matches"][0]["candidate_id"] == "solver"
+    assert result["matches"][0]["exact_identity_match"]
+    assert result["matches"][0]["evidence_scope"] == "historical"
+    assert result["related_matches_total"] == 1 and not result["related_matches"]
