@@ -1523,6 +1523,39 @@ def _unified_v20_critic_pre_hook(
     return (x_tilde, *args[1:]), kwargs
 
 
+def _resolve_primary_kwarg(
+    module: nn.Module,
+    kwargs: Dict[str, Any],
+    pending_src_key: Optional[Tuple[int, int, Tuple[int, ...], str]],
+) -> Tuple[Optional[str], Optional[torch.Tensor]]:
+    """Locate the primary candidate tensor when a critic is invoked purely via keyword arguments."""
+    if not kwargs:
+        return None, None
+    fwd = getattr(type(module), "forward", None)
+    code = getattr(fwd, "__code__", None)
+    first_param: Optional[str] = (
+        code.co_varnames[1]
+        if (code is not None and (code.co_argcount + code.co_kwonlyargcount) >= 2)
+        else None
+    )
+    if pending_src_key is not None:
+        if first_param is not None:
+            val = kwargs.get(first_param)
+            if isinstance(val, torch.Tensor) and _tensor_identity_key(val) == pending_src_key:
+                return first_param, val
+        for key, val in kwargs.items():
+            if isinstance(val, torch.Tensor) and _tensor_identity_key(val) == pending_src_key:
+                return key, val
+    if first_param is not None:
+        val = kwargs.get(first_param)
+        if isinstance(val, torch.Tensor):
+            return first_param, val
+    for key, val in kwargs.items():
+        if isinstance(val, torch.Tensor):
+            return key, val
+    return None, None
+
+
 def _unified_v20_critic_forward_hook(
     module: nn.Module,
     args: Tuple[Any, ...],
@@ -1541,7 +1574,13 @@ def _unified_v20_critic_forward_hook(
     rec = getattr(module, "_unified_v20_record", getattr(module, "_t1c_record", None))
     if rec is not None and getattr(rec, "_in_probe", False):
         return None
-    x_first_raw = args[0] if (args and isinstance(args[0], torch.Tensor)) else None
+    cand_kwarg: Optional[str] = None
+    if args and isinstance(args[0], torch.Tensor):
+        x_first_raw = args[0]
+    elif not args and kwargs:
+        cand_kwarg, x_first_raw = _resolve_primary_kwarg(module, kwargs, pending_src_key)
+    else:
+        x_first_raw = None
     x_first = raw_x if raw_x is not None else x_first_raw
     clean_args = (x_first, *args[1:]) if (raw_x is not None and args) else args
 
@@ -1562,7 +1601,11 @@ def _unified_v20_critic_forward_hook(
         and raw_target.requires_grad
         and not x_first.requires_grad
         and not any(isinstance(t, torch.Tensor) and t.requires_grad for t in clean_args[1:])
-        and not any(isinstance(t, torch.Tensor) and t.requires_grad for t in kwargs.values())
+        and not any(
+            isinstance(v, torch.Tensor) and v.requires_grad
+            for k, v in kwargs.items()
+            if k != cand_kwarg
+        )
     ):
         src_key = pending_src_key or _tensor_identity_key(x_first)
         if src_key is not None:
@@ -1574,7 +1617,12 @@ def _unified_v20_critic_forward_hook(
             if captures is None:
                 captures = []
                 rec._live_captures = captures
-            c_sig = _cond_signature(clean_args, kwargs)
+            cond_kwargs = (
+                {k: v for k, v in kwargs.items() if k != cand_kwarg}
+                if cand_kwarg is not None
+                else kwargs
+            )
+            c_sig = _cond_signature(clean_args, cond_kwargs)
             step_tag = int(getattr(rec, "observed_steps", 0))
             alive = [True]
             entry: List[Any] = [step_tag, src_key, c_sig, x_act, unscaled, alive]
