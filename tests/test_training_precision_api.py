@@ -451,3 +451,81 @@ def test_cuda_bf16_predicates_and_scored_critic_fwad_paths(monkeypatch) -> None:
     monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda **kwargs: False)
     assert uses_channels_last(conv_wide, "bf16_channels_last") is False
     assert uses_bf16_autocast(conv_wide, "bf16_channels_last") is False
+
+
+@pytest.mark.cuda
+@pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA Transformer/Linear BF16 verification")
+def test_cuda_bf16_autocast_enables_transformers_and_wide_linears_without_channels_last(monkeypatch) -> None:
+    if not torch.cuda.is_bf16_supported(including_emulation=False):
+        pytest.skip("Native BF16 not supported on this CUDA device")
+
+    from particlegan import GANTrainer, InputNoise
+
+    dev = torch.device("cuda")
+    wide_mlp = nn.Sequential(nn.Linear(256, 256), nn.GELU(), nn.Linear(256, 1)).to(dev)
+    moe_like = nn.Sequential(nn.Linear(192, 384), nn.SiLU(), nn.Linear(384, 192), nn.Linear(192, 1)).to(dev)
+    transformer_layer = nn.TransformerEncoderLayer(
+        d_model=128, nhead=4, dim_feedforward=512, batch_first=True
+    ).to(dev)
+    mha_wide = nn.MultiheadAttention(embed_dim=128, num_heads=4, batch_first=True).to(dev)
+
+    # Pure Transformer / MoE / wide-Linear modules get BF16 autocast while staying non-channels_last
+    for mod in (wide_mlp, moe_like, transformer_layer, mha_wide):
+        assert uses_channels_last(mod, "bf16_channels_last") is False
+        assert uses_bf16_autocast(mod, "bf16_channels_last") is True
+        assert uses_bf16_autocast(mod, "float32") is False
+
+    # Small toy MLPs, narrow-conv + flat readout heads, and tiny MHA stay FP32
+    toy_mlp_128 = nn.Sequential(nn.Linear(2, 128), nn.SiLU(), nn.Linear(128, 128), nn.SiLU(), nn.Linear(128, 1)).to(dev)
+    narrow_conv_readout = nn.Sequential(
+        nn.Conv2d(3, 32, 3, padding=1), nn.Flatten(), nn.Linear(32 * 32 * 32, 1)
+    ).to(dev)
+    mha_tiny = nn.MultiheadAttention(embed_dim=64, num_heads=4, batch_first=True).to(dev)
+    for mod in (toy_mlp_128, narrow_conv_readout, mha_tiny):
+        assert uses_channels_last(mod, "bf16_channels_last") is False
+        assert uses_bf16_autocast(mod, "bf16_channels_last") is False
+
+    # CPU modules always stay False even when wide
+    assert uses_bf16_autocast(nn.Linear(256, 256), "bf16_channels_last") is False
+    assert uses_bf16_autocast(nn.MultiheadAttention(128, 4, batch_first=True), "bf16_channels_last") is False
+
+    # InputNoise and GANTrainer activate BF16 autocast (without channels_last) on pure-Linear/Transformer models
+    noisy = InputNoise(wide_mlp, bf16="bf16_channels_last")
+    assert noisy.bf16 is True
+    assert noisy._channels_last is False
+
+    gen = nn.Sequential(nn.Linear(16, 256), nn.SiLU(), nn.Linear(256, 256), nn.SiLU(), nn.Linear(256, 32)).to(dev)
+    disc = nn.Sequential(nn.Linear(32, 256), nn.SiLU(), nn.Linear(256, 256), nn.SiLU(), nn.Linear(256, 1)).to(dev)
+    recipe = get_recipe(
+        "unified_v20",
+        batch_size=8,
+        z_dim=16,
+        num_particles=32,
+        total_steps=4,
+        training_precision="bf16_channels_last",
+    )
+    trainer = GANTrainer(recipe, gen, disc, seed=0)
+    assert trainer._bf16_generator is True
+    assert trainer._noisy_D.bf16 is True
+    assert trainer._noisy_D._channels_last is False
+    g_dtypes: list[torch.dtype] = []
+    d_dtypes: list[torch.dtype] = []
+    hg = gen[2].register_forward_hook(lambda _m, _a, out: g_dtypes.append(out.dtype))
+    hd = disc[2].register_forward_hook(lambda _m, _a, out: d_dtypes.append(out.dtype))
+    try:
+        real = torch.randn(8, 32, device=dev)
+        out = trainer.step(real)
+        assert all(torch.isfinite(torch.as_tensor(out[k])).item() for k in ("loss_g", "loss_d"))
+        assert torch.bfloat16 in g_dtypes
+        assert torch.bfloat16 in d_dtypes
+        assert trainer.sample(4).dtype == torch.float32
+        assert all(p.dtype == torch.float32 for p in gen.parameters())
+        assert all(p.dtype == torch.float32 for p in disc.parameters())
+    finally:
+        hg.remove()
+        hd.remove()
+
+    # Unsupported CUDA fallback check on wide Linear/Transformer
+    monkeypatch.setattr(torch.cuda, "is_bf16_supported", lambda **kwargs: False)
+    assert uses_bf16_autocast(wide_mlp, "bf16_channels_last") is False
+    assert uses_bf16_autocast(transformer_layer, "bf16_channels_last") is False
