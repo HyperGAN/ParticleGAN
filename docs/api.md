@@ -17,7 +17,7 @@ unchanged. See [GANTrainer](#gantrainer) for the backward and checkpoint rules.
 | --- | --- |
 | Run a first update | [Unconditional GAN](#a-minimal-training-loop) · [Conditional DDGAN](#a-minimal-ddgan--ucd-loop) |
 | Choose a model and trainer | [Recipes and defaults](#recipes-and-defaults) · [Inspect a resolved recipe](#inspect-a-resolved-recipe) · [TOML](#toml-configuration) |
-| Set up the model | [Initialization](#initialization) · [Priors](#priors) · [Particle autoencoders](#particle-autoencoders) |
+| Set up the model | [Initialization](#initialization) · [Priors](#priors) · [Particle autoencoders](#particle-autoencoders) · [Discrete & continuous outputs](discrete-and-continuous-outputs.md) |
 | Train and resume | [GANTrainer](#gantrainer) · [E22 policies](#e22-policies) |
 | Write a component loop | [Losses and regularizers](#losses-and-regularizers) · [DDGAN](#ddgan) · [UCD](#ucd) · [Other pipelines](#loss-augmentation-and-teacherstudent-pipelines) |
 | Generate from saved weights | [Inference and checkpoints](#inference-and-checkpoints) |

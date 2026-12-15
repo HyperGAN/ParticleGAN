@@ -2119,6 +2119,7 @@ def stage_docs_site(
     reference_specs = [
         ("docs/api.md", "reference/api.md", "API Reference"),
         ("docs/initialization.md", "reference/initialization.md", "Repeatable Initialization"),
+        ("docs/discrete-and-continuous-outputs.md", "reference/discrete-and-continuous-outputs.md", "Discrete & Continuous Outputs"),
         ("docs/bispf-input-domains.md", "reference/bispf-input-domains.md", "BISPF Input Domains"),
         ("docs/e22.md", "reference/e22.md", "E22 Policy"),
         ("docs/atlas.md", "reference/atlas.md", "Atlas Guide"),
