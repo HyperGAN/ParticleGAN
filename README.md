@@ -108,6 +108,16 @@ For categorical data and wide continuous feature vectors, see the
 checked numerical example and a runnable four-category GAN with training GIF,
 quality metrics and checkpoint continuation.
 
+## Discrete and continuous outputs (norm-less models)
+
+When training normalization-free generators and critics (no `LayerNorm`, `RMSNorm`, or `BatchNorm`) on discrete or mixed discrete/continuous targets:
+
+- **Use unbounded `nn.Linear` output heads targeting finite coordinates** (`{-1, +1}`, `{0, 1}`, `[0, 1]`, `[-1, 1]`) — never `softmax`, `tanh`, or logit softcaps inside `G` during training. Exact discrete vertices (`{0, 1}`, `{-1, +1}`) sit at `logits -> ±∞` under squashing maps, causing a norm-free `G` to grow activations unboundedly until `softmax`/`tanh` (`sech² -> 0`) freezes dead (unlike RGB images, whose pixels lie mostly inside `(-1, +1)` so `D` punishes `±1` saturation). Targeting finite real coordinates lets `D` immediately reject overshoots (`+1.0 -> +1.5`), keeping `G` anchored at `O(1)` with non-saturating gradients everywhere, as demonstrated in [`benchmarks/toy_audit/api_bytegan.py`](benchmarks/toy_audit/api_bytegan.py) (`SimpleMLPGenerator` in [`lib/toy_models.py`](lib/toy_models.py)). Decode discrete heads via `argmax` or thresholding and clamp continuous heads only at inference/evaluation time.
+- **Keep norm-less critics (`D`) strictly linear-growth (`O(||h||)`) under R1/R2 penalties:** use `GELU`, `LeakyReLU`, or sigmoid-gated MoE throughout `D`; avoid `SwiGLU` and unnormalized quadratic/Hadamard products `a * b` (which turn `||∇D||²` into an `O(||h||⁴)` cliff that drives `GELU` units dead), and avoid pairing unpenalized (`penalty = 0`) auxiliary critic losses with penalized adversarial losses on a shared trunk.
+- **Variable-length sequences in norm-less transformers:** use learned `<PAD>` embeddings with plain unmasked `scaled_dot_product_attention` to keep architectures vanilla and on FlashAttention SDPA fast paths, applying sequence masks only at eval-time `argmax` decoding if needed.
+
+See the [discrete and continuous outputs guide](docs/discrete-and-continuous-outputs.md) for full details and code patterns.
+
 ## Results and status
 
 ### How Forge compares recipes
@@ -386,6 +396,7 @@ torch/torchvision build that matches your driver before installing the extras.
 - [Working theory of adversarial learning](docs/theory-laws.md) · [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md) · [Unified-v20 energy benchmark](reports/forge/studies/l4-unified-v20-energy-benchmark.json)
 - [Axiom v6 formulation study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
+- [Discrete and continuous outputs in norm-less ParticleGAN](docs/discrete-and-continuous-outputs.md): why unbounded `nn.Linear` heads replace `softmax`/`tanh`/softcaps, linear-growth norm-less critics under R1/R2, and unmasked `<PAD>` transformer sequences
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks
 - [Historical KA2 formulation](docs/ka2.md), including several critics and conditional critics
 - [E22](docs/e22.md): a schedule-free configuration for the native 100-Gaussian problems with no data-space statistics
