@@ -4120,11 +4120,22 @@ class UnifiedV20GANLoss(GANLoss):
             else (None, None)
         )
         eff_cont_cond = has_cont_cond and masked_pair is None
-        if rec is not None and hasattr(rec, "observe_margin_and_scale") and not eff_cont_cond:
+        use_cond_ot = (
+            eff_cont_cond
+            and self.conditional_fibre == "slack"
+            and self.cond_ot_weight > 0.0
+        )
+        if rec is not None and hasattr(rec, "observe_margin_and_scale") and not use_cond_ot:
             if masked_pair is not None:
                 rec.observe_margin_and_scale(real_logits, fake_logits, masked_pair[2], masked_pair[0])
             elif complete_mask_pair is not None:
                 rec.observe_margin_and_scale(real_logits, fake_logits, complete_mask_pair[1], complete_mask_pair[0])
+            elif eff_cont_cond and captured:
+                x_sf, x_sr, _ = _split_shared_conditional_parts(parts_f, parts_r)
+                if x_sr is not None and x_sf is not None:
+                    rec.observe_margin_and_scale(real_logits, fake_logits, x_sr, x_sf)
+                else:
+                    rec.observe_margin_and_scale(real_logits, fake_logits)
             elif captured:
                 rec.observe_margin_and_scale(real_logits, fake_logits, x_r, x_f)
             else:
