@@ -573,7 +573,7 @@ def test_checkpoint_schema_strict_rejection_and_fresh_process_continuation() -> 
         rec.load_state_dict(UnifiedV20StepRecord().state_dict())
     valid = rec.state_dict()
     pkt = valid["unified_v21"]
-    for key in ("ema_push_sq", "ema_var_gap", "etc_ring", "contrast_ring"):
+    for key in ("ema_push_sq", "ema_var_gap", "etc_ring", "contrast_ring", "ema_batch_size"):
         assert key in pkt, f"missing new checkpoint key {key}"
         pre_phase3 = copy.deepcopy(valid)
         del pre_phase3["unified_v21"][key]
@@ -589,6 +589,10 @@ def test_checkpoint_schema_strict_rejection_and_fresh_process_continuation() -> 
         ("ema_var_gap", 101.0),
         ("ema_var_gap", float("inf")),
         ("ema_var_gap", False),
+        ("ema_batch_size", -1.0),
+        ("ema_batch_size", float("nan")),
+        ("ema_batch_size", float("inf")),
+        ("ema_batch_size", True),
         ("etc_ring", {"shape": (3, 4, 4)}),
         ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(17, 3, 4, 4)}),
         ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(2, 3, 4, 5)}),
@@ -807,6 +811,7 @@ else:
     rec_cp.ema_push_res = 0.15
     rec_cp.ema_push_sq = -0.02
     rec_cp.ema_var_gap = 0.08
+    rec_cp.ema_batch_size = 4.0
     rec_cp.observe_spatial_contrast_features(torch.randn(2, 16, generator=bg))
     rec_cp.prepare_step_etc(torch.randn(2, 3, 4, 4, generator=bg))
     dup = copy.deepcopy(rec_cp)
@@ -1132,3 +1137,522 @@ assert particlegan.DEFAULT_RECIPE == "unified_v20"
 """
     proc = subprocess.run([sys.executable, "-c", code], cwd=str(REPO_ROOT), capture_output=True, text=True)
     assert proc.returncode == 0, f"import-order check failed:\n{proc.stdout}\n{proc.stderr}"
+
+
+def test_stage_b_cond_critic_dom_head_stage2_r1_and_d_couple_f() -> None:
+    """Stage B Exp 2: non-spatial head/cond_proj damping, conditional no-ETC Stage-2 R1 boost, and d_couple_f gate."""
+    from particlegan._unified_v21.optimizer import _compute_d_couple_f
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. critic_dom_gate damps BOTH Conv2d AND non-spatial head/cond_proj when is_cond_fiber=True & p_mem>0.25,
+    #    while keeping unconditioned (is_cond_fiber=False) head/Conv2d bit-exact identical to unified_v20!
+    class _WideCondSpatialD(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.c1 = nn.Conv2d(3, 128, 3, padding=1)
+            self.c2 = nn.Conv2d(128, 128, 3, stride=2, padding=1)
+            self.head = nn.Linear(128, 1)
+            self.cond_proj = nn.Linear(4, 128, bias=False)
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor | None = None) -> torch.Tensor:
+            h = torch.nn.functional.silu(self.c2(torch.nn.functional.silu(self.c1(x)))).mean(dim=(-2, -1))
+            out = self.head(h)
+            if c is not None:
+                out = out + (h * self.cond_proj(c)).sum(dim=1, keepdim=True)
+            return out
+
+    rng = torch.Generator().manual_seed(4201)
+    x_img = torch.randn(4, 3, 8, 8, generator=rng)
+    c_vec = torch.randn(4, 4, generator=rng)
+    prior_h = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(prior_h, seed=21)
+    r21 = get_recipe("unified_v21").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+    r20 = get_recipe("unified_v20").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+
+    d_base = _WideCondSpatialD()
+    init.deterministic_orthogonal_(d_base, seed=22)
+    dummy_g = nn.Linear(4, 2)
+
+    d_cmem = copy.deepcopy(d_base)
+    d_cstr = copy.deepcopy(d_base)
+    _, opt_cmem = r21.make_optimizers(copy.deepcopy(dummy_g), d_cmem, copy.deepcopy(prior_h))
+    _, opt_cstr = r21.make_optimizers(copy.deepcopy(dummy_g), d_cstr, copy.deepcopy(prior_h))
+    for opt_c, pm in ((opt_cmem, 0.85), (opt_cstr, 0.0)):
+        opt_c.record.t1c_cond_initialized = True
+        opt_c.record.margin_initialized = True
+        opt_c.record.ema_margin = 0.45
+        opt_c.record.ema_push_res = 0.10
+        opt_c.record.p_mem = pm
+        opt_c.record.ema_batch_size = 64.0
+    for d_m, opt_c in ((d_cmem, opt_cmem), (d_cstr, opt_cstr)):
+        opt_c.zero_grad()
+        d_m(x_img, c_vec).mean().backward()
+        opt_c.step()
+
+    head_disp_mem = float((d_cmem.head.weight - d_base.head.weight).norm().item())
+    head_disp_str = float((d_cstr.head.weight - d_base.head.weight).norm().item())
+    proj_disp_mem = float((d_cmem.cond_proj.weight - d_base.cond_proj.weight).norm().item())
+    proj_disp_str = float((d_cstr.cond_proj.weight - d_base.cond_proj.weight).norm().item())
+    assert head_disp_mem < head_disp_str * 0.90, (
+        f"critic_dom_head_mult failed to damp linear head: {head_disp_mem:.4e} vs {head_disp_str:.4e}"
+    )
+    assert proj_disp_mem < proj_disp_str * 0.90, (
+        f"critic_dom_head_mult failed to damp cond_proj: {proj_disp_mem:.4e} vs {proj_disp_str:.4e}"
+    )
+
+    # Unconditioned wide spatial critic must stay 0.00e+00 identical to stock unified_v20
+    d_u20 = copy.deepcopy(d_base)
+    d_u21 = copy.deepcopy(d_base)
+    _, opt_u20 = r20.make_optimizers(copy.deepcopy(dummy_g), d_u20, copy.deepcopy(prior_h))
+    _, opt_u21 = r21.make_optimizers(copy.deepcopy(dummy_g), d_u21, copy.deepcopy(prior_h))
+    for opt_u in (opt_u20, opt_u21):
+        opt_u.record.margin_initialized = True
+        opt_u.record.ema_margin = 0.45
+        opt_u.record.ema_push_res = 0.10
+        opt_u.record.p_mem = 0.85
+    opt_u21.record.ema_batch_size = 64.0
+    for d_m, opt_u in ((d_u20, opt_u20), (d_u21, opt_u21)):
+        opt_u.zero_grad()
+        d_m(x_img, None).mean().backward()
+        opt_u.step()
+    for p20, p21 in zip(d_u20.parameters(), d_u21.parameters()):
+        assert torch.equal(p20, p21), "unconditioned wide spatial critic drifted from unified_v20"
+
+    # 2. Conditional Stage-2 R1 no-ETC 1.25x boost vs exact unconditioned parity with unified_v20
+    def _eval_stage2_lam(recipe_obj: Any, *, is_cond: bool, etc_active: bool) -> torch.Tensor:
+        d_tmp = _WideCondSpatialD()
+        _, od_tmp = recipe_obj.make_optimizers(copy.deepcopy(dummy_g), d_tmp, copy.deepcopy(prior_h))
+        pen_k = recipe_obj.make_critic_penalty(od_tmp)
+        rec = od_tmp.record
+        rec._critic_spatial_cap = 1.0
+        rec.margin_initialized = True
+        rec.grad_sq_initialized = True
+        rec.ema_margin = 0.40
+        rec.ema_push_res = 0.10
+        rec.p_mem = 0.85
+        rec.ema_grad_sq = 0.25
+        rec._etc_active = etc_active
+        kw: dict[str, Any] = dict(
+            img_floor=0.05,
+            coord_var=torch.tensor(0.35),
+            has_batchnorm=False,
+        )
+        if recipe_obj.name == "unified_v21":
+            kw["is_conditioned"] = is_cond
+        return pen_k.regularizer._compute_zero_jensen_hill_lambda(torch.tensor(0.25), **kw)
+
+    lam_u20 = _eval_stage2_lam(r20, is_cond=False, etc_active=False)
+    lam_u21 = _eval_stage2_lam(r21, is_cond=False, etc_active=False)
+    lam_c21 = _eval_stage2_lam(r21, is_cond=True, etc_active=False)
+    lam_c21_etc = _eval_stage2_lam(r21, is_cond=True, etc_active=True)
+    assert torch.equal(lam_u20, lam_u21), "unconditioned Stage-2 R1 lambda drifted from unified_v20"
+    assert float(lam_c21.item()) > float(lam_u21.item()) * 1.10, (
+        f"conditional no-ETC Stage-2 boost did not raise lam_eff: {float(lam_c21.item())} vs {float(lam_u21.item())}"
+    )
+    assert torch.equal(lam_c21_etc, lam_u21), "conditional Stage-2 boost must turn off when _etc_active is True"
+
+    # 3. _compute_d_couple_f on-manifold upper gate: preserves stock uncond B>=16 while coupling cond/small-B
+    rec_dc = UnifiedV21StepRecord()
+    rec_dc.margin_initialized = True
+    rec_dc.ema_margin = 1.60
+    rec_dc.ema_push_res = 0.14
+    f_stock = _compute_d_couple_f(rec_dc, 0.60, is_cond_fiber=False, is_small_b=False)
+    f_cond = _compute_d_couple_f(rec_dc, 0.60, is_cond_fiber=True, is_small_b=False)
+    f_small_b = _compute_d_couple_f(rec_dc, 0.60, is_cond_fiber=False, is_small_b=True)
+    assert f_stock == 1.0, f"stock uncond B>=16 d_couple_f must stay 1.0 at m=1.6, got {f_stock}"
+    assert f_cond < 0.70, f"cond on-manifold d_couple_f did not engage at m=1.6, pr=0.14: {f_cond}"
+    assert f_small_b < 0.70, f"small-B on-manifold d_couple_f did not engage at m=1.6, pr=0.14: {f_small_b}"
+    # Off-manifold (pr=0.50) must release back to 1.0
+    rec_dc.ema_push_res = 0.50
+    assert _compute_d_couple_f(rec_dc, 0.60, is_cond_fiber=True, is_small_b=True) == 1.0
+
+
+def test_stage_b_small_b_etc_dedup_sb_m_pacing_and_fresh_continuation() -> None:
+    """Stage B Exp 3: _etc_ring dedup, sb_m G direction EMA (fast/dense/slow + strict ckpt), D pacing, & B=4 continuation."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. _etc_ring scale-invariant deduplication: finite-pool repeats never trigger dup_2 > 0.05 ETC kill
+    rng = torch.Generator().manual_seed(4301)
+    pool = torch.randn(12, 3, 8, 8, generator=rng)
+    rec_etc = UnifiedV21StepRecord()
+    rec_etc.ema_push_res = 0.10
+    rec_etc.p_mem = 0.85
+    for step in range(40):
+        idx = torch.randint(0, 12, (4,), generator=rng)
+        if step % 3 == 0:
+            idx[1] = idx[0]
+        rec_etc.prepare_step_etc(pool[idx])
+        assert rec_etc._etc_ring is not None
+        buf = rec_etc._etc_ring["data"].float().flatten(1)
+        if int(buf.shape[0]) >= 2:
+            d_mat = torch.cdist(buf, buf, p=2.0)
+            d_mat.fill_diagonal_(float("inf"))
+            assert float(d_mat.min().item()) > 1e-4, f"duplicate row entered _etc_ring at step {step}"
+        if int(buf.shape[0]) >= 6:
+            assert rec_etc._etc_active is True, f"finite-pool repeats killed ETC at step {step}"
+
+    # Scale-invariance of _etc_ring deduplication at 1e-5 scale
+    rec_tiny = UnifiedV21StepRecord()
+    rec_tiny.ema_push_res = 0.10
+    rec_tiny.p_mem = 0.85
+    tiny_pool = pool[:6] * 1e-5
+    rec_tiny.prepare_step_etc(tiny_pool[:2])
+    assert rec_tiny._etc_ring is not None and int(rec_tiny._etc_ring["data"].shape[0]) == 2
+    rec_tiny.prepare_step_etc(torch.stack((tiny_pool[0], tiny_pool[2]), dim=0))
+    assert int(rec_tiny._etc_ring["data"].shape[0]) == 3
+
+    # 2. Small-B G unit-direction EMA sb_m: active for 0 < ema_batch_size < 16 on GN critics (where H1 is off)
+    #    across fast/dense/slow paths, exact degree-0 scale invariance on extreme 1e-25 grads, zero allocation at B>=16.
+    class _MixedG(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.lin = nn.Linear(8, 8)  # 2D weight (dense2d_ready) + 1D bias (fast_ready)
+            self.conv = nn.Conv2d(2, 2, 3, padding=1)  # 4D weight (fast_ready)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            h = self.lin(z).view(-1, 2, 2, 2)
+            return self.conv(h).flatten(1)
+
+    r21 = get_recipe("unified_v21").replace(
+        z_dim=8, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+    prior_b = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)
+    init.deterministic_orthogonal_(prior_b, seed=31)
+    d_gn = nn.Sequential(
+        nn.Conv2d(2, 16, 3, padding=1),
+        nn.GroupNorm(4, 16),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(16, 1),
+    )
+    init.deterministic_orthogonal_(d_gn, seed=32)
+    d_dummy = nn.Sequential(nn.Linear(8, 16), nn.SiLU(), nn.Linear(16, 1))
+    init.deterministic_orthogonal_(d_dummy, seed=32)
+
+    g_b4 = _MixedG()
+    init.deterministic_orthogonal_(g_b4, seed=30)
+    g_b64 = copy.deepcopy(g_b4)
+    g_tiny = copy.deepcopy(g_b4)
+    opt_g4, opt_d4 = r21.make_optimizers(g_b4, copy.deepcopy(d_gn), copy.deepcopy(prior_b))
+    opt_g64, opt_d64 = r21.make_optimizers(g_b64, copy.deepcopy(d_gn), copy.deepcopy(prior_b))
+    opt_gt, opt_dt = r21.make_optimizers(g_tiny, copy.deepcopy(d_gn), copy.deepcopy(prior_b))
+    assert opt_g4._active_record() is opt_d4.record
+    opt_d4.record.ema_batch_size = 4.0
+    opt_d64.record.ema_batch_size = 64.0
+    opt_dt.record.ema_batch_size = 4.0
+
+    # Two steps with flipping gradient signs: B=4 sb_m smooths direction while B=64 allocates 0 sb_m buffers
+    for step_sign in (1.0, -0.5):
+        g_in = torch.randn(4, 8, generator=rng)
+        for g_m, opt_g, sc in ((g_b4, opt_g4, 1.0), (g_b64, opt_g64, 1.0), (g_tiny, opt_gt, 1e-25)):
+            opt_g.zero_grad()
+            loss = (g_m(g_in) * (step_sign * sc)).sum()
+            constraint_geometry_backward(loss, opt_g, (loss,))
+            opt_g.step()
+
+    assert all("sb_m" in opt_g4.state[p] for p in g_b4.parameters()), "B=4 must allocate sb_m on all G params"
+    assert all("sb_m" not in opt_g64.state[p] for p in g_b64.parameters()), "B=64 must allocate 0 sb_m buffers"
+    assert all("sb_m" in opt_gt.state[p] for p in g_tiny.parameters()), "slow _apply_param path must allocate sb_m"
+    # Degree-0 scale invariance: 1e-25 scaled grads produce identical unit sb_m & identical parameter updates
+    for p4, pt in zip(g_b4.parameters(), g_tiny.parameters()):
+        assert torch.allclose(opt_g4.state[p4]["sb_m"], opt_gt.state[pt]["sb_m"], rtol=1e-4, atol=1e-5)
+        assert torch.allclose(p4, pt, rtol=1e-4, atol=1e-5)
+
+    # Strict sb_m validation in validate_state_dict (reject wrong shape, wrong dtype, NaN/Inf)
+    sd_ok = opt_g4.state_dict()
+    p0_id = sd_ok["param_groups"][0]["params"][0]
+    for bad_sbm in (
+        torch.zeros(1, dtype=torch.float32),
+        sd_ok["state"][p0_id]["sb_m"].to(dtype=torch.bfloat16),
+        sd_ok["state"][p0_id]["sb_m"].to(dtype=torch.float16),
+        torch.full_like(sd_ok["state"][p0_id]["sb_m"], float("nan")),
+        torch.full_like(sd_ok["state"][p0_id]["sb_m"], float("inf")),
+    ):
+        bad_sd = copy.deepcopy(sd_ok)
+        bad_sd["state"][p0_id]["sb_m"] = bad_sbm
+        with pytest.raises(ValueError):
+            opt_g4.validate_state_dict(bad_sd)
+
+    # 3. Small-B on-manifold D margin brake: active when pr<0.35 & m>1.0 on uncond small-B, ZERO braking off-manifold (pr>=0.35),
+    #    AND strictly inactive (0.00e+00) on non-spatial conditional MLPs (4A/4B) while remaining active on spatial Conv2d cond critics!
+    for pr_val, expect_damped in ((0.12, True), (0.50, False)):
+        d_s = copy.deepcopy(d_dummy)
+        d_l = copy.deepcopy(d_dummy)
+        _, od_s = r21.make_optimizers(copy.deepcopy(g_b4), d_s, copy.deepcopy(prior_b))
+        _, od_l = r21.make_optimizers(copy.deepcopy(g_b4), d_l, copy.deepcopy(prior_b))
+        for od, b_val in ((od_s, 4.0), (od_l, 64.0)):
+            od.record.ema_batch_size = b_val
+            od.record.margin_initialized = True
+            od.record.ema_margin = 2.20
+            od.record.ema_push_res = pr_val
+        x_d = torch.randn(4, 8, generator=rng)
+        w0 = d_s[0].weight.detach().clone()
+        for d_m, od in ((d_s, od_s), (d_l, od_l)):
+            od.zero_grad()
+            d_m(x_d).mean().backward()
+            od.step()
+        disp_s = float((d_s[0].weight - w0).norm().item())
+        disp_l = float((d_l[0].weight - w0).norm().item())
+        if expect_damped:
+            assert disp_s < disp_l * 0.55, f"small-B on-manifold D brake too weak: {disp_s:.4e} vs {disp_l:.4e}"
+        else:
+            assert math.isclose(disp_s, disp_l, rel_tol=1e-6, abs_tol=1e-7), (
+                f"small-B D brake leaked off-manifold (pr={pr_val}): {disp_s:.4e} vs {disp_l:.4e}"
+            )
+
+    # Non-spatial conditional MLP (4A/4B) must NOT allocate sb_m or fire small-B D brake / cond d_couple_f upper gate
+    g_cmlp = copy.deepcopy(g_b4)
+    d_cmlp_b2 = copy.deepcopy(d_dummy)
+    d_cmlp_b64 = copy.deepcopy(d_dummy)
+    og_c2, od_c2 = r21.make_optimizers(g_cmlp, d_cmlp_b2, copy.deepcopy(prior_b))
+    _, od_c64 = r21.make_optimizers(copy.deepcopy(g_b4), d_cmlp_b64, copy.deepcopy(prior_b))
+    for od_c, b_val in ((od_c2, 2.0), (od_c64, 64.0)):
+        od_c.record.t1c_cond_initialized = True
+        od_c.record.ema_batch_size = b_val
+        od_c.record.margin_initialized = True
+        od_c.record.ema_margin = 2.20
+        od_c.record.ema_push_res = 0.12
+        od_c.record._g_func_gain = 0.50
+    x_cmlp = torch.randn(4, 8, generator=rng)
+    for d_m, od_c in ((d_cmlp_b2, od_c2), (d_cmlp_b64, od_c64)):
+        od_c.zero_grad()
+        d_m(x_cmlp).mean().backward()
+        od_c.step()
+    for p2, p64 in zip(d_cmlp_b2.parameters(), d_cmlp_b64.parameters()):
+        assert torch.equal(p2, p64), "non-spatial conditional MLP D drifted at B=2 vs B=64"
+    og_c2.zero_grad()
+    loss_cmlp = g_cmlp(x_cmlp).sum()
+    constraint_geometry_backward(loss_cmlp, og_c2, (loss_cmlp,))
+    og_c2.step()
+    assert all("sb_m" not in st for st in og_c2.state.values()), "sb_m leaked onto conditional fiber G"
+
+    # 4. Fresh-process B=4 checkpoint continuation across sb_m + _etc_ring dedup + small-B D margin brake
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        bp, cp, rp, sp = tmp / "b4_pool.pt", tmp / "c4.pt", tmp / "r4.pt", tmp / "s4.pt"
+        pool_b4 = torch.randn(8, 3, 16, 16, generator=rng)
+        idx_seq = [
+            torch.tensor([0, 1, 2, 3]),
+            torch.tensor([2, 3, 4, 5]),  # overlaps with step 0
+            torch.tensor([4, 5, 6, 7]),  # reaches N=8 >= 6 in deduped ring
+            torch.tensor([0, 0, 1, 6]),  # intra-batch + ring repeat
+            torch.tensor([1, 2, 5, 7]),
+            torch.tensor([3, 4, 6, 7]),
+        ]
+        torch.save({"pool": pool_b4, "idx": idx_seq}, bp)
+        driver = f"""
+import sys, torch
+from torch import nn
+from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+def mk(seed):
+    g_m = nn.Sequential(
+        nn.Linear(4, 16),
+        nn.Unflatten(1, (1, 4, 4)),
+        nn.ConvTranspose2d(1, 4, 4, stride=2, padding=1),
+        nn.SiLU(),
+        nn.ConvTranspose2d(4, 3, 4, stride=2, padding=1),
+    )
+    d_m = nn.Sequential(
+        nn.Conv2d(3, 16, 3, padding=1),
+        nn.GroupNorm(4, 16),
+        nn.SiLU(),
+        nn.Conv2d(16, 16, 3, stride=2, padding=1),
+        nn.GroupNorm(4, 16),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(16, 1),
+    )
+    pr = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(g_m, seed=seed)
+    init.deterministic_orthogonal_(d_m, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    r = get_recipe("unified_v21").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
+
+payload = torch.load({str(bp)!r}, weights_only=True)
+pool, idx_seq = payload["pool"], payload["idx"]
+if sys.argv[1] == "ref":
+    tr = mk(0)
+    etc_seen = [0]
+    tr.D.register_forward_hook(lambda _m, _i, _o: etc_seen.__setitem__(0, etc_seen[0] + int(bool(tr.opt_d.record._etc_active))))
+    for i in range(2):
+        tr.step(pool[idx_seq[i]])
+    rec = tr.opt_d.record
+    assert rec.ema_batch_size == 4.0
+    assert all("sb_m" in tr.opt_g.state[p] for p in tr.G.parameters())
+    assert rec._etc_ring is not None and int(rec._etc_ring["data"].shape[0]) == 6
+    rec.ema_push_res = 0.12
+    rec.ema_margin = 1.80
+    rec.margin_initialized = True
+    rec.p_mem = 0.80
+    torch.save(tr.state_dict(), {str(cp)!r})
+    for i in range(2, 6):
+        tr.step(pool[idx_seq[i]])
+    assert etc_seen[0] > 0, "deduped B=4 ETC ring did not activate"
+    assert tr.opt_d.record._etc_ring is not None and int(tr.opt_d.record._etc_ring["data"].shape[0]) == 8
+    torch.save(
+        {{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+          "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}},
+        {str(rp)!r},
+    )
+else:
+    tr = mk(99)
+    tr.load_state_dict(torch.load({str(cp)!r}, weights_only=False))
+    assert tr.opt_d.record.ema_batch_size == 4.0
+    assert all("sb_m" in tr.opt_g.state[p] for p in tr.G.parameters())
+    for i in range(2, 6):
+        tr.step(pool[idx_seq[i]])
+    torch.save(
+        {{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+          "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}},
+        {str(sp)!r},
+    )
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, f"B=4 ref failed:\n{p1.stdout}\n{p1.stderr}"
+        p2 = subprocess.run([sys.executable, "-c", driver, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, f"B=4 resume failed:\n{p2.stdout}\n{p2.stderr}"
+        ra, rb = torch.load(rp, weights_only=False), torch.load(sp, weights_only=False)
+        for k in ("G", "D", "prior", "og", "od"):
+            _assert_state_equal(ra[k], rb[k], f"small_b_stage_b.{k}")
+
+
+def test_stage_b_leaf_secant_triangle_bound_and_b64_bit_exact_v20_parity() -> None:
+    """Stage B Exp 5B triangle bound for K>1 leaf adapters + 0.00e+00 unified_v20 parity on B>=64 uncond controls."""
+    from particlegan import GANTrainer
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. K=3 chained leaf-submodule hook-injected adapter contracts gain tightly via triangle perp_sum
+    class _FrozenBB3(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.base = nn.Linear(4, 16)
+            self.out_proj = nn.Linear(16, 2)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.out_proj(self.base(z)) * 45.0
+
+    class _DeepBypassedAdapter(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc1 = nn.Linear(16, 24)
+            self.fc2 = nn.Linear(24, 24)
+            self.fc3 = nn.Linear(24, 16)
+
+        def compute_delta(self, h: torch.Tensor) -> torch.Tensor:
+            return self.fc3(torch.nn.functional.silu(self.fc2(torch.nn.functional.silu(self.fc1(h)))))
+
+        def forward(self, h: torch.Tensor) -> torch.Tensor:
+            raise AssertionError("bypassed adapter.forward() must not be called")
+
+    rng = torch.Generator().manual_seed(4401)
+    bb = _FrozenBB3()
+    ad = _DeepBypassedAdapter()
+    disc = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 1))
+    prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(bb, seed=40)
+    for p in bb.parameters():
+        p.requires_grad_(False)
+    init.deterministic_orthogonal_(ad, seed=41)
+    init.deterministic_orthogonal_(disc, seed=42)
+    init.deterministic_orthogonal_(prior, seed=43)
+    bb.base.register_forward_hook(lambda _m, _i, out: out + ad.compute_delta(out))
+    r21 = get_recipe("unified_v21").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+    opt_g, opt_d = r21.make_optimizers(ad, disc, prior)
+    loss_fn = r21.make_loss()
+    bind_formulation_records(opt_d, opt_g, loss_fn)
+    for _ in range(25):
+        xr = torch.randn(32, 2, generator=rng)
+        z = torch.randn(32, 4, generator=rng)
+        opt_d.zero_grad()
+        with torch.no_grad():
+            xfd = bb(z)
+        loss_fn.d_loss(disc(xr), disc(xfd)).backward()
+        opt_d.step()
+        opt_g.zero_grad()
+        xfg = bb(z)
+        assert len(opt_d.record._g_submod_probes) == 3
+        gl = loss_fn.g_loss(disc(xfg), disc(xr).detach())
+        constraint_geometry_backward(gl, opt_g, (gl,))
+        opt_g.step()
+    assert opt_g.probe_consumptions == 25
+    assert float(opt_g._ema_func_gain) < 0.80
+
+    # 2. Strict 0.00e+00 bit-exact unified_v20 parity on B=64 unconditioned controls (16x16, 48x48, and 2D MLP)
+    def _run_uncond_b64(recipe_name: str, kind: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        if kind == "mlp":
+            g_m: nn.Module = nn.Sequential(nn.Linear(4, 32), nn.SiLU(), nn.Linear(32, 2))
+            d_m: nn.Module = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 1))
+            z_d = 4
+        else:
+            sz = int(kind)
+            g_m = nn.Sequential(
+                nn.Linear(8, 3 * (sz // 4) * (sz // 4)),
+                nn.Unflatten(1, (3, sz // 4, sz // 4)),
+                nn.ConvTranspose2d(3, 8, 4, stride=2, padding=1),
+                nn.GroupNorm(4, 8),
+                nn.SiLU(),
+                nn.ConvTranspose2d(8, 3, 4, stride=2, padding=1),
+            )
+            d_m = nn.Sequential(
+                nn.Conv2d(3, 16, 4, stride=2, padding=1),
+                nn.GroupNorm(4, 16),
+                nn.SiLU(),
+                nn.Conv2d(16, 16, 4, stride=2, padding=1),
+                nn.GroupNorm(4, 16),
+                nn.SiLU(),
+                nn.AdaptiveAvgPool2d(1),
+                nn.Flatten(),
+                nn.Linear(16, 1),
+            )
+            z_d = 8
+        pr = MoGParticlePrior(num_particles=16, z_dim=z_d, sigma=0.25)
+        init.deterministic_orthogonal_(g_m, seed=0)
+        init.deterministic_orthogonal_(d_m, seed=1)
+        init.deterministic_orthogonal_(pr, seed=2)
+        cfg = get_recipe(recipe_name).replace(
+            z_dim=z_d, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+        )
+        tr = GANTrainer(cfg, g_m, d_m, prior=pr, seed=0)
+        data_g = torch.Generator().manual_seed(4402)
+        for _ in range(4):
+            if kind == "mlp":
+                xb = torch.randn(64, 2, generator=data_g)
+            else:
+                sz = int(kind)
+                xb = torch.randn(64, 3, sz, sz, generator=data_g)
+            tr.step(xb)
+        if recipe_name == "unified_v21":
+            assert all("sb_m" not in st for st in tr.opt_g.state.values()), f"sb_m leaked on B=64 {kind}"
+            assert tr.opt_d.record.ema_batch_size == 64.0
+        return (
+            {k: v.clone() for k, v in tr.G.state_dict().items()},
+            {k: v.clone() for k, v in tr.D.state_dict().items()},
+            copy.deepcopy(tr.prior.state_dict()),
+        )
+
+    for kind in ("mlp", "16", "48"):
+        g20, d20, p20 = _run_uncond_b64("unified_v20", kind)
+        g21, d21, p21 = _run_uncond_b64("unified_v21", kind)
+        _assert_state_equal(g20, g21, f"b64_parity_{kind}.G")
+        _assert_state_equal(d20, d21, f"b64_parity_{kind}.D")
+        _assert_state_equal(p20, p21, f"b64_parity_{kind}.prior")

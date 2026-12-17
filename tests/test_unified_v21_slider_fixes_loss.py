@@ -461,3 +461,176 @@ print(json.dumps({
     assert abs(rec_th_ref._thermal_scale - rec_th_b._thermal_scale) <= 1e-12
     assert abs(rec_th_ref.ema_residual - rec_th_b.ema_residual) <= 1e-12
     assert abs(rec_th_ref.t1c_cond_ema - rec_th_b.t1c_cond_ema) <= 1e-12
+
+
+def test_l1_eb_loo_r2_edge_guards_and_stochastic_highd_preservation() -> None:
+    """Fix L1 (#94 #1): constant-target / identical-c edge guards (g1=g2=0, finite) & Stoch-512 preservation."""
+    g = torch.Generator().manual_seed(17)
+
+    # 1. Constant target after carrier removal (4B_const style: y = c + const, d=512, B=2)
+    bank_c = UnifiedV21CondFiberBank()
+    const_delta = torch.randn((1, 512), generator=g) * 0.1
+    for _ in range(16):
+        c = torch.randn((2, 512), generator=g)
+        y = c + const_delta
+        x = c + const_delta + 0.01 * torch.randn((2, 512), generator=g)
+        bank_c.update_stratum((0,), c, x, y)
+    c_q = torch.randn((2, 512), generator=g)
+    q_c = bank_c.query_stratum((0,), c_q, c_q + const_delta, c_q + const_delta)
+    assert q_c is not None
+    assert q_c["g1"] == 0.0 and q_c["g2"] == 0.0 and q_c["u_drift"] == 0.0
+    assert torch.isfinite(q_c["m_y"]).all() and torch.isfinite(q_c["ey_stat_r"]).all()
+    assert float((q_c["m_y"] - (c_q + const_delta)).abs().max().item()) < 1e-4
+
+    # 2. Identical conditioning rows (med_d2_raw == 0.0): loc_conf == 1.0, finite loss & grad
+    rec_id = UnifiedV21StepRecord()
+    c_same = torch.ones((4, 64))
+    y_same = c_same + 0.2 * torch.randn((4, 64), generator=g)
+    for _ in range(3):
+        x_same = (c_same + 0.2 * torch.randn((4, 64), generator=g)).requires_grad_(True)
+        loss_s = unified_v21_conditional_loss(x_same, y_same, c_same, record=rec_id)
+        loss_s.backward()
+        assert torch.isfinite(loss_s) and x_same.grad is not None and torch.isfinite(x_same.grad).all()
+    q_same = rec_id.cond_fiber_bank.query_stratum((0,), c_same, y_same, y_same)
+    assert q_same is not None and q_same["loc_conf"] == 1.0
+
+    # 3. Pure high-D stochastic noise (R=256 < d_c=512, Y = c + 0.5*eps_4): g1=g2=u_drift=0, zero variance collapse
+    torch.manual_seed(0)
+    q4, _ = torch.linalg.qr(torch.randn(512, 4))
+    rec_st = UnifiedV21StepRecord()
+    w_z = torch.nn.Parameter(torch.randn(8, 512) * 0.05)
+    opt_st = torch.optim.Adam([w_z], lr=0.01)
+    for _ in range(350):
+        c = torch.randn(16, 512)
+        y = c + (0.5 * torch.randn(16, 4)) @ q4.T
+        x = c + torch.randn(16, 8) @ w_z
+        loss_st = unified_v21_conditional_loss(x, y, c, record=rec_st)
+        opt_st.zero_grad()
+        loss_st.backward()
+        opt_st.step()
+    with torch.no_grad():
+        q_st = rec_st.cond_fiber_bank.query_stratum((0,), c, x.detach(), y)
+        assert q_st is not None
+        assert q_st["g1"] == 0.0 and q_st["g2"] == 0.0 and q_st["u_drift"] == 0.0
+        res4 = (torch.randn(512, 8) @ w_z) @ q4
+        eigs_st = torch.linalg.eigvalsh((res4.T @ res4) / (512.0 * 0.25))
+        assert float(eigs_st.mean().item()) >= 0.45, f"Stoch-512 collapsed: eigs={eigs_st.tolist()}"
+        assert float(eigs_st.max().item()) <= 2.0, f"Stoch-512 exploded: eigs={eigs_st.tolist()}"
+
+
+def test_l2_z_innov_stationary_b2_no_purge_and_c_jump_adaptation() -> None:
+    """Fix L2 (#94 #2): stationary i.i.d. B=2 d=512 fills ring to R=256; genuine c_jump triggers fast purge."""
+    g = torch.Generator().manual_seed(29)
+    d = 512
+    w1 = torch.randn((d, d), generator=g) / math.sqrt(d)
+    rec = UnifiedV21StepRecord()
+    for _ in range(140):
+        c = torch.randn((2, d), generator=g)
+        y = c + 0.25 * torch.tanh(c @ w1)
+        x = c.clone().requires_grad_(True)
+        loss = unified_v21_conditional_loss(x, y, c, record=rec)
+        assert torch.isfinite(loss)
+    ring_len_stat = int(rec.cond_fiber_bank.strata[(0,)]["ring_c"].shape[0])
+    assert ring_len_stat == 256, f"Stationary B=2 d=512 ring falsely purged: R={ring_len_stat}"
+
+    # Verify r2_loo detects genuine underdetermined nonlinear drift once filled
+    c_ev = torch.randn((2, d), generator=g)
+    y_ev = c_ev + 0.25 * torch.tanh(c_ev @ w1)
+    q_ev = rec.cond_fiber_bank.query_stratum((0,), c_ev, c_ev, y_ev)
+    assert q_ev is not None and q_ev["u_drift"] > 0.5 and q_ev["loc_conf"] < 0.40
+
+    # Genuine covariate shift (c -> c + 6.0) MUST trigger fast ring purge via c_jump
+    c_shift = torch.randn((2, d), generator=g) + 6.0
+    y_shift = c_shift + 0.25 * torch.tanh(c_shift @ w1)
+    q_sh = rec.cond_fiber_bank.query_stratum((0,), c_shift, c_shift, y_shift)
+    assert q_sh is not None and float(q_sh["z_innov"]) > rec.cond_fiber_bank.innov_threshold
+    rec.cond_fiber_bank.update_stratum((0,), c_shift, c_shift, y_shift, z_innov=float(q_sh["z_innov"]))
+    ring_len_after = int(rec.cond_fiber_bank.strata[(0,)]["ring_c"].shape[0])
+    assert ring_len_after < 128, f"Genuine c_jump failed to purge stale ring: R={ring_len_after}"
+
+
+def test_l3_dual_equilibrium_unbiasedness_and_restorative_sign() -> None:
+    """Fix L3 (#94 #3): near-zero gradient at equilibrium s=1.0, restorative sign under s=0.3 collapse & s=1.8 inflation."""
+    g = torch.Generator().manual_seed(41)
+    d_c, d_x = 64, 512
+    q_c, _ = torch.linalg.qr(torch.randn((d_c, 4), generator=g))
+    q_x, _ = torch.linalg.qr(torch.randn((d_x, 4), generator=g))
+    w_lin = torch.randn((4, 4), generator=g) * 0.8
+    w_nl = torch.randn((4, 4), generator=g) * 0.5
+    fiber_std = 0.20
+
+    def _sample(bs: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        u = torch.randn((bs, 4), generator=g)
+        c = u @ q_c.T + torch.randn((bs, d_c), generator=g) * (0.15 / math.sqrt(d_c))
+        m4 = u @ w_lin + 0.28 * torch.tanh(u @ w_nl)
+        m_true = m4 @ q_x.T
+        eps = (fiber_std * torch.randn((bs, 4), generator=g)) @ q_x.T
+        return c, m_true, m_true + eps
+
+    bank = UnifiedV21CondFiberBank()
+    for _ in range(20):
+        c, m_true, y = _sample(16)
+        _, _, y_ind = _sample(16)
+        eps_x = y_ind - (y_ind @ q_x) @ q_x.T + (fiber_std * torch.randn((16, 4), generator=g)) @ q_x.T
+        bank.update_stratum((0,), c, m_true + eps_x, y)
+
+    rec = UnifiedV21StepRecord()
+    rec.cond_fiber_bank = bank
+    rec._in_probe = True
+
+    mean_grad: dict[float, float] = {}
+    for scale in (0.3, 1.0, 1.8):
+        grads = []
+        for _ in range(30):
+            c, m_true, y = _sample(16)
+            eps_x = (fiber_std * torch.randn((16, 4), generator=g)) @ q_x.T
+            s_p = torch.tensor(scale, requires_grad=True)
+            x = m_true + s_p * eps_x
+            loss = unified_v21_conditional_loss(x, y, c, record=rec, imq_active_scale=0.0)
+            loss.backward()
+            assert s_p.grad is not None and torch.isfinite(s_p.grad)
+            grads.append(float(s_p.grad.item()))
+        mean_grad[scale] = sum(grads) / len(grads)
+
+    # Restorative signs: negative at s=0.3 (pushes variance UP), positive at s=1.8 (pushes variance DOWN)
+    assert mean_grad[0.3] < -0.03, f"Collapse restorative sign failed: dL/ds(0.3)={mean_grad[0.3]:+.4f}"
+    assert mean_grad[1.8] > +0.06, f"Inflation restorative sign failed: dL/ds(1.8)={mean_grad[1.8]:+.4f}"
+    # Near-zero equilibrium bias at s=1.0 (at least 4x smaller than collapse & 10x smaller than inflation!)
+    assert abs(mean_grad[1.0]) < 0.025, f"Equilibrium bias too large at s=1.0: dL/ds(1.0)={mean_grad[1.0]:+.4f}"
+    assert abs(mean_grad[1.0]) < 0.25 * min(abs(mean_grad[0.3]), abs(mean_grad[1.8]))
+
+
+def test_l4_unaligned_spatial_and_primal_bit_exact_v20_parity() -> None:
+    """Verify 0.00e+00 bit-exact parity vs stock unified_v20 on unaligned spatial (Exp 2B/2C) & Primal Bank paths."""
+    from particlegan._unified_v20.critic import UnifiedV20StepRecord
+    from particlegan._unified_v20.loss import unified_v20_conditional_loss
+
+    g = torch.Generator().manual_seed(73)
+    # 1. Unaligned spatial (16D -> 3x16x16, B=16): 0.00e+00 bit-exact
+    c_sp = torch.randn((16, 16), generator=g)
+    y_sp = torch.randn((16, 3, 16, 16), generator=g)
+    x_sp_20 = torch.randn((16, 3, 16, 16), generator=g).requires_grad_(True)
+    x_sp_21 = x_sp_20.detach().clone().requires_grad_(True)
+    r20 = UnifiedV20StepRecord()
+    r21 = UnifiedV21StepRecord()
+    l20 = unified_v20_conditional_loss(x_sp_20, y_sp, c_sp, record=r20)
+    l21 = unified_v21_conditional_loss(x_sp_21, y_sp, c_sp, record=r21)
+    l20.backward()
+    l21.backward()
+    assert float((l20 - l21).abs().item()) == 0.0
+    assert float((x_sp_20.grad - x_sp_21.grad).abs().max().item()) == 0.0
+
+    # 2. Primal Bank (d_c=4, d_x=8, B=16): 0.00e+00 bit-exact loss & gradients across 10 steps
+    r20p = UnifiedV20StepRecord()
+    r21p = UnifiedV21StepRecord()
+    for _ in range(10):
+        c_p = torch.randn((16, 4), generator=g)
+        y_p = torch.randn((16, 8), generator=g)
+        x_p20 = torch.randn((16, 8), generator=g).requires_grad_(True)
+        x_p21 = x_p20.detach().clone().requires_grad_(True)
+        lp20 = unified_v20_conditional_loss(x_p20, y_p, c_p, record=r20p)
+        lp21 = unified_v21_conditional_loss(x_p21, y_p, c_p, record=r21p)
+        lp20.backward()
+        lp21.backward()
+        assert float((lp20 - lp21).abs().item()) == 0.0
+        assert float((x_p20.grad - x_p21.grad).abs().max().item()) == 0.0

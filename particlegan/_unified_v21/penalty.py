@@ -3078,6 +3078,7 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         coord_var: Optional[torch.Tensor] = None,
         alpha_ema: float = 0.35,
         has_batchnorm: bool = False,
+        is_conditioned: bool = False,
         w_acc: float = 1.0,
         s_obs_override: Optional[torch.Tensor] = None,
         seed_on_uninit: Optional[bool] = None,
@@ -3177,8 +3178,11 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
             else:
                 cov_energy_cap = float(_COV_R1_ENERGY_CAP)
                 g_margin = torch.where(m_init & fin4[2], 1.0 - g_m_raw, z64)
-            raw_cov = (cov_r1_floor * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
-            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / cov_energy_cap))
+            # Modest Stage-2 compensation when conditional D(x, c) runs without Stage-1 ETC (0.00e+00 on uncond controls):
+            cond_no_etc_boost = 1.25 if (is_conditioned and (not bool(getattr(rec, "_etc_active", False)))) else 1.0
+            cov_energy_cap_eff = cov_energy_cap * cond_no_etc_boost
+            raw_cov = (cov_r1_floor * cond_no_etc_boost * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
+            cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / cov_energy_cap_eff))
             cov_floor = torch.where(torch.isfinite(var_d) & torch.isfinite(cov_bounded), cov_bounded, z64)
             lam_eff = (lam_cap + float(img_floor) * float(w_acc) + cov_floor).to(dtype=torch.float32).detach()
         elif img_floor > 0.0:
@@ -5230,6 +5234,7 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                             img_floor=img_floor,
                             coord_var=coord_var,
                             has_batchnorm=has_batchnorm,
+                            is_conditioned=is_conditioned,
                             w_acc=w_acc,
                             s_obs_override=s_obs_img,
                         )

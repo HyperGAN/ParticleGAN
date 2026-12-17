@@ -89,6 +89,29 @@ from torch import nn
 from torch.optim import Optimizer
 
 from .._unified_v4.optimizer import _QUINTIC_COEFFS, _smoothstep01
+
+
+def _compute_d_couple_f(
+    rec: Any,
+    d_couple_g_pre: float,
+    *,
+    is_cond_fiber: bool,
+    is_small_b: bool,
+) -> float:
+    """Compute two-player critic coupling factor ``d_couple_f`` (0 extra syncs; exact stock formula when uncond B>=16)."""
+    if not getattr(rec, "margin_initialized", False):
+        return 1.0
+    ema_m = float(getattr(rec, "ema_margin", 0.0))
+    m_lo = _smoothstep01((ema_m - 0.28) / 0.22)
+    m_hi = _smoothstep01((1.40 - ema_m) / 0.30)
+    if is_cond_fiber or is_small_b:
+        cur_pr = float(getattr(rec, "ema_push_res", 1.0))
+        if math.isfinite(cur_pr):
+            onman_hi = _smoothstep01((0.35 - cur_pr) / 0.15)
+            if onman_hi > m_hi:
+                m_hi = onman_hi
+    m_gate = m_lo * m_hi
+    return (1.0 - m_gate) + m_gate * d_couple_g_pre
 from .critic import _eval_v21_probe_forward as _eval_probe_forward
 from .._unified_v11.optimizer import (
     UnifiedV11EquilibratedOptimizer,
@@ -2869,6 +2892,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
         critic_rel_mult: float = _REL_SMOOTH_CRITIC,
         critic_sv_floor: float = 1.0,
         critic_dom_gate: float = 0.0,
+        critic_dom_head_mult: float = 1.0,
         is_critic_bn_weight: bool = False,
         critic_ro_flip_gain: float = 1.0,
         lr_base_p: float = 0.0,
@@ -2888,6 +2912,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
         h4_wiener_scale: float = 0.0,
         h1_nonascent_guard: bool = False,
         use_spatial_polar: bool = True,
+        sb_b1: float = 0.0,
     ) -> None:
         """Zero-sync device-tensor 1e-37-safe / stiff / spatial-conv & deep-critic 2D NS path."""
         st = self.state[p]
@@ -2934,6 +2959,8 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             r_d, c_d, m_dim, aspect_factor, sv_denom_sqrt = self._cached_dense_metrics(p)
             use_polar_2d = (m_dim >= 2) and ((not is_critic_role) or deep_critic_polar)
             factor = aspect_factor
+            if is_critic_role and critic_dom_head_mult < 1.0:
+                factor = factor * critic_dom_head_mult
             if is_critic_role and critic_ro_flip_gain < 1.0 and m_dim == 1 and r_d == 1 and c_d >= 2:
                 factor = factor * critic_ro_flip_gain
         else:
@@ -3138,6 +3165,22 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     _REL_SMOOTH_MAX * peak_new_t,
                 )
                 has_smooth_s = True
+        elif sb_b1 > 0.0 and (not is_critic_role) and (not is_scalar):
+            sb_ok = g_active & (scaled_norm > 1e-38)
+            u_cur_s = torch.where(sb_ok, g_unit_scaled / scaled_norm.clamp_min(1e-38), torch.zeros_like(g_unit_scaled))
+            sb_buf = st.get("sb_m")
+            if not isinstance(sb_buf, torch.Tensor) or sb_buf.shape != p.shape or sb_buf.dtype != torch.float32:
+                sb_buf = u_cur_s.detach().to(dtype=torch.float32).clone()
+                st["sb_m"] = sb_buf
+            else:
+                if sb_buf.device != gf_safe.device:
+                    sb_buf = sb_buf.to(device=gf_safe.device, dtype=torch.float32)
+                    st["sb_m"] = sb_buf
+                sb_next = sb_buf * sb_b1 + u_cur_s * (1.0 - sb_b1)
+                sb_buf.copy_(torch.where(sb_ok, sb_next, sb_buf))
+            sb_nrm = sb_buf.norm().clamp_min(1e-12)
+            u_dir_s = torch.where(sb_ok, sb_buf * (g_norm_abs_t / sb_nrm), gf_safe)
+            u_mod_s = True
         if not rate_positive:
             return
         if track_secant:
@@ -3715,6 +3758,10 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             s_therm = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
             is_simp = bool(getattr(rec, "_simplicial_step", False)) if rec is not None else False
             is_cond_fiber = bool(getattr(rec, "t1c_cond_initialized", False)) if rec is not None else False
+            obs_b_ema = float(getattr(rec, "_ema_batch_size", 0.0)) if rec is not None else 0.0
+            is_small_b = bool(0.0 < obs_b_ema < 16.0)
+            # Small-B G unit-direction EMA applies only to unconditioned small-B where no cross-batch R=256 CondFiberBank smooths G.
+            b1_sb = (0.75 * (1.0 - obs_b_ema / 16.0)) if (is_small_b and (not is_cond_fiber)) else 0.0
             use_spatial_polar = self._use_spatial_polar(rec)
             # 3G-M1 Law 2.4 Wide Non-BN Per-Sample-Norm Parity: disable H6 predictive boost & probe skipping on wide GN/LN/IN
             # non-BN critics so G runs verified every-step trust-band secant probes while retaining zero-overhead fast eval forwards.
@@ -3764,6 +3811,19 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 else max(ema_fg, _GEN_STIFF_PRE_FLOOR * ds_drop_pre * stiff_gate_raw)
             )
 
+            # Pre-scan spatial Conv2d presence on critic (0 syncs/state) to scope conditional on-manifold coupling & small-B D pacing
+            # to spatial Conv2d critics (2B/2C/Exp 3/Exp 7) and unconditioned small-B (Exp 3), leaving non-spatial cond MLPs (4A/4B) untouched.
+            has_spatial_critic_conv = False
+            if is_critic_opt:
+                for grp_c_pre in self.param_groups:
+                    if self._player(grp_c_pre["role"]) != "critic":
+                        continue
+                    if any(self._is_spatial_conv(p_c_pre) for p_c_pre in grp_c_pre["params"]):
+                        has_spatial_critic_conv = True
+                        break
+            dc_cond_onm = bool(is_cond_fiber and has_spatial_critic_conv)
+            dc_small_b_onm = bool(is_small_b and (has_spatial_critic_conv or (not is_cond_fiber)))
+
             # Bandpass on-manifold two-player critic coupling (zero extra syncs):
             d_couple_f: float = 1.0
             d_couple_g_pre: float = 1.0
@@ -3773,18 +3833,23 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 if g_fg < 0.75:
                     d_couple_g_pre = max(0.12, g_fg)
                     if (
-                        (rec._has_dirty_ema6(0) or rec._has_dirty_ema6(5))
+                        (
+                            rec._has_dirty_ema6(0)
+                            or rec._has_dirty_ema6(5)
+                            or ((dc_cond_onm or dc_small_b_onm) and rec._has_dirty_ema6(4))
+                        )
                         if hasattr(rec, "_has_dirty_ema6")
                         else (
                             getattr(rec, "_ema_margin_t", None) is not None
                             or getattr(rec, "_margin_init_t", None) is not None
+                            or ((dc_cond_onm or dc_small_b_onm) and getattr(rec, "_ema_push_res_t", None) is not None)
                         )
                     ):
                         d_couple_pending = True
                     elif getattr(rec, "margin_initialized", False):
-                        ema_m = float(getattr(rec, "ema_margin", 0.0))
-                        m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
-                        d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
+                        d_couple_f = _compute_d_couple_f(
+                            rec, d_couple_g_pre, is_cond_fiber=dc_cond_onm, is_small_b=dc_small_b_onm
+                        )
 
             # Strictly 0 critic secant probes; generator secant trust band active on non-simplicial/non-2-loss
             # (including conditional fibers with strictly upper trust-band contraction and hook-injected leaf adapters):
@@ -3907,10 +3972,10 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             n_deep_critic = 0
             d_depth_sc = 1.0
             critic_spatial_cap = 0.0
+            max_spatial_cap_w = 0
             has_spatial_critic_conv = False
             if is_critic_opt:
                 max_deep_critic_m = 0
-                max_spatial_cap_w = 0
                 for grp_c in self.param_groups:
                     if self._player(grp_c["role"]) != "critic":
                         continue
@@ -4494,10 +4559,9 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                         [float(v) for v in packed[idx_dc_ema : idx_dc_ema + len(dc_ema_keys)]],
                     )
                     if d_couple_pending:
-                        if getattr(rec, "margin_initialized", False):
-                            ema_m = float(getattr(rec, "ema_margin", 0.0))
-                            m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
-                            d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
+                        d_couple_f = _compute_d_couple_f(
+                            rec, d_couple_g_pre, is_cond_fiber=dc_cond_onm, is_small_b=dc_small_b_onm
+                        )
                         d_couple_pending = False
             elif ro_nrm_t is not None or h1_sk_nrm_t is not None:
                 ref_dev_r = ro_nrm_t.device if ro_nrm_t is not None else h1_sk_nrm_t.device  # type: ignore[union-attr]
@@ -4558,10 +4622,9 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                             [float(v) for v in vals_r[idx_dc_r : idx_dc_r + len(dc_keys_r)]],
                         )
                         if d_couple_pending:
-                            if getattr(rec, "margin_initialized", False):
-                                ema_m = float(getattr(rec, "ema_margin", 0.0))
-                                m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
-                                d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
+                            d_couple_f = _compute_d_couple_f(
+                                rec, d_couple_g_pre, is_cond_fiber=dc_cond_onm, is_small_b=dc_small_b_onm
+                            )
                             d_couple_pending = False
             if scalar_fast_queue and not all_norm_tensors:
                 for it_sf in scalar_fast_queue:
@@ -4674,10 +4737,9 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             ro_flip_gain = float(self._ema_func_gain) if is_critic_opt else 1.0
 
             if d_couple_pending and rec is not None:
-                if getattr(rec, "margin_initialized", False):
-                    ema_m = float(getattr(rec, "ema_margin", 0.0))
-                    m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
-                    d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
+                d_couple_f = _compute_d_couple_f(
+                    rec, d_couple_g_pre, is_cond_fiber=dc_cond_onm, is_small_b=dc_small_b_onm
+                )
                 d_couple_pending = False
 
             # Uniform whole-critic period-2 bounce damping without double-braking on-manifold d_couple_f:
@@ -4693,6 +4755,14 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 if math.isfinite(sat_m) and sat_m > _CRITIC_MARGIN_BRAKE_LO:
                     ex_m = (sat_m - _CRITIC_MARGIN_BRAKE_LO) / _CRITIC_MARGIN_BRAKE_TEMP
                     d_couple_f *= 2.0 / (1.0 + math.exp(min(ex_m, 40.0)))
+                # Small-B (B < 16) on-manifold logistic margin pacing prevents D from outrunning noisy small-B G
+                # into the m > 1.79 ADA lockout band (strictly 1.0 for all B >= 16, non-spatial cond MLPs, and off-manifold pr >= 0.35).
+                if dc_small_b_onm and math.isfinite(sat_m) and sat_m > 1.0:
+                    pr_sb = float(getattr(rec, "ema_push_res", 1.0))
+                    if math.isfinite(pr_sb) and pr_sb < 0.35:
+                        onm_sb = _smoothstep01((0.35 - pr_sb) / 0.15)
+                        brake_sb = 2.0 / (1.0 + math.exp(min((sat_m - 1.0) / 0.70, 20.0)))
+                        d_couple_f *= (1.0 - onm_sb) + onm_sb * brake_sb
 
             # Law 4.2 degree-0 non-stationary shock, covariant scale gauge transport & off-manifold peak relaxation (0 extra syncs):
             shock_gate = 0.0
@@ -5036,6 +5106,11 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                         * _smoothstep01((dom_m - _CRITIC_DOM_MARGIN_LO) / _CRITIC_DOM_MARGIN_WIDTH)
                         * _smoothstep01((dom_pm - _CRITIC_DOM_PMEM_LO) / _CRITIC_DOM_PMEM_WIDTH)
                     )
+            critic_dom_head_mult = (
+                float(max_spatial_cap_w) ** (-_CRITIC_DOM_MG_POW_DELTA * critic_dom_gate)
+                if (is_critic_opt and is_cond_fiber and critic_dom_gate > 0.0 and max_spatial_cap_w > 1)
+                else 1.0
+            )
             critic_sv_floor = 1.0
             if is_critic_opt and critic_eq_gate > 0.0:
                 sv_list_c: List[float] = []
@@ -5137,7 +5212,11 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 factor_eff = (
                     factor * (float(conv_mg) ** (-_CRITIC_DOM_MG_POW_DELTA * critic_dom_gate))
                     if (is_critic_role and conv_mg > 1 and critic_dom_gate > 0.0)
-                    else factor
+                    else (
+                        factor * critic_dom_head_mult
+                        if (is_critic_role and conv_mg == 0 and critic_dom_head_mult < 1.0 and p.ndim >= 2)
+                        else factor
+                    )
                 )
                 if spec32_r > 1.0:
                     factor_eff = factor_eff * _critic_frob_equil_mult(
@@ -5177,6 +5256,29 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
 
                 denom = math.hypot(g_norm, s_eff * sv_s_eff) if s_eff > 0.0 else g_norm
                 if denom <= 1e-30:
+                    continue
+                if is_gen_v4 and b1_sb > 0.0 and p.numel() > 1:
+                    st_sb = self.state[p]
+                    u_cur_f = g * (1.0 / g_norm)
+                    sb_buf_f = st_sb.get("sb_m")
+                    if not isinstance(sb_buf_f, torch.Tensor) or sb_buf_f.shape != p.shape or sb_buf_f.dtype != torch.float32:
+                        sb_buf_f = u_cur_f.detach().clone()
+                        st_sb["sb_m"] = sb_buf_f
+                    else:
+                        if sb_buf_f.device != g.device:
+                            sb_buf_f = sb_buf_f.to(device=g.device, dtype=torch.float32)
+                            st_sb["sb_m"] = sb_buf_f
+                        sb_buf_f.mul_(b1_sb).add_(u_cur_f, alpha=1.0 - b1_sb)
+                    u_nrm_f = sb_buf_f.norm().clamp_min(1e-12)
+                    step_mag_f = (rate_p * factor_eff) * (g_norm / denom)
+                    delta_sb_f = sb_buf_f * (-step_mag_f / u_nrm_f)
+                    p.add_(delta_sb_f)
+                    self.fast_path_updates += 1
+                    if track_sec:
+                        applied_deltas.append((p, delta_sb_f))
+                        fast_coh_count += 1
+                        d_step_sq_sum += (rate_p * factor_eff) ** 2
+                        d_step_n += 1
                     continue
                 alpha_i = -(rate_p * factor_eff) / denom
                 p.add_(g, alpha=alpha_i)
@@ -5326,7 +5428,11 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 factor_eff = (
                     factor * (float(conv_mg_d) ** (-_CRITIC_DOM_MG_POW_DELTA * critic_dom_gate))
                     if (is_critic_polar and is_spatial_conv_polar and conv_mg_d > 1 and critic_dom_gate > 0.0)
-                    else factor
+                    else (
+                        factor * critic_dom_head_mult
+                        if (is_critic_polar and (not is_spatial_conv_polar) and critic_dom_head_mult < 1.0 and p.ndim >= 2)
+                        else factor
+                    )
                 )
                 g_input = g
                 s_eff_val: float | torch.Tensor = s_eff
@@ -5359,6 +5465,21 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                             _REL_SMOOTH_MAX * peak_new
                         )
                         has_s = True
+                elif is_gen_v4 and b1_sb > 0.0 and p.numel() > 1:
+                    st_sb_d = self.state[p]
+                    u_cur_d = g * (1.0 / g_norm)
+                    sb_buf_d = st_sb_d.get("sb_m")
+                    if not isinstance(sb_buf_d, torch.Tensor) or sb_buf_d.shape != p.shape or sb_buf_d.dtype != torch.float32:
+                        sb_buf_d = u_cur_d.detach().clone()
+                        st_sb_d["sb_m"] = sb_buf_d
+                    else:
+                        if sb_buf_d.device != g.device:
+                            sb_buf_d = sb_buf_d.to(device=g.device, dtype=torch.float32)
+                            st_sb_d["sb_m"] = sb_buf_d
+                        sb_buf_d.mul_(b1_sb).add_(u_cur_d, alpha=1.0 - b1_sb)
+                    u_nrm_d = sb_buf_d.norm().clamp_min(1e-12)
+                    g_input = sb_buf_d * (g_norm / u_nrm_d)
+                    u_mod_d = True
                 mat = g_input.reshape(r_d, c_d)
                 needs_t = r_d > c_d
                 mat_canon = mat.T if needs_t else mat
@@ -5700,6 +5821,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     critic_rel_mult=critic_rel_eff,
                     critic_sv_floor=critic_sv_floor,
                     critic_dom_gate=critic_dom_gate,
+                    critic_dom_head_mult=critic_dom_head_mult,
                     is_critic_bn_weight=(
                         is_critic_role
                         and bool(critic_bn_weight_ids)
@@ -5720,6 +5842,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     h4_wiener_scale=h4_wiener_scale if h1_run_s else 0.0,
                     h1_nonascent_guard=bool(self.direction_blend and h1_run_s and (id(p) not in protected_param_ids)),
                     use_spatial_polar=use_spatial_polar,
+                    sb_b1=(b1_sb if (is_gen_v4 and b1_eff == 0.0 and stiff_gate == 0.0 and (not h1_run_s)) else 0.0),
                 )
 
             # 2b. Zero-sync scale-homogeneous Prior updates sharing the optimizer G_ref (strictly shock-gated relaxation):
@@ -6053,7 +6176,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                         b_xf, out_dim_s, y_pre_rms_s_t = xfake_meta_snap
                         xf_dev = g_xf.device
                         dir_sum_t = g_xf.new_zeros((), dtype=torch.float64)
-                        perp_sq_sum_t = g_xf.new_zeros((), dtype=torch.float64)
+                        perp_sum_t = g_xf.new_zeros((), dtype=torch.float64)
                         valid_sub_cnt_t = g_xf.new_zeros((), dtype=torch.float64)
                         n_replayed = 0
                         for sub_entry in submod_probes_snap:
@@ -6104,14 +6227,15 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                             d_nrm_k = torch.where(
                                 valid_g,
                                 ((g_h_d.norm() / safe_g_xf) * dh_k.norm()) * inv_root_elems,
-                                perp_sq_sum_t.new_zeros(()),
+                                perp_sum_t.new_zeros(()),
                             )
                             dir_sum_t = dir_sum_t + d_dir_k
-                            perp_sq_sum_t = perp_sq_sum_t + (d_nrm_k * d_nrm_k - d_dir_k * d_dir_k).clamp_min(0.0)
+                            # Exact triangle bound for chained submodules (identical for K=1, avoids sqrt(K) under-estimation):
+                            perp_sum_t = perp_sum_t + (d_nrm_k * d_nrm_k - d_dir_k * d_dir_k).clamp_min(0.0).sqrt()
                             valid_sub_cnt_t = valid_sub_cnt_t + valid_g.to(dtype=torch.float64)
                             n_replayed += 1
                         if n_replayed > 0:
-                            delta_rms_t = (dir_sum_t * dir_sum_t + perp_sq_sum_t).clamp_min(0.0).sqrt()
+                            delta_rms_t = (dir_sum_t * dir_sum_t + perp_sum_t * perp_sum_t).clamp_min(0.0).sqrt()
                             total_coh_n = fast_coh_count + len(coh_vals)
                             if coh_vals:
                                 slow_coh_sum_t = torch.stack(coh_vals).sum().double()
@@ -6259,7 +6383,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                         has_conflict_t = (dot_t > 0.0) & (n0_sq_t > 0.0)
                         alpha_p_t = torch.where(
                             has_conflict_t,
-                            dot_t / n0_sq_t.clamp_min(1e-30),
+                            dot_t / n0_sq_t.clamp_min(1e-300),
                             dot_t.new_zeros(()),
                         )
                         dir_cast = (disp64 - alpha_p_t * n0).to(dtype=displacement.dtype)
@@ -6737,6 +6861,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 "h1_m_sc",
                 "h1_v_rms",
                 "s6_v",
+                "sb_m",
             ):
                 if t_key in st_val:
                     ten = st_val[t_key]
@@ -6758,6 +6883,10 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     hb = st_p["h1_m_buf"]
                     if hb.shape != p.shape or hb.dtype != torch.bfloat16:
                         raise ValueError("incompatible h1_m_buf shape or dtype in UnifiedV21Optimizer state")
+                if "sb_m" in st_p:
+                    sbm = st_p["sb_m"]
+                    if sbm.shape != p.shape or sbm.dtype != torch.float32:
+                        raise ValueError("incompatible sb_m shape or dtype in UnifiedV21Optimizer state")
                 if "s6_v" in st_p:
                     sv = st_p["s6_v"]
                     if p.ndim < 2:
@@ -6802,6 +6931,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     "h1_m_sc",
                     "h1_v_rms",
                     "s6_v",
+                    "sb_m",
                 ):
                     if t_key in sav_st and isinstance(sav_st[t_key], torch.Tensor):
                         live_st[t_key] = sav_st[t_key].detach().to(device=p.device, dtype=torch.float32).clone()

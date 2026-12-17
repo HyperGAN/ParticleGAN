@@ -3788,13 +3788,17 @@ def unified_v21_conditional_loss(
                     dual_m_gate[idx_d] = float(w_mat_gate)
                     dual_frames.append({
                         "idx_d": idx_d,
+                        "m_x": q["m_x"].float(),
                         "m_y": q["m_y"].float(),
                         "ey_stat_r": q["ey_stat_r"].float(),
                         "alpha_q": q["alpha_q"].float(),
                         "w_qq": q["w_qq"].float(),
+                        "w_qq_cov": q["w_qq_cov"].float(),
                         "sc_ed": float(q["sc_ed"]),
                         "row_w": float(w_mat_gate) * omega_norm,
                         "s_mass": float(n_g) / float(b_n),
+                        "u_drift": float(q["u_drift"]),
+                        "loc_conf": float(q["loc_conf"]),
                     })
                     z_innov = float(q["z_innov"])
 
@@ -3888,7 +3892,7 @@ def unified_v21_conditional_loss(
         f_cnt = f_mask.sum(dim=1).clamp_min(1.0).unsqueeze(1)
         ell_d_sq_raw = (f_mask @ innov_d.square()) / f_cnt
         ell_iso_sq = ell_d_sq_raw.mean(dim=-1, keepdim=True)
-        ell_d_sq = 0.50 * ell_iso_sq + 0.50 * ell_d_sq_raw
+        ell_d_sq = ell_iso_sq if b_n < 8 else (0.50 * ell_iso_sq + 0.50 * ell_d_sq_raw)
         ell_d_floor = (1e-2 * y_sc / math.sqrt(float(dim))) + 1e-5
         ell_d = torch.where(
             valid_row.unsqueeze(1),
@@ -3902,6 +3906,11 @@ def unified_v21_conditional_loss(
 
         denom_2s = (2.0 * sigma_i.unsqueeze(1) * sigma_i.unsqueeze(0)).clamp_min(1e-12)
         k_c = torch.where(m_valid, torch.exp(-d_c_mat.square() / denom_2s), 0.0)
+        if has_any_dual and use_psd_imq:
+            u_avg_kc = sum(float(fr["s_mass"]) * float(fr["u_drift"]) for fr in dual_frames)
+            if u_avg_kc > 0.0:
+                loc_avg = sum(float(fr["s_mass"]) * float(fr["loc_conf"]) for fr in dual_frames)
+                k_c = k_c * ((1.0 - u_avg_kc) + u_avg_kc * loc_avg * loc_avg)
         deg_c = 1.0 + k_c.sum(dim=1)
         inv_sqrt_deg = torch.rsqrt(deg_c)
         w_imq = (k_c * inv_sqrt_deg.unsqueeze(1) * inv_sqrt_deg.unsqueeze(0)) / float(b_n)
@@ -3957,6 +3966,7 @@ def unified_v21_conditional_loss(
     loss_imq = (w_imq_dt * psi_xy_t).sum() - 0.5 * (w_imq_dt * psi_xx_t).sum()
 
     loss_op = x_flat.new_zeros(())
+    r_pair_worst = 0.0
     if use_bank_op and (mean_op_weight > 0.0 or use_bank_cov_op):
         inv_dim = 1.0 / float(dim)
         x_w = torch.einsum("nij,nj->ni", op_w_mat_dev, x_f32)
@@ -3973,41 +3983,72 @@ def unified_v21_conditional_loss(
             loss_cov = (op_bank_row_w_dev * (cov_pos + cov_neg)).mean()
             loss_op = loss_op + float(cov_op_weight) * loss_cov.to(dtype=x_flat.dtype)
     elif has_any_dual and (mean_op_weight > 0.0 or cov_op_weight > 0.0):
-        # Zero-lag stationary-Y isometric Conditional Fiber Energy Distance (rotation-invariant, 0 ring-X lag).
+        # Zero-lag stationary-Y isometric Conditional Fiber Energy Distance with per-row balanced
+        # semi-detached repulsion, zero-matmul Dual-Gram 2nd-moment covariance matching, and
+        # LOO-R^2-gated unsaturating paired ED when high-D drift is underdetermined (R < d_c).
         loss_dual_ed = x_f32.new_zeros(())
+        loss_dual_pair = x_f32.new_zeros(())
+        loss_dual_cov = x_f32.new_zeros(())
+        has_pair_gate = False
         for fr in dual_frames:
             idx_d = fr["idx_d"]
             n_g = int(idx_d.shape[0])
             if n_g == 0:
                 continue
-            ex_q = x_f32[idx_d] - fr["m_y"]
-            ey_r = fr["ey_stat_r"]
             sc_ed = float(fr["sc_ed"])
+            inv_sc = 1.0 / sc_ed
+            u_dr = float(fr["u_drift"])
+            loc_c = float(fr["loc_conf"])
             eps2 = (1e-3 * sc_ed) ** 2
-            sq_xy_d = (
-                ex_q.square().sum(dim=-1, keepdim=True)
-                + ey_r.square().sum(dim=-1).unsqueeze(0)
-                - 2.0 * (ex_q @ ey_r.T)
-            )
+            pair_gate = u_dr * (1.0 - loc_c * loc_c)
+            if pair_gate > 0.0:
+                has_pair_gate = True
+                diff_xy = x_f32[idx_d] - y_det32[idx_d]
+                d_pair = torch.sqrt(diff_xy.square().sum(dim=-1) + eps2) * inv_sc
+                loss_dual_pair = loss_dual_pair + float(fr["s_mass"]) * pair_gate * (fr["row_w"] * d_pair).mean()
+            ex_center = (1.0 - u_dr) * fr["m_y"] + u_dr * fr["m_x"]
+            ex_q = x_f32[idx_d] - ex_center
+            ey_r = fr["ey_stat_r"]
+            ex_sq = ex_q.square().sum(dim=-1, keepdim=True)
+            ey_sq = ey_r.square().sum(dim=-1).unsqueeze(0)
+            gram_xy = ex_q @ ey_r.T
+            sq_xy_d = ex_sq + ey_sq - 2.0 * gram_xy
             sq_xy_d = sq_xy_d + (sq_xy_d.detach().clamp_min(0.0) - sq_xy_d.detach())
             d_xy_d = torch.sqrt(sq_xy_d + eps2)
             ed_attr = (fr["alpha_q"] * d_xy_d).sum(dim=-1)
             if n_g >= 2:
-                sq_xx_d = (
-                    ex_q.square().sum(dim=-1, keepdim=True)
-                    + ex_q.square().sum(dim=-1).unsqueeze(0)
-                    - 2.0 * (ex_q @ ex_q.T)
-                )
+                ex_q_det = ex_q.detach()
+                gram_xx = ex_q @ ex_q_det.T
+                sq_xx_d = ex_sq + ex_q_det.square().sum(dim=-1).unsqueeze(0) - 2.0 * gram_xx
                 sq_xx_d = sq_xx_d + (sq_xx_d.detach().clamp_min(0.0) - sq_xx_d.detach())
                 d_xx_d = torch.sqrt(sq_xx_d + eps2)
-                rep_scale = 0.5 * (float(n_g - 1) / float(n_g)) if n_g < 8 else 0.5
+                rep_scale = (float(n_g - 1) / float(n_g)) if n_g < 8 else 1.0
                 ed_rep = rep_scale * (fr["w_qq"] * d_xx_d).sum(dim=-1)
             else:
+                gram_xx = None
                 ed_rep = ex_q.new_zeros((n_g,))
-            ed_row = (ed_attr - ed_rep) / sc_ed
-            loss_dual_ed = loss_dual_ed + float(fr["s_mass"]) * (fr["row_w"] * ed_row).mean()
+            ed_row = (ed_attr - ed_rep) * inv_sc
+            ed_gate = (1.0 - u_dr) * (1.0 - u_dr)
+            loss_dual_ed = loss_dual_ed + float(fr["s_mass"]) * ed_gate * (fr["row_w"] * ed_row).mean()
+
+            if cov_op_weight > 0.0 and n_g >= 2 and gram_xx is not None and ed_gate > 0.0:
+                inv_sc2 = inv_sc * inv_sc
+                tau2 = 9.0
+                s_ey = torch.rsqrt(1.0 + (ey_sq * inv_sc2) / tau2)
+                s_ex_ref = torch.rsqrt(1.0 + (ex_sq.detach().T * inv_sc2) / tau2)
+                s_ex_q = torch.rsqrt(1.0 + (ex_sq.detach() * inv_sc2) / tau2)
+                g_xx_n = (gram_xx * inv_sc2) * s_ex_ref * s_ex_q
+                g_xy_n = (gram_xy * inv_sc2) * s_ey * s_ex_q
+                cov_pos = (fr["w_qq_cov"] * g_xx_n.square()).sum(dim=-1)
+                cov_neg = (fr["alpha_q"] * g_xy_n.square()).sum(dim=-1)
+                cov_row = 0.5 * (cov_pos - cov_neg)
+                loss_dual_cov = loss_dual_cov + float(fr["s_mass"]) * ed_gate * (fr["row_w"] * cov_row).mean()
         dual_w = float(mean_op_weight) + float(cov_op_weight)
-        loss_op = loss_op + dual_w * loss_dual_ed.to(dtype=x_flat.dtype)
+        loss_op = loss_op + (
+            dual_w * (loss_dual_ed + 1.5 * loss_dual_pair) + 5.0 * float(cov_op_weight) * loss_dual_cov
+        ).to(dtype=x_flat.dtype)
+        if has_pair_gate:
+            r_pair_worst = float(loss_dual_pair.detach().item())
 
     if eb_frames:
         loss_eb = compute_eb_cond_fiber_loss(x_f32, eb_frames).to(dtype=x_flat.dtype)
@@ -4023,7 +4064,9 @@ def unified_v21_conditional_loss(
 
     r_bank_term = min(
         0.5,
-        0.11 * max(0.0, float(r_op_worst) - 0.10) + 0.25 * max(0.0, float(r_var_worst) - 0.12),
+        0.11 * max(0.0, float(r_op_worst) - 0.10)
+        + 0.25 * max(0.0, float(r_var_worst) - 0.12)
+        + 0.25 * max(0.0, float(r_pair_worst) - 0.10),
     )
 
     if (

@@ -110,6 +110,7 @@ _UNIFIED_V21_PACKET_KEYS = frozenset({
     "p_mem",
     "d_action_acc",
     "d_amort_count",
+    "ema_batch_size",
     "cond_fiber_bank",
 })
 
@@ -542,6 +543,14 @@ def _validate_unified_v21_packet(packet: Any) -> Dict[str, Any]:
         or float(d_amort_count) > 4.0
     ):
         raise ValueError("invalid unified_v21 d_amort_count outside [0, 4]")
+    ema_batch_size = packet["ema_batch_size"]
+    if (
+        isinstance(ema_batch_size, bool)
+        or not isinstance(ema_batch_size, (int, float))
+        or not math.isfinite(ema_batch_size)
+        or float(ema_batch_size) < 0.0
+    ):
+        raise ValueError("invalid unified_v21 ema_batch_size")
     validate_v21_bank_packet(packet["cond_fiber_bank"])
     t1c_sub = {k: packet[k] for k in _T1C_PACKET_KEYS}
     if "atomic_ledger" in packet:
@@ -574,6 +583,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         self._p_mem_val: float = 0.0
         self.d_action_acc: float = 4.0
         self.d_amort_count: float = 0.0
+        self._ema_batch_size: float = 0.0
         self._step_margin_jump_val: float = 0.0
         self._step_margin_cur_val: Optional[float] = None
         self._step_scale_shock_val: bool = False
@@ -919,6 +929,17 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
             self._flush_ema_scalars()
         return self._ema_var_gap_val
 
+    @property
+    def ema_batch_size(self) -> float:
+        return float(self._ema_batch_size)
+
+    @ema_batch_size.setter
+    def ema_batch_size(self, val: float) -> None:
+        v = float(val)
+        if not math.isfinite(v) or v < 0.0:
+            raise ValueError("ema_batch_size must be finite and >= 0")
+        self._ema_batch_size = v
+
     @ema_var_gap.setter
     def ema_var_gap(self, val: float) -> None:
         v = max(-4.0, min(100.0, float(val)))
@@ -1245,6 +1266,8 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         xr = xr_raw if xr_raw.dtype == torch.float32 else xr_raw.float()
         b_sz = int(xr.shape[0])
         dim_s = int(xr.shape[1])
+        prev_b_ema = float(getattr(self, "_ema_batch_size", 0.0))
+        self._ema_batch_size = float(b_sz) if prev_b_ema <= 0.0 else (0.75 * prev_b_ema + 0.25 * float(b_sz))
         has_fake_pair = (
             x_fake is not None
             and x_fake.ndim >= 2
@@ -1550,6 +1573,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
             "p_mem": float(self.p_mem),
             "d_action_acc": float(self.d_action_acc),
             "d_amort_count": float(self.d_amort_count),
+            "ema_batch_size": float(self._ema_batch_size),
             "cond_fiber_bank": self.cond_fiber_bank.to_packet(),
         }
 
@@ -1575,6 +1599,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
             ring_dtype = torch.float16 if x_real.device.type == "cuda" else torch.float32
             x_push = x_real.detach().to(dtype=ring_dtype)
             ring = getattr(self, "_etc_ring", None)
+            prev_buf: Optional[torch.Tensor] = None
             if (
                 isinstance(ring, dict)
                 and ring.get("shape") == x_shape
@@ -1585,11 +1610,43 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
                 prev_buf = ring["data"]
                 if prev_buf.device != x_push.device or prev_buf.dtype != ring_dtype:
                     prev_buf = prev_buf.to(device=x_push.device, dtype=ring_dtype)
-                merged = torch.cat((prev_buf, x_push), dim=0)
-                if int(merged.shape[0]) > _ETC_RING_MAX_SAMPLES:
-                    merged = merged[-_ETC_RING_MAX_SAMPLES:].contiguous()
+            # Scale-invariant deduplication (1e-6 * RMS) prevents finite-pool/epoch-boundary repeat rows
+            # inside the 16-sample small-B ETC ring from tripping dup_2 > _ETC_DUP_MAX (0.05) and killing ETC.
+            # Uses index_select (avoiding CUDA nonzero under torch.use_deterministic_algorithms(True)).
+            push_flat = x_push.float().reshape(b_raw, -1)
+            push_rms = push_flat.square().sum(dim=-1).mean().sqrt()
+            if prev_buf is not None and int(prev_buf.shape[0]) > 0:
+                prev_flat = prev_buf.float().reshape(int(prev_buf.shape[0]), -1)
+                ref_rms = torch.maximum(prev_flat.square().sum(dim=-1).mean().sqrt(), push_rms).clamp_min(1e-12)
+                dup_tol = 1e-6 * ref_rms
+                keep_mask = torch.cdist(push_flat, prev_flat, p=2.0).amin(dim=1) > dup_tol
             else:
-                merged = x_push[-_ETC_RING_MAX_SAMPLES:].contiguous()
+                dup_tol = 1e-6 * push_rms.clamp_min(1e-12)
+                keep_mask = torch.ones((b_raw,), device=x_push.device, dtype=torch.bool)
+            if b_raw > 1:
+                d_self = torch.cdist(push_flat, push_flat, p=2.0)
+                lower_tri = torch.tril(torch.ones((b_raw, b_raw), device=x_push.device, dtype=torch.bool), diagonal=-1)
+                keep_mask = keep_mask & (~((d_self <= dup_tol) & lower_tri).any(dim=1))
+            keep_idx = [i for i, keep in enumerate(keep_mask.tolist()) if keep]
+            if len(keep_idx) == b_raw:
+                fresh_push: Optional[torch.Tensor] = x_push
+            elif keep_idx:
+                fresh_push = x_push.index_select(0, torch.tensor(keep_idx, device=x_push.device, dtype=torch.long))
+            else:
+                fresh_push = None
+            if prev_buf is not None:
+                if fresh_push is not None:
+                    merged = torch.cat((prev_buf, fresh_push), dim=0)
+                    if int(merged.shape[0]) > _ETC_RING_MAX_SAMPLES:
+                        merged = merged[-_ETC_RING_MAX_SAMPLES:].contiguous()
+                else:
+                    merged = prev_buf
+            else:
+                merged = (
+                    fresh_push[-_ETC_RING_MAX_SAMPLES:].contiguous()
+                    if fresh_push is not None
+                    else x_push[:1].contiguous()
+                )
             self._etc_ring = {"shape": x_shape, "data": merged}
             x_source = merged
             if int(x_source.shape[0]) < 6:
@@ -1699,6 +1756,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         self.p_mem = float(packet["p_mem"])
         self.d_action_acc = float(packet["d_action_acc"])
         self.d_amort_count = float(packet["d_amort_count"])
+        self._ema_batch_size = float(packet["ema_batch_size"])
         self._ema6_t = None
         self._ema6_dirty = 0
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
@@ -1746,6 +1804,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         dup.p_mem = float(self.p_mem)
         dup.d_action_acc = float(self.d_action_acc)
         dup.d_amort_count = float(self.d_amort_count)
+        dup._ema_batch_size = float(self._ema_batch_size)
         dup._ema6_t = None
         dup._ema6_dirty = 0
         dup._step_margin_jump_t = None

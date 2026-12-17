@@ -58,6 +58,11 @@ _BIGAN_STATE_KEYS = frozenset({"phase", "prev_r", "prev_dr", "flip_ema", "min_em
 _BANK_PACKET_KEYS_WITH_BIGAN = _BANK_PACKET_KEYS | {"bigan_state"}
 
 
+def _smoothstep01(u: float) -> float:
+    x = min(1.0, max(0.0, float(u)))
+    return x * x * (3.0 - 2.0 * x)
+
+
 @torch.no_grad()
 def zero_eigh_symmetric(mat: torch.Tensor, *, sweeps: int = 8) -> Tuple[torch.Tensor, torch.Tensor]:
     """Exact zero-`eigh` symmetric eigendecomposition for ``[..., d, d]`` matrices.
@@ -707,37 +712,77 @@ class UnifiedV21CondFiberBank:
 
         eye_r = torch.eye(ring_len, dtype=torch.float64, device=dev)
         age = torch.arange(ring_len - 1, -1, -1, dtype=torch.float64, device=dev)
-        w_sym = torch.exp(-age / 128.0)
+        w_sym = torch.exp(-age / 96.0)
         w_sym = w_sym * (float(ring_len) / w_sym.sum().clamp_min(1e-8))
         w_slow = torch.exp(-age / 256.0)
         w_slow = w_slow * (float(ring_len) / w_slow.sum().clamp_min(1e-8))
+        under_raw = max(0.0, 1.0 - float(ring_len) / float(max(1, d_c)))
 
-        # Stage 1: Exact Woodbury dual linear ridge (dimension-invariant ridge).
+        # Constant-mean projections (exact 0-slope baseline for EB LOO-R^2 shrinkage).
+        p_const_slow = (w_slow / w_slow.sum().clamp_min(1e-8)).unsqueeze(0)
+        p_const_sym = (w_sym / w_sym.sum().clamp_min(1e-8)).unsqueeze(0)
+
+        # Stage 1: Exact Woodbury dual linear ridge + EB LOO-R^2 gating (prevents noise overfit when R < d_c).
         k_lin_rr = (1.0 + (u_r @ u_r.T) / float(d_c)).double()
         k_lin_qr = (1.0 + (u_q @ u_r.T) / float(d_c)).double()
-        lam_lin = 0.02 + 0.50 * max(0.0, 1.0 - float(ring_len) / float(max(1, d_c)))
-        h1_sym_rr, h1_sym_qr = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_sym, eye_r)
-        h1_slow_rr, h1_slow_qr = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_slow, eye_r)
+        lam_lin = 0.02 + 0.50 * under_raw
+        h1_sym_rr_raw, h1_sym_qr_raw = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_sym, eye_r)
+        h1_slow_rr_raw, h1_slow_qr_raw = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_slow, eye_r)
 
-        # Stage 2: Smooth RBF kernel ridge on linear residuals (captures smooth nonlinear delta(c)).
+        a1_raw = eye_r - h1_slow_rr_raw
+        ey1_loo = (a1_raw.float() @ ry_s) / a1_raw.diagonal().clamp_min(0.25).float().unsqueeze(1)
+        yc_s = ry_s - ry_s.mean(dim=0, keepdim=True)
+        var_tot_s = float(yc_s.square().sum().item())
+        if var_tot_s > 1e-12:
+            r2_loo_1 = 1.0 - float(ey1_loo.square().sum().item()) / max(var_tot_s, 1e-12)
+        else:
+            r2_loo_1 = 0.0
+        g1 = _smoothstep01(r2_loo_1 / 0.05)
+        h1_slow_rr = g1 * h1_slow_rr_raw + (1.0 - g1) * p_const_slow.expand(ring_len, ring_len)
+        h1_slow_qr = g1 * h1_slow_qr_raw + (1.0 - g1) * p_const_slow.expand(n_g, ring_len)
+        h1_sym_rr = g1 * h1_sym_rr_raw + (1.0 - g1) * p_const_sym.expand(ring_len, ring_len)
+        h1_sym_qr = g1 * h1_sym_qr_raw + (1.0 - g1) * p_const_sym.expand(n_g, ring_len)
+
+        # Underdetermined high-D drift indicator: strictly 0 whenever R >= d_c or y_s is pure noise (r2_loo_1 <= 0).
+        u_drift = _smoothstep01(under_raw / 0.50) * _smoothstep01((r2_loo_1 - 0.015) / 0.065)
+
+        # Stage 2: Heavy-tailed IMQ kernel ridge on Stage-1 residuals (no outer-tail zero collapse) + EB LOO-R^2 gate.
         d2_rr = torch.cdist(u_r, u_r, p=2.0).square()
         d2_qr = torch.cdist(u_q, u_r, p=2.0).square()
         off_mask = ~torch.eye(ring_len, dtype=torch.bool, device=dev)
-        med_d2 = torch.quantile(d2_rr[off_mask], 0.50).clamp_min(1e-3)
-        k_rbf_rr = torch.exp(-0.5 * d2_rr / med_d2).double()
-        k_rbf_qr = torch.exp(-0.5 * d2_qr / med_d2).double()
-        lam_rbf = 0.50
-        h2_sym_rr, h2_sym_qr = _solve_dual_hat(k_rbf_rr, k_rbf_qr, lam_rbf, w_sym, eye_r)
-        h2_slow_rr, h2_slow_qr = _solve_dual_hat(k_rbf_rr, k_rbf_qr, lam_rbf, w_slow, eye_r)
+        d2_off = d2_rr[off_mask]
+        med_d2_raw = torch.quantile(d2_off, 0.50)
+        med_d2 = med_d2_raw.clamp_min(1e-3)
+        q10_d2 = torch.quantile(d2_off, 0.10).clamp_min(0.0)
+        if float(med_d2_raw.item()) > 1e-12:
+            loc_conf = float(((1.0 - (q10_d2 / med_d2_raw.clamp_min(1e-12)).clamp(0.0, 1.0)) / 0.45).clamp(0.0, 1.0).item())
+        else:
+            loc_conf = 1.0
 
-        a1_sym = eye_r - h1_sym_rr
-        a_sym = (eye_r - h2_sym_rr) @ a1_sym
-        h_tot_sym_rr = eye_r - a_sym
-        h_tot_sym_qr = h1_sym_qr + h2_sym_qr @ a1_sym
+        k_nl_rr = torch.rsqrt(1.0 + d2_rr / med_d2).double()
+        k_nl_qr = torch.rsqrt(1.0 + d2_qr / med_d2).double()
+        lam_nl = 0.04 + 0.46 * under_raw
+        h2_sym_rr_raw, h2_sym_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_sym, eye_r)
+        h2_slow_rr_raw, h2_slow_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_slow, eye_r)
 
         a1_slow = eye_r - h1_slow_rr
-        a_slow = (eye_r - h2_slow_rr) @ a1_slow
-        h_tot_slow_qr = h1_slow_qr + h2_slow_qr @ a1_slow
+        ry1 = a1_slow.float() @ ry_s
+        var_r1 = float((ry1 - ry1.mean(dim=0, keepdim=True)).square().sum().item())
+        a2_raw = eye_r - h2_slow_rr_raw
+        ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(0.25).float().unsqueeze(1)
+        if var_r1 > 1e-12:
+            r2_loo_2 = 1.0 - float(ey2_loo.square().sum().item()) / max(var_r1, 1e-12)
+        else:
+            r2_loo_2 = 0.0
+        g2 = _smoothstep01(r2_loo_2 / 0.05)
+
+        a1_sym = eye_r - h1_sym_rr
+        a_sym = (eye_r - g2 * h2_sym_rr_raw) @ a1_sym
+        h_tot_sym_rr = eye_r - a_sym
+        h_tot_sym_qr = h1_sym_qr + g2 * (h2_sym_qr_raw @ a1_sym)
+
+        a_slow = (eye_r - g2 * h2_slow_rr_raw) @ a1_slow
+        h_tot_slow_qr = h1_slow_qr + g2 * (h2_slow_qr_raw @ a1_slow)
 
         m_y_slow_q = h_tot_slow_qr.float() @ ry_s
         m_x_sym_q = h_tot_sym_qr.float() @ rx_s
@@ -767,24 +812,46 @@ class UnifiedV21CondFiberBank:
         s_d = (0.50 * v_iso + 0.50 * v_pool_d).sqrt().clamp_min(s_floor)
         inv_s_d = 1.0 / s_d
 
-        # Local c-kernel weights alpha_q [B, R] and intra-batch c-kernel weights w_qq [B, B].
+        # Local c-kernel weights + EB James-Stein homoscedasticity shrinkage on alpha_q & w_qq_cov.
         d_qr = d2_qr.clamp_min(0.0).sqrt()
         k_eff = min(self.knn_k, max(6, ring_len // 5), ring_len)
         d_topk, _ = torch.topk(d_qr, k=k_eff, dim=1, largest=False)
         h_q = d_topk[:, -1].clamp_min(0.25 * math.sqrt(float(d_c)))
         log_recency = -age.float() / 256.0
         logits_k = -0.5 * (d_qr / h_q.unsqueeze(1)).square() + log_recency.unsqueeze(0)
-        alpha_q = torch.softmax(logits_k - logits_k.amax(dim=1, keepdim=True), dim=1)
+        alpha_loc = torch.softmax(logits_k - logits_k.amax(dim=1, keepdim=True), dim=1)
+        w_rec = torch.softmax(log_recency - log_recency.amax(), dim=0).unsqueeze(0).expand(n_g, ring_len)
 
+        e2_r = ey_stat_r.square().sum(dim=-1)
+        v_glob = float((w_rec[0] * e2_r).sum().item())
+        if v_glob > 1e-10 and ring_len >= 32:
+            d_rr = d2_rr.clamp_min(0.0).sqrt()
+            d_rr_top, _ = torch.topk(d_rr, k=min(k_eff + 1, ring_len), dim=1, largest=False)
+            h_r = d_rr_top[:, -1].clamp_min(0.25 * math.sqrt(float(d_c)))
+            logits_rr = (-0.5 * (d_rr / h_r.unsqueeze(1)).square()).masked_fill(~off_mask, -1e9)
+            alpha_rr = torch.softmax(logits_rr - logits_rr.amax(dim=1, keepdim=True), dim=1)
+            v_loc_r = alpha_rr @ e2_r
+            n_eff_r = float((1.0 / alpha_rr.square().sum(dim=1).clamp_min(1e-8)).mean().item())
+            het_sq = float(((v_loc_r - v_glob).square().mean().item()) / (v_glob * v_glob))
+            e2_rel_var = float(((e2_r - v_glob).square().mean().item()) / (v_glob * v_glob))
+            null_fl = 2.5 * e2_rel_var / max(n_eff_r, 1.0) + 0.04
+            js_het = min(1.0, max(0.0, (het_sq - null_fl) / max(het_sq, 1e-12)))
+        else:
+            js_het = 0.0
+        alpha_q = js_het * alpha_loc + (1.0 - js_het) * w_rec
+
+        # Undistorted row-stochastic local w_qq_loc for semi-detached balanced ED repulsion;
+        # EB homoscedastic w_qq_cov matching alpha_q for zero-matmul Dual-Gram covariance matching.
         if n_g >= 2:
             d_qq = torch.cdist(u_q, u_q, p=2.0)
             loo_q = ~torch.eye(n_g, dtype=torch.bool, device=dev)
             logits_qq = (-0.5 * (d_qq / h_q.unsqueeze(1)).square()).masked_fill(~loo_q, -1e9)
-            w_qq_off = torch.softmax(logits_qq, dim=1)
-            w_qq_sym = 0.5 * (w_qq_off + w_qq_off.T)
-            w_qq_sym = w_qq_sym / w_qq_sym.sum(dim=1, keepdim=True).clamp_min(1e-8)
+            w_qq_loc = torch.softmax(logits_qq, dim=1)
+            w_qq_unif = loo_q.float() / float(n_g - 1)
+            w_qq_cov = js_het * w_qq_loc + (1.0 - js_het) * w_qq_unif
         else:
-            w_qq_sym = torch.zeros((n_g, n_g), dtype=torch.float32, device=dev)
+            w_qq_loc = torch.zeros((n_g, n_g), dtype=torch.float32, device=dev)
+            w_qq_cov = w_qq_loc
 
         # Isometric non-singular fiber scale (remains well-scaled even on deterministic targets ey_r == 0).
         tr_y = float(ey_stat_r.square().sum(dim=-1).mean().item())
@@ -814,13 +881,22 @@ class UnifiedV21CondFiberBank:
         var_noise_floor = math.sqrt(2.0 / float(max(4, ring_len)))
         var_err_excess = max(0.0, var_gap - var_noise_floor)
 
-        e_x = float(((xq - m_x_sym_q).mean(dim=0) * inv_s_d).norm().item())
-        e_y = float(((yq - m_y_sym_q).mean(dim=0) * inv_s_d).norm().item())
-        z_innov = math.sqrt(float(n_g) / float(max(1, d_x))) * max(e_x, e_y)
+        # Leverage- & scale-unbiased innovation score: avoids false ring purging on stationary small-B high-D
+        # streams (e.g. B=2 before ring fills) while preserving fast c_jump adaptation on genuine covariate shifts.
+        v_q_mean = float(h_tot_sym_qr.square().sum(dim=1).mean().item())
+        sc_innov = max(sc_ed * math.sqrt(1.0 + v_q_mean), 1e-4)
+        e_y_iso = float((yq - m_y_sym_q).mean(dim=0).norm().item()) * math.sqrt(float(n_g)) / sc_innov
+        rx_s_rms = float(
+            (rx_s - rx_s.mean(dim=0, keepdim=True)).square().sum(dim=-1).mean().sqrt().item()
+        )
+        e_x_iso = float((xq - m_x_sym_q).mean(dim=0).norm().item()) * math.sqrt(float(n_g)) / max(
+            rx_s_rms, sc_innov
+        )
+        ring_conf = min(1.0, max(0.0, float(ring_len - 16) / 32.0)) * (1.0 - 0.5 * under_raw)
         c_jump = float(((cq.mean(dim=0) - mu_c32) / std_c32).norm().item()) * math.sqrt(
             float(n_g) / float(max(1, d_c))
         )
-        z_innov = max(z_innov, c_jump)
+        z_innov = max(ring_conf * max(e_x_iso, e_y_iso), c_jump)
 
         return {
             "mode": "dual",
@@ -832,8 +908,14 @@ class UnifiedV21CondFiberBank:
             "m_pool": m_pool_q,
             "ey_stat_r": ey_stat_r,
             "alpha_q": alpha_q,
-            "w_qq": w_qq_sym,
+            "w_qq": w_qq_loc,
+            "w_qq_cov": w_qq_cov,
             "sc_ed": sc_ed,
+            "u_drift": u_drift,
+            "loc_conf": loc_conf,
+            "g1": g1,
+            "g2": g2,
+            "js_het": js_het,
             "mean_err_sq": mean_err_excess,
             "cond_mu_sq": cond_mu_sq,
             "var_err_sq": var_err_excess,
