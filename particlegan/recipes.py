@@ -3179,7 +3179,7 @@ class Recipe:
                         )
                 opt_d._generator_free = total_gen_mats == 0
             if generator is not None and self.encoder_mode == "none" and self.model == "gan":
-                _attach_unified_v20_generator_hook(generator, opt_d.record)
+                _attach_unified_v20_generator_hook(generator, opt_d.record, allow_multi_input=True)
             if base_prior is not None:
                 base_prior._unified_v20_record = opt_d.record
                 base_prior._unified_v11_record = opt_d.record

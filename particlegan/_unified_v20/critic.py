@@ -34,6 +34,19 @@ from .charts import project_transport_features
 
 _MAX_D_PROBES = 2
 _PROBE_SLICE = 32
+_ETC_RING_MAX_SAMPLES = 16
+_ETC_RING_MAX_DIM = 16384
+_CONTRAST_RING_MAX_SAMPLES = 16
+_G_SUBMOD_PROBE_CAP = 64
+_G_SUBMOD_LEAF_TYPES = (
+    nn.Linear,
+    nn.Conv1d,
+    nn.Conv2d,
+    nn.Conv3d,
+    nn.ConvTranspose1d,
+    nn.ConvTranspose2d,
+    nn.ConvTranspose3d,
+)
 
 _ETC_GOLDEN_CONJ = 0.6180339887498949
 _ETC_BASE_RHO = 0.78
@@ -84,11 +97,15 @@ _UNIFIED_V20_PACKET_KEYS = frozenset({
     "ema_margin",
     "ema_data_scale",
     "ema_push_res",
+    "ema_push_sq",
+    "ema_var_gap",
     "margin_initialized",
     "ema_grad_sq",
     "grad_sq_initialized",
     "g_func_gain",
     "etc_phase",
+    "etc_ring",
+    "contrast_ring",
     "ema_rt",
     "p_mem",
     "d_action_acc",
@@ -402,6 +419,24 @@ def _validate_unified_v20_packet(packet: Any) -> Dict[str, Any]:
         or float(ema_push_res) < 0.0
     ):
         raise ValueError("invalid unified_v20 ema_push_res")
+    ema_push_sq = packet["ema_push_sq"]
+    if (
+        isinstance(ema_push_sq, bool)
+        or not isinstance(ema_push_sq, (int, float))
+        or not math.isfinite(ema_push_sq)
+        or float(ema_push_sq) < -4.0
+        or float(ema_push_sq) > 100.0
+    ):
+        raise ValueError("invalid unified_v20 ema_push_sq outside [-4, 100]")
+    ema_var_gap = packet["ema_var_gap"]
+    if (
+        isinstance(ema_var_gap, bool)
+        or not isinstance(ema_var_gap, (int, float))
+        or not math.isfinite(ema_var_gap)
+        or float(ema_var_gap) < -4.0
+        or float(ema_var_gap) > 100.0
+    ):
+        raise ValueError("invalid unified_v20 ema_var_gap outside [-4, 100]")
     if type(packet["margin_initialized"]) is not bool:
         raise ValueError("invalid unified_v20 margin_initialized")
     ema_grad_sq = packet["ema_grad_sq"]
@@ -432,6 +467,46 @@ def _validate_unified_v20_packet(packet: Any) -> Dict[str, Any]:
         or float(etc_phase) >= 1.0
     ):
         raise ValueError("invalid unified_v20 etc_phase outside [0, 1)")
+    etc_ring = packet["etc_ring"]
+    if etc_ring is not None:
+        if not isinstance(etc_ring, dict) or set(etc_ring) != {"shape", "data"}:
+            raise ValueError("invalid unified_v20 etc_ring packet fields")
+        r_shape = etc_ring["shape"]
+        r_data = etc_ring["data"]
+        if (
+            not isinstance(r_shape, tuple)
+            or len(r_shape) < 1
+            or not all(type(s) is int and s > 0 for s in r_shape)
+        ):
+            raise ValueError("invalid unified_v20 etc_ring shape")
+        if (
+            not isinstance(r_data, torch.Tensor)
+            or r_data.ndim != 1 + len(r_shape)
+            or int(r_data.shape[0]) < 1
+            or int(r_data.shape[0]) > _ETC_RING_MAX_SAMPLES
+            or tuple(int(s) for s in r_data.shape[1:]) != r_shape
+            or r_data.dtype not in (torch.float16, torch.float32)
+            or not bool(torch.isfinite(r_data).all().item())
+        ):
+            raise ValueError("invalid unified_v20 etc_ring data")
+    contrast_ring = packet["contrast_ring"]
+    if contrast_ring is not None:
+        if not isinstance(contrast_ring, dict) or set(contrast_ring) != {"dim", "data"}:
+            raise ValueError("invalid unified_v20 contrast_ring packet fields")
+        c_dim = contrast_ring["dim"]
+        c_data = contrast_ring["data"]
+        if type(c_dim) is not int or c_dim < 1:
+            raise ValueError("invalid unified_v20 contrast_ring dim")
+        if (
+            not isinstance(c_data, torch.Tensor)
+            or c_data.ndim != 2
+            or int(c_data.shape[0]) < 1
+            or int(c_data.shape[0]) > _CONTRAST_RING_MAX_SAMPLES
+            or int(c_data.shape[1]) != c_dim
+            or c_data.dtype != torch.float32
+            or not bool(torch.isfinite(c_data).all().item())
+        ):
+            raise ValueError("invalid unified_v20 contrast_ring data")
     ema_rt = packet["ema_rt"]
     if (
         isinstance(ema_rt, bool)
@@ -490,6 +565,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._ema_margin_val: float = 0.0
         self._ema_data_scale_val: float = 1.0
         self._ema_push_res_val: float = 1.0
+        self._ema_push_sq_val: float = 1.0
+        self._ema_var_gap_val: float = 0.0
         self._margin_initialized_val: bool = False
         self._ema_grad_sq_val: float = 0.0
         self._grad_sq_initialized_val: bool = False
@@ -501,6 +578,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._step_margin_cur_val: Optional[float] = None
         self._step_scale_shock_val: bool = False
         self._step_margin_observed: bool = False
+        self._step_scale_observed: bool = False
         self._ema_grad_sq_t: Optional[torch.Tensor] = None
         self._grad_sq_init_t: Optional[torch.Tensor] = None
         self._step_margin_jump_t: Optional[torch.Tensor] = None
@@ -509,6 +587,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._last_observe_scale_key: Any = None
         self._g_func_gain: float = 1.0
         self.etc_phase: float = 0.0
+        self._etc_ring: Optional[Dict[str, Any]] = None
+        self._contrast_ring: Optional[Dict[str, Any]] = None
         self._etc_active: bool = False
         self._etc_v_a: Optional[torch.Tensor] = None
         self._etc_v_b: Optional[torch.Tensor] = None
@@ -528,6 +608,11 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._d_probe_list: List[Tuple[Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = []
         self._g_probe_cache_val: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = None
         self._g_probe_pending: Optional[Tuple[nn.Module, Tuple[Any, ...], Dict[str, Any], torch.Tensor]] = None
+        self._g_root_in_flight: bool = False
+        self._g_submod_probes: List[List[Any]] = []
+        self._g_xfake_grad_box: Optional[List[Optional[torch.Tensor]]] = None
+        self._g_xfake_meta: Optional[Tuple[int, int, torch.Tensor]] = None
+        self._g_xfake_tensor_ref: Optional[weakref.ReferenceType[torch.Tensor]] = None
         self._in_probe: bool = False
         self._enable_secant_probe: bool = True
         self._singular_manifold_cache: Any = None
@@ -588,7 +673,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._g_probe_cache_val = val
 
     def _ensure_ema6(self, dev: torch.device) -> torch.Tensor:
-        """Return persistent [6] FP32 EMA tensor on ``dev`` (exact match with opt FP32 packed sync; 0 steady-state allocs)."""
+        """Return persistent [8] FP32 EMA tensor on ``dev`` (slots 0..5 legacy + 6:push_sq, 7:var_gap; 0 steady-state allocs)."""
         ema6 = self._ema6_t
         if ema6 is not None and ema6.device == dev:
             return ema6
@@ -601,6 +686,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             float(self._ema_data_scale_val),
             float(self._ema_push_res_val),
             1.0 if self._margin_initialized_val else 0.0,
+            float(self._ema_push_sq_val),
+            float(self._ema_var_gap_val),
         )
         ema6 = torch.stack([torch.full((), v, device=dev, dtype=torch.float32) for v in vals])
         self._ema6_t = ema6
@@ -675,6 +762,22 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
     def _margin_init_t(self, val: Optional[torch.Tensor]) -> None:
         self._set_ema6_slot_t(5, val)
 
+    @property
+    def _ema_push_sq_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(6)
+
+    @_ema_push_sq_t.setter
+    def _ema_push_sq_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(6, val)
+
+    @property
+    def _ema_var_gap_t(self) -> Optional[torch.Tensor]:
+        return self._get_ema6_slot_t(7)
+
+    @_ema_var_gap_t.setter
+    def _ema_var_gap_t(self, val: Optional[torch.Tensor]) -> None:
+        self._set_ema6_slot_t(7, val)
+
     def _take_pending_ema_tensors(self) -> Tuple[List[str], List[torch.Tensor]]:
         keys: List[str] = []
         tens: List[torch.Tensor] = []
@@ -689,6 +792,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                 (5, "margin_initialized"),
                 (1, "ema_rt"),
                 (2, "p_mem"),
+                (6, "ema_push_sq"),
+                (7, "ema_var_gap"),
             ):
                 if dirty & (1 << bit):
                     keys.append(k)
@@ -717,6 +822,12 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             elif k == "ema_push_res":
                 self._ema_push_res_val = float(v)
                 self._ema6_dirty &= ~(1 << 4)
+            elif k == "ema_push_sq":
+                self._ema_push_sq_val = max(-4.0, min(100.0, float(v)))
+                self._ema6_dirty &= ~(1 << 6)
+            elif k == "ema_var_gap":
+                self._ema_var_gap_val = max(-4.0, min(100.0, float(v)))
+                self._ema6_dirty &= ~(1 << 7)
             elif k == "margin_initialized":
                 self._margin_initialized_val = bool(v > 0.5)
                 self._ema6_dirty &= ~(1 << 5)
@@ -784,6 +895,35 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         v = float(val)
         self._ema_push_res_val = v
         self._sync_host_ema6_slot(4, v)
+        v_sq = min(100.0, v * v)
+        self._ema_push_sq_val = v_sq
+        self._sync_host_ema6_slot(6, v_sq)
+        self._ema_var_gap_val = 0.0
+        self._sync_host_ema6_slot(7, 0.0)
+
+    @property
+    def ema_push_sq(self) -> float:
+        if self._ema6_dirty & (1 << 6):
+            self._flush_ema_scalars()
+        return self._ema_push_sq_val
+
+    @ema_push_sq.setter
+    def ema_push_sq(self, val: float) -> None:
+        v = max(-4.0, min(100.0, float(val)))
+        self._ema_push_sq_val = v
+        self._sync_host_ema6_slot(6, v)
+
+    @property
+    def ema_var_gap(self) -> float:
+        if self._ema6_dirty & (1 << 7):
+            self._flush_ema_scalars()
+        return self._ema_var_gap_val
+
+    @ema_var_gap.setter
+    def ema_var_gap(self, val: float) -> None:
+        v = max(-4.0, min(100.0, float(val)))
+        self._ema_var_gap_val = v
+        self._sync_host_ema6_slot(7, v)
 
     @property
     def margin_initialized(self) -> bool:
@@ -874,6 +1014,8 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         fake_logits: torch.Tensor,
         x_real: Optional[torch.Tensor] = None,
         x_fake: Optional[torch.Tensor] = None,
+        *,
+        c_cond: Optional[torch.Tensor] = None,
     ) -> None:
         """Update checkpointed two-player critic margin, data scale, and pushforward residual EMAs (0 sync)."""
         if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
@@ -954,10 +1096,20 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             )
             if math.isfinite(prev_pr_host) and prev_pr_host < _MEM_BN_EVAL_PUSH_HI:
                 n_bn = min(_MEM_BN_EVAL_MAX_B, int(x_real.shape[0]))
+                bn_x = torch.cat((x_real[:n_bn].detach(), x_fake[:n_bn].detach()), dim=0)
+                if (
+                    isinstance(c_cond, torch.Tensor)
+                    and c_cond.ndim >= 1
+                    and int(c_cond.shape[0]) >= n_bn
+                ):
+                    bn_c = torch.cat((c_cond[:n_bn].detach(), c_cond[:n_bn].detach()), dim=0)
+                    bn_args: Tuple[Any, ...] = (bn_x, bn_c)
+                else:
+                    bn_args = (bn_x,)
                 try:
                     out_ev = _eval_v20_probe_forward(
                         critic_mod,
-                        (torch.cat((x_real[:n_bn].detach(), x_fake[:n_bn].detach()), dim=0),),
+                        bn_args,
                         {},
                         self,
                     )
@@ -973,7 +1125,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                     bn_eval_pair = (r_ev, f_ev)
 
         if x_real is not None and x_real.numel() > 0:
-            self.observe_scale(x_real, x_fake)
+            self.observe_scale(x_real, x_fake, c_cond=c_cond)
 
         if bn_eval_pair is not None:
             r_rt, f_rt = bn_eval_pair
@@ -1018,6 +1170,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         ema_rt = ema_rt_raw.clamp(-1.0, 1.0)
 
         pr_val = ema6[4].double()
+        if bool(getattr(self, "t1c_cond_initialized", False)):
+            cema = float(getattr(self, "t1c_cond_ema", 0.0))
+            if math.isfinite(cema) and cema > 0.0:
+                pr_val = torch.maximum(pr_val, pr_val.new_full((), 0.30 * cema))
         m_val = m_mem_raw if m_mem_raw is not None else m_ema
         m_abs = m_val.abs()
 
@@ -1047,8 +1203,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self,
         x_real: torch.Tensor,
         x_fake: Optional[torch.Tensor] = None,
+        *,
+        c_cond: Optional[torch.Tensor] = None,
     ) -> None:
-        """Update checkpointed data scale and pushforward residual EMAs (0 sync, weakref+version dedup)."""
+        """Update checkpointed data scale and unbiased pushforward residual EMAs (0 sync, weakref+version dedup)."""
         if getattr(self, "_in_penalty", False) or getattr(self, "_in_probe", False) or getattr(self, "_in_protected_probe", False):
             return
         if x_real is None or x_real.numel() == 0:
@@ -1056,9 +1214,10 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         step_tag = int(getattr(self, "observed_steps", 0))
         xr_ver = int(getattr(x_real, "_version", 0))
         xf_ver = int(getattr(x_fake, "_version", 0)) if x_fake is not None else -1
+        xc_ver = int(getattr(c_cond, "_version", 0)) if isinstance(c_cond, torch.Tensor) else -1
         last_key = getattr(self, "_last_observe_scale_key", None)
         if last_key is not None:
-            lk_step, lk_ref_r, lk_vr, lk_ref_f, lk_vf, _ = last_key
+            lk_step, lk_ref_r, lk_vr, lk_ref_f, lk_vf, _, lk_ref_c, lk_vc = last_key
             if (
                 lk_step == step_tag
                 and lk_vr == xr_ver
@@ -1067,18 +1226,29 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
                     (x_fake is None and lk_ref_f is None)
                     or (x_fake is not None and lk_ref_f is not None and lk_vf == xf_ver and lk_ref_f() is x_fake)
                 )
+                and (
+                    (not isinstance(c_cond, torch.Tensor) and lk_ref_c is None)
+                    or (
+                        isinstance(c_cond, torch.Tensor)
+                        and lk_ref_c is not None
+                        and lk_vc == xc_ver
+                        and lk_ref_c() is c_cond
+                    )
+                )
             ):
+                self._step_scale_observed = True
                 return
 
         dev = x_real.device
         z64, o64 = self._get_c64_consts(dev)[:2]
         xr_raw = x_real.detach().reshape(x_real.shape[0], -1)
         xr = xr_raw if xr_raw.dtype == torch.float32 else xr_raw.float()
+        b_sz = int(xr.shape[0])
         dim_s = int(xr.shape[1])
         has_fake_pair = (
             x_fake is not None
             and x_fake.ndim >= 2
-            and int(x_fake.shape[0]) == int(x_real.shape[0])
+            and int(x_fake.shape[0]) == b_sz
             and int(x_fake.numel()) == int(x_real.numel())
         )
         xf: Optional[torch.Tensor] = None
@@ -1112,6 +1282,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
 
         ema6 = self._ensure_ema6(dev)
         prev_sc, prev_pr_init = ema6[3:5].unbind(0)
+        prev_q_init, prev_v_init = ema6[6:8].unbind(0)
 
         if step_tag > 0:
             ds_ratio_s = sc / prev_sc.clamp_min(1e-30)
@@ -1131,30 +1302,197 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         new_sc = torch.where(fin_sc, cand_sc, prev_sc)
 
         if xf is not None:
-            if xrf_stacked is not None:
-                m_both = xrf_stacked.mean(dim=1)
-                mean_gap = (m_both[1] - m_both[0]).norm()
-                s_both = xrf_stacked.flatten(1).std(dim=1)
-                std_gap = (s_both[1] - s_both[0]).abs()
+            has_carrier_cond = (
+                isinstance(c_cond, torch.Tensor)
+                and c_cond.is_floating_point()
+                and c_cond.ndim >= 2
+                and int(c_cond.shape[0]) == b_sz
+                and int(c_cond.numel()) == int(xr.numel())
+            )
+            if b_sz >= 64 and not has_carrier_cond:
+                # Preserve exact calibrated B>=64 plug-in push_res scale (bit-exact with stock unified_v20).
+                if xrf_stacked is not None:
+                    m_both = xrf_stacked.mean(dim=1)
+                    mean_gap = (m_both[1] - m_both[0]).norm()
+                    s_both = xrf_stacked.flatten(1).std(dim=1)
+                    std_gap = (s_both[1] - s_both[0]).abs()
+                else:
+                    mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm()
+                    std_gap = (xf.std() - xr.std()).abs()
+                rel_gap = ((mean_gap + 0.5 * std_gap) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
+                cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
+                new_pr = torch.where(torch.isfinite(rel_gap), cand_pr, prev_pr_init)
+                ema6[3:5].copy_(torch.stack((new_sc, new_pr)))
+                self._ema6_dirty |= (1 << 3) | (1 << 4)
             else:
-                mean_gap = (xf.mean(dim=0) - xr.mean(dim=0)).norm()
-                std_gap = (xf.std() - xr.std()).abs()
-            rel_gap = ((mean_gap + 0.5 * std_gap) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
-            cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
-            new_pr = torch.where(torch.isfinite(rel_gap), cand_pr, prev_pr_init)
-            ema6[3:5].copy_(torch.stack((new_sc, new_pr)))
-            self._ema6_dirty |= (1 << 3) | (1 << 4)
+                is_carrier: Optional[torch.Tensor] = None
+                if has_carrier_cond and b_sz >= 2:
+                    assert c_cond is not None
+                    c_flat = c_cond.detach().reshape(b_sz, -1)
+                    c_f = c_flat if c_flat.dtype == torch.float32 else c_flat.float()
+                    if c_f.device != dev:
+                        c_f = c_f.to(device=dev)
+                    cc = (c_f * c_f).sum(dim=-1).mean()
+                    alpha_c = ((xr * c_f).sum(dim=-1).mean() / cc.clamp_min(1e-12)).clamp(0.0, 1.5)
+                    xr_res = xr - alpha_c * c_f
+                    xf_res = xf - alpha_c * c_f
+                    sc_r_res = (xr_res * xr_res).sum(dim=-1).mean().sqrt()
+                    is_carrier = (
+                        torch.isfinite(cc)
+                        & torch.isfinite(sc_r_res)
+                        & (cc > 1e-12)
+                        & (sc_r_res > 1e-12)
+                        & (sc_r_res < (0.70 * sc_real_raw))
+                    )
+                    xr_eff = torch.where(is_carrier, xr_res, xr)
+                    xf_eff = torch.where(is_carrier, xf_res, xf)
+                    sc_eff = torch.where(is_carrier, sc_r_res, new_sc).clamp_min(1e-12)
+                else:
+                    xr_eff = xr
+                    xf_eff = xf
+                    sc_eff = new_sc.clamp_min(1e-12)
+
+                if b_sz >= 2:
+                    mr = xr_eff.mean(dim=0)
+                    mf = xf_eff.mean(dim=0)
+                    inv_bm1 = 1.0 / float(b_sz - 1)
+                    vr = (xr_eff - mr).square().sum() * inv_bm1
+                    vf = (xf_eff - mf).square().sum() * inv_bm1
+                    sc_sq = (sc_eff * sc_eff).clamp_min(1e-24)
+                    # Debias excess finite-sample variance relative to calibrated B_ref=128 Nash floor (0.125):
+                    # clears _MEM_PUSH_LO=0.17 & _SPIKE_LOCK_PUSH_LO=0.15 without falsely tripping _CRITIC_EQ_PUSH_HI=0.042.
+                    excess_inv_b = max(0.0, (1.0 / float(b_sz)) - (1.0 / 128.0))
+                    q_mean = (((mf - mr).square().sum() - (vr + vf) * excess_inv_b) / sc_sq).clamp(-4.0, 100.0)
+                    d_var = ((vf - vr) / sc_sq).clamp(-4.0, 100.0)
+                    alpha_q = 0.08 * min(1.0, float(b_sz) / 8.0)
+                    cand_q = q_mean if step_tag == 0 else ((1.0 - alpha_q) * prev_q_init + alpha_q * q_mean)
+                    cand_v = d_var if step_tag == 0 else ((1.0 - alpha_q) * prev_v_init + alpha_q * d_var)
+                    fin_qv = torch.isfinite(q_mean) & torch.isfinite(d_var)
+                    new_q = torch.where(fin_qv, cand_q, prev_q_init)
+                    new_v = torch.where(fin_qv, cand_v, prev_v_init)
+                    var_term = 0.5 * ((1.0 + new_v).clamp_min(0.0).sqrt() - 1.0).abs()
+                    rel_gap_deb = (new_q.clamp_min(0.0).sqrt() + var_term).clamp_max(10.0)
+                    if b_sz >= 64 and is_carrier is not None:
+                        mean_gap_st = (xf.mean(dim=0) - xr.mean(dim=0)).norm()
+                        std_gap_st = (xf.std() - xr.std()).abs()
+                        rel_gap_st = ((mean_gap_st + 0.5 * std_gap_st) / new_sc.clamp_min(1e-12)).clamp_max(10.0)
+                        rel_gap = torch.where(is_carrier, rel_gap_deb, rel_gap_st)
+                    else:
+                        rel_gap = rel_gap_deb
+                    cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
+                    new_pr = torch.where(torch.isfinite(rel_gap), cand_pr, prev_pr_init)
+                    ema6[3:5].copy_(torch.stack((new_sc, new_pr)))
+                    ema6[6:8].copy_(torch.stack((new_q, new_v)))
+                    self._ema6_dirty |= (1 << 3) | (1 << 4) | (1 << 6) | (1 << 7)
+                else:
+                    mean_gap = (xf_eff - xr_eff).norm()
+                    std_gap = (xf_eff.std() - xr_eff.std()).abs() if xr_eff.numel() > 1 else mean_gap.new_zeros(())
+                    rel_gap = ((mean_gap + 0.5 * std_gap) / sc_eff).clamp_max(10.0)
+                    cand_pr = rel_gap if step_tag == 0 else (0.92 * prev_pr_init + 0.08 * rel_gap)
+                    new_pr = torch.where(torch.isfinite(rel_gap), cand_pr, prev_pr_init)
+                    ema6[3:5].copy_(torch.stack((new_sc, new_pr)))
+                    self._ema6_dirty |= (1 << 3) | (1 << 4)
         else:
             ema6[3].copy_(new_sc)
             self._ema6_dirty |= 1 << 3
 
+        self._step_scale_observed = True
         try:
             ref_r_new = weakref.ref(x_real)
             ref_f_new = weakref.ref(x_fake) if x_fake is not None else None
+            ref_c_new = weakref.ref(c_cond) if isinstance(c_cond, torch.Tensor) else None
         except TypeError:
             self._last_observe_scale_key = None
         else:
-            self._last_observe_scale_key = (step_tag, ref_r_new, xr_ver, ref_f_new, xf_ver, bool(xf is not None))
+            # Preserve bool(xf is not None) at index [5] (consumed by prior.py pullback dedup checks).
+            self._last_observe_scale_key = (
+                step_tag,
+                ref_r_new,
+                xr_ver,
+                ref_f_new,
+                xf_ver,
+                bool(xf is not None),
+                ref_c_new,
+                xc_ver,
+            )
+
+    @torch.no_grad()
+    def observe_spatial_contrast_features(self, feat_2d: torch.Tensor) -> torch.Tensor:
+        """Accumulate small-B (B < 8) unique spatial-contrast features into a checkpointed FIFO ring (N <= 16)."""
+        if not isinstance(feat_2d, torch.Tensor) or feat_2d.ndim != 2 or int(feat_2d.shape[0]) < 1:
+            return feat_2d
+        b_n = int(feat_2d.shape[0])
+        if b_n >= 8:
+            return feat_2d
+        dim = int(feat_2d.shape[1])
+        if dim < 1:
+            return feat_2d
+        dev = feat_2d.device
+        ring = getattr(self, "_contrast_ring", None)
+        has_valid_ring = (
+            isinstance(ring, dict)
+            and ring.get("dim") == dim
+            and isinstance(ring.get("data"), torch.Tensor)
+            and ring["data"].ndim == 2
+            and int(ring["data"].shape[1]) == dim
+        )
+        critic_ref = getattr(self, "_etc_critic_ref", None)
+        critic_mod = critic_ref() if critic_ref is not None else None
+        read_only = (
+            getattr(self, "_in_probe", False)
+            or getattr(self, "_in_protected_probe", False)
+            or getattr(self, "_in_penalty", False)
+            or (critic_mod is not None and not critic_mod.training)
+        )
+        if read_only:
+            if has_valid_ring:
+                assert ring is not None
+                buf = ring["data"]
+                return buf if (buf.device == dev and buf.dtype == torch.float32) else buf.to(device=dev, dtype=torch.float32)
+            return feat_2d
+        rows = feat_2d.detach().to(dtype=torch.float32)
+        prev_buf: Optional[torch.Tensor] = None
+        if has_valid_ring:
+            assert ring is not None
+            prev_buf = ring["data"]
+            if prev_buf.device != dev or prev_buf.dtype != torch.float32:
+                prev_buf = prev_buf.to(device=dev, dtype=torch.float32)
+        # Scale-invariant deduplication (1e-6 * RMS) prevents finite-pool repeat rows from causing d_nn==0 -> t1c_ot blips.
+        # Uses index_select (avoiding CUDA nonzero under torch.use_deterministic_algorithms(True)).
+        row_rms = rows.square().sum(dim=-1).mean().sqrt()
+        if prev_buf is not None:
+            ref_rms = torch.maximum(prev_buf.square().sum(dim=-1).mean().sqrt(), row_rms).clamp_min(1e-12)
+            dup_tol = 1e-6 * ref_rms
+            keep_mask = torch.cdist(rows, prev_buf, p=2.0).amin(dim=1) > dup_tol
+        else:
+            dup_tol = 1e-6 * row_rms.clamp_min(1e-12)
+            keep_mask = torch.ones((b_n,), device=dev, dtype=torch.bool)
+        if b_n > 1:
+            d_self = torch.cdist(rows, rows, p=2.0)
+            lower_tri = torch.tril(torch.ones((b_n, b_n), device=dev, dtype=torch.bool), diagonal=-1)
+            keep_mask = keep_mask & (~((d_self <= dup_tol) & lower_tri).any(dim=1))
+        keep_idx = [i for i, keep in enumerate(keep_mask.tolist()) if keep]
+        if len(keep_idx) == b_n:
+            fresh_rows: Optional[torch.Tensor] = rows
+        elif keep_idx:
+            fresh_rows = rows.index_select(0, torch.tensor(keep_idx, device=dev, dtype=torch.long))
+        else:
+            fresh_rows = None
+        if prev_buf is not None:
+            if fresh_rows is not None:
+                merged = torch.cat((prev_buf, fresh_rows), dim=0)
+                if int(merged.shape[0]) > _CONTRAST_RING_MAX_SAMPLES:
+                    merged = merged[-_CONTRAST_RING_MAX_SAMPLES:].contiguous()
+            else:
+                merged = prev_buf
+        else:
+            merged = (
+                fresh_rows[-_CONTRAST_RING_MAX_SAMPLES:].contiguous()
+                if fresh_rows is not None
+                else rows[:1].contiguous()
+            )
+        self._contrast_ring = {"dim": dim, "data": merged}
+        return merged
 
     def clear_transient_captures(self) -> None:
         if hasattr(self, "_live_captures") and self._live_captures:
@@ -1167,23 +1505,47 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self._step_margin_cur_val = None
         self._step_scale_shock_val = False
         self._step_margin_observed = False
+        self._g_root_in_flight = False
+        if hasattr(self, "_g_submod_probes") and self._g_submod_probes:
+            self._g_submod_probes.clear()
+        self._g_xfake_grad_box = None
+        self._g_xfake_meta = None
+        self._g_xfake_tensor_ref = None
 
     def clear_step_probes(self) -> None:
         if hasattr(self, "_d_probe_list") and self._d_probe_list:
             self._d_probe_list.clear()
 
     def _unified_v20_packet(self) -> Dict[str, Any]:
+        etc_ring_pkt: Optional[Dict[str, Any]] = None
+        etc_ring = getattr(self, "_etc_ring", None)
+        if isinstance(etc_ring, dict) and isinstance(etc_ring.get("data"), torch.Tensor):
+            etc_ring_pkt = {
+                "shape": tuple(int(s) for s in etc_ring["shape"]),
+                "data": etc_ring["data"].detach().cpu().clone(),
+            }
+        contrast_ring_pkt: Optional[Dict[str, Any]] = None
+        contrast_ring = getattr(self, "_contrast_ring", None)
+        if isinstance(contrast_ring, dict) and isinstance(contrast_ring.get("data"), torch.Tensor):
+            contrast_ring_pkt = {
+                "dim": int(contrast_ring["dim"]),
+                "data": contrast_ring["data"].detach().cpu().clone(),
+            }
         return {
             **self._t1c_packet(),
             "step_scale": float(self._step_scale),
             "ema_margin": float(self.ema_margin),
             "ema_data_scale": float(self.ema_data_scale),
             "ema_push_res": float(self.ema_push_res),
+            "ema_push_sq": float(self.ema_push_sq),
+            "ema_var_gap": float(self.ema_var_gap),
             "margin_initialized": bool(self.margin_initialized),
             "ema_grad_sq": float(self.ema_grad_sq),
             "grad_sq_initialized": bool(self.grad_sq_initialized),
             "g_func_gain": float(self._g_func_gain),
             "etc_phase": float(self.etc_phase),
+            "etc_ring": etc_ring_pkt,
+            "contrast_ring": contrast_ring_pkt,
             "ema_rt": float(self.ema_rt),
             "p_mem": float(self.p_mem),
             "d_action_acc": float(self.d_action_acc),
@@ -1199,10 +1561,39 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             not isinstance(x_real, torch.Tensor)
             or not x_real.is_floating_point()
             or x_real.ndim < 2
-            or int(x_real.shape[0]) < 6
+            or int(x_real.shape[0]) < 2
             or int(x_real[0].numel()) < 1
         ):
             return
+        b_raw = int(x_real.shape[0])
+        elem_dim_raw = int(x_real[0].numel())
+        x_source = x_real
+        if b_raw < 6:
+            if elem_dim_raw > _ETC_RING_MAX_DIM:
+                return
+            x_shape = tuple(int(s) for s in x_real.shape[1:])
+            ring_dtype = torch.float16 if x_real.device.type == "cuda" else torch.float32
+            x_push = x_real.detach().to(dtype=ring_dtype)
+            ring = getattr(self, "_etc_ring", None)
+            if (
+                isinstance(ring, dict)
+                and ring.get("shape") == x_shape
+                and isinstance(ring.get("data"), torch.Tensor)
+                and ring["data"].ndim == x_push.ndim
+                and tuple(int(s) for s in ring["data"].shape[1:]) == x_shape
+            ):
+                prev_buf = ring["data"]
+                if prev_buf.device != x_push.device or prev_buf.dtype != ring_dtype:
+                    prev_buf = prev_buf.to(device=x_push.device, dtype=ring_dtype)
+                merged = torch.cat((prev_buf, x_push), dim=0)
+                if int(merged.shape[0]) > _ETC_RING_MAX_SAMPLES:
+                    merged = merged[-_ETC_RING_MAX_SAMPLES:].contiguous()
+            else:
+                merged = x_push[-_ETC_RING_MAX_SAMPLES:].contiguous()
+            self._etc_ring = {"shape": x_shape, "data": merged}
+            x_source = merged
+            if int(x_source.shape[0]) < 6:
+                return
         ema_pr = (
             float(self._ema_push_res_val)
             if (self._ema6_t is None or (self._ema6_dirty & (1 << 4)) == 0)
@@ -1222,11 +1613,11 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
             return
         p_etc = min(1.0, _MEM_ETC_GAIN * pm_val)
         with torch.no_grad():
-            b = int(x_real.shape[0])
+            b = int(x_source.shape[0])
             half = b // 2
             if half < 3:
                 return
-            x_det = x_real.detach()
+            x_det = x_source.detach()
             elem_dim = int(x_det[0].numel())
             if elem_dim <= _ETC_FLAT_MAX_DIM:
                 feat = x_det.reshape(b, -1).float()
@@ -1285,11 +1676,25 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self.ema_margin = float(packet["ema_margin"])
         self.ema_data_scale = float(packet["ema_data_scale"])
         self.ema_push_res = float(packet["ema_push_res"])
+        self.ema_push_sq = float(packet["ema_push_sq"])
+        self.ema_var_gap = float(packet["ema_var_gap"])
         self.margin_initialized = bool(packet["margin_initialized"])
         self.ema_grad_sq = float(packet["ema_grad_sq"])
         self.grad_sq_initialized = bool(packet["grad_sq_initialized"])
         self._g_func_gain = float(packet["g_func_gain"])
         self.etc_phase = float(packet["etc_phase"])
+        etc_ring_pkt = packet["etc_ring"]
+        self._etc_ring = (
+            {"shape": tuple(int(s) for s in etc_ring_pkt["shape"]), "data": etc_ring_pkt["data"].detach().cpu().clone()}
+            if etc_ring_pkt is not None
+            else None
+        )
+        contrast_ring_pkt = packet["contrast_ring"]
+        self._contrast_ring = (
+            {"dim": int(contrast_ring_pkt["dim"]), "data": contrast_ring_pkt["data"].detach().cpu().clone()}
+            if contrast_ring_pkt is not None
+            else None
+        )
         self.ema_rt = float(packet["ema_rt"])
         self.p_mem = float(packet["p_mem"])
         self.d_action_acc = float(packet["d_action_acc"])
@@ -1299,6 +1704,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
         self._t1c_disc_gate = 0.0
         self._simplicial_step = False
+        self._step_scale_observed = False
         self.clear_transient_captures()
         self.clear_step_etc()
         self._live_captures = []
@@ -1319,11 +1725,23 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup.ema_margin = self.ema_margin
         dup.ema_data_scale = self.ema_data_scale
         dup.ema_push_res = self.ema_push_res
+        dup.ema_push_sq = self.ema_push_sq
+        dup.ema_var_gap = self.ema_var_gap
         dup.margin_initialized = self.margin_initialized
         dup.ema_grad_sq = self.ema_grad_sq
         dup.grad_sq_initialized = self.grad_sq_initialized
         dup._g_func_gain = self._g_func_gain
         dup.etc_phase = float(self.etc_phase)
+        dup._etc_ring = (
+            {"shape": tuple(int(s) for s in self._etc_ring["shape"]), "data": self._etc_ring["data"].detach().clone()}
+            if isinstance(self._etc_ring, dict) and isinstance(self._etc_ring.get("data"), torch.Tensor)
+            else None
+        )
+        dup._contrast_ring = (
+            {"dim": int(self._contrast_ring["dim"]), "data": self._contrast_ring["data"].detach().clone()}
+            if isinstance(self._contrast_ring, dict) and isinstance(self._contrast_ring.get("data"), torch.Tensor)
+            else None
+        )
         dup.ema_rt = float(self.ema_rt)
         dup.p_mem = float(self.p_mem)
         dup.d_action_acc = float(self.d_action_acc)
@@ -1337,6 +1755,7 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup._step_margin_cur_val = None
         dup._step_scale_shock_val = False
         dup._step_margin_observed = False
+        dup._step_scale_observed = False
         dup._last_observe_scale_key = None
         dup.cond_fiber_bank = self.cond_fiber_bank.copy()
         dup._t1c_disc_gate = 0.0
@@ -1344,6 +1763,11 @@ class _UnifiedV20RecordMixin(_T1CouplingRecordMixin):
         dup._live_captures = []
         dup._d_probe_list = []
         dup._g_probe_cache = None
+        dup._g_root_in_flight = False
+        dup._g_submod_probes = []
+        dup._g_xfake_grad_box = None
+        dup._g_xfake_meta = None
+        dup._g_xfake_tensor_ref = None
         dup._singular_manifold_cache = None
         dup._v20_y_manifold_cache = None
         dup._v20_y_atomic_b12_cache = None
@@ -1371,6 +1795,7 @@ class _UnifiedV20ObserverStepRecord(_UnifiedV20RecordMixin, CriticStepRecord):
     def record_step(self, optimizer_or_lr: Any) -> None:
         super().record_step(optimizer_or_lr)
         self._capture_ring = OrderedDict()
+        self._step_scale_observed = False
         self.clear_transient_captures()
         self.clear_step_probes()
 
@@ -1417,6 +1842,7 @@ class UnifiedV20StepRecord(_UnifiedV20RecordMixin, CriticStepRecord):
         self.lr_max = max(self.lr_max, lr)
         self.observed_steps += 1
         self._capture_ring = OrderedDict()
+        self._step_scale_observed = False
         self.clear_transient_captures()
         self.clear_step_probes()
 
@@ -1469,7 +1895,8 @@ def _unified_v20_critic_pre_hook(
         or getattr(rec, "_in_probe", False)
         or getattr(rec, "_in_protected_probe", False)
         or not torch.is_grad_enabled()
-        or not args
+        or len(args) != 1
+        or bool(kwargs)
         or not isinstance(args[0], torch.Tensor)
     ):
         return None
@@ -1477,7 +1904,7 @@ def _unified_v20_critic_pre_hook(
     if (
         not x.is_floating_point()
         or x.ndim < 2
-        or int(x.shape[0]) < 4
+        or int(x.shape[0]) < 2
         or fwAD.unpack_dual(x)[1] is not None
     ):
         return None
@@ -1648,6 +2075,42 @@ def _unified_v20_critic_forward_hook(
                 modified = True
             target = scaled
 
+    if (
+        rec is not None
+        and x_first is not None
+        and x_first.is_floating_point()
+        and x_first.ndim >= 2
+        and int(x_first.shape[0]) >= 1
+        and x_first.requires_grad
+        and torch.is_grad_enabled()
+        and getattr(rec, "_enable_secant_probe", True)
+        and getattr(rec, "_g_probe_cache_val", None) is None
+        and getattr(rec, "_g_probe_pending", None) is None
+        and bool(getattr(rec, "_g_submod_probes", None))
+    ):
+        prev_xf_ref = getattr(rec, "_g_xfake_tensor_ref", None)
+        if prev_xf_ref is None or prev_xf_ref() is not x_first:
+            xf_grad_box: List[Optional[torch.Tensor]] = [None]
+
+            def _capture_xfake_grad(
+                g: torch.Tensor,
+                _box: List[Optional[torch.Tensor]] = xf_grad_box,
+            ) -> None:
+                _box[0] = g.detach().float()
+
+            x_first.register_hook(_capture_xfake_grad)
+            rec._g_xfake_grad_box = xf_grad_box
+            with torch.no_grad():
+                rec._g_xfake_meta = (
+                    int(x_first.shape[0]),
+                    max(1, int(x_first[0].numel())),
+                    x_first.detach().float().square().mean().sqrt(),
+                )
+            try:
+                rec._g_xfake_tensor_ref = weakref.ref(x_first)
+            except TypeError:
+                rec._g_xfake_tensor_ref = None
+
     max_t1c_dim = 4096 if (x_first is not None and _has_spatial_dims(x_first)) else 1024
     if (
         x_first is not None
@@ -1750,12 +2213,97 @@ def record_unified_v20_generator_probe(
     ):
         record._g_probe_cache_val = None
         record._g_probe_pending = (module, _detach_probe_arg(args), _detach_probe_arg(kwargs), raw_out.detach())
+        if getattr(record, "_g_submod_probes", None):
+            record._g_submod_probes.clear()
+        record._g_xfake_grad_box = None
+        record._g_xfake_meta = None
+        record._g_xfake_tensor_ref = None
         return True
     materialized = _materialize_v20_generator_probe((module, args, kwargs, raw_out.detach()), record)
     if materialized is None:
         return False
     record._g_probe_cache = materialized
+    if getattr(record, "_g_submod_probes", None):
+        record._g_submod_probes.clear()
+    record._g_xfake_grad_box = None
+    record._g_xfake_meta = None
+    record._g_xfake_tensor_ref = None
     return True
+
+
+def _unified_v20_generator_pre_hook(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+) -> None:
+    """Mark root generator forward in flight so leaf-submodule fallback hooks short-circuit in O(1)."""
+    rec = getattr(module, "_unified_v20_record", None)
+    if rec is not None:
+        rec._g_root_in_flight = True
+
+
+def _unified_v20_gen_submod_forward_hook(
+    module: nn.Module,
+    args: Tuple[Any, ...],
+    kwargs: Dict[str, Any],
+    output: Any,
+) -> None:
+    """Automatic leaf-submodule secant probe fallback for hook-injected adapters whose root ``forward()`` is bypassed."""
+    rec = getattr(module, "_unified_v20_record", None)
+    if (
+        rec is None
+        or getattr(rec, "_g_root_in_flight", False)
+        or getattr(rec, "_in_probe", False)
+        or getattr(rec, "_in_penalty", False)
+        or getattr(rec, "_in_protected_probe", False)
+        or not getattr(rec, "_enable_secant_probe", True)
+        or not module.training
+        or not torch.is_grad_enabled()
+    ):
+        return
+    if kwargs or len(args) != 1 or not isinstance(args[0], torch.Tensor):
+        return
+    if not isinstance(output, torch.Tensor) or not output.is_floating_point() or not output.requires_grad:
+        return
+    if output.ndim < 2 or int(output.shape[0]) < 1 or fwAD.unpack_dual(output).tangent is not None:
+        return
+    x_in = args[0]
+    if not x_in.is_floating_point() or x_in.ndim < 2 or int(x_in.shape[0]) != int(output.shape[0]):
+        return
+    probes = getattr(rec, "_g_submod_probes", None)
+    if probes is None:
+        probes = []
+        rec._g_submod_probes = probes
+    if len(probes) >= _G_SUBMOD_PROBE_CAP:
+        return
+    b_full = int(output.shape[0])
+    out_dim = max(1, int(output[0].numel()))
+    b_p = _probe_batch_count(b_full, out_dim)
+    x_cap = x_in.detach()[:b_p]
+    y_pre_cap: Optional[torch.Tensor] = None
+    first_p = next(module.parameters(), None)
+    if first_p is not None and first_p.is_floating_point() and x_cap.dtype != first_p.dtype:
+        x_cap = x_cap.to(dtype=first_p.dtype)
+        # Mode-match y_pre to the FP32 replay outside autocast so dW==0 yields exact 0 displacement under BF16 autocast.
+        dev_type = x_cap.device.type
+        if dev_type in ("cpu", "cuda"):
+            with torch.autocast(device_type=dev_type, enabled=False):
+                y_pre_cap = _eval_v20_probe_forward(module, (x_cap,), {}, rec)
+        else:
+            y_pre_cap = _eval_v20_probe_forward(module, (x_cap,), {}, rec)
+    if y_pre_cap is None or y_pre_cap.shape != tuple(output[:b_p].shape):
+        y_pre_cap = output.detach()[:b_p].float()
+    grad_box: List[Optional[torch.Tensor]] = [None]
+
+    def _capture_submod_grad(
+        g: torch.Tensor,
+        _box: List[Optional[torch.Tensor]] = grad_box,
+        _bp: int = b_p,
+    ) -> None:
+        _box[0] = g.detach()[:_bp].float()
+
+    output.register_hook(_capture_submod_grad)
+    probes.append([module, x_cap, y_pre_cap, b_p, b_full, grad_box])
 
 
 def _unified_v20_generator_forward_hook(
@@ -1766,7 +2314,9 @@ def _unified_v20_generator_forward_hook(
 ) -> None:
     """Capture a dimension-agnostic element-budgeted generator slice for function-space secant trust-band regulation."""
     rec = getattr(module, "_unified_v20_record", None)
-    if not getattr(module, "_unified_v20_allow_multi_input", False) and (len(args) != 1 or bool(kwargs)):
+    if rec is not None:
+        rec._g_root_in_flight = False
+    if not getattr(module, "_unified_v20_allow_multi_input", True) and (len(args) != 1 or bool(kwargs)):
         return
     record_unified_v20_generator_probe(module, args, kwargs, output, rec, require_module_training=True)
 
@@ -1976,9 +2526,9 @@ def _attach_unified_v20_generator_hook(
     generator: nn.Module | None,
     record: CriticStepRecord,
     *,
-    allow_multi_input: bool = False,
+    allow_multi_input: bool = True,
 ) -> None:
-    """Attach instance-local unified_v20 secant probe hook to ``generator``."""
+    """Attach instance-local unified_v20 secant probe hooks to ``generator`` and its trainable leaf submodules."""
     if not isinstance(generator, nn.Module):
         return
     generator._unified_v20_record = record
@@ -1987,8 +2537,18 @@ def _attach_unified_v20_generator_hook(
         isinstance(m, (torch.nn.modules.batchnorm._BatchNorm, torch.nn.modules.dropout._DropoutNd))
         for m in generator.modules()
     )
+    for sub in generator.modules():
+        if sub is generator or not isinstance(sub, _G_SUBMOD_LEAF_TYPES):
+            continue
+        if not any(p.requires_grad for p in sub.parameters(recurse=False)):
+            continue
+        sub._unified_v20_record = record
+        if not getattr(sub, "_unified_v20_submod_hook_registered", False):
+            sub.register_forward_hook(_unified_v20_gen_submod_forward_hook, with_kwargs=True)
+            sub._unified_v20_submod_hook_registered = True
     if getattr(generator, "_unified_v20_gen_hook_registered", False):
         return
+    generator.register_forward_pre_hook(_unified_v20_generator_pre_hook, with_kwargs=True)
     generator.register_forward_hook(_unified_v20_generator_forward_hook, with_kwargs=True)
     generator._unified_v20_gen_hook_registered = True
 

@@ -1,0 +1,1131 @@
+"""CPU-only unit, semantic-control, schema-rejection, and fresh-process continuation tests for Phase-3 Gaps 2, 3, and 5."""
+from __future__ import annotations
+
+import copy
+import math
+from pathlib import Path
+import random
+import subprocess
+import sys
+import tempfile
+from typing import Any
+
+import pytest
+import torch
+from torch import nn
+
+import particlegan._unified_v20.critic as c20
+from benchmarks.toy_audit.api_bn_dcgan_rgb32 import sample_continuous_rgb32
+from particlegan import (
+    MoGParticlePrior,
+    UnifiedV20StepRecord,
+    bind_formulation_records,
+    get_recipe,
+    init,
+)
+from particlegan._unified_v20.obs_metric import compute_spatial_contrast_confidence
+from particlegan.optim.constraint_geometry import constraint_geometry_backward
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _assert_state_equal(a: dict[str, Any], b: dict[str, Any], path: str = "") -> None:
+    assert set(a.keys()) == set(b.keys()), f"key mismatch at {path}: {set(a)} != {set(b)}"
+    for key in a:
+        va, vb = a[key], b[key]
+        sub = f"{path}.{key}" if path else str(key)
+        if isinstance(va, torch.Tensor):
+            assert isinstance(vb, torch.Tensor), f"type mismatch at {sub}"
+            assert va.dtype == vb.dtype and va.shape == vb.shape, f"meta mismatch at {sub}"
+            assert torch.equal(va, vb), f"tensor mismatch at {sub}: max_diff={(va - vb).abs().max().item()}"
+        elif isinstance(va, dict):
+            assert isinstance(vb, dict), f"type mismatch at {sub}"
+            _assert_state_equal(va, vb, sub)
+        elif isinstance(va, list):
+            assert isinstance(vb, list) and len(va) == len(vb), f"list mismatch at {sub}"
+            for i, (xa, xb) in enumerate(zip(va, vb)):
+                if isinstance(xa, torch.Tensor):
+                    assert torch.equal(xa, xb), f"list tensor mismatch at {sub}[{i}]"
+                elif isinstance(xa, dict):
+                    _assert_state_equal(xa, xb, f"{sub}[{i}]")
+                else:
+                    assert xa == xb, f"list item mismatch at {sub}[{i}]: {xa!r} != {xb!r}"
+        else:
+            assert va == vb, f"value mismatch at {sub}: {va!r} != {vb!r}"
+
+
+def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
+    """Gap 2 & 3A: unbiased small-B push_res, degree-0/O(d) invariance, B=1 safety, and carrier-residual guard."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. Small-B excess-variance debiasing on real RGB32 across B in {2, 4, 8, 16, 64}
+    #    Every B must clear _MEM_PUSH_LO=0.17 while B>=64 preserves calibrated plug-in floor (> _CRITIC_EQ_PUSH_HI=0.042).
+    for b_sz in (2, 4, 8, 16, 64):
+        rec = UnifiedV20StepRecord()
+        g = torch.Generator().manual_seed(100 + b_sz)
+        prs: list[float] = []
+        for step in range(260):
+            rec.observed_steps = step
+            xr = sample_continuous_rgb32(b_sz, g)
+            xf = sample_continuous_rgb32(b_sz, g)
+            rec.observe_scale(xr, xf)
+            if step >= 100:
+                prs.append(float(rec.ema_push_res))
+        prs_t = torch.tensor(prs)
+        med_v = float(prs_t.median().item())
+        assert med_v < 0.17, f"B={b_sz} median push_res too high: {med_v:.3f}"
+        if b_sz >= 4:
+            assert float((prs_t > 0.22).float().mean().item()) == 0.0, f"B={b_sz} breached 0.22"
+        else:
+            assert float(prs_t.quantile(0.9).item()) < 0.22, f"B=2 p90 too high: {prs_t.quantile(0.9):.3f}"
+        if b_sz >= 64:
+            assert med_v > 0.10, f"B={b_sz} broke calibrated B>=64 Nash floor: {med_v:.3f}"
+
+    # B=128 N(0, I_2) must stay above _CRITIC_EQ_PUSH_HI=0.042 (matching calibrated ~0.125 floor)
+    rec_128 = UnifiedV20StepRecord()
+    g128 = torch.Generator().manual_seed(128)
+    for step in range(120):
+        rec_128.observed_steps = step
+        rec_128.observe_scale(torch.randn(128, 2, generator=g128), torch.randn(128, 2, generator=g128))
+    assert 0.08 < rec_128.ema_push_res < 0.17, f"B=128 Nash floor drifted: {rec_128.ema_push_res:.4f}"
+
+    # 2. Off-manifold collapsed fake must remain strongly above 0.22 (blocking false ADA)
+    rec_off = UnifiedV20StepRecord()
+    g_off = torch.Generator().manual_seed(202)
+    for step in range(40):
+        rec_off.observed_steps = step
+        xr = torch.randn(8, 3, 16, 16, generator=g_off)
+        xf = torch.zeros_like(xr)
+        rec_off.observe_scale(xr, xf)
+    assert rec_off.ema_push_res > 0.45
+
+    # 3. Exact degree-0 scale homogeneity and O(d) rotation invariance
+    g_sym = torch.Generator().manual_seed(303)
+    xr0 = torch.randn(8, 12, generator=g_sym)
+    xf0 = torch.randn(8, 12, generator=g_sym) * 0.6 + 0.3
+    q, _ = torch.linalg.qr(torch.randn(12, 12, generator=g_sym))
+    rec_base = UnifiedV20StepRecord()
+    rec_sc = UnifiedV20StepRecord()
+    rec_rot = UnifiedV20StepRecord()
+    rec_base.observe_scale(xr0, xf0)
+    rec_sc.observe_scale(xr0 * 1e-4, xf0 * 1e-4)
+    rec_rot.observe_scale(xr0 @ q.T, xf0 @ q.T)
+    assert math.isclose(rec_base.ema_push_res, rec_sc.ema_push_res, rel_tol=1e-4, abs_tol=1e-5)
+    assert math.isclose(rec_base.ema_push_res, rec_rot.ema_push_res, rel_tol=1e-4, abs_tol=1e-5)
+    assert math.isclose(rec_base.ema_push_sq, rec_rot.ema_push_sq, rel_tol=1e-4, abs_tol=1e-5)
+    assert math.isclose(rec_base.ema_var_gap, rec_rot.ema_var_gap, rel_tol=1e-4, abs_tol=1e-5)
+
+    # 4. High-SNR carrier-residual guard (||delta|| = 0.05 ||c||):
+    #    - Zero-init adapter (delta_hat=0) must stay > 0.45 for BOTH nonzero-mean and zero-mean deltas
+    #    - Converged adapter (delta_hat ~ delta) must drop < 0.17 to unlock genuine memorization ADA
+    #    - Independent same-shape c must NOT trigger false carrier subtraction
+    g_car = torch.Generator().manual_seed(404)
+    for zero_mean_delta in (False, True):
+        rec_z = UnifiedV20StepRecord()
+        for step in range(40):
+            rec_z.observed_steps = step
+            c = torch.randn(8, 3, 16, 16, generator=g_car)
+            delta = (
+                torch.randn(8, 3, 16, 16, generator=g_car) * 0.05
+                if zero_mean_delta
+                else torch.full((8, 3, 16, 16), 0.05) + torch.randn(8, 3, 16, 16, generator=g_car) * 0.01
+            )
+            xr = c + delta
+            xf_zero = c.clone()
+            rec_z.observe_margin_and_scale(
+                torch.full((8, 1), 0.5),
+                torch.full((8, 1), -0.5),
+                xr,
+                xf_zero,
+                c_cond=c,
+            )
+        assert rec_z.ema_push_res > 0.45, f"carrier zero-init (zero_mean={zero_mean_delta}) leaked: {rec_z.ema_push_res}"
+        assert rec_z.p_mem == 0.0, f"carrier zero-init falsely latched p_mem={rec_z.p_mem}"
+        assert rec_z.ema_data_scale > 20.0, "ema_data_scale must still track full carrier scale"
+
+        # Now converge adapter on same carrier law -> push_res drops < 0.17 and memorizing logits raise p_mem > 0.3
+        for step in range(40, 140):
+            rec_z.observed_steps = step
+            c = torch.randn(8, 3, 16, 16, generator=g_car)
+            if zero_mean_delta:
+                delta_r = torch.randn(8, 3, 16, 16, generator=g_car) * 0.05
+                delta_f = torch.randn(8, 3, 16, 16, generator=g_car) * 0.05
+            else:
+                delta_r = torch.full((8, 3, 16, 16), 0.05) + torch.randn(8, 3, 16, 16, generator=g_car) * 0.01
+                delta_f = torch.full((8, 3, 16, 16), 0.05) + torch.randn(8, 3, 16, 16, generator=g_car) * 0.01
+            rec_z.observe_margin_and_scale(
+                torch.full((8, 1), 0.4),
+                torch.full((8, 1), -0.4),
+                c + delta_r,
+                c + delta_f,
+                c_cond=c,
+            )
+        assert rec_z.ema_push_res < 0.17, f"converged carrier stayed locked: {rec_z.ema_push_res}"
+        assert rec_z.p_mem > 0.30, f"converged carrier failed to detect memorization: p_mem={rec_z.p_mem}"
+
+    # 5. B=1 safe fallback and ema_push_res setter synchronization
+    rec_b1 = UnifiedV20StepRecord()
+    rec_b1.observe_scale(torch.randn(1, 8, generator=g_sym), torch.randn(1, 8, generator=g_sym))
+    assert math.isfinite(rec_b1.ema_push_res) and rec_b1.ema_push_res >= 0.0
+    rec_b1.ema_push_res = 0.14
+    assert math.isclose(rec_b1.ema_push_sq, 0.14 * 0.14, rel_tol=1e-6)
+    assert rec_b1.ema_var_gap == 0.0
+
+    # 6. Conditional BN eval probe passes c_cond without mutating BN buffers or RNG
+    class _CondBNCritic(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.conv = nn.Conv2d(6, 8, 3, padding=1)
+            self.bn = nn.BatchNorm2d(8)
+            self.head = nn.Linear(8, 1)
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            h = self.bn(self.conv(torch.cat((x, c), dim=1)))
+            return self.head(h.mean(dim=(-2, -1)))
+
+    cond_bn_d = _CondBNCritic()
+    rec_cbn = UnifiedV20StepRecord()
+    c20._attach_unified_v20_critic_hook(cond_bn_d, rec_cbn)
+    rec_cbn.ema_push_res = 0.12
+    eval_calls: list[int] = [0]
+    orig_eval = c20._eval_v20_probe_forward
+
+    def _spy_eval(mod: nn.Module, args: tuple[Any, ...], kwargs: dict[str, Any], rec: Any) -> Any:
+        if mod is cond_bn_d:
+            assert len(args) == 2, "conditional BN eval probe must forward c_cond"
+            eval_calls[0] += 1
+        return orig_eval(mod, args, kwargs, rec)
+
+    c20._eval_v20_probe_forward = _spy_eval  # type: ignore[assignment]
+    try:
+        x_r = torch.randn(4, 3, 8, 8, generator=g_sym)
+        x_f = x_r + 0.02 * torch.randn(4, 3, 8, 8, generator=g_sym)
+        c_b = torch.randn(4, 3, 8, 8, generator=g_sym)
+        cond_bn_d.train()
+        rm_before = cond_bn_d.bn.running_mean.clone()
+        rv_before = cond_bn_d.bn.running_var.clone()
+        nbt_before = int(cond_bn_d.bn.num_batches_tracked.item())
+        cpu_rng_before = torch.get_rng_state()
+        rec_cbn.observe_margin_and_scale(
+            torch.full((4, 1), 0.3),
+            torch.full((4, 1), -0.3),
+            x_r,
+            x_f,
+            c_cond=c_b,
+        )
+        assert eval_calls[0] == 1
+        assert torch.equal(cond_bn_d.bn.running_mean, rm_before)
+        assert torch.equal(cond_bn_d.bn.running_var, rv_before)
+        assert int(cond_bn_d.bn.num_batches_tracked.item()) == nbt_before
+        assert torch.equal(torch.get_rng_state(), cpu_rng_before)
+    finally:
+        c20._eval_v20_probe_forward = orig_eval  # type: ignore[assignment]
+
+
+def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
+    """Gap 3B: B<6 ETC FIFO ring activates at N>=6, perturbs uncond D(x) with 0 RNG, and never corrupts D(x, c)."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    disc = nn.Sequential(nn.Flatten(), nn.Linear(3 * 8 * 8, 16), nn.SiLU(), nn.Linear(16, 1))
+    init.deterministic_orthogonal_(disc, seed=0)
+    rec = UnifiedV20StepRecord()
+    c20._attach_unified_v20_critic_hook(disc, rec)
+    rec.ema_push_res = 0.10
+    rec.p_mem = 0.80
+
+    # B >= 6 keeps _etc_ring strictly None (zero extra state on standard models)
+    g = torch.Generator().manual_seed(505)
+    x_b8 = torch.randn(8, 3, 8, 8, generator=g)
+    rec.prepare_step_etc(x_b8)
+    assert rec._etc_ring is None
+    assert rec._etc_active is True
+
+    # B = 2 builds ring: inactive at N=2,4; active at N>=6; perturbs D(x) with 0 RNG mutation
+    rec2 = UnifiedV20StepRecord()
+    c20._attach_unified_v20_critic_hook(disc, rec2)
+    rec2.ema_push_res = 0.10
+    rec2.p_mem = 0.80
+    for step_i in range(1, 5):
+        xb = torch.randn(2, 3, 8, 8, generator=g)
+        rec2.prepare_step_etc(xb)
+        assert rec2._etc_ring is not None
+        assert int(rec2._etc_ring["data"].shape[0]) == 2 * step_i
+        if step_i < 3:
+            assert rec2._etc_active is False
+        else:
+            assert rec2._etc_active is True
+            assert rec2._etc_eff_rho is not None and float(rec2._etc_eff_rho.item()) > 0.0
+
+    # Ring stays capped at 16
+    for _ in range(10):
+        rec2.prepare_step_etc(torch.randn(2, 3, 8, 8, generator=g))
+    assert rec2._etc_ring is not None and int(rec2._etc_ring["data"].shape[0]) == 16
+    assert rec2._etc_active is True
+
+    x_probe = torch.randn(2, 3, 8, 8, generator=g)
+    with torch.no_grad():
+        y_clean = disc(x_probe).clone()
+    cpu_rng_b = torch.get_rng_state()
+    py_rng_b = random.getstate()
+    y_etc = disc(x_probe)
+    assert not torch.allclose(y_etc, y_clean), "B=2 ETC must perturb unconditioned D(x) training logits"
+    assert torch.equal(cpu_rng_b, torch.get_rng_state())
+    assert py_rng_b == random.getstate()
+
+    # Multi-arg conditional critic D(x, c) must NEVER be perturbed by x-only ETC
+    class _CondCritic2Arg(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(3 * 8 * 8 + 4, 1)
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            return self.fc(torch.cat((x.flatten(1), c), dim=1))
+
+    cd = _CondCritic2Arg()
+    init.deterministic_orthogonal_(cd, seed=1)
+    c20._attach_unified_v20_critic_hook(cd, rec2)
+    c_probe = torch.randn(2, 4, generator=g)
+    with torch.no_grad():
+        yc_clean = cd(x_probe, c_probe).clone()
+    yc_train = cd(x_probe, c_probe)
+    assert torch.equal(yc_train, yc_clean), "x-only ETC must never perturb multi-arg conditional D(x, c)"
+
+    # elem_dim > 16384 skips ring allocation cleanly
+    rec_huge = UnifiedV20StepRecord()
+    rec_huge.ema_push_res = 0.10
+    rec_huge.p_mem = 0.80
+    rec_huge.prepare_step_etc(torch.randn(2, 3, 96, 96, generator=g))
+    assert rec_huge._etc_ring is None
+    assert rec_huge._etc_active is False
+
+
+def test_obs_metric_small_b_contrast_fix_and_ring_guards() -> None:
+    """Gap 3C: compute_spatial_contrast_confidence returns 0.0 for b_n<4; contrast ring accumulates cleanly & obeys guards."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    g = torch.Generator().manual_seed(606)
+    for b_n in (1, 2, 3):
+        val = compute_spatial_contrast_confidence(torch.randn(b_n, 192, generator=g))
+        assert val == 0.0, f"b_n={b_n} must return 0.0, got {val}"
+
+    # B >= 8 returns untouched tensor and leaves _contrast_ring=None
+    rec = UnifiedV20StepRecord()
+    feat8 = torch.randn(8, 192, generator=g)
+    out8 = rec.observe_spatial_contrast_features(feat8)
+    assert out8 is feat8
+    assert rec._contrast_ring is None
+
+    # B = 2 accumulates up to 16 rows and stays low-contrast (< 0.05) on continuous RGB32
+    from particlegan._unified_v20.charts import project_transport_features
+
+    disc = nn.Sequential(nn.Flatten(), nn.Linear(3072, 1))
+    c20._attach_unified_v20_critic_hook(disc, rec)
+    disc.train()
+    for step in range(10):
+        imgs = sample_continuous_rgb32(2, g)
+        feat = project_transport_features(imgs, max_spatial=8)
+        acc = rec.observe_spatial_contrast_features(feat)
+        expected_n = min(16, 2 * (step + 1))
+        assert int(acc.shape[0]) == expected_n
+        k_val = compute_spatial_contrast_confidence(acc)
+        assert k_val < 0.05, f"step={step} B=2 continuous RGB32 falsely triggered high contrast: {k_val}"
+
+    # Mutation guards: _in_probe, _in_protected_probe, _in_penalty, and critic.eval() must NOT mutate ring,
+    # AND must return the cached multi-sample ring (read-only) so critic_g_step_mode(D) during g_loss stays accurate.
+    snap = rec._contrast_ring["data"].clone()  # type: ignore[index]
+    probe_feat = torch.ones(2, int(snap.shape[1])) * 99.0
+    for flag in ("_in_probe", "_in_protected_probe", "_in_penalty"):
+        setattr(rec, flag, True)
+        ret = rec.observe_spatial_contrast_features(probe_feat)
+        setattr(rec, flag, False)
+        assert torch.equal(ret, snap), f"{flag} must return read-only cached ring when available"
+        assert torch.equal(rec._contrast_ring["data"], snap), f"{flag} failed to block _contrast_ring mutation"
+    disc.eval()
+    ret_ev = rec.observe_spatial_contrast_features(probe_feat)
+    assert torch.equal(ret_ev, snap), "critic.eval() must return read-only cached ring"
+    assert torch.equal(rec._contrast_ring["data"], snap), "critic.eval() failed to block _contrast_ring mutation"
+
+    # Live g_loss inside critic_g_step_mode(D) at B=2 on a genuinely high-contrast bimodal spatial target:
+    # must read the accumulated ring (kappa >= 0.5) instead of falling back to raw b_n=2 -> 0.0!
+    from particlegan import critic_g_step_mode
+    from particlegan._unified_v20.loss import UnifiedV20GANLoss
+
+    rec_hc = UnifiedV20StepRecord()
+    disc_hc = nn.Sequential(nn.Flatten(), nn.Linear(3 * 16 * 16, 1))
+    c20._attach_unified_v20_critic_hook(disc_hc, rec_hc)
+    disc_hc.train()
+    for step in range(8):
+        # High-contrast 2-cluster sprites (tight intra-cluster variance, large inter-cluster separation)
+        signs = torch.tensor([1.0, -1.0]).view(2, 1, 1, 1)
+        x_hc = signs + 0.01 * torch.randn(2, 3, 16, 16, generator=g)
+        UnifiedV20GANLoss._cached_spatial_contrast(x_hc, max_spatial=8, record=rec_hc)
+    hc_snap = rec_hc._contrast_ring["data"].clone()  # type: ignore[index]
+    with critic_g_step_mode(disc_hc):
+        fresh_g_real = torch.tensor([1.0, -1.0]).view(2, 1, 1, 1) + 0.01 * torch.randn(2, 3, 16, 16, generator=g)
+        k_g_step = UnifiedV20GANLoss._cached_spatial_contrast(fresh_g_real, max_spatial=8, record=rec_hc)
+    assert k_g_step > 0.50, f"g_loss under critic_g_step_mode lost accumulated contrast ring at B=2: {k_g_step}"
+    assert torch.equal(rec_hc._contrast_ring["data"], hc_snap), "critic_g_step_mode must not mutate _contrast_ring"
+
+
+def test_secant_cond_fiber_multi_arg_hook_adapter_and_critic_dom_gate() -> None:
+    """Gap 5 & Gap 2 critic_dom_gate: cond multi-arg secant, delta_g_min==0, automatic hook-adapter capture, & zero overhead."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # 1. Multi-arg conditional G(z, c) consumes secant probes on is_cond_fiber=True & contracts stiff gain
+    class _StiffCondG2Arg(nn.Module):
+        def __init__(self, gamma: float = 22.0) -> None:
+            super().__init__()
+            self.gamma = gamma
+            self.fc1 = nn.Linear(6, 32)
+            self.fc2 = nn.Linear(32, 2)
+
+        def forward(self, z: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            return self.fc2(torch.nn.functional.silu(self.fc1(torch.cat((z, c), dim=-1)))) * self.gamma
+
+    class _CondD2Arg(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.net = nn.Sequential(nn.Linear(4, 32), nn.SiLU(), nn.Linear(32, 1))
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            return self.net(torch.cat((x, c), dim=-1))
+
+    g_mod = _StiffCondG2Arg(gamma=22.0)
+    d_mod = _CondD2Arg()
+    prior = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(g_mod, seed=0)
+    init.deterministic_orthogonal_(d_mod, seed=1)
+    init.deterministic_orthogonal_(prior, seed=2)
+    recipe = get_recipe("unified_v20").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+    opt_g, opt_d = recipe.make_optimizers(g_mod, d_mod, prior)
+    loss_fn = recipe.make_loss()
+    bind_formulation_records(opt_d, opt_g, loss_fn)
+    assert getattr(g_mod, "_unified_v20_allow_multi_input", False) is True
+
+    rng = torch.Generator().manual_seed(707)
+    for _ in range(25):
+        c = torch.randn(32, 2, generator=rng)
+        x_r = c + 0.2 * torch.randn(32, 2, generator=rng)
+        z = torch.randn(32, 4, generator=rng)
+        opt_d.zero_grad()
+        with torch.no_grad():
+            x_fd = g_mod(z, c)
+        dl = loss_fn.d_loss(d_mod(x_r, c), d_mod(x_fd, c))
+        dl.backward()
+        opt_d.step()
+
+        opt_g.zero_grad()
+        x_fg = g_mod(z, c)
+        # Root forward hook must keep leaf fallback empty on standard direct-called models
+        assert len(opt_d.record._g_submod_probes) == 0
+        gl = loss_fn.g_loss(d_mod(x_fg, c), d_mod(x_r, c).detach())
+        constraint_geometry_backward(gl, opt_g, (gl,))
+        opt_g.step()
+
+    assert opt_d.record.t1c_cond_initialized is True
+    assert opt_g.probe_consumptions == 25
+    assert float(opt_g._ema_func_gain) < 0.60
+
+    # 2. Small-edit conditional residual adapter must NEVER be amplified (delta_g_min==0, alpha<=1.0)
+    class _SmallEditCondG(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(6, 2)
+            with torch.no_grad():
+                self.fc.weight.mul_(0.001)
+                self.fc.bias.zero_()
+
+        def forward(self, z: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
+            return c + 0.001 * self.fc(torch.cat((z, c), dim=-1))
+
+    g_sm = _SmallEditCondG()
+    d_sm = _CondD2Arg()
+    prior_sm = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(d_sm, seed=3)
+    opt_gs, opt_ds = recipe.make_optimizers(g_sm, d_sm, prior_sm)
+    loss_sm = recipe.make_loss()
+    bind_formulation_records(opt_ds, opt_gs, loss_sm)
+    opt_ds.record.t1c_cond_initialized = True
+    opt_ds.record.ema_push_res = 0.80  # Would trigger delta_g_min wakeup on unconditioned models!
+    c_sm = torch.randn(16, 2, generator=rng)
+    z_sm = torch.randn(16, 4, generator=rng)
+    opt_gs.zero_grad()
+    x_sm = g_sm(z_sm, c_sm)
+    gl_sm = loss_sm.g_loss(d_sm(x_sm, c_sm), d_sm(c_sm, c_sm).detach())
+    constraint_geometry_backward(gl_sm, opt_gs, (gl_sm,))
+    opt_gs.step()
+    assert opt_gs.probe_consumptions == 1
+    assert opt_gs.last_step_gain <= 1.0 + 1e-12, f"cond fiber amplified small edit: gain={opt_gs.last_step_gain}"
+
+    # 3. Hook-injected frozen-backbone adapter (adapter.forward() NEVER called): automatic leaf secant probe
+    class _FrozenBB(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.base = nn.Linear(4, 16)
+            self.out_proj = nn.Linear(16, 2)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.out_proj(self.base(z)) * 40.0
+
+    class _BypassedAdapter(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc1 = nn.Linear(16, 32)
+            self.fc2 = nn.Linear(32, 16)
+
+        def compute_delta(self, h: torch.Tensor) -> torch.Tensor:
+            return self.fc2(torch.nn.functional.silu(self.fc1(h)))
+
+        def forward(self, h: torch.Tensor) -> torch.Tensor:
+            raise AssertionError("bypassed adapter.forward() must not be called")
+
+    bb = _FrozenBB()
+    ad = _BypassedAdapter()
+    disc_h = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 1))
+    prior_h = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(bb, seed=10)
+    for p in bb.parameters():
+        p.requires_grad_(False)
+    init.deterministic_orthogonal_(ad, seed=11)
+    init.deterministic_orthogonal_(disc_h, seed=12)
+    init.deterministic_orthogonal_(prior_h, seed=13)
+    bb.base.register_forward_hook(lambda _m, _in, out: out + ad.compute_delta(out))
+
+    opt_gh, opt_dh = recipe.make_optimizers(ad, disc_h, prior_h)
+    loss_h = recipe.make_loss()
+    bind_formulation_records(opt_dh, opt_gh, loss_h)
+
+    for _ in range(30):
+        xr = torch.randn(32, 2, generator=rng)
+        z = torch.randn(32, 4, generator=rng)
+        opt_dh.zero_grad()
+        with torch.no_grad():
+            xfd = bb(z)
+        loss_h.d_loss(disc_h(xr), disc_h(xfd)).backward()
+        opt_dh.step()
+
+        opt_gh.zero_grad()
+        xfg = bb(z)
+        assert len(opt_dh.record._g_submod_probes) == 2
+        gl_h = loss_h.g_loss(disc_h(xfg), disc_h(xr).detach())
+        constraint_geometry_backward(gl_h, opt_gh, (gl_h,))
+        assert opt_dh.record._g_xfake_grad_box is not None and opt_dh.record._g_xfake_grad_box[0] is not None
+        opt_gh.step()
+        # Transient captures must be completely cleared after opt_g.step()
+        assert opt_dh.record._g_root_in_flight is False
+        assert len(opt_dh.record._g_submod_probes) == 0
+        assert opt_dh.record._g_xfake_grad_box is None
+        assert opt_dh.record._g_xfake_meta is None
+
+    assert opt_gh.probe_consumptions == 30
+    assert float(opt_gh._ema_func_gain) < 0.70
+
+    # 4. Wide conditional Conv2d critic activates critic_dom_gate when memorizing (p_mem>0.25) and stays 0 when p_mem==0
+    wide_d = nn.Sequential(
+        nn.Conv2d(3, 128, 3, padding=1),
+        nn.SiLU(),
+        nn.Conv2d(128, 128, 3, stride=2, padding=1),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(128, 1),
+    )
+    init.deterministic_orthogonal_(wide_d, seed=20)
+    dummy_g = nn.Linear(4, 2)
+    _, opt_dw_mem = recipe.make_optimizers(dummy_g, wide_d, prior_h)
+    wide_d_stream = copy.deepcopy(wide_d)
+    _, opt_dw_str = recipe.make_optimizers(copy.deepcopy(dummy_g), wide_d_stream, prior_h)
+    for opt_cur, pm in ((opt_dw_mem, 0.85), (opt_dw_str, 0.0)):
+        opt_cur.record.t1c_cond_initialized = True
+        opt_cur.record.margin_initialized = True
+        opt_cur.record.ema_margin = 0.45
+        opt_cur.record.ema_push_res = 0.10
+        opt_cur.record.p_mem = pm
+    x_img = torch.randn(4, 3, 8, 8, generator=rng)
+    w_before = wide_d[2].weight.detach().clone()
+    opt_dw_mem.zero_grad()
+    wide_d(x_img).mean().backward()
+    opt_dw_mem.step()
+    opt_dw_str.zero_grad()
+    wide_d_stream(x_img).mean().backward()
+    opt_dw_str.step()
+    disp_mem = float((wide_d[2].weight - w_before).norm().item())
+    disp_str = float((wide_d_stream[2].weight - w_before).norm().item())
+    assert disp_mem < disp_str * 0.90, (
+        f"critic_dom_gate did not damp memorizing cond wide spatial critic: {disp_mem:.4e} vs {disp_str:.4e}"
+    )
+
+
+def test_checkpoint_schema_strict_rejection_and_fresh_process_continuation() -> None:
+    """Strict rejection of pre-Phase-3/malformed packets + exact fresh-object & fresh-process continuation across boundaries."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    rec = UnifiedV20StepRecord()
+    valid = rec.state_dict()
+    pkt = valid["unified_v20"]
+    for key in ("ema_push_sq", "ema_var_gap", "etc_ring", "contrast_ring"):
+        assert key in pkt, f"missing new checkpoint key {key}"
+        pre_phase3 = copy.deepcopy(valid)
+        del pre_phase3["unified_v20"][key]
+        with pytest.raises(ValueError):
+            rec.load_state_dict(pre_phase3)
+
+    bad_cases: list[tuple[str, Any]] = [
+        ("ema_push_sq", -5.0),
+        ("ema_push_sq", 101.0),
+        ("ema_push_sq", float("nan")),
+        ("ema_push_sq", True),
+        ("ema_var_gap", -5.0),
+        ("ema_var_gap", 101.0),
+        ("ema_var_gap", float("inf")),
+        ("ema_var_gap", False),
+        ("etc_ring", {"shape": (3, 4, 4)}),
+        ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(17, 3, 4, 4)}),
+        ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(2, 3, 4, 5)}),
+        ("etc_ring", {"shape": (3, 4, 4), "data": torch.full((2, 3, 4, 4), float("nan"))}),
+        ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(2, 3, 4, 4, dtype=torch.int32)}),
+        ("contrast_ring", {"dim": 8}),
+        ("contrast_ring", {"dim": 8, "data": torch.zeros(17, 8)}),
+        ("contrast_ring", {"dim": 8, "data": torch.zeros(4, 9)}),
+        ("contrast_ring", {"dim": 8, "data": torch.full((4, 8), float("inf"))}),
+        ("contrast_ring", {"dim": 8, "data": torch.zeros(4, 8, dtype=torch.float16)}),
+    ]
+    for bad_key, bad_val in bad_cases:
+        tampered = copy.deepcopy(valid)
+        tampered["unified_v20"][bad_key] = bad_val
+        with pytest.raises(ValueError):
+            rec.load_state_dict(tampered)
+
+    # Fresh-object & fresh-process continuation across:
+    #   (A) B=2 small-batch spatial trainer crossing etc_ring N=4 -> N>=6 and contrast_ring N=4 -> N>=8
+    #   (B) Hook-injected frozen-backbone adapter crossing secant contraction boundary
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        batches_a = tmp / "batches_a.pt"
+        ckpt_a = tmp / "ckpt_a.pt"
+        ref_a = tmp / "ref_a.pt"
+        res_a = tmp / "res_a.pt"
+
+        bg = torch.Generator().manual_seed(202699)
+        img_batches = [torch.randn(2, 3, 16, 16, generator=bg) for _ in range(6)]
+        torch.save(img_batches, batches_a)
+
+        driver_a = f"""
+import sys, torch
+from torch import nn
+from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+def mk(seed):
+    g_m = nn.Sequential(
+        nn.Linear(4, 16),
+        nn.Unflatten(1, (1, 4, 4)),
+        nn.ConvTranspose2d(1, 4, 4, stride=2, padding=1),
+        nn.SiLU(),
+        nn.ConvTranspose2d(4, 3, 4, stride=2, padding=1),
+    )
+    d_m = nn.Sequential(
+        nn.Conv2d(3, 16, 3, padding=1),
+        nn.GroupNorm(4, 16),
+        nn.SiLU(),
+        nn.Conv2d(16, 16, 3, stride=2, padding=1),
+        nn.GroupNorm(4, 16),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(16, 1),
+    )
+    pr = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(g_m, seed=seed)
+    init.deterministic_orthogonal_(d_m, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    r = get_recipe("unified_v20").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
+
+bs = torch.load({str(batches_a)!r}, weights_only=True)
+if sys.argv[1] == "ref":
+    tr = mk(0)
+    etc_seen = [0]
+    tr.D.register_forward_hook(lambda _m, _i, _o: etc_seen.__setitem__(0, etc_seen[0] + int(bool(tr.opt_d.record._etc_active))))
+    for i in range(2):
+        tr.step(bs[i])
+    rec = tr.opt_d.record
+    rec.ema_push_res = 0.10
+    rec.ema_margin = 0.45
+    rec.margin_initialized = True
+    rec.ema_rt = 0.55
+    rec.p_mem = 0.80
+    assert rec._etc_ring is not None and int(rec._etc_ring["data"].shape[0]) == 4
+    assert rec._contrast_ring is not None and int(rec._contrast_ring["data"].shape[0]) == 4
+    assert etc_seen[0] == 0
+    torch.save(tr.state_dict(), {str(ckpt_a)!r})
+    for i in range(2, 6):
+        tr.step(bs[i])
+    assert tr.opt_d.record._etc_ring is not None and int(tr.opt_d.record._etc_ring["data"].shape[0]) == 12
+    assert tr.opt_d.record._contrast_ring is not None and int(tr.opt_d.record._contrast_ring["data"].shape[0]) == 12
+    assert etc_seen[0] > 0, "small-B ETC did not activate after crossing N>=6"
+    torch.save(
+        {{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+          "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}},
+        {str(ref_a)!r},
+    )
+else:
+    tr = mk(99)
+    tr.load_state_dict(torch.load({str(ckpt_a)!r}, weights_only=False))
+    assert tr.opt_d.record._etc_ring is not None and int(tr.opt_d.record._etc_ring["data"].shape[0]) == 4
+    assert tr.opt_d.record._contrast_ring is not None and int(tr.opt_d.record._contrast_ring["data"].shape[0]) == 4
+    for i in range(2, 6):
+        tr.step(bs[i])
+    torch.save(
+        {{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+          "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}},
+        {str(res_a)!r},
+    )
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver_a, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, f"small-B ref failed:\n{p1.stdout}\n{p1.stderr}"
+        p2 = subprocess.run([sys.executable, "-c", driver_a, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, f"small-B resume failed:\n{p2.stdout}\n{p2.stderr}"
+        ra, rb = torch.load(ref_a, weights_only=False), torch.load(res_a, weights_only=False)
+        for k in ("G", "D", "prior", "og", "od"):
+            _assert_state_equal(ra[k], rb[k], f"small_b_rings.{k}")
+
+        # (B) Hook-injected adapter fresh-process continuation across secant contraction
+        batches_b = tmp / "batches_b.pt"
+        ckpt_b = tmp / "ckpt_b.pt"
+        ref_b = tmp / "ref_b.pt"
+        res_b = tmp / "res_b.pt"
+        hook_data = [(torch.randn(16, 2, generator=bg), torch.randn(16, 4, generator=bg)) for _ in range(24)]
+        torch.save(hook_data, batches_b)
+
+        driver_b = f"""
+import sys, torch
+from torch import nn
+from particlegan import MoGParticlePrior, bind_formulation_records, get_recipe, init
+from particlegan.optim.constraint_geometry import constraint_geometry_backward
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+class BB(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.base = nn.Linear(4, 16)
+        self.out_proj = nn.Linear(16, 2)
+    def forward(self, z):
+        return self.out_proj(self.base(z)) * 40.0
+
+class AD(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.fc1 = nn.Linear(16, 32)
+        self.fc2 = nn.Linear(32, 16)
+    def compute_delta(self, h):
+        return self.fc2(torch.nn.functional.silu(self.fc1(h)))
+
+def mk(seed):
+    bb, ad = BB(), AD()
+    d_m = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 1))
+    pr = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(bb, seed=10)
+    for p in bb.parameters():
+        p.requires_grad_(False)
+    init.deterministic_orthogonal_(ad, seed=seed)
+    init.deterministic_orthogonal_(d_m, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    bb.base.register_forward_hook(lambda _m, _in, out: out + ad.compute_delta(out))
+    r = get_recipe("unified_v20").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    og, od = r.make_optimizers(ad, d_m, pr)
+    lf = r.make_loss()
+    bind_formulation_records(od, og, lf)
+    return bb, ad, d_m, pr, og, od, lf
+
+def run_step(bb, d_m, og, od, lf, xr, z):
+    od.zero_grad()
+    with torch.no_grad():
+        xfd = bb(z)
+    lf.d_loss(d_m(xr), d_m(xfd)).backward()
+    od.step()
+    og.zero_grad()
+    xfg = bb(z)
+    gl = lf.g_loss(d_m(xfg), d_m(xr).detach())
+    constraint_geometry_backward(gl, og, (gl,))
+    og.step()
+
+data = torch.load({str(batches_b)!r}, weights_only=True)
+if sys.argv[1] == "ref":
+    bb, ad, d_m, pr, og, od, lf = mk(0)
+    for i in range(12):
+        run_step(bb, d_m, og, od, lf, *data[i])
+    assert og.probe_consumptions == 12
+    torch.save({{"ad": ad.state_dict(), "d": d_m.state_dict(), "pr": pr.state_dict(),
+                 "og": og.state_dict(), "od": od.state_dict()}}, {str(ckpt_b)!r})
+    for i in range(12, 24):
+        run_step(bb, d_m, og, od, lf, *data[i])
+    assert og.probe_consumptions == 24 and float(og._ema_func_gain) < 0.85
+    torch.save({{"ad": ad.state_dict(), "d": d_m.state_dict(), "pr": pr.state_dict(),
+                 "og": og.state_dict(), "od": od.state_dict()}}, {str(ref_b)!r})
+else:
+    bb, ad, d_m, pr, og, od, lf = mk(99)
+    ck = torch.load({str(ckpt_b)!r}, weights_only=False)
+    ad.load_state_dict(ck["ad"])
+    d_m.load_state_dict(ck["d"])
+    pr.load_state_dict(ck["pr"])
+    og.load_state_dict(ck["og"])
+    od.load_state_dict(ck["od"])
+    for i in range(12, 24):
+        run_step(bb, d_m, og, od, lf, *data[i])
+    torch.save({{"ad": ad.state_dict(), "d": d_m.state_dict(), "pr": pr.state_dict(),
+                 "og": og.state_dict(), "od": od.state_dict()}}, {str(res_b)!r})
+"""
+        p3 = subprocess.run([sys.executable, "-c", driver_b, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p3.returncode == 0, f"hook ref failed:\n{p3.stdout}\n{p3.stderr}"
+        p4 = subprocess.run([sys.executable, "-c", driver_b, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p4.returncode == 0, f"hook resume failed:\n{p4.stdout}\n{p4.stderr}"
+        rha, rhb = torch.load(ref_b, weights_only=False), torch.load(res_b, weights_only=False)
+        for k in ("ad", "d", "pr", "og", "od"):
+            _assert_state_equal(rha[k], rhb[k], f"hook_adapter.{k}")
+
+    # Fresh-object deepcopy preserves rings and unbiased EMAs identically
+    rec_cp = UnifiedV20StepRecord()
+    rec_cp.ema_push_res = 0.15
+    rec_cp.ema_push_sq = -0.02
+    rec_cp.ema_var_gap = 0.08
+    rec_cp.observe_spatial_contrast_features(torch.randn(2, 16, generator=bg))
+    rec_cp.prepare_step_etc(torch.randn(2, 3, 4, 4, generator=bg))
+    dup = copy.deepcopy(rec_cp)
+    _assert_state_equal(rec_cp.state_dict(), dup.state_dict(), "deepcopy")
+
+
+def test_hook_adapter_secant_replay_under_bf16_autocast() -> None:
+    """Gap 5.3 under BF16 autocast: leaf-submodule capture & replay must stay dtype-safe and contract stiff gain."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    class _FrozenBB(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.base = nn.Linear(4, 16)
+            self.out_proj = nn.Linear(16, 2)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.out_proj(self.base(z)) * 40.0
+
+    class _BypassedAdapter(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc1 = nn.Linear(16, 32)
+            self.fc2 = nn.Linear(32, 16)
+
+        def compute_delta(self, h: torch.Tensor) -> torch.Tensor:
+            return self.fc2(torch.nn.functional.silu(self.fc1(h)))
+
+        def forward(self, h: torch.Tensor) -> torch.Tensor:
+            raise AssertionError("bypassed adapter.forward() must not be called")
+
+    bb = _FrozenBB()
+    ad = _BypassedAdapter()
+    disc_h = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 1))
+    prior_h = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(bb, seed=30)
+    for p in bb.parameters():
+        p.requires_grad_(False)
+    init.deterministic_orthogonal_(ad, seed=31)
+    init.deterministic_orthogonal_(disc_h, seed=32)
+    init.deterministic_orthogonal_(prior_h, seed=33)
+    bb.base.register_forward_hook(lambda _m, _in, out: out + ad.compute_delta(out))
+
+    recipe = get_recipe("unified_v20").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
+    )
+    opt_g, opt_d = recipe.make_optimizers(ad, disc_h, prior_h)
+    loss_fn = recipe.make_loss()
+    bind_formulation_records(opt_d, opt_g, loss_fn)
+
+    rng = torch.Generator().manual_seed(808)
+    for _ in range(25):
+        xr = torch.randn(32, 2, generator=rng)
+        z = torch.randn(32, 4, generator=rng)
+        opt_d.zero_grad()
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            with torch.no_grad():
+                xfd = bb(z)
+            dl = loss_fn.d_loss(disc_h(xr), disc_h(xfd))
+        dl.backward()
+        opt_d.step()
+
+        opt_g.zero_grad()
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            xfg = bb(z)
+            assert len(opt_d.record._g_submod_probes) == 2
+            # Captured leaf inputs must match FP32 parameter dtype so replay outside autocast never hits BFloat16/Float mismatch
+            for entry in opt_d.record._g_submod_probes:
+                assert entry[1].dtype == torch.float32
+                assert entry[2].dtype == torch.float32
+            gl = loss_fn.g_loss(disc_h(xfg), disc_h(xr).detach())
+        constraint_geometry_backward(gl, opt_g, (gl,))
+        opt_g.step()
+
+    assert opt_g.probe_consumptions == 25
+    assert float(opt_g._ema_func_gain) < 0.85
+
+
+def test_phase31_dim_gt_4096_observe_scale_and_checkpoint_continuation() -> None:
+    """Blocker 1: dim>4096 (48x48x3, dim=6912) must update ema_data_scale & ema_push_res via penalty fallback + ckpt parity."""
+    from particlegan import GANTrainer
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    def _make_48_trainer(seed: int = 0) -> GANTrainer:
+        g_m = nn.Sequential(
+            nn.Linear(4, 3 * 12 * 12),
+            nn.Unflatten(1, (3, 12, 12)),
+            nn.ConvTranspose2d(3, 3, 4, stride=2, padding=1),
+            nn.SiLU(),
+            nn.ConvTranspose2d(3, 3, 4, stride=2, padding=1),
+        )
+        d_m = nn.Sequential(
+            nn.Conv2d(3, 8, 4, stride=2, padding=1),
+            nn.SiLU(),
+            nn.Conv2d(8, 8, 4, stride=2, padding=1),
+            nn.SiLU(),
+            nn.AdaptiveAvgPool2d(1),
+            nn.Flatten(),
+            nn.Linear(8, 1),
+        )
+        pr = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+        init.deterministic_orthogonal_(g_m, seed=seed)
+        init.deterministic_orthogonal_(d_m, seed=seed + 1)
+        init.deterministic_orthogonal_(pr, seed=seed + 2)
+        recipe = get_recipe("unified_v20").replace(
+            z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+        )
+        return GANTrainer(recipe, g_m, d_m, prior=pr, seed=seed)
+
+    rng = torch.Generator().manual_seed(3101)
+    for b_sz in (2, 16):
+        tr = _make_48_trainer(seed=0)
+        for _ in range(3):
+            x_real = torch.randn(b_sz, 3, 48, 48, generator=rng) * 0.5
+            tr.step(x_real)
+        rec = tr.opt_d.record
+        expected_rms = float(x_real.reshape(b_sz, -1).square().sum(dim=-1).mean().sqrt().item())
+        assert rec.ema_data_scale != 1.0 and abs(rec.ema_data_scale - expected_rms) / expected_rms < 0.25
+        assert rec.ema_push_res != 1.0 and math.isfinite(rec.ema_push_res) and rec.ema_push_res > 0.25
+        assert rec._step_scale_observed is False  # Cleared cleanly after each step
+
+    # Exact fresh-process checkpoint continuation on 48x48x3 (dim=6912 > 4096)
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        bp, cp, rp, sp = tmp / "b48.pt", tmp / "c48.pt", tmp / "r48.pt", tmp / "s48.pt"
+        bs = [torch.randn(2, 3, 48, 48, generator=rng) * 0.5 for _ in range(4)]
+        torch.save(bs, bp)
+        driver = f"""
+import sys, torch
+from torch import nn
+from particlegan import GANTrainer, MoGParticlePrior, get_recipe, init
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+def mk(seed):
+    g_m = nn.Sequential(
+        nn.Linear(4, 3 * 12 * 12),
+        nn.Unflatten(1, (3, 12, 12)),
+        nn.ConvTranspose2d(3, 3, 4, stride=2, padding=1),
+        nn.SiLU(),
+        nn.ConvTranspose2d(3, 3, 4, stride=2, padding=1),
+    )
+    d_m = nn.Sequential(
+        nn.Conv2d(3, 8, 4, stride=2, padding=1),
+        nn.SiLU(),
+        nn.Conv2d(8, 8, 4, stride=2, padding=1),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(8, 1),
+    )
+    pr = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(g_m, seed=seed)
+    init.deterministic_orthogonal_(d_m, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    r = get_recipe("unified_v20").replace(
+        z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
+
+bs = torch.load({str(bp)!r}, weights_only=True)
+if sys.argv[1] == "ref":
+    tr = mk(0)
+    for i in range(2):
+        tr.step(bs[i])
+    assert tr.opt_d.record.ema_data_scale > 10.0
+    torch.save(tr.state_dict(), {str(cp)!r})
+    for i in range(2, 4):
+        tr.step(bs[i])
+    torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+                 "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}}, {str(rp)!r})
+else:
+    tr = mk(99)
+    tr.load_state_dict(torch.load({str(cp)!r}, weights_only=False))
+    for i in range(2, 4):
+        tr.step(bs[i])
+    torch.save({{"G": tr.G.state_dict(), "D": tr.D.state_dict(), "prior": tr.prior.state_dict(),
+                 "og": tr.opt_g.state_dict(), "od": tr.opt_d.state_dict()}}, {str(sp)!r})
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, f"48x48 ref failed:\n{p1.stdout}\n{p1.stderr}"
+        p2 = subprocess.run([sys.executable, "-c", driver, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, f"48x48 resume failed:\n{p2.stdout}\n{p2.stderr}"
+        ra, rb = torch.load(rp, weights_only=False), torch.load(sp, weights_only=False)
+        for k in ("G", "D", "prior", "og", "od"):
+            _assert_state_equal(ra[k], rb[k], f"rgb48.{k}")
+
+
+def test_phase31_last_observe_scale_key_index5_and_single_call_per_gantrainer_step() -> None:
+    """Blocker 2: _last_observe_scale_key[5] must stay bool(xf is not None) so prior.py runs observe_scale once/step."""
+    from particlegan import GANTrainer
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    g_m = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 2))
+    d_m = nn.Sequential(nn.Linear(2, 32), nn.SiLU(), nn.Linear(32, 1))
+    pr = MoGParticlePrior(num_particles=32, z_dim=2, sigma=0.05)
+    init.deterministic_orthogonal_(g_m, seed=0)
+    init.deterministic_orthogonal_(d_m, seed=1)
+    init.deterministic_orthogonal_(pr, seed=2)
+    recipe = get_recipe("unified_v20").replace(
+        z_dim=2, num_particles=32, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    tr = GANTrainer(recipe, g_m, d_m, prior=pr, seed=0)
+    rec = tr.opt_d.record
+
+    scale_updates: list[int] = [0]
+    orig_observe_scale = rec.observe_scale
+
+    def _counting_observe_scale(x_real: torch.Tensor, x_fake: Any = None, *, c_cond: Any = None) -> None:
+        was_obs = bool(getattr(rec, "_step_scale_observed", False))
+        orig_observe_scale(x_real, x_fake, c_cond=c_cond)
+        if not was_obs and bool(getattr(rec, "_step_scale_observed", False)):
+            scale_updates[0] += 1
+
+    rec.observe_scale = _counting_observe_scale  # type: ignore[method-assign]
+    rng = torch.Generator().manual_seed(3102)
+    for step_i in range(1, 7):
+        tr.step(torch.randn(64, 2, generator=rng))
+        lk = rec._last_observe_scale_key
+        assert lk is not None and len(lk) == 8
+        assert lk[5] is True, f"step {step_i}: _last_observe_scale_key[5] must be True, got {lk[5]!r}"
+        assert scale_updates[0] == step_i, f"step {step_i}: expected 1 observe_scale/step, got {scale_updates[0]}"
+
+    # Also verify penalty()'s mid-step clear_transient_captures() does NOT wipe _step_scale_observed
+    # and overwrite a carrier-aware observe_scale(x_r, x_f, c_cond=c) with a c_cond=None fallback!
+    rec_c = UnifiedV20StepRecord()
+    c_car = torch.randn(8, 3, 8, 8, generator=rng)
+    xr_car = c_car + 0.05 * torch.randn(8, 3, 8, 8, generator=rng)
+    rec_c.observe_scale(xr_car, c_car.clone(), c_cond=c_car)
+    pr_carrier = rec_c.ema_push_res
+    assert pr_carrier > 0.45 and rec_c._step_scale_observed is True
+    rec_c.clear_transient_captures()
+    assert rec_c._step_scale_observed is True, "clear_transient_captures() must not wipe _step_scale_observed mid-step"
+    rec_c.record_step(tr.opt_d)
+    assert rec_c._step_scale_observed is False, "record_step() must reset _step_scale_observed for the next step"
+
+
+def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
+    """Polish 3 & 4: unconverged t1c_cond_ema blocks false p_mem=1.0; finite-pool duplicate rows never blip t1c_ot."""
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+
+    # Polish 3 (Phase 3.2): 0.30*cema knee in [0.57, 0.73] — unconverged exp7 (cema=0.78 -> 0.234 > 0.22)
+    # blocks/unwinds p_mem, while 2C at s=200 (cema=0.52 -> 0.156 < 0.17) permits full ADA activation.
+    rec_unconv = UnifiedV20StepRecord()
+    rec_unconv.t1c_cond_initialized = True
+    rec_unconv.t1c_cond_ema = 0.78
+    rec_unconv.ema_push_res = 0.08
+    rec_unconv.margin_initialized = True
+    rec_unconv.ema_margin = 0.40
+    rec_unconv.p_mem = 0.50  # Must unwind toward 0.0 while conditionally unconverged
+    rl = torch.full((16, 1), 0.5)
+    fl = torch.full((16, 1), -0.5)
+    for _ in range(40):
+        rec_unconv.observe_margin_and_scale(rl, fl)
+    assert rec_unconv.p_mem < 0.40, f"unconverged cond fiber failed to unwind p_mem: {rec_unconv.p_mem}"
+
+    rec_zero = UnifiedV20StepRecord()
+    rec_zero.t1c_cond_initialized = True
+    rec_zero.t1c_cond_ema = 0.78
+    rec_zero.ema_push_res = 0.08
+    for _ in range(40):
+        rec_zero.observe_margin_and_scale(rl, fl)
+    assert rec_zero.p_mem == 0.0, f"unconverged cond fiber falsely raised p_mem: {rec_zero.p_mem}"
+
+    # 2C-regime conditional fiber (t1c_cond_ema=0.52 -> 0.30*cema=0.156 < 0.17) allows genuine memorization p_mem > 0.40
+    rec_conv = UnifiedV20StepRecord()
+    rec_conv.t1c_cond_initialized = True
+    rec_conv.t1c_cond_ema = 0.52
+    rec_conv.ema_push_res = 0.08
+    for _ in range(40):
+        rec_conv.observe_margin_and_scale(rl, fl)
+    assert rec_conv.p_mem > 0.40, f"2C-regime cond fiber failed to raise p_mem: {rec_conv.p_mem}"
+
+    # Polish 4: finite-pool N=20 continuous RGB32 repeats at B=2 & B=4 never produce d_nn==0 or t1c_ot blips
+    from particlegan._unified_v20.charts import project_transport_features
+
+    rng = torch.Generator().manual_seed(3104)
+    pool_imgs = sample_continuous_rgb32(20, rng)
+    pool_feats = project_transport_features(pool_imgs, max_spatial=8)
+    for b_sz in (2, 4):
+        rec_dup = UnifiedV20StepRecord()
+        for step in range(80):
+            idx = torch.randint(0, 20, (b_sz,), generator=rng)
+            # Inject explicit intra-batch duplicate on every 5th step
+            if step % 5 == 0 and b_sz >= 2:
+                idx[1] = idx[0]
+            acc = rec_dup.observe_spatial_contrast_features(pool_feats[idx])
+            if int(acc.shape[0]) >= 2:
+                d_mat = torch.cdist(acc, acc, p=2.0)
+                d_mat.fill_diagonal_(float("inf"))
+                assert float(d_mat.min().item()) > 1e-4, f"duplicate row leaked into _contrast_ring at step {step}"
+            k_val = compute_spatial_contrast_confidence(acc)
+            assert k_val < 0.05, f"B={b_sz} finite-pool repeat caused spurious contrast spike: {k_val}"
+
+    # Scale-invariance of deduplication at 1e-5 scale: distinct scaled rows are preserved, exact repeats are dropped
+    rec_tiny = UnifiedV20StepRecord()
+    tiny_feats = pool_feats[:6] * 1e-5
+    out_t1 = rec_tiny.observe_spatial_contrast_features(tiny_feats[:2])
+    assert int(out_t1.shape[0]) == 2
+    out_t2 = rec_tiny.observe_spatial_contrast_features(torch.stack((tiny_feats[0], tiny_feats[2]), dim=0))
+    assert int(out_t2.shape[0]) == 3
+
+
+def test_fresh_process_import_order_does_not_mutate_nn_defaults() -> None:
+    """Importing unified_v20 must never replace shared torch.nn classes or change constructor defaults."""
+    code = """
+import inspect, torch
+from torch import nn
+lin_before = nn.Linear
+sig_before = inspect.signature(nn.Linear.__init__)
+import particlegan
+from particlegan._unified_v20 import critic, obs_metric, optimizer, penalty
+assert nn.Linear is lin_before
+assert inspect.signature(nn.Linear.__init__) == sig_before
+assert particlegan.DEFAULT_RECIPE == "unified_v20"
+"""
+    proc = subprocess.run([sys.executable, "-c", code], cwd=str(REPO_ROOT), capture_output=True, text=True)
+    assert proc.returncode == 0, f"import-order check failed:\n{proc.stdout}\n{proc.stderr}"

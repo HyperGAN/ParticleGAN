@@ -3708,13 +3708,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             originals = None
             protected_param_ids = set()
 
+        rec = self._active_record()
+        is_critic_opt = getattr(self, "critic", None) is not None
         try:
-            rec = self._active_record()
             step_scale = float(getattr(rec, "_step_scale", 1.0)) if rec is not None else 1.0
             s_therm = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
             is_simp = bool(getattr(rec, "_simplicial_step", False)) if rec is not None else False
             is_cond_fiber = bool(getattr(rec, "t1c_cond_initialized", False)) if rec is not None else False
-            is_critic_opt = getattr(self, "critic", None) is not None
             use_spatial_polar = self._use_spatial_polar(rec)
             # 3G-M1 Law 2.4 Wide Non-BN Per-Sample-Norm Parity: disable H6 predictive boost & probe skipping on wide GN/LN/IN
             # non-BN critics so G runs verified every-step trust-band secant probes while retaining zero-overhead fast eval forwards.
@@ -3786,20 +3786,28 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         m_gate = _smoothstep01((ema_m - 0.28) / 0.22) * _smoothstep01((1.40 - ema_m) / 0.30)
                         d_couple_f = (1.0 - m_gate) + m_gate * d_couple_g_pre
 
-            # Strictly 0 critic secant probes; generator secant trust band active on non-simplicial/non-2-loss:
-            gen_probe_active = (
+            # Strictly 0 critic secant probes; generator secant trust band active on non-simplicial/non-2-loss
+            # (including conditional fibers with strictly upper trust-band contraction and hook-injected leaf adapters):
+            gen_probe_eligible = (
                 (not is_critic_opt)
                 and rec is not None
                 and getattr(rec, "_enable_secant_probe", True)
                 and not is_simp
-                and not is_cond_fiber
                 and (self._protected is None or int(self._protected.shape[0]) < 2)
-                and getattr(rec, "_g_probe_cache", None) is not None
             )
+            has_root_probe = bool(gen_probe_eligible and getattr(rec, "_g_probe_cache", None) is not None)
+            has_submod_probe = bool(
+                gen_probe_eligible
+                and (not has_root_probe)
+                and bool(getattr(rec, "_g_submod_probes", None))
+                and getattr(rec, "_g_xfake_grad_box", None) is not None
+                and getattr(rec, "_g_xfake_meta", None) is not None
+            )
+            gen_probe_active = has_root_probe or has_submod_probe
 
             # Mode-matched eval() y_pre baseline before updating generator weights (lazy 1-step check -> 0 steady-state overhead on standard MLPs & BN DCGAN):
             y_pre_eval_override: Optional[torch.Tensor] = None
-            if gen_probe_active:
+            if has_root_probe:
                 _pc = getattr(rec, "_g_probe_cache", None)
                 if _pc is not None:
                     _g_mod_p, _p_args_p, _p_kwargs_p, _y_pre_p = _pc
@@ -5016,7 +5024,6 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 and rec is not None
                 and s_therm > 0.0
                 and (not is_simp)
-                and (not is_cond_fiber)
                 and getattr(rec, "margin_initialized", False)
             ):
                 dom_m = float(getattr(rec, "ema_margin", 0.0))
@@ -5739,11 +5746,20 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                 or any(b_item[4] for bucket in pending_dense.values() for b_item in bucket)
             )
             probe_cache = None
+            submod_probes_snap: Optional[List[List[Any]]] = None
+            xfake_grad_box_snap: Optional[List[Optional[torch.Tensor]]] = None
+            xfake_meta_snap: Optional[Tuple[int, int, torch.Tensor]] = None
+            use_h6_secant = bool(h6_active and (not is_cond_fiber))
             h6_skip = False
             d_step_rms = 0.0
             if gen_probe_active and has_secant_work:
                 probe_cache = getattr(rec, "_g_probe_cache", None)
                 rec._g_probe_cache = None
+                if probe_cache is None and has_submod_probe:
+                    submod_probes_snap = list(getattr(rec, "_g_submod_probes", ()))
+                    xfake_grad_box_snap = getattr(rec, "_g_xfake_grad_box", None)
+                    xfake_meta_snap = getattr(rec, "_g_xfake_meta", None)
+                    use_h6_secant = False
                 if probe_cache is not None:
                     g_mod_p, _, _, y_pre_cached_p = probe_cache
                     d_step_rms = (
@@ -5751,7 +5767,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                         if (h6_step_rms_valid and d_step_n > 0)
                         else 0.0
                     )
-                    if h6_active:
+                    if use_h6_secant:
                         out_dim_p = max(1, int(y_pre_cached_p[0].numel()))
                         data_scale_p = float(getattr(rec, "ema_data_scale", 1.0))
                         coord_scale_p = max(1e-12, data_scale_p / math.sqrt(float(out_dim_p)))
@@ -5875,12 +5891,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                             delta_rel = delta_rms / trust_scale
                             push_res = float(getattr(rec, "ema_push_res", 0.0))
                             delta_g_max = (0.045 + 0.16 * min(1.5, push_res)) * step_scale
-                            if (not is_simp) and push_res > 0.18 and s_therm > 0.10:
+                            if (not is_simp) and (not is_cond_fiber) and push_res > 0.18 and s_therm > 0.10:
                                 off_gate_p = _smoothstep01((push_res - 0.18) / 0.25)
                                 delta_g_min = 0.012 * off_gate_p * step_scale
                             else:
                                 delta_g_min = 0.0
-                            alpha_target = _band_scale(delta_rel, delta_g_min, delta_g_max, alpha_max=48.0)
+                            alpha_cap_max = 1.0 if is_cond_fiber else 48.0
+                            alpha_target = _band_scale(delta_rel, delta_g_min, delta_g_max, alpha_max=alpha_cap_max)
                             coh_eff = max(0.05, mean_coh)
                             if math.isfinite(delta_rel) and delta_rel > 1e-12:
                                 free_ratio = (delta_g_max / delta_rel) * pre_gain_f * coh_eff
@@ -5888,7 +5905,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                                 1e-5, 0.012 * pre_gain_f * coh_eff
                             )
 
-                            if h6_active:
+                            if use_h6_secant:
                                 if d_step_rms > 1e-12 and math.isfinite(delta_rms) and delta_rms > 0.0:
                                     l_inst = delta_rms / max(d_step_rms, 1e-12)
                                     if math.isfinite(l_inst):
@@ -5978,7 +5995,7 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                             alpha_gain = alpha_cur
 
                             # R3.1: Update symmetric two-sided H6 predictive gain strictly from verified probe headroom:
-                            if h6_active:
+                            if use_h6_secant:
                                 unit_delta = (
                                     max(delta_rel / max(pre_gain_f, 1e-6), 1e-6)
                                     if math.isfinite(delta_rel)
@@ -6030,6 +6047,143 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
                                     self._h6_adabb_boost = max(1.0, min(float(self._h6_adabb_boost), b_cap_max))
                                 else:
                                     self._h6_adabb_boost = max(1.0, 0.5 * (float(self._h6_adabb_boost) + 1.0))
+                elif submod_probes_snap and xfake_grad_box_snap is not None and xfake_meta_snap is not None:
+                    g_xf = xfake_grad_box_snap[0]
+                    if isinstance(g_xf, torch.Tensor) and g_xf.numel() > 0:
+                        b_xf, out_dim_s, y_pre_rms_s_t = xfake_meta_snap
+                        xf_dev = g_xf.device
+                        dir_sum_t = g_xf.new_zeros((), dtype=torch.float64)
+                        perp_sq_sum_t = g_xf.new_zeros((), dtype=torch.float64)
+                        valid_sub_cnt_t = g_xf.new_zeros((), dtype=torch.float64)
+                        n_replayed = 0
+                        for sub_entry in submod_probes_snap:
+                            sub_mod, x_in_k, y_pre_k, b_p_k, b_full_k, grad_box_k = sub_entry
+                            g_h_k = grad_box_k[0]
+                            if not isinstance(g_h_k, torch.Tensor) or g_h_k.shape != y_pre_k.shape:
+                                continue
+                            if b_full_k == b_xf and b_p_k <= b_xf:
+                                g_xf_k = g_xf[:b_p_k]
+                                denom_elems = max(1, int(b_p_k) * int(out_dim_s))
+                            elif b_p_k == b_full_k:
+                                g_xf_k = g_xf
+                                denom_elems = max(1, int(b_xf) * int(out_dim_s))
+                            else:
+                                continue
+                            first_sub_p = next(sub_mod.parameters(), None)
+                            x_in_eval = (
+                                x_in_k.to(dtype=first_sub_p.dtype)
+                                if (
+                                    first_sub_p is not None
+                                    and first_sub_p.is_floating_point()
+                                    and x_in_k.dtype != first_sub_p.dtype
+                                )
+                                else x_in_k
+                            )
+                            y_post_k = _eval_probe_forward(sub_mod, (x_in_eval,), {}, rec)
+                            if y_post_k is None or y_post_k.shape != y_pre_k.shape:
+                                continue
+                            g_xf_nrm = g_xf_k.double().norm()
+                            dh_k = (
+                                y_post_k.to(device=xf_dev, dtype=torch.float64)
+                                - y_pre_k.to(device=xf_dev, dtype=torch.float64)
+                            )
+                            g_h_d = g_h_k.to(device=xf_dev, dtype=torch.float64)
+                            inv_root_elems = 1.0 / math.sqrt(float(denom_elems))
+                            safe_g_xf = g_xf_nrm.clamp_min(1e-30)
+                            valid_g = (
+                                torch.isfinite(g_xf_nrm)
+                                & (g_xf_nrm > 1e-30)
+                                & torch.isfinite(dh_k).all()
+                                & torch.isfinite(g_h_d).all()
+                            )
+                            d_dir_k = torch.where(
+                                valid_g,
+                                ((g_h_d * dh_k).sum() / safe_g_xf) * inv_root_elems,
+                                dir_sum_t.new_zeros(()),
+                            )
+                            d_nrm_k = torch.where(
+                                valid_g,
+                                ((g_h_d.norm() / safe_g_xf) * dh_k.norm()) * inv_root_elems,
+                                perp_sq_sum_t.new_zeros(()),
+                            )
+                            dir_sum_t = dir_sum_t + d_dir_k
+                            perp_sq_sum_t = perp_sq_sum_t + (d_nrm_k * d_nrm_k - d_dir_k * d_dir_k).clamp_min(0.0)
+                            valid_sub_cnt_t = valid_sub_cnt_t + valid_g.to(dtype=torch.float64)
+                            n_replayed += 1
+                        if n_replayed > 0:
+                            delta_rms_t = (dir_sum_t * dir_sum_t + perp_sq_sum_t).clamp_min(0.0).sqrt()
+                            total_coh_n = fast_coh_count + len(coh_vals)
+                            if coh_vals:
+                                slow_coh_sum_t = torch.stack(coh_vals).sum().double()
+                                mean_coh_t = (float(fast_coh_count) + slow_coh_sum_t) / float(max(1, total_coh_n))
+                            else:
+                                mean_coh_t = delta_rms_t.new_full((), 1.0)
+                            has_pg_t = isinstance(pre_gain_applied, torch.Tensor)
+                            ema_keys, ema_tens = (
+                                rec._take_pending_ema_tensors()
+                                if hasattr(rec, "_take_pending_ema_tensors")
+                                else ([], [])
+                            )
+                            batch_s: List[torch.Tensor] = [
+                                delta_rms_t,
+                                mean_coh_t,
+                                valid_sub_cnt_t,
+                                y_pre_rms_s_t.to(device=xf_dev, dtype=torch.float64),
+                            ]
+                            if has_pg_t:
+                                batch_s.append(pre_gain_applied.to(device=xf_dev, dtype=torch.float64))
+                            can_pack_ema = bool(ema_tens) and all(t.device == xf_dev for t in ema_tens)
+                            if can_pack_ema:
+                                batch_s.extend(ema_tens)
+                            vals_s = torch.stack(batch_s).tolist()
+                            delta_rms = float(vals_s[0])
+                            mean_coh = float(vals_s[1])
+                            valid_sub_cnt = float(vals_s[2])
+                            off_s = 4
+                            if has_pg_t:
+                                pre_gain_f = float(vals_s[off_s])
+                                off_s += 1
+                            else:
+                                pre_gain_f = float(pre_gain_applied)
+                            if can_pack_ema:
+                                rec._apply_flushed_ema_values(ema_keys, vals_s[off_s:])
+                            if valid_sub_cnt > 0.5 and math.isfinite(delta_rms):
+                                probe_ran = True
+                                data_scale = float(getattr(rec, "ema_data_scale", 1.0))
+                                coord_scale = max(1e-12, data_scale / math.sqrt(float(max(1, out_dim_s))))
+                                delta_rel = delta_rms / coord_scale
+                                push_res = float(getattr(rec, "ema_push_res", 0.0))
+                                delta_g_max = (0.045 + 0.16 * min(1.5, push_res)) * step_scale
+                                alpha_target = _band_scale(delta_rel, 0.0, delta_g_max, alpha_max=1.0)
+                                coh_eff = max(0.05, mean_coh)
+                                if math.isfinite(delta_rel) and delta_rel > 1e-12:
+                                    free_ratio = (delta_g_max / delta_rel) * pre_gain_f * coh_eff
+                                step_active_probe = math.isfinite(delta_rel) and delta_rel >= max(
+                                    1e-5, 0.012 * pre_gain_f * coh_eff
+                                )
+                                if alpha_target < 1.0:
+                                    adj = alpha_target - 1.0
+                                    for p_i, alpha_i in fast_secant_deltas:
+                                        if p_i.grad is not None:
+                                            p_i.add_(p_i.grad, alpha=adj * alpha_i)
+                                    if applied_deltas:
+                                        if (
+                                            len(applied_deltas) >= 2
+                                            and all(
+                                                p_i.device == applied_deltas[0][0].device
+                                                and p_i.dtype == d_i.dtype
+                                                for p_i, d_i in applied_deltas
+                                            )
+                                        ):
+                                            torch._foreach_add_(
+                                                [p_i for p_i, _ in applied_deltas],
+                                                [d_i for _, d_i in applied_deltas],
+                                                alpha=adj,
+                                            )
+                                        else:
+                                            for p_i, d_i in applied_deltas:
+                                                p_i.add_(d_i, alpha=adj)
+                                alpha_gain = alpha_target
                 if probe_ran:
                     ds_drop_post = max(1e-4, min(1.0, float(self._ds_drop)))
                     fg_floor = max(1e-4, _GEN_FG_FLOOR * ds_drop_post)
@@ -6240,6 +6394,13 @@ class UnifiedV20Optimizer(UnifiedV11EquilibratedOptimizer):
             if probe_ran:
                 self.probe_consumptions += 1
         finally:
+            if rec is not None and not is_critic_opt:
+                rec._g_root_in_flight = False
+                if hasattr(rec, "_g_submod_probes") and rec._g_submod_probes:
+                    rec._g_submod_probes.clear()
+                rec._g_xfake_grad_box = None
+                rec._g_xfake_meta = None
+                rec._g_xfake_tensor_ref = None
             self.abort_pending()
 
         if hasattr(self, "record") and self.record is not None:

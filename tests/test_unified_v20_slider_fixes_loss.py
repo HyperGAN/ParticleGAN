@@ -1,0 +1,460 @@
+"""Phase-3 unit, equilibrium, and fresh-process continuation tests for bank.py & loss.py fixes.
+
+Covers:
+- Gap 1: False ``step_scale=0.15`` lockdown guard via unbiased signed paired critic separation
+  and carrier-free Dual Bank mean/variance discrepancy.
+- Gap 4A: High-D Dual/Ring ``UnifiedV20CondFiberBank`` scaling beyond ``d_c<=32 / d_x<=256``
+  (including ``64->512`` vector and ``2048->2048`` aligned spatial fibers, skipping unaligned
+  ``16->32x32x3`` pixel space), exact DOF-unbiased residuals, and schema-3 fail-closed packets.
+- Gap 4B: Eliminating hollow-diagonal ``m_hollow`` negative curvature via PSD ``W_full`` +
+  zero-lag stationary-Y isometric Conditional Fiber Energy Distance (crushing ``B=2`` and
+  ``B=16`` bipolar ``z``-splits while preserving stochastic 4D-in-512D covariance).
+- Gap 5.4: Wiring ``observe_t1c_thermal`` + shock wakeup into ``conditional_fibre="slack"``.
+"""
+from __future__ import annotations
+
+import ast
+from copy import deepcopy
+from dataclasses import asdict
+import json
+import math
+from pathlib import Path
+import subprocess
+import sys
+
+import pytest
+import torch
+
+from experiments.forge import clockfree
+from particlegan import get_recipe
+from particlegan._unified_v19.bank import UnifiedV19CondFiberBank
+from particlegan._unified_v20.bank import (
+    _MAX_BANK_DC,
+    _MAX_BANK_DX,
+    _UNIFIED_V20_BANK_SCHEMA,
+    UnifiedV20CondFiberBank,
+    validate_v20_bank_packet,
+)
+from particlegan._unified_v20.critic import UnifiedV20StepRecord
+from particlegan._unified_v20.loss import (
+    UnifiedV20CouplingLoss,
+    unified_v20_conditional_loss,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_bank_schema_v3_isolation_and_fail_closed_validation() -> None:
+    assert _UNIFIED_V20_BANK_SCHEMA == 3
+    assert _MAX_BANK_DC == 32
+    assert _MAX_BANK_DX == 256
+
+    bank = UnifiedV20CondFiberBank()
+    empty_pkt = bank.to_packet()
+    assert empty_pkt["schema"] == 3
+    assert empty_pkt["mode"] is None
+    assert validate_v20_bank_packet(empty_pkt) is empty_pkt
+
+    # Reject unified_v19 (schema=1) and pre-Phase-3 v20 (schema=2, missing mode)
+    with pytest.raises(ValueError):
+        UnifiedV20CondFiberBank().load_packet(UnifiedV19CondFiberBank().to_packet())
+    legacy_v2 = {"schema": 2, "d_c": None, "d_x": None, "strata": []}
+    with pytest.raises(ValueError):
+        validate_v20_bank_packet(legacy_v2)
+
+    # Populate primal mode (8, 16) and round-trip
+    g = torch.Generator().manual_seed(0)
+    b_primal = UnifiedV20CondFiberBank()
+    for _ in range(3):
+        b_primal.update_stratum(
+            (0,),
+            torch.randn((16, 8), generator=g, dtype=torch.float64),
+            torch.randn((16, 16), generator=g, dtype=torch.float64),
+            torch.randn((16, 16), generator=g, dtype=torch.float64),
+        )
+    p_pkt = b_primal.to_packet()
+    assert p_pkt["mode"] == "primal"
+    b_p2 = UnifiedV20CondFiberBank()
+    b_p2.load_packet(deepcopy(p_pkt))
+    assert b_p2.mode == "primal" and b_p2.d_c == 8 and b_p2.d_x == 16
+
+    # Populate dual mode (64, 512) and round-trip + test fail-closed tampering
+    b_dual = UnifiedV20CondFiberBank()
+    b_dual.get_or_init_bigan_state()
+    for _ in range(3):
+        b_dual.update_stratum(
+            (0,),
+            torch.randn((8, 64), generator=g, dtype=torch.float32),
+            torch.randn((8, 512), generator=g, dtype=torch.float32),
+            torch.randn((8, 512), generator=g, dtype=torch.float32),
+        )
+    d_pkt = b_dual.to_packet()
+    assert d_pkt["mode"] == "dual"
+    assert len(d_pkt["strata"]) == 1
+    b_d2 = UnifiedV20CondFiberBank()
+    b_d2.load_packet(deepcopy(d_pkt))
+    assert b_d2.mode == "dual" and b_d2.d_c == 64 and b_d2.d_x == 512
+    assert torch.equal(b_d2.strata[(0,)]["ring_y"], b_dual.strata[(0,)]["ring_y"])
+
+    # Deep copy independence
+    b_copy = b_dual.copy()
+    b_copy.strata[(0,)]["ring_y"].zero_()
+    assert not torch.equal(b_copy.strata[(0,)]["ring_y"], b_dual.strata[(0,)]["ring_y"])
+
+    # Mode mismatch, NaN, negative m2_c, mismatched ring lengths, dim > 8192 all fail closed
+    bad_mode = deepcopy(d_pkt)
+    bad_mode["mode"] = "primal"
+    with pytest.raises(ValueError):
+        validate_v20_bank_packet(bad_mode)
+
+    bad_m2 = deepcopy(d_pkt)
+    bad_m2["strata"][0]["m2_c"][0] = -1.0
+    with pytest.raises(ValueError):
+        validate_v20_bank_packet(bad_m2)
+
+    bad_nan = deepcopy(d_pkt)
+    bad_nan["strata"][0]["ring_x"][0, 0] = float("nan")
+    with pytest.raises(ValueError):
+        validate_v20_bank_packet(bad_nan)
+
+    bad_len = deepcopy(d_pkt)
+    bad_len["strata"][0]["ring_x"] = bad_len["strata"][0]["ring_x"][:-1]
+    with pytest.raises(ValueError):
+        validate_v20_bank_packet(bad_len)
+
+    bad_dim = deepcopy(d_pkt)
+    bad_dim["d_x"] = 9000
+    with pytest.raises(ValueError):
+        validate_v20_bank_packet(bad_dim)
+
+
+def test_zero_forbidden_primitives_and_clockfree_bank_loss() -> None:
+    forbidden = {"svd", "svdvals", "eigh", "eigvalsh", "pinv", "pinverse"}
+    for rel in ("particlegan/_unified_v20/bank.py", "particlegan/_unified_v20/loss.py"):
+        path = REPO_ROOT / rel
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+                assert node.func.attr not in forbidden, f"forbidden {node.func.attr} in {rel}:{node.lineno}"
+                if node.func.attr == "grad" and isinstance(node.func.value, ast.Attribute):
+                    assert node.func.value.attr != "autograd", f"forbidden autograd.grad in {rel}:{node.lineno}"
+
+    recipe = get_recipe("unified_v20")
+    audit = clockfree.source_audit(asdict(recipe), {})
+    assert audit["unexplained_clock_dependencies"] == []
+
+
+def test_dual_bank_spatial_eligibility_and_dof_unbiasedness() -> None:
+    g = torch.Generator().manual_seed(7)
+
+    # 1. Spatially aligned 2048D (32x8x8) activates Dual Bank cleanly
+    rec_aligned = UnifiedV20StepRecord()
+    c_al = torch.randn((4, 32, 8, 8), generator=g)
+    y_al = c_al + 0.1 * torch.randn((4, 32, 8, 8), generator=g)
+    x_al = (c_al + 0.1 * torch.randn((4, 32, 8, 8), generator=g)).requires_grad_(True)
+    for _ in range(3):
+        loss = unified_v20_conditional_loss(x_al, y_al, c_al, record=rec_aligned)
+        assert torch.isfinite(loss)
+    assert rec_aligned.cond_fiber_bank.mode == "dual"
+    assert len(rec_aligned.cond_fiber_bank.strata) == 1
+    assert rec_aligned.cond_fiber_bank.strata[(0,)]["ring_c"].shape == (12, 2048)
+
+    # 2. Unaligned high-D pixel spatial (16D -> 32x32x3) intentionally skips Dual Bank
+    rec_unaligned = UnifiedV20StepRecord()
+    c_un = torch.randn((8, 16), generator=g)
+    y_un = torch.randn((8, 3, 32, 32), generator=g)
+    x_un = torch.randn((8, 3, 32, 32), generator=g, requires_grad=True)
+    loss_un = unified_v20_conditional_loss(x_un, y_un, c_un, record=rec_unaligned)
+    assert torch.isfinite(loss_un)
+    assert len(rec_unaligned.cond_fiber_bank.strata) == 0
+
+    # 3. Tightening #1: Exact DOF-unbiasedness at equilibrium on 4A_hiBoth (64 -> 512, B=16)
+    d_c, d_x = 64, 512
+    q_c, _ = torch.linalg.qr(torch.randn((d_c, 4), generator=g))
+    q_x, _ = torch.linalg.qr(torch.randn((d_x, 4), generator=g))
+    a_mat = torch.randn((4, 4), generator=g) * 0.8
+    bank = UnifiedV20CondFiberBank()
+    mean_ex, var_ex, tr_ratios = [], [], []
+    true_tr = 4.0 * (0.7**2) + 0.15**2
+    for step in range(25):
+        u = torch.randn((16, 4), generator=g)
+        c = u @ q_c.T + torch.randn((16, d_c), generator=g) * (0.15 / math.sqrt(d_c))
+        mu = (u @ a_mat) @ q_x.T
+        y = mu + (0.7 * torch.randn((16, 4), generator=g)) @ q_x.T + torch.randn((16, d_x), generator=g) * (0.15 / math.sqrt(d_x))
+        x = mu + (0.7 * torch.randn((16, 4), generator=g)) @ q_x.T + torch.randn((16, d_x), generator=g) * (0.15 / math.sqrt(d_x))
+        q = bank.query_stratum((0,), c, x, y)
+        if q is not None and step >= 10:
+            mean_ex.append(float(q["mean_err_sq"]))
+            var_ex.append(float(q["var_err_sq"]))
+            tr_ratios.append(float(q["ey_stat_r"].square().sum(dim=-1).mean().item()) / true_tr)
+        bank.update_stratum((0,), c, x, y)
+    assert sum(mean_ex) / len(mean_ex) < 0.05
+    assert sum(var_ex) / len(var_ex) < 0.05
+    avg_tr_ratio = sum(tr_ratios) / len(tr_ratios)
+    assert 0.80 <= avg_tr_ratio <= 1.25, f"DOF-normalized ey_stat_r trace ratio out of range: {avg_tr_ratio:.3f}"
+
+
+def test_psd_imq_positive_curvature_and_4a_vs_4b_balance() -> None:
+    """Verify Tightening #2: B=2 positive curvature, deterministic 4B z-split crushing, stochastic 4A balance."""
+    # 1. Step-1 pre-warmup PSD W_full at B=2 has strictly positive curvature against bipolar split (x=y+u, y-u)
+    torch.manual_seed(0)
+    c2 = torch.randn(2, 64)
+    delta = torch.randn(1, 64)
+    delta = delta / delta.norm() * (math.sqrt(2.0 * 64) / 13.7)
+    y2 = c2 + delta
+    u_vec = torch.randn(1, 64)
+    u_vec = u_vec / u_vec.norm() * (0.5 * delta.norm())
+    x_exact = y2.clone().requires_grad_(True)
+    x_split = torch.cat((y2[:1] + u_vec, y2[1:] - u_vec), dim=0).requires_grad_(True)
+    l_exact = float(unified_v20_conditional_loss(x_exact, y2, c2, record=None).item())
+    loss_split = unified_v20_conditional_loss(x_split, y2, c2, record=None)
+    loss_split.backward()
+    l_split = float(loss_split.item())
+    assert l_split > l_exact, f"B=2 PSD IMQ failed positive curvature: split={l_split} <= exact={l_exact}"
+    assert x_split.grad is not None
+    # Gradient must pull bipolar split INWARD toward y2 (positive inner product with x_split - y2)
+    assert float((x_split.grad * (x_split.detach() - y2)).sum().item()) > 0.0
+
+    # 2. Deterministic 4B (B=2 and B=16, 64D, 13.7x carrier): crushes bipolar z-split & learns delta
+    for bs in (2, 16):
+        torch.manual_seed(11 + bs)
+        rec = UnifiedV20StepRecord()
+        bias = torch.nn.Parameter(torch.zeros(1, 64))
+        w_z = torch.nn.Parameter(torch.randn(4, 64) * 0.15)
+        opt = torch.optim.Adam([bias, w_z], lr=0.005)
+        for _ in range(400):
+            c = torch.randn(bs, 64)
+            y = c + delta
+            x = c + bias + torch.randn(bs, 4) @ w_z
+            loss = unified_v20_conditional_loss(x, y, c, record=rec)
+            opt.zero_grad()
+            loss.backward()
+            opt.step()
+        with torch.no_grad():
+            rel_err = float((bias - delta).norm().item() / delta.norm().item())
+            z_sp = float((torch.randn(256, 4) @ w_z).std(dim=0).pow(2).sum().sqrt().item() / delta.norm().item())
+        assert len(rec.cond_fiber_bank.strata) == 1
+        assert rel_err <= 0.15, f"4B B={bs} failed rel_err={rel_err:.4f}"
+        assert z_sp <= 0.15, f"4B B={bs} failed z_spread_ratio={z_sp:.4f}"
+
+    # 3. Stochastic 4A_hiBoth (B=16, 4D-in-512D rotated fiber): stays centered near Sigma_x == Sigma_y
+    torch.manual_seed(23)
+    d_c, d_x = 64, 512
+    q_c, _ = torch.linalg.qr(torch.randn(d_c, 4))
+    q_x, _ = torch.linalg.qr(torch.randn(d_x, 4))
+    rec_4a = UnifiedV20StepRecord()
+    w_c = torch.nn.Parameter(torch.zeros(d_c, d_x))
+    w_z4 = torch.nn.Parameter(torch.randn(8, d_x) * 0.05)
+    opt_4a = torch.optim.Adam([w_c, w_z4], lr=0.003)
+    for _ in range(400):
+        u = torch.randn(16, 4)
+        c = u @ q_c.T + torch.randn(16, d_c) * (0.15 / math.sqrt(d_c))
+        y = (0.7 * torch.randn(16, 4)) @ q_x.T + torch.randn(16, d_x) * (0.15 / math.sqrt(d_x))
+        x = c @ w_c + torch.randn(16, 8) @ w_z4
+        loss = unified_v20_conditional_loss(x, y, c, record=rec_4a)
+        opt_4a.zero_grad()
+        loss.backward()
+        opt_4a.step()
+    with torch.no_grad():
+        u_ev = torch.randn(512, 4)
+        c_ev = u_ev @ q_c.T + torch.randn(512, d_c) * (0.15 / math.sqrt(d_c))
+        x_ev = c_ev @ w_c + torch.randn(512, 8) @ w_z4
+        res4 = x_ev @ q_x
+        eigs = torch.linalg.eigvalsh((res4.T @ res4) / 512.0) / (0.49 + (0.15**2) / d_x)
+        mean_eig = float(eigs.mean().item())
+        assert 0.70 <= mean_eig <= 1.35, f"4A_hiBoth stochastic variance off-center: eigs={eigs.tolist()}"
+        assert float(eigs.max().item()) < 2.5, f"4A_hiBoth stochastic tail explosion: eigs={eigs.tolist()}"
+
+
+def test_gap1_lockdown_guard_and_gap54_thermal_cooling_and_shock_wakeup() -> None:
+    torch.manual_seed(0)
+    t1c = UnifiedV20CouplingLoss(thermal_tau=0.084, thermal_shock_mu=0.35)
+    delta = torch.randn(1, 64)
+    delta = delta / delta.norm() * (math.sqrt(2.0 * 64) / 13.7)
+
+    # Gap 1: unconverged high-SNR fiber with critic separation must NEVER lock step_scale or thermal_scale
+    rec_unconv = UnifiedV20StepRecord()
+    for _ in range(250):
+        c = torch.randn(16, 64)
+        y = c + delta
+        x = (c + torch.randn(16, 64) * 0.01).requires_grad_(True)
+        rl = torch.full((16,), 1.4)
+        fl = torch.full((16,), -1.4)
+        _ = unified_v20_conditional_loss(x, y, c, record=rec_unconv, real_logits=rl, fake_logits=fl, t1c=t1c)
+    assert rec_unconv._step_scale == 1.0, f"Premature step_scale lock: {rec_unconv._step_scale}"
+    assert rec_unconv._thermal_scale == 1.0, f"Premature thermal lock: {rec_unconv._thermal_scale}"
+
+    # Gap 5.4: converged 2D stochastic conditional fiber cools cleanly to 1e-6 and wakes on shock
+    rec_th = UnifiedV20StepRecord()
+    a2 = torch.tensor([[0.75, 0.0], [0.0, 0.75]])
+    sig_f = math.sqrt(1.0 - 0.75**2)
+    for _ in range(400):
+        c = torch.randn(128, 2)
+        y = c @ a2 + sig_f * torch.randn(128, 2)
+        x = (c @ a2 + sig_f * torch.randn(128, 2)).requires_grad_(True)
+        rl = torch.randn(128) * 0.05
+        fl = torch.randn(128) * 0.05
+        _ = unified_v20_conditional_loss(x, y, c, record=rec_th, real_logits=rl, fake_logits=fl, t1c=t1c)
+    assert rec_th.t1c_thermal_initialized is True
+    assert rec_th._thermal_scale < 1e-4, f"Expected thermal cooling <1e-4, got {rec_th._thermal_scale}"
+
+    # Shock wakeup restores _thermal_scale == 1.0 immediately
+    c_s = torch.randn(128, 2)
+    y_s = c_s @ a2 + sig_f * torch.randn(128, 2)
+    x_s = (c_s @ a2 + 3.0 + sig_f * torch.randn(128, 2)).requires_grad_(True)
+    _ = unified_v20_conditional_loss(
+        x_s, y_s, c_s, record=rec_th, real_logits=torch.full((128,), 2.0), fake_logits=torch.full((128,), -2.0), t1c=t1c
+    )
+    assert rec_th._thermal_scale == 1.0
+
+
+def test_fresh_object_and_fresh_process_continuation_across_boundaries(tmp_path: Path) -> None:
+    """Exact continuation across Dual Bank warmup (ring_len 6->8) and thermal cooling in fresh objects & process."""
+    # Part A: Fresh-object exact continuation across Dual Bank warmup boundary (B=2, d=64, split at step 3 -> 10)
+    g_seq = torch.Generator().manual_seed(101)
+    batches = [
+        (
+            torch.randn((2, 64), generator=g_seq),
+            torch.randn((2, 64), generator=g_seq),
+            torch.randn((2, 64), generator=g_seq),
+            torch.randn((2,), generator=g_seq) + 0.8,
+            torch.randn((2,), generator=g_seq) - 0.8,
+        )
+        for _ in range(10)
+    ]
+    t1c = UnifiedV20CouplingLoss(thermal_tau=0.084, thermal_shock_mu=0.35)
+
+    def _run_seq(rec: UnifiedV20StepRecord, start: int, end: int) -> tuple[float, torch.Tensor]:
+        last_l = 0.0
+        last_g = torch.zeros(2, 64)
+        for idx in range(start, end):
+            c, x0, y, rl, fl = batches[idx]
+            x = x0.clone().requires_grad_(True)
+            loss = unified_v20_conditional_loss(x, y, c, record=rec, real_logits=rl, fake_logits=fl, t1c=t1c)
+            loss.backward()
+            last_l = float(loss.item())
+            assert x.grad is not None
+            last_g = x.grad.detach().clone()
+        return last_l, last_g
+
+    rec_ref = UnifiedV20StepRecord()
+    ref_l, ref_g = _run_seq(rec_ref, 0, 10)
+
+    rec_a = UnifiedV20StepRecord()
+    _run_seq(rec_a, 0, 3)  # ring_len == 6 (< 8, pre-activation!)
+    assert rec_a.cond_fiber_bank.strata[(0,)]["ring_c"].shape[0] == 6
+    ckpt_bank = deepcopy(rec_a.cond_fiber_bank.to_packet())
+    ckpt_step_scale = float(rec_a._step_scale)
+    ckpt_cond_ema = float(rec_a.t1c_cond_ema)
+    ckpt_cond_init = bool(rec_a.t1c_cond_initialized)
+
+    rec_b = UnifiedV20StepRecord()
+    rec_b.cond_fiber_bank.load_packet(ckpt_bank)
+    rec_b._step_scale = ckpt_step_scale
+    rec_b.t1c_cond_ema = ckpt_cond_ema
+    rec_b.t1c_cond_initialized = ckpt_cond_init
+    res_l, res_g = _run_seq(rec_b, 3, 10)  # crosses ring_len == 8 activation!
+
+    assert abs(ref_l - res_l) <= 1e-6
+    assert float((ref_g - res_g).abs().max().item()) <= 1e-6
+    assert abs(rec_ref._step_scale - rec_b._step_scale) <= 1e-12
+    assert abs(rec_ref.t1c_cond_ema - rec_b.t1c_cond_ema) <= 1e-12
+    assert torch.equal(rec_ref.cond_fiber_bank.strata[(0,)]["ring_y"], rec_b.cond_fiber_bank.strata[(0,)]["ring_y"])
+
+    # Part B: Fresh-process exact continuation across BOTH Dual Bank warmup AND thermal cooling boundary
+    ckpt_file = tmp_path / "dual_and_thermal_ckpt.pt"
+    torch.save(
+        {
+            "batches": batches,
+            "bank_pkt": ckpt_bank,
+            "step_scale": ckpt_step_scale,
+            "cond_ema": ckpt_cond_ema,
+            "cond_init": ckpt_cond_init,
+        },
+        ckpt_file,
+    )
+    child_code = """
+import json, sys, torch
+from particlegan._unified_v20.critic import UnifiedV20StepRecord
+from particlegan._unified_v20.loss import UnifiedV20CouplingLoss, unified_v20_conditional_loss
+
+blob = torch.load(sys.argv[1], map_location="cpu", weights_only=False)
+rec = UnifiedV20StepRecord()
+rec.cond_fiber_bank.load_packet(blob["bank_pkt"])
+rec._step_scale = blob["step_scale"]
+rec.t1c_cond_ema = blob["cond_ema"]
+rec.t1c_cond_initialized = blob["cond_init"]
+t1c = UnifiedV20CouplingLoss(thermal_tau=0.084, thermal_shock_mu=0.35)
+last_l = 0.0
+last_g_max = 0.0
+for idx in range(3, 10):
+    c, x0, y, rl, fl = blob["batches"][idx]
+    x = x0.clone().requires_grad_(True)
+    loss = unified_v20_conditional_loss(x, y, c, record=rec, real_logits=rl, fake_logits=fl, t1c=t1c)
+    loss.backward()
+    last_l = float(loss.item())
+    last_g = x.grad.detach()
+print(json.dumps({
+    "loss": last_l,
+    "grad_norm": float(last_g.norm().item()),
+    "step_scale": float(rec._step_scale),
+    "cond_ema": float(rec.t1c_cond_ema),
+    "ring_len": int(rec.cond_fiber_bank.strata[(0,)]["ring_c"].shape[0]),
+}))
+"""
+    proc = subprocess.run(
+        [sys.executable, "-c", child_code, str(ckpt_file)],
+        cwd=str(REPO_ROOT),
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    child_out = json.loads(proc.stdout.strip())
+    assert abs(child_out["loss"] - ref_l) <= 1e-6
+    assert abs(child_out["grad_norm"] - float(ref_g.norm().item())) <= 1e-6
+    assert abs(child_out["step_scale"] - float(rec_ref._step_scale)) <= 1e-12
+    assert abs(child_out["cond_ema"] - float(rec_ref.t1c_cond_ema)) <= 1e-12
+    assert child_out["ring_len"] == 20
+
+    # Part C: Fresh-object exact continuation across conditional thermal cooling boundary (1.0 -> <0.5 -> 1e-6)
+    g_th = torch.Generator().manual_seed(55)
+    a2 = torch.tensor([[0.75, 0.0], [0.0, 0.75]])
+    sig_f = math.sqrt(1.0 - 0.75**2)
+    th_batches = []
+    for _ in range(180):
+        c = torch.randn((128, 2), generator=g_th)
+        y = c @ a2 + sig_f * torch.randn((128, 2), generator=g_th)
+        x = c @ a2 + sig_f * torch.randn((128, 2), generator=g_th)
+        rl = torch.randn((128,), generator=g_th) * 0.05
+        fl = torch.randn((128,), generator=g_th) * 0.05
+        th_batches.append((c, x, y, rl, fl))
+
+    rec_th_ref = UnifiedV20StepRecord()
+    split_idx = None
+    for idx, (c, x, y, rl, fl) in enumerate(th_batches):
+        _ = unified_v20_conditional_loss(
+            x.clone().requires_grad_(True), y, c, record=rec_th_ref, real_logits=rl, fake_logits=fl, t1c=t1c
+        )
+        if split_idx is None and rec_th_ref._thermal_scale < 0.9:
+            split_idx = idx + 1
+    assert split_idx is not None and split_idx < 170, "Thermal cooling did not activate within 170 steps"
+    assert rec_th_ref._thermal_scale < 0.05
+
+    rec_th_a = UnifiedV20StepRecord()
+    for idx in range(split_idx):
+        c, x, y, rl, fl = th_batches[idx]
+        _ = unified_v20_conditional_loss(
+            x.clone().requires_grad_(True), y, c, record=rec_th_a, real_logits=rl, fake_logits=fl, t1c=t1c
+        )
+    th_state = deepcopy(rec_th_a.state_dict())
+
+    rec_th_b = UnifiedV20StepRecord()
+    rec_th_b.load_state_dict(th_state)
+    for idx in range(split_idx, len(th_batches)):
+        c, x, y, rl, fl = th_batches[idx]
+        _ = unified_v20_conditional_loss(
+            x.clone().requires_grad_(True), y, c, record=rec_th_b, real_logits=rl, fake_logits=fl, t1c=t1c
+        )
+    assert abs(rec_th_ref._thermal_scale - rec_th_b._thermal_scale) <= 1e-12
+    assert abs(rec_th_ref.ema_residual - rec_th_b.ema_residual) <= 1e-12
+    assert abs(rec_th_ref.t1c_cond_ema - rec_th_b.t1c_cond_ema) <= 1e-12

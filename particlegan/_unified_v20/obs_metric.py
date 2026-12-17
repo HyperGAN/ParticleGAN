@@ -1064,7 +1064,7 @@ def compute_spatial_contrast_confidence(y_feat: torch.Tensor, *, max_b: int = 64
     z = y_feat.reshape(y_feat.shape[0], -1).float()
     b_n = int(z.shape[0])
     if b_n < 4:
-        return 1.0
+        return 0.0
     if b_n > max_b:
         if b_n % max_b == 0:
             z = z[:: b_n // max_b]

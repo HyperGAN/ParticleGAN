@@ -1,30 +1,29 @@
 #!/usr/bin/env python
-"""CPU-only synthetic coverage probes reproducing six ``unified_v20`` behavioral gaps.
+"""CPU-only synthetic coverage probes verifying six ``unified_v20`` slider-adapter regimes.
 
-Each experiment isolates one missing coverage regime identified during upstream
-``ParticleGAN 0.18.1`` ``unified_v20`` audits on continuous-conditioned latent-velocity
-adapters (see ``HyperGAN/particle-sliders#697``):
+Each experiment isolates one continuous-conditioned latent-velocity adapter regime
+identified during upstream ``ParticleGAN 0.18.1`` audits (see
+``HyperGAN/particle-sliders#697``) and verifies fixed ``unified_v20`` behavior:
 
-1. False-convergence ``step_scale = 0.15`` lockdown on high-SNR residual/delta
-   continuous-conditioned fibers (``loss.py:3889-3908``, ``optimizer.py:3994-4002``).
+1. High-SNR residual/delta continuous-conditioned fibers stay unlocked at
+   ``step_scale = 1.0`` (no false-convergence ``0.15`` lockdown; ``loss.py``, ``bank.py``).
 2. Law 2.3 ADA anti-memorization (``observe_margin_and_scale`` / ``p_mem`` / ``ema_rt``
-   / Stage-2 R1) bypassed when ``has_cont_cond=True`` (``loss.py:4123``).
-3. Law 2.4 ETC tangent convolution (``prepare_step_etc``) bypassed at small batch sizes
-   (``B < 6``) and under continuous conditioning (``critic.py:1202``).
-4. Law 3 CondFiber Bank bypassed at high dimension (``d_c > 32`` or ``dim > 256``)
-   and ``B = 2`` hollow-diagonal IMQ CMMD zero orthogonal restoring force + bipolar
-   off-manifold splitting of unconditioned ``z`` on deterministic targets
-   (``bank.py:21-22``, ``loss.py:3845``).
-5. Law 4 generator secant trust band (``ema_func_gain``) and thermal cooling bypassed
-   when ``is_cond_fiber=True`` or when a generator adapter is hook-injected into a frozen
-   backbone so ``adapter.forward()`` is never invoked directly (``optimizer.py:3795``,
-   ``critic.py:1975-1993``).
-6. Law 4 Polar Express / Gram-polar aspect-ratio mismatch between tall low-rank LoRA
-   adapters ``(D_out, r)`` and ``3x3`` Conv2d critics at native ``d_lr_mult=1.5``
-   (``optimizer.py:25-26``).
-
-These probes **capture requirements and missing coverage only**; they do not modify
-core ``unified_v20`` algorithms or invoke Forge.
+   / Stage-2 R1) activates cleanly when ``has_cont_cond=True`` (``loss.py``, ``critic.py``).
+3. Law 2.4 ETC tangent convolution (``prepare_step_etc``) activates at small batch sizes
+   (``B = 2, 4`` via cross-batch ``_etc_ring``) and under continuous conditioning
+   (``critic.py``).
+4. Law 3 CondFiber Bank activates in high-D Dual/Ring mode above ``(32, 256)``, and
+   ``B = 2`` PSD IMQ CMMD + Zero-Lag Stationary-``Y`` fiber energy restores carrier/batch-
+   invariant orthogonal pull while suppressing deterministic-target bipolar ``z``-splitting
+   (``bank.py``, ``loss.py``).
+5. Law 4 generator secant trust band (``ema_func_gain``) and thermal cooling stay active
+   when ``is_cond_fiber=True`` and on hook-injected adapter generators via leaf-submodule
+   probe replay (``optimizer.py``, ``critic.py``, ``loss.py``).
+6. Law 4 Polar Express / Gram-polar single-step aspect-ratio kinematics between tall
+   low-rank LoRA adapters ``(D_out, r)`` and ``3x3`` Conv2d critics at native
+   ``d_lr_mult=1.5`` (unchanged: full end-to-end training in
+   ``experiments/slider_laws/exp6_polar_lora.py`` falsified the claim that this
+   single-step ratio breaks Law 4 under stock ``unified_v20``).
 """
 from __future__ import annotations
 
@@ -250,14 +249,15 @@ def run_exp1_false_convergence_step_scale(
     batch_size: int = 2,
     snr_pair_ratio: float = 13.7,
 ) -> Dict[str, Any]:
-    """Reproduce false ``step_scale=0.15`` lockdown on untrained high-SNR residual/delta fibers.
+    """Verify high-SNR residual/delta fibers stay unlocked at ``step_scale=1.0`` when untrained.
 
     Compares direct-carrier mode (``x_real = c + delta(c)``, ``x_fake = c + 0``) against
     matched residual mode (``x_real = delta(c)``, ``x_fake = 0``) on identical ``(c, delta)``
-    streams where ``RMS(c_i - c_j) / RMS(delta) ~= 13.7x``. Even with a completely untrained
-    generator (100% residual error), direct mode computes ``r_imq << 0.026``, drives
-    ``t1c_cond_ema`` below ``s_lo = 0.026``, locks ``record._step_scale = 0.15`` around step
-    ~194, and throttles real ``UnifiedV20Optimizer`` critic updates by ``0.15x``.
+    streams where ``RMS(c_i - c_j) / RMS(delta) ~= 13.7x``. With a completely untrained
+    generator (100% residual error), fixed ``unified_v20`` exhibits exact carrier invariance:
+    both arms compute high ``r_cond`` (> 0.25), keep ``record._step_scale = 1.0``, and
+    preserve ``1.0x`` ``UnifiedV20Optimizer`` critic update norms (closing the stock
+    ``step_scale = 0.15`` false-convergence lockdown).
     """
     _set_cpu_deterministic(seed)
     setup_rng = torch.Generator().manual_seed(seed + 101)
@@ -342,7 +342,7 @@ def run_exp1_false_convergence_step_scale(
             assert torch.isfinite(g_loss)
 
             if was_init:
-                # Invert exact EMA step: ema_new = 0.99 * prev_ema + 0.01 * r_cond (g_eb == 0, bank bypassed).
+                # Invert exact EMA step: ema_new = 0.99 * prev_ema + 0.01 * r_cond (g_eb == 0).
                 r_imq_est = (float(rec.t1c_cond_ema) - 0.99 * prev_ema) / 0.01
                 r_imq_samples.append(float(r_imq_est))
 
@@ -395,15 +395,13 @@ def run_exp2_ada_bypass_cont_cond(
     dim: int = 8,
     c_dim: int = 8,
 ) -> Dict[str, Any]:
-    """Reproduce complete bypass of ``observe_margin_and_scale`` / ``p_mem`` when ``has_cont_cond=True``.
+    """Verify Law 2.3 ``observe_margin_and_scale`` / ``p_mem`` activates when ``has_cont_cond=True``.
 
     Overtrains identical norm-less critics (with real ``UnifiedV20CriticPenalty``) on the exact
     same tiny finite dataset (``N=8``) against moment-matched on-manifold fakes (small
-    ``ema_push_res < 0.17``). The unconditioned control activates Law 2.3 ADA tracking
-    (``margin_initialized=True``, ``ema_rt > 0.7``, ``p_mem -> 1.0``, Stage-2 R1 gate ``= 1.0``),
-    whereas the continuous-conditioned arm memorizes even more strongly yet leaves
-    ``margin_initialized=False``, ``ema_margin=0``, ``ema_rt=0``, ``p_mem=0``, and Stage-2 R1
-    gate ``= 0`` identically throughout overtraining.
+    ``ema_push_res < 0.17``). Both the unconditioned control and the continuous-conditioned
+    arm activate Law 2.3 ADA tracking (``margin_initialized=True``, ``ema_rt > 0.7``,
+    ``p_mem -> 1.0``, Stage-2 R1 gate ``= 1.0``).
     """
     _set_cpu_deterministic(seed)
     data_rng = torch.Generator().manual_seed(seed + 201)
@@ -502,13 +500,20 @@ def run_exp2_ada_bypass_cont_cond(
 
 
 def run_exp3_etc_bypass_small_batch_and_cont_cond(*, seed: int = 0) -> Dict[str, Any]:
-    """Reproduce Law 2.4 ``prepare_step_etc`` no-op at ``B = 2, 4`` and under continuous conditioning.
+    """Verify Law 2.4 ``prepare_step_etc`` activates at ``B = 2, 4`` and under continuous conditioning.
 
     Constructs a smooth 1D ring embedded in ``R^8`` so nearest-neighbor geometry cleanly
-    satisfies ETC's sparsity/non-duplicate thresholds at ``B = 8``, then probes:
-      - Control: ``B = 8``, on-manifold ``ema_push_res = 0.05``, ``p_mem = 0.50`` -> active.
-      - Small batch ``B = 2`` and ``B = 4`` with identical ``ema_push_res = 0.05``, ``p_mem = 0.50`` -> no-op.
-      - Continuous-conditioned ``B = 8`` after overtraining (``p_mem = 0.0`` via ``loss.py:4123``) -> no-op.
+    satisfies ETC's sparsity/non-duplicate thresholds, then probes:
+      - Control: ``B = 8``, on-manifold ``ema_push_res = 0.05``, ``p_mem = 0.50`` -> active on step 1.
+      - Small batch ``B = 2`` and ``B = 4`` with identical ``ema_push_res = 0.05``, ``p_mem = 0.50``:
+        safely inactive on step 1 (``< 6`` samples seen), then active via cross-batch ``_etc_ring``
+        once ``>= 6`` samples accumulate across mini-batches.
+      - Continuous-conditioned ``B = 8`` after finite-set critic memorization (with
+        ``UnifiedV20CriticPenalty``): ADA raises ``p_mem > 0.5`` so ``prepare_step_etc``
+        computes ``etc_active = True`` / ``etc_eff_rho > 0.1``, while the ETC pre-hook
+        (``critic.py`` ``len(args) != 1`` guard) intentionally keeps 2-arg ``D(x, c)``
+        unperturbed (``max_logit_perturbation == 0.0``) to avoid mixing across distinct ``c``
+        fibers.
     """
     _set_cpu_deterministic(seed)
     dim = 8
@@ -520,52 +525,86 @@ def run_exp3_etc_bypass_small_batch_and_cont_cond(*, seed: int = 0) -> Dict[str,
     x_full[:, 3] = 0.5 * torch.sin(2.0 * angles)
     c_full = torch.randn((8, dim), generator=torch.Generator().manual_seed(seed + 301))
 
+    # Moment-matched finite fake ring (phase-shifted by half-step on the exact same ring
+    # manifold) so a continuous-conditioned critic genuinely memorizes finite real vs fake
+    # points while keeping on-manifold ema_push_res < 0.17.
+    angles_fake = angles + (math.pi / 8.0)
+    x_fake_base = torch.zeros((8, dim))
+    x_fake_base[:, 0] = torch.cos(angles_fake)
+    x_fake_base[:, 1] = torch.sin(angles_fake)
+    x_fake_base[:, 2] = 0.5 * torch.cos(2.0 * angles_fake)
+    x_fake_base[:, 3] = 0.5 * torch.sin(2.0 * angles_fake)
+
     def _probe_etc(batch_size: int, *, p_mem: float, ema_push_res: float, use_cont_cond: bool = False) -> Dict[str, Any]:
-        recipe = get_recipe("unified_v20", z_dim=4, num_particles=16, batch_size=batch_size, training_precision="float32")
+        recipe = get_recipe(
+            "unified_v20",
+            z_dim=4,
+            num_particles=16,
+            batch_size=batch_size,
+            lr=0.002,
+            d_lr_mult=1.5,
+            training_precision="float32",
+        )
         g_dummy = nn.Linear(4, dim)
-        disc = _CondMLPCritic(x_dim=dim, c_dim=(dim if use_cont_cond else 0), hidden_dim=32)
+        disc = _CondMLPCritic(x_dim=dim, c_dim=(dim if use_cont_cond else 0), hidden_dim=64)
         init.deterministic_orthogonal_(disc, seed=seed + 31)
         prior = recipe.make_prior()
         opt_g, opt_d = recipe.make_optimizers(g_dummy, disc, prior)
         loss_fn = recipe.make_loss()
-        bind_unified_v20_record(opt_d.record, loss_fn, opt_g, opt_d)
+        pen_fn = recipe.make_critic_penalty(opt_d)
+        bind_unified_v20_record(opt_d.record, loss_fn, pen_fn, opt_g, opt_d)
         rec = opt_d.record
 
-        x_b = x_full[:batch_size].clone()
-        c_b = c_full[:batch_size].clone()
-
         if use_cont_cond:
-            # Drive continuous-conditioned overtraining steps so p_mem reflects real upstream state (= 0.0).
+            # Drive genuine finite-set continuous-conditioned memorization with real penalty so
+            # Law 2.3 ADA tracks margin/push_res and raises p_mem > 0.5.
             noise_rng = torch.Generator().manual_seed(seed + 305)
-            for _ in range(40):
-                x_f = x_b + 0.05 * torch.randn(x_b.shape, generator=noise_rng)
+            for _ in range(80):
+                x_f = x_fake_base + 0.05 * torch.randn(x_fake_base.shape, generator=noise_rng)
                 opt_d.zero_grad()
-                d_r = disc(x_b, c_b)
-                d_f = disc(x_f, c_b)
-                loss_fn.d_loss(d_r, d_f).backward()
+                d_r = disc(x_full, c_full)
+                d_f = disc(x_f, c_full)
+                d_pen = pen_fn(disc, x_full, x_f, c_full)
+                (loss_fn.d_loss(d_r, d_f) + d_pen).backward()
                 opt_d.step()
-            # Even if ema_push_res were manually on-manifold, p_mem stays 0.0 under continuous cond.
             effective_p_mem = float(rec.p_mem)
         else:
             rec.ema_push_res = float(ema_push_res)
             rec.p_mem = float(p_mem)
             effective_p_mem = float(rec.p_mem)
 
-        # ETC pre-hook (critic.py:1471) applies strictly on grad-enabled training critic calls.
+        # ETC pre-hook applies strictly on grad-enabled training critic calls.
+        # For B < 6, feed 4 cycling mini-batches so cross-batch _etc_ring reaches >= 6 samples.
         disc.train()
-        rec.clear_step_etc()
-        logits_clean = (disc(x_b, c_b) if use_cont_cond else disc(x_b)).detach()
+        ring_fill_steps = 1 if batch_size >= 6 else 4
+        first_step_etc_active = False
+        x_b = x_full[:batch_size].clone()
+        c_b = c_full[:batch_size].clone()
+        logits_clean = torch.zeros(1)
+        etc_active = False
+        etc_eff_rho = 0.0
+        for step_k in range(ring_fill_steps):
+            idx = [(step_k * batch_size + j) % 8 for j in range(batch_size)]
+            x_b = x_full[idx].clone()
+            c_b = c_full[idx].clone()
+            rec.clear_step_etc()
+            if step_k == ring_fill_steps - 1:
+                logits_clean = (disc(x_b, c_b) if use_cont_cond else disc(x_b)).detach()
+            rec.prepare_step_etc(x_b)
+            etc_active = bool(getattr(rec, "_etc_active", False))
+            if step_k == 0:
+                first_step_etc_active = etc_active
+            eff_rho_t = getattr(rec, "_etc_eff_rho", None)
+            etc_eff_rho = float(eff_rho_t.item()) if isinstance(eff_rho_t, torch.Tensor) else 0.0
 
-        rec.prepare_step_etc(x_b)
-        etc_active = bool(getattr(rec, "_etc_active", False))
-        eff_rho_t = getattr(rec, "_etc_eff_rho", None)
-        etc_eff_rho = float(eff_rho_t.item()) if isinstance(eff_rho_t, torch.Tensor) else 0.0
         logits_etc = (disc(x_b, c_b) if use_cont_cond else disc(x_b)).detach()
         max_logit_delta = float((logits_etc - logits_clean).abs().max().item())
 
         return {
             "batch_size": batch_size,
             "use_cont_cond": use_cont_cond,
+            "ring_fill_steps": ring_fill_steps,
+            "first_step_etc_active": first_step_etc_active,
             "p_mem": effective_p_mem,
             "etc_active": etc_active,
             "etc_eff_rho": etc_eff_rho,
@@ -598,18 +637,20 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
     train_steps: int = 160,
     snr_pair_ratio: float = 13.7,
 ) -> Dict[str, Any]:
-    """Reproduce CondFiber Bank dimension-cap bypass and ``B=2`` deterministic-target bipolar splitting.
+    """Verify high-D Dual CondFiber Bank, carrier/batch-invariant orthogonal pull, and suppressed bipolar splitting.
 
-    Part 4A verifies ``bank.py:21-22`` (``_MAX_BANK_DC = 32``, ``_MAX_BANK_DX = 256``):
-    strata populate at ``(d_c=8, dim=16)`` and stay strictly ``0`` when ``d_c > 32`` or ``dim > 256``.
+    Part 4A verifies high-D Dual/Ring CondFiber Bank activation: primal mode populates at
+    ``(d_c=8, dim=16)`` and dual mode populates above ``(_MAX_BANK_DC=32, _MAX_BANK_DX=256)``
+    at ``(64, 16)``, ``(8, 512)``, and ``(512, 512)``.
 
-    Part 4B.1 reproduces the exact ``#63`` orthogonal restoring-force deficit of hollow-diagonal
-    IMQ CMMD (``loss.py:3845``) at ``B = 2`` in high-SNR direct mode vs ``B = 16`` and residual mode.
+    Part 4B.1 verifies PSD full-kernel IMQ CMMD restores strong, carrier- and batch-invariant
+    orthogonal restoring alignment at ``B = 2`` direct mode matching ``B = 16`` direct and
+    ``B = 2`` residual mode.
 
-    Part 4B.2 trains a tiny ``x_fake(c, z) = c + W_up(MLP([P(c), z]))`` adapter on a strictly
-    deterministic target ``y(c) = c + delta(c)`` (zero true conditional variance) using ``B = 2``
-    hollow-diagonal ``unified_v20_conditional_loss`` and measures the emergent 1D bipolar off-manifold
-    ``z``-axis driven by ``-0.5 * w_imq * psi_xx`` fake-fake repulsion (matching ``#92``).
+    Part 4B.2 trains ``x_fake(c, z) = c + W_up(MLP([P(c), z]))`` on a strictly deterministic
+    target ``y(c) = c + delta(c)`` (zero true conditional variance) using ``B = 2``
+    ``unified_v20_conditional_loss`` with a live ``UnifiedV20StepRecord`` (Dual Bank active)
+    and verifies off-manifold orthogonal ``z``-splitting is suppressed while convergence holds.
     """
     _set_cpu_deterministic(seed)
 
@@ -634,6 +675,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
             "dim": d_x,
             "max_bank_dc": int(_MAX_BANK_DC),
             "max_bank_dx": int(_MAX_BANK_DX),
+            "mode": str(rec.cond_fiber_bank.mode),
             "strata_count": len(rec.cond_fiber_bank.strata),
         }
 
@@ -713,15 +755,16 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
         dummy_d = nn.Linear(dim_high, 1)
         prior = recipe.make_prior()
         opt_g, _ = recipe.make_optimizers(adapter, dummy_d, prior)
-        # Keep rec=None on loss_imq to measure pure B=2 hollow-diagonal IMQ CMMD dynamics
-        # (independent of the Experiment 1 step_scale=0.15 throttle).
+        # Pass a live UnifiedV20StepRecord so high-D Dual CondFiber Bank + PSD IMQ CMMD
+        # run together as in real unified_v20 training.
+        rec = UnifiedV20StepRecord()
 
         eval_rng = torch.Generator().manual_seed(seed + 499)
         c_eval = torch.randn((8, dim_high), generator=eval_rng)
         delta_eval = shared_edit.expand(8, -1)
         z_grid = torch.randn((64, z_dim), generator=eval_rng) if use_random_z else torch.zeros((64, z_dim))
 
-        def _measure_z_cloud() -> Tuple[float, float, float, float]:
+        def _measure_z_cloud() -> Tuple[float, float, float, float, float]:
             with torch.no_grad():
                 # Evaluate z-cloud spread at a fixed conditioning vector c_eval[0]
                 # (ground-truth conditional variance given c is strictly 0.0).
@@ -743,9 +786,12 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
                 u_true = d0_true / d0_true.norm().clamp_min(1e-8)
                 proj = (centered @ u_true.T) * u_true
                 orth_z_rms = float((centered - proj).pow(2).mean().sqrt().item())
-                return z_spread_rms, top1_var_share, s1_over_s2, orth_z_rms
+                rel_delta_err = float(
+                    (preds - d0_true).norm(dim=-1).mean().item() / max(float(d0_true.norm().item()), 1e-8)
+                )
+                return z_spread_rms, top1_var_share, s1_over_s2, orth_z_rms, rel_delta_err
 
-        init_spread, init_top1, _init_s1_s2, init_orth_z = _measure_z_cloud()
+        init_spread, init_top1, _init_s1_s2, init_orth_z, _init_rel_err = _measure_z_cloud()
 
         for _ in range(train_steps):
             c_b = torch.randn((2, dim_high), generator=rng)
@@ -754,14 +800,15 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
             opt_g.zero_grad()
             x_fake = c_b + adapter.delta(c_b, z_b)
             y_real = c_b + delta_b
-            loss_imq = unified_v20_conditional_loss(x_fake, y_real, c_b, record=None)
+            loss_imq = unified_v20_conditional_loss(x_fake, y_real, c_b, record=rec)
             opt_g.backward_with_protected(loss_imq)
             opt_g.step()
 
-        final_spread, final_top1, final_s1_s2, final_orth_z = _measure_z_cloud()
+        final_spread, final_top1, final_s1_s2, final_orth_z, final_rel_err = _measure_z_cloud()
         return {
             "use_random_z": use_random_z,
             "train_steps": train_steps,
+            "strata_count": len(rec.cond_fiber_bank.strata),
             "init_z_spread_rms": init_spread,
             "final_z_spread_rms": final_spread,
             "init_top1_var_share": init_top1,
@@ -769,6 +816,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
             "final_s1_over_s2": final_s1_s2,
             "init_orth_z_rms": init_orth_z,
             "final_orth_z_rms": final_orth_z,
+            "final_rel_delta_error": final_rel_err,
         }
 
     bipolar_with_z = _run_bipolar_split_arm(use_random_z=True)
@@ -807,19 +855,15 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
 
 
 def run_exp5_secant_trust_and_thermal_bypass(*, seed: int = 0) -> Dict[str, Any]:
-    """Reproduce bypass of Law 4 secant trust band (``ema_func_gain``) and thermal cooling.
+    """Verify Law 4 secant trust band (``ema_func_gain``) and thermal cooling stay active.
 
-    Verifies two distinct upstream gaps against an unconditioned direct-forward control:
-      1. ``is_cond_fiber=True`` (``optimizer.py:3795`` & ``loss.py:4342-4384``): disables
-         ``gen_probe_active`` even when ``rec._g_probe_cache`` IS populated, leaving
-         ``last_probe_consumed=False``, ``ema_func_gain=1.0``, and ``thermal_scale=1.0``
-         both under stiff overshooting steps and at near-equilibrium convergence.
-      2. Hook-injected adapter generators (``critic.py:1975-1993``, ``recipes.py:3182``):
-         when an adapter's parameters are optimized via ``make_optimizers(adapter, ...)``
-         but injected via forward hooks into a frozen backbone (so ``adapter.forward()``
-         is never invoked), ``_attach_unified_v20_generator_hook`` never fires, leaving
-         ``rec._g_probe_cache=None`` and ``last_probe_consumed=False`` even on an
-         unconditional problem (``is_cond_fiber=False``).
+    Verifies both previously bypassed regimes against the unconditioned direct-forward control:
+      1. ``is_cond_fiber=True``: ``gen_probe_active`` remains active, consuming secant probes,
+         reducing ``ema_func_gain < 0.5`` under stiff cubic steps, and cooling
+         ``thermal_scale < 0.1`` near equilibrium.
+      2. Hook-injected adapter generators: leaf-submodule hooks populate ``rec._g_submod_probes``
+         even when ``adapter.forward()`` is never called directly, enabling full secant trust-band
+         probe replay and ``ema_func_gain < 0.5``.
     """
     _set_cpu_deterministic(seed)
     dim = 8
@@ -869,7 +913,11 @@ def run_exp5_secant_trust_and_thermal_bypass(*, seed: int = 0) -> Dict[str, Any]
 
             opt_g.zero_grad()
             x_fake = backbone(z) if backbone is not None else gen_module(z)
-            if getattr(rec, "_g_probe_cache", None) is not None or getattr(rec, "_g_probe_pending", None) is not None:
+            if (
+                getattr(rec, "_g_probe_cache", None) is not None
+                or getattr(rec, "_g_probe_pending", None) is not None
+                or bool(getattr(rec, "_g_submod_probes", None))
+            ):
                 probe_cache_populated = True
             d_real = disc(x_real, c) if continuous_cond else disc(x_real)
             d_fake = disc(x_fake, c) if continuous_cond else disc(x_fake)
@@ -937,7 +985,13 @@ def run_exp6_lora_vs_conv_polar_aspect_mismatch(
     seed: int = 0,
     train_steps: int = 32,
 ) -> Dict[str, Any]:
-    """Reproduce the ~16x Polar Express spectral-step mismatch between tall LoRA and 3x3 Conv2d critics.
+    """Measure the ~16x Polar Express single-step spectral ratio between tall LoRA and 3x3 Conv2d critics.
+
+    Note: Full end-to-end training in ``experiments/slider_laws/exp6_polar_lora.py``
+    (matched Colab T4) **falsified** the claim that this single-step aspect-ratio factor
+    breaks Law 4 under stock ``unified_v20``. Polar Express aspect-ratio scaling and
+    ``d_lr_mult = 1.5`` therefore remain intentionally unmodified; this probe preserves
+    the exact kinematic measurement.
 
     Part 6A measures exact single-step realized spectral norms on a tall LoRA ``up.weight``
     of shape ``(2048, 16)`` vs ``3x3 Conv2d`` critic layers under stock ``unified_v20``
@@ -1151,16 +1205,16 @@ def _format_summary(report: Dict[str, Any]) -> str:
         d = res["exp1"]["direct_high_snr"]
         r = res["exp1"]["residual_control"]
         lines.append(
-            f"[Exp1] False step_scale=0.15 lock (SNR~{d['mean_pair_carrier_to_edit_ratio']:.1f}x, 100% untrained): "
-            f"direct r_imq={d['mean_r_imq_untrained']:.4f}, lock@{d['first_lock_step']}, "
+            f"[Exp1] High-SNR direct vs residual step_scale (SNR~{d['mean_pair_carrier_to_edit_ratio']:.1f}x, 100% untrained): "
+            f"direct r_cond={d['mean_r_imq_untrained']:.4f}, lock@{d['first_lock_step']}, "
             f"step_scale={d['final_step_scale']:.2f}, D-step ratio={d['critic_step_norm_ratio_final_over_initial']:.3f}x "
-            f"| residual control r_imq={r['mean_r_imq_untrained']:.4f}, step_scale={r['final_step_scale']:.2f}"
+            f"| residual control r_cond={r['mean_r_imq_untrained']:.4f}, step_scale={r['final_step_scale']:.2f}"
         )
     if "exp2" in res:
         u = res["exp2"]["unconditioned_control"]
         c = res["exp2"]["continuous_conditioned"]
         lines.append(
-            f"[Exp2] Law 2.3 ADA bypass (N={u['n_finite']}): "
+            f"[Exp2] Law 2.3 ADA on cont_cond (N={u['n_finite']}): "
             f"uncond margin_init={u['margin_initialized']} ema_rt={u['ema_rt']:.3f} p_mem={u['p_mem']:.3f} "
             f"stage2={u['stage2_r1_gate']:.3f} "
             f"| cont_cond gap={c['empirical_logit_gap']:.3f} rt={c['empirical_sign_accuracy_rt']:.2f} "
@@ -1170,11 +1224,11 @@ def _format_summary(report: Dict[str, Any]) -> str:
     if "exp3" in res:
         e3 = res["exp3"]
         lines.append(
-            f"[Exp3] Law 2.4 ETC bypass: "
+            f"[Exp3] Law 2.4 ETC small-B & cont_cond: "
             f"B=8 uncond active={e3['control_b8_uncond']['etc_active']} "
             f"rho={e3['control_b8_uncond']['etc_eff_rho']:.3f} dLogit={e3['control_b8_uncond']['max_logit_perturbation']:.4f} "
-            f"| B=2 active={e3['small_batch_b2']['etc_active']} "
-            f"| B=4 active={e3['small_batch_b4']['etc_active']} "
+            f"| B=2 active={e3['small_batch_b2']['etc_active']} (rho={e3['small_batch_b2']['etc_eff_rho']:.3f}) "
+            f"| B=4 active={e3['small_batch_b4']['etc_active']} (rho={e3['small_batch_b4']['etc_eff_rho']:.3f}) "
             f"| B=8 cont_cond active={e3['cont_cond_b8']['etc_active']} (p_mem={e3['cont_cond_b8']['p_mem']:.3f})"
         )
     if "exp4" in res:
@@ -1182,33 +1236,34 @@ def _format_summary(report: Dict[str, Any]) -> str:
         g = res["exp4"]["b2_orth_restoring_gradient"]
         z = res["exp4"]["deterministic_target_bipolar_split"]
         lines.append(
-            f"[Exp4] CondFiber Bank & B=2 bipolar split: "
+            f"[Exp4] CondFiber Dual Bank & B=2 PSD CMMD: "
             f"strata lowD={b['low_d_within_caps']['strata_count']} "
             f"hiDc={b['high_dc_exceeds_32']['strata_count']} "
             f"hiDx={b['high_dx_exceeds_256']['strata_count']} "
             f"| cos(-g,orth) dir_B2={g['direct_b2']['mean_cos_step_to_orth']:.4f} "
             f"dir_B16={g['direct_b16']['mean_cos_step_to_orth']:.4f} "
             f"res_B2={g['residual_b2']['mean_cos_step_to_orth']:.4f} "
-            f"| det-target z-spread {z['random_z_b2']['init_z_spread_rms']:.4f}->"
-            f"{z['random_z_b2']['final_z_spread_rms']:.4f} (top1={z['random_z_b2']['final_top1_var_share']:.3f})"
+            f"| det-target orth_z={z['random_z_b2']['final_orth_z_rms']:.4f} "
+            f"rel_err={z['random_z_b2']['final_rel_delta_error']:.3f}"
         )
     if "exp5" in res:
         u = res["exp5"]["uncond_direct_control"]
         cf = res["exp5"]["cond_fiber_bypass"]
         hk = res["exp5"]["hook_injected_uncond_bypass"]
         lines.append(
-            f"[Exp5] Law 4 secant & thermal bypass: "
+            f"[Exp5] Law 4 secant & thermal active: "
             f"control probes={u['probes_consumed_steps_2_to_6']}/5 ema_fg={u['ema_func_gain']:.3f} "
             f"therm={u['thermal_scale_near_equilibrium']:.3f} "
             f"| cond_fiber probes={cf['probes_consumed_steps_2_to_6']}/5 ema_fg={cf['ema_func_gain']:.3f} "
             f"therm={cf['thermal_scale_near_equilibrium']:.3f} "
-            f"| hook_adapter cache={hk['probe_cache_populated']} probes={hk['probes_consumed_steps_2_to_6']}/5"
+            f"| hook_adapter cache={hk['probe_cache_populated']} probes={hk['probes_consumed_steps_2_to_6']}/5 "
+            f"ema_fg={hk['ema_func_gain']:.3f}"
         )
     if "exp6" in res:
         s = res["exp6"]["single_step_spectral_ratio"]
         d = res["exp6"]["uniform_lr_dilemma"]
         lines.append(
-            f"[Exp6] Polar LoRA vs 3x3 Conv2d gap: "
+            f"[Exp6] Polar LoRA vs 3x3 Conv2d kinematics (Gap 6 falsified in E2E training; untouched): "
             f"1-step ratio ar2={s['spectral_gap_lora_over_conv_ar2']:.2f}x "
             f"ar1={s['spectral_gap_lora_over_conv_ar1']:.2f}x "
             f"| stock_1x up_frob={d['stock_1x']['lora_up_frob']:.2f} conv_mv={d['stock_1x']['mean_conv_rel_weight_move']:.3f} "
