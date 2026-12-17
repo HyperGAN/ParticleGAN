@@ -3409,7 +3409,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             else:
                 pen = x_real.new_zeros((), dtype=torch.float32)
 
-            if hasattr(self.record, "observe_scale") and not getattr(self.record, "_step_scale_observed", False):
+            if hasattr(self.record, "observe_scale") and not getattr(self.record, "_capture_ring", None):
                 self.record.observe_scale(x_real, x_fake)
             self._last_image_grad_mode = "fwad_amort_skip"
             if not collect_stats:
@@ -4662,7 +4662,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                     _already_accounted=True,
                     w_acc=w_acc,
                 )
-            if hasattr(self.record, "observe_scale") and not getattr(self.record, "_step_scale_observed", False):
+            if hasattr(self.record, "observe_scale") and not getattr(self.record, "_capture_ring", None):
                 self.record.observe_scale(x_real, x_fake)
             return res
 
@@ -5153,7 +5153,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
                 img_floor = float(self.lambda_floor) if self.lambda_floor > 0.0 else 0.0
                 if dim <= 16 and self.h2_hill:
                     self.record._in_penalty = False
-                    if hasattr(self.record, "observe_scale") and not getattr(self.record, "_step_scale_observed", False):
+                    if hasattr(self.record, "observe_scale") and not getattr(self.record, "_capture_ring", None):
                         self.record.observe_scale(z_r, z_f)
                     return self._finish_vector_penalty(
                         x_real,
@@ -5242,7 +5242,7 @@ class _UnifiedV20PenaltyKernel(_UnifiedPenaltyKernel):
             finally:
                 self.record._in_penalty = False
 
-            if hasattr(self.record, "observe_scale") and not getattr(self.record, "_step_scale_observed", False):
+            if hasattr(self.record, "observe_scale") and not getattr(self.record, "_capture_ring", None):
                 self.record.observe_scale(z_r, z_f)
 
             pen_lip = 0.5 * coefficient * total

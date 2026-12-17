@@ -14,16 +14,17 @@ import pytest
 import torch
 from torch import nn
 
-import particlegan._unified_v20.critic as c20
+import particlegan._unified_v21.critic as c21
 from benchmarks.toy_audit.api_bn_dcgan_rgb32 import sample_continuous_rgb32
 from particlegan import (
     MoGParticlePrior,
     UnifiedV20StepRecord,
+    UnifiedV21StepRecord,
     bind_formulation_records,
     get_recipe,
     init,
 )
-from particlegan._unified_v20.obs_metric import compute_spatial_contrast_confidence
+from particlegan._unified_v21.obs_metric import compute_spatial_contrast_confidence
 from particlegan.optim.constraint_geometry import constraint_geometry_backward
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
     # 1. Small-B excess-variance debiasing on real RGB32 across B in {2, 4, 8, 16, 64}
     #    Every B must clear _MEM_PUSH_LO=0.17 while B>=64 preserves calibrated plug-in floor (> _CRITIC_EQ_PUSH_HI=0.042).
     for b_sz in (2, 4, 8, 16, 64):
-        rec = UnifiedV20StepRecord()
+        rec = UnifiedV21StepRecord()
         g = torch.Generator().manual_seed(100 + b_sz)
         prs: list[float] = []
         for step in range(260):
@@ -83,7 +84,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
             assert med_v > 0.10, f"B={b_sz} broke calibrated B>=64 Nash floor: {med_v:.3f}"
 
     # B=128 N(0, I_2) must stay above _CRITIC_EQ_PUSH_HI=0.042 (matching calibrated ~0.125 floor)
-    rec_128 = UnifiedV20StepRecord()
+    rec_128 = UnifiedV21StepRecord()
     g128 = torch.Generator().manual_seed(128)
     for step in range(120):
         rec_128.observed_steps = step
@@ -91,7 +92,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
     assert 0.08 < rec_128.ema_push_res < 0.17, f"B=128 Nash floor drifted: {rec_128.ema_push_res:.4f}"
 
     # 2. Off-manifold collapsed fake must remain strongly above 0.22 (blocking false ADA)
-    rec_off = UnifiedV20StepRecord()
+    rec_off = UnifiedV21StepRecord()
     g_off = torch.Generator().manual_seed(202)
     for step in range(40):
         rec_off.observed_steps = step
@@ -105,9 +106,9 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
     xr0 = torch.randn(8, 12, generator=g_sym)
     xf0 = torch.randn(8, 12, generator=g_sym) * 0.6 + 0.3
     q, _ = torch.linalg.qr(torch.randn(12, 12, generator=g_sym))
-    rec_base = UnifiedV20StepRecord()
-    rec_sc = UnifiedV20StepRecord()
-    rec_rot = UnifiedV20StepRecord()
+    rec_base = UnifiedV21StepRecord()
+    rec_sc = UnifiedV21StepRecord()
+    rec_rot = UnifiedV21StepRecord()
     rec_base.observe_scale(xr0, xf0)
     rec_sc.observe_scale(xr0 * 1e-4, xf0 * 1e-4)
     rec_rot.observe_scale(xr0 @ q.T, xf0 @ q.T)
@@ -122,7 +123,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
     #    - Independent same-shape c must NOT trigger false carrier subtraction
     g_car = torch.Generator().manual_seed(404)
     for zero_mean_delta in (False, True):
-        rec_z = UnifiedV20StepRecord()
+        rec_z = UnifiedV21StepRecord()
         for step in range(40):
             rec_z.observed_steps = step
             c = torch.randn(8, 3, 16, 16, generator=g_car)
@@ -165,7 +166,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
         assert rec_z.p_mem > 0.30, f"converged carrier failed to detect memorization: p_mem={rec_z.p_mem}"
 
     # 5. B=1 safe fallback and ema_push_res setter synchronization
-    rec_b1 = UnifiedV20StepRecord()
+    rec_b1 = UnifiedV21StepRecord()
     rec_b1.observe_scale(torch.randn(1, 8, generator=g_sym), torch.randn(1, 8, generator=g_sym))
     assert math.isfinite(rec_b1.ema_push_res) and rec_b1.ema_push_res >= 0.0
     rec_b1.ema_push_res = 0.14
@@ -185,11 +186,11 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
             return self.head(h.mean(dim=(-2, -1)))
 
     cond_bn_d = _CondBNCritic()
-    rec_cbn = UnifiedV20StepRecord()
-    c20._attach_unified_v20_critic_hook(cond_bn_d, rec_cbn)
+    rec_cbn = UnifiedV21StepRecord()
+    c21._attach_unified_v21_critic_hook(cond_bn_d, rec_cbn)
     rec_cbn.ema_push_res = 0.12
     eval_calls: list[int] = [0]
-    orig_eval = c20._eval_v20_probe_forward
+    orig_eval = c21._eval_v21_probe_forward
 
     def _spy_eval(mod: nn.Module, args: tuple[Any, ...], kwargs: dict[str, Any], rec: Any) -> Any:
         if mod is cond_bn_d:
@@ -197,7 +198,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
             eval_calls[0] += 1
         return orig_eval(mod, args, kwargs, rec)
 
-    c20._eval_v20_probe_forward = _spy_eval  # type: ignore[assignment]
+    c21._eval_v21_probe_forward = _spy_eval  # type: ignore[assignment]
     try:
         x_r = torch.randn(4, 3, 8, 8, generator=g_sym)
         x_f = x_r + 0.02 * torch.randn(4, 3, 8, 8, generator=g_sym)
@@ -220,7 +221,7 @@ def test_observe_scale_small_b_debiasing_symmetries_and_carrier_guard() -> None:
         assert int(cond_bn_d.bn.num_batches_tracked.item()) == nbt_before
         assert torch.equal(torch.get_rng_state(), cpu_rng_before)
     finally:
-        c20._eval_v20_probe_forward = orig_eval  # type: ignore[assignment]
+        c21._eval_v21_probe_forward = orig_eval  # type: ignore[assignment]
 
 
 def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
@@ -230,8 +231,8 @@ def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
 
     disc = nn.Sequential(nn.Flatten(), nn.Linear(3 * 8 * 8, 16), nn.SiLU(), nn.Linear(16, 1))
     init.deterministic_orthogonal_(disc, seed=0)
-    rec = UnifiedV20StepRecord()
-    c20._attach_unified_v20_critic_hook(disc, rec)
+    rec = UnifiedV21StepRecord()
+    c21._attach_unified_v21_critic_hook(disc, rec)
     rec.ema_push_res = 0.10
     rec.p_mem = 0.80
 
@@ -243,8 +244,8 @@ def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
     assert rec._etc_active is True
 
     # B = 2 builds ring: inactive at N=2,4; active at N>=6; perturbs D(x) with 0 RNG mutation
-    rec2 = UnifiedV20StepRecord()
-    c20._attach_unified_v20_critic_hook(disc, rec2)
+    rec2 = UnifiedV21StepRecord()
+    c21._attach_unified_v21_critic_hook(disc, rec2)
     rec2.ema_push_res = 0.10
     rec2.p_mem = 0.80
     for step_i in range(1, 5):
@@ -285,7 +286,7 @@ def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
 
     cd = _CondCritic2Arg()
     init.deterministic_orthogonal_(cd, seed=1)
-    c20._attach_unified_v20_critic_hook(cd, rec2)
+    c21._attach_unified_v21_critic_hook(cd, rec2)
     c_probe = torch.randn(2, 4, generator=g)
     with torch.no_grad():
         yc_clean = cd(x_probe, c_probe).clone()
@@ -293,7 +294,7 @@ def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
     assert torch.equal(yc_train, yc_clean), "x-only ETC must never perturb multi-arg conditional D(x, c)"
 
     # elem_dim > 16384 skips ring allocation cleanly
-    rec_huge = UnifiedV20StepRecord()
+    rec_huge = UnifiedV21StepRecord()
     rec_huge.ema_push_res = 0.10
     rec_huge.p_mem = 0.80
     rec_huge.prepare_step_etc(torch.randn(2, 3, 96, 96, generator=g))
@@ -312,17 +313,17 @@ def test_obs_metric_small_b_contrast_fix_and_ring_guards() -> None:
         assert val == 0.0, f"b_n={b_n} must return 0.0, got {val}"
 
     # B >= 8 returns untouched tensor and leaves _contrast_ring=None
-    rec = UnifiedV20StepRecord()
+    rec = UnifiedV21StepRecord()
     feat8 = torch.randn(8, 192, generator=g)
     out8 = rec.observe_spatial_contrast_features(feat8)
     assert out8 is feat8
     assert rec._contrast_ring is None
 
     # B = 2 accumulates up to 16 rows and stays low-contrast (< 0.05) on continuous RGB32
-    from particlegan._unified_v20.charts import project_transport_features
+    from particlegan._unified_v21.charts import project_transport_features
 
     disc = nn.Sequential(nn.Flatten(), nn.Linear(3072, 1))
-    c20._attach_unified_v20_critic_hook(disc, rec)
+    c21._attach_unified_v21_critic_hook(disc, rec)
     disc.train()
     for step in range(10):
         imgs = sample_continuous_rgb32(2, g)
@@ -351,21 +352,21 @@ def test_obs_metric_small_b_contrast_fix_and_ring_guards() -> None:
     # Live g_loss inside critic_g_step_mode(D) at B=2 on a genuinely high-contrast bimodal spatial target:
     # must read the accumulated ring (kappa >= 0.5) instead of falling back to raw b_n=2 -> 0.0!
     from particlegan import critic_g_step_mode
-    from particlegan._unified_v20.loss import UnifiedV20GANLoss
+    from particlegan._unified_v21.loss import UnifiedV21GANLoss
 
-    rec_hc = UnifiedV20StepRecord()
+    rec_hc = UnifiedV21StepRecord()
     disc_hc = nn.Sequential(nn.Flatten(), nn.Linear(3 * 16 * 16, 1))
-    c20._attach_unified_v20_critic_hook(disc_hc, rec_hc)
+    c21._attach_unified_v21_critic_hook(disc_hc, rec_hc)
     disc_hc.train()
     for step in range(8):
         # High-contrast 2-cluster sprites (tight intra-cluster variance, large inter-cluster separation)
         signs = torch.tensor([1.0, -1.0]).view(2, 1, 1, 1)
         x_hc = signs + 0.01 * torch.randn(2, 3, 16, 16, generator=g)
-        UnifiedV20GANLoss._cached_spatial_contrast(x_hc, max_spatial=8, record=rec_hc)
+        UnifiedV21GANLoss._cached_spatial_contrast(x_hc, max_spatial=8, record=rec_hc)
     hc_snap = rec_hc._contrast_ring["data"].clone()  # type: ignore[index]
     with critic_g_step_mode(disc_hc):
         fresh_g_real = torch.tensor([1.0, -1.0]).view(2, 1, 1, 1) + 0.01 * torch.randn(2, 3, 16, 16, generator=g)
-        k_g_step = UnifiedV20GANLoss._cached_spatial_contrast(fresh_g_real, max_spatial=8, record=rec_hc)
+        k_g_step = UnifiedV21GANLoss._cached_spatial_contrast(fresh_g_real, max_spatial=8, record=rec_hc)
     assert k_g_step > 0.50, f"g_loss under critic_g_step_mode lost accumulated contrast ring at B=2: {k_g_step}"
     assert torch.equal(rec_hc._contrast_ring["data"], hc_snap), "critic_g_step_mode must not mutate _contrast_ring"
 
@@ -400,13 +401,13 @@ def test_secant_cond_fiber_multi_arg_hook_adapter_and_critic_dom_gate() -> None:
     init.deterministic_orthogonal_(g_mod, seed=0)
     init.deterministic_orthogonal_(d_mod, seed=1)
     init.deterministic_orthogonal_(prior, seed=2)
-    recipe = get_recipe("unified_v20").replace(
+    recipe = get_recipe("unified_v21").replace(
         z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
     )
     opt_g, opt_d = recipe.make_optimizers(g_mod, d_mod, prior)
     loss_fn = recipe.make_loss()
     bind_formulation_records(opt_d, opt_g, loss_fn)
-    assert getattr(g_mod, "_unified_v20_allow_multi_input", False) is True
+    assert getattr(g_mod, "_unified_v21_allow_multi_input", False) is True
 
     rng = torch.Generator().manual_seed(707)
     for _ in range(25):
@@ -567,13 +568,15 @@ def test_checkpoint_schema_strict_rejection_and_fresh_process_continuation() -> 
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(1)
 
-    rec = UnifiedV20StepRecord()
+    rec = UnifiedV21StepRecord()
+    with pytest.raises(ValueError):
+        rec.load_state_dict(UnifiedV20StepRecord().state_dict())
     valid = rec.state_dict()
-    pkt = valid["unified_v20"]
+    pkt = valid["unified_v21"]
     for key in ("ema_push_sq", "ema_var_gap", "etc_ring", "contrast_ring"):
         assert key in pkt, f"missing new checkpoint key {key}"
         pre_phase3 = copy.deepcopy(valid)
-        del pre_phase3["unified_v20"][key]
+        del pre_phase3["unified_v21"][key]
         with pytest.raises(ValueError):
             rec.load_state_dict(pre_phase3)
 
@@ -599,7 +602,7 @@ def test_checkpoint_schema_strict_rejection_and_fresh_process_continuation() -> 
     ]
     for bad_key, bad_val in bad_cases:
         tampered = copy.deepcopy(valid)
-        tampered["unified_v20"][bad_key] = bad_val
+        tampered["unified_v21"][bad_key] = bad_val
         with pytest.raises(ValueError):
             rec.load_state_dict(tampered)
 
@@ -648,7 +651,7 @@ def mk(seed):
     init.deterministic_orthogonal_(g_m, seed=seed)
     init.deterministic_orthogonal_(d_m, seed=seed + 1)
     init.deterministic_orthogonal_(pr, seed=seed + 2)
-    r = get_recipe("unified_v20").replace(
+    r = get_recipe("unified_v21").replace(
         z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
     )
     return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
@@ -745,7 +748,7 @@ def mk(seed):
     init.deterministic_orthogonal_(d_m, seed=seed + 1)
     init.deterministic_orthogonal_(pr, seed=seed + 2)
     bb.base.register_forward_hook(lambda _m, _in, out: out + ad.compute_delta(out))
-    r = get_recipe("unified_v20").replace(
+    r = get_recipe("unified_v21").replace(
         z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
     )
     og, od = r.make_optimizers(ad, d_m, pr)
@@ -800,7 +803,7 @@ else:
             _assert_state_equal(rha[k], rhb[k], f"hook_adapter.{k}")
 
     # Fresh-object deepcopy preserves rings and unbiased EMAs identically
-    rec_cp = UnifiedV20StepRecord()
+    rec_cp = UnifiedV21StepRecord()
     rec_cp.ema_push_res = 0.15
     rec_cp.ema_push_sq = -0.02
     rec_cp.ema_var_gap = 0.08
@@ -848,7 +851,7 @@ def test_hook_adapter_secant_replay_under_bf16_autocast() -> None:
     init.deterministic_orthogonal_(prior_h, seed=33)
     bb.base.register_forward_hook(lambda _m, _in, out: out + ad.compute_delta(out))
 
-    recipe = get_recipe("unified_v20").replace(
+    recipe = get_recipe("unified_v21").replace(
         z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=100
     )
     opt_g, opt_d = recipe.make_optimizers(ad, disc_h, prior_h)
@@ -911,7 +914,7 @@ def test_phase31_dim_gt_4096_observe_scale_and_checkpoint_continuation() -> None
         init.deterministic_orthogonal_(g_m, seed=seed)
         init.deterministic_orthogonal_(d_m, seed=seed + 1)
         init.deterministic_orthogonal_(pr, seed=seed + 2)
-        recipe = get_recipe("unified_v20").replace(
+        recipe = get_recipe("unified_v21").replace(
             z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
         )
         return GANTrainer(recipe, g_m, d_m, prior=pr, seed=seed)
@@ -963,7 +966,7 @@ def mk(seed):
     init.deterministic_orthogonal_(g_m, seed=seed)
     init.deterministic_orthogonal_(d_m, seed=seed + 1)
     init.deterministic_orthogonal_(pr, seed=seed + 2)
-    r = get_recipe("unified_v20").replace(
+    r = get_recipe("unified_v21").replace(
         z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
     )
     return GANTrainer(r, g_m, d_m, prior=pr, seed=seed)
@@ -1009,7 +1012,7 @@ def test_phase31_last_observe_scale_key_index5_and_single_call_per_gantrainer_st
     init.deterministic_orthogonal_(g_m, seed=0)
     init.deterministic_orthogonal_(d_m, seed=1)
     init.deterministic_orthogonal_(pr, seed=2)
-    recipe = get_recipe("unified_v20").replace(
+    recipe = get_recipe("unified_v21").replace(
         z_dim=2, num_particles=32, prior_kind="mog", training_precision="float32", total_steps=50
     )
     tr = GANTrainer(recipe, g_m, d_m, prior=pr, seed=0)
@@ -1035,7 +1038,7 @@ def test_phase31_last_observe_scale_key_index5_and_single_call_per_gantrainer_st
 
     # Also verify penalty()'s mid-step clear_transient_captures() does NOT wipe _step_scale_observed
     # and overwrite a carrier-aware observe_scale(x_r, x_f, c_cond=c) with a c_cond=None fallback!
-    rec_c = UnifiedV20StepRecord()
+    rec_c = UnifiedV21StepRecord()
     c_car = torch.randn(8, 3, 8, 8, generator=rng)
     xr_car = c_car + 0.05 * torch.randn(8, 3, 8, 8, generator=rng)
     rec_c.observe_scale(xr_car, c_car.clone(), c_cond=c_car)
@@ -1054,7 +1057,7 @@ def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
 
     # Polish 3 (Phase 3.2): 0.30*cema knee in [0.57, 0.73] — unconverged exp7 (cema=0.78 -> 0.234 > 0.22)
     # blocks/unwinds p_mem, while 2C at s=200 (cema=0.52 -> 0.156 < 0.17) permits full ADA activation.
-    rec_unconv = UnifiedV20StepRecord()
+    rec_unconv = UnifiedV21StepRecord()
     rec_unconv.t1c_cond_initialized = True
     rec_unconv.t1c_cond_ema = 0.78
     rec_unconv.ema_push_res = 0.08
@@ -1067,7 +1070,7 @@ def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
         rec_unconv.observe_margin_and_scale(rl, fl)
     assert rec_unconv.p_mem < 0.40, f"unconverged cond fiber failed to unwind p_mem: {rec_unconv.p_mem}"
 
-    rec_zero = UnifiedV20StepRecord()
+    rec_zero = UnifiedV21StepRecord()
     rec_zero.t1c_cond_initialized = True
     rec_zero.t1c_cond_ema = 0.78
     rec_zero.ema_push_res = 0.08
@@ -1076,7 +1079,7 @@ def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
     assert rec_zero.p_mem == 0.0, f"unconverged cond fiber falsely raised p_mem: {rec_zero.p_mem}"
 
     # 2C-regime conditional fiber (t1c_cond_ema=0.52 -> 0.30*cema=0.156 < 0.17) allows genuine memorization p_mem > 0.40
-    rec_conv = UnifiedV20StepRecord()
+    rec_conv = UnifiedV21StepRecord()
     rec_conv.t1c_cond_initialized = True
     rec_conv.t1c_cond_ema = 0.52
     rec_conv.ema_push_res = 0.08
@@ -1085,13 +1088,13 @@ def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
     assert rec_conv.p_mem > 0.40, f"2C-regime cond fiber failed to raise p_mem: {rec_conv.p_mem}"
 
     # Polish 4: finite-pool N=20 continuous RGB32 repeats at B=2 & B=4 never produce d_nn==0 or t1c_ot blips
-    from particlegan._unified_v20.charts import project_transport_features
+    from particlegan._unified_v21.charts import project_transport_features
 
     rng = torch.Generator().manual_seed(3104)
     pool_imgs = sample_continuous_rgb32(20, rng)
     pool_feats = project_transport_features(pool_imgs, max_spatial=8)
     for b_sz in (2, 4):
-        rec_dup = UnifiedV20StepRecord()
+        rec_dup = UnifiedV21StepRecord()
         for step in range(80):
             idx = torch.randint(0, 20, (b_sz,), generator=rng)
             # Inject explicit intra-batch duplicate on every 5th step
@@ -1106,7 +1109,7 @@ def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
             assert k_val < 0.05, f"B={b_sz} finite-pool repeat caused spurious contrast spike: {k_val}"
 
     # Scale-invariance of deduplication at 1e-5 scale: distinct scaled rows are preserved, exact repeats are dropped
-    rec_tiny = UnifiedV20StepRecord()
+    rec_tiny = UnifiedV21StepRecord()
     tiny_feats = pool_feats[:6] * 1e-5
     out_t1 = rec_tiny.observe_spatial_contrast_features(tiny_feats[:2])
     assert int(out_t1.shape[0]) == 2
@@ -1115,14 +1118,14 @@ def test_phase31_cond_fiber_p_mem_guard_and_contrast_ring_dedup() -> None:
 
 
 def test_fresh_process_import_order_does_not_mutate_nn_defaults() -> None:
-    """Importing unified_v20 must never replace shared torch.nn classes or change constructor defaults."""
+    """Importing unified_v21 must never replace shared torch.nn classes or change constructor defaults."""
     code = """
 import inspect, torch
 from torch import nn
 lin_before = nn.Linear
 sig_before = inspect.signature(nn.Linear.__init__)
 import particlegan
-from particlegan._unified_v20 import critic, obs_metric, optimizer, penalty
+from particlegan._unified_v21 import critic, obs_metric, optimizer, penalty
 assert nn.Linear is lin_before
 assert inspect.signature(nn.Linear.__init__) == sig_before
 assert particlegan.DEFAULT_RECIPE == "unified_v20"

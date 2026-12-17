@@ -44,8 +44,9 @@ def test_exp2_conditional_marginal_parity() -> None:
 
 
 def test_exp1_smoke_and_bank_regime() -> None:
-    res = exp1_lockdown.run_experiment(device="cpu", seed=0, smoke=True)
+    res = exp1_lockdown.run_experiment(device="cpu", seed=0, smoke=True, recipe_name="unified_v21")
     assert res["experiment_id"] == "exp1_lockdown"
+    assert res["recipe_name"] == "unified_v21"
     assert res["verdict"]["status"] == "SMOKE_OK"
     assert set(res["arms"].keys()) == set(exp1_lockdown.ARM_SPECS.keys())
     for arm_id, arm in res["arms"].items():
@@ -53,9 +54,15 @@ def test_exp1_smoke_and_bank_regime() -> None:
         assert arm["telemetry"]["observed_steps"] >= 1
         assert "mean_pred_rel_err" in arm["telemetry"]
         assert "z_spread_rms" in arm["telemetry"]
-    # Phase-3 fixed invariants: both 1B (64D Dual Bank) and 1D (16D Primal Bank) populate strata >= 1
+    # Phase-3 fixed invariants on unified_v21: both 1B (64D Dual Bank) and 1D (16D Primal Bank) populate strata >= 1
     assert res["arms"]["1B_direct_highd"]["telemetry"]["strata_count"] >= 1
     assert res["arms"]["1D_direct_lowd_same_snr"]["telemetry"]["strata_count"] >= 1
+    # Verify stock unified_v20 remains cleanly testable for A/B comparison (reproducing high-D blind spot)
+    res_v20 = exp1_lockdown.run_experiment(
+        device="cpu", seed=0, smoke=True, recipe_name="unified_v20", arms=["1B_direct_highd"]
+    )
+    assert res_v20["recipe_name"] == "unified_v20"
+    assert res_v20["arms"]["1B_direct_highd"]["telemetry"]["strata_count"] == 0
 
 
 def test_exp1_checkpoint_continuation() -> None:
@@ -65,6 +72,7 @@ def test_exp1_checkpoint_continuation() -> None:
             device=torch.device("cpu"),
             seed=0,
             total_steps=8,
+            recipe_name="unified_v21",
         )
 
     out = verify_checkpoint_continuation(_factory, split_step=4, total_steps=8, atol=1e-5)
@@ -73,7 +81,7 @@ def test_exp1_checkpoint_continuation() -> None:
 
 def test_exp2_smoke_and_ada_bypass_telemetry() -> None:
     arms = ["2U_uncond_ctrl", "2B_cond_finite_smallD", "2C_cond_finite_largeD"]
-    res = exp2_ada.run_experiment(device="cpu", seed=0, smoke=True, arms=arms)
+    res = exp2_ada.run_experiment(device="cpu", seed=0, smoke=True, arms=arms, recipe_name="unified_v21")
     assert res["experiment_id"] == "exp2_ada"
     assert res["verdict"]["status"] == "SMOKE_OK"
     assert set(res["arms"].keys()) == set(arms)
@@ -99,7 +107,7 @@ def test_exp2_smoke_and_ada_bypass_telemetry() -> None:
 
 def test_exp3_smoke_etc_and_obs_metric_b2_flip() -> None:
     arms = ["3A_ctrl_b64", "3A_b4", "3A_b2", "3A_rgb48_b2", "3B_nocap_b4"]
-    res = exp3_etc.run_experiment(device="cpu", seed=0, smoke=True, arms=arms)
+    res = exp3_etc.run_experiment(device="cpu", seed=0, smoke=True, arms=arms, recipe_name="unified_v21")
     assert res["experiment_id"] == "exp3_etc"
     assert res["verdict"]["status"] == "SMOKE_OK"
     assert set(res["arms"].keys()) == set(arms)
@@ -133,6 +141,8 @@ def test_cli_runner_smoke(tmp_path: Path) -> None:
             "1",
             "--arms",
             "1A_residual,1B_direct_highd",
+            "--recipe",
+            "unified_v21",
             "--smoke",
             "--device",
             "cpu",

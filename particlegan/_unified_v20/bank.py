@@ -14,16 +14,12 @@ from typing import Any, Dict, List, Optional, Tuple
 import torch
 import torch.nn.functional as F
 
-_UNIFIED_V20_BANK_SCHEMA = 3
+_UNIFIED_V20_BANK_SCHEMA = 2
 _MAX_STRATA = 64
 _MAX_RING_CAPACITY = 384
-_DUAL_RING_CAP_MED = 256
-_DUAL_RING_CAP_HI = 128
 _MAX_FULL_BASIS_DC = 6
 _MAX_BANK_DC = 32
 _MAX_BANK_DX = 256
-_MAX_HIGH_D_DC = 8192
-_MAX_HIGH_D_DX = 8192
 _STRATUM_KEYS = frozenset({
     "key",
     "n_eff",
@@ -44,16 +40,7 @@ _STRATUM_KEYS = frozenset({
     "ring_x",
     "ring_y",
 })
-_DUAL_STRATUM_KEYS = frozenset({
-    "key",
-    "n_eff",
-    "mu_c",
-    "m2_c",
-    "ring_c",
-    "ring_x",
-    "ring_y",
-})
-_BANK_PACKET_KEYS = frozenset({"schema", "mode", "d_c", "d_x", "strata"})
+_BANK_PACKET_KEYS = frozenset({"schema", "d_c", "d_x", "strata"})
 _BIGAN_STATE_KEYS = frozenset({"phase", "prev_r", "prev_dr", "flip_ema", "min_ema", "step_scale"})
 _BANK_PACKET_KEYS_WITH_BIGAN = _BANK_PACKET_KEYS | {"bigan_state"}
 
@@ -329,20 +316,6 @@ def _validate_bigan_state(state: Any) -> Dict[str, Any]:
     return state
 
 
-def _solve_dual_hat(
-    k_rr: torch.Tensor,
-    k_qr: torch.Tensor,
-    lam: float,
-    weights: torch.Tensor,
-    eye_r: torch.Tensor,
-) -> Tuple[torch.Tensor, torch.Tensor]:
-    """Exact Woodbury dual ridge hat matrices ``(H_rr, H_qr)`` with zero `eigh`/`svd`/`pinv`."""
-    ridge_diag = float(lam) / weights.clamp_min(1e-6)
-    sol, _ = _solve_spd_gram_zero_eigh(k_rr, ridge_diag, eye_r, need_inv=False)
-    m_inv = 0.5 * (sol + sol.T)
-    return k_rr @ m_inv, k_qr @ m_inv
-
-
 def validate_v20_bank_packet(packet: Any) -> Dict[str, Any]:
     """Strictly validate a serialized ``UnifiedV20CondFiberBank`` checkpoint packet."""
     if not isinstance(packet, dict):
@@ -354,71 +327,22 @@ def validate_v20_bank_packet(packet: Any) -> Dict[str, Any]:
         _validate_bigan_state(packet["bigan_state"])
     if type(packet["schema"]) is not int or packet["schema"] != _UNIFIED_V20_BANK_SCHEMA:
         raise ValueError("unsupported unified_v20 bank schema")
-    mode = packet["mode"]
     d_c = packet["d_c"]
     d_x = packet["d_x"]
     strata = packet["strata"]
     if not isinstance(strata, list) or len(strata) > _MAX_STRATA:
         raise ValueError("invalid unified_v20 bank strata list")
     if d_c is None and d_x is None:
-        if mode is not None or strata:
-            raise ValueError("uninitialized unified_v20 bank cannot hold mode or strata")
+        if strata:
+            raise ValueError("uninitialized unified_v20 bank cannot hold strata")
         return packet
-    if type(d_c) is not int or type(d_x) is not int or d_c < 1 or d_x < 1:
+    if type(d_c) is not int or type(d_x) is not int or d_c < 1 or d_c > _MAX_BANK_DC or d_x < 1 or d_x > _MAX_BANK_DX:
         raise ValueError("invalid unified_v20 bank dimensions")
-    expected_mode = "dual" if (d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX) else "primal"
-    if mode != expected_mode:
-        raise ValueError(f"unified_v20 bank mode {mode!r} mismatches dimensions ({d_c}, {d_x})")
-    if mode == "primal":
-        if d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX:
-            raise ValueError("invalid unified_v20 primal bank dimensions")
-        p = _basis_dim(d_c)
-        seen_keys = set()
-        for entry in strata:
-            if not isinstance(entry, dict) or set(entry) != _STRATUM_KEYS:
-                raise ValueError("invalid unified_v20 stratum entry keys")
-            key = entry["key"]
-            if (
-                not isinstance(key, tuple)
-                or len(key) == 0
-                or not all(type(v) is int for v in key)
-                or key in seen_keys
-            ):
-                raise ValueError("invalid or duplicate unified_v20 stratum key")
-            seen_keys.add(key)
-            for n_name in ("n_eff", "n_fast", "w_eff", "w_fast"):
-                n_val = entry[n_name]
-                if isinstance(n_val, bool) or not isinstance(n_val, (int, float)) or not math.isfinite(n_val) or float(n_val) <= 0.0:
-                    raise ValueError(f"invalid unified_v20 stratum {n_name}")
-            _validate_tensor_f64(entry["mu_c"], (d_c,), "mu_c")
-            m2_c = _validate_tensor_f64(entry["m2_c"], (d_c,), "m2_c")
-            if bool((m2_c < 0.0).any()):
-                raise ValueError("unified_v20 stratum m2_c must be nonnegative")
-            g_pp = _validate_tensor_f64(entry["g_pp"], (p, p), "g_pp")
-            g_pp_f = _validate_tensor_f64(entry["g_pp_fast"], (p, p), "g_pp_fast")
-            if bool((torch.diagonal(g_pp) < -1e-9).any()) or bool((torch.diagonal(g_pp_f) < -1e-9).any()):
-                raise ValueError("unified_v20 stratum Gram diagonal must be nonnegative")
-            _validate_tensor_f64(entry["g_px"], (p, d_x), "g_px")
-            _validate_tensor_f64(entry["g_py"], (p, d_x), "g_py")
-            _validate_tensor_f64(entry["g_px_fast"], (p, d_x), "g_px_fast")
-            _validate_tensor_f64(entry["g_py_fast"], (p, d_x), "g_py_fast")
-            s_xx = _validate_tensor_f64(entry["s_xx"], (d_x, d_x), "s_xx")
-            s_yy = _validate_tensor_f64(entry["s_yy"], (d_x, d_x), "s_yy")
-            if bool((torch.diagonal(s_xx) < -1e-9).any()) or bool((torch.diagonal(s_yy) < -1e-9).any()):
-                raise ValueError("unified_v20 stratum residual covariance diagonal must be nonnegative")
-            rc = _validate_ring_tensor(entry["ring_c"], d_c, "ring_c")
-            rx = _validate_ring_tensor(entry["ring_x"], d_x, "ring_x")
-            ry = _validate_ring_tensor(entry["ring_y"], d_x, "ring_y")
-            if rc.shape[0] != rx.shape[0] or rc.shape[0] != ry.shape[0]:
-                raise ValueError("unified_v20 ring tensors must have matching lengths")
-        return packet
-
-    if d_c > _MAX_HIGH_D_DC or d_x > _MAX_HIGH_D_DX:
-        raise ValueError("invalid unified_v20 dual bank dimensions")
+    p = _basis_dim(d_c)
     seen_keys = set()
     for entry in strata:
-        if not isinstance(entry, dict) or set(entry) != _DUAL_STRATUM_KEYS:
-            raise ValueError("invalid unified_v20 dual stratum entry keys")
+        if not isinstance(entry, dict) or set(entry) != _STRATUM_KEYS:
+            raise ValueError("invalid unified_v20 stratum entry keys")
         key = entry["key"]
         if (
             not isinstance(key, tuple)
@@ -428,13 +352,26 @@ def validate_v20_bank_packet(packet: Any) -> Dict[str, Any]:
         ):
             raise ValueError("invalid or duplicate unified_v20 stratum key")
         seen_keys.add(key)
-        n_val = entry["n_eff"]
-        if isinstance(n_val, bool) or not isinstance(n_val, (int, float)) or not math.isfinite(n_val) or float(n_val) <= 0.0:
-            raise ValueError("invalid unified_v20 dual stratum n_eff")
+        for n_name in ("n_eff", "n_fast", "w_eff", "w_fast"):
+            n_val = entry[n_name]
+            if isinstance(n_val, bool) or not isinstance(n_val, (int, float)) or not math.isfinite(n_val) or float(n_val) <= 0.0:
+                raise ValueError(f"invalid unified_v20 stratum {n_name}")
         _validate_tensor_f64(entry["mu_c"], (d_c,), "mu_c")
         m2_c = _validate_tensor_f64(entry["m2_c"], (d_c,), "m2_c")
         if bool((m2_c < 0.0).any()):
-            raise ValueError("unified_v20 dual stratum m2_c must be nonnegative")
+            raise ValueError("unified_v20 stratum m2_c must be nonnegative")
+        g_pp = _validate_tensor_f64(entry["g_pp"], (p, p), "g_pp")
+        g_pp_f = _validate_tensor_f64(entry["g_pp_fast"], (p, p), "g_pp_fast")
+        if bool((torch.diagonal(g_pp) < -1e-9).any()) or bool((torch.diagonal(g_pp_f) < -1e-9).any()):
+            raise ValueError("unified_v20 stratum Gram diagonal must be nonnegative")
+        _validate_tensor_f64(entry["g_px"], (p, d_x), "g_px")
+        _validate_tensor_f64(entry["g_py"], (p, d_x), "g_py")
+        _validate_tensor_f64(entry["g_px_fast"], (p, d_x), "g_px_fast")
+        _validate_tensor_f64(entry["g_py_fast"], (p, d_x), "g_py_fast")
+        s_xx = _validate_tensor_f64(entry["s_xx"], (d_x, d_x), "s_xx")
+        s_yy = _validate_tensor_f64(entry["s_yy"], (d_x, d_x), "s_yy")
+        if bool((torch.diagonal(s_xx) < -1e-9).any()) or bool((torch.diagonal(s_yy) < -1e-9).any()):
+            raise ValueError("unified_v20 stratum residual covariance diagonal must be nonnegative")
         rc = _validate_ring_tensor(entry["ring_c"], d_c, "ring_c")
         rx = _validate_ring_tensor(entry["ring_x"], d_x, "ring_x")
         ry = _validate_ring_tensor(entry["ring_y"], d_x, "ring_y")
@@ -470,24 +407,12 @@ class UnifiedV20CondFiberBank:
         self.tail_leverage_gain = float(tail_leverage_gain)
         self.d_c: Optional[int] = None
         self.d_x: Optional[int] = None
-        self.mode: Optional[str] = None
         self.strata: Dict[Tuple[int, ...], Dict[str, Any]] = {}
         self.bigan_state: Optional[Dict[str, Any]] = None
-
-    @staticmethod
-    def supports_dims(d_c: int, d_x: int) -> bool:
-        return 1 <= int(d_c) <= _MAX_HIGH_D_DC and 1 <= int(d_x) <= _MAX_HIGH_D_DX
-
-    @staticmethod
-    def uses_dual_mode(d_c: int, d_x: int) -> bool:
-        return UnifiedV20CondFiberBank.supports_dims(d_c, d_x) and (
-            int(d_c) > _MAX_BANK_DC or int(d_x) > _MAX_BANK_DX
-        )
 
     def reset(self) -> None:
         self.d_c = None
         self.d_x = None
-        self.mode = None
         self.strata = {}
         self.bigan_state = None
 
@@ -518,7 +443,6 @@ class UnifiedV20CondFiberBank:
         )
         dup.d_c = self.d_c
         dup.d_x = self.d_x
-        dup.mode = self.mode
         dup.strata = {
             key: {
                 k: (v.clone() if isinstance(v, torch.Tensor) else deepcopy(v))
@@ -531,44 +455,30 @@ class UnifiedV20CondFiberBank:
 
     def to_packet(self) -> Dict[str, Any]:
         entries: List[Dict[str, Any]] = []
-        if self.mode == "dual":
-            for key in sorted(self.strata):
-                st = self.strata[key]
-                entries.append({
-                    "key": tuple(int(v) for v in key),
-                    "n_eff": float(st["n_eff"]),
-                    "mu_c": st["mu_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "m2_c": st["m2_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "ring_c": st["ring_c"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_x": st["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_y": st["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
-                })
-        else:
-            for key in sorted(self.strata):
-                st = self.strata[key]
-                entries.append({
-                    "key": tuple(int(v) for v in key),
-                    "n_eff": float(st["n_eff"]),
-                    "n_fast": float(st["n_fast"]),
-                    "w_eff": float(st["w_eff"]),
-                    "w_fast": float(st["w_fast"]),
-                    "mu_c": st["mu_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "m2_c": st["m2_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_pp": st["g_pp"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_px": st["g_px"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_py": st["g_py"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_pp_fast": st["g_pp_fast"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_px_fast": st["g_px_fast"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_py_fast": st["g_py_fast"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "s_xx": st["s_xx"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "s_yy": st["s_yy"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "ring_c": st["ring_c"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_x": st["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_y": st["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
-                })
+        for key in sorted(self.strata):
+            st = self.strata[key]
+            entries.append({
+                "key": tuple(int(v) for v in key),
+                "n_eff": float(st["n_eff"]),
+                "n_fast": float(st["n_fast"]),
+                "w_eff": float(st["w_eff"]),
+                "w_fast": float(st["w_fast"]),
+                "mu_c": st["mu_c"].detach().cpu().to(dtype=torch.float64).clone(),
+                "m2_c": st["m2_c"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_pp": st["g_pp"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_px": st["g_px"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_py": st["g_py"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_pp_fast": st["g_pp_fast"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_px_fast": st["g_px_fast"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_py_fast": st["g_py_fast"].detach().cpu().to(dtype=torch.float64).clone(),
+                "s_xx": st["s_xx"].detach().cpu().to(dtype=torch.float64).clone(),
+                "s_yy": st["s_yy"].detach().cpu().to(dtype=torch.float64).clone(),
+                "ring_c": st["ring_c"].detach().cpu().to(dtype=torch.float32).clone(),
+                "ring_x": st["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
+                "ring_y": st["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
+            })
         packet: Dict[str, Any] = {
             "schema": _UNIFIED_V20_BANK_SCHEMA,
-            "mode": self.mode,
             "d_c": self.d_c,
             "d_x": self.d_x,
             "strata": entries,
@@ -587,43 +497,30 @@ class UnifiedV20CondFiberBank:
 
     def load_packet(self, packet: Dict[str, Any]) -> None:
         validate_v20_bank_packet(packet)
-        self.mode = packet["mode"]
         self.d_c = packet["d_c"]
         self.d_x = packet["d_x"]
         self.strata = {}
-        if self.mode == "dual":
-            for entry in packet["strata"]:
-                key = tuple(int(v) for v in entry["key"])
-                self.strata[key] = {
-                    "n_eff": float(entry["n_eff"]),
-                    "mu_c": entry["mu_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "m2_c": entry["m2_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "ring_c": entry["ring_c"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_x": entry["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_y": entry["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
-                }
-        else:
-            for entry in packet["strata"]:
-                key = tuple(int(v) for v in entry["key"])
-                self.strata[key] = {
-                    "n_eff": float(entry["n_eff"]),
-                    "n_fast": float(entry["n_fast"]),
-                    "w_eff": float(entry["w_eff"]),
-                    "w_fast": float(entry["w_fast"]),
-                    "mu_c": entry["mu_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "m2_c": entry["m2_c"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_pp": entry["g_pp"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_px": entry["g_px"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_py": entry["g_py"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_pp_fast": entry["g_pp_fast"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_px_fast": entry["g_px_fast"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "g_py_fast": entry["g_py_fast"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "s_xx": entry["s_xx"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "s_yy": entry["s_yy"].detach().cpu().to(dtype=torch.float64).clone(),
-                    "ring_c": entry["ring_c"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_x": entry["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
-                    "ring_y": entry["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
-                }
+        for entry in packet["strata"]:
+            key = tuple(int(v) for v in entry["key"])
+            self.strata[key] = {
+                "n_eff": float(entry["n_eff"]),
+                "n_fast": float(entry["n_fast"]),
+                "w_eff": float(entry["w_eff"]),
+                "w_fast": float(entry["w_fast"]),
+                "mu_c": entry["mu_c"].detach().cpu().to(dtype=torch.float64).clone(),
+                "m2_c": entry["m2_c"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_pp": entry["g_pp"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_px": entry["g_px"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_py": entry["g_py"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_pp_fast": entry["g_pp_fast"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_px_fast": entry["g_px_fast"].detach().cpu().to(dtype=torch.float64).clone(),
+                "g_py_fast": entry["g_py_fast"].detach().cpu().to(dtype=torch.float64).clone(),
+                "s_xx": entry["s_xx"].detach().cpu().to(dtype=torch.float64).clone(),
+                "s_yy": entry["s_yy"].detach().cpu().to(dtype=torch.float64).clone(),
+                "ring_c": entry["ring_c"].detach().cpu().to(dtype=torch.float32).clone(),
+                "ring_x": entry["ring_x"].detach().cpu().to(dtype=torch.float32).clone(),
+                "ring_y": entry["ring_y"].detach().cpu().to(dtype=torch.float32).clone(),
+            }
         if "bigan_state" in packet:
             bs = packet["bigan_state"]
             self.bigan_state = {
@@ -638,295 +535,6 @@ class UnifiedV20CondFiberBank:
             self.bigan_state = None
 
     @torch.no_grad()
-    def _query_dual_stratum(
-        self,
-        key: Tuple[int, ...],
-        c_g: torch.Tensor,
-        x_g: torch.Tensor,
-        y_g: torch.Tensor,
-    ) -> Optional[Dict[str, Any]]:
-        """Query high-D dual/ring operators on ``c_g.device`` with exact DOF-unbiased residuals."""
-        n_g, d_c = int(c_g.shape[0]), int(c_g.shape[1])
-        d_x = int(x_g.shape[1])
-        if self.mode != "dual" or self.d_c != d_c or self.d_x != d_x or n_g == 0:
-            return None
-        st = self.strata.get(key)
-        if st is None:
-            return None
-        ring_len = int(st["ring_c"].shape[0])
-        if ring_len < 8:
-            return None
-
-        dev = c_g.device
-        if st["ring_c"].device != dev:
-            st["mu_c"] = st["mu_c"].to(device=dev)
-            st["m2_c"] = st["m2_c"].to(device=dev)
-            st["ring_c"] = st["ring_c"].to(device=dev)
-            st["ring_x"] = st["ring_x"].to(device=dev)
-            st["ring_y"] = st["ring_y"].to(device=dev)
-
-        n_eff = float(st["n_eff"])
-        mu_c = st["mu_c"]
-        m2_c = st["m2_c"]
-        rc = st["ring_c"]
-        rx = st["ring_x"]
-        ry = st["ring_y"]
-
-        cq = c_g.float()
-        xq = x_g.float()
-        yq = y_g.float()
-
-        mu_c32 = mu_c.float()
-        v_c32 = (m2_c / max(n_eff, 1.0)).clamp_min(0.0).float()
-        v_c_iso = v_c32.mean().clamp_min(1e-6)
-        std_c32 = (0.50 * v_c32 + 0.50 * v_c_iso).clamp_min(1e-6).sqrt()
-        u_r = (rc - mu_c32.unsqueeze(0)) / std_c32.unsqueeze(0)
-        u_q = (cq - mu_c32.unsqueeze(0)) / std_c32.unsqueeze(0)
-        omega_q = 1.0 + self.tail_leverage_gain * u_q.square().mean(dim=1).clamp_max(4.5)
-
-        # Exact gauge-invariant identity carrier shift when d_c == d_x (strips high-SNR c on step 1).
-        if d_c == d_x:
-            c_r_cen = rc - rc.mean(dim=0, keepdim=True)
-            y_r_cen = ry - ry.mean(dim=0, keepdim=True)
-            c_norm_sq = float(c_r_cen.square().sum().item())
-            if c_norm_sq > 1e-12:
-                alpha_id = max(-2.0, min(2.0, float((y_r_cen * c_r_cen).sum().item() / c_norm_sq)))
-            else:
-                alpha_id = 0.0
-        else:
-            alpha_id = 0.0
-
-        if alpha_id != 0.0:
-            rx_s = rx - alpha_id * rc
-            ry_s = ry - alpha_id * rc
-            shift_q = alpha_id * cq
-        else:
-            rx_s = rx
-            ry_s = ry
-            shift_q = None
-
-        eye_r = torch.eye(ring_len, dtype=torch.float64, device=dev)
-        age = torch.arange(ring_len - 1, -1, -1, dtype=torch.float64, device=dev)
-        w_sym = torch.exp(-age / 128.0)
-        w_sym = w_sym * (float(ring_len) / w_sym.sum().clamp_min(1e-8))
-        w_slow = torch.exp(-age / 256.0)
-        w_slow = w_slow * (float(ring_len) / w_slow.sum().clamp_min(1e-8))
-
-        # Stage 1: Exact Woodbury dual linear ridge (dimension-invariant ridge).
-        k_lin_rr = (1.0 + (u_r @ u_r.T) / float(d_c)).double()
-        k_lin_qr = (1.0 + (u_q @ u_r.T) / float(d_c)).double()
-        lam_lin = 0.02 + 0.50 * max(0.0, 1.0 - float(ring_len) / float(max(1, d_c)))
-        h1_sym_rr, h1_sym_qr = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_sym, eye_r)
-        h1_slow_rr, h1_slow_qr = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_slow, eye_r)
-
-        # Stage 2: Smooth RBF kernel ridge on linear residuals (captures smooth nonlinear delta(c)).
-        d2_rr = torch.cdist(u_r, u_r, p=2.0).square()
-        d2_qr = torch.cdist(u_q, u_r, p=2.0).square()
-        off_mask = ~torch.eye(ring_len, dtype=torch.bool, device=dev)
-        med_d2 = torch.quantile(d2_rr[off_mask], 0.50).clamp_min(1e-3)
-        k_rbf_rr = torch.exp(-0.5 * d2_rr / med_d2).double()
-        k_rbf_qr = torch.exp(-0.5 * d2_qr / med_d2).double()
-        lam_rbf = 0.50
-        h2_sym_rr, h2_sym_qr = _solve_dual_hat(k_rbf_rr, k_rbf_qr, lam_rbf, w_sym, eye_r)
-        h2_slow_rr, h2_slow_qr = _solve_dual_hat(k_rbf_rr, k_rbf_qr, lam_rbf, w_slow, eye_r)
-
-        a1_sym = eye_r - h1_sym_rr
-        a_sym = (eye_r - h2_sym_rr) @ a1_sym
-        h_tot_sym_rr = eye_r - a_sym
-        h_tot_sym_qr = h1_sym_qr + h2_sym_qr @ a1_sym
-
-        a1_slow = eye_r - h1_slow_rr
-        a_slow = (eye_r - h2_slow_rr) @ a1_slow
-        h_tot_slow_qr = h1_slow_qr + h2_slow_qr @ a1_slow
-
-        m_y_slow_q = h_tot_slow_qr.float() @ ry_s
-        m_x_sym_q = h_tot_sym_qr.float() @ rx_s
-        m_y_sym_q = h_tot_sym_qr.float() @ ry_s
-        if shift_q is not None:
-            m_y_slow_q = m_y_slow_q + shift_q
-            m_x_sym_q = m_x_sym_q + shift_q
-            m_y_sym_q = m_y_sym_q + shift_q
-
-        m_pool_q = 0.5 * (m_x_sym_q + m_y_sym_q)
-
-        # Stationary DOF-unbiased target fiber residuals (zero moving-X lag!) for isometric Fiber ED.
-        dof_slow = a_slow.square().sum(dim=1).clamp_min(0.15).sqrt().float().unsqueeze(1)
-        ey_stat_r = (a_slow.float() @ ry_s) / dof_slow
-
-        # Symmetric DOF-unbiased X/Y residuals (identical A_sym -> 0 DOF bias) for unbiased diagnostics.
-        dof_sym = a_sym.square().sum(dim=1).clamp_min(0.15).sqrt().float().unsqueeze(1)
-        a_sym32 = a_sym.float()
-        ex_r = (a_sym32 @ rx_s) / dof_sym
-        ey_r = (a_sym32 @ ry_s) / dof_sym
-
-        var_x_d = ex_r.square().mean(dim=0)
-        var_y_d = ey_r.square().mean(dim=0)
-        v_pool_d = 0.5 * (var_x_d + var_y_d)
-        v_iso = v_pool_d.mean().clamp_min(1e-10)
-        s_floor = max(1e-3 * float(v_iso.sqrt().item()), 1e-4)
-        s_d = (0.50 * v_iso + 0.50 * v_pool_d).sqrt().clamp_min(s_floor)
-        inv_s_d = 1.0 / s_d
-
-        # Local c-kernel weights alpha_q [B, R] and intra-batch c-kernel weights w_qq [B, B].
-        d_qr = d2_qr.clamp_min(0.0).sqrt()
-        k_eff = min(self.knn_k, max(6, ring_len // 5), ring_len)
-        d_topk, _ = torch.topk(d_qr, k=k_eff, dim=1, largest=False)
-        h_q = d_topk[:, -1].clamp_min(0.25 * math.sqrt(float(d_c)))
-        log_recency = -age.float() / 256.0
-        logits_k = -0.5 * (d_qr / h_q.unsqueeze(1)).square() + log_recency.unsqueeze(0)
-        alpha_q = torch.softmax(logits_k - logits_k.amax(dim=1, keepdim=True), dim=1)
-
-        if n_g >= 2:
-            d_qq = torch.cdist(u_q, u_q, p=2.0)
-            loo_q = ~torch.eye(n_g, dtype=torch.bool, device=dev)
-            logits_qq = (-0.5 * (d_qq / h_q.unsqueeze(1)).square()).masked_fill(~loo_q, -1e9)
-            w_qq_off = torch.softmax(logits_qq, dim=1)
-            w_qq_sym = 0.5 * (w_qq_off + w_qq_off.T)
-            w_qq_sym = w_qq_sym / w_qq_sym.sum(dim=1, keepdim=True).clamp_min(1e-8)
-        else:
-            w_qq_sym = torch.zeros((n_g, n_g), dtype=torch.float32, device=dev)
-
-        # Isometric non-singular fiber scale (remains well-scaled even on deterministic targets ey_r == 0).
-        tr_y = float(ey_stat_r.square().sum(dim=-1).mean().item())
-        y_sig_e = float(ry_s.square().sum(dim=-1).mean().item())
-        sc_ed = math.sqrt(max(tr_y, 0.10 * y_sig_e, 1e-6))
-
-        # Unbiased carrier-free mean and variance discrepancy diagnostics (Gap 1).
-        dm_sym_r = (h_tot_sym_rr.float() @ (rx_s - ry_s)) * inv_s_d.unsqueeze(0)
-        raw_mean_sq = float(dm_sym_r.square().mean().item())
-        h_frob_sq = float(h_tot_sym_rr.square().sum().item())
-        mean_noise_floor = 2.0 * h_frob_sq / float(max(1, ring_len))
-        mean_err_excess = max(0.0, raw_mean_sq - mean_noise_floor)
-        # Strictly causal cross-batch unbiased conditional mean error ||m_x(c) - m_y(c)||^2 / tr(Cov(Y|c)).
-        # m_x_sym_q - m_y_sym_q uses only past ring entries (before update_stratum), so E[cond_mu_sq] == 0
-        # identically at P(X|c) == P(Y|c) with zero Kish/ridge bias.
-        cond_mu_sq = (
-            float(((xq - yq) * (m_x_sym_q - m_y_sym_q)).sum().item())
-            / float(max(1, n_g))
-            / max(sc_ed * sc_ed, 1e-8)
-        )
-
-        var_gap = float(
-            ((var_x_d - var_y_d).abs() / (var_x_d + var_y_d + 1e-6 * v_iso).clamp_min(1e-10))
-            .mean()
-            .item()
-        )
-        var_noise_floor = math.sqrt(2.0 / float(max(4, ring_len)))
-        var_err_excess = max(0.0, var_gap - var_noise_floor)
-
-        e_x = float(((xq - m_x_sym_q).mean(dim=0) * inv_s_d).norm().item())
-        e_y = float(((yq - m_y_sym_q).mean(dim=0) * inv_s_d).norm().item())
-        z_innov = math.sqrt(float(n_g) / float(max(1, d_x))) * max(e_x, e_y)
-        c_jump = float(((cq.mean(dim=0) - mu_c32) / std_c32).norm().item()) * math.sqrt(
-            float(n_g) / float(max(1, d_c))
-        )
-        z_innov = max(z_innov, c_jump)
-
-        return {
-            "mode": "dual",
-            "n_eff": n_eff,
-            "ring_len": ring_len,
-            "omega": omega_q,
-            "m_x": m_x_sym_q,
-            "m_y": m_y_slow_q,
-            "m_pool": m_pool_q,
-            "ey_stat_r": ey_stat_r,
-            "alpha_q": alpha_q,
-            "w_qq": w_qq_sym,
-            "sc_ed": sc_ed,
-            "mean_err_sq": mean_err_excess,
-            "cond_mu_sq": cond_mu_sq,
-            "var_err_sq": var_err_excess,
-            "z_innov": z_innov,
-        }
-
-    @torch.no_grad()
-    def _update_dual_stratum(
-        self,
-        key: Tuple[int, ...],
-        c_g: torch.Tensor,
-        x_g: torch.Tensor,
-        y_g: torch.Tensor,
-        *,
-        z_innov: float = 0.0,
-    ) -> None:
-        n_g, d_c = int(c_g.shape[0]), int(c_g.shape[1])
-        d_x = int(x_g.shape[1])
-        if n_g == 0 or not self.uses_dual_mode(d_c, d_x):
-            return
-        if self.d_c is None:
-            self.d_c = d_c
-            self.d_x = d_x
-            self.mode = "dual"
-        elif self.mode != "dual" or self.d_c != d_c or self.d_x != d_x:
-            self.reset()
-            self.d_c = d_c
-            self.d_x = d_x
-            self.mode = "dual"
-
-        if key not in self.strata and len(self.strata) >= _MAX_STRATA:
-            return
-
-        dev = c_g.device
-        c64 = c_g.double()
-        c_bar = c64.mean(dim=0)
-        c_m2_batch = (c64 - c_bar.unsqueeze(0)).square().sum(dim=0)
-        rc_new = c_g.detach().float()
-        rx_new = x_g.detach().float()
-        ry_new = y_g.detach().float()
-        cap = min(
-            self.ring_capacity,
-            _DUAL_RING_CAP_HI if max(d_c, d_x) > 512 else _DUAL_RING_CAP_MED,
-        )
-
-        st = self.strata.get(key)
-        if st is None:
-            self.strata[key] = {
-                "n_eff": float(n_g),
-                "mu_c": c_bar.clone(),
-                "m2_c": c_m2_batch.clone(),
-                "ring_c": rc_new[-cap:].clone(),
-                "ring_x": rx_new[-cap:].clone(),
-                "ring_y": ry_new[-cap:].clone(),
-            }
-            return
-
-        if st["ring_c"].device != dev:
-            st["mu_c"] = st["mu_c"].to(device=dev)
-            st["m2_c"] = st["m2_c"].to(device=dev)
-            st["ring_c"] = st["ring_c"].to(device=dev)
-            st["ring_x"] = st["ring_x"].to(device=dev)
-            st["ring_y"] = st["ring_y"].to(device=dev)
-
-        excess = max(0.0, float(z_innov) - self.innov_threshold)
-        decay_mod = math.exp(-0.5 * excess * excess)
-        gamma_s = self.gamma_min + (self.gamma_base - self.gamma_min) * decay_mod
-
-        n_old = gamma_s * float(st["n_eff"])
-        n_new = n_old + float(n_g)
-        delta_c = c_bar - st["mu_c"]
-        mu_c_new = st["mu_c"] + (float(n_g) / n_new) * delta_c
-        m2_c_new = (
-            gamma_s * st["m2_c"] + c_m2_batch + (n_old * float(n_g) / n_new) * delta_c.square()
-        ).clamp_min(0.0)
-
-        keep_old = (
-            int(round(float(st["ring_c"].shape[0]) * max(0.25, decay_mod)))
-            if decay_mod < 0.9
-            else int(st["ring_c"].shape[0])
-        )
-        old_c = st["ring_c"][-keep_old:] if keep_old > 0 else st["ring_c"][:0]
-        old_x = st["ring_x"][-keep_old:] if keep_old > 0 else st["ring_x"][:0]
-        old_y = st["ring_y"][-keep_old:] if keep_old > 0 else st["ring_y"][:0]
-
-        st["n_eff"] = n_new
-        st["mu_c"] = mu_c_new
-        st["m2_c"] = m2_c_new
-        st["ring_c"] = torch.cat((old_c, rc_new), dim=0)[-cap:]
-        st["ring_x"] = torch.cat((old_x, rx_new), dim=0)[-cap:]
-        st["ring_y"] = torch.cat((old_y, ry_new), dim=0)[-cap:]
-
-    @torch.no_grad()
     def query_stratum(
         self,
         key: Tuple[int, ...],
@@ -934,12 +542,10 @@ class UnifiedV20CondFiberBank:
         x_g: torch.Tensor,
         y_g: torch.Tensor,
     ) -> Optional[Dict[str, Any]]:
-        """Query pre-update cross-batch operators for stratum ``key`` (primal CPU f64 or dual high-D, ``0`` `eigh`)."""
+        """Query pre-update cross-batch operators for stratum ``key`` (CPU float64, ``0`` `eigh`)."""
         d_c = int(c_g.shape[1])
         d_x = int(x_g.shape[1])
-        if self.uses_dual_mode(d_c, d_x):
-            return self._query_dual_stratum(key, c_g, x_g, y_g)
-        if d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX or self.mode != "primal" or self.d_c != d_c or self.d_x != d_x:
+        if d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX or self.d_c != d_c or self.d_x != d_x:
             return None
         st = self.strata.get(key)
         if st is None:
@@ -1030,11 +636,6 @@ class UnifiedV20CondFiberBank:
         raw_param_sq = float(db_w.square().sum().item()) / float(max(1, d_x))
         param_noise_floor = 2.0 * float(p) / max(n_eff, 1.0)
         mean_err_excess = max(0.0, raw_param_sq - param_noise_floor)
-        # Strictly causal cross-batch unbiased conditional mean error (uses past b_x_slow - b_y_slow
-        # before update_stratum -> E[cond_mu_sq] == 0 identically at P(X|c) == P(Y|c)).
-        dm_w_q = (m_x_slow_q - m_y_slow_q) @ w_mat
-        xy_w_q = (x_g - y_g) @ w_mat
-        cond_mu_sq = float((xy_w_q * dm_w_q).sum().item()) / float(max(1, n_g * d_x))
 
         e_x = float((((x_g - m_x_slow_q).mean(dim=0)) @ w_mat).norm().item())
         e_y = float((((y_g - m_y_slow_q).mean(dim=0)) @ w_mat).norm().item())
@@ -1043,7 +644,6 @@ class UnifiedV20CondFiberBank:
         z_innov = max(z_innov, c_jump)
 
         return {
-            "mode": "primal",
             "n_eff": n_eff,
             "ring_len": ring_len,
             "omega": omega_q,
@@ -1054,8 +654,6 @@ class UnifiedV20CondFiberBank:
             "delta_m_loo": delta_m_loo,
             "delta_cov_loc": delta_cov_loc,
             "mean_err_sq": mean_err_excess,
-            "cond_mu_sq": cond_mu_sq,
-            "var_err_sq": 0.0,
             "z_innov": z_innov,
         }
 
@@ -1072,22 +670,15 @@ class UnifiedV20CondFiberBank:
         """Update stratum ``key`` sufficient statistics and FIFO paired ring (swap-invariant & clock-free)."""
         n_g, d_c = int(c_g.shape[0]), int(c_g.shape[1])
         d_x = int(x_g.shape[1])
-        if n_g == 0:
-            return
-        if self.uses_dual_mode(d_c, d_x):
-            self._update_dual_stratum(key, c_g, x_g, y_g, z_innov=z_innov)
-            return
-        if d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX:
+        if n_g == 0 or d_c > _MAX_BANK_DC or d_x > _MAX_BANK_DX:
             return
         if self.d_c is None:
             self.d_c = d_c
             self.d_x = d_x
-            self.mode = "primal"
-        elif self.mode != "primal" or self.d_c != d_c or self.d_x != d_x:
+        elif self.d_c != d_c or self.d_x != d_x:
             self.reset()
             self.d_c = d_c
             self.d_x = d_x
-            self.mode = "primal"
 
         if key not in self.strata and len(self.strata) >= _MAX_STRATA:
             return
@@ -1220,8 +811,6 @@ class UnifiedV20CondFiberBank:
 __all__ = [
     "_MAX_BANK_DC",
     "_MAX_BANK_DX",
-    "_MAX_HIGH_D_DC",
-    "_MAX_HIGH_D_DX",
     "UnifiedV20CondFiberBank",
     "sym_eigensplit_zero_eigh",
     "validate_v20_bank_packet",

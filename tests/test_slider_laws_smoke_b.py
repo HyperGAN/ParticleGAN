@@ -79,11 +79,12 @@ def test_exp6_spatial_contrast_preflight_is_pure_adversarial() -> None:
 
 
 def test_exp4_smoke_mechanism_telemetry_and_stock_recipe() -> None:
-    """Exp 4 smoke verifies 4A bank dim-cap strata & 4B live-critic zero-init telemetry."""
+    """Exp 4 smoke verifies 4A bank dim-cap strata & 4B live-critic zero-init telemetry on unified_v21."""
     res = run_exp4(
         device="cpu",
         seed=PROTOCOL_SEED,
         smoke=True,
+        recipe_name="unified_v21",
         arms=[
             "4A_ctrl_8_16",
             "4A_hiDc_64_16",
@@ -119,8 +120,8 @@ def test_exp4_smoke_mechanism_telemetry_and_stock_recipe() -> None:
 
 
 def test_exp5_smoke_secant_and_thermal_mechanism_isolation() -> None:
-    """Exp 5 smoke verifies exact secant probe consumption, allow_multi_input, and hook isolation."""
-    res = run_exp5(device="cpu", seed=PROTOCOL_SEED, smoke=True)
+    """Exp 5 smoke verifies exact secant probe consumption, allow_multi_input, and hook isolation on unified_v21."""
+    res = run_exp5(device="cpu", seed=PROTOCOL_SEED, smoke=True, recipe_name="unified_v21")
     assert res["verdict"]["status"] == "SMOKE_OK"
     assert res["scorer_controls"]["all_matched"] is True
 
@@ -165,8 +166,8 @@ def test_exp5_smoke_secant_and_thermal_mechanism_isolation() -> None:
     # Verify 5B_wrapped and 5B_hook start from bit-for-bit identical frozen backbone + adapter + forward function.
     dev = torch.device("cpu")
     with deterministic_scope(PROTOCOL_SEED, dev):
-        f_wrap = Exp5ArmFixture("5B_wrapped", device=dev, seed=0, total_steps=8)
-        f_hook = Exp5ArmFixture("5B_hook", device=dev, seed=0, total_steps=8)
+        f_wrap = Exp5ArmFixture("5B_wrapped", device=dev, seed=0, total_steps=8, recipe_name="unified_v21")
+        f_hook = Exp5ArmFixture("5B_hook", device=dev, seed=0, total_steps=8, recipe_name="unified_v21")
         assert f_wrap.backbone is not None and f_hook.backbone is not None
         assert f_wrap.adapter is not None and f_hook.adapter is not None
         assert torch.equal(f_wrap.backbone.base.weight, f_hook.backbone.base.weight)
@@ -178,7 +179,7 @@ def test_exp5_smoke_secant_and_thermal_mechanism_isolation() -> None:
 
 def test_exp6_smoke_unconditioned_pure_adversarial_and_ratio_telemetry() -> None:
     """Exp 6 smoke enforces t1c_ot_active==False and logs both spectral & functional displacement ratios."""
-    res = run_exp6(device="cpu", seed=PROTOCOL_SEED, smoke=True)
+    res = run_exp6(device="cpu", seed=PROTOCOL_SEED, smoke=True, recipe_name="unified_v21")
     assert res["verdict"]["status"] == "SMOKE_OK"
     assert res["preflight"]["passed"] is True
     assert res["scorer_controls"]["all_matched"] is True
@@ -206,8 +207,8 @@ def test_exp6_smoke_unconditioned_pure_adversarial_and_ratio_telemetry() -> None
 
 
 def test_exp7_smoke_combined_slider_shape_and_telemetry() -> None:
-    """Exp 7 smoke exercises all 6 combined slider properties & wide Conv2d spatial_cap==1.0."""
-    res = run_exp7(device="cpu", seed=PROTOCOL_SEED, smoke=True)
+    """Exp 7 smoke exercises all 6 combined slider properties & wide Conv2d spatial_cap==1.0 on unified_v21."""
+    res = run_exp7(device="cpu", seed=PROTOCOL_SEED, smoke=True, recipe_name="unified_v21")
     assert res["verdict"]["status"] == "SMOKE_OK"
     assert res["scorer_controls"]["all_matched"] is True
 
@@ -235,6 +236,8 @@ def test_deterministic_repeatability_and_cli_receipts(tmp_path: Path) -> None:
             "4,5,6,7",
             "--arms",
             "4A_ctrl_8_16,5_ctrl_uncond,6A_tall_lora_orth,7_combined_zero_init",
+            "--recipe",
+            "unified_v21",
             "--smoke",
             "--device",
             "cpu",
@@ -249,11 +252,12 @@ def test_deterministic_repeatability_and_cli_receipts(tmp_path: Path) -> None:
         assert (out_dir / name).is_file(), f"missing {name}"
 
     summary = json.loads((out_dir / "summary.json").read_text(encoding="utf-8"))
+    assert summary["recipe"] == "unified_v21"
     assert set(summary["results"].keys()) == {"exp4", "exp5", "exp6", "exp7"}
 
     # Exact repeatability check on Exp 5 wrapped vs hook
-    r1 = run_exp5(device="cpu", seed=0, smoke=True, arms=["5B_wrapped"])
-    r2 = run_exp5(device="cpu", seed=0, smoke=True, arms=["5B_wrapped"])
+    r1 = run_exp5(device="cpu", seed=0, smoke=True, arms=["5B_wrapped"], recipe_name="unified_v21")
+    r2 = run_exp5(device="cpu", seed=0, smoke=True, arms=["5B_wrapped"], recipe_name="unified_v21")
     assert r1["arms"]["5B_wrapped"]["final_metrics"] == r2["arms"]["5B_wrapped"]["final_metrics"]
 
 
@@ -263,42 +267,42 @@ def test_checkpoint_continuation_wave_b_fixtures() -> None:
     with deterministic_scope(PROTOCOL_SEED, dev):
         checks = {
             "exp4a": verify_checkpoint_continuation(
-                lambda: Exp4AFixture("4A_ctrl_8_16", device=dev, seed=0, total_steps=8, n_eval_c=8),
+                lambda: Exp4AFixture("4A_ctrl_8_16", device=dev, seed=0, total_steps=8, n_eval_c=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp4b": verify_checkpoint_continuation(
-                lambda: Exp4BFixture("4B_b2_randz_const", device=dev, seed=0, total_steps=8, n_eval_c=8),
+                lambda: Exp4BFixture("4B_b2_randz_const", device=dev, seed=0, total_steps=8, n_eval_c=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp5_trainer": verify_checkpoint_continuation(
-                lambda: Exp5ArmFixture("5_ctrl_uncond", device=dev, seed=0, total_steps=8),
+                lambda: Exp5ArmFixture("5_ctrl_uncond", device=dev, seed=0, total_steps=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp5_wrapped": verify_checkpoint_continuation(
-                lambda: Exp5ArmFixture("5B_wrapped", device=dev, seed=0, total_steps=8),
+                lambda: Exp5ArmFixture("5B_wrapped", device=dev, seed=0, total_steps=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp5_hook": verify_checkpoint_continuation(
-                lambda: Exp5ArmFixture("5B_hook", device=dev, seed=0, total_steps=8),
+                lambda: Exp5ArmFixture("5B_hook", device=dev, seed=0, total_steps=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp5_thermal_ctrl": verify_checkpoint_continuation(
-                lambda: Exp5ArmFixture("5A_thermal_ctrl", device=dev, seed=0, total_steps=8),
+                lambda: Exp5ArmFixture("5A_thermal_ctrl", device=dev, seed=0, total_steps=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp6": verify_checkpoint_continuation(
-                lambda: Exp6ArmFixture("6A_tall_lora_orth", device=dev, seed=0, total_steps=8),
+                lambda: Exp6ArmFixture("6A_tall_lora_orth", device=dev, seed=0, total_steps=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),
             "exp7": verify_checkpoint_continuation(
-                lambda: Exp7ArmFixture("7_combined_zero_init", device=dev, seed=0, total_steps=8, n_test=8),
+                lambda: Exp7ArmFixture("7_combined_zero_init", device=dev, seed=0, total_steps=8, n_test=8, recipe_name="unified_v21"),
                 split_step=4,
                 total_steps=8,
             ),

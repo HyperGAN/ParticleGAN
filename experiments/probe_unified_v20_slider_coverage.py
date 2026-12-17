@@ -44,13 +44,25 @@ if str(ROOT) not in sys.path:
 
 from particlegan import (  # noqa: E402
     UnifiedV20StepRecord,
+    UnifiedV21StepRecord,
     bind_unified_v20_record,
+    bind_unified_v21_record,
     get_recipe,
     init,
 )
-from particlegan._unified_v20.bank import _MAX_BANK_DC, _MAX_BANK_DX  # noqa: E402
-from particlegan._unified_v20.critic import _MEM_STAGE2_LO, _MEM_STAGE2_WIDTH  # noqa: E402
 from particlegan._unified_v20.loss import unified_v20_conditional_loss  # noqa: E402
+from particlegan._unified_v21.bank import _MAX_BANK_DC, _MAX_BANK_DX  # noqa: E402
+from particlegan._unified_v21.critic import _MEM_STAGE2_LO, _MEM_STAGE2_WIDTH  # noqa: E402
+from particlegan._unified_v21.loss import unified_v21_conditional_loss  # noqa: E402
+
+
+def _resolve_probe_api(recipe_name: str) -> Tuple[Any, Any, Any]:
+    """Return ``(StepRecordCls, bind_record_fn, conditional_loss_fn)`` for ``unified_v20`` or ``unified_v21``."""
+    if recipe_name == "unified_v21":
+        return UnifiedV21StepRecord, bind_unified_v21_record, unified_v21_conditional_loss
+    if recipe_name == "unified_v20":
+        return UnifiedV20StepRecord, bind_unified_v20_record, unified_v20_conditional_loss
+    raise ValueError(f"unsupported probe recipe_name={recipe_name!r}; expected 'unified_v20' or 'unified_v21'")
 
 
 def _stage2_r1_gate(p_mem: float) -> float:
@@ -248,6 +260,7 @@ def run_exp1_false_convergence_step_scale(
     dim: int = 512,
     batch_size: int = 2,
     snr_pair_ratio: float = 13.7,
+    recipe_name: str = "unified_v21",
 ) -> Dict[str, Any]:
     """Verify high-SNR residual/delta fibers stay unlocked at ``step_scale=1.0`` when untrained.
 
@@ -260,6 +273,7 @@ def run_exp1_false_convergence_step_scale(
     ``step_scale = 0.15`` false-convergence lockdown).
     """
     _set_cpu_deterministic(seed)
+    _rec_cls, bind_rec_fn, _cond_loss_fn = _resolve_probe_api(recipe_name)
     setup_rng = torch.Generator().manual_seed(seed + 101)
     edit_proj = torch.randn((dim, dim), generator=setup_rng) / math.sqrt(float(dim))
     edit_bias = torch.randn((1, dim), generator=setup_rng) * 0.25
@@ -267,7 +281,7 @@ def run_exp1_false_convergence_step_scale(
     def _run_arm(mode: str) -> Dict[str, Any]:
         data_rng = torch.Generator().manual_seed(seed + 1000)
         recipe = get_recipe(
-            "unified_v20",
+            recipe_name,
             z_dim=4,
             num_particles=16,
             batch_size=batch_size,
@@ -282,7 +296,7 @@ def run_exp1_false_convergence_step_scale(
         prior = recipe.make_prior()
         opt_g, opt_d = recipe.make_optimizers(adapter, disc, prior)
         loss_fn = recipe.make_loss()
-        bind_unified_v20_record(opt_d.record, loss_fn, opt_g, opt_d)
+        bind_rec_fn(opt_d.record, loss_fn, opt_g, opt_d)
         rec = opt_d.record
 
         probe_w_ref = disc.net[0].weight.detach().clone()
@@ -394,6 +408,7 @@ def run_exp2_ada_bypass_cont_cond(
     n_finite: int = 8,
     dim: int = 8,
     c_dim: int = 8,
+    recipe_name: str = "unified_v21",
 ) -> Dict[str, Any]:
     """Verify Law 2.3 ``observe_margin_and_scale`` / ``p_mem`` activates when ``has_cont_cond=True``.
 
@@ -417,10 +432,11 @@ def run_exp2_ada_bypass_cont_cond(
     x_fake_base = _normalize_moments(torch.randn((n_finite, dim), generator=data_rng))
     c_train = torch.randn((n_finite, c_dim), generator=data_rng)
 
-    def _run_arm(continuous_cond: bool) -> Tuple[Dict[str, Any], UnifiedV20StepRecord]:
+    def _run_arm(continuous_cond: bool) -> Tuple[Dict[str, Any], Any]:
+        _rec_cls, bind_rec_fn, _cond_loss_fn = _resolve_probe_api(recipe_name)
         noise_rng = torch.Generator().manual_seed(seed + 202)
         recipe = get_recipe(
-            "unified_v20",
+            recipe_name,
             z_dim=4,
             num_particles=16,
             batch_size=n_finite,
@@ -435,7 +451,7 @@ def run_exp2_ada_bypass_cont_cond(
         opt_g, opt_d = recipe.make_optimizers(g_dummy, disc, prior)
         loss_fn = recipe.make_loss()
         pen_fn = recipe.make_critic_penalty(opt_d)
-        bind_unified_v20_record(opt_d.record, loss_fn, pen_fn, opt_g, opt_d)
+        bind_rec_fn(opt_d.record, loss_fn, pen_fn, opt_g, opt_d)
         rec = opt_d.record
 
         last_gap = 0.0
@@ -499,7 +515,11 @@ def run_exp2_ada_bypass_cont_cond(
 # ---------------------------------------------------------------------------
 
 
-def run_exp3_etc_bypass_small_batch_and_cont_cond(*, seed: int = 0) -> Dict[str, Any]:
+def run_exp3_etc_bypass_small_batch_and_cont_cond(
+    *,
+    seed: int = 0,
+    recipe_name: str = "unified_v21",
+) -> Dict[str, Any]:
     """Verify Law 2.4 ``prepare_step_etc`` activates at ``B = 2, 4`` and under continuous conditioning.
 
     Constructs a smooth 1D ring embedded in ``R^8`` so nearest-neighbor geometry cleanly
@@ -536,8 +556,9 @@ def run_exp3_etc_bypass_small_batch_and_cont_cond(*, seed: int = 0) -> Dict[str,
     x_fake_base[:, 3] = 0.5 * torch.sin(2.0 * angles_fake)
 
     def _probe_etc(batch_size: int, *, p_mem: float, ema_push_res: float, use_cont_cond: bool = False) -> Dict[str, Any]:
+        _rec_cls, bind_rec_fn, _cond_loss_fn = _resolve_probe_api(recipe_name)
         recipe = get_recipe(
-            "unified_v20",
+            recipe_name,
             z_dim=4,
             num_particles=16,
             batch_size=batch_size,
@@ -552,7 +573,7 @@ def run_exp3_etc_bypass_small_batch_and_cont_cond(*, seed: int = 0) -> Dict[str,
         opt_g, opt_d = recipe.make_optimizers(g_dummy, disc, prior)
         loss_fn = recipe.make_loss()
         pen_fn = recipe.make_critic_penalty(opt_d)
-        bind_unified_v20_record(opt_d.record, loss_fn, pen_fn, opt_g, opt_d)
+        bind_rec_fn(opt_d.record, loss_fn, pen_fn, opt_g, opt_d)
         rec = opt_d.record
 
         if use_cont_cond:
@@ -636,6 +657,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
     grad_trials: int = 48,
     train_steps: int = 160,
     snr_pair_ratio: float = 13.7,
+    recipe_name: str = "unified_v21",
 ) -> Dict[str, Any]:
     """Verify high-D Dual CondFiber Bank, carrier/batch-invariant orthogonal pull, and suppressed bipolar splitting.
 
@@ -653,6 +675,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
     and verifies off-manifold orthogonal ``z``-splitting is suppressed while convergence holds.
     """
     _set_cpu_deterministic(seed)
+    rec_cls, _bind_rec_fn, cond_loss_fn = _resolve_probe_api(recipe_name)
 
     # --- Part 4A: CondFiber Bank dimension caps ---
     bank_cases: Dict[str, Dict[str, Any]] = {}
@@ -663,19 +686,19 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
         ("high_both_fiber_regime", 512, 512),
     ):
         rng = torch.Generator().manual_seed(seed + 400 + d_c + d_x)
-        rec = UnifiedV20StepRecord()
+        rec = rec_cls()
         for _ in range(12):
             c_b = torch.randn((8, d_c), generator=rng)
             y_b = torch.randn((8, d_x), generator=rng)
             x_b = (y_b + 0.1 * torch.randn((8, d_x), generator=rng)).requires_grad_(True)
-            loss_val = unified_v20_conditional_loss(x_b, y_b, c_b, record=rec)
+            loss_val = cond_loss_fn(x_b, y_b, c_b, record=rec)
             assert torch.isfinite(loss_val)
         bank_cases[label] = {
             "d_c": d_c,
             "dim": d_x,
             "max_bank_dc": int(_MAX_BANK_DC),
             "max_bank_dx": int(_MAX_BANK_DX),
-            "mode": str(rec.cond_fiber_bank.mode),
+            "mode": str(getattr(rec.cond_fiber_bank, "mode", "primal_only")),
             "strata_count": len(rec.cond_fiber_bank.strata),
         }
 
@@ -716,7 +739,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
                 y_real = delta
                 x_fake = (0.35 * delta + 0.15 * orth).detach().requires_grad_(True)
 
-            loss_imq = unified_v20_conditional_loss(x_fake, y_real, c, record=None)
+            loss_imq = cond_loss_fn(x_fake, y_real, c, record=None)
             grad_x = torch.autograd.grad(loss_imq, x_fake)[0]
             step_dir = -grad_x
             c_orth = torch.nn.functional.cosine_similarity(step_dir, orth, dim=-1).mean().item()
@@ -744,7 +767,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
         adapter = _DirectPriorToyAdapter(dim=dim_high, z_dim=z_dim, proj_dim=16, hidden_dim=32, rank=16)
         adapter.reset_deterministic(seed + 460)
         recipe = get_recipe(
-            "unified_v20",
+            recipe_name,
             z_dim=z_dim,
             num_particles=16,
             batch_size=2,
@@ -755,9 +778,8 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
         dummy_d = nn.Linear(dim_high, 1)
         prior = recipe.make_prior()
         opt_g, _ = recipe.make_optimizers(adapter, dummy_d, prior)
-        # Pass a live UnifiedV20StepRecord so high-D Dual CondFiber Bank + PSD IMQ CMMD
-        # run together as in real unified_v20 training.
-        rec = UnifiedV20StepRecord()
+        # Pass a live StepRecord so high-D Dual CondFiber Bank + PSD IMQ CMMD run together.
+        rec = rec_cls()
 
         eval_rng = torch.Generator().manual_seed(seed + 499)
         c_eval = torch.randn((8, dim_high), generator=eval_rng)
@@ -800,7 +822,7 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
             opt_g.zero_grad()
             x_fake = c_b + adapter.delta(c_b, z_b)
             y_real = c_b + delta_b
-            loss_imq = unified_v20_conditional_loss(x_fake, y_real, c_b, record=rec)
+            loss_imq = cond_loss_fn(x_fake, y_real, c_b, record=rec)
             opt_g.backward_with_protected(loss_imq)
             opt_g.step()
 
@@ -854,7 +876,11 @@ def run_exp4_cond_fiber_bank_and_b2_bipolar_split(
 # ---------------------------------------------------------------------------
 
 
-def run_exp5_secant_trust_and_thermal_bypass(*, seed: int = 0) -> Dict[str, Any]:
+def run_exp5_secant_trust_and_thermal_bypass(
+    *,
+    seed: int = 0,
+    recipe_name: str = "unified_v21",
+) -> Dict[str, Any]:
     """Verify Law 4 secant trust band (``ema_func_gain``) and thermal cooling stay active.
 
     Verifies both previously bypassed regimes against the unconditioned direct-forward control:
@@ -870,9 +896,10 @@ def run_exp5_secant_trust_and_thermal_bypass(*, seed: int = 0) -> Dict[str, Any]
     batch_size = 16
 
     def _run_secant_and_thermal(*, continuous_cond: bool, hook_injected: bool) -> Dict[str, Any]:
+        _rec_cls, bind_rec_fn, _cond_loss_fn = _resolve_probe_api(recipe_name)
         rng = torch.Generator().manual_seed(seed + 501)
         recipe = get_recipe(
-            "unified_v20",
+            recipe_name,
             z_dim=dim,
             num_particles=32,
             batch_size=batch_size,
@@ -898,7 +925,7 @@ def run_exp5_secant_trust_and_thermal_bypass(*, seed: int = 0) -> Dict[str, Any]
 
         opt_g, opt_d = recipe.make_optimizers(gen_module, disc, prior)
         loss_fn = recipe.make_loss()
-        bind_unified_v20_record(opt_d.record, loss_fn, opt_g, opt_d)
+        bind_rec_fn(opt_d.record, loss_fn, opt_g, opt_d)
         rec = opt_d.record
 
         # Phase A: stiff generator steps to test secant trust band activation.
@@ -938,7 +965,7 @@ def run_exp5_secant_trust_and_thermal_bypass(*, seed: int = 0) -> Dict[str, Any]
         init.deterministic_orthogonal_(disc_th, seed=seed + 59)
         opt_g_th, opt_d_th = recipe.make_optimizers(gen_module, disc_th, prior)
         loss_th = recipe.make_loss()
-        bind_unified_v20_record(opt_d_th.record, loss_th, opt_g_th, opt_d_th)
+        bind_rec_fn(opt_d_th.record, loss_th, opt_g_th, opt_d_th)
         rec_th = opt_d_th.record
 
         rng_th = torch.Generator().manual_seed(seed + 555)
@@ -984,6 +1011,7 @@ def run_exp6_lora_vs_conv_polar_aspect_mismatch(
     *,
     seed: int = 0,
     train_steps: int = 32,
+    recipe_name: str = "unified_v21",
 ) -> Dict[str, Any]:
     """Measure the ~16x Polar Express single-step spectral ratio between tall LoRA and 3x3 Conv2d critics.
 
@@ -1012,12 +1040,13 @@ def run_exp6_lora_vs_conv_polar_aspect_mismatch(
          waking the ``3x3`` Conv2d critic back up (diagnostic reference).
     """
     _set_cpu_deterministic(seed)
+    _rec_cls, bind_rec_fn, _cond_loss_fn = _resolve_probe_api(recipe_name)
 
     # --- Part 6A: Exact single-step spectral-step measurement ---
     lr_g = 0.01
     d_lr_mult = 1.5
     recipe = get_recipe(
-        "unified_v20",
+        recipe_name,
         z_dim=16,
         num_particles=16,
         batch_size=4,
@@ -1075,7 +1104,7 @@ def run_exp6_lora_vs_conv_polar_aspect_mismatch(
     def _run_game_arm(label: str, *, lr_val: float, d_mult: float) -> Dict[str, Any]:
         rng = torch.Generator().manual_seed(seed + 650)
         rec_cfg = get_recipe(
-            "unified_v20",
+            recipe_name,
             z_dim=16,
             num_particles=16,
             batch_size=4,
@@ -1092,7 +1121,7 @@ def run_exp6_lora_vs_conv_polar_aspect_mismatch(
         prior_m = rec_cfg.make_prior()
         og, od = rec_cfg.make_optimizers(g_m, d_m, prior_m)
         loss_m = rec_cfg.make_loss()
-        bind_unified_v20_record(od.record, loss_m, og, od)
+        bind_rec_fn(od.record, loss_m, og, od)
 
         # Fixed spatial target shift with realistic edit scale (~0.10 RMS)
         target_shift = 0.10 * torch.randn((1, 32, 8, 8), generator=torch.Generator().manual_seed(seed + 670))
@@ -1173,7 +1202,12 @@ EXPERIMENTS: Dict[str, Callable[..., Dict[str, Any]]] = {
 }
 
 
-def run_all_experiments(*, seed: int = 0, only: Optional[Sequence[str]] = None) -> Dict[str, Any]:
+def run_all_experiments(
+    *,
+    seed: int = 0,
+    only: Optional[Sequence[str]] = None,
+    recipe_name: str = "unified_v21",
+) -> Dict[str, Any]:
     """Run selected (or all 6) CPU coverage probes and return structured results."""
     keys = list(EXPERIMENTS.keys()) if not only else [k for k in only if k in EXPERIMENTS]
     if not keys:
@@ -1183,10 +1217,11 @@ def run_all_experiments(*, seed: int = 0, only: Optional[Sequence[str]] = None) 
     timings: Dict[str, float] = {}
     for key in keys:
         ts = time.perf_counter()
-        results[key] = EXPERIMENTS[key](seed=seed)
+        results[key] = EXPERIMENTS[key](seed=seed, recipe_name=recipe_name)
         timings[key] = round(time.perf_counter() - ts, 3)
     return {
         "schema_version": 1,
+        "recipe": str(recipe_name),
         "seed": seed,
         "device": "cpu",
         "elapsed_seconds": round(time.perf_counter() - t0, 3),
@@ -1198,7 +1233,7 @@ def run_all_experiments(*, seed: int = 0, only: Optional[Sequence[str]] = None) 
 def _format_summary(report: Dict[str, Any]) -> str:
     res = report["results"]
     lines = [
-        f"Unified-v20 Slider Coverage Probes (CPU, seed={report['seed']}, {report['elapsed_seconds']:.2f}s)",
+        f"Slider Coverage Probes ({report.get('recipe', 'unified_v21')}, CPU, seed={report['seed']}, {report['elapsed_seconds']:.2f}s)",
         "=" * 84,
     ]
     if "exp1" in res:
@@ -1286,11 +1321,18 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         default=None,
         help="Run only the specified experiment keys (default: all 6).",
     )
+    parser.add_argument(
+        "--recipe",
+        type=str,
+        choices=("unified_v20", "unified_v21"),
+        default="unified_v21",
+        help="Recipe to probe ('unified_v20' for stock gaps, 'unified_v21' for fixed behavior).",
+    )
     parser.add_argument("--out", type=Path, default=None, help="Optional path to write full JSON results.")
     parser.add_argument("--json", action="store_true", help="Print full JSON payload instead of summary lines.")
     args = parser.parse_args(argv)
 
-    report = run_all_experiments(seed=args.seed, only=args.only)
+    report = run_all_experiments(seed=args.seed, only=args.only, recipe_name=args.recipe)
     if args.out is not None:
         args.out.parent.mkdir(parents=True, exist_ok=True)
         args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
