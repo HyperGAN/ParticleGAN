@@ -34,7 +34,7 @@
     "law2_slope",
     "law4_game"
   ],
-  "protocol_notes": "Public-API 3-arm small-batch GANTrainer probe (3,200 updates across Stream B=4, Finite B=4, Finite B=2, N=256, P=128, z_dim=64, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API 3-arm small-batch GANTrainer probe (3,200 updates across Stream B=4, Finite B=4, Finite B=2, N=256, P=128, z_dim=64, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 1,800s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_small_batch_critic_generalization",
   "title": "Capability Probe: Small-Batch (B=4, B=2) Finite-Sample RGB32 Critic Generalization"

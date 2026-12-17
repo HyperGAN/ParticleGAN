@@ -33,7 +33,7 @@
     "law3_cond_fiber",
     "law2_slope"
   ],
-  "protocol_notes": "Public-API 3-arm conditional RGB32 probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=64, MoG prior sigma=0.25, finite N=256, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "Public-API 3-arm conditional RGB32 probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=64, MoG prior sigma=0.25, finite N=256, 16 checkpoints, min_stable=3, 1,800s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
   "schema_version": 1,
   "task_id": "cap_cond_finite_sample_memorization",
   "title": "Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32)"

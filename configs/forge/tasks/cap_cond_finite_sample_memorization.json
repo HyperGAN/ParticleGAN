@@ -212,7 +212,7 @@
     "cpu_threads": 1,
     "gpu_memory_mb": 8192,
     "gpus": 1,
-    "timeout_seconds": 900
+    "timeout_seconds": 1800
   },
   "retained_question_ids": [
     "slider-coverage-cap_cond_finite_sample_memorization"

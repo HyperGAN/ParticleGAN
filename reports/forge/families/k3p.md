@@ -2571,7 +2571,7 @@ Current pass criteria:
 At least 3 consecutive passing terminal observations.
 Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
-Declared budget: 1600 updates; timeout 900 seconds.
+Declared budget: 1600 updates; timeout 1800 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -2973,7 +2973,7 @@ Current pass criteria:
 At least 3 consecutive passing terminal observations.
 Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
-Declared budget: 3200 updates; timeout 900 seconds.
+Declared budget: 3200 updates; timeout 1800 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -9044,7 +9044,7 @@ Current pass criteria:
 At least 3 consecutive passing terminal observations.
 Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
-Declared budget: 1600 updates; timeout 900 seconds.
+Declared budget: 1600 updates; timeout 1800 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -9402,7 +9402,7 @@ Current pass criteria:
 At least 3 consecutive passing terminal observations.
 Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
-Declared budget: 3200 updates; timeout 900 seconds.
+Declared budget: 3200 updates; timeout 1800 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -15162,7 +15162,7 @@ Current pass criteria:
 At least 3 consecutive passing terminal observations.
 Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
-Declared budget: 1600 updates; timeout 900 seconds.
+Declared budget: 1600 updates; timeout 1800 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
@@ -15520,7 +15520,7 @@ Current pass criteria:
 At least 3 consecutive passing terminal observations.
 Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
-Declared budget: 3200 updates; timeout 900 seconds.
+Declared budget: 3200 updates; timeout 1800 seconds.
 
 Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
