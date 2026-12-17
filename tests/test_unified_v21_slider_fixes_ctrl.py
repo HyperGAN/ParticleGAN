@@ -259,10 +259,10 @@ def test_small_b_etc_ring_activation_and_conditional_safety() -> None:
             assert rec2._etc_active is True
             assert rec2._etc_eff_rho is not None and float(rec2._etc_eff_rho.item()) > 0.0
 
-    # Ring stays capped at 16
-    for _ in range(10):
+    # Ring stays capped at 64 (_ETC_RING_MAX_SAMPLES)
+    for _ in range(40):
         rec2.prepare_step_etc(torch.randn(2, 3, 8, 8, generator=g))
-    assert rec2._etc_ring is not None and int(rec2._etc_ring["data"].shape[0]) == 16
+    assert rec2._etc_ring is not None and int(rec2._etc_ring["data"].shape[0]) == 64
     assert rec2._etc_active is True
 
     x_probe = torch.randn(2, 3, 8, 8, generator=g)
@@ -594,7 +594,7 @@ def test_checkpoint_schema_strict_rejection_and_fresh_process_continuation() -> 
         ("ema_batch_size", float("inf")),
         ("ema_batch_size", True),
         ("etc_ring", {"shape": (3, 4, 4)}),
-        ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(17, 3, 4, 4)}),
+        ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(65, 3, 4, 4)}),
         ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(2, 3, 4, 5)}),
         ("etc_ring", {"shape": (3, 4, 4), "data": torch.full((2, 3, 4, 4), float("nan"))}),
         ("etc_ring", {"shape": (3, 4, 4), "data": torch.zeros(2, 3, 4, 4, dtype=torch.int32)}),
@@ -1712,7 +1712,7 @@ def test_stage_b2_c1_var_term_collapse_guard_small_b_pacing_and_eval_thermal_fix
     assert math.isclose(rec_s0.ema_push_res, rec_s2.ema_push_res, rel_tol=1e-5, abs_tol=1e-6)
     assert math.isclose(rec_s0.ema_push_res, rec_rot.ema_push_res, rel_tol=1e-4, abs_tol=1e-5)
 
-    # 2. C1c: Ultra-small-B (B<=4) on-manifold D margin brake knee=0.85/temp=0.45 while B>=6 (e.g. B=8) retains knee=1.0/temp=0.70
+    # 2. C1c + B4-3: Ultra-small-B (B<=4) on-manifold D margin brake knee=0.75/temp=0.30 while B>=6 (e.g. B=8) retains knee=1.0/temp=0.70
     r21 = get_recipe("unified_v21").replace(
         z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
     )
@@ -1723,7 +1723,13 @@ def test_stage_b2_c1_var_term_collapse_guard_small_b_pacing_and_eval_thermal_fix
     init.deterministic_orthogonal_(d_base, seed=52)
     init.deterministic_orthogonal_(pr_d, seed=53)
     x_probe = torch.randn(4, 8, generator=rng)
-    for b_test, m_val, expect_brake in ((4.0, 0.80, False), (4.0, 0.95, True), (8.0, 0.95, False), (4.0, 1.50, True)):
+    for b_test, m_val, expect_brake in (
+        (4.0, 0.70, False),
+        (4.0, 0.80, True),
+        (4.0, 0.95, True),
+        (8.0, 0.95, False),
+        (4.0, 1.50, True),
+    ):
         ds, dl = copy.deepcopy(d_base), copy.deepcopy(d_base)
         _, ods = r21.make_optimizers(copy.deepcopy(g_d), ds, copy.deepcopy(pr_d))
         _, odl = r21.make_optimizers(copy.deepcopy(g_d), dl, copy.deepcopy(pr_d))
@@ -2415,3 +2421,374 @@ def test_stage_b3_sde_b2_constant_sample_ada_spatial_c4_guard_and_continuation()
     assert all(f and w == 1.0 for f, w in tr_b2), f"VM-H5 skipped at B=2: {tr_b2}"
     assert tr_b8 == tr_b64, f"VM-H5 drifted at B=8 vs B=64: {tr_b8} vs {tr_b64}"
     assert any(not f for f, _ in tr_b8), f"VM-H5 failed to amortize at B>=8: {tr_b8}"
+
+
+def test_stage_b4_carrier_chord_narrow_cov_r1_and_small_b_stability() -> None:
+    """Stage B4 (#187/#188): B4-1 Charbonnier carrier-chord gauge + D pacing + C2 headroom, B4-2 narrow cond Cov-R1,
+    B4-3 64-sample ETC ring + small-B stability, fresh-process continuation, and 0.00e+00 B>=8 parity."""
+    from particlegan import GANTrainer
+    from particlegan._unified_v21.critic import _ETC_RING_MAX_SAMPLES
+    from particlegan._unified_v21.penalty import (
+        _NONDEGEN_E_CAP,
+        _UnifiedV21PenaltyKernel,
+        UnifiedV21CriticPenalty,
+    )
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    rng = torch.Generator().manual_seed(6401)
+
+    # 1. B4-1: Charbonnier paired same-sign gauge + deterministic (1/3, 2/3) live_mix carrier-chord guardrails
+    rec1 = UnifiedV21StepRecord()
+    rec1._critic_spatial_cap = 1.0
+    rec1.t1c_cond_initialized = True
+    rec1.margin_initialized = True
+    rec1.ema_margin = 0.05
+    k1 = _UnifiedV21PenaltyKernel(record=rec1, kappa=1.0, gamma_gauge=0.03, lambda_floor=0.005)
+    xr2 = torch.randn(2, 4, 4, 4, generator=rng)
+    xf2 = torch.randn(2, 4, 4, 4, generator=rng)
+    z0 = torch.zeros((), dtype=torch.float32)
+
+    # 1a. Opposite-sign logits (dr > 0 > df) give w == 0 -> exact 0 paired Charbonnier contribution; same-sign > 0!
+    dr_opp = torch.tensor([[0.25], [-0.25]])
+    df_opp = torch.tensor([[-0.25], [0.25]])
+    out_opp = k1._add_small_b_cond_carrier_gauge(
+        z0, dr_opp, df_opp, xr2, xf2, is_conditioned=True, has_batchnorm=False, live_mix=None
+    )
+    assert float(out_opp.item()) == 0.0, f"Opposite-sign logits leaked into same-sign Charbonnier gauge: {out_opp.item()}"
+
+    dr_same = torch.tensor([[0.20], [-0.15]])
+    df_same = torch.tensor([[0.10], [-0.05]])
+    out_same = k1._add_small_b_cond_carrier_gauge(
+        z0, dr_same, df_same, xr2, xf2, is_conditioned=True, has_batchnorm=False, live_mix=None
+    )
+    assert float(out_same.item()) > 0.0
+    # Strictly 0.0 when unconditioned, BN, spatial_cap==0, or B>=8
+    assert float(
+        k1._add_small_b_cond_carrier_gauge(
+            z0, dr_same, df_same, xr2, xf2, is_conditioned=False, has_batchnorm=False, live_mix=None
+        ).item()
+    ) == 0.0
+    assert float(
+        k1._add_small_b_cond_carrier_gauge(
+            z0, dr_same, df_same, xr2, xf2, is_conditioned=True, has_batchnorm=True, live_mix=None
+        ).item()
+    ) == 0.0
+    dr8 = dr_same.repeat(4, 1)
+    assert float(
+        k1._add_small_b_cond_carrier_gauge(
+            z0, dr8, dr8, xr2.repeat(4, 1, 1, 1), xf2.repeat(4, 1, 1, 1),
+            is_conditioned=True, has_batchnorm=False, live_mix=None,
+        ).item()
+    ) == 0.0
+    # Exact degree-0 scale invariance in x (logits unchanged -> exact same Charbonnier gauge)
+    out_scaled = k1._add_small_b_cond_carrier_gauge(
+        z0, dr_same, df_same, xr2 * 1e4, xf2 * 1e4, is_conditioned=True, has_batchnorm=False, live_mix=None
+    )
+    assert math.isclose(float(out_same.item()), float(out_scaled.item()), rel_tol=0.0, abs_tol=0.0)
+
+    # 1b. live_mix restores rec._in_penalty on exception AND UnifiedV21CriticPenalty skips discrete/non-tensor/mismatched conds!
+    rec1._in_penalty = False
+
+    def _boom_mix(_x: torch.Tensor) -> torch.Tensor:
+        assert rec1._in_penalty is True
+        raise RuntimeError("boom")
+
+    with pytest.raises(RuntimeError, match="boom"):
+        k1._add_small_b_cond_carrier_gauge(
+            z0, dr_same, df_same, xr2, xf2, is_conditioned=True, has_batchnorm=False, live_mix=_boom_mix
+        )
+    assert rec1._in_penalty is False, "B4-1 live_mix leaked _in_penalty=True on exception"
+
+    class _WideCondConvCritic(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.c1 = nn.Conv2d(4, 128, 3, padding=1)
+            self.c2 = nn.Conv2d(128, 128, 3, padding=1)
+            self.head = nn.Linear(128, 1)
+            self.mix_calls = 0
+
+        def forward(self, x: torch.Tensor, c: Any = None) -> torch.Tensor:
+            if isinstance(c, torch.Tensor) and c.shape == x.shape:
+                h = x + 0.25 * c
+            else:
+                h = x
+            y = torch.nn.functional.silu(self.c2(torch.nn.functional.silu(self.c1(h)))).mean(dim=(2, 3))
+            return self.head(y)
+
+    r21_b2 = get_recipe("unified_v21").replace(
+        z_dim=4, num_particles=16, batch_size=2, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    d_wc = _WideCondConvCritic()
+    g_wc = nn.Sequential(nn.Linear(4, 16), nn.SiLU(), nn.Linear(16, 4))
+    p_wc = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(d_wc, seed=91)
+    init.deterministic_orthogonal_(g_wc, seed=92)
+    init.deterministic_orthogonal_(p_wc, seed=93)
+    _, od_wc = r21_b2.make_optimizers(g_wc, d_wc, p_wc)
+    assert od_wc.record._critic_spatial_cap == 1.0
+    od_wc.record.t1c_cond_initialized = True
+    od_wc.record.margin_initialized = True
+    od_wc.record.ema_margin = 0.05
+    od_wc.record.ema_batch_size = 2.0
+    pen_wc = UnifiedV21CriticPenalty(r21_b2, od_wc, collect_stats=False)
+    # Discrete LongTensor label, non-tensor arg, and mismatched-batch tensor must cleanly skip live_mix without error:
+    c_int = torch.tensor([0, 1], dtype=torch.long)
+    c_bad_b = torch.randn(3, 4, 4, 4, generator=rng)
+    for bad_c in (c_int, c_bad_b, "label_tag"):
+        out_p = pen_wc(d_wc, xr2, xf2, bad_c)
+        assert torch.isfinite(out_p)
+    # Floating-point matched-batch condition runs live_mix cleanly and produces finite gradient wrt D:
+    c_flt = torch.randn(2, 4, 4, 4, generator=rng)
+    out_flt = pen_wc(d_wc, xr2, xf2, c_flt)
+    assert torch.isfinite(out_flt) and float(out_flt.item()) > 0.0
+
+    # 1c. Small-B spatial-cond D pacing (0.50x at B=2, 1.0x at B=8) and C2 small-B headroom
+    def _step_wc_d(*, is_cond: bool, b_ema: float) -> float:
+        dm = copy.deepcopy(d_wc)
+        _, od = r21_b2.make_optimizers(copy.deepcopy(g_wc), dm, copy.deepcopy(p_wc))
+        od.record.t1c_cond_initialized = is_cond
+        od.record.ema_batch_size = b_ema
+        od.record.margin_initialized = True
+        od.record.ema_margin = 0.05
+        od.record.ema_push_res = 0.50
+        w0 = dm.c1.weight.detach().clone()
+        od.zero_grad()
+        dm(xr2, c_flt).mean().backward()
+        od.step()
+        return float((dm.c1.weight - w0).norm().item())
+
+    disp_c_b2 = _step_wc_d(is_cond=True, b_ema=2.0)
+    disp_c_b8 = _step_wc_d(is_cond=True, b_ema=8.0)
+    disp_c_b64 = _step_wc_d(is_cond=True, b_ema=64.0)
+    assert math.isclose(disp_c_b8, disp_c_b64, rel_tol=0.0, abs_tol=0.0), "B4-1 D pacing leaked at B=8"
+    assert math.isclose(disp_c_b2 / disp_c_b8, 0.50, rel_tol=1e-4, abs_tol=1e-4), (
+        f"B4-1 spatial cond B=2 D pacing mismatch: {disp_c_b2 / disp_c_b8:.5f}"
+    )
+
+    rec_nd2 = UnifiedV21StepRecord()
+    rec_nd2._critic_spatial_cap = 1.0
+    rec_nd2.grad_sq_initialized = True
+    rec_nd2.ema_grad_sq = 0.017 * 0.017
+    rec_nd2.ema_batch_size = 2.0
+    rec_nd2.p_mem = 0.0
+    k_nd2 = _UnifiedV21PenaltyKernel(record=rec_nd2, kappa=1.0, lambda_floor=0.005)
+    # At B=2 spatial_cap=1.0, lip_hi=0.022 -> s_sb=0.012^2 gives lip_unb=0.017 < 0.022 -> active!
+    s_sb = torch.tensor(0.012 * 0.012, dtype=torch.float64)
+    lam_sb = k_nd2._compute_nondegen_lam_up(s_sb, s_sb, torch.tensor(True), torch.tensor(True), torch.tensor(1.0, dtype=torch.float64))
+    assert float(lam_sb.item()) > 0.0
+    assert float((lam_sb * s_sb).item()) <= 2.0 * _NONDEGEN_E_CAP + 1e-12
+    rec_nd2.ema_batch_size = 8.0
+    s_hi8 = torch.tensor(0.016 * 0.016, dtype=torch.float64)
+    lam_b8 = k_nd2._compute_nondegen_lam_up(s_hi8, s_hi8, torch.tensor(True), torch.tensor(True), torch.tensor(1.0, dtype=torch.float64))
+    assert float(lam_b8.item()) == 0.0
+
+    # 2. B4-2: Narrow conditioned non-BN spatial critic gentle Stage-2 Cov-R1 (0.00e+00 on uncond/wide/BN/MLP/non-PSN)
+    def _eval_cov(*, sp_cap: float, is_cond: bool, has_bn: bool, has_psn: bool, lip: float, img_floor: float = 0.005, b_ema: float = 64.0) -> float:
+        r = UnifiedV21StepRecord()
+        r._critic_spatial_cap = sp_cap
+        r._critic_has_per_sample_norm = has_psn
+        r._critic_has_batchnorm = has_bn
+        r.grad_sq_initialized = True
+        r.ema_grad_sq = lip * lip
+        r.margin_initialized = True
+        r.ema_margin = 0.80
+        r.ema_push_res = 0.10
+        r.p_mem = 1.0
+        r.ema_batch_size = b_ema
+        k = _UnifiedV21PenaltyKernel(record=r, kappa=1.0, lambda_floor=img_floor)
+        lam = k._compute_zero_jensen_hill_lambda(
+            torch.tensor(lip * lip, dtype=torch.float32),
+            img_floor=img_floor,
+            coord_var=torch.tensor(1.0, dtype=torch.float64),
+            has_batchnorm=has_bn,
+            is_conditioned=is_cond,
+        )
+        return float(lam.item())
+
+    lam_nb_act = _eval_cov(sp_cap=0.0, is_cond=True, has_bn=False, has_psn=True, lip=0.25)
+    lam_nb_lo = _eval_cov(sp_cap=0.0, is_cond=True, has_bn=False, has_psn=True, lip=0.07)  # below lip_lo=0.08 -> 0 Cov-R1
+    lam_nb_uncond = _eval_cov(sp_cap=0.0, is_cond=False, has_bn=False, has_psn=True, lip=0.25)
+    lam_nb_bn = _eval_cov(sp_cap=0.0, is_cond=True, has_bn=True, has_psn=True, lip=0.25)
+    lam_nb_nopsn = _eval_cov(sp_cap=0.0, is_cond=True, has_bn=False, has_psn=False, lip=0.25)
+    lam_nb_mlp = _eval_cov(sp_cap=0.0, is_cond=True, has_bn=False, has_psn=True, lip=0.25, img_floor=0.0)
+    assert lam_nb_act > lam_nb_uncond + 0.1, f"B4-2 failed to activate on narrow cond GN critic: {lam_nb_act} vs {lam_nb_uncond}"
+    assert math.isclose(lam_nb_lo, 0.005, rel_tol=1e-6, abs_tol=1e-7), f"B4-2 leaked below lip_lo=0.08: {lam_nb_lo}"
+    assert math.isclose(lam_nb_uncond, 0.005, rel_tol=1e-6, abs_tol=1e-7)
+    assert math.isclose(lam_nb_bn, 0.005, rel_tol=1e-6, abs_tol=1e-7)
+    assert math.isclose(lam_nb_nopsn, 0.005, rel_tol=1e-6, abs_tol=1e-7)
+    assert math.isclose(lam_nb_mlp, 0.0, rel_tol=0.0, abs_tol=0.0)
+
+    # 3. B4-3: 64-sample ETC ring validation (0 schema key changes), uncond small-B ema_margin/alpha_q/pr & smooth Cov-R1
+    assert _ETC_RING_MAX_SAMPLES == 64
+    rec64 = UnifiedV21StepRecord()
+    sd64 = rec64.state_dict()
+    sd64["unified_v21"]["etc_ring"] = {"shape": (3, 4, 4), "data": torch.zeros(64, 3, 4, 4)}
+    UnifiedV21StepRecord().load_state_dict(sd64)
+    sd65 = copy.deepcopy(sd64)
+    sd65["unified_v21"]["etc_ring"] = {"shape": (3, 4, 4), "data": torch.zeros(65, 3, 4, 4)}
+    with pytest.raises(ValueError):
+        UnifiedV21StepRecord().load_state_dict(sd65)
+
+    # Uncond B=4 slows ema_margin by s_rt=0.5 & offsets pr by -0.03 (holds p_mem at pr=0.23), while cond B=4 stays stock!
+    ru4, rc4 = UnifiedV21StepRecord(), UnifiedV21StepRecord()
+    rc4.t1c_cond_initialized = True
+    for r in (ru4, rc4):
+        r.margin_initialized = True
+        r.ema_margin = 0.20
+        r.ema_rt = 0.50
+        r.ema_push_res = 0.23  # above 0.22 cliff -> stock drains, uncond B=4 holds!
+        r.p_mem = 0.50
+    ru4.observe_margin_and_scale(torch.full((4,), 1.0), torch.zeros(4))
+    rc4.observe_margin_and_scale(torch.full((4,), 1.0), torch.zeros(4))
+    assert math.isclose(ru4.ema_margin, 0.20 * 0.95 + 1.0 * 0.05, rel_tol=1e-5, abs_tol=1e-6)
+    assert math.isclose(rc4.ema_margin, 0.20 * 0.90 + 1.0 * 0.10, rel_tol=1e-5, abs_tol=1e-6)
+    assert ru4.p_mem > rc4.p_mem, f"B4-3 uncond B=4 pr Jensen offset failed: {ru4.p_mem:.4f} vs {rc4.p_mem:.4f}"
+
+    # Smooth small-B Cov-R1 scaling: strictly reduced at uncond B=2,4 and exact 1.0 at B>=8 & conditioned!
+    lam_u2 = _eval_cov(sp_cap=1.0, is_cond=False, has_bn=False, has_psn=True, lip=0.10, b_ema=2.0)
+    lam_u4 = _eval_cov(sp_cap=1.0, is_cond=False, has_bn=False, has_psn=True, lip=0.10, b_ema=4.0)
+    lam_u8 = _eval_cov(sp_cap=1.0, is_cond=False, has_bn=False, has_psn=True, lip=0.10, b_ema=8.0)
+    lam_u64 = _eval_cov(sp_cap=1.0, is_cond=False, has_bn=False, has_psn=True, lip=0.10, b_ema=64.0)
+    assert math.isclose(lam_u8, lam_u64, rel_tol=0.0, abs_tol=0.0), "B4-3 Cov-R1 leaked at B=8"
+    assert lam_u2 < lam_u4 < lam_u8, f"B4-3 small-B Cov-R1 ordering unexpected: {lam_u2}, {lam_u4}, {lam_u8}"
+
+    # 4. Fresh-process checkpoint continuation across B4-1 (B=2 wide spatial cond + live_mix + D pacing) & B4-3 (B=4 uncond)
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmp = Path(tmpdir)
+        cp, rp, sp = tmp / "b4_ckpt.pt", tmp / "b4_ref.pt", tmp / "b4_res.pt"
+        driver = f"""
+import sys, torch
+from torch import nn
+from particlegan import MoGParticlePrior, bind_formulation_records, get_recipe, init
+from particlegan.optim.constraint_geometry import constraint_geometry_backward
+from particlegan.training import critic_g_step_mode
+
+torch.use_deterministic_algorithms(True)
+torch.set_num_threads(1)
+
+class _SG(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.net = nn.Sequential(nn.Conv2d(8, 16, 3, padding=1), nn.SiLU(), nn.Conv2d(16, 4, 3, padding=1))
+    def forward(self, c, z):
+        zm = z.view(z.shape[0], 4, 1, 1).expand(-1, -1, c.shape[2], c.shape[3])
+        return c + 0.1 * self.net(torch.cat((c, zm), dim=1))
+
+class _SD(nn.Module):
+    def __init__(self):
+        super().__init__()
+        self.c1 = nn.Conv2d(8, 128, 3, padding=1)
+        self.c2 = nn.Conv2d(128, 128, 3, padding=1)
+        self.head = nn.Linear(128, 1)
+    def forward(self, x, c):
+        h = torch.nn.functional.silu(self.c2(torch.nn.functional.silu(self.c1(torch.cat((x, c), dim=1))))).mean(dim=(2, 3))
+        return self.head(h)
+
+def mk(seed):
+    gm, dm = _SG(), _SD()
+    pr = MoGParticlePrior(num_particles=8, z_dim=4, sigma=0.05)
+    init.deterministic_orthogonal_(gm, seed=seed)
+    init.deterministic_orthogonal_(dm, seed=seed + 1)
+    init.deterministic_orthogonal_(pr, seed=seed + 2)
+    r = get_recipe("unified_v21").replace(z_dim=4, num_particles=8, batch_size=2, prior_kind="mog", training_precision="float32", total_steps=40)
+    og, od = r.make_optimizers(gm, dm, pr)
+    lf = r.make_loss()
+    pen = r.make_critic_penalty(od, collect_stats=False)
+    bind_formulation_records(r, od, lf, generator=gm)
+    return gm, dm, pr, og, od, lf, pen
+
+dg = torch.Generator().manual_seed(6409)
+batches = []
+for _ in range(8):
+    c_d = torch.randn(2, 4, 4, 4, generator=dg)
+    x_d = c_d + 0.2 * torch.tanh(c_d)
+    z_d = torch.randn(2, 4, generator=dg)
+    c_g = torch.randn(2, 4, 4, 4, generator=dg)
+    x_g = c_g + 0.2 * torch.tanh(c_g)
+    z_g = torch.randn(2, 4, generator=dg)
+    batches.append((c_d, x_d, z_d, c_g, x_g, z_g))
+
+def do_step(mods, b):
+    gm, dm, pr, og, od, lf, pen = mods
+    c_d, x_d, z_d, c_g, x_g, z_g = b
+    og.zero_grad(); od.zero_grad()
+    with torch.no_grad():
+        xf_d = gm(c_d, z_d)
+    od.record.observe_scale(x_d, xf_d, c_cond=c_d)
+    dl = lf.d_loss(dm(x_d, c_d), dm(xf_d, c_d)) + pen(dm, x_d, xf_d, c_d)
+    dl.backward(); od.step()
+    og.zero_grad()
+    with critic_g_step_mode(dm):
+        xf_g = gm(c_g, z_g)
+        gl = lf.g_loss(dm(xf_g, c_g), dm(x_g, c_g).detach())
+    constraint_geometry_backward(gl, og, (gl,))
+    og.step()
+
+if sys.argv[1] == "ref":
+    mods = mk(0)
+    for i in range(4):
+        do_step(mods, batches[i])
+    gm, dm, pr, og, od, _, _ = mods
+    assert od.record._critic_spatial_cap == 1.0 and od.record.t1c_cond_initialized
+    torch.save({{"G": gm.state_dict(), "D": dm.state_dict(), "prior": pr.state_dict(), "og": og.state_dict(), "od": od.state_dict()}}, {str(cp)!r})
+    for i in range(4, 8):
+        do_step(mods, batches[i])
+    torch.save({{"G": gm.state_dict(), "D": dm.state_dict(), "prior": pr.state_dict(), "og": og.state_dict(), "od": od.state_dict()}}, {str(rp)!r})
+else:
+    mods = mk(77)
+    ck = torch.load({str(cp)!r}, weights_only=False)
+    gm, dm, pr, og, od, _, _ = mods
+    gm.load_state_dict(ck["G"]); dm.load_state_dict(ck["D"]); pr.load_state_dict(ck["prior"])
+    og.load_state_dict(ck["og"]); od.load_state_dict(ck["od"])
+    for i in range(4, 8):
+        do_step(mods, batches[i])
+    torch.save({{"G": gm.state_dict(), "D": dm.state_dict(), "prior": pr.state_dict(), "og": og.state_dict(), "od": od.state_dict()}}, {str(sp)!r})
+"""
+        p1 = subprocess.run([sys.executable, "-c", driver, "ref"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p1.returncode == 0, f"B4 ref failed:\n{p1.stdout}\n{p1.stderr}"
+        p2 = subprocess.run([sys.executable, "-c", driver, "res"], cwd=str(REPO_ROOT), capture_output=True, text=True)
+        assert p2.returncode == 0, f"B4 resume failed:\n{p2.stdout}\n{p2.stderr}"
+        ra, rb = torch.load(rp, weights_only=False), torch.load(sp, weights_only=False)
+        for k in ("G", "D", "prior", "og", "od"):
+            _assert_state_equal(ra[k], rb[k], f"b4_carrier_chord.{k}")
+
+    # 5. Strict 0.00e+00 bit-exact unified_v20 parity on unconditioned spatial (Conv2d+GN) trainers at B=16, 64
+    class _UncondConvG(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(4, 3 * 4 * 4)
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.fc(z).view(-1, 3, 4, 4)
+
+    class _UncondConvD(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.c1 = nn.Conv2d(3, 16, 3, padding=1)
+            self.gn = nn.GroupNorm(4, 16)
+            self.head = nn.Linear(16, 1)
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.head(torch.nn.functional.silu(self.gn(self.c1(x))).mean(dim=(2, 3)))
+
+    for bs in (16, 64):
+        outs = []
+        for rname in ("unified_v20", "unified_v21"):
+            gm, dm = _UncondConvG(), _UncondConvD()
+            pr = MoGParticlePrior(num_particles=16, z_dim=4, sigma=0.25)
+            init.deterministic_orthogonal_(gm, seed=0)
+            init.deterministic_orthogonal_(dm, seed=1)
+            init.deterministic_orthogonal_(pr, seed=2)
+            cfg = get_recipe(rname).replace(z_dim=4, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50)
+            tr = GANTrainer(cfg, gm, dm, prior=pr, seed=0)
+            dg = torch.Generator().manual_seed(6415 + bs)
+            for _ in range(5):
+                tr.step(torch.randn(bs, 3, 4, 4, generator=dg))
+            outs.append((
+                {k: v.clone() for k, v in tr.G.state_dict().items()},
+                {k: v.clone() for k, v in tr.D.state_dict().items()},
+            ))
+        _assert_state_equal(outs[0][0], outs[1][0], f"b4_uncond_spatial_b{bs}_parity.G")
+        _assert_state_equal(outs[0][1], outs[1][1], f"b4_uncond_spatial_b{bs}_parity.D")
+

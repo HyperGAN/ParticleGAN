@@ -4832,20 +4832,27 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     d_couple_f *= 2.0 / (1.0 + math.exp(min(ex_m, 40.0)))
                 # Small-B (B < 16) on-manifold logistic margin pacing prevents D from outrunning noisy small-B G
                 # into the m > 1.79 ADA lockout band (strictly 1.0 for all B >= 16, non-spatial cond MLPs, and off-manifold pr >= 0.35).
-                # Smoothly tightens from (knee=1.0, temp=0.70) at B >= 6 to (knee=0.85, temp=0.45) at ultra-small B <= 4
+                # Smoothly tightens from (knee=1.0, temp=0.70) at B >= 6 to (knee=0.75, temp=0.30) at ultra-small B <= 4
                 # (where native ETC needs _etc_ring, while B >= 6 unconditioned critics avoid over-braking).
                 if dc_small_b_onm and math.isfinite(sat_m):
                     u_us = _smoothstep01((6.0 - obs_b_ema) / 2.0)
-                    knee_sb = 1.0 - 0.15 * u_us
+                    knee_sb = 1.0 - 0.25 * u_us
                     if sat_m > knee_sb:
                         pr_sb = float(getattr(rec, "ema_push_res", 1.0))
                         if math.isfinite(pr_sb) and pr_sb < 0.35:
                             onm_sb = _smoothstep01((0.35 - pr_sb) / 0.15)
-                            temp_sb = 0.70 - 0.25 * u_us
+                            temp_sb = 0.70 - 0.40 * u_us
                             brake_sb = 2.0 / (1.0 + math.exp(min((sat_m - knee_sb) / temp_sb, 20.0)))
                             d_couple_f *= (1.0 - onm_sb) + onm_sb * brake_sb
             if is_critic_opt and (not is_cond_fiber) and u_b2 > 0.0:
                 d_couple_f *= sb_sde
+            # Small-B spatial conditioned critic pacing (0.50x at B=2, exact 1.0 for B >= 8, MLPs, and all uncond tasks):
+            # suppresses per-step logit jitter on wide conditioned Conv critics trained on tiny B < 8 batches.
+            if is_critic_opt and is_cond_fiber and rec is not None and 0.0 < obs_b_ema < 8.0:
+                sp_cap_dc = float(getattr(rec, "_critic_spatial_cap", 0.0))
+                if sp_cap_dc > 0.0:
+                    g_sb_dc = sp_cap_dc * _smoothstep01((8.0 - obs_b_ema) / 6.0)
+                    d_couple_f *= 1.0 - 0.50 * g_sb_dc
 
             # Law 4.2 degree-0 non-stationary shock, covariant scale gauge transport & off-manifold peak relaxation (0 extra syncs):
             shock_gate = 0.0

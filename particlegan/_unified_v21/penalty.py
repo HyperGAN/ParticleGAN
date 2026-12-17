@@ -2772,6 +2772,68 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         gauge_pen = (self.gamma_gauge * gauge_scale) * mean_logit.square()
         return mean_logit, gauge_pen
 
+    def _add_small_b_cond_carrier_gauge(
+        self,
+        gauge_pen: torch.Tensor,
+        d_r_2d: torch.Tensor,
+        d_f_2d: torch.Tensor,
+        x_real: torch.Tensor,
+        x_fake: torch.Tensor,
+        *,
+        is_conditioned: bool,
+        has_batchnorm: bool,
+        live_mix: Optional[Callable[[torch.Tensor], torch.Tensor]],
+    ) -> torch.Tensor:
+        """Small-B spatial conditioned Charbonnier carrier-baseline & carrier-chord gauge (0 syncs, 0 RNG, 0 state).
+
+        Eliminates the unconstrained carrier offset nullspace ``g(c)`` of wide spatial conditioned non-BN critics
+        trained on tiny ``B < 8`` batches (e.g. ``B = 2``), while staying strictly ``0.00e+00`` on all ``B >= 8``
+        tasks, unconditioned tasks, BN critics, and MLPs (``_critic_spatial_cap == 0``).
+        """
+        if self.gamma_gauge <= 0.0 or (not is_conditioned) or has_batchnorm:
+            return gauge_pen
+        rec = self.record
+        sp_cap = float(getattr(rec, "_critic_spatial_cap", 0.0))
+        b_est = int(d_r_2d.shape[0])
+        if (
+            sp_cap <= 0.0
+            or (not getattr(rec, "t1c_cond_initialized", False))
+            or b_est <= 1
+            or b_est >= 8
+            or d_r_2d.shape != d_f_2d.shape
+        ):
+            return gauge_pen
+        g_sb = sp_cap * _smoothstep01((8.0 - float(b_est)) / 6.0)
+        if g_sb <= 0.0:
+            return gauge_pen
+        eps = 1e-4
+        dr = d_r_2d.float()
+        df = d_f_2d.float()
+        mid = 0.5 * (dr + df)
+        w = (torch.relu(dr * df) / (mid.square() + 1e-12)).clamp_max(1.0).detach()
+        charb_mid = (mid.square() + eps * eps).sqrt() - eps
+        out = gauge_pen + (0.30 * g_sb) * (w * charb_mid).mean()
+        if (
+            live_mix is not None
+            and x_real.shape == x_fake.shape
+            and int(x_real.shape[0]) == b_est
+        ):
+            abs_m = self._device_abs_ema_margin(d_r_2d.device)
+            u_eq = ((0.50 - abs_m) * (1.0 / 0.35)).clamp(0.0, 1.0)
+            g_eq = (u_eq * u_eq * (3.0 - 2.0 * u_eq)).to(dtype=torch.float32).detach()
+            xm = 0.5 * (x_real.detach() + x_fake.detach())
+            x_mix = (1.0 / 3.0) * xm + (2.0 / 3.0) * xm.roll(1, dims=0)
+            was_in_pen = bool(getattr(rec, "_in_penalty", False))
+            rec._in_penalty = True
+            try:
+                d_mix_raw = live_mix(x_mix)
+            finally:
+                rec._in_penalty = was_in_pen
+            d_mix = _format_logits_2d(d_mix_raw, b_est).float()
+            charb_mix = (d_mix.square() + eps * eps).sqrt() - eps
+            out = out + ((0.70 * g_sb) * g_eq) * charb_mix.mean()
+        return out
+
     def _device_pre_update_scalars(
         self, dev: torch.device
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
@@ -3109,14 +3171,24 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         z64_nd = s_det.new_zeros(())
         var_nd = coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
         b_est = max(2.0, float(getattr(rec, "_ema_batch_size", 64.0)))
+        sp_cap_nd = float(getattr(rec, "_critic_spatial_cap", 0.0))
+        if sp_cap_nd > 0.0 and b_est < 8.0:
+            u_sb_nd = sp_cap_nd * _smoothstep01((8.0 - b_est) / 6.0)
+            lip_hi_eff = _NONDEGEN_LIP_HI + 0.0065 * u_sb_nd
+            lip_w_eff = _NONDEGEN_LIP_WIDTH + 0.0022 * u_sb_nd
+            e_cap_eff = _NONDEGEN_E_CAP + 0.0010 * u_sb_nd
+        else:
+            lip_hi_eff = _NONDEGEN_LIP_HI
+            lip_w_eff = _NONDEGEN_LIP_WIDTH
+            e_cap_eff = _NONDEGEN_E_CAP
         var_unb = var_nd * (b_est / (b_est - 1.0))
         lip_unb = (s_ref.clamp_min(0.0) * var_unb).sqrt()
-        u_low = ((_NONDEGEN_LIP_HI - lip_unb) * (1.0 / _NONDEGEN_LIP_WIDTH)).clamp(0.0, 1.0)
+        u_low = ((lip_hi_eff - lip_unb) * (1.0 / lip_w_eff)).clamp(0.0, 1.0)
         g_low = torch.where(torch.isfinite(lip_unb), u_low * u_low * (3.0 - 2.0 * u_low), z64_nd)
         u_nm = ((pm_nd - _NONDEGEN_PMEM_LO) * (1.0 / _NONDEGEN_PMEM_WIDTH)).clamp(0.0, 1.0)
         g_nomem = torch.where(torch.isfinite(pm_nd), 1.0 - u_nm * u_nm * (3.0 - 2.0 * u_nm), z64_nd)
         denom_up = torch.maximum(s_ref.clamp_min(0.0), s_det).clamp_min(1e-38)
-        raw_up = _NONDEGEN_E_CAP * g_low * g_nomem / denom_up
+        raw_up = e_cap_eff * g_low * g_nomem / denom_up
         return torch.where(was_init & (s_ref > 1e-38) & fin_s & torch.isfinite(raw_up), raw_up, z64_nd)
 
     def _compute_zero_jensen_hill_lambda(
@@ -3180,7 +3252,13 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         lam_cap = ex2 / (ex2 + half_w * half_w)
         spatial_cap = float(getattr(rec, "_critic_spatial_cap", 0.0))
         cov_r1_floor = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
-        if img_floor > 0.0 and cov_r1_floor > 0.0 and spatial_cap > 0.0 and coord_var is not None:
+        narrow_cond_sp = bool(
+            (not has_batchnorm)
+            and is_conditioned
+            and spatial_cap == 0.0
+            and bool(getattr(rec, "_critic_has_per_sample_norm", False))
+        )
+        if img_floor > 0.0 and cov_r1_floor > 0.0 and (spatial_cap > 0.0 or narrow_cond_sp) and coord_var is not None:
             ema6 = getattr(rec, "_ema6_t", None)
             if ema6 is not None and ema6.device == dev:
                 ema6_d = ema6.double()
@@ -3227,10 +3305,28 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
             else:
                 cov_energy_cap = float(_COV_R1_ENERGY_CAP)
                 g_margin = torch.where(m_init & fin4[2], 1.0 - g_m_raw, z64)
-            # Modest Stage-2 compensation when conditional D(x, c) runs without Stage-1 ETC (0.00e+00 on uncond controls):
+            # Modest Stage-2 compensation when conditional D(x, c) runs without Stage-1 ETC (0.00e+00 on uncond controls);
+            # gentle higher-slope-floored Stage-2 Cov-R1 on narrow conditioned non-BN spatial critics (0.00e+00 on uncond/wide/MLP/BN);
+            # smooth sqrt(B/8) small-B Cov-R1 scaling for uncond B < 8 so Cov-R1 never crushes slp -> 0.02 or triggers p_mem sawtooth.
             cond_no_etc_boost = 1.25 if (is_conditioned and (not bool(getattr(rec, "_etc_active", False)))) else 1.0
-            cov_energy_cap_eff = cov_energy_cap * cond_no_etc_boost
-            raw_cov = (cov_r1_floor * cond_no_etc_boost * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
+            if narrow_cond_sp:
+                t_ln = ((lip_coord - 0.08) * (1.0 / 0.06)).clamp(0.0, 1.0)
+                g_lip = torch.where(torch.isfinite(lip_coord), t_ln * t_ln * (3.0 - 2.0 * t_ln), z64)
+                cov_energy_cap_eff = cov_energy_cap * 0.25
+                raw_cov = (cov_r1_floor * 0.20 * g_onman * g_stage2 * g_margin * g_lip) * var_d
+            else:
+                b_est_cov = float(getattr(rec, "_ema_batch_size", 64.0))
+                if (not has_batchnorm) and (not is_conditioned) and 0.0 < b_est_cov < 8.0:
+                    s_b_cov = math.sqrt(max(0.25, b_est_cov / 8.0))
+                    u_sb_cov = _smoothstep01((8.0 - b_est_cov) / 6.0)
+                    lip_lo_sb = _COV_R1_LIP_LO + 0.016 * u_sb_cov
+                    lip_w_sb = _COV_R1_LIP_WIDTH + 0.0115 * u_sb_cov
+                    t_l = ((lip_coord - lip_lo_sb) * (1.0 / lip_w_sb)).clamp(0.0, 1.0)
+                    g_lip = torch.where(torch.isfinite(lip_coord), t_l * t_l * (3.0 - 2.0 * t_l), z64)
+                else:
+                    s_b_cov = 1.0
+                cov_energy_cap_eff = cov_energy_cap * cond_no_etc_boost * s_b_cov
+                raw_cov = (cov_r1_floor * cond_no_etc_boost * s_b_cov * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
             cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / cov_energy_cap_eff))
             cov_floor = torch.where(torch.isfinite(var_d) & torch.isfinite(cov_bounded), cov_bounded, z64)
             lam_acc = lam_cap + float(img_floor) * float(w_acc) + cov_floor
@@ -3455,6 +3551,8 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         has_batchnorm: bool,
         critic_module: Optional[nn.Module],
         is_image_tensor: bool,
+        is_conditioned: bool = False,
+        live_mix: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
     ) -> Tuple[torch.Tensor, Dict[str, Any]]:
         """Execute an H5-amortized skipped step: exact FREE zero-mean logit gauge reusing live ``d_loss`` endpoints."""
         reused_endpoints = False
@@ -3494,6 +3592,17 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                 d_r_2d = _format_logits_2d(d_r_raw, b_r)
                 d_f_2d = _format_logits_2d(d_f_raw, b_f)
                 mean_logit, gauge_pen = self._compute_gauge_penalty(d_r_2d, d_f_2d, x_real)
+                if is_image_tensor:
+                    gauge_pen = self._add_small_b_cond_carrier_gauge(
+                        gauge_pen,
+                        d_r_2d,
+                        d_f_2d,
+                        x_real,
+                        x_fake,
+                        is_conditioned=is_conditioned,
+                        has_batchnorm=has_batchnorm,
+                        live_mix=live_mix,
+                    )
                 pen_gauge = 0.5 * coefficient * gauge_pen
                 if s_therm < 1.0 and pen_gauge.requires_grad and not is_image_tensor:
                     g_u = ((mean_logit.detach().abs() - 0.5) / 1.0).clamp(0.0, 1.0)
@@ -4632,6 +4741,7 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         can_slice_batch: Optional[bool] = None,
         live_rep: Optional[Callable[[torch.Tensor, int], torch.Tensor]] = None,
         live_slice: Optional[Callable[[torch.Tensor, int, int], torch.Tensor]] = None,
+        live_mix: Optional[Callable[[torch.Tensor], torch.Tensor]] = None,
         quantized_fprop: bool = False,
         has_batchnorm: bool = False,
         has_instancenorm: bool = False,
@@ -4682,6 +4792,8 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                 has_batchnorm=has_batchnorm,
                 critic_module=critic_module,
                 is_image_tensor=is_image_tensor,
+                is_conditioned=is_conditioned,
+                live_mix=live_mix,
             )
 
         if not is_image_tensor:
@@ -5335,6 +5447,16 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                         norm_stat = x_real.new_zeros((), dtype=torch.float32)
 
                 _, gauge_pen = self._compute_gauge_penalty(d_r_2d, d_f_2d, x_real)
+                gauge_pen = self._add_small_b_cond_carrier_gauge(
+                    gauge_pen,
+                    d_r_2d,
+                    d_f_2d,
+                    x_real,
+                    x_fake,
+                    is_conditioned=is_conditioned,
+                    has_batchnorm=has_batchnorm,
+                    live_mix=live_mix,
+                )
             finally:
                 self.record._in_penalty = False
 
@@ -5584,6 +5706,36 @@ class UnifiedV21CriticPenalty(_K3PCriticPenalty):
             and (output is _first_output)
         )
 
+        cond_all = (*condition, *condition_kwargs.values())
+        can_mix_cond = bool(
+            cond_all
+            and (not has_batchnorm)
+            and (not has_batch_state)
+            and 1 < base_b < 8
+            and all(
+                isinstance(t, torch.Tensor)
+                and t.is_floating_point()
+                and t.ndim >= 1
+                and int(t.shape[0]) == base_b
+                for t in cond_all
+            )
+        )
+        live_mix: Optional[Callable[[torch.Tensor], torch.Tensor]] = None
+        if can_mix_cond:
+
+            def _live_mix(x_m: torch.Tensor) -> torch.Tensor:
+                mix_args = tuple(
+                    (1.0 / 3.0) * t.detach() + (2.0 / 3.0) * t.detach().roll(1, dims=0)
+                    for t in condition
+                )
+                mix_kwargs = {
+                    k: (1.0 / 3.0) * v.detach() + (2.0 / 3.0) * v.detach().roll(1, dims=0)
+                    for k, v in condition_kwargs.items()
+                }
+                return output(critic(x_m, *mix_args, **mix_kwargs))
+
+            live_mix = _live_mix
+
         step = self.optimizer.record.observed_steps + 1
         penalty, stats = self.regularizer.penalty(
             live,
@@ -5601,6 +5753,7 @@ class UnifiedV21CriticPenalty(_K3PCriticPenalty):
             can_slice_batch=can_slice_batch,
             live_rep=live_rep,
             live_slice=live_slice,
+            live_mix=live_mix,
             quantized_fprop=quantized_fprop,
             has_batchnorm=has_batchnorm,
             has_instancenorm=has_instancenorm,

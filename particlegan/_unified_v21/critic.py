@@ -34,7 +34,7 @@ from .charts import project_transport_features
 
 _MAX_D_PROBES = 2
 _PROBE_SLICE = 32
-_ETC_RING_MAX_SAMPLES = 16
+_ETC_RING_MAX_SAMPLES = 64
 _ETC_RING_MAX_DIM = 16384
 _CONTRAST_RING_MAX_SAMPLES = 16
 _G_SUBMOD_PROBE_CAP = 64
@@ -1181,12 +1181,17 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         # 4*|tanh(m/4) - tanh(m_bar/4)| matches |m - m_bar| near equilibrium while remaining bounded in deep saturation!
         # For ultra-small batches (B < 8), scale ema_rt decay and p_mem PI gains by s_rt = B / 8 directly from d_real's
         # batch size (zero lag, zero new state) for exact constant-160-sample variance across B=2, 4, 8 (0.00e+00 for B >= 8).
+        # On unconditioned small-B runs (EXP3 B=2,4), also match ema_margin decay to s_rt and offset the O(1/B) positive
+        # Jensen floor in pr=sqrt(max(0,new_q)) so finite-batch residual jitter never trips the _MEM_PUSH_HI=0.22 cliff
+        # into a p_mem/Cov-R1 limit-cycle sawtooth (0.00e+00 on all B >= 8 and all conditioned tasks).
         b_obs = int(r_vec.shape[0])
+        is_cond_obs = bool(getattr(self, "t1c_cond_initialized", False))
         if 0 < b_obs < 8:
             s_rt = float(b_obs) / 8.0
             om_rt_eff = (1.0 - _MEM_RT_EMA_BETA) * s_rt
-            b2_eff = prev2.new_tensor((0.90, 1.0 - om_rt_eff))
-            om2_eff = prev2.new_tensor((0.10, om_rt_eff))
+            om_m_eff = 0.10 if is_cond_obs else (0.10 * s_rt)
+            b2_eff = prev2.new_tensor((1.0 - om_m_eff, 1.0 - om_rt_eff))
+            om2_eff = prev2.new_tensor((om_m_eff, om_rt_eff))
         else:
             s_rt = 1.0
             b2_eff = beta2
@@ -1222,7 +1227,8 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         m_abs = m_val.abs()
 
         # F2 packed [4] smoothstep (8 ops total vs ~38 ops across 4 separate _etc_smoothstep01_t calls):
-        g_in = torch.stack((pr_val, m_abs, m_val, m_val)) * ss_mul + ss_add
+        pr_eff = (pr_val - 0.06 * (1.0 - s_rt)) if (s_rt < 1.0 and (not is_cond_obs)) else pr_val
+        g_in = torch.stack((pr_eff, m_abs, m_val, m_val)) * ss_mul + ss_add
         g_t = g_in.clamp(0.0, 1.0)
         g_ss = torch.where(torch.isfinite(g_in), g_t * g_t * (3.0 - 2.0 * g_t), z64)
         g_pr, g_m_hi, g_m_lo, g_starved = g_ss.unbind(0)
@@ -1414,7 +1420,13 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
                     excess_inv_b = max(0.0, (1.0 / float(b_sz)) - (1.0 / 128.0))
                     q_mean = (((mf - mr).square().sum() - (vr + vf) * excess_inv_b) / sc_sq).clamp(-4.0, 100.0)
                     d_var = ((vf - vr) / sc_sq).clamp(-4.0, 100.0)
-                    alpha_q = 0.08 * ((float(b_sz) / 8.0) ** 1.5) if b_sz < 8 else 0.08
+                    is_uncond_sb = b_sz < 8 and c_cond is None and (not bool(getattr(self, "t1c_cond_initialized", False)))
+                    if is_uncond_sb:
+                        alpha_q = 0.08 * ((float(b_sz) / 8.0) ** 2)
+                    elif b_sz < 8:
+                        alpha_q = 0.08 * ((float(b_sz) / 8.0) ** 1.5)
+                    else:
+                        alpha_q = 0.08
                     cand_q = q_mean if step_tag == 0 else ((1.0 - alpha_q) * prev_q_init + alpha_q * q_mean)
                     cand_v = d_var if step_tag == 0 else ((1.0 - alpha_q) * prev_v_init + alpha_q * d_var)
                     fin_qv = torch.isfinite(q_mean) & torch.isfinite(d_var)
