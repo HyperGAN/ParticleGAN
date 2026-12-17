@@ -730,11 +730,13 @@ class UnifiedV21CondFiberBank:
         h1_slow_rr_raw, h1_slow_qr_raw = _solve_dual_hat(k_lin_rr, k_lin_qr, lam_lin, w_slow, eye_r)
 
         a1_raw = eye_r - h1_slow_rr_raw
-        ey1_loo = (a1_raw.float() @ ry_s) / a1_raw.diagonal().clamp_min(0.25).float().unsqueeze(1)
+        ey1_loo = (a1_raw.float() @ ry_s) / a1_raw.diagonal().clamp_min(1e-3).float().unsqueeze(1)
+        ry_energy = float(ry.square().sum().item())
+        var_floor = max(1e-30, 1e-6 * ry_energy)
         yc_s = ry_s - ry_s.mean(dim=0, keepdim=True)
         var_tot_s = float(yc_s.square().sum().item())
-        if var_tot_s > 1e-12:
-            r2_loo_1 = 1.0 - float(ey1_loo.square().sum().item()) / max(var_tot_s, 1e-12)
+        if var_tot_s > var_floor:
+            r2_loo_1 = 1.0 - float(ey1_loo.square().sum().item()) / var_tot_s
         else:
             r2_loo_1 = 0.0
         g1 = _smoothstep01(r2_loo_1 / 0.05)
@@ -744,9 +746,11 @@ class UnifiedV21CondFiberBank:
         h1_sym_qr = g1 * h1_sym_qr_raw + (1.0 - g1) * p_const_sym.expand(n_g, ring_len)
 
         # Underdetermined high-D drift indicator: strictly 0 whenever R >= d_c or y_s is pure noise (r2_loo_1 <= 0).
-        u_drift = _smoothstep01(under_raw / 0.50) * _smoothstep01((r2_loo_1 - 0.015) / 0.065)
+        u_under = _smoothstep01(under_raw / 0.50) * _smoothstep01((r2_loo_1 - 0.015) / 0.065)
 
-        # Stage 2: Heavy-tailed IMQ kernel ridge on Stage-1 residuals (no outer-tail zero collapse) + EB LOO-R^2 gate.
+        # Stage 2: Heavy-tailed IMQ kernel ridge on Stage-1 residuals using exact LOO active-subspace coordinates
+        # z_r_loo = ry_s - ((I - H1_slow) @ ry_s) / diag(I - H1_slow) (zero target leakage, continuous blend in g1)
+        # + EB LOO-R^2 gate.
         d2_rr = torch.cdist(u_r, u_r, p=2.0).square()
         d2_qr = torch.cdist(u_q, u_r, p=2.0).square()
         off_mask = ~torch.eye(ring_len, dtype=torch.bool, device=dev)
@@ -759,22 +763,48 @@ class UnifiedV21CondFiberBank:
         else:
             loc_conf = 1.0
 
-        k_nl_rr = torch.rsqrt(1.0 + d2_rr / med_d2).double()
-        k_nl_qr = torch.rsqrt(1.0 + d2_qr / med_d2).double()
+        a1_slow = eye_r - h1_slow_rr
+        ry1 = a1_slow.float() @ ry_s
+        k_u_rr = torch.rsqrt(1.0 + d2_rr / med_d2)
+        k_u_qr = torch.rsqrt(1.0 + d2_qr / med_d2)
+        if g1 > 1e-4:
+            z_r_raw = ry_s - ry1 / a1_slow.diagonal().clamp_min(0.25).float().unsqueeze(1)
+            z_mean = z_r_raw.mean(dim=0, keepdim=True)
+            z_r_c = z_r_raw - z_mean
+            z_rms = float(z_r_c.square().sum(dim=-1).mean().clamp_min(0.0).sqrt().item())
+            z_rms_floor = max(1e-15, 1e-4 * math.sqrt(ry_energy / float(max(1, ring_len))))
+            if z_rms > z_rms_floor:
+                z_r_n = z_r_c / z_rms
+                z_q_n = ((h1_slow_qr.float() @ ry_s) - z_mean) / z_rms
+                d2z_rr = torch.cdist(z_r_n, z_r_n, p=2.0).square()
+                d2z_qr = torch.cdist(z_q_n, z_r_n, p=2.0).square()
+                med_dz = torch.quantile(d2z_rr[off_mask], 0.50).clamp_min(1e-3)
+                k_z_rr = torch.rsqrt(1.0 + d2z_rr / med_dz)
+                k_z_qr = torch.rsqrt(1.0 + d2z_qr / med_dz)
+                k_nl_rr = ((1.0 - g1) * k_u_rr + g1 * k_z_rr).double()
+                k_nl_qr = ((1.0 - g1) * k_u_qr + g1 * k_z_qr).double()
+            else:
+                k_nl_rr = k_u_rr.double()
+                k_nl_qr = k_u_qr.double()
+        else:
+            k_nl_rr = k_u_rr.double()
+            k_nl_qr = k_u_qr.double()
+
         lam_nl = 0.04 + 0.46 * under_raw
         h2_sym_rr_raw, h2_sym_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_sym, eye_r)
         h2_slow_rr_raw, h2_slow_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_slow, eye_r)
 
-        a1_slow = eye_r - h1_slow_rr
-        ry1 = a1_slow.float() @ ry_s
         var_r1 = float((ry1 - ry1.mean(dim=0, keepdim=True)).square().sum().item())
         a2_raw = eye_r - h2_slow_rr_raw
-        ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(0.25).float().unsqueeze(1)
-        if var_r1 > 1e-12:
-            r2_loo_2 = 1.0 - float(ey2_loo.square().sum().item()) / max(var_r1, 1e-12)
+        ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(1e-3).float().unsqueeze(1)
+        if var_r1 > var_floor:
+            r2_loo_2 = 1.0 - float(ey2_loo.square().sum().item()) / var_r1
         else:
             r2_loo_2 = 0.0
         g2 = _smoothstep01(r2_loo_2 / 0.05)
+        # Gate paired residual alignment seed strictly on statistically proven Stage-2 nonlinear LOO-R^2
+        # (> 0.15..0.30) so stochastic fibers (r2_loo_2 <= 0.11) pay zero extra gradient-variance tax.
+        seed_gate = _smoothstep01((r2_loo_2 - 0.15) / 0.15)
 
         a1_sym = eye_r - h1_sym_rr
         a_sym = (eye_r - g2 * h2_sym_rr_raw) @ a1_sym
@@ -803,6 +833,22 @@ class UnifiedV21CondFiberBank:
         a_sym32 = a_sym.float()
         ex_r = (a_sym32 @ rx_s) / dof_sym
         ey_r = (a_sym32 @ ry_s) / dof_sym
+
+        # Collapse-invariant energy-normalized shared nonlinear-residual correlation rho_var:
+        # strictly 0 in expectation on independent stochastic fibers even when eps_x == 0 (collapsed G).
+        w_sym_n = (w_sym / w_sym.sum().clamp_min(1e-8)).float()
+        dot_xy_r = float((w_sym_n * (ex_r * ey_r).sum(dim=-1)).sum().item())
+        v_ex_r = float((w_sym_n * ex_r.square().sum(dim=-1)).sum().item())
+        v_ey_r = float((w_sym_n * ey_r.square().sum(dim=-1)).sum().item())
+        v_res_floor = max(1e-30, 1e-6 * (ry_energy / float(max(1, ring_len))))
+        rho_var = (
+            dot_xy_r / max(v_ex_r, v_ey_r, v_res_floor)
+            if (v_ex_r > v_res_floor and v_ey_r > v_res_floor)
+            else 0.0
+        )
+        u_nl = _smoothstep01((rho_var - 0.45) / 0.35)
+        u_drift = max(u_under, u_nl)
+        pair_gate = max(u_under * (1.0 - loc_conf * loc_conf), u_nl)
 
         var_x_d = ex_r.square().mean(dim=0)
         var_y_d = ey_r.square().mean(dim=0)
@@ -874,9 +920,7 @@ class UnifiedV21CondFiberBank:
         )
 
         var_gap = float(
-            ((var_x_d - var_y_d).abs() / (var_x_d + var_y_d + 1e-6 * v_iso).clamp_min(1e-10))
-            .mean()
-            .item()
+            ((var_x_d - var_y_d).abs().sum() / (var_x_d + var_y_d).sum().clamp_min(1e-10)).item()
         )
         var_noise_floor = math.sqrt(2.0 / float(max(4, ring_len)))
         var_err_excess = max(0.0, var_gap - var_noise_floor)
@@ -912,6 +956,10 @@ class UnifiedV21CondFiberBank:
             "w_qq_cov": w_qq_cov,
             "sc_ed": sc_ed,
             "u_drift": u_drift,
+            "pair_gate": pair_gate,
+            "rho_var": rho_var,
+            "u_nl": u_nl,
+            "seed_gate": seed_gate,
             "loc_conf": loc_conf,
             "g1": g1,
             "g2": g2,

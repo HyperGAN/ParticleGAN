@@ -3295,6 +3295,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
         preserve_norm_ids: FrozenSet[int] = frozenset(),
         preserve_norm_map: Optional[Dict[int, torch.Tensor]] = None,
         gpu_norm_map: Optional[Dict[int, torch.Tensor]] = None,
+        det_frob_blend: float = 0.0,
     ) -> None:
         """Apply batched Polar Express (2026) + S8 / GramPE3 with 0 syncs on spatial, deep, & m<=128 buckets."""
         if not pending_dense:
@@ -3408,17 +3409,55 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                         if b_len == 1
                         else torch.stack([b_item[7] for b_item in bucket], dim=0)  # type: ignore[misc]
                     )
-                deltas_b = _quintic_ns5_fused(
-                    mats,
-                    smoothing=s_batch_l,
-                    post_settle=post_settle_b,
-                    precomputed_frob=pre_frob_l,
-                    frob_verified=(pre_frob_l is not None),
-                    s_nonneg=True,
-                    mult_batch=mult_b,
-                )
-                if deltas_b.dtype != torch.float32:
-                    deltas_b = deltas_b.float()
+                if (not count_critic_ns) and det_frob_blend > 0.0:
+                    x_f = mats if mats.dtype == torch.float32 else mats.float()
+                    max_abs_f = x_f.abs().amax(dim=(1, 2), keepdim=True)
+                    fin_f = torch.isfinite(max_abs_f)
+                    safe_max_f = torch.where(fin_f & (max_abs_f > 0.0), max_abs_f, max_abs_f.new_ones(()))
+                    x_sc = torch.where(fin_f, x_f / safe_max_f, x_f.new_zeros(()))
+                    frob_sc = x_sc.norm(dim=(1, 2), keepdim=True)
+                    sm_f = math.sqrt(float(m_r))
+                    if has_s_b:
+                        if isinstance(s_batch_l, torch.Tensor):
+                            s_ten_f = (
+                                s_batch_l.to(device=x_f.device, dtype=torch.float32)
+                                .reshape(b_len, 1, 1)
+                                .clamp_min(0.0)
+                            )
+                        else:
+                            s_ten_f = x_f.new_full((1, 1, 1), max(0.0, float(s_batch_l)))
+                        denom_sc = torch.hypot(frob_sc, (s_ten_f * sm_f) / safe_max_f).clamp_min(1e-30)
+                    else:
+                        denom_sc = frob_sc.clamp_min(1e-30)
+                    active_f = fin_f & (frob_sc > 1e-30)
+                    frob_deltas = torch.where(active_f, x_sc * ((sm_f / denom_sc) * mult_b), x_f.new_zeros(()))
+                    if det_frob_blend >= 1.0 - 1e-7:
+                        deltas_b = frob_deltas
+                    else:
+                        ns_deltas = _quintic_ns5_fused(
+                            mats,
+                            smoothing=s_batch_l,
+                            post_settle=post_settle_b,
+                            precomputed_frob=pre_frob_l,
+                            frob_verified=(pre_frob_l is not None),
+                            s_nonneg=True,
+                            mult_batch=mult_b,
+                        )
+                        if ns_deltas.dtype != torch.float32:
+                            ns_deltas = ns_deltas.float()
+                        deltas_b = ns_deltas.mul_(1.0 - det_frob_blend).add_(frob_deltas, alpha=det_frob_blend)
+                else:
+                    deltas_b = _quintic_ns5_fused(
+                        mats,
+                        smoothing=s_batch_l,
+                        post_settle=post_settle_b,
+                        precomputed_frob=pre_frob_l,
+                        frob_verified=(pre_frob_l is not None),
+                        s_nonneg=True,
+                        mult_batch=mult_b,
+                    )
+                    if deltas_b.dtype != torch.float32:
+                        deltas_b = deltas_b.float()
             else:
                 direct_out, prep = pe_prepared[key_b]
                 if direct_out is not None:
@@ -3758,10 +3797,41 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             s_therm = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
             is_simp = bool(getattr(rec, "_simplicial_step", False)) if rec is not None else False
             is_cond_fiber = bool(getattr(rec, "t1c_cond_initialized", False)) if rec is not None else False
+            # Stiff conditional generator cooling floor: prevents late _step_scale=0.15 from double-throttling stiff
+            # conditional MLPs (ema_fg << 0.60) before high-quality mode settling completes; identically 0.0 delta on
+            # well-conditioned conditional tasks (e.g. thermal ema_fg ~ 0.97) and all unconditioned controls.
+            if (not is_critic_opt) and is_cond_fiber:
+                stiff_cond_u = _smoothstep01((0.60 - float(self._ema_func_gain)) / 0.30)
+                if stiff_cond_u > 0.0:
+                    step_scale = max(step_scale, 0.15 + 0.07 * stiff_cond_u)
             obs_b_ema = float(getattr(rec, "_ema_batch_size", 0.0)) if rec is not None else 0.0
             is_small_b = bool(0.0 < obs_b_ema < 16.0)
-            # Small-B G unit-direction EMA applies only to unconditioned small-B where no cross-batch R=256 CondFiberBank smooths G.
-            b1_sb = (0.75 * (1.0 - obs_b_ema / 16.0)) if (is_small_b and (not is_cond_fiber)) else 0.0
+            # Proven nonlinear deterministic conditional edit gate (from bank LOO-R^2 seed_gate, 0 GPU syncs, 0 upper B cap):
+            # smoothly blends rank-deficient noise-SV-whitening Polar NS5 toward matched-norm Frobenius + unit-direction EMA
+            # (reusing existing sb_m & s_eff, 0 new opt state). Identically 0.0 on all stochastic fibers (4B, Exp 5), B<=4,
+            # and all unconditioned tasks (0.00e+00 bit-exact).
+            cond_seed_gate = (
+                float(getattr(rec, "_t1c_cond_seed_gate", 0.0))
+                if ((not is_critic_opt) and is_cond_fiber and rec is not None)
+                else 0.0
+            )
+            if not math.isfinite(cond_seed_gate):
+                cond_seed_gate = 0.0
+            cond_seed_gate = min(1.0, max(0.0, cond_seed_gate))
+            cond_det_g = (
+                cond_seed_gate * _smoothstep01((obs_b_ema - 4.0) / 4.0)
+                if (cond_seed_gate > 0.0 and obs_b_ema > 4.0)
+                else 0.0
+            )
+            # Ultra-small-B (B < 4) uncond G unit-direction EMA (0.65 at B=2, 0.0 at B>=4) OR deterministic cond edit EMA (0.75 * cond_det_g).
+            b1_sb = max(
+                (
+                    (0.65 * _smoothstep01((4.0 - obs_b_ema) / 2.0))
+                    if (is_small_b and (not is_cond_fiber) and obs_b_ema < 4.0)
+                    else 0.0
+                ),
+                0.75 * cond_det_g,
+            )
             use_spatial_polar = self._use_spatial_polar(rec)
             # 3G-M1 Law 2.4 Wide Non-BN Per-Sample-Norm Parity: disable H6 predictive boost & probe skipping on wide GN/LN/IN
             # non-BN critics so G runs verified every-step trust-band secant probes while retaining zero-overhead fast eval forwards.
@@ -3773,7 +3843,8 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             h6_active = bool(self._h6_event and (not wide_psn_non_bn))
             # 3E-M1 Two-Player Spatial Momentum Parity: when critic is pure Frobenius (use_spatial_polar=False, e.g. GN critic),
             # generator also disables H1/H4 heavy-ball momentum so both players maintain exact step-size/momentum parity.
-            h1_enabled = bool(self._h1_h4 and (not is_critic_opt) and use_spatial_polar)
+            # When cond_det_g > 0, unit-direction EMA (sb_m) handles denoising without H4 noise-cosine shrinkage.
+            h1_enabled = bool(self._h1_h4 and (not is_critic_opt) and use_spatial_polar and (cond_det_g <= 0.0))
             # 3E-D2 Hard Law-4 DRAM cap: never allocate BF16 h1_m_buf for wide >131K layers (24.4 MB -> 276 KB on dcgan_r256).
             h1_eff_max_elem = _H1_MAX_ELEM if self._v21_h1_max_elem == 0 else min(self._v21_h1_max_elem, _H1_MAX_ELEM)
             critic_bn_weight_ids = (
@@ -4757,12 +4828,18 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                     d_couple_f *= 2.0 / (1.0 + math.exp(min(ex_m, 40.0)))
                 # Small-B (B < 16) on-manifold logistic margin pacing prevents D from outrunning noisy small-B G
                 # into the m > 1.79 ADA lockout band (strictly 1.0 for all B >= 16, non-spatial cond MLPs, and off-manifold pr >= 0.35).
-                if dc_small_b_onm and math.isfinite(sat_m) and sat_m > 1.0:
-                    pr_sb = float(getattr(rec, "ema_push_res", 1.0))
-                    if math.isfinite(pr_sb) and pr_sb < 0.35:
-                        onm_sb = _smoothstep01((0.35 - pr_sb) / 0.15)
-                        brake_sb = 2.0 / (1.0 + math.exp(min((sat_m - 1.0) / 0.70, 20.0)))
-                        d_couple_f *= (1.0 - onm_sb) + onm_sb * brake_sb
+                # Smoothly tightens from (knee=1.0, temp=0.70) at B >= 6 to (knee=0.85, temp=0.45) at ultra-small B <= 4
+                # (where native ETC needs _etc_ring, while B >= 6 unconditioned critics avoid over-braking).
+                if dc_small_b_onm and math.isfinite(sat_m):
+                    u_us = _smoothstep01((6.0 - obs_b_ema) / 2.0)
+                    knee_sb = 1.0 - 0.15 * u_us
+                    if sat_m > knee_sb:
+                        pr_sb = float(getattr(rec, "ema_push_res", 1.0))
+                        if math.isfinite(pr_sb) and pr_sb < 0.35:
+                            onm_sb = _smoothstep01((0.35 - pr_sb) / 0.15)
+                            temp_sb = 0.70 - 0.25 * u_us
+                            brake_sb = 2.0 / (1.0 + math.exp(min((sat_m - knee_sb) / temp_sb, 20.0)))
+                            d_couple_f *= (1.0 - onm_sb) + onm_sb * brake_sb
 
             # Law 4.2 degree-0 non-stationary shock, covariant scale gauge transport & off-manifold peak relaxation (0 extra syncs):
             shock_gate = 0.0
@@ -5941,6 +6018,7 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 preserve_norm_ids=critic_pre_bn_conv_ids,
                 preserve_norm_map=preserve_norm_map,
                 gpu_norm_map=gpu_norm_map,
+                det_frob_blend=(0.0 if is_critic_opt else cond_det_g),
             )
 
             # 4. Law 4 Generator-Only Event-Triggered C^1 Secant Trust Band with Verified Backtracking (0 critic probes!):
@@ -6014,6 +6092,15 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                             delta_rel = delta_rms / trust_scale
                             push_res = float(getattr(rec, "ema_push_res", 0.0))
                             delta_g_max = (0.045 + 0.16 * min(1.5, push_res)) * step_scale
+                            if is_cond_fiber:
+                                # Condition-aware direct secant trust band: unconditional push_res can vanish while
+                                # conditional fiber mismatch (t1c_cond_ema, pure host float, 0 GPU syncs) is still
+                                # large; cap strictly at 1.35x unconditional base band (inside the 1.50x overshoot gate).
+                                cema_dg = float(getattr(rec, "t1c_cond_ema", 0.0))
+                                if math.isfinite(cema_dg) and 0.85 * cema_dg > push_res:
+                                    base_dg_u = 0.045 + 0.16 * min(1.5, push_res)
+                                    dg_cond = (0.045 + 0.16 * min(1.5, 0.85 * cema_dg)) * step_scale
+                                    delta_g_max = max(delta_g_max, min(1.35 * base_dg_u, dg_cond))
                             if (not is_simp) and (not is_cond_fiber) and push_res > 0.18 and s_therm > 0.10:
                                 off_gate_p = _smoothstep01((push_res - 0.18) / 0.25)
                                 delta_g_min = 0.012 * off_gate_p * step_scale

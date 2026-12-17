@@ -467,20 +467,23 @@ def test_l1_eb_loo_r2_edge_guards_and_stochastic_highd_preservation() -> None:
     """Fix L1 (#94 #1): constant-target / identical-c edge guards (g1=g2=0, finite) & Stoch-512 preservation."""
     g = torch.Generator().manual_seed(17)
 
-    # 1. Constant target after carrier removal (4B_const style: y = c + const, d=512, B=2)
-    bank_c = UnifiedV21CondFiberBank()
-    const_delta = torch.randn((1, 512), generator=g) * 0.1
-    for _ in range(16):
-        c = torch.randn((2, 512), generator=g)
-        y = c + const_delta
-        x = c + const_delta + 0.01 * torch.randn((2, 512), generator=g)
-        bank_c.update_stratum((0,), c, x, y)
-    c_q = torch.randn((2, 512), generator=g)
-    q_c = bank_c.query_stratum((0,), c_q, c_q + const_delta, c_q + const_delta)
-    assert q_c is not None
-    assert q_c["g1"] == 0.0 and q_c["g2"] == 0.0 and q_c["u_drift"] == 0.0
-    assert torch.isfinite(q_c["m_y"]).all() and torch.isfinite(q_c["ey_stat_r"]).all()
-    assert float((q_c["m_y"] - (c_q + const_delta)).abs().max().item()) < 1e-4
+    # 1. Constant target after carrier removal across scales (1e-3, 1.0, 1e+3): scale-relative floor suppresses
+    #    float32 carrier-subtraction residue so g1 == g2 == seed_gate == u_drift == 0 at all scales.
+    const_delta_base = torch.randn((1, 512), generator=g) * 0.1
+    for scale in (1e-3, 1.0, 1e3):
+        bank_c = UnifiedV21CondFiberBank()
+        const_delta = const_delta_base * scale
+        for _ in range(16):
+            c = torch.randn((2, 512), generator=g) * scale
+            y = c + const_delta
+            x = c + const_delta + (0.01 * scale) * torch.randn((2, 512), generator=g)
+            bank_c.update_stratum((0,), c, x, y)
+        c_q = torch.randn((2, 512), generator=g) * scale
+        q_c = bank_c.query_stratum((0,), c_q, c_q + const_delta, c_q + const_delta)
+        assert q_c is not None
+        assert q_c["g1"] == 0.0 and q_c["g2"] == 0.0 and q_c["seed_gate"] == 0.0 and q_c["u_drift"] == 0.0
+        assert torch.isfinite(q_c["m_y"]).all() and torch.isfinite(q_c["ey_stat_r"]).all()
+        assert float((q_c["m_y"] - (c_q + const_delta)).abs().max().item()) < 1e-4 * scale
 
     # 2. Identical conditioning rows (med_d2_raw == 0.0): loc_conf == 1.0, finite loss & grad
     rec_id = UnifiedV21StepRecord()
@@ -634,3 +637,265 @@ def test_l4_unaligned_spatial_and_primal_bit_exact_v20_parity() -> None:
         lp21.backward()
         assert float((lp20 - lp21).abs().item()) == 0.0
         assert float((x_p20.grad - x_p21.grad).abs().max().item()) == 0.0
+
+
+def test_l5_active_subspace_loo_imq_and_linear_null() -> None:
+    """Fix L5 (#127): exact LOO active-subspace Stage-2 IMQ beats ambient IMQ on rank-8 NL and stays 0 on linear null."""
+    g = torch.Generator().manual_seed(107)
+
+    # 1. Rank-8 nonlinear tanh in d=64 (56 nuisance c dims): LOO z_r recovers active subspace -> g2 == 1.0
+    d, rank = 64, 8
+    v1, _ = torch.linalg.qr(torch.randn((d, rank), generator=g))
+    v2, _ = torch.linalg.qr(torch.randn((d, rank), generator=g))
+    bias = torch.randn((1, rank), generator=g) * 0.25
+
+    def _delta_nl(c_in: torch.Tensor) -> torch.Tensor:
+        raw = (torch.tanh(c_in @ v1) + bias) @ v2.T
+        rms = raw.pow(2).mean(dim=-1, keepdim=True).sqrt().clamp_min(1e-6)
+        return (raw / rms) * 0.10
+
+    bank_nl = UnifiedV21CondFiberBank()
+    for _ in range(16):
+        c = torch.randn((16, d), generator=g)
+        y = c + _delta_nl(c) + torch.randn((16, d), generator=g) * 0.005
+        x = c + 0.5 * _delta_nl(c) + torch.randn((16, d), generator=g) * 0.005
+        bank_nl.update_stratum((0,), c, x, y)
+    c_q = torch.randn((16, d), generator=g)
+    y_q = c_q + _delta_nl(c_q) + torch.randn((16, d), generator=g) * 0.005
+    q_nl = bank_nl.query_stratum((0,), c_q, y_q, y_q)
+    assert q_nl is not None
+    assert q_nl["g1"] == 1.0 and q_nl["g2"] == 1.0, f"Expected g1=g2=1.0 on rank-8 NL, got {q_nl['g1']}, {q_nl['g2']}"
+    assert q_nl["seed_gate"] > 0.25, f"Expected seed_gate > 0.25 on rank-8 NL, got {q_nl['seed_gate']}"
+    # Compare against ambient-only residual: Stage 2 active-subspace IMQ reduces m_y out-of-sample error cleanly
+    err_my = float((q_nl["m_y"] - (c_q + _delta_nl(c_q))).square().sum(dim=-1).mean().sqrt().item())
+    rms_d = float(_delta_nl(c_q).square().sum(dim=-1).mean().sqrt().item())
+    assert err_my / rms_d < 0.45, f"L5 active-subspace Stage-2 m_y error too large: {err_my / rms_d:.3f}"
+
+    # 2. Pure-linear + independent stochastic noise null (d_c=64, d_x=512): g1 == 1.0, g2 == 0.0 (no overfit!)
+    w_lin = torch.randn((64, 512), generator=g) / 8.0
+    bank_lin = UnifiedV21CondFiberBank()
+    for _ in range(16):
+        c = torch.randn((16, 64), generator=g)
+        y = c @ w_lin + torch.randn((16, 512), generator=g) * 0.5
+        x = c @ w_lin + torch.randn((16, 512), generator=g) * 0.5
+        bank_lin.update_stratum((0,), c, x, y)
+    c_ql = torch.randn((16, 64), generator=g)
+    y_ql = c_ql @ w_lin + torch.randn((16, 512), generator=g) * 0.5
+    q_lin = bank_lin.query_stratum((0,), c_ql, y_ql, y_ql)
+    assert q_lin is not None
+    assert q_lin["g1"] == 1.0 and q_lin["g2"] == 0.0, f"Pure linear null must keep g2==0, got {q_lin['g2']}"
+    assert q_lin["seed_gate"] == 0.0, f"Pure linear null must keep seed_gate==0, got {q_lin['seed_gate']}"
+
+    # 3. record._t1c_cond_seed_gate hook publication (0.0 on linear/stochastic null, >0.25 on rank-8 NL, untouched in probe)
+    rec_sg = UnifiedV21StepRecord()
+    rec_sg._t1c_cond_seed_gate = 0.0
+    rec_sg.cond_fiber_bank = bank_nl.copy()
+    x_probe = (c_q + 0.5 * _delta_nl(c_q)).requires_grad_(True)
+    rec_sg._in_probe = True
+    _ = unified_v21_conditional_loss(x_probe, y_q, c_q, record=rec_sg)
+    assert rec_sg._t1c_cond_seed_gate == 0.0, "Probe step must not mutate _t1c_cond_seed_gate"
+    rec_sg._in_probe = False
+    _ = unified_v21_conditional_loss(x_probe, y_q, c_q, record=rec_sg)
+    assert 0.25 < rec_sg._t1c_cond_seed_gate <= 1.0, f"Expected published seed_gate > 0.25, got {rec_sg._t1c_cond_seed_gate}"
+    rec_sg.cond_fiber_bank = bank_lin.copy()
+    _ = unified_v21_conditional_loss(y_ql.clone().requires_grad_(True), y_ql, c_ql, record=rec_sg)
+    assert rec_sg._t1c_cond_seed_gate == 0.0, f"Linear null must publish seed_gate==0, got {rec_sg._t1c_cond_seed_gate}"
+
+
+def test_l6_rho_var_collapse_invariance_and_align_seed_zero_bias_scale_invariance() -> None:
+    """Fix L6 (#127): rho_var collapse-invariance, zero-bias align_seed on stochastic fibers, degree-0 scale invariance."""
+    g = torch.Generator().manual_seed(131)
+    d, rank = 64, 8
+    v1, _ = torch.linalg.qr(torch.randn((d, rank), generator=g))
+    v2, _ = torch.linalg.qr(torch.randn((d, rank), generator=g))
+    bias = torch.randn((1, rank), generator=g) * 0.25
+
+    def _delta_nl(c_in: torch.Tensor) -> torch.Tensor:
+        raw = (torch.tanh(c_in @ v1) + bias) @ v2.T
+        rms = raw.pow(2).mean(dim=-1, keepdim=True).sqrt().clamp_min(1e-6)
+        return (raw / rms) * 0.10
+
+    # 1. Deterministic rank-8 NL (truth): rho_var > 0.80 -> u_nl == 1.0, pair_gate == 1.0
+    bank_det = UnifiedV21CondFiberBank()
+    for _ in range(16):
+        c = torch.randn((16, d), generator=g)
+        dl = _delta_nl(c)
+        y = c + dl + torch.randn((16, d), generator=g) * 0.005
+        x = c + dl + torch.randn((16, d), generator=g) * 0.005
+        bank_det.update_stratum((0,), c, x, y)
+    c_q = torch.randn((16, d), generator=g)
+    y_q = c_q + _delta_nl(c_q) + torch.randn((16, d), generator=g) * 0.005
+    q_det = bank_det.query_stratum((0,), c_q, y_q, y_q)
+    assert q_det is not None
+    assert q_det["rho_var"] > 0.80 and q_det["u_nl"] == 1.0 and q_det["pair_gate"] == 1.0
+
+    # 2. Mixed 50% NL + 50% independent stochastic noise (both truth AND collapsed eps_x == 0): u_nl == 0.0!
+    rms_ref = float(_delta_nl(torch.randn((256, d), generator=g)).square().sum(dim=-1).mean().sqrt().item())
+    noise_std_50 = rms_ref / math.sqrt(float(d))
+    for collapsed in (False, True):
+        bank_mix = UnifiedV21CondFiberBank()
+        for _ in range(16):
+            c = torch.randn((16, d), generator=g)
+            dl = _delta_nl(c)
+            y = c + dl + torch.randn((16, d), generator=g) * noise_std_50
+            x = (c + dl) if collapsed else (c + dl + torch.randn((16, d), generator=g) * noise_std_50)
+            bank_mix.update_stratum((0,), c, x, y)
+        c_m = torch.randn((16, d), generator=g)
+        y_m = c_m + _delta_nl(c_m) + torch.randn((16, d), generator=g) * noise_std_50
+        q_m = bank_mix.query_stratum((0,), c_m, c_m + _delta_nl(c_m), y_m)
+        assert q_m is not None
+        assert q_m["rho_var"] < 0.35 and q_m["u_nl"] == 0.0, (
+            f"Mixed 50/50 (collapsed={collapsed}) leaked rho_var={q_m['rho_var']:.3f}, u_nl={q_m['u_nl']:.3f}"
+        )
+
+    # 3. Pure stochastic fiber (b_Y == 0): align_seed has exact zero expected gradient & zero fiber contraction
+    q_x4, _ = torch.linalg.qr(torch.randn((64, 4), generator=g))
+    bank_st = UnifiedV21CondFiberBank()
+    for _ in range(16):
+        c = torch.randn((16, 64), generator=g)
+        y = (0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T
+        x = (0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T
+        bank_st.update_stratum((0,), c, x, y)
+    c_fix = torch.randn((16, 64), generator=g)
+    x_fix = (0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T
+    q_st = bank_st.query_stratum((0,), c_fix, x_fix, (0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T)
+    assert q_st is not None and q_st["u_nl"] == 0.0 and q_st["pair_gate"] == 0.0 and q_st["seed_gate"] == 0.0
+
+    # Average gradient of align_seed over 160 independent stochastic Y draws at true m_y == 0 -> ~0,
+    # AND expected fiber-scale derivative d(align_seed)/ds with real bank m_y_fix -> ~0 (zero contraction!).
+    m_y_fix = q_st["m_y"].float()
+    inv_sc2 = 1.0 / (float(q_st["sc_ed"]) ** 2)
+    grad_sum = torch.zeros_like(x_fix)
+    grad_rms_sum = 0.0
+    ds_sum = 0.0
+    n_mc = 160
+    for _ in range(n_mc):
+        y_mc = (0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T
+        x_var = x_fix.clone().requires_grad_(True)
+        ey_norm0 = torch.rsqrt(1.0 + (y_mc.square().sum(dim=-1) * inv_sc2) / 9.0)
+        align0 = -(x_var * y_mc).sum(dim=-1) * inv_sc2 * ey_norm0
+        align0.mean().backward()
+        assert x_var.grad is not None
+        grad_sum = grad_sum + x_var.grad.detach()
+        grad_rms_sum += float(x_var.grad.detach().norm().item())
+
+        s_p = torch.tensor(1.0, requires_grad=True)
+        x_mc = s_p * ((0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T)
+        ex_q = x_mc - m_y_fix
+        ey_q = y_mc - m_y_fix
+        ey_norm = torch.rsqrt(1.0 + (ey_q.square().sum(dim=-1) * inv_sc2) / 9.0)
+        (-(ex_q * ey_q).sum(dim=-1) * inv_sc2 * ey_norm).mean().backward()
+        assert s_p.grad is not None
+        ds_sum += float(s_p.grad.item())
+    mean_grad_norm = float((grad_sum / float(n_mc)).norm().item())
+    avg_single_norm = grad_rms_sum / float(n_mc)
+    assert mean_grad_norm < 0.20 * avg_single_norm, (
+        f"align_seed non-zero stochastic bias: mean_norm={mean_grad_norm:.5f} vs single={avg_single_norm:.5f}"
+    )
+    assert abs(ds_sum / float(n_mc)) < 0.05, f"align_seed non-zero fiber-scale contraction: {ds_sum / float(n_mc):+.4f}"
+
+    # 4. Exact degree-0 scale invariance of Dual Bank ED + align_seed + Dual Cov under (x, y) -> alpha * (x, y)
+    alpha = 7.3
+    rec1 = UnifiedV21StepRecord()
+    rec1.cond_fiber_bank = bank_st.copy()
+    rec1._in_probe = True
+    rec2 = UnifiedV21StepRecord()
+    b_sc = bank_st.copy()
+    b_sc.strata[(0,)]["ring_x"] = b_sc.strata[(0,)]["ring_x"] * alpha
+    b_sc.strata[(0,)]["ring_y"] = b_sc.strata[(0,)]["ring_y"] * alpha
+    rec2.cond_fiber_bank = b_sc
+    rec2._in_probe = True
+
+    y_fix = (0.5 * torch.randn((16, 4), generator=g)) @ q_x4.T
+    x1 = x_fix.clone().requires_grad_(True)
+    x2 = (x_fix * alpha).clone().requires_grad_(True)
+    l1 = unified_v21_conditional_loss(x1, y_fix, c_fix, record=rec1, imq_active_scale=0.0)
+    l2 = unified_v21_conditional_loss(x2, y_fix * alpha, c_fix, record=rec2, imq_active_scale=0.0)
+    l1.backward()
+    l2.backward()
+    assert abs(float(l1.item()) - float(l2.item())) <= 1e-4 * max(1.0, abs(float(l1.item())))
+    assert x1.grad is not None and x2.grad is not None
+    grad_rel = float((x2.grad * alpha - x1.grad).norm().item() / x1.grad.norm().clamp_min(1e-8).item())
+    assert grad_rel < 1e-4, f"Dual loss+align_seed violated degree-0 scale invariance: grad_rel={grad_rel:.2e}"
+
+
+def test_l7_drift_decoupled_dual_cov_and_energy_weighted_var_gap() -> None:
+    """Fix L7 (#127): ec_q = x - m_x stays unbiased under mean drift shift; energy-weighted var_gap ignores tiny orth dims."""
+    g = torch.Generator().manual_seed(193)
+    d_c, d_x = 64, 512
+    q_x, _ = torch.linalg.qr(torch.randn((d_x, 4), generator=g))
+    fiber_std = 0.35
+
+    # 1. Pure zero-mean noise null in 64D (g1 == g2 == 0) + shifted generator mean (m_x = m_y + shift != m_y):
+    # drift-decoupled Dual-Gram cov (ec_q = x - m_x) stays unbiased at s = 1.0 and restorative at s = 0.4 / 1.8!
+    shift = torch.randn((1, 4), generator=g) @ q_x.T * 0.8
+    bank = UnifiedV21CondFiberBank()
+    for _ in range(20):
+        c = torch.randn((16, d_c), generator=g)
+        y = (fiber_std * torch.randn((16, 4), generator=g)) @ q_x.T
+        x = shift + (fiber_std * torch.randn((16, 4), generator=g)) @ q_x.T
+        bank.update_stratum((0,), c, x, y)
+    q_chk = bank.query_stratum((0,), torch.randn((16, d_c), generator=g), x, y)
+    assert q_chk is not None and q_chk["g1"] == 0.0 and q_chk["g2"] == 0.0, (
+        f"Pure noise null must keep g1=g2=0, got g1={q_chk['g1']}, g2={q_chk['g2']}"
+    )
+
+    cov_grad: dict[float, float] = {}
+    for scale in (0.4, 1.0, 1.8):
+        gs = []
+        for _ in range(40):
+            c = torch.randn((16, d_c), generator=g)
+            y = (fiber_std * torch.randn((16, 4), generator=g)) @ q_x.T
+            eps_x = (fiber_std * torch.randn((16, 4), generator=g)) @ q_x.T
+            s_p = torch.tensor(scale, requires_grad=True)
+            x_s = shift + s_p * eps_x
+            q_s = bank.query_stratum((0,), c, x_s.detach(), y)
+            assert q_s is not None
+            inv_sc2 = 1.0 / (float(q_s["sc_ed"]) ** 2)
+            ey_r = q_s["ey_stat_r"].float()
+            ey_sq = ey_r.square().sum(dim=-1).unsqueeze(0)
+            ec_q = x_s - q_s["m_x"].float()
+            ec_sq = ec_q.square().sum(dim=-1, keepdim=True)
+            s_ey = torch.rsqrt(1.0 + (ey_sq * inv_sc2) / 9.0)
+            s_ec_r = torch.rsqrt(1.0 + (ec_sq.detach().T * inv_sc2) / 9.0)
+            s_ec_q = torch.rsqrt(1.0 + (ec_sq.detach() * inv_sc2) / 9.0)
+            g_xx = ((ec_q @ ec_q.detach().T) * inv_sc2) * s_ec_r * s_ec_q
+            g_xy = ((ec_q @ ey_r.T) * inv_sc2) * s_ey * s_ec_q
+            loss_cov = 0.5 * ((q_s["w_qq_cov"] * g_xx.square()).sum(dim=-1) - (q_s["alpha_q"] * g_xy.square()).sum(dim=-1)).mean()
+            loss_cov.backward()
+            assert s_p.grad is not None and torch.isfinite(s_p.grad)
+            gs.append(float(s_p.grad.item()))
+        cov_grad[scale] = sum(gs) / len(gs)
+    assert cov_grad[0.4] < -0.02, f"Shifted-mean L7 cov failed collapse sign: {cov_grad[0.4]:+.4f}"
+    assert cov_grad[1.8] > +0.05, f"Shifted-mean L7 cov failed inflation sign: {cov_grad[1.8]:+.4f}"
+    assert abs(cov_grad[1.0]) < 0.03, f"Shifted-mean L7 cov biased at s=1.0: {cov_grad[1.0]:+.4f}"
+
+    # 2. Energy-weighted var_gap ignores 508 near-zero orthogonal dims while catching genuine signal variance mismatch
+    bank_orth = UnifiedV21CondFiberBank()
+    for _ in range(16):
+        c = torch.randn((16, d_c), generator=g)
+        # Identical signal variance in first 4 dims; mismatched tiny 1e-5 noise in remaining 508 dims
+        y = torch.zeros((16, d_x))
+        x = torch.zeros((16, d_x))
+        y[:, :4] = torch.randn((16, 4), generator=g)
+        x[:, :4] = torch.randn((16, 4), generator=g)
+        y[:, 4:] = torch.randn((16, d_x - 4), generator=g) * 1e-3
+        bank_orth.update_stratum((0,), c, x, y)
+    q_orth = bank_orth.query_stratum((0,), torch.randn((16, d_c), generator=g), x, y)
+    assert q_orth is not None and q_orth["var_err_sq"] < 0.05, (
+        f"508 near-zero dims hijacked var_err_sq={q_orth['var_err_sq']:.4f}"
+    )
+
+    # Genuine signal mismatch (var_x = 0.04 vs var_y = 1.0 in 4 active dims) MUST still trigger large var_err_sq
+    bank_mis = UnifiedV21CondFiberBank()
+    for _ in range(16):
+        c = torch.randn((16, d_c), generator=g)
+        y = torch.zeros((16, d_x))
+        x = torch.zeros((16, d_x))
+        y[:, :4] = torch.randn((16, 4), generator=g)
+        x[:, :4] = torch.randn((16, 4), generator=g) * 0.2
+        bank_mis.update_stratum((0,), c, x, y)
+    q_mis = bank_mis.query_stratum((0,), torch.randn((16, d_c), generator=g), x, y)
+    assert q_mis is not None and q_mis["var_err_sq"] > 0.45, (
+        f"Genuine signal variance mismatch missed: var_err_sq={q_mis['var_err_sq']:.4f}"
+    )

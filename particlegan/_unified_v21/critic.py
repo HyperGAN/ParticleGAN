@@ -111,6 +111,7 @@ _UNIFIED_V21_PACKET_KEYS = frozenset({
     "d_action_acc",
     "d_amort_count",
     "ema_batch_size",
+    "cond_seed_gate",
     "cond_fiber_bank",
 })
 
@@ -551,6 +552,15 @@ def _validate_unified_v21_packet(packet: Any) -> Dict[str, Any]:
         or float(ema_batch_size) < 0.0
     ):
         raise ValueError("invalid unified_v21 ema_batch_size")
+    cond_seed_gate = packet["cond_seed_gate"]
+    if (
+        isinstance(cond_seed_gate, bool)
+        or not isinstance(cond_seed_gate, (int, float))
+        or not math.isfinite(cond_seed_gate)
+        or float(cond_seed_gate) < 0.0
+        or float(cond_seed_gate) > 1.0
+    ):
+        raise ValueError("invalid unified_v21 cond_seed_gate outside [0, 1]")
     validate_v21_bank_packet(packet["cond_fiber_bank"])
     t1c_sub = {k: packet[k] for k in _T1C_PACKET_KEYS}
     if "atomic_ledger" in packet:
@@ -584,6 +594,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         self.d_action_acc: float = 4.0
         self.d_amort_count: float = 0.0
         self._ema_batch_size: float = 0.0
+        self._t1c_cond_seed_gate: float = 0.0
         self._step_margin_jump_val: float = 0.0
         self._step_margin_cur_val: Optional[float] = None
         self._step_scale_shock_val: bool = False
@@ -1393,7 +1404,12 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
                     fin_qv = torch.isfinite(q_mean) & torch.isfinite(d_var)
                     new_q = torch.where(fin_qv, cand_q, prev_q_init)
                     new_v = torch.where(fin_qv, cand_v, prev_v_init)
-                    var_term = 0.5 * ((1.0 + new_v).clamp_min(0.0).sqrt() - 1.0).abs()
+                    dim_s = max(1, int(xr_eff.shape[1]))
+                    inv_sqrt_d = 1.0 / math.sqrt(float(dim_s))
+                    std_rel = ((1.0 + new_v).clamp_min(0.0).sqrt() - 1.0).abs()
+                    u_col = ((std_rel - 0.22) * (1.0 / 0.25)).clamp(0.0, 1.0)
+                    g_col = u_col * u_col * (3.0 - 2.0 * u_col)
+                    var_term = (0.5 * inv_sqrt_d + 0.5 * (1.0 - inv_sqrt_d) * g_col) * std_rel
                     rel_gap_deb = (new_q.clamp_min(0.0).sqrt() + var_term).clamp_max(10.0)
                     if b_sz >= 64 and is_carrier is not None:
                         mean_gap_st = (xf.mean(dim=0) - xr.mean(dim=0)).norm()
@@ -1574,6 +1590,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
             "d_action_acc": float(self.d_action_acc),
             "d_amort_count": float(self.d_amort_count),
             "ema_batch_size": float(self._ema_batch_size),
+            "cond_seed_gate": float(self._t1c_cond_seed_gate),
             "cond_fiber_bank": self.cond_fiber_bank.to_packet(),
         }
 
@@ -1757,6 +1774,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         self.d_action_acc = float(packet["d_action_acc"])
         self.d_amort_count = float(packet["d_amort_count"])
         self._ema_batch_size = float(packet["ema_batch_size"])
+        self._t1c_cond_seed_gate = float(packet["cond_seed_gate"])
         self._ema6_t = None
         self._ema6_dirty = 0
         self.cond_fiber_bank.load_packet(packet["cond_fiber_bank"])
@@ -1805,6 +1823,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         dup.d_action_acc = float(self.d_action_acc)
         dup.d_amort_count = float(self.d_amort_count)
         dup._ema_batch_size = float(self._ema_batch_size)
+        dup._t1c_cond_seed_gate = float(self._t1c_cond_seed_gate)
         dup._ema6_t = None
         dup._ema6_dirty = 0
         dup._step_margin_jump_t = None
@@ -2121,18 +2140,27 @@ def _unified_v21_critic_forward_hook(
     if rec is not None and torch.is_grad_enabled():
         s = float(getattr(rec, "_thermal_scale", 1.0))
         if s < 1.0 and target.requires_grad:
-            scaled = target * s + target.detach() * (1.0 - s)
-            scaled._t1c_thermally_scaled = True
-            if isinstance(output, torch.Tensor):
-                output = scaled
-                modified = True
-            elif isinstance(output, tuple):
-                output = (scaled, *output[1:])
-                modified = True
-            elif isinstance(output, list):
-                output = [scaled, *output[1:]]
-                modified = True
-            target = scaled
+            # Straight-through thermal cooling applies during D-steps (module.training) and G-steps
+            # (critic_g_step_mode freezes critic params, or x_first comes from G with grad_fn); do not
+            # corrupt standalone D.eval() leaf-input Jacobian probes (e.g. exact critic slope checks).
+            in_eval_grad_probe = (
+                (not module.training)
+                and (x_first is None or x_first.grad_fn is None)
+                and any(p.requires_grad for p in module.parameters())
+            )
+            if not in_eval_grad_probe:
+                scaled = target * s + target.detach() * (1.0 - s)
+                scaled._t1c_thermally_scaled = True
+                if isinstance(output, torch.Tensor):
+                    output = scaled
+                    modified = True
+                elif isinstance(output, tuple):
+                    output = (scaled, *output[1:])
+                    modified = True
+                elif isinstance(output, list):
+                    output = [scaled, *output[1:]]
+                    modified = True
+                target = scaled
 
     if (
         rec is not None

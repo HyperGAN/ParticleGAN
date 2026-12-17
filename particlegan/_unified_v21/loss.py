@@ -3798,6 +3798,8 @@ def unified_v21_conditional_loss(
                         "row_w": float(w_mat_gate) * omega_norm,
                         "s_mass": float(n_g) / float(b_n),
                         "u_drift": float(q["u_drift"]),
+                        "pair_gate": float(q["pair_gate"]),
+                        "seed_gate": float(q["seed_gate"]),
                         "loc_conf": float(q["loc_conf"]),
                     })
                     z_innov = float(q["z_innov"])
@@ -3997,10 +3999,10 @@ def unified_v21_conditional_loss(
                 continue
             sc_ed = float(fr["sc_ed"])
             inv_sc = 1.0 / sc_ed
+            inv_sc2 = inv_sc * inv_sc
             u_dr = float(fr["u_drift"])
-            loc_c = float(fr["loc_conf"])
             eps2 = (1e-3 * sc_ed) ** 2
-            pair_gate = u_dr * (1.0 - loc_c * loc_c)
+            pair_gate = float(fr["pair_gate"])
             if pair_gate > 0.0:
                 has_pair_gate = True
                 diff_xy = x_f32[idx_d] - y_det32[idx_d]
@@ -4025,27 +4027,38 @@ def unified_v21_conditional_loss(
                 rep_scale = (float(n_g - 1) / float(n_g)) if n_g < 8 else 1.0
                 ed_rep = rep_scale * (fr["w_qq"] * d_xx_d).sum(dim=-1)
             else:
-                gram_xx = None
                 ed_rep = ex_q.new_zeros((n_g,))
             ed_row = (ed_attr - ed_rep) * inv_sc
             ed_gate = (1.0 - u_dr) * (1.0 - u_dr)
-            loss_dual_ed = loss_dual_ed + float(fr["s_mass"]) * ed_gate * (fr["row_w"] * ed_row).mean()
+            seed_w = 0.65 * float(fr["seed_gate"])
+            if seed_w > 0.0:
+                ey_q_det = y_det32[idx_d] - fr["m_y"]
+                ey_q_norm = torch.rsqrt(1.0 + (ey_q_det.square().sum(dim=-1) * inv_sc2) / 9.0)
+                align_seed = -(ex_q * ey_q_det).sum(dim=-1) * inv_sc2 * ey_q_norm
+                ed_eff = ed_row + seed_w * align_seed
+            else:
+                ed_eff = ed_row
+            loss_dual_ed = loss_dual_ed + float(fr["s_mass"]) * ed_gate * (fr["row_w"] * ed_eff).mean()
 
-            if cov_op_weight > 0.0 and n_g >= 2 and gram_xx is not None and ed_gate > 0.0:
-                inv_sc2 = inv_sc * inv_sc
+            if cov_op_weight > 0.0 and n_g >= 4 and ed_gate > 0.0:
                 tau2 = 9.0
+                ec_q = x_f32[idx_d] - fr["m_x"]
+                ec_sq = ec_q.square().sum(dim=-1, keepdim=True)
+                ec_det = ec_q.detach()
+                gram_cc = ec_q @ ec_det.T
+                gram_cy = ec_q @ ey_r.T
                 s_ey = torch.rsqrt(1.0 + (ey_sq * inv_sc2) / tau2)
-                s_ex_ref = torch.rsqrt(1.0 + (ex_sq.detach().T * inv_sc2) / tau2)
-                s_ex_q = torch.rsqrt(1.0 + (ex_sq.detach() * inv_sc2) / tau2)
-                g_xx_n = (gram_xx * inv_sc2) * s_ex_ref * s_ex_q
-                g_xy_n = (gram_xy * inv_sc2) * s_ey * s_ex_q
+                s_ec_ref = torch.rsqrt(1.0 + (ec_sq.detach().T * inv_sc2) / tau2)
+                s_ec_q = torch.rsqrt(1.0 + (ec_sq.detach() * inv_sc2) / tau2)
+                g_xx_n = (gram_cc * inv_sc2) * s_ec_ref * s_ec_q
+                g_xy_n = (gram_cy * inv_sc2) * s_ey * s_ec_q
                 cov_pos = (fr["w_qq_cov"] * g_xx_n.square()).sum(dim=-1)
                 cov_neg = (fr["alpha_q"] * g_xy_n.square()).sum(dim=-1)
                 cov_row = 0.5 * (cov_pos - cov_neg)
                 loss_dual_cov = loss_dual_cov + float(fr["s_mass"]) * ed_gate * (fr["row_w"] * cov_row).mean()
         dual_w = float(mean_op_weight) + float(cov_op_weight)
         loss_op = loss_op + (
-            dual_w * (loss_dual_ed + 1.5 * loss_dual_pair) + 5.0 * float(cov_op_weight) * loss_dual_cov
+            dual_w * (loss_dual_ed + 1.5 * loss_dual_pair) + 8.0 * float(cov_op_weight) * loss_dual_cov
         ).to(dtype=x_flat.dtype)
         if has_pair_gate:
             r_pair_worst = float(loss_dual_pair.detach().item())
@@ -4109,6 +4122,13 @@ def unified_v21_conditional_loss(
             s_cond = u_cond * u_cond * (3.0 - 2.0 * u_cond)
             if hasattr(record, "_step_scale"):
                 record._step_scale = float(1.0 - (1.0 - sc_floor) * s_cond)
+            if hasattr(record, "_t1c_cond_seed_gate"):
+                sg_mass = (
+                    sum(float(fr["s_mass"]) * float(fr["seed_gate"]) for fr in dual_frames)
+                    if has_any_dual
+                    else 0.0
+                )
+                record._t1c_cond_seed_gate = float(min(1.0, max(0.0, sg_mass)))
 
     if (
         t1c is not None

@@ -94,6 +94,17 @@ _COV_R1_LIP_WIDTH_BN: float = 0.12
 _COV_R1_MARGIN_LO_BN: float = 0.30
 _COV_R1_MARGIN_WIDTH_BN: float = 0.25
 
+# Causal, degree-0 scale-invariant, unbiased fwAD non-degeneracy critic-slope floor for wide conditioned non-BN critics:
+# prevents logistic equilibrium weight decay (+(1/8)E[D^2]) from collapsing ||grad_x D|| -> 0 once G converges quickly
+# (e.g., high-SNR carrier / zero-init LoRA adapters). Identically 0.0 on all unconditioned controls, BN critics, step 0
+# (uninitialized ema_grad_sq), healthy slopes (lip_coord >= 0.030), and memorizing critics (p_mem >= 0.25).
+# Denominator max(s_ref, s_det) + 1e-10 guarantees |lam_up * s_probe| <= _NONDEGEN_E_CAP pointwise on every step.
+_NONDEGEN_LIP_HI: float = 0.030
+_NONDEGEN_LIP_WIDTH: float = 0.018
+_NONDEGEN_PMEM_LO: float = 0.10
+_NONDEGEN_PMEM_WIDTH: float = 0.15
+_NONDEGEN_E_CAP: float = 0.005
+
 _COV_R1_SS_CACHE: Dict[Tuple[bool, str], Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
 
 
@@ -3070,6 +3081,40 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
         rec.d_amort_count = cnt_new
         return False, 0.0, grad_init, r_bar, ema_pr
 
+    def _compute_nondegen_lam_up(
+        self,
+        s_ref: torch.Tensor,
+        s_det: torch.Tensor,
+        was_init: torch.Tensor,
+        fin_s: torch.Tensor,
+        coord_var: torch.Tensor,
+    ) -> torch.Tensor:
+        """Causal, degree-0 scale-invariant, pointwise-bounded non-degeneracy critic-slope floor (0 host syncs)."""
+        rec = self.record
+        dev = s_det.device
+        ema6_nd = getattr(rec, "_ema6_t", None)
+        if ema6_nd is not None and ema6_nd.device == dev:
+            pm_nd = ema6_nd.double()[2]
+        else:
+            pm_t_nd = getattr(rec, "_p_mem_t", None)
+            pm_nd = (
+                pm_t_nd
+                if (pm_t_nd is not None and pm_t_nd.device == dev)
+                else s_det.new_full((), float(_read_rec_host_attr(rec, "_p_mem_val", "p_mem", 0.0)))
+            )
+        z64_nd = s_det.new_zeros(())
+        var_nd = coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
+        b_est = max(2.0, float(getattr(rec, "_ema_batch_size", 64.0)))
+        var_unb = var_nd * (b_est / (b_est - 1.0))
+        lip_unb = (s_ref.clamp_min(0.0) * var_unb).sqrt()
+        u_low = ((_NONDEGEN_LIP_HI - lip_unb) * (1.0 / _NONDEGEN_LIP_WIDTH)).clamp(0.0, 1.0)
+        g_low = torch.where(torch.isfinite(lip_unb), u_low * u_low * (3.0 - 2.0 * u_low), z64_nd)
+        u_nm = ((pm_nd - _NONDEGEN_PMEM_LO) * (1.0 / _NONDEGEN_PMEM_WIDTH)).clamp(0.0, 1.0)
+        g_nomem = torch.where(torch.isfinite(pm_nd), 1.0 - u_nm * u_nm * (3.0 - 2.0 * u_nm), z64_nd)
+        denom_up = torch.maximum(s_ref.clamp_min(0.0), s_det).clamp_min(1e-38)
+        raw_up = _NONDEGEN_E_CAP * g_low * g_nomem / denom_up
+        return torch.where(was_init & (s_ref > 1e-38) & fin_s & torch.isfinite(raw_up), raw_up, z64_nd)
+
     def _compute_zero_jensen_hill_lambda(
         self,
         s_batch: torch.Tensor,
@@ -3184,11 +3229,17 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
             raw_cov = (cov_r1_floor * cond_no_etc_boost * spatial_cap * g_onman * g_stage2 * g_margin * g_lip) * var_d
             cov_bounded = raw_cov / (1.0 + (raw_cov * s_cap_ref) * (1.0 / cov_energy_cap_eff))
             cov_floor = torch.where(torch.isfinite(var_d) & torch.isfinite(cov_bounded), cov_bounded, z64)
-            lam_eff = (lam_cap + float(img_floor) * float(w_acc) + cov_floor).to(dtype=torch.float32).detach()
+            lam_acc = lam_cap + float(img_floor) * float(w_acc) + cov_floor
         elif img_floor > 0.0:
-            lam_eff = (lam_cap + float(img_floor) * float(w_acc)).to(dtype=torch.float32).detach()
+            lam_acc = lam_cap + float(img_floor) * float(w_acc)
         else:
-            lam_eff = lam_cap.to(dtype=torch.float32).detach()
+            lam_acc = lam_cap
+
+        if img_floor > 0.0 and is_conditioned and (not has_batchnorm) and coord_var is not None:
+            lam_up = self._compute_nondegen_lam_up(s_ref, s_det, was_init, fin_s, coord_var)
+            lam_eff = (lam_acc - lam_up).to(dtype=torch.float32).detach()
+        else:
+            lam_eff = lam_acc.to(dtype=torch.float32).detach()
 
         updated_s = torch.where(was_init, (1.0 - alpha_ema) * prev_s + alpha_ema * s_det, s_det)
         if hasattr(rec, "_ema_grad_sq_t") and hasattr(rec, "_grad_sq_init_t"):
@@ -3237,6 +3288,35 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                 s_obs = s_batch.detach().double().clamp_min(0.0)
                 if s_obs_extra is not None:
                     s_obs = s_obs + s_obs_extra.detach().to(device=s_obs.device, dtype=torch.float64).clamp_min(0.0)
+                # Capture pre-update causal ema_grad_sq for non-degeneracy floor on high-D conditioned critics (0 syncs):
+                dim_v_pre = int(x_real[0].numel()) if (x_real.ndim >= 2 and int(x_real.shape[0]) > 0) else 1
+                is_cond_vec = bool(
+                    dim_v_pre > 16
+                    and self.lambda_floor > 0.0
+                    and getattr(self.record, "t1c_cond_initialized", False)
+                )
+                lam_up_vec: Optional[torch.Tensor] = None
+                if is_cond_vec:
+                    dev_v = s_batch.device
+                    prev_tv = getattr(self.record, "_ema_grad_sq_t", None)
+                    s_ref_v = (
+                        prev_tv.detach().double().clamp_min(0.0)
+                        if (prev_tv is not None and prev_tv.device == dev_v)
+                        else s_obs.new_full((), float(_read_rec_host_attr(self.record, "_ema_grad_sq_val", "ema_grad_sq", 0.0))).clamp_min(0.0)
+                    )
+                    init_tv = getattr(self.record, "_grad_sq_init_t", None)
+                    was_init_v = (
+                        (init_tv.detach().double() > 0.5)
+                        if (init_tv is not None and init_tv.device == dev_v)
+                        else s_obs.new_full((), 1.0 if bool(_read_rec_host_attr(self.record, "_grad_sq_initialized_val", "grad_sq_initialized", False)) else 0.0) > 0.5
+                    )
+                    b_rv = int(x_real.shape[0])
+                    if b_rv >= 2:
+                        cv_v = x_real.detach().float().reshape(b_rv, -1).var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
+                    else:
+                        ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
+                        cv_v = s_obs.new_full((), (ds_v * ds_v) / float(max(1, dim_v_pre)))
+                    lam_up_vec = self._compute_nondegen_lam_up(s_ref_v, s_obs, was_init_v, torch.isfinite(s_obs), cv_v).to(dtype=torch.float32).detach()
                 lam_cap = self._compute_zero_jensen_hill_lambda(
                     s_batch,
                     img_floor=0.0,
@@ -3249,6 +3329,7 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
             else:
                 lam_cap = x_real.new_zeros((), dtype=torch.float32)
                 total = x_real.new_zeros((), dtype=torch.float32)
+                lam_up_vec = None
 
             # 3H-3 + 3J-3 (U4_pou_k100_w50): Partition-of-Unity vector kink/outlier guard at 1.0*kappa
             # (beta >= 10.0) with w_out = 1.0 - 0.80*lam_cap on dim <= 16 (exact low-D) and
@@ -3281,6 +3362,8 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                 total = total + (self.lambda_floor * float(w_acc)) * (
                     self.real_weight * fl_r.mean() + self.fake_weight * fl_f.mean()
                 )
+                if lam_up_vec is not None:
+                    total = total - lam_up_vec * sq_cap_mean
         else:
             cap_r = F.softplus(norm_r - self.kappa, beta=eff_beta).square().mean()
             cap_f = F.softplus(norm_f - self.kappa, beta=eff_beta).square().mean()
@@ -5217,7 +5300,7 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                         coord_var: Optional[torch.Tensor] = None
                         spatial_cap_img = float(getattr(self.record, "_critic_spatial_cap", 0.0))
                         cov_floor_img = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
-                        if img_floor > 0.0 and cov_floor_img > 0.0 and spatial_cap_img > 0.0:
+                        if img_floor > 0.0 and ((cov_floor_img > 0.0 and spatial_cap_img > 0.0) or (is_conditioned and (not has_batchnorm))):
                             if b_r >= 2:
                                 xr_flat = x_real.detach().float().reshape(b_r, -1)
                                 coord_var = xr_flat.var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
