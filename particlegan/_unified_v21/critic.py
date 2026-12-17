@@ -1179,17 +1179,29 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
 
         # Vectorized [2] update for (ema_margin, ema_rt) + C5 sigmoid-gauge tanh margin jump:
         # 4*|tanh(m/4) - tanh(m_bar/4)| matches |m - m_bar| near equilibrium while remaining bounded in deep saturation!
+        # For ultra-small batches (B < 8), scale ema_rt decay and p_mem PI gains by s_rt = B / 8 directly from d_real's
+        # batch size (zero lag, zero new state) for exact constant-160-sample variance across B=2, 4, 8 (0.00e+00 for B >= 8).
+        b_obs = int(r_vec.shape[0])
+        if 0 < b_obs < 8:
+            s_rt = float(b_obs) / 8.0
+            om_rt_eff = (1.0 - _MEM_RT_EMA_BETA) * s_rt
+            b2_eff = prev2.new_tensor((0.90, 1.0 - om_rt_eff))
+            om2_eff = prev2.new_tensor((0.10, om_rt_eff))
+        else:
+            s_rt = 1.0
+            b2_eff = beta2
+            om2_eff = om_beta2
         cur2 = torch.stack((margin, rt_d))
         fin2 = torch.isfinite(cur2)
         j_tanh = 4.0 * (torch.tanh(margin * 0.25) - torch.tanh(prev_m * 0.25)).abs()
         if was_init_host:
-            upd2 = beta2 * prev2 + om_beta2 * cur2
+            upd2 = b2_eff * prev2 + om2_eff * cur2
             next2 = torch.where(fin2, upd2, prev2)
             m_ema, ema_rt_raw = next2.unbind(0)
             self._step_margin_jump_t = torch.where(fin2[0], j_tanh, z64)
         else:
             assert was_init_t is not None
-            upd2 = torch.where(was_init_t, beta2 * prev2 + om_beta2 * cur2, cur2)
+            upd2 = torch.where(was_init_t, b2_eff * prev2 + om2_eff * cur2, cur2)
             next2 = torch.where(fin2, upd2, prev2)
             m_ema, ema_rt_raw = next2.unbind(0)
             self._step_margin_jump_t = torch.where(was_init_t & fin2[0], j_tanh, z64)
@@ -1221,11 +1233,15 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
         r_target_eff = rt_target_base + _MEM_MARGIN_SLOPE * torch.relu(m_abs - _MEM_MARGIN_KNEE)
         err_up = ema_rt - r_target_eff
         err_lo = ema_rt - rt_hold_lo
-        dp_up = (g_eq * g_m_lo) * (_MEM_ETA_UP * err_up)
-        dp_dn = g_eq * (_MEM_ETA_DOWN_HOLD * err_up + torch.where(err_lo < 0.0, _MEM_ETA_DOWN_FAST * err_lo, z64))
-        dp_starved = g_starved * (-_MEM_OFF_RELAX * prev_pm)
+        eta_up_eff = _MEM_ETA_UP * s_rt
+        eta_dn_hold_eff = _MEM_ETA_DOWN_HOLD * s_rt
+        eta_dn_fast_eff = _MEM_ETA_DOWN_FAST * s_rt
+        off_relax_eff = _MEM_OFF_RELAX * s_rt
+        dp_up = (g_eq * g_m_lo) * (eta_up_eff * err_up)
+        dp_dn = g_eq * (eta_dn_hold_eff * err_up + torch.where(err_lo < 0.0, eta_dn_fast_eff * err_lo, z64))
+        dp_starved = g_starved * (-off_relax_eff * prev_pm)
         dp_in = torch.where(err_up >= 0.0, dp_up + dp_starved, torch.minimum(dp_dn, dp_starved))
-        new_pm = (prev_pm + torch.where(g_eq > 0.0, dp_in, -_MEM_OFF_RELAX * prev_pm)).clamp(0.0, 1.0)
+        new_pm = (prev_pm + torch.where(g_eq > 0.0, dp_in, -off_relax_eff * prev_pm)).clamp(0.0, 1.0)
         new_pm_safe = torch.where(torch.isfinite(new_pm), new_pm, prev_pm)
         ema6[:3].copy_(torch.stack((m_ema, ema_rt, new_pm_safe)).float())
         self._ema6_dirty |= (1 << 0) | (1 << 1) | (1 << 2)
@@ -1398,7 +1414,7 @@ class _UnifiedV21RecordMixin(_T1CouplingRecordMixin):
                     excess_inv_b = max(0.0, (1.0 / float(b_sz)) - (1.0 / 128.0))
                     q_mean = (((mf - mr).square().sum() - (vr + vf) * excess_inv_b) / sc_sq).clamp(-4.0, 100.0)
                     d_var = ((vf - vr) / sc_sq).clamp(-4.0, 100.0)
-                    alpha_q = 0.08 * min(1.0, float(b_sz) / 8.0)
+                    alpha_q = 0.08 * ((float(b_sz) / 8.0) ** 1.5) if b_sz < 8 else 0.08
                     cand_q = q_mean if step_tag == 0 else ((1.0 - alpha_q) * prev_q_init + alpha_q * q_mean)
                     cand_v = d_var if step_tag == 0 else ((1.0 - alpha_q) * prev_v_init + alpha_q * d_var)
                     fin_qv = torch.isfinite(q_mean) & torch.isfinite(d_var)

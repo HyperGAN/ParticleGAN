@@ -3803,16 +3803,25 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
             if (not is_critic_opt) and is_cond_fiber:
                 stiff_cond_u = _smoothstep01((0.60 - float(self._ema_func_gain)) / 0.30)
                 if stiff_cond_u > 0.0:
-                    step_scale = max(step_scale, 0.15 + 0.07 * stiff_cond_u)
+                    step_scale = max(step_scale, 0.15 + 0.40 * stiff_cond_u)
             obs_b_ema = float(getattr(rec, "_ema_batch_size", 0.0)) if rec is not None else 0.0
             is_small_b = bool(0.0 < obs_b_ema < 16.0)
+            u_b2 = _smoothstep01((4.0 - obs_b_ema) / 2.0) if (is_small_b and obs_b_ema < 4.0) else 0.0
+            # Exact fixed-norm SDE noise-temperature scaling sqrt(B/4) for ultra-small B < 4 (0.7071 at B=2, exact 1.0 for B >= 4):
+            # applied symmetrically 1:1 to unconditioned G and D (EXP3 B=2), while conditional B=2 G and D (4A/COMB)
+            # retain matched 1:1 full bank/critic speed so D never lags behind G or forgets finite-N memorization slowly.
+            sb_sde = (1.0 - (1.0 - math.sqrt(0.5)) * u_b2) if u_b2 > 0.0 else 1.0
+            if (not is_critic_opt) and (not is_cond_fiber) and u_b2 > 0.0:
+                step_scale *= sb_sde
+            use_spatial_polar = self._use_spatial_polar(rec)
             # Proven nonlinear deterministic conditional edit gate (from bank LOO-R^2 seed_gate, 0 GPU syncs, 0 upper B cap):
             # smoothly blends rank-deficient noise-SV-whitening Polar NS5 toward matched-norm Frobenius + unit-direction EMA
-            # (reusing existing sb_m & s_eff, 0 new opt state). Identically 0.0 on all stochastic fibers (4B, Exp 5), B<=4,
-            # and all unconditioned tasks (0.00e+00 bit-exact).
+            # (reusing existing sb_m & s_eff, 0 new opt state). Gated on use_spatial_polar so non-BN GN spatial critics
+            # preserve exact 3E-M1 two-player spatial momentum parity; identically 0.0 on stochastic fibers (4B, Exp 5),
+            # B<=4, and all unconditioned tasks (0.00e+00 bit-exact).
             cond_seed_gate = (
                 float(getattr(rec, "_t1c_cond_seed_gate", 0.0))
-                if ((not is_critic_opt) and is_cond_fiber and rec is not None)
+                if ((not is_critic_opt) and is_cond_fiber and use_spatial_polar and rec is not None)
                 else 0.0
             )
             if not math.isfinite(cond_seed_gate):
@@ -3823,16 +3832,11 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                 if (cond_seed_gate > 0.0 and obs_b_ema > 4.0)
                 else 0.0
             )
-            # Ultra-small-B (B < 4) uncond G unit-direction EMA (0.65 at B=2, 0.0 at B>=4) OR deterministic cond edit EMA (0.75 * cond_det_g).
+            # Ultra-small-B (B < 4) uncond G unit-direction EMA (0.80 at B=2, 0.0 at B>=4) OR deterministic cond edit EMA (0.75 * cond_det_g).
             b1_sb = max(
-                (
-                    (0.65 * _smoothstep01((4.0 - obs_b_ema) / 2.0))
-                    if (is_small_b and (not is_cond_fiber) and obs_b_ema < 4.0)
-                    else 0.0
-                ),
+                (0.80 * u_b2) if ((not is_cond_fiber) and u_b2 > 0.0) else 0.0,
                 0.75 * cond_det_g,
             )
-            use_spatial_polar = self._use_spatial_polar(rec)
             # 3G-M1 Law 2.4 Wide Non-BN Per-Sample-Norm Parity: disable H6 predictive boost & probe skipping on wide GN/LN/IN
             # non-BN critics so G runs verified every-step trust-band secant probes while retaining zero-overhead fast eval forwards.
             wide_psn_non_bn = bool(
@@ -4840,6 +4844,8 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                             temp_sb = 0.70 - 0.25 * u_us
                             brake_sb = 2.0 / (1.0 + math.exp(min((sat_m - knee_sb) / temp_sb, 20.0)))
                             d_couple_f *= (1.0 - onm_sb) + onm_sb * brake_sb
+            if is_critic_opt and (not is_cond_fiber) and u_b2 > 0.0:
+                d_couple_f *= sb_sde
 
             # Law 4.2 degree-0 non-stationary shock, covariant scale gauge transport & off-manifold peak relaxation (0 extra syncs):
             shock_gate = 0.0
@@ -6095,12 +6101,14 @@ class UnifiedV21Optimizer(UnifiedV11EquilibratedOptimizer):
                             if is_cond_fiber:
                                 # Condition-aware direct secant trust band: unconditional push_res can vanish while
                                 # conditional fiber mismatch (t1c_cond_ema, pure host float, 0 GPU syncs) is still
-                                # large; cap strictly at 1.35x unconditional base band (inside the 1.50x overshoot gate).
+                                # large; cap strictly at 1.35x unconditional base band on stochastic fibers (Exp 5,
+                                # cond_det_g == 0) while smoothly tracking true dg_cond on proven deterministic edits.
                                 cema_dg = float(getattr(rec, "t1c_cond_ema", 0.0))
                                 if math.isfinite(cema_dg) and 0.85 * cema_dg > push_res:
                                     base_dg_u = 0.045 + 0.16 * min(1.5, push_res)
                                     dg_cond = (0.045 + 0.16 * min(1.5, 0.85 * cema_dg)) * step_scale
-                                    delta_g_max = max(delta_g_max, min(1.35 * base_dg_u, dg_cond))
+                                    dg_cond_eff = (1.0 - cond_det_g) * min(1.35 * base_dg_u, dg_cond) + cond_det_g * dg_cond
+                                    delta_g_max = max(delta_g_max, dg_cond_eff)
                             if (not is_simp) and (not is_cond_fiber) and push_res > 0.18 and s_therm > 0.10:
                                 off_gate_p = _smoothstep01((push_res - 0.18) / 0.25)
                                 delta_g_min = 0.012 * off_gate_p * step_scale

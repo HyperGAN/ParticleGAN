@@ -1417,13 +1417,16 @@ def test_stage_b_small_b_etc_dedup_sb_m_pacing_and_fresh_continuation() -> None:
                 f"small-B D brake leaked off-manifold (pr={pr_val}): {disp_s:.4e} vs {disp_l:.4e}"
             )
 
-    # Non-spatial conditional MLP (4A/4B) must NOT allocate sb_m or fire small-B D brake / cond d_couple_f upper gate
+    # Non-spatial conditional MLP (4A/4B) must NOT allocate sb_m or fire small-B D brake / cond d_couple_f upper gate,
+    # keeping exact 1:1 G:D balance at B=2, B=4, and B=64 (while B3-4 applies 1:1 sqrt(0.5) SDE scaling on uncond B=2).
     g_cmlp = copy.deepcopy(g_b4)
+    d_cmlp_b4 = copy.deepcopy(d_dummy)
     d_cmlp_b2 = copy.deepcopy(d_dummy)
     d_cmlp_b64 = copy.deepcopy(d_dummy)
     og_c2, od_c2 = r21.make_optimizers(g_cmlp, d_cmlp_b2, copy.deepcopy(prior_b))
+    _, od_c4 = r21.make_optimizers(copy.deepcopy(g_b4), d_cmlp_b4, copy.deepcopy(prior_b))
     _, od_c64 = r21.make_optimizers(copy.deepcopy(g_b4), d_cmlp_b64, copy.deepcopy(prior_b))
-    for od_c, b_val in ((od_c2, 2.0), (od_c64, 64.0)):
+    for od_c, b_val in ((od_c2, 2.0), (od_c4, 4.0), (od_c64, 64.0)):
         od_c.record.t1c_cond_initialized = True
         od_c.record.ema_batch_size = b_val
         od_c.record.margin_initialized = True
@@ -1431,12 +1434,13 @@ def test_stage_b_small_b_etc_dedup_sb_m_pacing_and_fresh_continuation() -> None:
         od_c.record.ema_push_res = 0.12
         od_c.record._g_func_gain = 0.50
     x_cmlp = torch.randn(4, 8, generator=rng)
-    for d_m, od_c in ((d_cmlp_b2, od_c2), (d_cmlp_b64, od_c64)):
+    for d_m, od_c in ((d_cmlp_b2, od_c2), (d_cmlp_b4, od_c4), (d_cmlp_b64, od_c64)):
         od_c.zero_grad()
         d_m(x_cmlp).mean().backward()
         od_c.step()
-    for p2, p64 in zip(d_cmlp_b2.parameters(), d_cmlp_b64.parameters()):
+    for p2, p4, p64 in zip(d_cmlp_b2.parameters(), d_cmlp_b4.parameters(), d_cmlp_b64.parameters()):
         assert torch.equal(p2, p64), "non-spatial conditional MLP D drifted at B=2 vs B=64"
+        assert torch.equal(p4, p64), "non-spatial conditional MLP D drifted at B=4 vs B=64"
     og_c2.zero_grad()
     loss_cmlp = g_cmlp(x_cmlp).sum()
     constraint_geometry_backward(loss_cmlp, og_c2, (loss_cmlp,))
@@ -1915,7 +1919,7 @@ def test_stage_b2_c3_cond_secant_and_stiff_cooling_floor() -> None:
         og.step()
         return float((gm[0].weight - w0).norm().item())
 
-    # Stiff conditional (ema_fg=0.20 <= 0.30) lifts cooling floor from 0.15 -> 0.22 (exact 1.4667x step),
+    # Stiff conditional (ema_fg=0.20 <= 0.30) lifts cooling floor from 0.15 -> 0.55 (exact 3.6667x step),
     # while well-conditioned conditional (thermal ema_fg=0.97 >= 0.60) and unconditioned stay identically at 0.15!
     disp_stiff_cond = _one_g_step(is_cond=True, ema_fg=0.20, step_scale=0.15)
     disp_stiff_uncond = _one_g_step(is_cond=False, ema_fg=0.20, step_scale=0.15)
@@ -1925,17 +1929,19 @@ def test_stage_b2_c3_cond_secant_and_stiff_cooling_floor() -> None:
         f"C3 stiff floor leaked onto well-conditioned thermal task: {disp_therm_cond:.6e} vs {disp_therm_uncond:.6e}"
     )
     ratio_stiff = disp_stiff_cond / max(disp_stiff_uncond, 1e-12)
-    assert math.isclose(ratio_stiff, 0.22 / 0.15, rel_tol=1e-4, abs_tol=1e-4), (
+    assert math.isclose(ratio_stiff, 0.55 / 0.15, rel_tol=1e-4, abs_tol=1e-4), (
         f"C3 stiff conditional floor ratio unexpected: {ratio_stiff:.4f}"
     )
 
-    # C3b: Condition-aware direct secant trust band lifts delta_g_max using 0.85*cema strictly capped at 1.35x base
-    def _one_secant_disp(*, cema: float) -> float:
+    # C3b: Condition-aware direct secant trust band keeps strict 1.35x cap on stochastic fibers (seed_gate=0, Exp 5)
+    # while smoothly tracking true dg_cond on proven deterministic conditional edits (seed_gate=1, CARRIER RES).
+    def _one_secant_disp(*, cema: float, sg: float = 0.0) -> float:
         gm = copy.deepcopy(g_base)
         dm = copy.deepcopy(d_base)
         og, od = r21.make_optimizers(gm, dm, copy.deepcopy(pr_base))
         od.record.t1c_cond_initialized = True
         od.record.t1c_cond_ema = cema
+        od.record._t1c_cond_seed_gate = sg
         od.record.ema_push_res = 0.0
         od.record.ema_data_scale = 0.20  # small coord_scale so direct secant actively contracts to delta_g_max
         od.record._step_scale = 1.0
@@ -1949,10 +1955,12 @@ def test_stage_b2_c3_cond_secant_and_stiff_cooling_floor() -> None:
         og.step()
         return float((gm[0].weight - w0).norm().item())
 
-    disp_c0 = _one_secant_disp(cema=0.0)
-    disp_c_hi = _one_secant_disp(cema=0.80)
-    assert disp_c_hi > disp_c0 * 1.20, f"C3b cema-aware secant band did not expand: {disp_c_hi:.4e} vs {disp_c0:.4e}"
-    assert disp_c_hi <= disp_c0 * 1.42, f"C3b cema-aware secant band exceeded 1.35x cap: {disp_c_hi:.4e} vs {disp_c0:.4e}"
+    disp_c0 = _one_secant_disp(cema=0.0, sg=0.0)
+    disp_c_hi_stoch = _one_secant_disp(cema=0.80, sg=0.0)
+    disp_c_hi_det = _one_secant_disp(cema=0.80, sg=1.0)
+    assert disp_c_hi_stoch > disp_c0 * 1.20, f"C3b stochastic secant band did not expand: {disp_c_hi_stoch:.4e} vs {disp_c0:.4e}"
+    assert disp_c_hi_stoch <= disp_c0 * 1.42, f"C3b stochastic secant band exceeded 1.35x cap: {disp_c_hi_stoch:.4e} vs {disp_c0:.4e}"
+    assert disp_c_hi_det > disp_c_hi_stoch * 1.50, f"C3b deterministic secant band stayed strangled: {disp_c_hi_det:.4e} vs {disp_c_hi_stoch:.4e}"
 
 
 def test_stage_b2_c4_det_cond_frob_blend_checkpoint_and_uncond_parity() -> None:
@@ -2184,3 +2192,226 @@ else:
             ))
         _assert_state_equal(outs[0][0], outs[1][0], f"uncond_b{bs}_parity.G")
         _assert_state_equal(outs[0][1], outs[1][1], f"uncond_b{bs}_parity.D")
+
+
+def test_stage_b3_sde_b2_constant_sample_ada_spatial_c4_guard_and_continuation() -> None:
+    """Stage B3 (#158/#159): B3-2 spatial C4 parity guard, B3-3 B<8 constant-160-sample ADA/alpha_q, B3-4 B<4 SDE scaling & B3-5 E_CAP."""
+    from particlegan._unified_v21.penalty import _NONDEGEN_E_CAP
+
+    torch.use_deterministic_algorithms(True)
+    torch.set_num_threads(1)
+    rng = torch.Generator().manual_seed(5801)
+
+    # 1. B3-2: Non-BN GN spatial critic (use_spatial_polar=False) must keep cond_det_g == 0 and allocate 0 sb_m buffers
+    #    even when t1c_cond_initialized=True, ema_batch_size=64, and _t1c_cond_seed_gate=0.85 (exact 3E-M1 parity).
+    r21 = get_recipe("unified_v21").replace(
+        z_dim=8, num_particles=16, prior_kind="mog", training_precision="float32", total_steps=50
+    )
+    g_sp = nn.Sequential(nn.Linear(8, 16), nn.SiLU(), nn.Linear(16, 16))
+    d_gn = nn.Sequential(
+        nn.Conv2d(2, 16, 3, padding=1),
+        nn.GroupNorm(4, 16),
+        nn.SiLU(),
+        nn.AdaptiveAvgPool2d(1),
+        nn.Flatten(),
+        nn.Linear(16, 1),
+    )
+    p0 = MoGParticlePrior(num_particles=16, z_dim=8, sigma=0.05)
+    init.deterministic_orthogonal_(g_sp, seed=81)
+    init.deterministic_orthogonal_(d_gn, seed=82)
+    init.deterministic_orthogonal_(p0, seed=83)
+    z_in = torch.randn(8, 8, generator=rng)
+
+    def _run_gn_cond(*, sg: float) -> tuple[nn.Module, Any]:
+        gm = copy.deepcopy(g_sp)
+        dm = copy.deepcopy(d_gn)
+        og, od = r21.make_optimizers(gm, dm, copy.deepcopy(p0))
+        assert not og._use_spatial_polar(od.record)
+        od.record.t1c_cond_initialized = True
+        od.record.ema_batch_size = 64.0
+        od.record._t1c_cond_seed_gate = sg
+        od.record._enable_secant_probe = False
+        for sgn in (1.0, 0.6):
+            og.zero_grad()
+            loss = (gm(z_in) * sgn).sum()
+            constraint_geometry_backward(loss, og, (loss,))
+            og.step()
+        return gm, og
+
+    g_sg0, og_sg0 = _run_gn_cond(sg=0.0)
+    g_sg1, og_sg1 = _run_gn_cond(sg=0.85)
+    for pa, pb in zip(g_sg0.parameters(), g_sg1.parameters()):
+        assert torch.equal(pa, pb), "B3-2 failed: C4 leaked onto non-BN GN spatial critic generator"
+    assert all("sb_m" not in st for st in og_sg1.state.values())
+
+    # 2. B3-3: Constant-160-sample B < 8 ADA scaling (direct from r_vec.shape[0], zero lag on step 0, exact B>=8 parity)
+    def _step_ada(bs: int, steps: int = 35, init_rt: float = 0.0) -> tuple[float, float]:
+        rec = UnifiedV21StepRecord()
+        rec.ema_push_res = 0.08
+        rec.margin_initialized = True
+        rec.ema_margin = 0.40
+        rec.ema_rt = init_rt
+        rec.p_mem = 0.0
+        dr = torch.full((bs,), 0.40)
+        df = torch.full((bs,), 0.0)
+        for _ in range(steps):
+            rec.observe_margin_and_scale(dr, df)
+        return float(rec.ema_rt), float(rec.p_mem)
+
+    rt_b2, pm_b2 = _step_ada(2, steps=35)
+    rt_b4, pm_b4 = _step_ada(4, steps=35)
+    rt_b8, pm_b8 = _step_ada(8, steps=35)
+    rt_b16, pm_b16 = _step_ada(16, steps=35)
+    assert math.isclose(rt_b8, rt_b16, rel_tol=0.0, abs_tol=0.0), "B3-3 drifted at B=8 vs B=16"
+    assert math.isclose(pm_b8, pm_b16, rel_tol=0.0, abs_tol=0.0), "B3-3 p_mem drifted at B=8 vs B=16"
+    assert 0.0 < rt_b2 < rt_b4 < rt_b8, f"B3-3 B<8 ema_rt ordering unexpected: {rt_b2:.4f}, {rt_b4:.4f}, {rt_b8:.4f}"
+    assert 0.0 < pm_b2 < pm_b4 < pm_b8, f"B3-3 B<8 p_mem damping ordering unexpected: {pm_b2:.4f}, {pm_b4:.4f}, {pm_b8:.4f}"
+    # Verify observe_scale alpha_q = 0.08 * (B/8)^1.5 suppresses B=2 Jensen noise floor while B=8 stays exact 0.08
+    rec_q2, rec_q8 = UnifiedV21StepRecord(), UnifiedV21StepRecord()
+    rec_q2.observed_steps = 1
+    rec_q8.observed_steps = 1
+    rec_q2.ema_push_sq = 0.0
+    rec_q8.ema_push_sq = 0.0
+    xr_q = torch.randn(8, 32, generator=rng)
+    xf_q = xr_q + 2.0
+    rec_q2.observe_scale(xr_q[:2], xf_q[:2])
+    rec_q8.observe_scale(xr_q, xf_q)
+    assert rec_q2.ema_push_sq < rec_q8.ema_push_sq * 0.25, (
+        f"B3-3 alpha_q not tightened at B=2: {rec_q2.ema_push_sq:.4f} vs {rec_q8.ema_push_sq:.4f}"
+    )
+
+    # 3. B3-4: Ultra-small-B (B < 4) SDE noise-temperature scaling (0.7071 at B=2 on uncond G, exact 1.0 at B>=4;
+    #    conditional B=2 G remains unscaled so 4A/COMB keep full conditional bank speed).
+    def _single_g_disp(*, is_cond: bool, b_ema: float) -> float:
+        gm = copy.deepcopy(g_sp)
+        dm = copy.deepcopy(d_gn)
+        og, od = r21.make_optimizers(gm, dm, copy.deepcopy(p0))
+        od.record.t1c_cond_initialized = is_cond
+        od.record.ema_batch_size = b_ema
+        od.record._enable_secant_probe = False
+        w0 = gm[0].weight.detach().clone()
+        og.zero_grad()
+        loss = gm(z_in).square().mean()
+        constraint_geometry_backward(loss, og, (loss,))
+        og.step()
+        return float((gm[0].weight - w0).norm().item())
+
+    du_b2 = _single_g_disp(is_cond=False, b_ema=2.0)
+    du_b4 = _single_g_disp(is_cond=False, b_ema=4.0)
+    du_b64 = _single_g_disp(is_cond=False, b_ema=64.0)
+    dc_b2 = _single_g_disp(is_cond=True, b_ema=2.0)
+    assert math.isclose(du_b4, du_b64, rel_tol=0.0, abs_tol=0.0), "B3-4 leaked onto B=4 uncond G"
+    assert math.isclose(du_b2 / du_b4, math.sqrt(0.5), rel_tol=1e-4, abs_tol=1e-4), (
+        f"B3-4 uncond B=2 SDE scale mismatch: {du_b2 / du_b4:.5f}"
+    )
+    assert math.isclose(dc_b2, du_b4, rel_tol=1e-6, abs_tol=1e-7), "B3-4 erroneously slowed cond B=2 G"
+
+    # Uncond B=2 D also gets exact sqrt(0.5) SDE scaling (1:1 matched with uncond G), exact 1.0 for B>=4
+    x_gn = torch.randn(4, 2, 4, 4, generator=rng)
+
+    def _single_d_disp(*, is_cond: bool, b_ema: float) -> float:
+        dm = copy.deepcopy(d_gn)
+        _, od = r21.make_optimizers(copy.deepcopy(g_sp), dm, copy.deepcopy(p0))
+        od.record.t1c_cond_initialized = is_cond
+        od.record.ema_batch_size = b_ema
+        od.record.margin_initialized = True
+        od.record.ema_margin = 0.20
+        od.record.ema_push_res = 0.50
+        w0 = dm[0].weight.detach().clone()
+        od.zero_grad()
+        dm(x_gn).mean().backward()
+        od.step()
+        return float((dm[0].weight - w0).norm().item())
+
+    ddu_b2 = _single_d_disp(is_cond=False, b_ema=2.0)
+    ddu_b4 = _single_d_disp(is_cond=False, b_ema=4.0)
+    ddc_b2 = _single_d_disp(is_cond=True, b_ema=2.0)
+    assert math.isclose(ddu_b2 / ddu_b4, math.sqrt(0.5), rel_tol=1e-4, abs_tol=1e-4), (
+        f"B3-4 uncond B=2 D SDE scale mismatch: {ddu_b2 / ddu_b4:.5f}"
+    )
+    assert math.isclose(ddc_b2, ddu_b4, rel_tol=1e-6, abs_tol=1e-7), "B3-4 erroneously slowed cond B=2 D"
+
+    # 4. B3-5: Variance-matched H5 cadence (B<8 -> 0 skips at B=2, exact bit-parity at B>=8) & H5-cadence-invariant
+    #    symmetric C2 thermostat (_NONDEGEN_LIP_HI=0.0155, _NONDEGEN_LIP_WIDTH=0.0055, _NONDEGEN_E_CAP=0.0010, p_mem>=0.14 off)
+    from particlegan._unified_v21.penalty import (
+        _NONDEGEN_LIP_HI,
+        _NONDEGEN_LIP_WIDTH,
+        _UnifiedV21PenaltyKernel,
+    )
+    assert math.isclose(_NONDEGEN_E_CAP, 0.0010, rel_tol=0.0, abs_tol=1e-12)
+    assert math.isclose(_NONDEGEN_LIP_HI, 0.0155, rel_tol=0.0, abs_tol=1e-12)
+    assert math.isclose(_NONDEGEN_LIP_WIDTH, 0.0055, rel_tol=0.0, abs_tol=1e-12)
+    rec_nd = UnifiedV21StepRecord()
+    rec_nd.grad_sq_initialized = True
+    rec_nd.ema_grad_sq = 1e-4
+    rec_nd.ema_batch_size = 64.0
+    rec_nd.p_mem = 0.15  # >= 0.04 + 0.10 -> strictly 0.0
+    k_nd = _UnifiedV21PenaltyKernel(record=rec_nd, kappa=1.0, real_weight=1.0, fake_weight=1.0, lambda_floor=0.005)
+    assert float(
+        k_nd._compute_nondegen_lam_up(
+            torch.tensor(1e-4, dtype=torch.float64),
+            torch.tensor(1e-4, dtype=torch.float64),
+            torch.tensor(True),
+            torch.tensor(True),
+            torch.tensor(1.0, dtype=torch.float64),
+        ).item()
+    ) == 0.0
+    # Thermostat shuts off cleanly at lip >= 0.0155 (no over-pumping on COMB) while full strength at lip <= 0.010
+    rec_nd.p_mem = 0.0
+    assert float(
+        k_nd._compute_nondegen_lam_up(
+            torch.tensor(0.016 * 0.016, dtype=torch.float64),
+            torch.tensor(0.016 * 0.016, dtype=torch.float64),
+            torch.tensor(True),
+            torch.tensor(True),
+            torch.tensor(1.0, dtype=torch.float64),
+        ).item()
+    ) == 0.0
+    # Spatial & vector paths both scale lam_up by w_acc / w_sum so time-averaged energy == _NONDEGEN_E_CAP per step!
+    lam_sp_u = k_nd._compute_zero_jensen_hill_lambda(
+        torch.tensor(1e-4, dtype=torch.float32),
+        img_floor=0.005,
+        coord_var=torch.tensor(1.0, dtype=torch.float64),
+        has_batchnorm=False,
+        is_conditioned=False,
+        w_acc=4.0,
+    )
+    rec_nd.grad_sq_initialized = True
+    rec_nd.ema_grad_sq = 1e-4
+    lam_sp_c = k_nd._compute_zero_jensen_hill_lambda(
+        torch.tensor(1e-4, dtype=torch.float32),
+        img_floor=0.005,
+        coord_var=torch.tensor(1.0, dtype=torch.float64),
+        has_batchnorm=False,
+        is_conditioned=True,
+        w_acc=4.0,
+    )
+    e_spatial_delta_per_step = (float((lam_sp_u - lam_sp_c).item()) * 2.0 * 1e-4) / 4.0
+    assert e_spatial_delta_per_step <= _NONDEGEN_E_CAP + 1e-9
+    assert e_spatial_delta_per_step > 0.90 * _NONDEGEN_E_CAP
+
+    # Variance-matched H5 gate: B=2 fires every step (w_acc == 1.0), while B=8 and B=64 skip identically!
+    def _h5_trace(b_val: float) -> list[tuple[bool, float]]:
+        rec_h = UnifiedV21StepRecord()
+        rec_h.grad_sq_initialized = True
+        rec_h.ema_grad_sq = 1e-4
+        rec_h.ema_batch_size = b_val
+        rec_h.p_mem = 0.0
+        rec_h.ema_push_res = 0.05
+        rec_h.d_couple_f = 1.0
+        kh = _UnifiedV21PenaltyKernel(
+            record=rec_h, kappa=1.0, real_weight=1.0, fake_weight=1.0, lambda_floor=0.005, h5_amort=True
+        )
+        xr_h = torch.zeros(2, 32)
+        out = []
+        for _ in range(6):
+            fired, w_a, _, _, _ = kh._step_h5_amort_gate(xr_h, xr_h, (), False)
+            out.append((bool(fired), float(w_a)))
+        return out
+
+    tr_b2 = _h5_trace(2.0)
+    tr_b8 = _h5_trace(8.0)
+    tr_b64 = _h5_trace(64.0)
+    assert all(f and w == 1.0 for f, w in tr_b2), f"VM-H5 skipped at B=2: {tr_b2}"
+    assert tr_b8 == tr_b64, f"VM-H5 drifted at B=8 vs B=64: {tr_b8} vs {tr_b64}"
+    assert any(not f for f, _ in tr_b8), f"VM-H5 failed to amortize at B>=8: {tr_b8}"

@@ -94,16 +94,16 @@ _COV_R1_LIP_WIDTH_BN: float = 0.12
 _COV_R1_MARGIN_LO_BN: float = 0.30
 _COV_R1_MARGIN_WIDTH_BN: float = 0.25
 
-# Causal, degree-0 scale-invariant, unbiased fwAD non-degeneracy critic-slope floor for wide conditioned non-BN critics:
-# prevents logistic equilibrium weight decay (+(1/8)E[D^2]) from collapsing ||grad_x D|| -> 0 once G converges quickly
-# (e.g., high-SNR carrier / zero-init LoRA adapters). Identically 0.0 on all unconditioned controls, BN critics, step 0
-# (uninitialized ema_grad_sq), healthy slopes (lip_coord >= 0.030), and memorizing critics (p_mem >= 0.25).
-# Denominator max(s_ref, s_det) + 1e-10 guarantees |lam_up * s_probe| <= _NONDEGEN_E_CAP pointwise on every step.
-_NONDEGEN_LIP_HI: float = 0.030
-_NONDEGEN_LIP_WIDTH: float = 0.018
-_NONDEGEN_PMEM_LO: float = 0.10
-_NONDEGEN_PMEM_WIDTH: float = 0.15
-_NONDEGEN_E_CAP: float = 0.005
+# Causal, degree-0 scale-invariant, H5-cadence-invariant fwAD non-degeneracy critic-slope floor for wide conditioned
+# non-BN critics: prevents logistic equilibrium weight decay (+(1/8)E[D^2]) from collapsing ||grad_x D|| -> 0 once G
+# converges quickly (e.g., high-SNR carrier / zero-init LoRA adapters). Identically 0.0 on all unconditioned controls,
+# BN critics, step 0 (uninitialized ema_grad_sq), healthy slopes (lip_coord >= 0.022), and memorizing critics
+# (p_mem >= 0.14). Denominator max(s_ref, s_det) guarantees |lam_up * s_batch| <= _NONDEGEN_E_CAP per step pointwise.
+_NONDEGEN_LIP_HI: float = 0.0155
+_NONDEGEN_LIP_WIDTH: float = 0.0055
+_NONDEGEN_PMEM_LO: float = 0.04
+_NONDEGEN_PMEM_WIDTH: float = 0.10
+_NONDEGEN_E_CAP: float = 0.0010
 
 _COV_R1_SS_CACHE: Dict[Tuple[bool, str], Tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
 
@@ -3065,7 +3065,11 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
             else:
                 h_lip_floor = 0.0
                 h_lip_mid = 0.0
-            h_lip = max(h_lip_on, h_lip_floor, h_lip_mid)
+            # Variance-matched H5 cadence for B < 8 (exact 1.0 for all B >= 8):
+            # H5-amortized R1/C2 step variance scales as w_acc^2 / B; clamping skips smoothly to 0 as B -> 2
+            # prevents 4x penalty shocks on tiny batches while staying 0.00e+00 bit-exact for all B >= 8.
+            b_h5 = max(2.0, float(getattr(rec, "_ema_batch_size", 64.0)))
+            h_lip = max(h_lip_on, h_lip_floor, h_lip_mid) * _smoothstep01((b_h5 - 2.0) / 6.0)
         should_fire = bool(
             (not grad_init)
             or (acc_new >= (1.0 + 3.0 * h_lip))
@@ -3237,7 +3241,8 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
 
         if img_floor > 0.0 and is_conditioned and (not has_batchnorm) and coord_var is not None:
             lam_up = self._compute_nondegen_lam_up(s_ref, s_det, was_init, fin_s, coord_var)
-            lam_eff = (lam_acc - lam_up).to(dtype=torch.float32).detach()
+            w_sum_nd = max(1e-12, float(self.real_weight + self.fake_weight))
+            lam_eff = (lam_acc - lam_up * (float(w_acc) / w_sum_nd)).to(dtype=torch.float32).detach()
         else:
             lam_eff = lam_acc.to(dtype=torch.float32).detach()
 
@@ -3316,7 +3321,9 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                     else:
                         ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
                         cv_v = s_obs.new_full((), (ds_v * ds_v) / float(max(1, dim_v_pre)))
-                    lam_up_vec = self._compute_nondegen_lam_up(s_ref_v, s_obs, was_init_v, torch.isfinite(s_obs), cv_v).to(dtype=torch.float32).detach()
+                    lam_up_vec = self._compute_nondegen_lam_up(
+                        s_ref_v, s_obs, was_init_v, torch.isfinite(s_obs), cv_v
+                    ).to(dtype=torch.float32).detach()
                 lam_cap = self._compute_zero_jensen_hill_lambda(
                     s_batch,
                     img_floor=0.0,
@@ -3363,7 +3370,8 @@ class _UnifiedV21PenaltyKernel(_UnifiedPenaltyKernel):
                     self.real_weight * fl_r.mean() + self.fake_weight * fl_f.mean()
                 )
                 if lam_up_vec is not None:
-                    total = total - lam_up_vec * sq_cap_mean
+                    w_sum_v = max(1e-12, float(self.real_weight + self.fake_weight))
+                    total = total - (lam_up_vec * (float(w_acc) / w_sum_v)) * sq_cap_mean
         else:
             cap_r = F.softplus(norm_r - self.kappa, beta=eff_beta).square().mean()
             cap_f = F.softplus(norm_f - self.kappa, beta=eff_beta).square().mean()

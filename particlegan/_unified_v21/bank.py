@@ -790,17 +790,29 @@ class UnifiedV21CondFiberBank:
             k_nl_rr = k_u_rr.double()
             k_nl_qr = k_u_qr.double()
 
-        lam_nl = 0.04 + 0.46 * under_raw
-        h2_sym_rr_raw, h2_sym_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_sym, eye_r)
-        h2_slow_rr_raw, h2_slow_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_slow, eye_r)
-
+        lam_nl_lo = 0.04 + 0.46 * under_raw
+        lam_nl_hi = max(lam_nl_lo, 0.07)
         var_r1 = float((ry1 - ry1.mean(dim=0, keepdim=True)).square().sum().item())
-        a2_raw = eye_r - h2_slow_rr_raw
-        ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(1e-3).float().unsqueeze(1)
-        if var_r1 > var_floor:
-            r2_loo_2 = 1.0 - float(ey2_loo.square().sum().item()) / var_r1
+        if lam_nl_hi <= lam_nl_lo + 1e-9 or u_under >= 1.0 - 1e-6:
+            lam_nl = lam_nl_lo
+            h2_slow_rr_raw, h2_slow_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_slow, eye_r)
+            a2_raw = eye_r - h2_slow_rr_raw
+            ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(1e-3).float().unsqueeze(1)
+            r2_loo_2 = (1.0 - float(ey2_loo.square().sum().item()) / var_r1) if var_r1 > var_floor else 0.0
         else:
-            r2_loo_2 = 0.0
+            lam_probe = lam_nl_hi * (1.0 - u_under) + lam_nl_lo * u_under
+            h2_slow_rr_raw, h2_slow_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_probe, w_slow, eye_r)
+            a2_raw = eye_r - h2_slow_rr_raw
+            ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(1e-3).float().unsqueeze(1)
+            r2_loo_2 = (1.0 - float(ey2_loo.square().sum().item()) / var_r1) if var_r1 > var_floor else 0.0
+            s_hi_nl = max(_smoothstep01((r2_loo_2 - 0.15) / 0.10), u_under)
+            lam_nl = lam_nl_hi * (1.0 - s_hi_nl) + lam_nl_lo * s_hi_nl
+            if s_hi_nl > u_under + 1e-4:
+                h2_slow_rr_raw, h2_slow_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_slow, eye_r)
+                a2_raw = eye_r - h2_slow_rr_raw
+                ey2_loo = (a2_raw.float() @ ry1) / a2_raw.diagonal().clamp_min(1e-3).float().unsqueeze(1)
+                r2_loo_2 = (1.0 - float(ey2_loo.square().sum().item()) / var_r1) if var_r1 > var_floor else 0.0
+        h2_sym_rr_raw, h2_sym_qr_raw = _solve_dual_hat(k_nl_rr, k_nl_qr, lam_nl, w_sym, eye_r)
         g2 = _smoothstep01(r2_loo_2 / 0.05)
         # Gate paired residual alignment seed strictly on statistically proven Stage-2 nonlinear LOO-R^2
         # (> 0.15..0.30) so stochastic fibers (r2_loo_2 <= 0.11) pay zero extra gradient-variance tax.
@@ -903,13 +915,29 @@ class UnifiedV21CondFiberBank:
         tr_y = float(ey_stat_r.square().sum(dim=-1).mean().item())
         y_sig_e = float(ry_s.square().sum(dim=-1).mean().item())
         sc_ed = math.sqrt(max(tr_y, 0.10 * y_sig_e, 1e-6))
+        sc_cov2 = max(tr_y, 0.01 * y_sig_e, 1e-30)
+        cov_fib_gate = tr_y / max(tr_y + 0.005 * y_sig_e, 1e-30)
 
-        # Unbiased carrier-free mean and variance discrepancy diagnostics (Gap 1).
-        dm_sym_r = (h_tot_sym_rr.float() @ (rx_s - ry_s)) * inv_s_d.unsqueeze(0)
-        raw_mean_sq = float(dm_sym_r.square().mean().item())
+        # Unbiased carrier-free mean and variance discrepancy diagnostics (Gap 1 / Stage B3).
+        det_soft = max(_smoothstep01((r2_loo_2 - 0.14) / 0.06), u_drift)
+        dm_raw = h_tot_sym_rr.float() @ (rx_s - ry_s)
         h_frob_sq = float(h_tot_sym_rr.square().sum().item())
-        mean_noise_floor = 2.0 * h_frob_sq / float(max(1, ring_len))
-        mean_err_excess = max(0.0, raw_mean_sq - mean_noise_floor)
+        if det_soft >= 1.0 - 1e-6:
+            raw_mean_coord = float((dm_raw * inv_s_d.unsqueeze(0)).square().mean().item())
+            nfl_coord = 2.0 * h_frob_sq / float(max(1, ring_len))
+            mean_err_excess = max(0.0, raw_mean_coord - nfl_coord)
+        else:
+            sc_ed2 = max(sc_ed * sc_ed, 1e-30)
+            raw_mean_iso = float(dm_raw.square().sum(dim=-1).mean().item()) / sc_ed2
+            nfl_iso = 2.0 * (tr_y / sc_ed2) * h_frob_sq / float(max(1, ring_len))
+            mean_err_iso = max(0.0, raw_mean_iso - nfl_iso)
+            if det_soft > 0.0:
+                raw_mean_coord = float((dm_raw * inv_s_d.unsqueeze(0)).square().mean().item())
+                nfl_coord = 2.0 * h_frob_sq / float(max(1, ring_len))
+                mean_err_coord = max(0.0, raw_mean_coord - nfl_coord)
+                mean_err_excess = (1.0 - det_soft) * mean_err_iso + det_soft * mean_err_coord
+            else:
+                mean_err_excess = mean_err_iso
         # Strictly causal cross-batch unbiased conditional mean error ||m_x(c) - m_y(c)||^2 / tr(Cov(Y|c)).
         # m_x_sym_q - m_y_sym_q uses only past ring entries (before update_stratum), so E[cond_mu_sq] == 0
         # identically at P(X|c) == P(Y|c) with zero Kish/ridge bias.
@@ -928,6 +956,7 @@ class UnifiedV21CondFiberBank:
         # Leverage- & scale-unbiased innovation score: avoids false ring purging on stationary small-B high-D
         # streams (e.g. B=2 before ring fills) while preserving fast c_jump adaptation on genuine covariate shifts.
         v_q_mean = float(h_tot_sym_qr.square().sum(dim=1).mean().item())
+        inv_lev2_bar = 1.0 / (1.0 + v_q_mean)
         sc_innov = max(sc_ed * math.sqrt(1.0 + v_q_mean), 1e-4)
         e_y_iso = float((yq - m_y_sym_q).mean(dim=0).norm().item()) * math.sqrt(float(n_g)) / sc_innov
         rx_s_rms = float(
@@ -955,6 +984,10 @@ class UnifiedV21CondFiberBank:
             "w_qq": w_qq_loc,
             "w_qq_cov": w_qq_cov,
             "sc_ed": sc_ed,
+            "sc_cov2": sc_cov2,
+            "cov_fib_gate": cov_fib_gate,
+            "det_soft": det_soft,
+            "inv_lev2_bar": inv_lev2_bar,
             "u_drift": u_drift,
             "pair_gate": pair_gate,
             "rho_var": rho_var,
