@@ -10,7 +10,9 @@ import torch
 
 from benchmarks.toy_audit import api_conditionals, api_contract, api_slider_coverage as sc
 from experiments.forge.adapters import adapter_preflight
-from experiments.forge.contracts import file_hash
+from experiments.forge.contracts import file_hash, stable_hash
+from experiments.forge.initialization import task_initializer
+from experiments.forge.observations import observed_contract
 from experiments.forge.planning import plan_summary, resolve_idea
 from experiments.forge.slider_coverage_adapter import (
     ADAPTER,
@@ -20,7 +22,14 @@ from experiments.forge.slider_coverage_adapter import (
     validate_task,
 )
 from experiments.forge.studies import load_study
-from experiments.forge.views import grade_result, load_tasks, load_view, view_fingerprint
+from experiments.forge.views import (
+    grade_result,
+    load_tasks,
+    load_view,
+    task_evaluation_fingerprint,
+    task_execution_fingerprint,
+    view_fingerprint,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -217,13 +226,42 @@ def test_slider_coverage_software_prefix_gif_rng_and_grading(tmp_path: Path, tas
     assert guards["unintended_rng_deviations"] == 0
 
     # Grader returns a real numerical verdict (PASS or FAIL), never INVALID/INCOMPLETE/BLOCKED.
+    assert ev["scoring_weights"] == "live"
+    assert ev["executed_scoring_weights"] == "live"
     verdict = grade_result(prefix_task, receipt)
     assert verdict["status"] in {"PASS", "FAIL"}, verdict
 
-    # Tampering the observed contract in a real receipt fails closed as INVALID.
+    # Observed contract certification succeeds with zero gaps (required for certified Forge coverage).
+    tid_prefix = prefix_task["id"]
+    protocol = {"seed": 0}
+    runtime = {"device": "cpu"}
+    compute = {"backend": "cpu"}
+    science = {
+        "protocol": protocol,
+        "seed": 0,
+        "runtime": runtime,
+        "compute": compute,
+        "task_initializers": {tid_prefix: task_initializer(prefix_task, cand)},
+        "execution": {tid_prefix: task_execution_fingerprint(prefix_task)},
+        "evaluation": {tid_prefix: task_evaluation_fingerprint(prefix_task)},
+    }
+    witness, gaps = observed_contract(
+        {"candidate": cand, "protocol": protocol, "runtime": runtime, "tasks": {tid_prefix: prefix_task}},
+        {"task_id": tid_prefix, "task_ids": [tid_prefix], "science": science, "compatibility_key": stable_hash(science)},
+        tid_prefix,
+        receipt,
+        {"runtime": runtime, "compute": compute},
+    )
+    assert gaps == [], f"unexpected observed_contract_gaps on {task_id}/{cand_id}: {gaps}"
+    assert witness is not None and witness["sampling"]["scoring_weights"] == "live"
+
+    # Tampering the observed contract or executed_scoring_weights fails closed as INVALID.
     tampered = deepcopy(receipt)
     tampered["evidence"]["slider_coverage_contract"]["kind"] = "tampered"
     assert grade_result(prefix_task, tampered)["status"] == "INVALID"
+    missing_exec_w = deepcopy(receipt)
+    missing_exec_w["evidence"].pop("executed_scoring_weights", None)
+    assert grade_result(prefix_task, missing_exec_w)["status"] == "INVALID"
 
 
 def test_slider_coverage_exact_checkpoint_continuation():

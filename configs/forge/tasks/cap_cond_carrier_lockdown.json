@@ -24,7 +24,7 @@
     "scoring_weights": "live",
     "sources": {
       "benchmarks/toy_audit/api_slider_coverage.py": "9134778716c07921faeef335924f8191573cec1eb23031978db13a4b1f226d89",
-      "experiments/forge/slider_coverage_adapter.py": "cf5317f34697b90ed46309a0a5b5d001303966c12ff1b7d6423046dad78f446e"
+      "experiments/forge/slider_coverage_adapter.py": "23312f8ddb1cd1d9a9bf6ebfa4deafe1dd7bd1bf7670d7aa302bdf576ea1ec1e"
     },
     "thresholds": [
       [

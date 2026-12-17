@@ -261,6 +261,8 @@ def grade(task: dict[str, Any], evidence: dict[str, Any]) -> tuple[str, str] | N
         return "INCOMPLETE", "missing observed slider_coverage execution contract"
     if observed != expected_contract:
         return "INVALID", "observed slider_coverage contract differs from the frozen task"
+    if evidence.get("scoring_weights") != "live" or evidence.get("executed_scoring_weights") != "live":
+        return "INVALID", "slider_coverage requires live scoring weights"
 
     gif = evidence.get("actual_training_gif")
     if not isinstance(gif, dict) or not isinstance(gif.get("sha256"), str) or not gif["sha256"]:
@@ -609,6 +611,7 @@ def run(request: dict[str, Any], task: dict[str, Any], output_dir: Path, device:
         "slider_coverage_contract": _contract_payload(kind, spec),
         "actual_training_gif": gif_receipt,
         "scoring_weights": "live",
+        "executed_scoring_weights": "live",
         "guards": guards,
         "rng_audits": rng_audits,
         **executed_receipt(PUBLIC_PRIOR_CLEAN, eval_output_noise="clean"),
