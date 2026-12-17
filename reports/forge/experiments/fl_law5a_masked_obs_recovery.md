@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `masked-observation` `observation-injectivity` `4d-subspace` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `law5_probe` / `fl_law5a_masked_obs_recovery` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1200` steps |

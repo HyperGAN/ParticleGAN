@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `resbn-depth` `conv1x1-isomorphism` `high-dimensional` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law42_deep_resbn_and_conv1x1_v2` |
 | **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
 | **Update Budget** | `500` steps |

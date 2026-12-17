@@ -11,7 +11,7 @@
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(isolates)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* |
 | **Edge Cases** | `discrete-atomic` `8d-hypercube` `bidirectional-encoder` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `bytegan_bigan` / `bytegan_bigan_dictionary` |
 | **Prior** | `particle_cloud` (sigma=`0.0`, standardize=`False`) |
 | **Update Budget** | `6000` steps |

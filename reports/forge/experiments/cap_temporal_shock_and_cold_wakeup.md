@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `non-stationary-scale-shock` `late-cold-coordinate-wakeup` `peak-norm-freeze` `output-only-metrics` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `capability_probe` / `cap_temporal_shock_and_cold_wakeup` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |

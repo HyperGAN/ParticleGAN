@@ -135,6 +135,17 @@ REVIEW_20261205_GLOBAL_MINIMA_STRETCH = frozenset({
     "global_minima_lp_polytope",
 })
 
+# Tasks intentionally added in the 2026-12-16 PR #748 Slider Coverage rev-27 update (Gaps 1-5 + Exp 7).
+REVIEW_20261216_SLIDER_COVERAGE_REV27 = frozenset({
+    "cap_cond_carrier_lockdown",
+    "cap_cond_fiber_bipolar_det",
+    "cap_cond_secant_and_thermal",
+    "cap_highd_cond_fiber_bank",
+    "cap_cond_finite_sample_memorization",
+    "cap_small_batch_critic_generalization",
+    "slider_adapter_combined_stretch",
+})
+
 
 # Independently registered diagnostics outside the reviewed 90-task cohort.
 POST_AUDIT_DIAGNOSTICS = {
@@ -164,7 +175,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
     task_paths = _all_base_task_paths()
     task_ids = {path.stem for path in task_paths}
     assert POST_AUDIT_DIAGNOSTICS <= task_ids
-    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 91
+    assert len(task_ids - POST_AUDIT_DIAGNOSTICS) == 98
     checked = 0
     for path in task_paths:
         rel = path.relative_to(ROOT).as_posix()
@@ -180,6 +191,7 @@ def test_all_base_tasks_preserve_fingerprints_and_bytes_vs_develop():
             or path.stem in REVIEW_20261202_PROBE_HOST_FIXES
             or path.stem in REVIEW_20261204_FINITE_SAMPLE_PROBE
             or path.stem in REVIEW_20261205_GLOBAL_MINIMA_STRETCH
+            or path.stem in REVIEW_20261216_SLIDER_COVERAGE_REV27
             or path.stem == "grid25_convergence_efficiency"
             or path.stem in POST_AUDIT_DIAGNOSTICS
         ):
@@ -408,7 +420,7 @@ def test_dynamic_laws_registry_and_inline_task_documentation(tmp_path: Path):
 def test_dcgan_r256_renders_scaling_metrics_and_repo_bloat_passes():
     catalog = build_experiment_catalog(ROOT)
     assert set(catalog["experiments"]) == {p.stem for p in _all_base_task_paths()}
-    assert catalog["full_suite_count"] == 70
+    assert catalog["full_suite_count"] == 77
     assert catalog["unimplemented_backlog_count"] == 0
     r256 = (EXPERIMENTS_DIR / "dcgan_performance_r256.md").read_text(encoding="utf-8")
     assert "Median ms/step" in r256

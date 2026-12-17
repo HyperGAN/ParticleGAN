@@ -1,0 +1,146 @@
+{
+  "adapter": "slider_coverage",
+  "dependencies": [],
+  "description": "Recover a smooth nonlinear 64D conditional edit delta(c) under high carrier-to-edit SNR=13.7x in direct mode (x = c + delta(c)) matching the matched residual control (x = delta(c)) without premature false-convergence critic lockdown (rel_delta_l2_err <= 0.20, delta_cos >= 0.96, min_step_scale_while_err_ge_0_50 >= 0.50, critic_slope_med >= 0.01).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 256,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_cond_carrier_lockdown",
+    "minimum_stable_checks": 5,
+    "observations": 24,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_slider_coverage.py": "9134778716c07921faeef335924f8191573cec1eb23031978db13a4b1f226d89",
+      "experiments/forge/slider_coverage_adapter.py": "cf5317f34697b90ed46309a0a5b5d001303966c12ff1b7d6423046dad78f446e"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "direct_rel_delta_l2_err",
+        "<=",
+        0.2
+      ],
+      [
+        "direct_delta_cos",
+        ">=",
+        0.96
+      ],
+      [
+        "direct_min_step_scale_while_err_ge_0_50",
+        ">=",
+        0.5
+      ],
+      [
+        "direct_critic_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "residual_rel_delta_l2_err",
+        "<=",
+        0.2
+      ],
+      [
+        "residual_delta_cos",
+        ">=",
+        0.96
+      ],
+      [
+        "residual_critic_slope_med",
+        ">=",
+        0.01
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_cond_carrier_lockdown",
+    "host_definition": {
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "case_id": "cap_cond_carrier_lockdown",
+      "eval_samples": 256,
+      "execution_path": "public_components",
+      "goal": "Recover a smooth nonlinear 64D conditional edit delta(c) under high carrier-to-edit SNR=13.7x in direct mode (x = c + delta(c)) matching the matched residual control (x = delta(c)) without premature false-convergence critic lockdown (rel_delta_l2_err <= 0.20, delta_cos >= 0.96, min_step_scale_while_err_ge_0_50 >= 0.50, critic_slope_med >= 0.01).",
+      "kind": "cap_cond_carrier_lockdown",
+      "law": "law3_cond_fiber",
+      "minimum_stable_checks": 5,
+      "model": {
+        "dim": 64,
+        "family": "high_snr_residual_mlp64_and_cond_mlp_critic",
+        "hidden_dim": 128,
+        "out_scale": 0.1,
+        "snr_ratio": 13.7
+      },
+      "observations": 24,
+      "paired_arm_scope": "direct_vs_residual_high_snr_carrier",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 16,
+        "num_particles": 64,
+        "z_dim": 4
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1200,
+      "target": "64D paired direct (x = c + delta(c)) and residual (x = delta(c)) conditional fibers at SNR=13.7x with 5% intra-fiber noise (B=16, P=64, MoG sigma=0.25).",
+      "task_id": "cap_cond_carrier_lockdown",
+      "title": "Capability Probe: High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D)",
+      "view_kind": "vector"
+    },
+    "host_source": "benchmarks/toy_audit/api_slider_coverage.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 16,
+      "num_particles": 64,
+      "z_dim": 4
+    },
+    "steps": 1200
+  },
+  "id": "cap_cond_carrier_lockdown",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "slider-coverage-cap_cond_carrier_lockdown"
+  ],
+  "schema_version": 1
+}

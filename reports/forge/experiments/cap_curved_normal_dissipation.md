@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `curved-codim1-normal-bundle` `zero-covariance-nullspace` `direct-ot-bypass-closed` `mean-canceling-orbit` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `capability_probe` / `cap_curved_normal_dissipation` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1000` steps |

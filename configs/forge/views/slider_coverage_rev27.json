@@ -1,0 +1,61 @@
+{
+  "assignments": [
+    {
+      "importance": "diagnostic",
+      "order": 0,
+      "qualification_tier": 1,
+      "task": "cap_cond_carrier_lockdown"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 1,
+      "qualification_tier": 1,
+      "task": "cap_cond_fiber_bipolar_det"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 2,
+      "qualification_tier": 1,
+      "task": "cap_cond_secant_and_thermal"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 3,
+      "qualification_tier": 1,
+      "task": "cap_highd_cond_fiber_bank"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 4,
+      "qualification_tier": 1,
+      "task": "cap_cond_finite_sample_memorization"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 5,
+      "qualification_tier": 1,
+      "task": "cap_small_batch_critic_generalization"
+    },
+    {
+      "importance": "diagnostic",
+      "order": 6,
+      "qualification_tier": 1,
+      "task": "slider_adapter_combined_stretch"
+    }
+  ],
+  "calibration": {
+    "adoption_blocker": "Focused 7-task slider-coverage diagnostic view does not replace whole-suite discriminator_stability qualification.",
+    "status": "provisional"
+  },
+  "eligibility": {},
+  "evidence_scope": "research_diagnostic",
+  "goal": "discriminator_stability",
+  "id": "slider_coverage_rev27",
+  "policy_change_reason": "Matched CUDA research diagnostic view covering the 7 new PR #748 slider-coverage tasks (cap_cond_carrier_lockdown, cap_cond_fiber_bipolar_det, cap_cond_secant_and_thermal, cap_highd_cond_fiber_bank, cap_cond_finite_sample_memorization, cap_small_batch_critic_generalization, slider_adapter_combined_stretch) for fast baseline A/B evaluation without rerunning unchanged rev-26 cells.",
+  "ranking": {
+    "cost_separate": true,
+    "policy": "diagnostic_outcomes_only"
+  },
+  "revision": 1,
+  "schema_version": 1
+}

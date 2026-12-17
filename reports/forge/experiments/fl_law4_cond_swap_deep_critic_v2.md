@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `deep-16-layer-critic` `rank-collapse` `dead-critic-ot-loophole` `skip-free-conditioning` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law4_cond_swap_deep_critic_v2` |
 | **Prior** | `mog` (sigma=`0.08`, standardize=`False`) |
 | **Update Budget** | `800` steps |

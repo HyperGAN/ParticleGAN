@@ -2,9 +2,9 @@
 
 Current task assignments, grouped by goal view and qualification tier. Required tasks gate progression; ranking and diagnostic tasks retain their declared roles.
 
-Catalog: **103 tasks**; **103 assigned** to at least one view; **0 unassigned**. Showing **34/34 views**.
+Catalog: **110 tasks**; **110 assigned** to at least one view; **0 unassigned**. Showing **35/35 views**.
 
-Declared priors across the catalog: **83 MoGParticlePrior**, **20 ParticlePrior** (including **4 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
+Declared priors across the catalog: **90 MoGParticlePrior**, **20 ParticlePrior** (including **4 nonsampled parameter controls**). Every experiment defines `execution.prior` explicitly; candidate and API defaults cannot supply it. `kind: mog` selects `MoGParticlePrior`; `kind: particle_cloud` selects `ParticlePrior`. Sigma alone does not identify the code path. Ordinary Forge MoG tasks require positive sigma; archived zero-sigma MoG evidence keeps its recorded kind. Task sigma is absolute; API demonstrations may instead record the recipe's relative `sigma_rel`.
 
 Reproducible comparisons use the fixed screening seed `0` and candidate-independent named RNG streams. Within each task, candidates share architecture, data law, batch size, prior, initialization, training budget, evaluation cadence and sampling law. Only the declared trainer change varies. The initialization column exposes fixed controls and component policies that take precedence over the deterministic orthogonal fallback; these are separate comparison cohorts. Historical results retain their original bindings.
 
@@ -45,7 +45,7 @@ This report follows changing declarations and published evidence; it selects no 
 | [coupled_player_balance](../../configs/forge/views/coupled_player_balance.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [cpu_step_resources](../../configs/forge/views/cpu_step_resources.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [dcgan_performance](../../configs/forge/views/dcgan_performance.json) | 2 | 4 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
-| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 26 | 11 required, 4 stretch | 28 required, 12 stretch, 1 diagnostic | 3 required | 12 stretch | provisional |
+| [discriminator_stability](../../configs/forge/views/discriminator_stability.json) | 27 | 14 required, 4 stretch | 28 required, 15 stretch, 1 diagnostic | 3 required | 13 stretch | provisional |
 | [encoder_posterior_odds](../../configs/forge/views/encoder_posterior_odds.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [formulation_comparison](../../configs/forge/views/formulation_comparison.json) | 4 | 4 required | 11 required, 1 diagnostic | 1 required | 0 tasks | provisional |
 | [four-laws-adherence-v2](../../configs/forge/views/four-laws-adherence-v2.json) | 2 | 29 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
@@ -64,6 +64,7 @@ This report follows changing declarations and published evidence; it selects no 
 | [quality_coverage](../../configs/forge/views/quality_coverage.json) | 5 | 4 required | 11 required | 0 tasks | 0 tasks | provisional |
 | [r4-occam-ablation-v1](../../configs/forge/views/r4-occam-ablation-v1.json) | 2 | 14 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [rotated_critic_diagnostic](../../configs/forge/views/rotated_critic_diagnostic.json) | 1 | 1 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
+| [slider_coverage_rev27](../../configs/forge/views/slider_coverage_rev27.json) | 1 | 7 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [t3_causal_isolation_stretch](../../configs/forge/views/t3_causal_isolation_stretch.json) | 2 | 2 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
 | [t4-strange-architectures-v1](../../configs/forge/views/t4-strange-architectures-v1.json) | 2 | 6 diagnostic | 0 tasks | 0 tasks | 0 tasks | undeclared |
 | [t4_imbalance_nash_stretch](../../configs/forge/views/t4_imbalance_nash_stretch.json) | 1 | 3 diagnostic | 0 tasks | 0 tasks | 0 tasks | provisional |
@@ -581,7 +582,7 @@ No tasks assigned.
 
 ## discriminator_stability
 
-Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 26; goal: `discriminator_stability`.
+Declaration: [discriminator_stability](../../configs/forge/views/discriminator_stability.json); revision 27; goal: `discriminator_stability`.
 
 Declared calibration status: **provisional**.
 
@@ -591,7 +592,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 1: smoke
 
-11 required, 4 stretch.
+14 required, 4 stretch.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -610,10 +611,13 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [cap_curved_normal_dissipation](../../configs/forge/tasks/cap_curved_normal_dissipation.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-curved-normal-dissipation) | capability_probe / cap_curved_normal_dissipation | 1000 | 300 | — |
 | [cap_temporal_shock_and_cold_wakeup](../../configs/forge/tasks/cap_temporal_shock_and_cold_wakeup.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-temporal-shock-and-cold-wakeup) | capability_probe / cap_temporal_shock_and_cold_wakeup | 1000 | 300 | — |
 | [cap_pure_adversarial_rotation](../../configs/forge/tasks/cap_pure_adversarial_rotation.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-pure-adversarial-rotation) | capability_probe / cap_pure_adversarial_rotation | 800 | 300 | — |
+| [cap_cond_carrier_lockdown](../../configs/forge/tasks/cap_cond_carrier_lockdown.json) | required | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-carrier-lockdown) | slider_coverage / cap_cond_carrier_lockdown | 1200 | 600 | — |
+| [cap_cond_fiber_bipolar_det](../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json) | required | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-fiber-bipolar-det) | slider_coverage / cap_cond_fiber_bipolar_det | 1200 | 600 | — |
+| [cap_cond_secant_and_thermal](../../configs/forge/tasks/cap_cond_secant_and_thermal.json) | required | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-secant-and-thermal) | slider_coverage / cap_cond_secant_and_thermal | 1600 | 600 | — |
 
 ### Tier 2: quality
 
-28 required, 12 stretch, 1 diagnostic.
+28 required, 15 stretch, 1 diagnostic.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -658,6 +662,9 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [global_minima_lp_polytope](../../configs/forge/tasks/global_minima_lp_polytope.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-global-minima-lp-polytope) | global_minima / global_minima_lp_polytope | 3000 | 300 | — |
 | [precision_gaussian_fp32](../../configs/forge/tasks/precision_gaussian_fp32.json) | diagnostic | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-precision-gaussian) | transfer_vector / transfer_sustained | 1000 | 300 | — |
 | [grid25_convergence_efficiency](../../configs/forge/tasks/grid25_convergence_efficiency.json) | [stretch: frontier stretch benchmark beyond the required suite](../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | MoGParticlePrior (sigma=0.05) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-grid25-energy-to-quality) | grid25_energy_to_quality / grid25_energy_to_quality | 1000 | 240 | — |
+| [cap_highd_cond_fiber_bank](../../configs/forge/tasks/cap_highd_cond_fiber_bank.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-highd-cond-fiber-bank) | slider_coverage / cap_highd_cond_fiber_bank | 1600 | 600 | — |
+| [cap_cond_finite_sample_memorization](../../configs/forge/tasks/cap_cond_finite_sample_memorization.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-finite-sample-memorization) | slider_coverage / cap_cond_finite_sample_memorization | 1600 | 900 | — |
+| [cap_small_batch_critic_generalization](../../configs/forge/tasks/cap_small_batch_critic_generalization.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-small-batch-critic-generalization) | slider_coverage / cap_small_batch_critic_generalization | 3200 | 900 | — |
 
 ### Tier 3: endurance
 
@@ -671,7 +678,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 
 ### Tier 4: stress_and_formulations
 
-12 stretch. Nothing here is counted in required qualification; this tier's status is STRETCH and never blocks view-level PASS or later tiers.
+13 stretch. Nothing here is counted in required qualification; this tier's status is STRETCH and never blocks view-level PASS or later tiers.
 
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -687,6 +694,7 @@ Candidate outcomes, metrics and measured costs: [leaderboard](technique-inventor
 | [cgan_overlapping_classes](../../configs/forge/tasks/cgan_overlapping_classes.json) | [stretch: frontier stretch benchmark beyond the required suite](test-dispositions-20261015/README.md#unresolved) | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cgan-overlapping-classes) | cgan_overlap / cgan_overlapping_classes | 3000 | 600 | — |
 | [model_misgan_four_mode](../../configs/forge/tasks/model_misgan_four_mode.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.025) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-model-misgan-four-mode) | public_api_model_toy / transfer_sustained | 1200 | 1800 | — |
 | [ring16_bigan_continuous](../../configs/forge/tasks/ring16_bigan_continuous.json) | [stretch: frontier stretch benchmark beyond the required suite](test-dispositions-20261015/README.md#unresolved) | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-ring16-bigan-continuous) | bigan_continuous / ring16_bigan_continuous | 4000 | 600 | — |
+| [slider_adapter_combined_stretch](../../configs/forge/tasks/slider_adapter_combined_stretch.json) | stretch: frontier stretch benchmark beyond the required suite | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-slider-adapter-combined-stretch) | slider_coverage / slider_adapter_combined_stretch | 1600 | 900 | — |
 
 ## encoder_posterior_odds
 
@@ -1428,6 +1436,50 @@ No published solution leaderboard for this view yet; task registration and relat
 | Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | [rotated_critic_mode_recovery](../../configs/forge/tasks/rotated_critic_mode_recovery.json) | diagnostic | MoGParticlePrior (sigma=0.08) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-rotated-critic-mode-recovery) | rotated_critic / rotated_critic_mode_recovery | 800 | 600 | — |
+
+### Tier 2: quality
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 3: endurance
+
+0 tasks.
+
+No tasks assigned.
+
+### Tier 4: stress_and_formulations
+
+0 tasks.
+
+No tasks assigned.
+
+## slider_coverage_rev27
+
+Declaration: [slider_coverage_rev27](../../configs/forge/views/slider_coverage_rev27.json); revision 1; goal: `discriminator_stability`.
+
+Declared calibration status: **provisional**.
+
+Focused 7-task slider-coverage diagnostic view does not replace whole-suite discriminator_stability qualification.
+
+Declared evidence scope: `research_diagnostic`.
+
+No published solution leaderboard for this view yet; task registration and related API media confer no candidate qualification.
+
+### Tier 1: smoke
+
+7 diagnostic.
+
+| Task | Importance | Prior code path | Initialization / protocol | Experiment guide | Adapter / gate | Declared steps | Timeout (s) | Dependencies / shared execution |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](../../configs/forge/tasks/cap_cond_carrier_lockdown.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-carrier-lockdown) | slider_coverage / cap_cond_carrier_lockdown | 1200 | 600 | — |
+| [cap_cond_fiber_bipolar_det](../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-fiber-bipolar-det) | slider_coverage / cap_cond_fiber_bipolar_det | 1200 | 600 | — |
+| [cap_cond_secant_and_thermal](../../configs/forge/tasks/cap_cond_secant_and_thermal.json) | diagnostic | MoGParticlePrior (sigma=0.1) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-secant-and-thermal) | slider_coverage / cap_cond_secant_and_thermal | 1600 | 600 | — |
+| [cap_highd_cond_fiber_bank](../../configs/forge/tasks/cap_highd_cond_fiber_bank.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-highd-cond-fiber-bank) | slider_coverage / cap_highd_cond_fiber_bank | 1600 | 600 | — |
+| [cap_cond_finite_sample_memorization](../../configs/forge/tasks/cap_cond_finite_sample_memorization.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-cond-finite-sample-memorization) | slider_coverage / cap_cond_finite_sample_memorization | 1600 | 900 | — |
+| [cap_small_batch_critic_generalization](../../configs/forge/tasks/cap_small_batch_critic_generalization.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-cap-small-batch-critic-generalization) | slider_coverage / cap_small_batch_critic_generalization | 3200 | 900 | — |
+| [slider_adapter_combined_stretch](../../configs/forge/tasks/slider_adapter_combined_stretch.json) | diagnostic | MoGParticlePrior (sigma=0.25) | deterministic_orthogonal; screening | [Question, results, GIFs](#experiment-slider-adapter-combined-stretch) | slider_coverage / slider_adapter_combined_stretch | 1600 | 900 | — |
 
 ### Tier 2: quality
 
@@ -2202,6 +2254,171 @@ Related public-API demonstrations, with their own recorded contracts:
 | --- | --- | --- | --- | --- | --- |
 | [api-bytegan-hypercube8](../toy_audit/api_contract/bytegan/media/api-bytegan-hypercube8.gif) | Learn all 256 uniform uint8 bytes on {-1, +1}^8 with an exact-capacity zero-sigma ParticlePrior (256 particles, z_dim=8) in a crisp 1-to-1 bijection without collisions or barycentric ghosts. Scope: Public API stretch variant: exact-capacity zero-sigma ParticlePrior 256-byte hypercube bijection | ParticlePrior (sigma=0) | COMPLETE / FAIL; 4000/4000 updates; valid_particle_fraction == 1.0, valid_unique_bytes == 256 | unified-v12 / cuda:0 / 57443bbe93c3 | [definition](../toy_audit/api_contract/bytegan/publication.json); [readout](../toy_audit/api_contract/bytegan/publication.json); [recipe and provenance](../toy_audit/api_contract/bytegan/publication.json) |
 
+### Experiment: cap-cond-carrier-lockdown
+
+Recover a smooth nonlinear 64D conditional edit delta(c) under high carrier-to-edit SNR=13.7x in direct mode (x = c + delta(c)) matching the matched residual control (x = delta(c)) without premature false-convergence critic lockdown (rel_delta_l2_err <= 0.20, delta_cos >= 0.96, min_step_scale_while_err_ge_0_50 >= 0.50, critic_slope_med >= 0.01).
+
+Forge declarations: [cap_cond_carrier_lockdown](../../configs/forge/tasks/cap_cond_carrier_lockdown.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_cond_carrier_lockdown](../../configs/forge/tasks/cap_cond_carrier_lockdown.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| direct_rel_delta_l2_err | <= 0.2 |
+| direct_delta_cos | >= 0.96 |
+| direct_min_step_scale_while_err_ge_0_50 | >= 0.5 |
+| direct_critic_slope_med | >= 0.01 |
+| residual_rel_delta_l2_err | <= 0.2 |
+| residual_delta_cos | >= 0.96 |
+| residual_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-cond-fiber-bipolar-det
+
+Suppress spurious bipolar latent z-splitting and recover deterministic 512D high-SNR (13.7x) conditional edits (Var(y\|c)=0) at minibatch B=2 on both shared-edit and nonlinear zero-mean targets with live D(x,c) and zero-init adapter up-projection (spurious_z_spread_ratio <= 0.10, orth_z_spread_ratio <= 0.08, rel_delta_l2_err <= 0.25, critic_slope_med >= 0.01).
+
+Forge declarations: [cap_cond_fiber_bipolar_det](../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_cond_fiber_bipolar_det](../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| const_spurious_z_spread_ratio | <= 0.1 |
+| const_orth_z_spread_ratio | <= 0.08 |
+| const_rel_delta_l2_err | <= 0.25 |
+| const_critic_slope_med | >= 0.01 |
+| nl_spurious_z_spread_ratio | <= 0.1 |
+| nl_orth_z_spread_ratio | <= 0.08 |
+| nl_rel_delta_l2_err | <= 0.25 |
+| nl_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-cond-finite-sample-memorization
+
+Generalize on a finite N=256 continuous-conditioned (c in R^16) 32x32x3 RGB manifold under a >12K params/sample projection critic D(x,c) without memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_cond_color_corr >= 0.70, arm_c_critic_slope_med >= 0.01), preserving matched Arm A streaming and Arm B Small-D convergence.
+
+Forge declarations: [cap_cond_finite_sample_memorization](../../configs/forge/tasks/cap_cond_finite_sample_memorization.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_cond_finite_sample_memorization](../../configs/forge/tasks/cap_cond_finite_sample_memorization.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| arm_a_feature_fid | <= 45 |
+| arm_a_class_coverage | >= 0.9 |
+| arm_a_nn_gen_ratio | >= 0.85 |
+| arm_a_cond_color_corr | >= 0.7 |
+| arm_a_critic_slope_med | >= 0.01 |
+| arm_b_feature_fid | <= 55 |
+| arm_b_class_coverage | >= 0.9 |
+| arm_b_nn_gen_ratio | >= 0.85 |
+| arm_b_r_v | <= 0.55 |
+| arm_b_cond_color_corr | >= 0.65 |
+| arm_b_critic_slope_med | >= 0.01 |
+| arm_c_feature_fid | <= 45 |
+| arm_c_pixel_diversity_ratio | >= 0.75 |
+| arm_c_pixel_diversity_ratio | <= 1.25 |
+| arm_c_class_coverage | >= 0.9 |
+| arm_c_nn_gen_ratio | >= 0.85 |
+| arm_c_r_v | <= 0.45 |
+| arm_c_acc_gap | <= 0.25 |
+| arm_c_cond_color_corr | >= 0.7 |
+| arm_c_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-cond-secant-and-thermal
+
+Keep realized functional-step secant trust active on stiff cubic 2-arg conditional G(z,c) shifted-ring (hq >= 0.85, sw1 <= 0.15) and hook-injected frozen-backbone adapters (hq >= 0.80, sw1 <= 0.22; both overshoot_frac <= 0.05, max_delta_rel <= 2.0, full mode coverage) while sustaining smooth conditional 2D Gaussian thermal equilibrium settling (mean_err <= 0.08, cov_err <= 0.20, late_mean_ptp <= 0.05, late_step_jitter_rms <= 0.01).
+
+Forge declarations: [cap_cond_secant_and_thermal](../../configs/forge/tasks/cap_cond_secant_and_thermal.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_cond_secant_and_thermal](../../configs/forge/tasks/cap_cond_secant_and_thermal.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cond_mode_coverage_frac | == 1 |
+| cond_hq_fraction | >= 0.85 |
+| cond_mass_tv | <= 0.15 |
+| cond_sw1 | <= 0.15 |
+| cond_overshoot_frac | <= 0.05 |
+| cond_max_delta_rel | <= 2 |
+| cond_critic_slope_med | >= 0.01 |
+| hook_mode_coverage_frac | == 1 |
+| hook_hq_fraction | >= 0.8 |
+| hook_mass_tv | <= 0.15 |
+| hook_sw1 | <= 0.22 |
+| hook_overshoot_frac | <= 0.05 |
+| hook_max_delta_rel | <= 2 |
+| hook_critic_slope_med | >= 0.01 |
+| thermal_mean_err | <= 0.08 |
+| thermal_cov_err | <= 0.2 |
+| thermal_late_mean_ptp | <= 0.05 |
+| thermal_late_step_jitter_rms | <= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.1) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: cap-curved-normal-dissipation
 
 Sustain genuine equilibrium normal-bundle critic dissipation on the curved codimension-1 circle S^1_R (R=1.5, ker(Sigma_Y)={0}) without direct-OT or dead-critic bypasses (eq_normal_grad_decay <= 0.65, critic_whitened_slope_med >= 0.005, normal_rms_tail <= 0.08, normal_harmonic_ptp <= 0.14, manifold_coverage >= 0.9375).
@@ -2268,6 +2485,44 @@ Declared Forge numerical gates and sampling:
 
 At least 3 consecutive passing terminal observations.
 Execution guards: finite state = True; optimizer roles = generator, discriminator, prior; exact optimizer updates = True; mechanism exercised = True; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-highd-cond-fiber-bank
+
+Recover conditional fiber mean and outer-tail covariance beyond low-D bank caps (d_c=64, d_x=512 and d_c=8, d_x=512) on an isometrically embedded 4D stochastic conditional fiber with 10x drift-to-fiber ratio (cond_mean_nmse <= 0.15, fiber_std_ratio_err <= 0.25, tail_cov_eig in [0.55, 1.45], critic_slope_med >= 0.01).
+
+Forge declarations: [cap_highd_cond_fiber_bank](../../configs/forge/tasks/cap_highd_cond_fiber_bank.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_highd_cond_fiber_bank](../../configs/forge/tasks/cap_highd_cond_fiber_bank.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| hiboth_cond_mean_nmse | <= 0.15 |
+| hiboth_fiber_std_ratio_err | <= 0.25 |
+| hiboth_tail_cov_eig_max | <= 1.45 |
+| hiboth_tail_cov_eig_min | >= 0.55 |
+| hiboth_critic_slope_med | >= 0.01 |
+| hidx_cond_mean_nmse | <= 0.15 |
+| hidx_fiber_std_ratio_err | <= 0.25 |
+| hidx_tail_cov_eig_max | <= 1.45 |
+| hidx_tail_cov_eig_min | >= 0.55 |
+| hidx_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
 
 | Measurement | Declared condition |
 | --- | --- |
@@ -2371,6 +2626,54 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 | Measurement | Declared condition |
 | --- | --- |
 | Prior | MoGParticlePrior (sigma=0.05) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
+### Experiment: cap-small-batch-critic-generalization
+
+Generalize on finite N=256 32x32x3 RGB scenes at small minibatches B=4 and B=2 under an overparameterized 3.16M critic via public GANTrainer (feature_fid <= 45, nn_gen_ratio >= 0.85, r_v <= 0.45, acc_gap <= 0.25, critic_slope_med >= 0.01) while preserving matched streaming B=4 convergence.
+
+Forge declarations: [cap_small_batch_critic_generalization](../../configs/forge/tasks/cap_small_batch_critic_generalization.json).
+
+Declared Forge numerical gates and sampling:
+
+[cap_small_batch_critic_generalization](../../configs/forge/tasks/cap_small_batch_critic_generalization.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| stream_b4_feature_fid | <= 45 |
+| stream_b4_class_coverage | >= 0.9 |
+| stream_b4_nn_gen_ratio | >= 0.85 |
+| stream_b4_critic_slope_med | >= 0.01 |
+| finite_b4_feature_fid | <= 45 |
+| finite_b4_pixel_diversity_ratio | >= 0.75 |
+| finite_b4_pixel_diversity_ratio | <= 1.25 |
+| finite_b4_class_coverage | >= 0.9 |
+| finite_b4_nn_gen_ratio | >= 0.85 |
+| finite_b4_r_v | <= 0.45 |
+| finite_b4_acc_gap | <= 0.25 |
+| finite_b4_critic_slope_med | >= 0.01 |
+| finite_b2_feature_fid | <= 45 |
+| finite_b2_pixel_diversity_ratio | >= 0.75 |
+| finite_b2_pixel_diversity_ratio | <= 1.25 |
+| finite_b2_class_coverage | >= 0.9 |
+| finite_b2_nn_gen_ratio | >= 0.85 |
+| finite_b2_r_v | <= 0.45 |
+| finite_b2_acc_gap | <= 0.25 |
+| finite_b2_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
 | Sampling law | public_prior_without_output_noise |
 | Scoring weights | live |
 | Evaluation output noise | clean |
@@ -5019,6 +5322,46 @@ No measured Forge outcome for these exact task IDs in the current solution publi
 
 No related published API training GIF. This task retains its own declared numerical audit.
 
+### Experiment: slider-adapter-combined-stretch
+
+Simultaneously satisfy conditional edit recovery, finite-N=64 critic generalization, B=2 deterministic z-splitting suppression, secant trust, and zero false lockdown on a 2048D ([32,8,8]) hook-injected zero-init LoRA bottleneck slider adapter with wide 3x3 Conv2d D(x,c) (rel_delta_l2_err <= 0.25, delta_cos >= 0.94, r_v <= 0.45, acc_gap <= 0.25, spurious_z_spread_ratio <= 0.10, orth_z_spread_ratio <= 0.08, overshoot_frac <= 0.05, critic_slope_med >= 0.01, min_step_scale >= 0.50).
+
+Forge declarations: [slider_adapter_combined_stretch](../../configs/forge/tasks/slider_adapter_combined_stretch.json).
+
+Declared Forge numerical gates and sampling:
+
+[slider_adapter_combined_stretch](../../configs/forge/tasks/slider_adapter_combined_stretch.json)
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| combined_rel_delta_l2_err | <= 0.25 |
+| combined_delta_cos | >= 0.94 |
+| combined_r_v | <= 0.45 |
+| combined_acc_gap | <= 0.25 |
+| combined_spurious_z_spread_ratio | <= 0.1 |
+| combined_orth_z_spread_ratio | <= 0.08 |
+| combined_overshoot_frac | <= 0.05 |
+| combined_critic_slope_med | >= 0.01 |
+| combined_min_step_scale_while_err_ge_0_40 | >= 0.5 |
+| ctrl_rel_delta_l2_err | <= 0.25 |
+| ctrl_delta_cos | >= 0.94 |
+| ctrl_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+| Measurement | Declared condition |
+| --- | --- |
+| Prior | MoGParticlePrior (sigma=0.25) |
+| Sampling law | public_prior_without_output_noise |
+| Scoring weights | live |
+| Evaluation output noise | clean |
+
+No measured Forge outcome for these exact task IDs in the current solution publication. Consult the solution leaderboard for unknown requirements and capability blockers.
+
+No related published API training GIF. This task retains its own declared numerical audit.
+
 ### Experiment: staggered100
 
 Recover all 100 Gaussian components, balanced mass, centers and within-mode covariance/radial spread; distinguish clean from noisy served laws.
@@ -5452,6 +5795,6 @@ The wider question review also links standalone experiments outside the Forge ti
 - [Later questions](../toy_audit/api_contract/recent_prs/README.md)
 - [Caption questions](../toy_audit/api_contract/caption_prs/README.md)
 
-Declaration input digest: `3cf51576cb3dcec045393574fe06e8f7a95a0491b0deacacc08f989007c30aa9`. The JSON form includes the individual task and view file hashes.
+Declaration input digest: `fc34e9ed4a404a59f44728e0a168a02c9e0901cc9096013552c0fdfbcc692ee3`. The JSON form includes the individual task and view file hashes.
 
-Published artifact input digest: `484560ca4f3b12c584522a59d207eda8045444188d40c88573127ae73351b49d`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.
+Published artifact input digest: `f0714bf2fb37fc1c4c1fe8f9ca604a94f59a92ce9b4866e3f2b29855c13f908f`. Artifact hashes and exact recipe/source/runtime bindings are included in the JSON form.

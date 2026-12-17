@@ -76,6 +76,7 @@ ADAPTER_POLICIES = {
     "aligned_laws_v3": PUBLIC_PRIOR_CLEAN,
     "capability_probe": PUBLIC_PRIOR_CLEAN,
     "finite_sample_memorization": PUBLIC_PRIOR_CLEAN,
+    "slider_coverage": PUBLIC_PRIOR_CLEAN,
     "mixed_derivative": TRAINING_UPDATE_MEASUREMENT,
     "matched_codebook": PUBLIC_PRIOR_CLEAN,
     "global_minima": PUBLIC_PRIOR_CLEAN,

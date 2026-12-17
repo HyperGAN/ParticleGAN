@@ -1,0 +1,38 @@
+{
+  "capabilities": {
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "isolates": [
+      "deconfound_conditional_fiber_and_tails"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "behavior_probe",
+  "edge_cases": [
+    "deterministic-conditional-edit",
+    "zero-fiber-variance-target",
+    "spurious-bipolar-z-splitting",
+    "conditional-fiber-deconfounding"
+  ],
+  "failure_mode": "Unweighted conditional fiber repulsion or unsubtracted context dispersion forces G(z, c) to split into artificial bipolar +/-z clusters around the deterministic target (spurious_z_spread_ratio > 0.10 or orth_z_spread_ratio > 0.08) or degrades deterministic edit accuracy (rel_delta_l2_err > 0.25).",
+  "intuition": "Paired 512D high-SNR (13.7x) B=2 deterministic conditional edit probe (Arm A shared constant edit, Arm B structured k_ctx=8 rank-4 zero-mean smooth nonlinear edit, Var(Y|c) = 0, zero-init adapter up-projection) testing whether conditional fiber repulsion or prior-diversity forces inject spurious +/-z bipolar dispersion into zero-variance conditional targets while still maintaining an active critic slope.",
+  "isolation_metrics": {
+    "deconfound_conditional_fiber_and_tails": [
+      "const_spurious_z_spread_ratio",
+      "const_orth_z_spread_ratio",
+      "const_rel_delta_l2_err",
+      "nl_spurious_z_spread_ratio",
+      "nl_orth_z_spread_ratio",
+      "nl_rel_delta_l2_err"
+    ]
+  },
+  "laws": [
+    "law3_cond_fiber",
+    "law2_slope"
+  ],
+  "protocol_notes": "Public-API paired deterministic-fiber capability probe (1,200 updates across 2 synchronous conditional arms, B=2, P=64, z_dim=4, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_cond_fiber_bipolar_det",
+  "title": "Capability Probe: B=2 Deterministic High-D Conditional Fiber Bipolar z-Splitting"
+}

@@ -11,7 +11,7 @@
       "benchmark/shared": 6,
       "benchmark/smart_descent": 9,
       "benchmark/toy100": 21,
-      "benchmark/toy_audit": 129,
+      "benchmark/toy_audit": 130,
       "benchmark/transfer_suite": 88,
       "config/100gaussians": 4,
       "config/cifar_ddgan": 77,
@@ -37,12 +37,12 @@
       "experiment/denoising": 8,
       "experiment/gym": 35,
       "experiment/mog": 20,
-      "experiment/shared": 9,
+      "experiment/shared": 21,
       "experiment/sparse": 4,
       "experiment/toy": 3,
       "experiment/trajectory": 2,
       "experiment/transition": 7,
-      "forge_engine": 170,
+      "forge_engine": 171,
       "lrfree/feature-cells-cb64-ra": 4042,
       "report/atlas-explanation": 5,
       "report/axiom": 6,
@@ -108,8 +108,8 @@
       "candidate_implementation": 17,
       "candidate_patch": 26,
       "configuration": 811,
-      "driver": 410,
-      "engine_support": 170,
+      "driver": 413,
+      "engine_support": 171,
       "evaluator_or_audit": 324,
       "frozen_candidate_implementation": 15,
       "frozen_driver": 28,
@@ -117,18 +117,18 @@
       "frozen_support": 28,
       "narrative": 1004,
       "structured_evidence": 4413,
-      "support": 1595,
+      "support": 1605,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 9025
+    "files": 9039
   },
   "coverage": {
-    "declared_count": 9025,
+    "declared_count": 9039,
     "missing": [],
     "stale": [],
-    "tracked_count": 9025,
+    "tracked_count": 9039,
     "unclassified": [],
     "valid": true
   },
@@ -1008,7 +1008,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "80c8fba22e8ee6b9820a720f1ec692f161d0a6c1",
+      "git_blob": "4bb81dff3da03906fb857e1c980cac9262701eb2",
       "path": "benchmarks/toy_audit/api_conditionals.py",
       "role": "support",
       "suggested_tiers": []
@@ -1240,6 +1240,13 @@
       "suggested_tiers": [
         2
       ]
+    },
+    {
+      "family": "benchmark/toy_audit",
+      "git_blob": "b62949dd58347b5803a7b10b546286bf8ca6adb4",
+      "path": "benchmarks/toy_audit/api_slider_coverage.py",
+      "role": "support",
+      "suggested_tiers": []
     },
     {
       "family": "benchmark/toy_audit",
@@ -1753,7 +1760,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "00ee4013f6b4af1fe2fec943b0bb32f57c9e46e1",
+      "git_blob": "da8a3d1fef6f03feca27ecbb616e4865b8f02802",
       "path": "benchmarks/toy_audit/source_demos.py",
       "role": "support",
       "suggested_tiers": []
@@ -5052,7 +5059,7 @@
     },
     {
       "family": "config/repo_guard",
-      "git_blob": "a00cf658d52863f55cdca5c3ea1c77f8cfffc955",
+      "git_blob": "844a39523c210c46410542f7e854ece6f80272b2",
       "path": "configs/repo_bloat_allowlist.json",
       "role": "configuration",
       "suggested_tiers": []
@@ -7694,7 +7701,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "2618421e79f72e63c5bdb2f78096de54a0ebc8a4",
+      "git_blob": "c17ace85c660803fdc7b6ca825e3c30c38da8bc1",
       "path": "experiments/forge/adapters.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7715,7 +7722,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "a0ff27f971cb3c573925e17d6ad1ed3c149014bd",
+      "git_blob": "ddcebde2b3062b49189620aa62dd1287a51d6653",
       "path": "experiments/forge/api.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -7953,7 +7960,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "c9c820517bb7d9bb18c2a3b4283c43637247e4f0",
+      "git_blob": "839fa4ecf9934d87a621f9e108a2ff771ed08737",
       "path": "experiments/forge/clockfree.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8163,7 +8170,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "6cba32a0d0b08eebad147c7f797cec1c7fbf06cc",
+      "git_blob": "c92ce5dd526ea8a44d87c27be279125c1219476f",
       "path": "experiments/forge/hostprofiles.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8226,7 +8233,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "fb88bc3eced9ee7023bb1b9b13891edf5e5a7d1b",
+      "git_blob": "776e3ee13a69f5c431db1ad7e569963727f7314d",
       "path": "experiments/forge/leaderboard_contract.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8597,7 +8604,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "961985c226e37310ba563f663c3af90fc1622236",
+      "git_blob": "c9a35ce67b3aa32d88cc3d9e94eedd1bd3b578f0",
       "path": "experiments/forge/sampling.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8667,6 +8674,13 @@
     },
     {
       "family": "forge_engine",
+      "git_blob": "aadd2cb8350e43fde67438fa879dba9ef9c90796",
+      "path": "experiments/forge/slider_coverage_adapter.py",
+      "role": "engine_support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "forge_engine",
       "git_blob": "68aa108e603481261590bdcba28c402908b88559",
       "path": "experiments/forge/source_bound_board.py",
       "role": "engine_support",
@@ -8730,7 +8744,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "efd0b9322da18cceeea48ea0e449867baa36c98e",
+      "git_blob": "a4d737515898e5b4bde8bfb0a183dd335804b972",
       "path": "experiments/forge/techniques.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8828,7 +8842,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "2eb6058b1695a28690d05035d977a068d0479a63",
+      "git_blob": "68734024e1687dbc028bf7e6b56551323a1b9a53",
       "path": "experiments/forge/views.py",
       "role": "engine_support",
       "suggested_tiers": []
@@ -8898,7 +8912,7 @@
     },
     {
       "family": "experiment/shared",
-      "git_blob": "ef8b5f6ff9224d17c7433c1b622a2a11af76c62c",
+      "git_blob": "a121ab5fcd30a52e40358f51d7670fa3b153f167",
       "path": "experiments/law4_optimizer_profiler.py",
       "role": "support",
       "suggested_tiers": []
@@ -9056,6 +9070,15 @@
       ]
     },
     {
+      "family": "experiment/shared",
+      "git_blob": "7d0762fc682d8e40b6f72ddab0b89419011cd8e4",
+      "path": "experiments/probe_unified_v20_slider_coverage.py",
+      "role": "driver",
+      "suggested_tiers": [
+        2
+      ]
+    },
+    {
       "family": "experiment/gym",
       "git_blob": "f350030d5f38f1bb1466789387b9032b8512169d",
       "path": "experiments/render_gym_transition.py",
@@ -9080,6 +9103,87 @@
       "family": "experiment/shared",
       "git_blob": "f35b2de1eb2636de46f13c854bdf36553712b54b",
       "path": "experiments/run_grid.py",
+      "role": "driver",
+      "suggested_tiers": [
+        2
+      ]
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "77049682a70ca6a3128d8684f7fbc4eb4a118949",
+      "path": "experiments/slider_laws/__init__.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "7a944cc475e6419f5a5349ea31764bf66d141011",
+      "path": "experiments/slider_laws/colab_run.py",
+      "role": "driver",
+      "suggested_tiers": [
+        2
+      ]
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "9084340dca72b465df91512309303d6e0a8c1f7a",
+      "path": "experiments/slider_laws/common.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "3cbd4e27a8e57aaba79f9f1da0fc40305d588b9c",
+      "path": "experiments/slider_laws/exp1_lockdown.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "a83b8dcd0bf6624f31af9daa2b24ba24731a35b5",
+      "path": "experiments/slider_laws/exp2_ada.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "a785597377e1e7df1e5449e7549905429b042f4e",
+      "path": "experiments/slider_laws/exp3_etc.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "cad76e1cf75561b024ec18ba58c4fcc361d0ecb7",
+      "path": "experiments/slider_laws/exp4_bank_bipolar.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "ad6195fda416b0f9408c1b3d2dfb85ee41d142a7",
+      "path": "experiments/slider_laws/exp5_secant_thermal.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "c81805683857cd1cf2ad3f03c9a9790f5b779b2d",
+      "path": "experiments/slider_laws/exp6_polar_lora.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "80fbd3723f2522ac50dbefe7af5e690d34af5bd8",
+      "path": "experiments/slider_laws/exp7_combined_slider.py",
+      "role": "support",
+      "suggested_tiers": []
+    },
+    {
+      "family": "experiment/shared",
+      "git_blob": "6d8b820dfbe0ec0be5f829dfdb0633d9b5d248f3",
+      "path": "experiments/slider_laws/run.py",
       "role": "driver",
       "suggested_tiers": [
         2

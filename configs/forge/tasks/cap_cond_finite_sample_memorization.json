@@ -1,0 +1,221 @@
+{
+  "adapter": "slider_coverage",
+  "dependencies": [],
+  "description": "Generalize on a finite N=256 continuous-conditioned (c in R^16) 32x32x3 RGB manifold under a >12K params/sample projection critic D(x,c) without memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_cond_color_corr >= 0.70, arm_c_critic_slope_med >= 0.01), preserving matched Arm A streaming and Arm B Small-D convergence.",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 1024,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_cond_finite_sample_memorization",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_slider_coverage.py": "9134778716c07921faeef335924f8191573cec1eb23031978db13a4b1f226d89",
+      "experiments/forge/slider_coverage_adapter.py": "cf5317f34697b90ed46309a0a5b5d001303966c12ff1b7d6423046dad78f446e"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "arm_a_feature_fid",
+        "<=",
+        45.0
+      ],
+      [
+        "arm_a_class_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "arm_a_nn_gen_ratio",
+        ">=",
+        0.85
+      ],
+      [
+        "arm_a_cond_color_corr",
+        ">=",
+        0.7
+      ],
+      [
+        "arm_a_critic_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "arm_b_feature_fid",
+        "<=",
+        55.0
+      ],
+      [
+        "arm_b_class_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "arm_b_nn_gen_ratio",
+        ">=",
+        0.85
+      ],
+      [
+        "arm_b_r_v",
+        "<=",
+        0.55
+      ],
+      [
+        "arm_b_cond_color_corr",
+        ">=",
+        0.65
+      ],
+      [
+        "arm_b_critic_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "arm_c_feature_fid",
+        "<=",
+        45.0
+      ],
+      [
+        "arm_c_pixel_diversity_ratio",
+        ">=",
+        0.75
+      ],
+      [
+        "arm_c_pixel_diversity_ratio",
+        "<=",
+        1.25
+      ],
+      [
+        "arm_c_class_coverage",
+        ">=",
+        0.9
+      ],
+      [
+        "arm_c_nn_gen_ratio",
+        ">=",
+        0.85
+      ],
+      [
+        "arm_c_r_v",
+        "<=",
+        0.45
+      ],
+      [
+        "arm_c_acc_gap",
+        "<=",
+        0.25
+      ],
+      [
+        "arm_c_cond_color_corr",
+        ">=",
+        0.7
+      ],
+      [
+        "arm_c_critic_slope_med",
+        ">=",
+        0.01
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_cond_finite_sample_memorization",
+    "host_definition": {
+      "capability": "resist_finite_sample_critic_memorization",
+      "case_id": "cap_cond_finite_sample_memorization",
+      "data": {
+        "distribution": "cond_continuous_multiscale_rgb32_10class_v1",
+        "evaluator_seed": 202611,
+        "finite_train_size": 256,
+        "reference_samples": 2048,
+        "reference_seed": 777,
+        "test_probe_size": 256
+      },
+      "eval_samples": 1024,
+      "execution_path": "public_components",
+      "goal": "Generalize on a finite N=256 continuous-conditioned (c in R^16) 32x32x3 RGB manifold under a >12K params/sample projection critic D(x,c) without memorization breakout (arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_c_cond_color_corr >= 0.70, arm_c_critic_slope_med >= 0.01), preserving matched Arm A streaming and Arm B Small-D convergence.",
+      "kind": "cap_cond_finite_sample_memorization",
+      "law": "law2_gen",
+      "minimum_stable_checks": 3,
+      "model": {
+        "c_dim": 16,
+        "channels": 3,
+        "family": "radford_bn_cond_gen48_cond_lean_gn_res_critic32",
+        "generator_base_channels": 48,
+        "image_size": 32,
+        "large_critic_base_channels": 128,
+        "small_critic_base_channels": 24
+      },
+      "observations": 16,
+      "paired_arm_scope": "cond_three_curve_capacity_sample_contrast",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 64,
+        "num_particles": 128,
+        "z_dim": 64
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1600,
+      "target": "Continuous 10-class 32x32x3 RGB scenes paired with strictly continuous 16D contexts across Arm A (Large D=128, N=inf), Arm B (Small D=24, N=256), and Arm C (Large D=128, N=256).",
+      "task_id": "cap_cond_finite_sample_memorization",
+      "title": "Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32)",
+      "view_kind": "image"
+    },
+    "host_source": "benchmarks/toy_audit/api_slider_coverage.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 64,
+      "num_particles": 128,
+      "z_dim": 64
+    },
+    "steps": 1600
+  },
+  "id": "cap_cond_finite_sample_memorization",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": false,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 8192,
+    "gpus": 1,
+    "timeout_seconds": 900
+  },
+  "retained_question_ids": [
+    "slider-coverage-cap_cond_finite_sample_memorization"
+  ],
+  "schema_version": 1
+}

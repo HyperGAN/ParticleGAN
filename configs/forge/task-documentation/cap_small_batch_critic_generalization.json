@@ -1,0 +1,41 @@
+{
+  "capabilities": {
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "maintain_two_player_timescale_balance"
+    ],
+    "isolates": [
+      "resist_finite_sample_critic_memorization"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "dcgan_scaling",
+  "edge_cases": [
+    "small-batch-b2-b4",
+    "finite-sample-memorization",
+    "batch-size-starved-regularization",
+    "unmodified-gan-trainer"
+  ],
+  "failure_mode": "Anti-memorization penalties that require large same-batch neighbor pools (e.g., skipping when B < 8 or collapsing pairwise distances at B=2) silently turn off under small batches, causing rapid training-atom memorization (finite_b2_r_v > 0.45, finite_b2_acc_gap > 0.25, finite_b2_nn_gen_ratio < 0.85).",
+  "intuition": "Three-arm small-batch 32x32x3 RGB finite-sample generalization probe executed through unmodified public GANTrainer using a GroupNorm generator (RadfordGNGenerator, eliminating BatchNorm collapse at B=2): contrasts streaming B=4, finite N=256 at B=4, and finite N=256 at B=2 with an overcapacity 3.16M-parameter critic (>12,300 params/sample). Isolates whether finite-sample anti-memorization regularization remains active and unbiased when minibatch size drops to B=4 or B=2.",
+  "isolation_metrics": {
+    "resist_finite_sample_critic_memorization": [
+      "finite_b4_r_v",
+      "finite_b4_acc_gap",
+      "finite_b4_nn_gen_ratio",
+      "finite_b2_r_v",
+      "finite_b2_acc_gap",
+      "finite_b2_nn_gen_ratio",
+      "finite_b2_critic_slope_med"
+    ]
+  },
+  "laws": [
+    "law2_gen",
+    "law2_slope",
+    "law4_game"
+  ],
+  "protocol_notes": "Public-API 3-arm small-batch GANTrainer probe (3,200 updates across Stream B=4, Finite B=4, Finite B=2, N=256, P=128, z_dim=64, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_small_batch_critic_generalization",
+  "title": "Capability Probe: Small-Batch (B=4, B=2) Finite-Sample RGB32 Critic Generalization"
+}
