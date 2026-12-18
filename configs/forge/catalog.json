@@ -65,7 +65,7 @@
       "report/paired_error_2d": 1,
       "report/prior-ablation-2026-10-25": 3,
       "report/prior-comparison": 3,
-      "report/project": 23,
+      "report/project": 24,
       "report/r1-integrations": 2,
       "report/readme-100gaussians": 9,
       "report/releases": 1,
@@ -115,20 +115,20 @@
       "frozen_driver": 28,
       "frozen_evaluator_or_audit": 2,
       "frozen_support": 28,
-      "narrative": 1004,
+      "narrative": 1005,
       "structured_evidence": 4413,
       "support": 1605,
       "support_artifact": 14,
       "visualization": 23,
       "visualization_artifact": 70
     },
-    "files": 9039
+    "files": 9040
   },
   "coverage": {
-    "declared_count": 9039,
+    "declared_count": 9040,
     "missing": [],
     "stale": [],
-    "tracked_count": 9039,
+    "tracked_count": 9040,
     "unclassified": [],
     "valid": true
   },
@@ -64942,6 +64942,13 @@
       "git_blob": "faeeb3b9f0748c4c21be3d9144dd26b2f5115576",
       "path": "reports/transition/monolithic_render_provenance.json",
       "role": "structured_evidence",
+      "suggested_tiers": []
+    },
+    {
+      "family": "report/project",
+      "git_blob": "464fe5a7730a467778243c4b3a8bcda497c326e8",
+      "path": "reports/unified-v22-direction-2026-12-18.md",
+      "role": "narrative",
       "suggested_tiers": []
     }
   ],
