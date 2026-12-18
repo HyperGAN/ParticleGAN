@@ -10,7 +10,7 @@
 | **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`resist_finite_sample_critic_memorization`](../LAWS_HUB.md#cap-resist_finite_sample_critic_memorization), [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails), [`control_functional_trust_and_kreiss_transients`](../LAWS_HUB.md#cap-control_functional_trust_and_kreiss_transients), [`filter_nonstationary_shocks_and_cold_wakeups`](../LAWS_HUB.md#cap-filter_nonstationary_shocks_and_cold_wakeups), [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) |
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* · [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) · [`empirical-generalization`](../LAWS_HUB.md#principle-empirical-generalization) |
-| **Edge Cases** | `compound-slider-adapter` `hook-lora-bottleneck-frozen-backbone` `high-dim-spatial-cond-2048` `small-batch-b4-finite-n64` `high-snr-carrier-plus-det-edit` |
+| **Edge Cases** | `compound-slider-adapter` `hook-lora-bottleneck-frozen-backbone` `high-dim-spatial-cond-2048` `small-batch-b2-finite-n64` `high-snr-carrier-plus-det-edit` |
 | **Primary View (`discriminator_stability`)** | Tier 4 (stretch) |
 | **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `slider_coverage` / `slider_adapter_combined_stretch` |
@@ -19,10 +19,10 @@
 
 ## What This Experiment Tests
 
-Compound Tier-4 end-to-end stress test uniting all five slider-adapter regimes simultaneously: a hook-injected LoRA-bottleneck adapter inside a frozen 32x8x8 spatial backbone (d_c=2,048) learning a small deterministic spatial edit on top of a high-SNR carrier from a finite N=64 dataset at batch size B=4 under a wide normless conditional 3x3 Conv critic, paired against a carrier-subtracted control arm.
+Compound Tier-4 end-to-end stress test uniting all five slider-adapter regimes simultaneously: a hook-injected zero-init rank-16 LoRA-bottleneck adapter inside a frozen 32x8x8 spatial backbone (d_c=2,048) learning a small deterministic spatial edit (k_modes=6 smooth spatial manifold + 0.05 texture) on top of a 13.7x high-SNR carrier from a finite N=64 dataset at batch size B=2 under a wide normless conditional 3x3 Conv critic, paired against a balanced streaming residual control arm (B=16).
 
 > [!NOTE]
-> **Protocol notes:** Public-API Tier-4 compound stretch probe (1,400 updates across Combined + Control arms, B=4, N=64, P=64, z_dim=16, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API Tier-4 compound stretch probe (1,600 updates across Combined B=2 + Control B=16 arms, N=64, P=64, z_dim=4, MoG prior sigma=0.25, 24 checkpoints, min_stable=5, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -54,11 +54,15 @@ Compound Tier-4 end-to-end stress test uniting all five slider-adapter regimes s
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Exercises` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
 - **Cross-Cutting Principle [Finite-Dataset Empirical-Support Generalization](../LAWS_HUB.md#principle-empirical-generalization)** (`empirical-generalization`) — `Exercises` ([empirical-generalization theory](../../../docs/theory-laws.md#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization)) — Does an overcapacity learner trained on a finite dataset D_N ~ P_Y generalize to the continuous population measure P_Y rather than memorizing empirical atoms P_hat_N (even at full-batch B = N), without blurring genuinely discrete atomic supports?
-- **Edge-case tags:** `compound-slider-adapter`, `hook-lora-bottleneck-frozen-backbone`, `high-dim-spatial-cond-2048`, `small-batch-b4-finite-n64`, `high-snr-carrier-plus-det-edit`
+- **Edge-case tags:** `compound-slider-adapter`, `hook-lora-bottleneck-frozen-backbone`, `high-dim-spatial-cond-2048`, `small-batch-b2-finite-n64`, `high-snr-carrier-plus-det-edit`
 
 ## Common Failure Mode
 
-Failure in any of the five interacting regimes breaks the compound slider gate: carrier lockdown stalls step scale (combined_min_step_scale_while_err_ge_0_40 < 0.50), small-batch finite-sample memorization drives combined_r_v > 0.45 or combined_acc_gap > 0.25, unsketched high-D conditioning blows up or stalls held-out edit error (combined_rel_delta_l2_err > 0.35), deterministic-fiber z-splitting inflates combined_spurious_z_spread_ratio > 0.15, or missing hook secant trust causes combined_overshoot_frac > 0.08.
+Failure in any of the five interacting regimes breaks the compound slider gate: carrier lockdown stalls step scale (combined_min_step_scale_while_err_ge_0_40 < 0.50), small-batch finite-sample memorization drives combined_r_v > 0.45 or combined_acc_gap > 0.25, unsketched high-D conditioning blows up or stalls held-out edit error (combined_rel_delta_l2_err > 0.25 or combined_delta_cos < 0.94), deterministic-fiber z-splitting inflates combined_spurious_z_spread_ratio > 0.10 or combined_orth_z_spread_ratio > 0.08, or missing hook secant trust causes combined_overshoot_frac > 0.05.
+
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Any failure across carrier lockdown, high-D conditional fiber matching, deterministic bipolar z-splitting, hook secant trust, or finite-N B=2 critic memorization breaks the compound gate: v20 fails 7 gates (carrier lockdown at step_scale=0.15, err=1.45, cos=0.63, r_v=0.98), whereas v21 passes 11/12 metrics at the endpoint (err=0.116, cos=0.9955, step_scale=1.0, orth=0.014, r_v=0.338) and misses only a single earlier suffix check on combined_r_v <= 0.45.
+
+- *Recommended research focus:* Tighten early-suffix finite-N B=2 critic generalization (combined_r_v <= 0.45 across all 5 terminal checks) without regressing any rev-27 required or stretch pass.
 
 ## Visual Schematic
 
@@ -129,7 +133,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
+| **Unified** | `unified-v21` | **FAIL** | failed slider_adapter_combined_stretch thresholds: combined_r_v <= 0.45 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

@@ -106,3 +106,21 @@ CUDA_VISIBLE_DEVICES="" pytest -q \
 # 3. Run the isolated end-to-end training experiments (GPU recommended)
 python -m experiments.slider_laws.run --experiments 1 2 3 4 5 6 7 --device cuda --out-dir runs/slider_laws
 ```
+
+## Graduation to Immutable `unified_v21` & Canonical `NVIDIA L4` Rev-27 Qualification
+
+Following the Phase 3.2 `Tesla T4` verification above, all Gaps 1–5 fixes plus Stage B1–B5b refinements (Empirical-Bayes Dual/Ring CondFiber Bank, carrier-chord gauge invariance, small-batch ETC/ADA, multi-stratum thermal cooling with pooling-invariance guard, and BF16 Part-B FP32 probe protection) were promoted into a new immutable generation **`particlegan/_unified_v21/`** (`unified_v21`, Forge candidate [`unified-v21`](../configs/forge/ideas/unified-v21.json), `source_origin_commit = 28e07bfc8`), while **`particlegan/_unified_v20/`** was restored **byte-for-byte identical to `origin/develop`** (`d2e487676`).
+
+Seven cross-family Forge capability tasks (`cap_cond_carrier_lockdown`, `cap_cond_fiber_bipolar_det`, `cap_cond_secant_and_thermal`, `cap_highd_cond_fiber_bank`, `cap_cond_finite_sample_memorization`, `cap_small_batch_critic_generalization`, `slider_adapter_combined_stretch`) were registered in `discriminator_stability` rev 27 (`78` tasks) and evaluated head-to-head on matched Colab `NVIDIA L4` (`bf16_channels_last`, `seed = 0`, `deterministic_orthogonal_`):
+
+| Rev-27 Task | Tier / Role | Matched `unified-v20` (L4) | `unified-v21` @ `28e07bfc8` (L4) | Key Metric Contrast |
+| --- | --- | --- | --- | --- |
+| [`cap_cond_carrier_lockdown`](../reports/forge/experiments/cap_cond_carrier_lockdown.md) | T1-required | `FAIL` (`f4d8bbc8`) | **`PASS`** (`da7d4321`) | `direct_rel_delta_l2_err`: `0.8019 -> 0.1138` (`<= 0.20`), `min_ss`: `0.15 -> 1.00`, `cos`: `0.7131 -> 0.9963` |
+| [`cap_cond_fiber_bipolar_det`](../reports/forge/experiments/cap_cond_fiber_bipolar_det.md) | T1-required | `FAIL` (`298fed52`) | **`PASS`** (`db969842`) | `const_orth`: `0.4885 -> 0.0034`, `const_err`: `0.8360 -> 0.0513`, `nl_err`: `2.8581 -> 0.1625` |
+| [`cap_cond_secant_and_thermal`](../reports/forge/experiments/cap_cond_secant_and_thermal.md) | T1-required | `FAIL` (`5c797525`) | **`PASS`** (`77e0cd92`) | `cond_overshoot`: `0.2975 -> 0.0000`, `cond_sw1`: `0.2788 -> 0.1404`, `hook_hq`: `0.7227 -> 0.9136` |
+| [`cap_highd_cond_fiber_bank`](../reports/forge/experiments/cap_highd_cond_fiber_bank.md) | T2-stretch | `FAIL` (`5300ceef`) | **`PASS`** (`7b6aee2d`) | `hiboth_tail_cov_eig_max`: `21.55 -> 1.4116` (`<= 1.45`), `std_err`: `2.353 -> 0.0662` |
+| [`cap_cond_finite_sample_memorization`](../reports/forge/experiments/cap_cond_finite_sample_memorization.md) | T2-stretch | `FAIL` (`60fa410e`) | `FAIL` (`714c06be`) | Arm C passes every gate (`corr=0.8027`); Arm B misses `feature_fid <= 55.0` & `arm_b_r_v <= 0.55` on suffix |
+| [`cap_small_batch_critic_generalization`](../reports/forge/experiments/cap_small_batch_critic_generalization.md) | T2-stretch | `FAIL` (`6ab2fd7b`) | `FAIL` (`7ee2b004`) | `B=2` FID cut `78x` (`5992.7 -> 76.37`), `r_v=0.039`, `acc_gap=0.0078`; remains above `<= 45.0` FID ceiling |
+| [`slider_adapter_combined_stretch`](../reports/forge/experiments/slider_adapter_combined_stretch.md) | T4-stretch | `FAIL` (`87b8278a`) | `FAIL` (`d99e8891`) | Passes 11/12 gates at endpoint (`err=0.1161`, `cos=0.9955`, `min_ss=1.0`, `orth=0.014`, `r_v=0.3381`); misses 1 earlier suffix check on `combined_r_v <= 0.45` |
+
+Across the full canonical `NVIDIA L4` qualification (`reports/forge/technique-evidence/ced38a411fcb3e24f0fb0ff29bca83de0ab52cf00e253c86fdf24fe14d41ee84.json`), `unified-v21` achieves **`69/78` PASS (`68/77` fixed full-suite = `88.3%`, `14/14` T1-req, `44/45` required, `105/110` counted view requirements, `+4` net wins / `0` regressions vs `unified-v20`, `686.11 kJ` / `5.51 h`)**, matches `unified-v20` on the rev-26 policy (`65/71` PASS, `0` diffs) at **`547.01 kJ`** (`-2.5%` vs `unified-v20`'s `561.30 kJ`), and matches `unified-v20` on `aligned-laws-v5` (`21/26` runnable PASS, `0` diffs, `13/17` dynamical probes at `75.30 kJ` [`-4.0%`]). Calibration remains `BLOCKED` (`default_adoption: false`) and the three remaining rev-27 stretch failures stay explicitly visible on [reports/forge/problems.md](../reports/forge/problems.md).

@@ -19,10 +19,10 @@
 
 ## What This Experiment Tests
 
-Three-arm small-batch 32x32x3 RGB finite-sample generalization probe executed through unmodified public GANTrainer: contrasts streaming B=4, finite N=256 at B=4, and finite N=256 at B=2 with an overcapacity 3.16M-parameter critic (>12,300 params/sample). Isolates whether finite-sample anti-memorization regularization remains active and unbiased when minibatch size drops to B=4 or B=2.
+Three-arm small-batch 32x32x3 RGB finite-sample generalization probe executed through unmodified public GANTrainer using a GroupNorm generator (RadfordGNGenerator, eliminating BatchNorm collapse at B=2): contrasts streaming B=4, finite N=256 at B=4, and finite N=256 at B=2 with an overcapacity 3.16M-parameter critic (>12,300 params/sample). Isolates whether finite-sample anti-memorization regularization remains active and unbiased when minibatch size drops to B=4 or B=2.
 
 > [!NOTE]
-> **Protocol notes:** Public-API 3-arm small-batch GANTrainer probe (3,200 updates across Stream B=4, Finite B=4, Finite B=2, N=256, P=128, z_dim=64, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API 3-arm small-batch GANTrainer probe (3,200 updates across Stream B=4, Finite B=4, Finite B=2, N=256, P=128, z_dim=64, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 1,800s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -53,6 +53,10 @@ Three-arm small-batch 32x32x3 RGB finite-sample generalization probe executed th
 
 Anti-memorization penalties that require large same-batch neighbor pools (e.g., skipping when B < 8 or collapsing pairwise distances at B=2) silently turn off under small batches, causing rapid training-atom memorization (finite_b2_r_v > 0.45, finite_b2_acc_gap > 0.25, finite_b2_nn_gen_ratio < 0.85).
 
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Batch-size-starved regularizers that skip below B < 8 or collapse pairwise distances at B=2 trigger severe small-batch collapse (v20 finite_b2_feature_fid = 5992.7, class_coverage = 0.10); v21 reduces B=2 FID 78x to 76.37 with healthy r_v = 0.039 and acc_gap = 0.0078, but remains above the <= 45.0 feature FID ceiling across small-batch arms.
+
+- *Recommended research focus:* Improve small-batch (B=2, B=4) RGB32 sample quality to satisfy feature_fid <= 45.0 with one unchanged global recipe while preserving B >= 64 parity.
+
 ## Visual Schematic
 
 ![Target and protocol schematic for cap_small_batch_critic_generalization](assets/cap_small_batch_critic_generalization.svg)
@@ -82,7 +86,7 @@ flowchart LR
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
-| Architecture | `channels=3, critic_base_channels=128, family=radford_bn_gen48_lean_gn_res_critic32_small_batch, generator_base_channels=48, image_size=32` |
+| Architecture | `channels=3, critic_base_channels=128, family=radford_gn_gen48_lean_gn_res_critic32_small_batch, generator_base_channels=48, image_size=32` |
 | Integrity Guards | `exact_optimizer_updates`, `finite_state`, `mechanism_exercised`, `optimizer_roles`, `rng_isolation` |
 | Assigned Views | `discriminator_stability` (T2 stretch), `slider_coverage_rev27` (T1 diagnostic) |
 
@@ -130,7 +134,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
+| **Unified** | `unified-v21` | **FAIL** | failed cap_small_batch_critic_generalization thresholds: stream_b4_feature_fid <= 45.0, fi | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

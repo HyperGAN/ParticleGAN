@@ -22,7 +22,7 @@
 Conditional counterpart of the 3-curve 32x32x3 RGB finite-sample critic memorization probe: pairs 16D continuous conditioning (noisy class + foreground RGB + geometry) with a projection-conditioned 3.16M-parameter critic on finite N=256 samples (Arm C), contrasted synchronously against streaming N=inf (Arm A) and small-critic N=256 (Arm B). Gates held-out feature FID, nearest-neighbor novelty, scale-invariant r_v, accuracy gap, active critic slope, and conditional color correlation.
 
 > [!NOTE]
-> **Protocol notes:** Public-API 3-arm conditional RGB32 probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=64, MoG prior sigma=0.25, finite N=256, 16 checkpoints, min_stable=3, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API 3-arm conditional RGB32 probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=64, MoG prior sigma=0.25, finite N=256, 16 checkpoints, min_stable=3, 1,800s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -53,6 +53,10 @@ Conditional counterpart of the 3-curve 32x32x3 RGB finite-sample critic memoriza
 ## Common Failure Mode
 
 Memorization regularizers that only cover unconditional D(x) or that perturb x without respecting paired conditional inputs D(x, c) either suffer severe empirical-atom overfitting (arm_c_r_v > 0.45, arm_c_acc_gap > 0.25, arm_c_nn_gen_ratio < 0.85) or destroy condition adherence (arm_c_cond_color_corr < 0.70).
+
+**Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Memorization regularizers scoped only to unconditional D(x) leave continuous-conditioned overcapacity critics overfitting empirical training atoms (v20 fails 5 Arm B/C gates), while v21 closes all Arm C gates but still misses Arm B feature FID <= 55.0 and arm_b_r_v <= 0.55 over the 3-check suffix.
+
+- *Recommended research focus:* Close Arm B finite-sample feature FID and r_v under continuous conditioning with one unchanged global recipe while preserving Arm A/C and full-suite passes.
 
 ## Visual Schematic
 
@@ -131,7 +135,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
+| **Unified** | `unified-v21` | **FAIL** | failed cap_cond_finite_sample_memorization thresholds: arm_b_feature_fid <= 55.0, arm_b_r_ | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

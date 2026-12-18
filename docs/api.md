@@ -1112,7 +1112,7 @@ defines the format/scaling rules, higher-precision operations, gates and native
 validation still needed. Existing precision settings and recipes are unchanged.
 
 Explicit `"empf"` and `"bispf_optimized"` select both policies (the current `"unified_v20"`
-default and explicit `"unified_v19"` / `"unified_v18"` / `"unified_v17"` / `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
+default and explicit `"unified_v21"` / `"unified_v19"` / `"unified_v18"` / `"unified_v17"` / `"unified_v16"` / `"axiom"` / `"unified_v15"` / `"unified_v12"` / `"unified_v11"` select `training_precision="bf16_channels_last"` with
 zero-SVD Law-4 equilibration, while explicit `"rhbi_optimized"` uses `optimizer_svd_backend="native"`,
 `optimizer_dense_profile="polar_cpu_v1"` and `training_precision="float32"`):
 
@@ -1381,7 +1381,8 @@ for the full set and the [changelog](../CHANGELOG.md) for past defaults.
 
 | Preset | What it selects |
 | --- | --- |
-| `unified_v20` | [Unified](../reports/forge/families/unified.md) loss, critic penalty, prior regularizer and optimizer with constant learning rates |
+| `unified_v21` | Promoted rev-27 [Unified](../reports/forge/families/unified.md) cohort (`unified-v21`): Empirical-Bayes Dual/Ring CondFiber Bank, carrier-chord lockdown guard, continuous-conditioned ADA & small-batch ETC, hook secant trust, and multi-stratum thermal cooling |
+| `unified_v20` | Current default [Unified](../reports/forge/families/unified.md) loss, critic penalty, prior regularizer and optimizer with constant learning rates |
 | `unified_v19`, `unified_v18`, `unified_v17`, `unified_v16`, `unified_v15`, `unified_v12`, `unified_v11` | Earlier Unified implementations with their own state contracts |
 | `axiom`, `wfr_core` | [Axiom v6](../reports/forge/families/axiom.md) or [WFR-Core](../reports/forge/families/wfr_core.md) |
 | `minimal` | Elementwise preconditioning and a secant critic penalty |

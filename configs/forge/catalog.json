@@ -8674,7 +8674,7 @@
     },
     {
       "family": "forge_engine",
-      "git_blob": "aadd2cb8350e43fde67438fa879dba9ef9c90796",
+      "git_blob": "b1dafd554f851af0e564ecd2f1dcc2d0a882526a",
       "path": "experiments/forge/slider_coverage_adapter.py",
       "role": "engine_support",
       "suggested_tiers": []

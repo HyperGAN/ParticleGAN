@@ -19,10 +19,10 @@
 
 ## What This Experiment Tests
 
-Paired 64D conditional high-SNR carrier probe isolating premature optimizer step-scale lockdown: Arm A trains on full Y = c + Delta*(c) with SNR_carrier = 50:1 (small nonlinear edit riding on a large 50x conditioning carrier) while Arm B trains on the carrier-subtracted residual Delta*(c). When critic or equilibrium observables include unsubtracted carrier variance, apparent distance stays tiny and throttles step scale below 0.50 while edit error is still >= 0.50.
+Paired 64D conditional high-SNR carrier probe isolating premature optimizer step-scale lockdown: Arm A trains on full Y = c + Delta*(c) with carrier-to-edit SNR = 13.7x (rank-8 smooth nonlinear edit riding on a dominant conditioning carrier) while Arm B trains on the carrier-subtracted residual Delta*(c). When critic or equilibrium observables include unsubtracted carrier variance, apparent distance stays tiny and throttles step scale below 0.50 while edit error is still >= 0.50.
 
 > [!NOTE]
-> **Protocol notes:** Public-API paired slider-coverage capability probe (1,200 updates across 2 synchronous conditional arms, B=64, P=64, z_dim=16, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API paired slider-coverage capability probe (1,200 updates across 2 synchronous conditional arms, B=16, P=64, z_dim=4, MoG prior sigma=0.25, 24 checkpoints, min_stable=5, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -107,6 +107,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v21` | **PASS** | recomputed cap_cond_carrier_lockdown gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -118,7 +119,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

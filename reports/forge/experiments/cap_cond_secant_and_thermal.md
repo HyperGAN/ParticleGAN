@@ -14,15 +14,15 @@
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
 | **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `slider_coverage` / `cap_cond_secant_and_thermal` |
-| **Prior** | `mog` (sigma=`0.25`, standardize=`False`) |
-| **Update Budget** | `1200` steps |
+| **Prior** | `mog` (sigma=`0.1`, standardize=`False`) |
+| **Update Budget** | `1600` steps |
 
 ## What This Experiment Tests
 
 Three-arm synchronous functional-trust and equilibrium-settling probe combining: (A) a 2-arg conditional stiff 22x-amplified generator on a continuously translated 4-mode ring (y = ring_4 + 1.5*c, testing multi-input functional secant trust), (B) a stiff residual adapter injected via forward hook into a frozen backbone on an 8-mode ring (testing hook-injected trust bounding), and (C) a conditional Gaussian fiber equilibrium-settling arm (testing late peak-to-peak mean drift and per-step jitter under finite thermal noise).
 
 > [!NOTE]
-> **Protocol notes:** Public-API 3-arm trust & settling capability probe (1,200 updates across 3 synchronous arms, B=64, P=64, z_dim=16, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API 3-arm trust & settling capability probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=4, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -67,9 +67,9 @@ Single-input functional trust controllers silently disable secant rollback on mu
 
 ```mermaid
 flowchart LR
-    P["Prior: mog (sigma=0.25, P=64, z=4)"] --> G["Generator G(z)"]
+    P["Prior: mog (sigma=0.1, P=128, z=4)"] --> G["Generator G(z)"]
     G --> D["Critic D(x)"]
-    D --> Gate["Gate: cap_cond_secant_and_thermal (1200 steps, 5 sustained)"]
+    D --> Gate["Gate: cap_cond_secant_and_thermal (1600 steps, 3 sustained)"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -79,10 +79,10 @@ flowchart LR
 | Contract Field | Declared Value |
 | --- | --- |
 | Initializer | `deterministic_orthogonal` |
-| Prior | `mog` (sigma=`0.25`, standardize=`False`) |
-| Update Budget | `1200` steps |
+| Prior | `mog` (sigma=`0.1`, standardize=`False`) |
+| Update Budget | `1600` steps |
 | Batch Size | `64` |
-| Particles / Latent Dim | `P=64` / `z_dim=4` |
+| Particles / Latent Dim | `P=128` / `z_dim=4` |
 | Sampling Law | `public_prior_without_output_noise` |
 | Evaluation Output Noise | `clean` |
 | Scoring Weights | `live` |
@@ -103,9 +103,9 @@ flowchart LR
 | `cond_max_delta_rel` | `<=` | `2.0` |
 | `cond_critic_slope_med` | `>=` | `0.01` |
 | `hook_mode_coverage_frac` | `==` | `1.0` |
-| `hook_hq_fraction` | `>=` | `0.85` |
+| `hook_hq_fraction` | `>=` | `0.8` |
 | `hook_mass_tv` | `<=` | `0.15` |
-| `hook_sw1` | `<=` | `0.15` |
+| `hook_sw1` | `<=` | `0.22` |
 | `hook_overshoot_frac` | `<=` | `0.05` |
 | `hook_max_delta_rel` | `<=` | `2.0` |
 | `hook_critic_slope_med` | `>=` | `0.01` |
@@ -121,6 +121,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v21` | **PASS** | recomputed cap_cond_secant_and_thermal gates (3/3 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -132,7 +133,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

@@ -26,8 +26,8 @@ Complete index of all **110** base Forge benchmark tasks (`77` in the fixed full
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) — Capability Probe: High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D) | Law 2.1, Law 3.3a, Law 4.2 | `T1 required` | `1200` | Paired 64D conditional high-SNR carrier probe isolating premature optimizer step-scale lockdown: Arm A trai... |
-| [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) — Capability Probe: B=2 Deterministic High-D Conditional Fiber Bipolar z-Splitting | Law 2.1, Law 3.3a | `T1 required` | `1200` | Paired 64D deterministic conditional edit probe (Arm A shared constant edit, Arm B smooth nonlinear context... |
-| [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) — Capability Probe: Conditional 2-Arg, Hook-Injected Secant Trust & Thermal Settling | Law 2.1, Law 3.3a, Law 4.1a, Law 4.2 | `T1 required` | `1200` | Three-arm synchronous functional-trust and equilibrium-settling probe combining: (A) a 2-arg conditional st... |
+| [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) — Capability Probe: B=2 Deterministic High-D Conditional Fiber Bipolar z-Splitting | Law 2.1, Law 3.3a | `T1 required` | `1200` | Paired 512D high-SNR (13.7x) B=2 deterministic conditional edit probe (Arm A shared constant edit, Arm B st... |
+| [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) — Capability Probe: Conditional 2-Arg, Hook-Injected Secant Trust & Thermal Settling | Law 2.1, Law 3.3a, Law 4.1a, Law 4.2 | `T1 required` | `1600` | Three-arm synchronous functional-trust and equilibrium-settling probe combining: (A) a 2-arg conditional st... |
 | [`cap_curved_normal_dissipation`](cap_curved_normal_dissipation.md) — Capability Probe: Curved-Manifold Equilibrium Normal-Bundle Dissipation (S^1_R) | Law 1.2, Law 2.1, Law 2.2 | `T1 stretch` | `1000` | Simple two-arm public-API toy probe isolating curved-manifold equilibrium normal-bundle dissipation on S^1_... |
 | [`cap_pure_adversarial_rotation`](cap_pure_adversarial_rotation.md) — Capability Probe: Pure Adversarial Symplectic Rotational Contraction (Zero-OT) | Law 2.1, Law 2.2, Law 4.3 | `T1 stretch` | `800` | Simple two-arm public-API toy probe isolating pure adversarial symplectic rotational contraction without di... |
 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) — Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup | Law 4.2 | `T1 stretch` | `1000` | Explicitly scoped non-stationary two-arm public-API toy probe (strictly outside stationary views, 100% outp... |
@@ -54,7 +54,7 @@ Complete index of all **110** base Forge benchmark tasks (`77` in the fixed full
 | [`bytegan_hypercube8`](bytegan_hypercube8.md) — ByteGAN: 256-Mode 8D Binary Hypercube Codebook | Law 1.1a, Law 1.2 | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `4000` | Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at the corners of {-1, +1}^8 u... |
 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) — Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32) | Law 2.1, Law 2.4, Law 3.3a | `T2 stretch` | `1600` | Conditional counterpart of the 3-curve 32x32x3 RGB finite-sample critic memorization probe: pairs 16D conti... |
 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) — Capability Probe: Finite-Sample Overcapacity Critic Memorization (3-Curve 32x32 RGB) | Law 2.1, Law 2.4, Law 4.3 | `T2 stretch` | `1600` | Three-arm synchronous 32x32x3 RGB continuous-manifold probe (d=3,072, low spatial contrast) isolating finit... |
-| [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) — Capability Probe: High-D Conditional Fiber Bank & Tail Covariance (64->512, 8->512) | Law 2.1, Law 3.2, Law 3.3a | `T2 stretch` | `1600` | Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=16 and high-D output d_x=32; Arm... |
+| [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) — Capability Probe: High-D Conditional Fiber Bank & Tail Covariance (64->512, 8->512) | Law 2.1, Law 3.2, Law 3.3a | `T2 stretch` | `1600` | Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=64 and high-D output d_x=512; Arm... |
 | [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) — Capability Probe: Small-Batch (B=4, B=2) Finite-Sample RGB32 Critic Generalization | Law 2.1, Law 2.4, Law 4.3 | `T2 stretch` | `3200` | Three-arm small-batch 32x32x3 RGB finite-sample generalization probe executed through unmodified public GAN... |
 | [`ddgan_bimodal_chain_v2`](ddgan_bimodal_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Bimodal Chain | Law 1.1a, Law 3.3a | `T2 required` | `5000` | Clean oracle-free v2 DDGAN bimodal chain testing whether public conditional DDGAN reverse transitions prese... |
 | [`ddgan_gaussian_chain_v2`](ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Gaussian Chain | Law 1.1a, Law 3.3a | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `2500` | Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse transitions and final ancestra... |
@@ -362,8 +362,8 @@ Complete index of all **110** base Forge benchmark tasks (`77` in the fixed full
 | `haar-rotated-64d` | 1 | [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) |
 | `hard-routing` | 1 | [`model_vae_hard`](model_vae_hard.md) |
 | `healthy-reference-drift` | 1 | [`rotated_critic_mode_recovery`](rotated_critic_mode_recovery.md) |
-| `high-dim-conditioning-d16` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
-| `high-dim-output-d32` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
+| `high-dim-conditioning-d64` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
+| `high-dim-output-d512` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
 | `high-dim-spatial-cond-2048` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `high-res-conv` | 1 | [`dcgan_performance_r256`](dcgan_performance_r256.md) |
 | `high-snr-carrier-plus-det-edit` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
@@ -453,7 +453,7 @@ Complete index of all **110** base Forge benchmark tasks (`77` in the fixed full
 | `sketched-fiber-bank` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
 | `skewed-codebook` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
 | `small-batch-b2-b4` | 1 | [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) |
-| `small-batch-b4-finite-n64` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
+| `small-batch-b2-finite-n64` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `small-batch-starvation` | 1 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) |
 | `small-edit-over-large-carrier` | 1 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) |
 | `smooth-silu-sdpa` | 1 | [`fl_law2_deriv_smooth_vit`](fl_law2_deriv_smooth_vit.md) |

@@ -19,10 +19,10 @@
 
 ## What This Experiment Tests
 
-Paired 64D deterministic conditional edit probe (Arm A shared constant edit, Arm B smooth nonlinear context-dependent edit, Var(Y|c) = 0) testing whether conditional fiber repulsion or prior-diversity forces inject spurious +/-z bipolar dispersion into zero-variance conditional targets while still maintaining an active critic slope.
+Paired 512D high-SNR (13.7x) B=2 deterministic conditional edit probe (Arm A shared constant edit, Arm B structured k_ctx=8 rank-4 zero-mean smooth nonlinear edit, Var(Y|c) = 0, zero-init adapter up-projection) testing whether conditional fiber repulsion or prior-diversity forces inject spurious +/-z bipolar dispersion into zero-variance conditional targets while still maintaining an active critic slope.
 
 > [!NOTE]
-> **Protocol notes:** Public-API paired deterministic-fiber capability probe (1,200 updates across 2 synchronous conditional arms, B=64, P=64, z_dim=16, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API paired deterministic-fiber capability probe (1,200 updates across 2 synchronous conditional arms, B=2, P=64, z_dim=4, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -105,6 +105,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v21` | **PASS** | recomputed cap_cond_fiber_bipolar_det gates (3/3 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -116,7 +117,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

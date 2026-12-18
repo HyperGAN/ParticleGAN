@@ -10,7 +10,7 @@
 | **Problem Capabilities** | **Isolates:** [`deconfound_conditional_fiber_and_tails`](../LAWS_HUB.md#cap-deconfound_conditional_fiber_and_tails) · **Exercises:** [`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric), [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) |
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
-| **Edge Cases** | `high-dim-conditioning-d16` `high-dim-output-d32` `outer-tail-conditional-covariance` `sketched-fiber-bank` |
+| **Edge Cases** | `high-dim-conditioning-d64` `high-dim-output-d512` `outer-tail-conditional-covariance` `sketched-fiber-bank` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
 | **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `slider_coverage` / `cap_highd_cond_fiber_bank` |
@@ -19,10 +19,10 @@
 
 ## What This Experiment Tests
 
-Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=16 and high-D output d_x=32; Arm B low-D context d_c=4 and high-D output d_x=32) with an isometric 4D signal subspace embedded in R^32 plus outer-tail evaluation. Tests whether conditional fiber deconfounding scales cleanly beyond small hardcoded context/output dimension caps without quadratic memory blowup or tail covariance collapse.
+Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=64 and high-D output d_x=512; Arm B context d_c=8 and high-D output d_x=512) with an isometric 4D signal subspace embedded in R^512 plus outer-tail evaluation. Tests whether conditional fiber deconfounding scales cleanly beyond small hardcoded context/output dimension caps without quadratic memory blowup or tail covariance collapse.
 
 > [!NOTE]
-> **Protocol notes:** Public-API paired high-D conditional fiber probe (1,400 updates across 2 synchronous arms, B=64, P=64, z_dim=16, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
+> **Protocol notes:** Public-API paired high-D conditional fiber probe (1,600 updates across 2 synchronous arms, B=16, P=64, z_dim=4, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).
 
 ## Problem Capabilities
 
@@ -47,7 +47,7 @@ Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=16 and
 - **Theory Domain [Observation, Metric, and Fiber Identifiability](../LAWS_HUB.md#domain-identifiability)** (`identifiability`) — `Isolates` ([identifiability theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Exercises` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Cross-Cutting Principle [Finite-Sample Nonlinear Estimation (Plug-in) Bias](../LAWS_HUB.md#principle-plug-in-bias)** (`plug-in-bias`) — `Isolates` ([plug-in-bias theory](../../../docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)) — Do finite-sample, low-rank, or stochastically probed estimators avoid systematic nonlinear plug-in bias, shrinkage collapse, or sparse-stratum tail starvation?
-- **Edge-case tags:** `high-dim-conditioning-d16`, `high-dim-output-d32`, `outer-tail-conditional-covariance`, `sketched-fiber-bank`
+- **Edge-case tags:** `high-dim-conditioning-d64`, `high-dim-output-d512`, `outer-tail-conditional-covariance`, `sketched-fiber-bank`
 
 ## Common Failure Mode
 
@@ -109,6 +109,7 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
+| **Unified** | `unified-v21` | **PASS** | recomputed cap_highd_cond_fiber_bank gates (3/3 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **Atlas** | `atlas-particle-normal-v4` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
@@ -120,7 +121,6 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

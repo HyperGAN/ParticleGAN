@@ -204,13 +204,13 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
 
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
-    assert unified["candidate_id"] == "unified-v20"
-    assert unified["tier1_pass"] == 28 and unified["tier1_total"] == 31
-    assert unified["total_pass"] == 102 and unified["total_required"] == 110
-    assert unified["full_suite_pass"] == 64 and unified["full_suite_total"] == 77
-    assert unified["stretch_total_pass"] == 23 and unified["stretch_total"] == 32
+    assert unified["candidate_id"] == "unified-v21"
+    assert unified["tier1_pass"] == 31 and unified["tier1_total"] == 31
+    assert unified["total_pass"] == 105 and unified["total_required"] == 110
+    assert unified["full_suite_pass"] == 68 and unified["full_suite_total"] == 77
+    assert unified["stretch_total_pass"] == 24 and unified["stretch_total"] == 32
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] == pytest.approx(5.178, rel=1e-2)
+    assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 
@@ -220,8 +220,9 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert axiom["total_pass"] == 56 and axiom["total_required"] == 110
     assert axiom["full_suite_pass"] == 31 and axiom["full_suite_total"] == 77
     assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 32
-    assert axiom["stale"] is False
-    # Axiom is on the rev-26 NVIDIA L4 cohort; RTX A6000 study energy must not cross hardware cohorts.
+    # Axiom was measured on rev-26 NVIDIA L4 (prior to rev-27 tasks), so stale is True;
+    # RTX A6000 study energy must not cross hardware cohorts.
+    assert axiom["stale"] is True
     assert axiom["r256_joules_per_step"] is None
     assert axiom["grid100_j_to_pass"] is not None
 
@@ -230,7 +231,7 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert rhbi["r256_joules_per_step"] is None
 
     bcap = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "bcap-pure")
-    assert bcap["stale"] is False
+    assert bcap["stale"] is True
     assert bcap["total_pass"] == 16 and bcap["total_required"] == 110
 
 
