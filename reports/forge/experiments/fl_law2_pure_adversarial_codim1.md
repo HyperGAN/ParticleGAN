@@ -11,7 +11,7 @@
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`symplectic-game`](../LAWS_HUB.md#domain-symplectic-game) *(exercises)* |
 | **Edge Cases** | `codimension-1-manifold` `normal-orbit-cycles` `zero-thickness-support` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law2_pure_adversarial_codim1` |
 | **Prior** | `mog` (sigma=`0.05`, standardize=`False`) |
 | **Update Budget** | `1200` steps |
@@ -107,7 +107,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law2_pure_adversarial_codim1.gif) |
-| **Unified** | `unified-v20` | **PASS** | recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law2_pure_adversarial_codim1.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed fl_law2_pure_adversarial_codim1 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law2_pure_adversarial_codim1.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law2_pure_adversarial_codim1 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
@@ -132,6 +132,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.067` | 897 J (J-to-PASS) | angular_tv=0.03564, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [f26fff59129547c08bb68585ce43ca1d.json](../technique-receipts/f26fff59129547c08bb68585ce43ca1d.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.067` | 939 J (J-to-PASS) | angular_tv=0.05078, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [66fad0f8c96f42ca9db57c9b2b163fde.json](../technique-receipts/66fad0f8c96f42ca9db57c9b2b163fde.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.067` | 798 J (J-to-PASS) | angular_tv=0.04102, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [2696d110679f45908992ecbc3339579c.json](../technique-receipts/2696d110679f45908992ecbc3339579c.json) |
+| `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.067` | 841 J (J-to-PASS) | angular_tv=0.04102, final_min_margin=0.06667, finite_fraction=1, manifold_coverage=1 | [2ea9302820424941b8aea24639639bf6.json](../technique-receipts/2ea9302820424941b8aea24639639bf6.json) |
 | `axiom-v4` | `axiom` | NVIDIA L4 | `cf15177b` | **PASS** | `+0.000` | 744 J (J-to-PASS) | angular_tv=0.03955, finite_fraction=1, manifold_coverage=1, manifold_mae=0.01743 | [3a1353e0c0004d7ea79aec3afdc92f06.json](../technique-receipts/3a1353e0c0004d7ea79aec3afdc92f06.json) |
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | `+0.000` | 2.27 kJ (J-to-PASS) | angular_tv=0.05713, finite_fraction=1, manifold_coverage=1, manifold_mae=0.01801 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | `+0.000` | 1.41 kJ (J-to-PASS) | angular_tv=0.06201, finite_fraction=1, manifold_coverage=1, manifold_mae=0.01606 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |

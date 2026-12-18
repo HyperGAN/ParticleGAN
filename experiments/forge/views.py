@@ -1163,6 +1163,16 @@ FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS = frozenset({
     "cap_finite_sample_critic_memorization",
 })
 
+SLIDER_COVERAGE_EVALUATOR_KINDS = frozenset({
+    "cap_cond_carrier_lockdown",
+    "cap_cond_fiber_bipolar_det",
+    "cap_cond_secant_and_thermal",
+    "cap_highd_cond_fiber_bank",
+    "cap_cond_finite_sample_memorization",
+    "cap_small_batch_critic_generalization",
+    "slider_adapter_combined_stretch",
+})
+
 GLOBAL_MINIMA_EVALUATOR_KINDS = frozenset({
     "global_minima_algebraic_net",
     "global_minima_lp_polytope",
@@ -1554,6 +1564,11 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
         fsm_check = finite_sample_memorization_grade(task, evidence)
         if fsm_check is not None:
             return _verdict(*fsm_check)
+    if task.get("adapter") == "slider_coverage":
+        from .slider_coverage_adapter import grade as slider_coverage_grade
+        sc_check = slider_coverage_grade(task, evidence)
+        if sc_check is not None:
+            return _verdict(*sc_check)
     if task.get("adapter") == "matched_codebook":
         from .matched_codebook import grade as grade_matched_codebook
         check = grade_matched_codebook(task, evidence)
@@ -1607,6 +1622,7 @@ def grade_result(task: dict, result: dict | None, *, diagnostic=False, artifact_
                **{kind: _stretch_thresholds for kind in ALIGNED_LAWS_V3_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in CAPABILITY_PROBE_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in FINITE_SAMPLE_MEMORIZATION_EVALUATOR_KINDS},
+               **{kind: _stretch_thresholds for kind in SLIDER_COVERAGE_EVALUATOR_KINDS},
                **{kind: _stretch_thresholds for kind in GLOBAL_MINIMA_EVALUATOR_KINDS}}
     grader = graders.get(task["evaluation"]["kind"])
     if grader is None:

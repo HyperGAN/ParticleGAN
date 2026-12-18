@@ -1,0 +1,34 @@
+{
+  "capabilities": {
+    "exercises": [
+      "resist_finite_sample_critic_memorization",
+      "deconfound_conditional_fiber_and_tails",
+      "control_functional_trust_and_kreiss_transients",
+      "filter_nonstationary_shocks_and_cold_wakeups",
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "isolates": []
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "rgb_sprites_32x32",
+  "edge_cases": [
+    "compound-slider-adapter",
+    "hook-lora-bottleneck-frozen-backbone",
+    "high-dim-spatial-cond-2048",
+    "small-batch-b2-finite-n64",
+    "high-snr-carrier-plus-det-edit"
+  ],
+  "failure_mode": "Failure in any of the five interacting regimes breaks the compound slider gate: carrier lockdown stalls step scale (combined_min_step_scale_while_err_ge_0_40 < 0.50), small-batch finite-sample memorization drives combined_r_v > 0.45 or combined_acc_gap > 0.25, unsketched high-D conditioning blows up or stalls held-out edit error (combined_rel_delta_l2_err > 0.25 or combined_delta_cos < 0.94), deterministic-fiber z-splitting inflates combined_spurious_z_spread_ratio > 0.10 or combined_orth_z_spread_ratio > 0.08, or missing hook secant trust causes combined_overshoot_frac > 0.05.",
+  "intuition": "Compound Tier-4 end-to-end stress test uniting all five slider-adapter regimes simultaneously: a hook-injected zero-init rank-16 LoRA-bottleneck adapter inside a frozen 32x8x8 spatial backbone (d_c=2,048) learning a small deterministic spatial edit (k_modes=6 smooth spatial manifold + 0.05 texture) on top of a 13.7x high-SNR carrier from a finite N=64 dataset at batch size B=2 under a wide normless conditional 3x3 Conv critic, paired against a balanced streaming residual control arm (B=16).",
+  "laws": [
+    "law2_gen",
+    "law3_cond_fiber",
+    "law4_narrow_trust",
+    "law4_cond",
+    "law2_slope"
+  ],
+  "protocol_notes": "Public-API Tier-4 compound stretch probe (1,600 updates across Combined B=2 + Control B=16 arms, N=64, P=64, z_dim=4, MoG prior sigma=0.25, 24 checkpoints, min_stable=5, 900s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "slider_adapter_combined_stretch",
+  "title": "Stretch: Combined Spatial [32,8,8] High-SNR Finite-N B=2 Hook-Injected LoRA Slider"
+}

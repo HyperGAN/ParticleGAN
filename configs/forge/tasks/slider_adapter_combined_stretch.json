@@ -1,0 +1,174 @@
+{
+  "adapter": "slider_coverage",
+  "dependencies": [],
+  "description": "Simultaneously satisfy conditional edit recovery, finite-N=64 critic generalization, B=2 deterministic z-splitting suppression, secant trust, and zero false lockdown on a 2048D ([32,8,8]) hook-injected zero-init LoRA bottleneck slider adapter with wide 3x3 Conv2d D(x,c) (rel_delta_l2_err <= 0.25, delta_cos >= 0.94, r_v <= 0.45, acc_gap <= 0.25, spurious_z_spread_ratio <= 0.10, orth_z_spread_ratio <= 0.08, overshoot_frac <= 0.05, critic_slope_med >= 0.01, min_step_scale >= 0.50).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 32,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "slider_adapter_combined_stretch",
+    "minimum_stable_checks": 5,
+    "observations": 24,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_slider_coverage.py": "9134778716c07921faeef335924f8191573cec1eb23031978db13a4b1f226d89",
+      "experiments/forge/slider_coverage_adapter.py": "23312f8ddb1cd1d9a9bf6ebfa4deafe1dd7bd1bf7670d7aa302bdf576ea1ec1e"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "combined_rel_delta_l2_err",
+        "<=",
+        0.25
+      ],
+      [
+        "combined_delta_cos",
+        ">=",
+        0.94
+      ],
+      [
+        "combined_r_v",
+        "<=",
+        0.45
+      ],
+      [
+        "combined_acc_gap",
+        "<=",
+        0.25
+      ],
+      [
+        "combined_spurious_z_spread_ratio",
+        "<=",
+        0.1
+      ],
+      [
+        "combined_orth_z_spread_ratio",
+        "<=",
+        0.08
+      ],
+      [
+        "combined_overshoot_frac",
+        "<=",
+        0.05
+      ],
+      [
+        "combined_critic_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "combined_min_step_scale_while_err_ge_0_40",
+        ">=",
+        0.5
+      ],
+      [
+        "ctrl_rel_delta_l2_err",
+        "<=",
+        0.25
+      ],
+      [
+        "ctrl_delta_cos",
+        ">=",
+        0.94
+      ],
+      [
+        "ctrl_critic_slope_med",
+        ">=",
+        0.01
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "slider_adapter_combined_stretch",
+    "host_definition": {
+      "capability": "deconfound_conditional_fiber_and_tails",
+      "case_id": "slider_adapter_combined_stretch",
+      "eval_samples": 32,
+      "execution_path": "public_components",
+      "goal": "Simultaneously satisfy conditional edit recovery, finite-N=64 critic generalization, B=2 deterministic z-splitting suppression, secant trust, and zero false lockdown on a 2048D ([32,8,8]) hook-injected zero-init LoRA bottleneck slider adapter with wide 3x3 Conv2d D(x,c) (rel_delta_l2_err <= 0.25, delta_cos >= 0.94, r_v <= 0.45, acc_gap <= 0.25, spurious_z_spread_ratio <= 0.10, orth_z_spread_ratio <= 0.08, overshoot_frac <= 0.05, critic_slope_med >= 0.01, min_step_scale >= 0.50).",
+      "kind": "slider_adapter_combined_stretch",
+      "law": "law3_cond_fiber",
+      "minimum_stable_checks": 5,
+      "model": {
+        "channels": 32,
+        "family": "hook_lora_bottleneck_32x8x8_and_wide_cond_conv3x3_critic",
+        "finite_train_size": 64,
+        "intrinsic_modes": 6,
+        "rank": 16,
+        "snr_ratio": 13.7,
+        "spatial": 8,
+        "zero_init_up": true
+      },
+      "observations": 24,
+      "paired_arm_scope": "combined_slider_zero_init_vs_balanced_residual_ctrl",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 2,
+        "num_particles": 64,
+        "z_dim": 4
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1600,
+      "target": "Spatial [32,8,8] deterministic nonlinear edit delta(c) at SNR=13.7x comparing combined primary arm (direct, N=64, B=2, hook-injected zero-init rank-16 LoRA) against balanced streaming residual control (B=16).",
+      "task_id": "slider_adapter_combined_stretch",
+      "title": "Stretch: Combined Spatial [32,8,8] High-SNR Finite-N B=2 Hook-Injected LoRA Slider",
+      "view_kind": "vector"
+    },
+    "host_source": "benchmarks/toy_audit/api_slider_coverage.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 2,
+      "num_particles": 64,
+      "z_dim": 4
+    },
+    "steps": 1600
+  },
+  "id": "slider_adapter_combined_stretch",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": false,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 8192,
+    "gpus": 1,
+    "timeout_seconds": 900
+  },
+  "retained_question_ids": [
+    "slider-coverage-slider_adapter_combined_stretch"
+  ],
+  "schema_version": 1
+}

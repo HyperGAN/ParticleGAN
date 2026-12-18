@@ -18,7 +18,7 @@ PROFILE_ADAPTERS = {"image_profile": {"transfer_image"},
                     "native_profile": {"native100", "native100_continuation"}}
 SUPPORTED_ADAPTERS = frozenset().union(*PROFILE_ADAPTERS.values())
 BOUNDARY_ADAPTERS = SUPPORTED_ADAPTERS | {
-    "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "global_minima",
+    "transfer_behavior", "ring_endurance", "clockfree_audit", "paired_adaptation", "word_joint", "particle_interpolation", "t3_isolation", "imbalance_nash", "bytegan", "bytegan_bigan", "cgan_overlap", "bigan_continuous", "four_laws", "law5_probe", "aligned_laws", "aligned_laws_v3", "capability_probe", "finite_sample_memorization", "slider_coverage", "global_minima",
     "matched_codebook", "paired_scale_critic", "paired_arc", "mixed_derivative", "operator_parity",
     "cap_pareto_conflict", "rotated_critic", "functional_trust_trajectory", "two_player_balance_windows",
     "cpu_update_overhead",
@@ -165,6 +165,9 @@ def _validate_task(task, candidate, root, *, explicit_initializer=True):
             elif adapter == "finite_sample_memorization":
                 from .finite_sample_memorization_adapter import finite_sample_memorization_context
                 finite_sample_memorization_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
+            elif adapter == "slider_coverage":
+                from .slider_coverage_adapter import slider_coverage_context
+                slider_coverage_context({"candidate": reference_candidate, "protocol": {"seed": 0}}, task, "cpu", root=root)
             elif adapter == "paired_arc":
                 from .paired_arc import validate_task
                 validate_task(task, root=root)

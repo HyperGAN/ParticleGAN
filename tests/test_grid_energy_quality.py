@@ -200,11 +200,14 @@ def test_convergence_stretch_contract_and_view():
         assert adapter_preflight(changed, candidate, root=root)
     assert grid_energy.run({"candidate": candidate, "protocol": {"seed": 0}}, task, root, "cpu")["gate_status"] == "BLOCKED"
     view = load_view(root, "discriminator_stability")
-    before = read_json(root / view["previous_revision"]["archive"])
-    assert view_fingerprint(before) == view["previous_revision"]["policy_fingerprint"]
-    added = [a for a in view["assignments"] if a["task"] == task["id"]]
+    v26 = read_json(root / view["previous_revision"]["archive"])
+    assert view_fingerprint(v26) == view["previous_revision"]["policy_fingerprint"]
+    before = read_json(root / v26["previous_revision"]["archive"])
+    assert view_fingerprint(before) == v26["previous_revision"]["policy_fingerprint"]
+    added = [a for a in v26["assignments"] if a["task"] == task["id"]]
     assert [(a["qualification_tier"], a["importance"]) for a in added] == [(2, "stretch")]
-    assert [a for a in view["assignments"] if a not in added] == before["assignments"]
+    assert [a for a in v26["assignments"] if a not in added] == before["assignments"]
+    assert any(a["task"] == task["id"] and a["qualification_tier"] == 2 and a["importance"] == "stretch" for a in view["assignments"])
 
 
 def test_cpu_trainer_checkpoint_rejects_a_substituted_gpu_meter(tmp_path):

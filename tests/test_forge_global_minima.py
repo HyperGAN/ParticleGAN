@@ -214,9 +214,13 @@ def test_short_software_prefixes_render_gifs_isolate_rng_and_exact_continuation(
 
 def test_view_chain_global_minima_stretch_and_dispatch():
     view = load_view(ROOT, "discriminator_stability")
-    prev25 = view["previous_revision"]
+    prev26 = view["previous_revision"]
+    v26 = json.loads((ROOT / prev26["archive"]).read_text())
+    assert view["revision"] == 27 and v26["revision"] == 26
+    assert view_fingerprint(v26) == prev26["policy_fingerprint"]
+    prev25 = v26["previous_revision"]
     v25 = json.loads((ROOT / prev25["archive"]).read_text())
-    assert view["revision"] == 26 and v25["revision"] == 25
+    assert v25["revision"] == 25
     assert view_fingerprint(v25) == prev25["policy_fingerprint"]
     prev24 = v25["previous_revision"]
     assert prev24["revision"] == 24
@@ -230,10 +234,12 @@ def test_view_chain_global_minima_stretch_and_dispatch():
         assert by_task[task_id]["qualification_tier"] == 2
         assert by_task[task_id]["importance"] == "stretch"
 
-    # Required assignments are 100% preserved from rev 24.
+    # Required assignments are 100% preserved from rev 24 through rev 26 (and retained in rev 27).
     req24 = [a["task"] for a in v24["assignments"] if a["importance"] == "required"]
-    req25 = [a["task"] for a in view["assignments"] if a["importance"] == "required"]
-    assert req25 == req24
+    req26 = [a["task"] for a in v26["assignments"] if a["importance"] == "required"]
+    req27 = [a["task"] for a in view["assignments"] if a["importance"] == "required"]
+    assert req26 == req24
+    assert set(req24) <= set(req27)
 
     gm_view = load_view(ROOT, "global_minima_stretch")
     assert gm_view["evidence_scope"] == "research_diagnostic"

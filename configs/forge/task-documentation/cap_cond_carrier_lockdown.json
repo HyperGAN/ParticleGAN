@@ -1,0 +1,38 @@
+{
+  "capabilities": {
+    "exercises": [
+      "maintain_scale_equivariant_critic_slope",
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "isolates": [
+      "filter_nonstationary_shocks_and_cold_wakeups"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "behavior_probe",
+  "edge_cases": [
+    "high-snr-conditional-carrier",
+    "small-edit-over-large-carrier",
+    "premature-step-scale-lockdown",
+    "carrier-subtracted-control"
+  ],
+  "failure_mode": "Formulations whose equilibrium gate or step-scale controller confuses large shared carrier energy with converged edit fidelity lock step scale below 0.50 before the edit converges (direct_min_step_scale_while_err_ge_0_50 < 0.50, direct_rel_delta_l2_err > 0.20, direct_delta_cos < 0.96), even while the carrier-subtracted residual control succeeds.",
+  "intuition": "Paired 64D conditional high-SNR carrier probe isolating premature optimizer step-scale lockdown: Arm A trains on full Y = c + Delta*(c) with carrier-to-edit SNR = 13.7x (rank-8 smooth nonlinear edit riding on a dominant conditioning carrier) while Arm B trains on the carrier-subtracted residual Delta*(c). When critic or equilibrium observables include unsubtracted carrier variance, apparent distance stays tiny and throttles step scale below 0.50 while edit error is still >= 0.50.",
+  "isolation_metrics": {
+    "filter_nonstationary_shocks_and_cold_wakeups": [
+      "direct_min_step_scale_while_err_ge_0_50",
+      "direct_rel_delta_l2_err",
+      "direct_delta_cos",
+      "residual_rel_delta_l2_err"
+    ]
+  },
+  "laws": [
+    "law4_cond",
+    "law2_slope",
+    "law3_cond_fiber"
+  ],
+  "protocol_notes": "Public-API paired slider-coverage capability probe (1,200 updates across 2 synchronous conditional arms, B=16, P=64, z_dim=4, MoG prior sigma=0.25, 24 checkpoints, min_stable=5, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_cond_carrier_lockdown",
+  "title": "Capability Probe: High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D)"
+}

@@ -34,8 +34,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert payload["dataset_repo"] == DEFAULT_HF_REPO
     assert payload["summary"]["selected_families"] == len(exports["leaderboard_rows"])
     assert payload["summary"]["selected_families"] >= 10
-    assert payload["summary"]["full_suite_tests"] == 70
-    assert payload["summary"]["counted_view_requirements"] == 107
+    assert payload["summary"]["full_suite_tests"] == 77
+    assert payload["summary"]["counted_view_requirements"] == 110
     assert len(exports["receipt_rows"]) > 100
     assert len(exports["attempt_rows"]) > 100
     assert len(exports["energy_rows"]) >= 10
@@ -204,24 +204,25 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
 
     # Verify Unified and Axiom promoted rows match technique-inventory.md with matched cohort energy.
     unified = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "unified")
-    assert unified["candidate_id"] == "unified-v20"
-    assert unified["tier1_pass"] == 28 and unified["tier1_total"] == 28
-    assert unified["total_pass"] == 102 and unified["total_required"] == 107
-    assert unified["full_suite_pass"] == 64 and unified["full_suite_total"] == 70
-    assert unified["stretch_total_pass"] == 23 and unified["stretch_total"] == 28
+    assert unified["candidate_id"] == "unified-v21"
+    assert unified["tier1_pass"] == 31 and unified["tier1_total"] == 31
+    assert unified["total_pass"] == 105 and unified["total_required"] == 110
+    assert unified["full_suite_pass"] == 68 and unified["full_suite_total"] == 77
+    assert unified["stretch_total_pass"] == 24 and unified["stretch_total"] == 32
     assert unified["stale"] is False
-    assert unified["r256_joules_per_step"] == pytest.approx(5.178, rel=1e-2)
+    assert unified["r256_joules_per_step"] is None
     assert unified["ring16_j_to_pass"] is not None
     assert unified["grid100_j_to_pass"] is not None
 
     axiom = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "axiom")
     assert axiom["candidate_id"] == "axiom-v6"
-    assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 28
-    assert axiom["total_pass"] == 56 and axiom["total_required"] == 107
-    assert axiom["full_suite_pass"] == 31 and axiom["full_suite_total"] == 70
-    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 28
-    assert axiom["stale"] is False
-    # Axiom is on the rev-26 NVIDIA L4 cohort; RTX A6000 study energy must not cross hardware cohorts.
+    assert axiom["tier1_pass"] == 14 and axiom["tier1_total"] == 31
+    assert axiom["total_pass"] == 56 and axiom["total_required"] == 110
+    assert axiom["full_suite_pass"] == 31 and axiom["full_suite_total"] == 77
+    assert axiom["stretch_total_pass"] == 8 and axiom["stretch_total"] == 32
+    # Axiom was measured on rev-26 NVIDIA L4 (prior to rev-27 tasks), so stale is True;
+    # RTX A6000 study energy must not cross hardware cohorts.
+    assert axiom["stale"] is True
     assert axiom["r256_joules_per_step"] is None
     assert axiom["grid100_j_to_pass"] is not None
 
@@ -230,8 +231,8 @@ def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     assert rhbi["r256_joules_per_step"] is None
 
     bcap = next(row for row in exports["leaderboard_rows"] if row["family_id"] == "bcap-pure")
-    assert bcap["stale"] is False
-    assert bcap["total_pass"] == 16 and bcap["total_required"] == 107
+    assert bcap["stale"] is True
+    assert bcap["total_pass"] == 16 and bcap["total_required"] == 110
 
 
 def test_dataset_card_has_valid_yaml_configs(committed_exports):

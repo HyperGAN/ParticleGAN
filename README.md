@@ -14,18 +14,20 @@ and data. A *recipe* selects the losses, optimizers, critic penalty and prior up
 
 ## Current research default
 
-**Unified-v20** uses constant learning rates and adjusts training without a step
+**Unified-v21** uses constant learning rates and adjusts training without a step
 schedule. [`get_recipe()`](particlegan/recipes.py) selects it today. Use
-`get_recipe("unified_v20")` to pin it. Forge identifies this candidate as
-[`unified-v20`](configs/forge/ideas/unified-v20.json).
+`get_recipe("unified_v21")` to pin it. Forge identifies this candidate as
+[`unified-v21`](configs/forge/ideas/unified-v21.json).
 
 ```
-Full suite     ██████████████████████████████████████████████░░░░  64/70 PASS · 91.4%
+Full suite     ████████████████████████████████████████████░░░░░░  68/77 PASS · 88.3%
 ```
 
-On the recorded rev-26 NVIDIA L4 suite, **64 tests passed, 5 failed and 1 was
-hardware-blocked**. Forge screening reached Tier 1. Calibration remains blocked
-and independent confirmation is still open (`default_adoption: false`).
+On the recorded rev-27 NVIDIA L4 suite, **`unified-v21` passed 68 fixed full-suite
+tests (69/78 total including diagnostic), failed 8, and had 1 hardware-blocked**
+(+4 wins, 0 regressions vs matched `unified-v20`). Forge screening reached Tier 1.
+Calibration remains blocked and independent confirmation is still open
+(`default_adoption: false`).
 [Unified results](reports/forge/families/unified.md) · [Full-suite outcomes](reports/forge/technique-inventory.md#full-suite-results--failures-included)
 
 ## Install
@@ -108,6 +110,16 @@ For categorical data and wide continuous feature vectors, see the
 checked numerical example and a runnable four-category GAN with training GIF,
 quality metrics and checkpoint continuation.
 
+## Discrete and continuous outputs (norm-less models)
+
+When training normalization-free generators and critics (no `LayerNorm`, `RMSNorm`, or `BatchNorm`) on discrete or mixed discrete/continuous targets:
+
+- **Use unbounded `nn.Linear` output heads targeting finite coordinates** (`{-1, +1}`, `{0, 1}`, `[0, 1]`, `[-1, 1]`) — never `softmax`, `tanh`, or logit softcaps inside `G` during training. Exact discrete vertices (`{0, 1}`, `{-1, +1}`) sit at `logits -> ±∞` under squashing maps, causing a norm-free `G` to grow activations unboundedly until `softmax`/`tanh` (`sech² -> 0`) freezes dead (unlike RGB images, whose pixels lie mostly inside `(-1, +1)` so `D` punishes `±1` saturation). Targeting finite real coordinates lets `D` immediately reject overshoots (`+1.0 -> +1.5`), keeping `G` anchored at `O(1)` with non-saturating gradients everywhere, as demonstrated in [`benchmarks/toy_audit/api_bytegan.py`](benchmarks/toy_audit/api_bytegan.py) (`SimpleMLPGenerator` in [`lib/toy_models.py`](lib/toy_models.py)). Decode discrete heads via `argmax` or thresholding and clamp continuous heads only at inference/evaluation time.
+- **Keep norm-less critics (`D`) strictly linear-growth (`O(||h||)`) under R1/R2 penalties:** use `GELU`, `LeakyReLU`, or sigmoid-gated MoE throughout `D`; avoid `SwiGLU` and unnormalized quadratic/Hadamard products `a * b` (which turn `||∇D||²` into an `O(||h||⁴)` cliff that drives `GELU` units dead), and avoid pairing unpenalized (`penalty = 0`) auxiliary critic losses with penalized adversarial losses on a shared trunk.
+- **Variable-length sequences in norm-less transformers:** use learned `<PAD>` embeddings with plain unmasked `scaled_dot_product_attention` to keep architectures vanilla and on FlashAttention SDPA fast paths, applying sequence masks only at eval-time `argmax` decoding if needed.
+
+See the [discrete and continuous outputs guide](docs/discrete-and-continuous-outputs.md) for full details and code patterns.
+
 ## Results and status
 
 ### How Forge compares recipes
@@ -129,9 +141,10 @@ and which controls and independent checks a conclusion still needs.
   reduced `grid100` from 0.9929 to 0.0244. The Laguerre mass balancing
   ablation recorded 7/15 passes against 14/16 for its reference
   ([Unified family report](reports/forge/families/unified.md)).
-- **Energy use fell on matched hardware.** Unified-v20 holds unified-v19's required-gate
-  score (41/42) while cutting full-suite energy 16.2% (561.30 vs 669.94 kJ) and
-  runner wall time 10.0% on the same L4 cohort.
+- **Energy use fell and conditional coverage rose on matched hardware.** Unified-v21
+  lifts Tier-1 required passes from 11/14 to 14/14 (`44/45` required, `+4` net wins /
+  `0` regressions on rev-27 L4) while matching `unified-v20` on the rev-26 policy at
+  `547.01 kJ` (`-2.5%` vs `unified-v20`'s `561.30 kJ`, `-18.3%` vs `unified-v19`'s `669.94 kJ`).
 
 ### Reading the evidence
 
@@ -152,34 +165,29 @@ Explore the live research and benchmark evidence across three synchronized views
 
 The published results below identify their recipe, task and hardware cohort.
 
-- **The selected public default and promoted screening cohort (`unified-v20`) are explicitly disclosed.** Across matched
-  single-`source_digest` Colab NVIDIA L4 Forge evaluations (`de32c8c19f67`, `seed = 0`,
-  `deterministic_orthogonal_`), the selected research default **`unified-v20`**
-  (`DEFAULT_RECIPE = "unified_v20"`, `particlegan/_unified_v20/`, `default_adoption: false`) reaches
-  **`Screening Tier 1`** (`15/15` Tier-1 PASS = `11/11` required + `4/4` stretch), **`41/42`
-  required PASS** (tying published `unified-v19` while flipping T2 required
-  **`interp_img_patch_shift`** and T4 stretch **`bytegan_bigan_dictionary`** UP to PASS;
-  **`102/107`** counted view requirements = `28/28` T1, `67/72` T2, `7/7` T3), **`64/70` fixed
-  full suite (`91.4%`) / `65/71` total (`65/70` non-blocked runnable = `92.9%`)** (`23/28` stretch
-  + `1/1` diagnostic `bn_dcgan_rgb32_b256_diagnostic`, `0` INCOMPLETE/TIMEOUT, `1` expected L4
-  hardware `BLOCKED` `grid25_convergence_efficiency`), **`14/14` (`100%`)** on NVIDIA L4
-  `r4-occam-ablation-v1`, **`3/3`** Tier-3 endurance (`ring_extension_v2`,
-  `five_word_joint_hold_v2`, `grid100_14k`), and **`21/26` runnable PASS (`13/17` dynamical probes:
-  `1/3` L1, `3/3` L2, `3/5` L3, `5/5` L4, `1/1` L5)** on Colab NVIDIA L4 `aligned-laws-v5` at
-  **`78.45 kJ`** (-18.2% vs `unified-v19`'s `95.94 kJ`, matched 13-PASS sum J-to-PASS `20.09 kJ`
-  vs `24.30 kJ`, -17.3%) — while cutting total rev-26 suite NVML energy by **`-16.2%` (`561.30 kJ`
-  vs `669.94 kJ`, `-108.64 kJ` saved)** and runner wall by **`-10.0%` (`4.29 h` vs `4.76 h`)**. On
-  uncontended Colab NVIDIA L4 NVML benchmarks
-  ([`l4-unified-v20-energy-benchmark.json`](reports/forge/studies/l4-unified-v20-energy-benchmark.json)),
-  `unified-v20` sets new all-time L4 energy records across all three workloads: `dcgan_r256` at
-  **`5.178 J/step` (`2.844 J/step` dynamic)** (-7.0% / -8.7% vs published `v19`'s `5.565 / 3.114
-  J/step`; -35.6% / -36.5% vs HEAD `v19`'s `8.037 / 4.479 J/step`), `90.93 ms/step` med (`86.68`
-  mean, `184.59 img/s`, `80.27 ms` sync-audit), `874.0 MiB` reserved (-280 MiB vs `v19`), `284 KB`
-  (`0.0121 B/param`) state, and `2.6 syncs/step`; `ring16_acquisition` at **`64.13 ms/step` /
-  `1.959 J/step` / `2,482.1 J` sustained (-39.3% vs Pub `v19`) / `3,134.5 J` total (-29.7%)**; and
-  `grid100` at **`65.56 ms/step` / `2.223 J/step` / `1,667.5 J` first-pass (-35.7%) / `5,558.3 J`
-  sustained (-8.2%) / `15,563.2 J` total (-35.7%, `-8.65 kJ` saved; `prec=0.9880`)**.
-  Prior presets **`unified_v19`** (`get_recipe("unified_v19")`, 0.17.0 default, `98ecdf47c2b3`,
+- **The selected public default and promoted rev-27 screening cohort (`unified-v21`) are explicitly disclosed.** Across matched
+  single-`source_digest` Colab NVIDIA L4 Forge evaluations (`28e07bfc8`, snapshot `ced38a411fcb`,
+  `seed = 0`, `deterministic_orthogonal_`), the selected research default **`unified-v21`**
+  (`DEFAULT_RECIPE = "unified_v21"`, `particlegan/_unified_v21/`, `default_adoption: false`) reaches
+  **`Screening Tier 1`** (`18/18` Tier-1 PASS = `14/14` required [+3 vs `v20`'s `11/14`] + `4/4`
+  stretch), **`44/45` required PASS** (`+3` vs `v20`'s `41/45`; **`105/110`** counted view
+  requirements = `31/31` T1, `67/72` T2, `7/7` T3), **`68/77` fixed full suite (`88.3%`) /
+  `69/78` total (`69/77` non-blocked runnable = `89.6%`)** (`24/32` stretch [+1 vs `v20`] + `1/1`
+  diagnostic `bn_dcgan_rgb32_b256_diagnostic`, `0` INVALID, `0` INCOMPLETE/TIMEOUT, `1` expected L4
+  hardware `BLOCKED` `grid25_convergence_efficiency`, `686.11 kJ` NVML energy / `5.51 h` wall),
+  **`+4` net wins (`0` regressions)** vs matched `unified-v20` (`65/78` rev-27) by flipping
+  **`cap_cond_carrier_lockdown`** (T1-req), **`cap_cond_fiber_bipolar_det`** (T1-req),
+  **`cap_cond_secant_and_thermal`** (T1-req), and **`cap_highd_cond_fiber_bank`** (T2-str) UP to
+  PASS, **`65/71` (`64/70` fixed = `91.4%`, `0` diffs)** on the rev-26 comparison policy at
+  **`547.01 kJ`** (`-2.5%` / `-14.29 kJ` vs `unified-v20`'s `561.30 kJ`), **`3/3`** Tier-3 endurance
+  (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), and **`21/26` runnable PASS
+  (`13/17` dynamical probes: `1/3` L1, `3/3` L2, `3/5` L3, `5/5` L4, `1/1` L5; `0` diffs vs `v20`)**
+  on Colab NVIDIA L4 `aligned-laws-v5` at **`75.30 kJ`** for the 17 probes (`-4.0%` vs
+  `unified-v20`'s `78.45 kJ`; `188.11 kJ` across 26 runnable tasks). Prior presets
+  **`unified_v20`** (`get_recipe("unified_v20")`, 0.18.x default, `de32c8c19f67`, uncontended L4
+  `dcgan_r256` record `5.178 J/step` / `90.93 ms/step` in
+  [`l4-unified-v20-energy-benchmark.json`](reports/forge/studies/l4-unified-v20-energy-benchmark.json)),
+  **`unified_v19`** (`get_recipe("unified_v19")`, 0.17.0 default, `98ecdf47c2b3`,
   `17/17` L4 `aligned-laws-v5` probes at `5.64 kJ/PASS`, `65/70` fixed / `66/71` total rev-26 PASS,
   [`l4-unified-v19-energy-benchmark.json`](reports/forge/studies/l4-unified-v19-energy-benchmark.json)),
   **`unified_v18`** (`get_recipe("unified_v18")`, `ff1aacf48df6`,
@@ -188,17 +196,17 @@ The published results below identify their recipe, task and hardware cohort.
   [`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json),
   [`l4-unified-v15-v16-v17-energy-benchmark.json`](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json),
   [`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json))
-  remain explicitly available while Forge calibration stays `BLOCKED` (`default_adoption: false`).
+  remain explicitly available (`particlegan/_unified_v20/` is preserved byte-identical to `origin/develop`).
   On the canonical [technique inventory](reports/forge/technique-inventory.md)
-  (`configs/forge/selections/family-current-v1.json`, `discriminator_stability` rev-26 on
+  (`configs/forge/selections/family-current-v1.json`, `discriminator_stability` rev-27 on
   `NVIDIA L4` across all 13 families with `default_adoption: false` and prior rev-26/rev-23/rev-22
   selections preserved byte-for-byte in `configs/forge/selections/history/` and
   `manifest.archived_policies`),
-  `unified` pins **`unified-v20`** (`64/70` fixed full suite = `91.4%`, `65/71` total, `102/107`
-  counted view requirements, `Screening Tier 1`, `5.178 J/step` L4 `dcgan_r256`), `axiom` pins
-  `axiom-v6` (`31/70` active / `32/71` total, `56/107` counted view requirements), and `wfr_core`
-  pins `wfr-core` (`19/70` active / `20/71` total, `47/107` counted view requirements); full
-  rev-26 L4 receipts, freshly rendered actual-training GIFs, and NVIDIA L4 NVML energy benchmarks
+  `unified` pins **`unified-v21`** (`68/77` fixed full suite = `88.3%`, `69/78` total, `105/110`
+  counted view requirements, `Screening Tier 1`), `axiom` pins
+  `axiom-v6` (`31/77` fixed, `56/110` counted view requirements), and `wfr_core`
+  pins `wfr-core` (`19/77` fixed, `47/110` counted view requirements); full
+  rev-27 L4 receipts, freshly rendered actual-training GIFs, and NVIDIA L4 NVML energy benchmarks
   are published across [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, GitHub
   Pages, and Hugging Face.
   Source-bound scope corrections in
@@ -210,10 +218,11 @@ The published results below identify their recipe, task and hardware cohort.
   [Axiom v6 study](reports/axiom/axiom-v6-study.md). Forge's screening calibration remains
   provisional (`BLOCKED` under `criteria-v1.json`; see
   [r3-calibration-holdout](reports/forge/studies/r3-calibration-holdout.md)), Tier 2/3 full-tier
-  qualification is incomplete, and all remaining `unified-v20` non-passes (`5` FAIL:
+  qualification is incomplete, and all remaining `unified-v21` non-passes (`8` rev-27 FAIL:
   `vector_anisotropic`, `fl_law4_cond_swap_deep_critic_v2`, `global_minima_algebraic_net`,
-  `fl_law1_aniso_unequal_modes`, `model_misgan_four_mode`; `1` expected L4 hardware `BLOCKED`:
-  `grid25_convergence_efficiency`) stay explicitly visible.
+  `cap_cond_finite_sample_memorization`, `cap_small_batch_critic_generalization`,
+  `fl_law1_aniso_unequal_modes`, `model_misgan_four_mode`, `slider_adapter_combined_stretch`;
+  `1` expected L4 hardware `BLOCKED`: `grid25_convergence_efficiency`) stay explicitly visible.
 - **Controlled prior comparison** ([matched prior ablation, 2026-10-25](reports/prior-ablation-2026-10-25/README.md)).
   Each arm changes only the prior policy. Architecture, data, budget, seed 0 and
   the initial table are the same. These are one-seed diagnostics with no
@@ -386,6 +395,7 @@ torch/torchvision build that matches your driver before installing the extras.
 - [Working theory of adversarial learning](docs/theory-laws.md) · [Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md) · [Unified-v20 energy benchmark](reports/forge/studies/l4-unified-v20-energy-benchmark.json)
 - [Axiom v6 formulation study](reports/axiom/axiom-v6-study.md): official 11-study Forge evaluation of the `0.14.0` default `axiom` (`55/65` unique executed tasks PASS, `18/18` `t3-holdout`, `6/6` `dcgan_performance`, `8/10` `fl_law*`, `9/9` Four-Laws structural benchmark). Historical `axiom-v4` (`758b397a5`) comparative readouts stay archived in [axiom-study.md](reports/axiom/axiom-study.md), [design spec](reports/axiom/design-spec.md), and [Four-Laws benchmark](reports/axiom/four-laws-benchmark.md) (historical `9/9 PASS vs 0/9` table retracted; `scripts/axiom_four_laws_benchmark.py` repaired).
 - [Optimized BISPF settings and measured behavior](reports/forge/bispf-optimized/README.md)
+- [Discrete and continuous outputs in norm-less ParticleGAN](docs/discrete-and-continuous-outputs.md): why unbounded `nn.Linear` heads replace `softmax`/`tanh`/softcaps, linear-growth norm-less critics under R1/R2, and unmasked `<PAD>` transformer sequences
 - [BISPF continuous vs. categorical input domains](docs/bispf-input-domains.md): explicit penalty domain declarations (`input_domain="continuous"` or `"categorical"`) for wide continuous vectors (`dim >= 170`) and categorical codebooks
 - [Historical KA2 formulation](docs/ka2.md), including several critics and conditional critics
 - [E22](docs/e22.md): a schedule-free configuration for the native 100-Gaussian problems with no data-space statistics

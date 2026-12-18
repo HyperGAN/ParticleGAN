@@ -4,7 +4,7 @@
 
 # ParticleGAN Forge Experiment Catalog
 
-Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full-suite denominator, `27` in `aligned-laws-v5`, `27` in `aligned-laws-v4`, `24` in `aligned-laws-v3`, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
+Complete index of all **110** base Forge benchmark tasks (`77` in the fixed full-suite denominator, `27` in `aligned-laws-v5`, `27` in `aligned-laws-v4`, `24` in `aligned-laws-v3`, `0` in `four-laws-adherence-v1`, `4` DCGAN scaling workloads). Every experiment has a dedicated page with plain-English intuition, common failure modes, a deterministic target-geometry SVG schematic, a Mermaid pipeline diagram, numerical gates, and recorded family outcomes.
 
 > [!NOTE]
 > **Provisional & Evolving Laws:** This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge.
@@ -14,17 +14,20 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | Law | Fundamental Question | Experiments | Explore |
 | --- | --- | ---: | --- |
 | **[Law 1: Representational & Chart Economy](../LAWS_HUB.md#law1)** | Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation? | 63 | [Laws Hub](../LAWS_HUB.md#law1) |
-| **[Law 2: Potential Force & Dissipation Geometry](../LAWS_HUB.md#law2)** | Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation? | 42 | [Laws Hub](../LAWS_HUB.md#law2) |
-| **[Law 3: Observation, Metric & Fiber Identifiability](../LAWS_HUB.md#law3)** | Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers? | 38 | [Laws Hub](../LAWS_HUB.md#law3) |
-| **[Law 4: Realizable, Conditioned, Contractive Dynamics](../LAWS_HUB.md#law4)** | Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion? | 57 | [Laws Hub](../LAWS_HUB.md#law4) |
+| **[Law 2: Potential Force & Dissipation Geometry](../LAWS_HUB.md#law2)** | Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation? | 49 | [Laws Hub](../LAWS_HUB.md#law2) |
+| **[Law 3: Observation, Metric & Fiber Identifiability](../LAWS_HUB.md#law3)** | Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers? | 44 | [Laws Hub](../LAWS_HUB.md#law3) |
+| **[Law 4: Realizable, Conditioned, Contractive Dynamics](../LAWS_HUB.md#law4)** | Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion? | 61 | [Laws Hub](../LAWS_HUB.md#law4) |
 | **[Law 5: Finite-Action Physical Work Efficiency](../LAWS_HUB.md#law5)** | Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity? | 11 | [Laws Hub](../LAWS_HUB.md#law5) |
 
 ## Browse by Tier (`discriminator_stability` & Specialized Suites)
 
-### Tier 1 (`discriminator_stability`) (15)
+### Tier 1 (`discriminator_stability`) (18)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
+| [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) — Capability Probe: High-SNR Conditional Carrier Lockdown (Direct vs Residual 64D) | Law 2.1, Law 3.3a, Law 4.2 | `T1 required` | `1200` | Paired 64D conditional high-SNR carrier probe isolating premature optimizer step-scale lockdown: Arm A trai... |
+| [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) — Capability Probe: B=2 Deterministic High-D Conditional Fiber Bipolar z-Splitting | Law 2.1, Law 3.3a | `T1 required` | `1200` | Paired 512D high-SNR (13.7x) B=2 deterministic conditional edit probe (Arm A shared constant edit, Arm B st... |
+| [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) — Capability Probe: Conditional 2-Arg, Hook-Injected Secant Trust & Thermal Settling | Law 2.1, Law 3.3a, Law 4.1a, Law 4.2 | `T1 required` | `1600` | Three-arm synchronous functional-trust and equilibrium-settling probe combining: (A) a 2-arg conditional st... |
 | [`cap_curved_normal_dissipation`](cap_curved_normal_dissipation.md) — Capability Probe: Curved-Manifold Equilibrium Normal-Bundle Dissipation (S^1_R) | Law 1.2, Law 2.1, Law 2.2 | `T1 stretch` | `1000` | Simple two-arm public-API toy probe isolating curved-manifold equilibrium normal-bundle dissipation on S^1_... |
 | [`cap_pure_adversarial_rotation`](cap_pure_adversarial_rotation.md) — Capability Probe: Pure Adversarial Symplectic Rotational Contraction (Zero-OT) | Law 2.1, Law 2.2, Law 4.3 | `T1 stretch` | `800` | Simple two-arm public-API toy probe isolating pure adversarial symplectic rotational contraction without di... |
 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) — Capability Probe: Non-Stationary 1000x Scale Shock & Late Cold-Coordinate Wakeup | Law 4.2 | `T1 stretch` | `1000` | Explicitly scoped non-stationary two-arm public-API toy probe (strictly outside stationary views, 100% outp... |
@@ -41,7 +44,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | [`t3_iso_scale_mass_8x`](t3_iso_scale_mass_8x.md) — Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity) | Law 2.1, Law 3.2 | `T1 required` | `800` | The identity generator exposes the particle cloud directly. The task probes four component widths spanning... |
 | [`zero_tanh_smoke`](zero_tanh_smoke.md) — Origin Point-Mass under Tanh Generator | Law 2.1, Law 4.1a | `T1 required · AL5:prerequisite · AL4:prerequisite · AL3:prerequisite` | `1000` | Tests whether a 2D generator ending in a bounded `tanh` activation can contract cleanly onto the origin Dir... |
 
-### Tier 2 (`discriminator_stability`) (41)
+### Tier 2 (`discriminator_stability`) (44)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
@@ -49,7 +52,10 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | [`ae_ddgan_gaussian_chain_v2`](ae_ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 AE + 4-Step DDGAN Gaussian Chain | Law 1.1a, Law 3.3a, Law 3.3b, Law 4.3 | `T2 required` | `2500` | Clean oracle-free v2 AE-DDGAN Gaussian chain coupling a learned particle autoencoder with four public DDGAN... |
 | [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) — Radford 32x32 BN-DCGAN (B=256) Convergence Gate & Throughput Telemetry | Law 2.1, Law 3.2, Law 4.1b, Law 4.3, Law 5.1 | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `1200` | Bounded hermetic 1,200-step 32x32 RGB image convergence benchmark running a standard Radford BatchNorm DCGA... |
 | [`bytegan_hypercube8`](bytegan_hypercube8.md) — ByteGAN: 256-Mode 8D Binary Hypercube Codebook | Law 1.1a, Law 1.2 | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `4000` | Tests exact discrete atomic bijection on all 256 uniform uint8 bytes encoded at the corners of {-1, +1}^8 u... |
+| [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) — Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32) | Law 2.1, Law 2.4, Law 3.3a | `T2 stretch` | `1600` | Conditional counterpart of the 3-curve 32x32x3 RGB finite-sample critic memorization probe: pairs 16D conti... |
 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) — Capability Probe: Finite-Sample Overcapacity Critic Memorization (3-Curve 32x32 RGB) | Law 2.1, Law 2.4, Law 4.3 | `T2 stretch` | `1600` | Three-arm synchronous 32x32x3 RGB continuous-manifold probe (d=3,072, low spatial contrast) isolating finit... |
+| [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) — Capability Probe: High-D Conditional Fiber Bank & Tail Covariance (64->512, 8->512) | Law 2.1, Law 3.2, Law 3.3a | `T2 stretch` | `1600` | Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=64 and high-D output d_x=512; Arm... |
+| [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) — Capability Probe: Small-Batch (B=4, B=2) Finite-Sample RGB32 Critic Generalization | Law 2.1, Law 2.4, Law 4.3 | `T2 stretch` | `3200` | Three-arm small-batch 32x32x3 RGB finite-sample generalization probe executed through unmodified public GAN... |
 | [`ddgan_bimodal_chain_v2`](ddgan_bimodal_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Bimodal Chain | Law 1.1a, Law 3.3a | `T2 required` | `5000` | Clean oracle-free v2 DDGAN bimodal chain testing whether public conditional DDGAN reverse transitions prese... |
 | [`ddgan_gaussian_chain_v2`](ddgan_gaussian_chain_v2.md) — Clean Oracle-Free v2 4-Step DDGAN Gaussian Chain | Law 1.1a, Law 3.3a | `T2 required · AL5:anchor · AL4:anchor · AL3:anchor` | `2500` | Clean oracle-free v2 DDGAN Gaussian chain testing public conditional reverse transitions and final ancestra... |
 | [`five_word_joint_smoke_1800s`](five_word_joint_smoke_1800s.md) — Five-Word Discrete Vocabulary Joint BiGAN Smoke (1800s Wall Cap) | Law 1.1a, Law 1.2, Law 3.3b, Law 5.2 | `T2 required` | `20001` | Calibrated 1,800-second wall-cap variant of `five_word_joint_smoke` testing whether public joint BiGAN trai... |
@@ -95,7 +101,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | [`grid100_14k`](grid100_14k.md) — 100-Mode Grid 14k Endurance Continuation | Law 1.1a, Law 4.2, Law 4.3 | `T3 required` | `14000` | Continues a passing 7,000-step `grid100` checkpoint out to 14,000 updates with verified prefix parity, test... |
 | [`ring_extension_v2`](ring_extension_v2.md) — 8-Mode Ring Standalone Long-Horizon Endurance (200+1200+300) | Law 1.1a, Law 4.2, Law 4.3 | `T3 required` | `7500` | Standalone uninterrupted 8-mode 2D Gaussian ring endurance benchmark (up to 7,500 updates): enforces the fu... |
 
-### Tier 4 (`discriminator_stability`) (12)
+### Tier 4 (`discriminator_stability`) (13)
 
 | Experiment | Laws | Role / Suite | Steps | Intuition |
 | --- | --- | --- | ---: | --- |
@@ -111,6 +117,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | [`model_misgan_four_mode`](model_misgan_four_mode.md) — Public-API 3-Pair MisGAN on 4-Mode 8D Block-Masked Data | Law 1.1a, Law 3.1, Law 3.3a, Law 4.3 | `T4 stretch · AL4:anchor · AL3:anchor` | `1200` | Compact public-API MisGAN learning a 4-mode distribution embedded in 8D and its block sensor-dropout mask l... |
 | [`nash_unequal_width_hostile_imbalance`](nash_unequal_width_hostile_imbalance.md) — Extreme Nash Imbalance on Unequal-Width 4-Mode Mixture | Law 1.1a, Law 2.1, Law 3.2, Law 4.1a, Law 4.3 | `T4 stretch` | `1100` | Combines >600x critic overcapacity and hostile off-manifold initialization with 4 unequal-width Gaussian mo... |
 | [`ring16_bigan_continuous`](ring16_bigan_continuous.md) — 16-Mode Ring Continuous Joint BiGAN | Law 1.1a, Law 3.3b | `T4 stretch` | `4000` | Trains a joint BiGAN (G(z), E(x), D(x, z)) on a 16-mode Gaussian ring with MoGParticlePrior(sigma=0.1), req... |
+| [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) — Stretch: Combined Spatial [32,8,8] High-SNR Finite-N B=2 Hook-Injected LoRA Slider | Law 2.1, Law 2.4, Law 3.3a, Law 4.1a, Law 4.2 | `T4 stretch` | `1600` | Compound Tier-4 end-to-end stress test uniting all five slider-adapter regimes simultaneously: a hook-injec... |
 
 ### Aligned Laws v5 Dynamical Probes (`aligned-laws-v5`) (17)
 
@@ -261,6 +268,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `discrete-vocabulary` | 2 | [`five_word_joint_hold_v2`](five_word_joint_hold_v2.md), [`five_word_joint_smoke_1800s`](five_word_joint_smoke_1800s.md) |
 | `encoder-decoder-loop` | 2 | [`model_ae_gan_multimodal`](model_ae_gan_multimodal.md), [`model_ae_reconstruction`](model_ae_reconstruction.md) |
 | `exact-capacity-prior` | 2 | [`bytegan_hypercube8`](bytegan_hypercube8.md), [`five_word_joint_smoke_1800s`](five_word_joint_smoke_1800s.md) |
+| `finite-sample-memorization` | 2 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md), [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) |
 | `foreign-gpu-work` | 2 | [`grid25_convergence_efficiency`](grid25_convergence_efficiency.md), [`grid25_energy_to_quality`](grid25_energy_to_quality.md) |
 | `high-d-32` | 2 | [`fl_law3_metric_orphan_d32_v3`](fl_law3_metric_orphan_d32_v3.md), [`fl_law4_cond_resbn_conv1x1_v3`](fl_law4_cond_resbn_conv1x1_v3.md) |
 | `idle-baseline` | 2 | [`grid25_convergence_efficiency`](grid25_convergence_efficiency.md), [`grid25_energy_to_quality`](grid25_energy_to_quality.md) |
@@ -285,6 +293,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `sparse-stratum-budget` | 2 | [`fl_law3_cond_fiber_tail`](fl_law3_cond_fiber_tail.md), [`fl_law3_fiber_cond_and_bigan`](fl_law3_fiber_cond_and_bigan.md) |
 | `sustained-settling` | 2 | [`gaussian1d_smoke_v2`](gaussian1d_smoke_v2.md), [`vector_overlap`](vector_overlap.md) |
 | `theory-isolation` | 2 | [`t3_iso_beyond_horizon_init`](t3_iso_beyond_horizon_init.md), [`t3_iso_scale_mass_8x`](t3_iso_scale_mass_8x.md) |
+| `three-curve-capacity-contrast` | 2 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md), [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) |
 | `unequal-mass` | 2 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md), [`vector_unequal_mass_v2`](vector_unequal_mass_v2.md) |
 | `variational-posterior` | 2 | [`model_vae_categorical`](model_vae_categorical.md), [`model_vae_hard`](model_vae_hard.md) |
 | `width-mismatch-16x` | 2 | [`fl_law4_narrow_trust_kreiss`](fl_law4_narrow_trust_kreiss.md), [`fl_law4_realize_width_trust_kreiss`](fl_law4_realize_width_trust_kreiss.md) |
@@ -300,17 +309,23 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `anisotropic-10to1` | 1 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) |
 | `anisotropic-covariance` | 1 | [`vector_anisotropic`](vector_anisotropic.md) |
 | `antiparallel-gradients` | 1 | [`cap_pareto_conflict`](cap_pareto_conflict.md) |
+| `batch-size-starved-regularization` | 1 | [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) |
 | `batchnorm-critic-mode` | 1 | [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) |
 | `batchnorm-optimizer-stability` | 1 | [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) |
 | `beyond-horizon-init` | 1 | [`t3_iso_beyond_horizon_init`](t3_iso_beyond_horizon_init.md) |
 | `borell-tis-cliff` | 1 | [`grid100`](grid100.md) |
 | `capacity-mismatch` | 1 | [`fl_law1_noisy_atomic_codebook_v2`](fl_law1_noisy_atomic_codebook_v2.md) |
+| `carrier-subtracted-control` | 1 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) |
 | `chart-duality` | 1 | [`fl_law1_chart_smooth_and_atomic`](fl_law1_chart_smooth_and_atomic.md) |
 | `checkpoint-producer` | 1 | [`zero_tanh_smoke`](zero_tanh_smoke.md) |
 | `clock-invariance` | 1 | [`clockfree_audit_measurement_v1`](clockfree_audit_measurement_v1.md) |
 | `cohort-isolated-nvml` | 1 | [`fl_law5_energy_action_frontier`](fl_law5_energy_action_frontier.md) |
+| `compound-slider-adapter` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `computable-lp-global-minimum` | 1 | [`global_minima_lp_polytope`](global_minima_lp_polytope.md) |
+| `condition-adherence-under-regularization` | 1 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) |
 | `conditional-class-overlap` | 1 | [`cgan_overlapping_classes`](cgan_overlapping_classes.md) |
+| `conditional-fiber-deconfounding` | 1 | [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) |
+| `conditional-finite-sample-memorization` | 1 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) |
 | `continuous-rgb32-b256` | 1 | [`bn_dcgan_rgb32_b256_diagnostic`](bn_dcgan_rgb32_b256_diagnostic.md) |
 | `conv1x1-isomorphism` | 1 | [`fl_law42_deep_resbn_and_conv1x1_v2`](fl_law42_deep_resbn_and_conv1x1_v2.md) |
 | `conv2d-batchnorm-stability` | 1 | [`fl_law4_bn_conv_stability`](fl_law4_bn_conv_stability.md) |
@@ -325,6 +340,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `dead-relu-local-minimum` | 1 | [`global_minima_algebraic_net`](global_minima_algebraic_net.md) |
 | `deep-critic-16l` | 1 | [`fl_law42_swap_deep_critic_16l`](fl_law42_swap_deep_critic_16l.md) |
 | `dense-convergence-gate` | 1 | [`ring_extension_v2`](ring_extension_v2.md) |
+| `deterministic-conditional-edit` | 1 | [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) |
 | `direct-ot-bypass-closed` | 1 | [`cap_curved_normal_dissipation`](cap_curved_normal_dissipation.md) |
 | `discontinuous-normal-cone-jumps` | 1 | [`global_minima_lp_polytope`](global_minima_lp_polytope.md) |
 | `distribution-matching` | 1 | [`vector_overlap`](vector_overlap.md) |
@@ -338,7 +354,6 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `extreme-scale-1e-5x` | 1 | [`fl_law44_two_scale_stationary`](fl_law44_two_scale_stationary.md) |
 | `extreme-scale-1e4x` | 1 | [`fl_law44_two_scale_stationary`](fl_law44_two_scale_stationary.md) |
 | `finite-prior-enumeration` | 1 | [`img_stripes2`](img_stripes2.md) |
-| `finite-sample-memorization` | 1 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) |
 | `fp32-baseline` | 1 | [`precision_gaussian_fp32`](precision_gaussian_fp32.md) |
 | `fp32-precision-parity` | 1 | [`fl_law4_cond_resbn_conv1x1_v3`](fl_law4_cond_resbn_conv1x1_v3.md) |
 | `frozen-critic` | 1 | [`functional_trust_trajectory`](functional_trust_trajectory.md) |
@@ -347,7 +362,14 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `haar-rotated-64d` | 1 | [`fl_law5b_intrinsic_subspace_d64`](fl_law5b_intrinsic_subspace_d64.md) |
 | `hard-routing` | 1 | [`model_vae_hard`](model_vae_hard.md) |
 | `healthy-reference-drift` | 1 | [`rotated_critic_mode_recovery`](rotated_critic_mode_recovery.md) |
+| `high-dim-conditioning-d64` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
+| `high-dim-output-d512` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
+| `high-dim-spatial-cond-2048` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `high-res-conv` | 1 | [`dcgan_performance_r256`](dcgan_performance_r256.md) |
+| `high-snr-carrier-plus-det-edit` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
+| `high-snr-conditional-carrier` | 1 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) |
+| `hook-injected-frozen-backbone-trust` | 1 | [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) |
+| `hook-lora-bottleneck-frozen-backbone` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `horizon-screening` | 1 | [`fl_law3_metric_orphan_d32_v3`](fl_law3_metric_orphan_d32_v3.md) |
 | `image-dimension-scaling` | 1 | [`fl_law2_deriv_gn_vit_sprites_v3`](fl_law2_deriv_gn_vit_sprites_v3.md) |
 | `independent-masks` | 1 | [`fl_law3_obs_indep_mask_v2`](fl_law3_obs_indep_mask_v2.md) |
@@ -374,6 +396,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `mode-consistency` | 1 | [`ring16_bigan_continuous`](ring16_bigan_continuous.md) |
 | `mode-retention` | 1 | [`ring_extension_v2`](ring_extension_v2.md) |
 | `momentum-stability-ceiling` | 1 | [`cap_pure_adversarial_rotation`](cap_pure_adversarial_rotation.md) |
+| `multi-input-conditional-secant-trust` | 1 | [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) |
 | `multiscale-core-hierarchy` | 1 | [`fl_law3_metric_orphan_d32_v3`](fl_law3_metric_orphan_d32_v3.md) |
 | `multiscale-widths-4x` | 1 | [`fl_law3_metric_intrinsic_d64_v2`](fl_law3_metric_intrinsic_d64_v2.md) |
 | `mxfp8` | 1 | [`precision_gaussian_mxfp8`](precision_gaussian_mxfp8.md) |
@@ -387,6 +410,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `off-basis-growth` | 1 | [`rotated_critic_mode_recovery`](rotated_critic_mode_recovery.md) |
 | `one-arm-gain-damage` | 1 | [`cap_paired_scale_critic`](cap_paired_scale_critic.md) |
 | `optimizer-state-bandwidth` | 1 | [`fl_law5_energy_action_frontier`](fl_law5_energy_action_frontier.md) |
+| `outer-tail-conditional-covariance` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
 | `output-only-metrics` | 1 | [`cap_temporal_shock_and_cold_wakeup`](cap_temporal_shock_and_cold_wakeup.md) |
 | `overlapping-support` | 1 | [`vector_overlap`](vector_overlap.md) |
 | `overparameterized-spatial-critic` | 1 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) |
@@ -402,6 +426,8 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `point-mass-dirac` | 1 | [`zero_tanh_smoke`](zero_tanh_smoke.md) |
 | `posterior-collapse` | 1 | [`model_vae_categorical`](model_vae_categorical.md) |
 | `precision-control` | 1 | [`precision_gaussian_fp32`](precision_gaussian_fp32.md) |
+| `premature-step-scale-lockdown` | 1 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) |
+| `projection-conditioned-spatial-critic` | 1 | [`cap_cond_finite_sample_memorization`](cap_cond_finite_sample_memorization.md) |
 | `projection-critic` | 1 | [`cgan_overlapping_classes`](cgan_overlapping_classes.md) |
 | `pure-adversarial-rotation` | 1 | [`cap_pure_adversarial_rotation`](cap_pure_adversarial_rotation.md) |
 | `pushforward-trust` | 1 | [`fl_law41_trust_rare1pct_tanh`](fl_law41_trust_rare1pct_tanh.md) |
@@ -424,16 +450,22 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `sdpa-fwad-compatibility` | 1 | [`fl_law2_groupnorm_and_vit_sprites_v2`](fl_law2_groupnorm_and_vit_sprites_v2.md) |
 | `shared-atom-coverage` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
 | `sign-reversal` | 1 | [`mixed_derivative_r1r2`](mixed_derivative_r1r2.md) |
+| `sketched-fiber-bank` | 1 | [`cap_highd_cond_fiber_bank`](cap_highd_cond_fiber_bank.md) |
 | `skewed-codebook` | 1 | [`matched_hex_codebook_noise`](matched_hex_codebook_noise.md) |
+| `small-batch-b2-b4` | 1 | [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) |
+| `small-batch-b2-finite-n64` | 1 | [`slider_adapter_combined_stretch`](slider_adapter_combined_stretch.md) |
 | `small-batch-starvation` | 1 | [`fl_law1_aniso_unequal_modes`](fl_law1_aniso_unequal_modes.md) |
+| `small-edit-over-large-carrier` | 1 | [`cap_cond_carrier_lockdown`](cap_cond_carrier_lockdown.md) |
 | `smooth-silu-sdpa` | 1 | [`fl_law2_deriv_smooth_vit`](fl_law2_deriv_smooth_vit.md) |
+| `spurious-bipolar-z-splitting` | 1 | [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) |
 | `stable-shear` | 1 | [`functional_trust_trajectory`](functional_trust_trajectory.md) |
 | `staggered-lattice` | 1 | [`staggered100`](staggered100.md) |
 | `state-hygiene` | 1 | [`clockfree_audit_measurement_v1`](clockfree_audit_measurement_v1.md) |
 | `stationary-functions` | 1 | [`operator_parity_residual_rmsnorm_v1`](operator_parity_residual_rmsnorm_v1.md) |
+| `stiff-high-gain-generator` | 1 | [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) |
 | `symplectic-limit-cycle` | 1 | [`cap_pure_adversarial_rotation`](cap_pure_adversarial_rotation.md) |
 | `temporary-allocations` | 1 | [`cpu_update_overhead`](cpu_update_overhead.md) |
-| `three-curve-capacity-contrast` | 1 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) |
+| `thermal-floor-equilibrium-chatter` | 1 | [`cap_cond_secant_and_thermal`](cap_cond_secant_and_thermal.md) |
 | `tight-rmse` | 1 | [`img_intensity2`](img_intensity2.md) |
 | `training-set-copying-bypass` | 1 | [`cap_finite_sample_critic_memorization`](cap_finite_sample_critic_memorization.md) |
 | `transport-only-generator` | 1 | [`two_player_balance_windows`](two_player_balance_windows.md) |
@@ -442,6 +474,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `unequal-mass-6to1` | 1 | [`fl_law3_metric_intrinsic_d64_v2`](fl_law3_metric_intrinsic_d64_v2.md) |
 | `unequal-normal-cone-masses` | 1 | [`global_minima_lp_polytope`](global_minima_lp_polytope.md) |
 | `unequal-response` | 1 | [`two_player_balance_windows`](two_player_balance_windows.md) |
+| `unmodified-gan-trainer` | 1 | [`cap_small_batch_critic_generalization`](cap_small_batch_critic_generalization.md) |
 | `vanishing-displacement` | 1 | [`cap_pareto_conflict`](cap_pareto_conflict.md) |
 | `weak-rotated-modes` | 1 | [`rotated_critic_mode_recovery`](rotated_critic_mode_recovery.md) |
 | `whitened-slope-band` | 1 | [`fl_law2_deriv_gn_vit_sprites_v3`](fl_law2_deriv_gn_vit_sprites_v3.md) |
@@ -449,6 +482,7 @@ Complete index of all **103** base Forge benchmark tasks (`70` in the fixed full
 | `wide-channels` | 1 | [`dcgan_performance_w128`](dcgan_performance_w128.md) |
 | `within-class-variance` | 1 | [`cgan_overlapping_classes`](cgan_overlapping_classes.md) |
 | `zero-covariance-nullspace` | 1 | [`cap_curved_normal_dissipation`](cap_curved_normal_dissipation.md) |
+| `zero-fiber-variance-target` | 1 | [`cap_cond_fiber_bipolar_det`](cap_cond_fiber_bipolar_det.md) |
 | `zero-gradient` | 1 | [`mixed_derivative_r1r2`](mixed_derivative_r1r2.md) |
 | `zero-ot-bypass-closed` | 1 | [`cap_pure_adversarial_rotation`](cap_pure_adversarial_rotation.md) |
 | `zero-sigma-particle-cloud` | 1 | [`fl_law1_chart_smooth_and_atomic`](fl_law1_chart_smooth_and_atomic.md) |
