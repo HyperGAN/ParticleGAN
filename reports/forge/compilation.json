@@ -2,7 +2,7 @@
   "automation_digest": "b22f0459a4be0141047c3c6091d2f1b1d8f4ccede64c01a13f47b752174760c5",
   "conflicts": [],
   "import_gap_count": 7,
-  "input_digest": "b9e932e24e23201eee71a79d1d41ebca780c7a8dc6b6cab9f917337ef71e5f7f",
+  "input_digest": "96aa8b9feda35d1c1554f4f7fcf22a9e3228634c53c065d8714339fbe61fe165",
   "input_hashes": {
     "configs/forge/cadence-studies/bispf-lazy-cadence-v1.json": "fc7302ac06b61fa093a39265d440545fdab176852a588c40b750be16adc1e58b",
     "configs/forge/calibration-lane-template.json": "65f10d3061aa487bb32da43bb97cb91934a25d763f6bb634f1d3316fdcc6d9e5",
@@ -892,7 +892,7 @@
     "configs/forge/search-spaces/halloween-transfer-v1.json": "99721d95a336e734f4fb72d2c094255765cdccd1fbaa6c825cb78517c5712885",
     "configs/forge/searches/bcap-dualnorm-pacing-v2-a.json": "64d8a61e0f86303f6d2fdc5948320e724d9cac07b9b9b842c7b1271f3cf6b973",
     "configs/forge/searches/bcap-dualnorm-smoothing-tier1-v1.json": "bca36e0c57c400581b0265c1a86f127049afd48a7463a6f809a23bdde9d7a8ee",
-    "configs/forge/searches/bcap-dualnorm-smoothing-tier1-v2.json": "626ebc4324a9eb9739767ef5df3670077f2502380b48cdb1c13915ffd460f9f4",
+    "configs/forge/searches/bcap-dualnorm-smoothing-tier1-v2.json": "f2137ebdb648ec8a5e29c41c742222876b547c48c9c9aa23e072b98db02bfc81",
     "configs/forge/searches/bcap-family-defaults-round1-v1.json": "80b71aedba00536c976e2116adf2dafa9df8ca577d5b2b89d45e4cf6c08db7d4",
     "configs/forge/searches/bcap-optim-ada-nsgda-tier1-v1.json": "9d5f447d5e4e737f2a26b5cffeb187b9c8c277c5ef865a1ea485b4f6a7c7ac4a",
     "configs/forge/searches/bcap-optim-adam-tier1-v1.json": "f53310bc5564015e7f083e84b73bdad99aba71feed8d1030be4605a797e75571",
@@ -9254,7 +9254,7 @@
   },
   "operational_lifecycle_digest": "37eebed1486e0e34fe4aad3e66823759040e162a7edbc7bac6a27460ba5d52c7",
   "output_hashes": {
-    "reports/forge/EXPERIMENT_MEMORY.md": "39c0e893d97a17a5a71c1b1ddb0843ac4408fc33b274595067c11d5f1ad2971e",
+    "reports/forge/EXPERIMENT_MEMORY.md": "dd4042c73eb4b60209d1154bf978a0bb28b5587f318c8e30f6f364248e4f278f",
     "reports/forge/publication-records.json": "5174449ad10c00a8d22dee09d3ef50c8fb0fc76f196d85197271ee7c0766c9d8"
   },
   "pending_readout": [],
