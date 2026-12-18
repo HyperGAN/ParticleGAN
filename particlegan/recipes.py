@@ -64,7 +64,7 @@ except (ImportError, ValueError):
     pass
 
 # Promote a registered trainer preset here; model-family factories inherit it.
-DEFAULT_RECIPE = "unified_v20"
+DEFAULT_RECIPE = "unified_v21"
 
 
 def _reject_table_storage_owners(table, tensors):
@@ -3560,24 +3560,23 @@ def get_recipe_fields(name="gan", *, trainer=None, **overrides):
     recipe. ``"bcap_adam"`` retains the earlier native-Adam
     preset. Both disable the guard, anchor, latent damping, extra
     regularization, EMA serving and additive training noise.
-    ``"unified_v20"`` is the selected Five-Laws capability-complete default
-    (``DEFAULT_RECIPE``, matching ``unified-v20``): an isolated, strictly
-    clock-free core (``particlegan/_unified_v20/``, schema-4 fail-closed
-    checkpoints, zero ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``)
-    extending ``unified_v19`` with algebraic ``K=1``/sparse-aux single-backward
-    ``direction_blend``, asymmetric G-only 4-quadrant HBSM (capped at 131,072
-    elements, ``<=284 KB`` state on ``dcgan_r256``) with multi-objective
-    ``direction_blend`` ``e_ce`` bounce gating and Wiener SNR settling,
-    spatial-only FP32 Gram-space Polar Express (``GramPE3``/``PE_2step``) paired
-    with fused 5-step Quintic NS (``_quintic_ns5_fused``) and exact Weyl S6
-    deadband certification, 1-Gram Schatten-4 critic equilibration, H6
-    event-triggered generator secant trust probing, Zero-Jensen Causal Hill-Cap
-    with Partition-of-Unity vector kink/outlier clamping and exact isotropic
-    low-D / ``dim > 16`` signal-exempt normal-bundle R1 floor, clock-free
-    arc-length amortized ``fwAD`` with non-BN per-sample-norm parity, and
-    packed zero-sync / NumPy host fast paths (``optimizer_family="unified_v20_equil"``,
+    ``"unified_v21"`` is the selected Five-Laws capability-complete default
+    (``DEFAULT_RECIPE``, matching ``unified-v21``): an isolated, strictly
+    clock-free core (``particlegan/_unified_v21/``, schema-5 fail-closed
+    checkpoints & schema-3 primal/dual bank checkpoints, zero
+    ``torch.autograd.grad``, zero SVD/``eigh``/``pinv``) extending
+    ``unified_v20`` with Empirical-Bayes Dual/Ring CondFiber Bank (up to
+    8192D), gauge-invariant carrier-chord lockdown removal, PSD full-kernel +
+    Zero-Lag Stationary-Y isometric conditional fiber energy, continuous-
+    conditioned ADA & small-batch (``B < 6``) cross-batch ``_etc_ring`` /
+    ``_contrast_ring`` generalization, leaf-submodule hook secant trust +
+    multi-stratum thermal cooling with pooling-invariance guard, and BF16
+    Part-B FP32 probe protection (``optimizer_family="unified_v21_equil"``,
     ``bf16_channels_last``, ``lr=0.014``, ``d_lr_mult=1.5``, ``prior_lr_mult=2.9``,
     ``prior_reg=0.02``, ``ebi_beta=12.0``, ``optimizer_smoothing=0.0061``).
+    ``"unified_v20"`` retains the explicit 0.18.x Five-Laws v20 preset (matching
+    ``unified-v20``, ``particlegan/_unified_v20/``, schema-4 fail-closed
+    checkpoints, ``optimizer_family="unified_v20_equil"``).
     ``"unified_v19"`` retains the explicit 0.17.0 Five-Laws v19 preset (matching
     ``unified-v19``, ``particlegan/_unified_v19/``,
     ``optimizer_family="unified_v19_equil"``).

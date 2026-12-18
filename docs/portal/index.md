@@ -95,10 +95,9 @@ Supply the generator and critic as ordinary PyTorch modules. The model family sp
     ```python
     from particlegan import get_recipe
 
-    default = get_recipe()                    # Package research default (unified_v20)
-    promoted = get_recipe("unified_v21")      # Promoted rev-27 screening cohort
+    default = get_recipe()                    # Package research default (unified_v21)
     autoencoder = get_recipe("ae_gan", trainer="ka2")
-    previous = get_recipe("unified_v19")      # Explicit 0.17.0 Unified preset
+    previous = get_recipe("unified_v20")      # Explicit 0.18.x Unified preset
     ```
 
 <span id="how-the-research-ecosystem-connects"></span>
@@ -118,7 +117,7 @@ flowchart TD
 ```
 
 !!! important "Scientific Governance & Provisional Evidence"
-    - **Promoted rev-27 screening cohort (`unified-v21`) & package default (`unified_v20`), not a qualified winner:** `configs/forge/selections/family-current-v1.json` promotes `unified-v21` (`28e07bfc8`, snapshot `ced38a411fcb`) for the `unified` family with `default_adoption: false`, while `DEFAULT_RECIPE = "unified_v20"` and prior presets (`unified_v20`, `unified_v19`, ...) remain explicitly available. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
+    - **Research-preview default & promoted rev-27 screening cohort, not a qualified winner:** `configs/forge/selections/family-current-v1.json` promotes `unified-v21` (`DEFAULT_RECIPE = "unified_v21"`, `28e07bfc8`, snapshot `ced38a411fcb`) for the `unified` family with `default_adoption: false`, while prior `get_recipe("unified_v20")` and `get_recipe("unified_v19")` remain explicitly available. Screening calibration under `configs/forge/calibration/criteria-v1.json` remains **`BLOCKED`**, and **no recipe in this repository is declared scientifically qualified**.
     - **Single-seed screening disclosure:** Forge screening runs use protocol `seed = 0` with deterministic orthogonal initialization across synthetic distributions, discrete visual benchmarks, and mock-noise DCGAN speed/energy workloads. Multi-seed and natural-image FID/Recall confirmation remain open.
     - **Failures and gaps remain visible:** Numerical `FAIL`, `BLOCKED`, `INCOMPATIBLE`, and `NOT MEASURED` outcomes stay distinct and are never dropped from fixed full-suite denominators. Tuning budgets and adaptive selection lineage are disclosed on every leaderboard row.
     - **Canonical source of truth:** See the [Canonical Forge Leaderboard](technique-inventory.md), [Unresolved Problems](studies/problems.md), and the [Interactive HF Leaderboard Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard).

@@ -14,10 +14,10 @@ and data. A *recipe* selects the losses, optimizers, critic penalty and prior up
 
 ## Current research default
 
-**Unified-v20** uses constant learning rates and adjusts training without a step
-schedule. [`get_recipe()`](particlegan/recipes.py) selects it today, while the
-promoted rev-27 Forge screening cohort is **`unified-v21`** (`get_recipe("unified_v21")`,
-[`unified-v21`](configs/forge/ideas/unified-v21.json)).
+**Unified-v21** uses constant learning rates and adjusts training without a step
+schedule. [`get_recipe()`](particlegan/recipes.py) selects it today. Use
+`get_recipe("unified_v21")` to pin it. Forge identifies this candidate as
+[`unified-v21`](configs/forge/ideas/unified-v21.json).
 
 ```
 Full suite     ████████████████████████████████████████████░░░░░░  68/77 PASS · 88.3%
@@ -165,10 +165,10 @@ Explore the live research and benchmark evidence across three synchronized views
 
 The published results below identify their recipe, task and hardware cohort.
 
-- **The promoted rev-27 screening cohort (`unified-v21`) and package default (`unified-v20`) are explicitly disclosed.** Across matched
+- **The selected public default and promoted rev-27 screening cohort (`unified-v21`) are explicitly disclosed.** Across matched
   single-`source_digest` Colab NVIDIA L4 Forge evaluations (`28e07bfc8`, snapshot `ced38a411fcb`,
-  `seed = 0`, `deterministic_orthogonal_`), the promoted rev-27 screening cohort **`unified-v21`**
-  (`get_recipe("unified_v21")`, `particlegan/_unified_v21/`, `default_adoption: false`) reaches
+  `seed = 0`, `deterministic_orthogonal_`), the selected research default **`unified-v21`**
+  (`DEFAULT_RECIPE = "unified_v21"`, `particlegan/_unified_v21/`, `default_adoption: false`) reaches
   **`Screening Tier 1`** (`18/18` Tier-1 PASS = `14/14` required [+3 vs `v20`'s `11/14`] + `4/4`
   stretch), **`44/45` required PASS** (`+3` vs `v20`'s `41/45`; **`105/110`** counted view
   requirements = `31/31` T1, `67/72` T2, `7/7` T3), **`68/77` fixed full suite (`88.3%`) /
@@ -183,9 +183,8 @@ The published results below identify their recipe, task and hardware cohort.
   (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), and **`21/26` runnable PASS
   (`13/17` dynamical probes: `1/3` L1, `3/3` L2, `3/5` L3, `5/5` L4, `1/1` L5; `0` diffs vs `v20`)**
   on Colab NVIDIA L4 `aligned-laws-v5` at **`75.30 kJ`** for the 17 probes (`-4.0%` vs
-  `unified-v20`'s `78.45 kJ`; `188.11 kJ` across 26 runnable tasks). `DEFAULT_RECIPE = "unified_v20"`
-  remains the current package default while calibration stays `BLOCKED` (`default_adoption: false`),
-  and prior presets **`unified_v20`** (`get_recipe("unified_v20")`, `de32c8c19f67`, uncontended L4
+  `unified-v20`'s `78.45 kJ`; `188.11 kJ` across 26 runnable tasks). Prior presets
+  **`unified_v20`** (`get_recipe("unified_v20")`, 0.18.x default, `de32c8c19f67`, uncontended L4
   `dcgan_r256` record `5.178 J/step` / `90.93 ms/step` in
   [`l4-unified-v20-energy-benchmark.json`](reports/forge/studies/l4-unified-v20-energy-benchmark.json)),
   **`unified_v19`** (`get_recipe("unified_v19")`, 0.17.0 default, `98ecdf47c2b3`,

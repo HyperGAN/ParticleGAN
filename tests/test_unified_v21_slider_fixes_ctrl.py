@@ -1133,7 +1133,7 @@ import particlegan
 from particlegan._unified_v21 import critic, obs_metric, optimizer, penalty
 assert nn.Linear is lin_before
 assert inspect.signature(nn.Linear.__init__) == sig_before
-assert particlegan.DEFAULT_RECIPE == "unified_v20"
+assert particlegan.DEFAULT_RECIPE == "unified_v21"
 """
     proc = subprocess.run([sys.executable, "-c", code], cwd=str(REPO_ROOT), capture_output=True, text=True)
     assert proc.returncode == 0, f"import-order check failed:\n{proc.stdout}\n{proc.stderr}"
