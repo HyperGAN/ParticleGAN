@@ -1467,13 +1467,16 @@ def test_stage_b5b_multistratum_ddgan_v20_parity_h5_cadence_eval_immutability_an
             f_full.step()
             if s == 20:
                 torch.save(f_full.state_dict(), ckpt_path)
+        n_threads = torch.get_num_threads()
+        det_enabled = torch.are_deterministic_algorithms_enabled()
         env = dict(os.environ)
         env["CUDA_VISIBLE_DEVICES"] = ""
-        env["OMP_NUM_THREADS"] = "2"
-        env["MKL_NUM_THREADS"] = "2"
+        env["OMP_NUM_THREADS"] = str(n_threads)
+        env["MKL_NUM_THREADS"] = str(n_threads)
         script = "\n".join([
             "import sys, torch",
-            "torch.set_num_threads(2)",
+            f"torch.set_num_threads({n_threads})",
+            f"torch.use_deterministic_algorithms({det_enabled!r})",
             "from benchmarks.toy_audit import api_model_ae_ddgan_v2 as p",
             "from benchmarks.toy_audit.reproducibility import construction_rng",
             "with construction_rng(0, 'cpu'):",
