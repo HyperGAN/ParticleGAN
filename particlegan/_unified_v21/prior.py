@@ -1927,6 +1927,28 @@ def _compute_pre_g_cell_analysis(
     )
 
 
+@torch.no_grad()
+def _generate_part_b_fp32(trainer: Any, latent: torch.Tensor, noise: Any) -> torch.Tensor:
+    """Evaluate Part-B finite-difference probe outside generator BF16 autocast (matched FP32, 0 training.py edits)."""
+    dev_type = latent.device.type
+    if dev_type in ("cpu", "cuda"):
+        with torch.autocast(device_type=dev_type, enabled=False):
+            out = trainer.policy.generate(latent, sigma=0.0, stream=noise, model=trainer.G, rows=None)
+    else:
+        out = trainer.policy.generate(latent, sigma=0.0, stream=noise, model=trainer.G, rows=None)
+    return trainer._postprocess(trainer.prior, out).float()
+
+
+def _should_use_fp32_part_b_fd(trainer: Any, c_probe: torch.Tensor) -> bool:
+    """Return True when a float32 Part-B finite-difference probe would otherwise run under BF16 autocast."""
+    if c_probe.dtype != torch.float32:
+        return False
+    dev_type = c_probe.device.type
+    if getattr(trainer, "_bf16_generator", False) and dev_type == "cuda":
+        return True
+    return dev_type in ("cpu", "cuda") and bool(torch.is_autocast_enabled(dev_type))
+
+
 def unified_v21_pullback_step(
     trainer: Any,
     real: torch.Tensor,
@@ -3265,12 +3287,18 @@ def unified_v21_pullback_step(
                     c_pert = (
                         c_probe.float().unsqueeze(1) + (eps_fd * out_sgn).unsqueeze(2) * eye_z.unsqueeze(0)
                     ).reshape(-1, d_z_u).to(dtype=c_probe.dtype)
-                    x_pert = (
-                        trainer._postprocess(trainer.prior, trainer._generate(trainer.G, c_pert, 0.0, noise))
-                        .float()
-                        .reshape(n_u, d_z_u, dim)
-                    )
-                    col_sens = (x_pert - x_probe.unsqueeze(1)).norm(dim=-1) / eps_fd
+                    if _should_use_fp32_part_b_fd(trainer, c_probe):
+                        out_both = _generate_part_b_fp32(trainer, torch.cat((c_probe, c_pert), dim=0), noise)
+                        x_probe_fd = out_both[:n_u].reshape(n_u, dim)
+                        x_pert = out_both[n_u:].reshape(n_u, d_z_u, dim)
+                    else:
+                        x_probe_fd = x_probe
+                        x_pert = (
+                            trainer._postprocess(trainer.prior, trainer._generate(trainer.G, c_pert, 0.0, noise))
+                            .float()
+                            .reshape(n_u, d_z_u, dim)
+                        )
+                    col_sens = (x_pert - x_probe_fd.unsqueeze(1)).norm(dim=-1) / eps_fd
 
                     k_in = min(64, n_u)
                     idx_u = torch.arange(n_u, device=c_u.device, dtype=torch.long)
@@ -3300,8 +3328,9 @@ def unified_v21_pullback_step(
                     lo_idx = ((n_in_eff - 1) // 2).clamp(0, k_in - 1)
                     hi_idx = (n_in_eff // 2).clamp(0, k_in - 1)
                     # Zero-sync GPU median via 1D index_select (eliminates 2 CUDA scalar-index syncs/step):
-                    s_ref_col = sens_in.index_select(0, torch.stack((lo_idx, hi_idx))).mean(dim=0, keepdim=True).clamp_min(1e-12)
-                    dead_all = far_mask_1d.unsqueeze(1) & (col_sens < (0.04 * s_ref_col))
+                    # Exact degree-0 scale-invariant raw reference guard prevents 0.0 < 0.04 * 1e-12 false positives.
+                    s_ref_raw = sens_in.index_select(0, torch.stack((lo_idx, hi_idx))).mean(dim=0, keepdim=True)
+                    dead_all = far_mask_1d.unsqueeze(1) & (s_ref_raw > 0.0) & (col_sens < (0.04 * s_ref_raw))
                     mu_ref = (
                         c_u[in_sel].detach() * in_valid.unsqueeze(1).to(c_u.dtype)
                     ).sum(dim=0, keepdim=True) / n_in_eff.to(c_u.dtype)
@@ -3339,6 +3368,7 @@ def unified_v21_pullback_step(
                         in_valid = torch.where(use_in_ord, in_ord < n_u, torch.ones(k_in, device=c_u.device, dtype=torch.bool))
                     n_in_eff = in_valid.sum().clamp_min(1)
                     probe_idx = torch.cat([far_idx, in_sel], dim=0)
+                    n_probe = int(probe_idx.shape[0])
                     c_probe = c_u[probe_idx].detach()
                     x_probe = xu_det[probe_idx]
                     eps_fd = 1e-2 if c_probe.dtype == torch.bfloat16 else 1e-3
@@ -3347,8 +3377,18 @@ def unified_v21_pullback_step(
                     c_pert = (
                         c_probe.float().unsqueeze(1) + (eps_fd * out_sgn).unsqueeze(2) * eye_z.unsqueeze(0)
                     ).reshape(-1, d_z_u).to(dtype=c_probe.dtype)
-                    x_pert = trainer._postprocess(trainer.prior, trainer._generate(trainer.G, c_pert, 0.0, noise)).float().reshape(len(probe_idx), d_z_u, dim)
-                    col_sens = (x_pert - x_probe.unsqueeze(1)).norm(dim=-1) / eps_fd
+                    if _should_use_fp32_part_b_fd(trainer, c_probe):
+                        out_both = _generate_part_b_fp32(trainer, torch.cat((c_probe, c_pert), dim=0), noise)
+                        x_probe_fd = out_both[:n_probe].reshape(n_probe, dim)
+                        x_pert = out_both[n_probe:].reshape(n_probe, d_z_u, dim)
+                    else:
+                        x_probe_fd = x_probe
+                        x_pert = (
+                            trainer._postprocess(trainer.prior, trainer._generate(trainer.G, c_pert, 0.0, noise))
+                            .float()
+                            .reshape(n_probe, d_z_u, dim)
+                        )
+                    col_sens = (x_pert - x_probe_fd.unsqueeze(1)).norm(dim=-1) / eps_fd
                     sens_in = torch.where(
                         in_valid.unsqueeze(1),
                         col_sens[len(far_idx) :],
@@ -3357,8 +3397,8 @@ def unified_v21_pullback_step(
                     lo_idx = ((n_in_eff - 1) // 2).clamp(0, k_in - 1)
                     hi_idx = (n_in_eff // 2).clamp(0, k_in - 1)
                     # Zero-sync GPU median via 1D index_select (eliminates 2 CUDA scalar-index syncs/step):
-                    s_ref_col = sens_in.index_select(0, torch.stack((lo_idx, hi_idx))).mean(dim=0, keepdim=True).clamp_min(1e-12)
-                    dead_far = col_sens[: len(far_idx)] < (0.04 * s_ref_col)
+                    s_ref_raw = sens_in.index_select(0, torch.stack((lo_idx, hi_idx))).mean(dim=0, keepdim=True)
+                    dead_far = (s_ref_raw > 0.0) & (col_sens[: len(far_idx)] < (0.04 * s_ref_raw))
                     mu_ref = (
                         c_u[in_sel].detach() * in_valid.unsqueeze(1).to(c_u.dtype)
                     ).sum(dim=0, keepdim=True) / n_in_eff.to(c_u.dtype)

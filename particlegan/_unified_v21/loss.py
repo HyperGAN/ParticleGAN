@@ -4172,6 +4172,7 @@ def unified_v21_conditional_loss(
         and hasattr(record, "observe_t1c_thermal")
         and allow_state_update
         and b_n >= 8
+        and disc_eff is None
         and not is_spatial_x
         and dim <= _MAX_BANK_DX
     ):

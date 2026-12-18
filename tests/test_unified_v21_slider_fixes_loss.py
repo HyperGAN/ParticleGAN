@@ -24,6 +24,7 @@ import sys
 
 import pytest
 import torch
+from torch import nn
 
 from experiments.forge import clockfree
 from particlegan import get_recipe
@@ -39,6 +40,7 @@ from particlegan._unified_v21.bank import (
 from particlegan._unified_v21.critic import UnifiedV21StepRecord
 from particlegan._unified_v21.loss import (
     UnifiedV21CouplingLoss,
+    UnifiedV21GANLoss,
     unified_v21_conditional_loss,
 )
 
@@ -1077,4 +1079,233 @@ def test_stage_b3_dual_eb_ridge_iso_mean_fiber_cov_huber_trace_and_scale_invaria
         fl = torch.randn((16,), generator=g) * 0.02
         _ = unified_v21_conditional_loss(xb, yb, cb, record=rec_cool, real_logits=rl, fake_logits=fl)
     assert rec_cool._step_scale < 0.50, f"Converged 4A stochastic Dual Bank failed to cool: ss={rec_cool._step_scale:.3f}"
+
+
+def test_stage_b5_multistratum_skips_pooled_cond_thermal_while_single_stratum_cools() -> None:
+    """Stage B5 Fix 1: heterogeneous discrete strata skip pooled observe_t1c_thermal while single-stratum fibers still cool."""
+    g = torch.Generator().manual_seed(2026)
+    loss_mod = UnifiedV21GANLoss(weight=1.0, conditional_fibre="slack", thermal_tau=0.084)
+
+    # 1. Explicit multi-stratum cond_disc (4 strata with 10x scale ratio, stratum 0 unconverged, strata 1..3 converged):
+    rec_disc = UnifiedV21StepRecord()
+    for _ in range(40):
+        disc = torch.arange(64) % 4
+        scales = torch.tensor([0.1, 0.4, 0.8, 1.2])[disc].unsqueeze(1)
+        c = torch.randn((64, 2), generator=g)
+        y = 0.5 * c + scales * torch.randn((64, 2), generator=g)
+        bias = torch.where((disc == 0).unsqueeze(1), torch.full((64, 2), 0.15), torch.zeros((64, 2)))
+        x = (0.5 * c + bias + scales * torch.randn((64, 2), generator=g)).requires_grad_(True)
+        rl = torch.randn((64,), generator=g) * 0.01
+        fl = torch.randn((64,), generator=g) * 0.01
+        out = unified_v21_conditional_loss(
+            x, y, c, cond_disc=disc, record=rec_disc, real_logits=rl, fake_logits=fl, t1c=loss_mod.t1c
+        )
+        out.backward()
+        assert torch.isfinite(out) and x.grad is not None and torch.isfinite(x.grad).all()
+    assert not rec_disc.t1c_thermal_initialized
+    assert rec_disc._thermal_scale == 1.0
+
+    # 2. Embedded one-hot multi-stratum inside c_cont (split_embedded_discrete_strata -> disc_eff != None):
+    rec_emb = UnifiedV21StepRecord()
+    for _ in range(40):
+        disc = torch.arange(64) % 4
+        oh = torch.nn.functional.one_hot(disc, num_classes=4).float()
+        c_cont_raw = torch.cat((torch.randn((64, 2), generator=g), oh), dim=1)
+        y = 0.5 * c_cont_raw[:, :2] + torch.randn((64, 2), generator=g)
+        x = (0.5 * c_cont_raw[:, :2] + torch.randn((64, 2), generator=g)).requires_grad_(True)
+        rl = torch.randn((64,), generator=g) * 0.01
+        fl = torch.randn((64,), generator=g) * 0.01
+        out = unified_v21_conditional_loss(
+            x, y, c_cont_raw, record=rec_emb, real_logits=rl, fake_logits=fl, t1c=loss_mod.t1c
+        )
+        out.backward()
+        assert torch.isfinite(out) and x.grad is not None and torch.isfinite(x.grad).all()
+    assert not rec_emb.t1c_thermal_initialized
+    assert rec_emb._thermal_scale == 1.0
+
+    # 3. Single-stratum homogeneous continuous fiber (disc_eff is None, e.g. 5A_thermal): MUST still cool cleanly
+    # and match fresh-object checkpoint continuation bit-exact!
+    rec_single = UnifiedV21StepRecord()
+    rec_resumed: UnifiedV21StepRecord | None = None
+    for step_idx in range(1, 141):
+        c = torch.randn((64, 2), generator=g)
+        y = 0.5 * c + 0.5 * torch.randn((64, 2), generator=g)
+        x_base = 0.5 * c + 0.5 * torch.randn((64, 2), generator=g)
+        rl = torch.randn((64,), generator=g) * 0.01
+        fl = torch.randn((64,), generator=g) * 0.01
+        x1 = x_base.clone().requires_grad_(True)
+        unified_v21_conditional_loss(
+            x1, y, c, record=rec_single, real_logits=rl, fake_logits=fl, t1c=loss_mod.t1c
+        ).backward()
+        if step_idx == 70:
+            rec_resumed = UnifiedV21StepRecord()
+            rec_resumed.load_state_dict(rec_single.state_dict())
+        elif rec_resumed is not None:
+            x2 = x_base.clone().requires_grad_(True)
+            unified_v21_conditional_loss(
+                x2, y, c, record=rec_resumed, real_logits=rl, fake_logits=fl, t1c=loss_mod.t1c
+            ).backward()
+    assert rec_single.t1c_thermal_initialized
+    assert rec_single._thermal_scale < 0.25, f"Single-stratum converged fiber failed to cool: th={rec_single._thermal_scale:.4f}"
+    assert rec_resumed is not None
+    assert abs(rec_single._thermal_scale - rec_resumed._thermal_scale) == 0.0
+    assert abs(rec_single.t1c_cond_ema - rec_resumed.t1c_cond_ema) == 0.0
+
+
+def test_stage_b5_part_b_dead_clamp_fp32_under_bf16_and_scale_invariant_sref_guard() -> None:
+    """Stage B5 Fix 2: matched-FP32 Part-B FD probe prevents BF16 ULP collapse while keeping genuine dead-clamp rescue."""
+    from types import SimpleNamespace
+
+    from benchmarks.toy_audit.api_imbalance_nash import (
+        HostileImbalancedCritic,
+        HostileImbalancedGenerator,
+        sample_target_for_kind,
+    )
+    from particlegan import GANTrainer, MoGParticlePrior, init
+    from particlegan._unified_v21.prior import _should_use_fp32_part_b_fd
+
+    # 1. Exact _should_use_fp32_part_b_fd trigger contract (zero GPU touch)
+    t_cpu_f32 = torch.zeros((4, 4), dtype=torch.float32)
+    t_cpu_bf16 = torch.zeros((4, 4), dtype=torch.bfloat16)
+    fake_cuda_f32 = SimpleNamespace(dtype=torch.float32, device=SimpleNamespace(type="cuda"))
+    fake_cuda_bf16 = SimpleNamespace(dtype=torch.bfloat16, device=SimpleNamespace(type="cuda"))
+    tr_off = SimpleNamespace(_bf16_generator=False)
+    tr_on = SimpleNamespace(_bf16_generator=True)
+    assert not _should_use_fp32_part_b_fd(tr_off, t_cpu_f32)
+    assert not _should_use_fp32_part_b_fd(tr_on, t_cpu_f32)
+    assert not _should_use_fp32_part_b_fd(tr_on, t_cpu_bf16)
+    assert _should_use_fp32_part_b_fd(tr_on, fake_cuda_f32)  # type: ignore[arg-type]
+    assert not _should_use_fp32_part_b_fd(tr_off, fake_cuda_f32)  # type: ignore[arg-type]
+    assert not _should_use_fp32_part_b_fd(tr_on, fake_cuda_bf16)  # type: ignore[arg-type]
+    with torch.autocast("cpu", dtype=torch.bfloat16):
+        assert _should_use_fp32_part_b_fd(tr_off, t_cpu_f32)
+        assert not _should_use_fp32_part_b_fd(tr_off, t_cpu_bf16)
+
+    # 2. End-to-end HostileImbalancedGenerator under active CPU BF16 autocast:
+    # verify raw BF16 eps_fd=1e-3 suffers >95% ULP zeroing, while matched-FP32 Part-B FD probe prevents inward collapse.
+    def _make_hostile_pair() -> tuple[nn.Module, nn.Module]:
+        g_m = HostileImbalancedGenerator(
+            z_dim=4, hidden=64, layers=4, out_dim=2, output_scale=2.2, output_offset=[4.5, -4.5]
+        )
+        d_m = HostileImbalancedCritic(
+            in_dim=2, hidden=32, layers=2, fourier=2, logit_gain=0.25, hostile_tilt=[-3.5, 3.5]
+        )
+        init.deterministic_orthogonal_(g_m, seed=0)
+        init.deterministic_orthogonal_(d_m, seed=1)
+        return g_m, d_m
+
+    recipe = get_recipe("unified_v21").replace(
+        z_dim=4, num_particles=128, batch_size=64, prior_kind="mog", standardize=False
+    )
+    g_mod, d_mod = _make_hostile_pair()
+    prior = MoGParticlePrior(num_particles=128, z_dim=4, sigma=0.10, standardize=False)
+    init.deterministic_orthogonal_(prior, seed=2)
+    with torch.no_grad(), torch.autocast("cpu", dtype=torch.bfloat16):
+        c_chk = prior.means().detach()[:64]
+        x_chk = g_mod(c_chk).float()
+        c_pchk = (c_chk.unsqueeze(1) + 1e-3 * torch.eye(4).unsqueeze(0)).reshape(-1, 4)
+        x_pchk = g_mod(c_pchk).float().reshape(64, 4, 2)
+        raw_bf16_zero_frac = float(((x_pchk - x_chk.unsqueeze(1)).norm(dim=-1) == 0.0).float().mean().item())
+    assert raw_bf16_zero_frac > 0.95, f"Expected >95% raw BF16 ULP zeroing at (+4.5,-4.5), got {raw_bf16_zero_frac:.3f}"
+
+    tr_bf16 = GANTrainer(recipe, g_mod, d_mod, prior=prior, seed=0)
+    data_rng = torch.Generator(device="cpu").manual_seed(0)
+    z_std_init = float(tr_bf16.prior.z.detach().std().item())
+    for s in range(1, 13):
+        batch = sample_target_for_kind("nash_overpowered_generator_ring16", 64, data_rng, completed_steps=s - 1, device="cpu")
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            tr_bf16.step(batch)
+    z_std_after = float(tr_bf16.prior.z.detach().std().item())
+    assert z_std_after > z_std_init + 0.05, (
+        f"BF16 Part-B dead-clamp collapsed prior.z instead of expanding: init={z_std_init:.4f}, after={z_std_after:.4f}"
+    )
+
+    # 3. Genuine dead-clamp semantic control under active BF16 autocast:
+    # saturated tanh generator with far flat tail + active core MUST still pull dead far particles inward!
+    class _SatTanhGen(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.w = nn.Parameter(torch.eye(2))
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return torch.tanh(z @ self.w)
+
+    class _TinyCrit(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.net = nn.Sequential(nn.Linear(2, 16), nn.LeakyReLU(0.2), nn.Linear(16, 1))
+
+        def forward(self, x: torch.Tensor) -> torch.Tensor:
+            return self.net(x)
+
+    rec_sat = get_recipe("unified_v21").replace(
+        z_dim=2, num_particles=64, batch_size=64, prior_kind="mog", standardize=False
+    )
+    g_sat, d_sat = _SatTanhGen(), _TinyCrit()
+    init.deterministic_orthogonal_(d_sat, seed=7)
+    p_sat = MoGParticlePrior(num_particles=64, z_dim=2, sigma=0.05, standardize=False)
+    with torch.no_grad():
+        g_r = torch.Generator().manual_seed(11)
+        z_core = 0.25 * torch.randn((48, 2), generator=g_r)
+        z_dead = torch.full((16, 2), 12.0)  # tanh(12) saturates completely -> true dG/dz == 0!
+        p_sat.z.copy_(torch.cat((z_core, z_dead), dim=0))
+    tr_sat = GANTrainer(rec_sat, g_sat, d_sat, prior=p_sat, seed=0)
+    dead_r_before = float(tr_sat.prior.z.detach()[48:].norm(dim=-1).mean().item())
+    real_sat = 0.25 * torch.randn((64, 2), generator=torch.Generator().manual_seed(13))
+    for _ in range(3):
+        with torch.autocast("cpu", dtype=torch.bfloat16):
+            tr_sat.step(real_sat)
+    dead_r_after = float(tr_sat.prior.z.detach()[48:].norm(dim=-1).mean().item())
+    assert dead_r_after < dead_r_before - 1e-3, (
+        f"Genuine saturated-tanh dead-clamp failed to pull far particles inward under BF16: {dead_r_before:.4f} -> {dead_r_after:.4f}"
+    )
+
+    # 4. Degenerate zero-sensitivity (s_ref_raw == 0.0) control: constant generator MUST NOT trip false dead_all!
+    class _ConstGen(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.offset = nn.Parameter(torch.tensor([4.5, -4.5]))
+
+        def forward(self, z: torch.Tensor) -> torch.Tensor:
+            return self.offset.unsqueeze(0).expand(z.shape[0], -1) + 0.0 * z[:, :2]
+
+    g_c, d_c = _ConstGen(), _TinyCrit()
+    init.deterministic_orthogonal_(d_c, seed=19)
+    p_c = MoGParticlePrior(num_particles=64, z_dim=2, sigma=0.05, standardize=False)
+    with torch.no_grad():
+        p_c.z.copy_(torch.randn((64, 2), generator=torch.Generator().manual_seed(23)))
+    z_c_before = p_c.z.detach().clone()
+    tr_c = GANTrainer(rec_sat, g_c, d_c, prior=p_c, seed=0)
+    tr_c.step(real_sat)
+    # With constant G, d(loss)/dz == 0 and s_ref_raw == 0 -> prior.z must NOT be crushed inward!
+    assert float(tr_c.prior.z.detach().std().item()) >= float(z_c_before.std().item()) - 1e-4
+
+    # 5. Fresh-object checkpoint continuation parity across Stage B5 paths
+    g_a, d_a = _make_hostile_pair()
+    g_b, d_b = _make_hostile_pair()
+    p_a = MoGParticlePrior(num_particles=128, z_dim=4, sigma=0.10, standardize=False)
+    p_b = MoGParticlePrior(num_particles=128, z_dim=4, sigma=0.10, standardize=False)
+    init.deterministic_orthogonal_(p_a, seed=2)
+    init.deterministic_orthogonal_(p_b, seed=2)
+    tr_a = GANTrainer(recipe, g_a, d_a, prior=p_a, seed=0)
+    tr_b = GANTrainer(recipe, g_b, d_b, prior=p_b, seed=0)
+    r_a = torch.Generator(device="cpu").manual_seed(5)
+    r_b = torch.Generator(device="cpu").manual_seed(5)
+    for s in range(1, 5):
+        ba = sample_target_for_kind("nash_overpowered_generator_ring16", 64, r_a, completed_steps=s - 1, device="cpu")
+        bb = sample_target_for_kind("nash_overpowered_generator_ring16", 64, r_b, completed_steps=s - 1, device="cpu")
+        tr_a.step(ba)
+        if s == 2:
+            tr_b.step(bb)
+            ckpt = tr_b.state_dict()
+            g_b2, d_b2 = _make_hostile_pair()
+            p_b2 = MoGParticlePrior(num_particles=128, z_dim=4, sigma=0.10, standardize=False)
+            tr_b = GANTrainer(recipe, g_b2, d_b2, prior=p_b2, seed=0)
+            tr_b.load_state_dict(ckpt)
+        else:
+            tr_b.step(bb)
+    max_g_diff = max(float((pa - pb).abs().max().item()) for pa, pb in zip(tr_a.G.parameters(), tr_b.G.parameters()))
+    max_z_diff = float((tr_a.prior.z - tr_b.prior.z).abs().max().item())
+    assert max_g_diff == 0.0 and max_z_diff == 0.0
+
 
