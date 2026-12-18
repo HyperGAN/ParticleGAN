@@ -3826,9 +3826,9 @@ def unified_v21_conditional_loss(
             m_hat32 = dual_m_pool
         else:
             z_pool32 = 0.5 * (x_det32 + y_det32)
-            # Gauge-invariant identity carrier shift during pre-warmup steps when d_c == dim.
+            # Gauge-invariant identity carrier shift during pre-warmup steps when d_c == dim (single-stratum only).
             alpha_fb = 0.0
-            if d_c == dim and spatial_aligned and b_n >= 2:
+            if d_c == dim and spatial_aligned and b_n >= 2 and disc_eff is None:
                 c_fb_cen = c_f32 - c_f32.mean(dim=0, keepdim=True)
                 y_fb_cen = y_det32 - y_det32.mean(dim=0, keepdim=True)
                 c_fb_n2 = float(c_fb_cen.square().sum().item())
@@ -4095,7 +4095,7 @@ def unified_v21_conditional_loss(
         loss_op = loss_op + loss_eb
 
     s_pair = 0.0
-    if real_logits is not None and fake_logits is not None:
+    if real_logits is not None and fake_logits is not None and disc_eff is None:
         with torch.no_grad():
             rl_d = real_logits.detach().float().reshape(-1)
             fl_d = fake_logits.detach().float().reshape(-1)
@@ -4427,8 +4427,30 @@ class UnifiedV21GANLoss(GANLoss):
             else (None, None)
         )
         eff_cont_cond = has_cont_cond and masked_pair is None
+        use_cond_ot = (
+            eff_cont_cond
+            and self.conditional_fibre == "slack"
+            and self.cond_ot_weight > 0.0
+        )
+        is_multistratum_cond_ot = bool(use_cond_ot and (cond_f is not None or cond_r is not None))
         if rec is not None and hasattr(rec, "observe_margin_and_scale"):
-            if masked_pair is not None:
+            if is_multistratum_cond_ot:
+                if (
+                    torch.is_grad_enabled()
+                    and not getattr(rec, "_step_scale_observed", False)
+                    and not (
+                        getattr(rec, "_in_penalty", False)
+                        or getattr(rec, "_in_probe", False)
+                        or getattr(rec, "_in_protected_probe", False)
+                    )
+                ):
+                    b_obs = int(real_logits.shape[0]) if real_logits.ndim >= 1 else 0
+                    if b_obs > 0 and hasattr(rec, "_ema_batch_size"):
+                        prev_b = float(getattr(rec, "_ema_batch_size", 0.0))
+                        rec._ema_batch_size = float(b_obs) if prev_b <= 0.0 else (0.75 * prev_b + 0.25 * float(b_obs))
+                    if hasattr(rec, "_step_scale_observed"):
+                        rec._step_scale_observed = True
+            elif masked_pair is not None:
                 rec.observe_margin_and_scale(real_logits, fake_logits, masked_pair[2], masked_pair[0])
             elif complete_mask_pair is not None:
                 rec.observe_margin_and_scale(real_logits, fake_logits, complete_mask_pair[1], complete_mask_pair[0])

@@ -1309,3 +1309,185 @@ def test_stage_b5_part_b_dead_clamp_fp32_under_bf16_and_scale_invariant_sref_gua
     assert max_g_diff == 0.0 and max_z_diff == 0.0
 
 
+def test_stage_b5b_multistratum_ddgan_v20_parity_h5_cadence_eval_immutability_and_fresh_process_resume() -> None:
+    """Stage B5b: multi-stratum discrete+continuous fibers skip unstratified alpha_fb, s_pair, and
+    observe_margin_and_scale while preserving _ema_batch_size (H5 cadence), eval immutability,
+    single-stratum continuous behavior, and exact fresh-process checkpoint continuation.
+    """
+    import os
+    import subprocess
+    import sys
+    import tempfile
+    from importlib import import_module
+
+    from benchmarks.toy_audit.reproducibility import construction_rng
+    from particlegan._unified_v20.loss import unified_v20_conditional_loss
+    from particlegan._unified_v21.critic import _attach_unified_v21_critic_hook
+
+    def _get_rec(fx: object) -> object:
+        for obj in (fx.penalty, fx.loss, fx.opt_g, fx.opt_d):  # type: ignore[attr-defined]
+            for attr in ("record", "_record", "critic_record", "_critic_record"):
+                r = getattr(obj, attr, None)
+                if r is not None and hasattr(r, "ema_push_res"):
+                    return r
+        raise AssertionError("critic record not found")
+
+    # 1. Multi-stratum DDGAN + AE-DDGAN: 0.00e+00 bit-exact v20 parity AND exact H5 amortization cadence
+    for prov_name, case_id in (
+        ("api_model_ddgan_v2", "api-model-ddgan-gaussian-chain-v2"),
+        ("api_model_ae_ddgan_v2", "api-model-ae-ddgan-gaussian-chain-v2"),
+    ):
+        prov = import_module(f"benchmarks.toy_audit.{prov_name}")
+        with construction_rng(0, "cpu"):
+            f20 = prov.build_case(case_id, device="cpu", seed=0, recipe_name="unified_v20")
+        with construction_rng(0, "cpu"):
+            f21 = prov.build_case(case_id, device="cpu", seed=0, recipe_name="unified_v21")
+        r20, r21 = _get_rec(f20), _get_rec(f21)
+        fired20 = 0
+        fired21 = 0
+        for _ in range(40):
+            f20.step()
+            f21.step()
+            if float(r20.d_amort_count) == 0.0:  # type: ignore[attr-defined]
+                fired20 += 1
+            if float(r21.d_amort_count) == 0.0:  # type: ignore[attr-defined]
+                fired21 += 1
+        max_g = max(float((p1 - p2).abs().max().item()) for p1, p2 in zip(f20.G.parameters(), f21.G.parameters()))
+        max_d = max(float((p1 - p2).abs().max().item()) for p1, p2 in zip(f20.D.parameters(), f21.D.parameters()))
+        max_p = max(float((p1 - p2).abs().max().item()) for p1, p2 in zip(f20.prior.parameters(), f21.prior.parameters()))
+        assert max_g == 0.0 and max_d == 0.0 and max_p == 0.0, f"{case_id} diverged: G={max_g} D={max_d} P={max_p}"
+        if f20.E is not None:
+            max_e = max(float((p1 - p2).abs().max().item()) for p1, p2 in zip(f20.E.parameters(), f21.E.parameters()))
+            assert max_e == 0.0, f"{case_id} encoder diverged: E={max_e}"
+        assert float(r21.ema_push_res) == 1.0  # type: ignore[attr-defined]
+        assert not bool(r21.margin_initialized)  # type: ignore[attr-defined]
+        assert float(r21.ema_batch_size) == 64.0  # type: ignore[attr-defined]
+        assert fired21 == fired20 and fired21 < 25, f"H5 amortization broken: v20={fired20}/40 v21={fired21}/40"
+
+    # 2. Pre-warmup alpha_fb & s_pair invariance under cond_disc vs active behavior on single-stratum cond_disc=None
+    g = torch.Generator().manual_seed(91)
+    disc = torch.arange(32) % 4
+    c_m = torch.randn((32, 2), generator=g)
+    y_m = 0.8 * c_m + 0.3 * torch.randn((32, 2), generator=g)
+    x_m0 = (0.2 * c_m + 0.3 * torch.randn((32, 2), generator=g)).detach()
+    r_v20 = UnifiedV21StepRecord()
+    r_v21_a = UnifiedV21StepRecord()
+    r_v21_b = UnifiedV21StepRecord()
+    l_v20 = unified_v20_conditional_loss(x_m0.clone().requires_grad_(True), y_m, c_m, cond_disc=disc, record=r_v20)
+    l_v21_a = unified_v21_conditional_loss(
+        x_m0.clone().requires_grad_(True),
+        y_m,
+        c_m,
+        cond_disc=disc,
+        record=r_v21_a,
+        real_logits=torch.zeros((32,)),
+        fake_logits=torch.zeros((32,)),
+    )
+    l_v21_b = unified_v21_conditional_loss(
+        x_m0.clone().requires_grad_(True),
+        y_m,
+        c_m,
+        cond_disc=disc,
+        record=r_v21_b,
+        real_logits=torch.full((32,), 4.0),
+        fake_logits=torch.full((32,), -4.0),
+    )
+    assert float((l_v21_a - l_v20).abs().item()) == 0.0
+    assert float((l_v21_a - l_v21_b).abs().item()) == 0.0
+    assert float(r_v21_a.t1c_cond_ema) == float(r_v21_b.t1c_cond_ema) == float(r_v20.t1c_cond_ema)
+
+    # Single-stratum (cond_disc=None): s_pair MUST still lift t1c_cond_ema!
+    r_s_zero = UnifiedV21StepRecord()
+    r_s_gap = UnifiedV21StepRecord()
+    unified_v21_conditional_loss(
+        x_m0.clone().requires_grad_(True),
+        y_m,
+        c_m,
+        cond_disc=None,
+        record=r_s_zero,
+        real_logits=torch.zeros((32,)),
+        fake_logits=torch.zeros((32,)),
+    )
+    unified_v21_conditional_loss(
+        x_m0.clone().requires_grad_(True),
+        y_m,
+        c_m,
+        cond_disc=None,
+        record=r_s_gap,
+        real_logits=torch.full((32,), 4.0),
+        fake_logits=torch.full((32,), -4.0),
+    )
+    assert float(r_s_gap.t1c_cond_ema) > float(r_s_zero.t1c_cond_ema) + 0.30
+
+    # 3. Eval / torch.no_grad() immutability & single-update-per-step on multi-stratum d_loss,
+    #    plus active observe_margin_and_scale on single-stratum continuous d_loss!
+    class _CondCrit(nn.Module):
+        def __init__(self) -> None:
+            super().__init__()
+            self.fc = nn.Linear(4, 1)
+
+        def forward(self, x: torch.Tensor, c: torch.Tensor, t: torch.Tensor | None = None) -> torch.Tensor:
+            h = torch.cat((x, c), dim=1)
+            if t is not None:
+                h = h + 0.0 * t.float().unsqueeze(1)
+            return self.fc(h)
+
+    d_multi = _CondCrit()
+    rec_ev = UnifiedV21StepRecord()
+    _attach_unified_v21_critic_hook(d_multi, rec_ev)
+    loss_ev = UnifiedV21GANLoss(weight=1.0, conditional_fibre="slack", record=rec_ev)
+    sd_before = repr(rec_ev.state_dict())
+    with torch.no_grad():
+        loss_ev.d_loss(d_multi(y_m, c_m, disc), d_multi(x_m0, c_m, disc))
+    assert repr(rec_ev.state_dict()) == sd_before
+    assert not rec_ev._step_scale_observed and float(rec_ev.ema_batch_size) == 0.0
+
+    # Training-mode multi-stratum d_loss updates _ema_batch_size ONCE per step even if called twice with different B
+    loss_ev.d_loss(d_multi(y_m, c_m, disc), d_multi(x_m0, c_m, disc))
+    assert rec_ev._step_scale_observed and float(rec_ev.ema_batch_size) == 32.0 and not rec_ev.margin_initialized
+    loss_ev.d_loss(d_multi(y_m[:16], c_m[:16], disc[:16]), d_multi(x_m0[:16], c_m[:16], disc[:16]))
+    assert float(rec_ev.ema_batch_size) == 32.0
+
+    # Single-stratum continuous d_loss (t=None) MUST still run observe_margin_and_scale
+    d_single = _CondCrit()
+    rec_sg = UnifiedV21StepRecord()
+    _attach_unified_v21_critic_hook(d_single, rec_sg)
+    loss_sg = UnifiedV21GANLoss(weight=1.0, conditional_fibre="slack", record=rec_sg)
+    loss_sg.d_loss(d_single(y_m, c_m), d_single(x_m0, c_m))
+    assert rec_sg.margin_initialized and float(rec_sg.ema_batch_size) == 32.0
+
+    # 4. Fresh-process checkpoint continuation across step 20 -> 35 on api-model-ae-ddgan-gaussian-chain-v2
+    prov_ae = import_module("benchmarks.toy_audit.api_model_ae_ddgan_v2")
+    with construction_rng(0, "cpu"):
+        f_full = prov_ae.build_case("api-model-ae-ddgan-gaussian-chain-v2", device="cpu", seed=0, recipe_name="unified_v21")
+    with tempfile.TemporaryDirectory() as td:
+        ckpt_path = os.path.join(td, "ae_ddgan_s20.pt")
+        out_path = os.path.join(td, "ae_ddgan_s35.pt")
+        for s in range(1, 36):
+            f_full.step()
+            if s == 20:
+                torch.save(f_full.state_dict(), ckpt_path)
+        env = dict(os.environ)
+        env["CUDA_VISIBLE_DEVICES"] = ""
+        env["OMP_NUM_THREADS"] = "2"
+        env["MKL_NUM_THREADS"] = "2"
+        script = "\n".join([
+            "import sys, torch",
+            "torch.set_num_threads(2)",
+            "from benchmarks.toy_audit import api_model_ae_ddgan_v2 as p",
+            "from benchmarks.toy_audit.reproducibility import construction_rng",
+            "with construction_rng(0, 'cpu'):",
+            "    fx = p.build_case('api-model-ae-ddgan-gaussian-chain-v2', device='cpu', seed=0, recipe_name='unified_v21')",
+            "fx.load_state_dict(torch.load(sys.argv[1], map_location='cpu', weights_only=False))",
+            "for _ in range(15):",
+            "    fx.step()",
+            "torch.save(fx.state_dict(), sys.argv[2])",
+        ])
+        proc = subprocess.run([sys.executable, "-c", script, ckpt_path, out_path], env=env, capture_output=True, text=True)
+        assert proc.returncode == 0, f"Fresh-process resume failed:\n{proc.stderr}"
+        resumed_sd = torch.load(out_path, map_location="cpu", weights_only=False)
+        from experiments.forge.state import state_digest
+        assert state_digest(resumed_sd) == state_digest(f_full.state_dict())
+
+
+
