@@ -127,7 +127,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/model_misgan_four_mode_v2.gif) |
+| **Unified** | `unified-v21` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/model_misgan_four_mode_v2.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ### Aligned Laws v5 Diagnostic Receipts (Separate Cohort)
@@ -141,6 +141,7 @@ flowchart LR
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 11.98 kJ | ambiguous_hq=0.9229, ambiguous_mass_tv=0.08398, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9529 | [39f3f672b9114c8fadcec08cc465687d.json](../technique-receipts/39f3f672b9114c8fadcec08cc465687d.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **FAIL** | — | 10.81 kJ | ambiguous_hq=0.9465, ambiguous_mass_tv=0.2151, ambiguous_query_coverage=1, ambiguous_std_ratio=0.872 | [readout-c79f36d7746376f5c6859dca.json](../records/readout-c79f36d7746376f5c6859dca.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | — | 10.34 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [bb575cdbbbff4f1bb1e936198e443f51.json](../technique-receipts/bb575cdbbbff4f1bb1e936198e443f51.json) |
+| `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | — | 8.58 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [2ba8e765045b41e288c4e481f71a8294.json](../technique-receipts/2ba8e765045b41e288c4e481f71a8294.json) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -151,6 +152,7 @@ flowchart LR
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | — | 11.73 kJ | ambiguous_hq=0.9153, ambiguous_mass_tv=0.08813, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9348 | [a9d1a17866384b268800769920ccc045.json](../technique-receipts/a9d1a17866384b268800769920ccc045.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | — | 11.98 kJ | ambiguous_hq=0.9229, ambiguous_mass_tv=0.08398, ambiguous_query_coverage=1, ambiguous_std_ratio=0.9529 | [39f3f672b9114c8fadcec08cc465687d.json](../technique-receipts/39f3f672b9114c8fadcec08cc465687d.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | — | 10.34 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [bb575cdbbbff4f1bb1e936198e443f51.json](../technique-receipts/bb575cdbbbff4f1bb1e936198e443f51.json) |
+| `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | — | 8.58 kJ | ambiguous_hq=0.9038, ambiguous_mass_tv=0.1965, ambiguous_query_coverage=1, ambiguous_std_ratio=0.913 | [2ba8e765045b41e288c4e481f71a8294.json](../technique-receipts/2ba8e765045b41e288c4e481f71a8294.json) |
 
 ## Reproduce This Experiment
 

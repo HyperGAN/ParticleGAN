@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 172800,
+    "candidate_budget_seconds": 172800,
+    "id": "unified-v21-rev27-l4"
+  },
+  "candidate": "unified-v21",
+  "competing_explanation": "If unified-v21 fails any numerical gate on discriminator_stability rev-27 under the matched NVIDIA L4 cohort, the affected task records a faithful numerical FAIL.",
+  "control": {
+    "candidate_id": "unified-v20",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "direct_rel_delta_l2_err",
+    "op": ">",
+    "phase": "final",
+    "task_id": "cap_cond_carrier_lockdown",
+    "threshold": 0.2
+  },
+  "hypothesis": "Unchanged global unified-v21: matched 78-task NVIDIA L4 discriminator_stability rev-27 sweep through Tier 4 (protocol seed 0), preserving all unified-v20 rev-26 passes while closing PR #748 Gaps 1-5.",
+  "id": "unified-v21-rev27-l4",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "direct_rel_delta_l2_err",
+    "op": "<=",
+    "phase": "final",
+    "task_id": "cap_cond_carrier_lockdown",
+    "threshold": 0.2
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA L4",
+    "execution_backend": "cuda",
+    "through_tier": 4,
+    "view": "discriminator_stability"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

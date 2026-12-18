@@ -1,6 +1,6 @@
 {
   "schema": "forge_problem_definitions_v1",
-  "evidence_date": "2026-12-07",
+  "evidence_date": "2026-12-18",
   "problems": [
     {
       "task": "vector_unequal_width",
@@ -1309,6 +1309,69 @@
         {
           "label": "Task declaration",
           "path": "configs/forge/tasks/grid25_convergence_efficiency.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_cond_finite_sample_memorization",
+      "title": "Law 2.4 Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32)",
+      "intent": "Three-arm 32x32x3 RGB continuous-conditioned finite-sample probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 with 3.16M params) testing whether anti-memorization regularization holds under 16D continuous conditioning without destroying condition adherence (arm_c_cond_color_corr >= 0.70, arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25, arm_c_nn_gen_ratio >= 0.85, arm_c_feature_fid <= 45, arm_b_feature_fid <= 55, arm_b_r_v <= 0.55).",
+      "problem": "Memorization regularizers scoped only to unconditional D(x) leave continuous-conditioned overcapacity critics overfitting empirical training atoms (v20 fails 5 Arm B/C gates), while v21 closes all Arm C gates but still misses Arm B feature FID <= 55.0 and arm_b_r_v <= 0.55 over the 3-check suffix.",
+      "pass_summary": "No selected rev-27 family passes on NVIDIA L4: FAIL on Unified (`unified-v21` at `28e07bfc8` and `unified-v20` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-27 NVIDIA L4 pinned family passes; open conditional finite-sample Law 2.4 frontier."
+      ],
+      "next_step": "Close Arm B finite-sample feature FID and r_v under continuous conditioning with one unchanged global recipe while preserving Arm A/C and full-suite passes.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_cond_finite_sample_memorization.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_cond_finite_sample_memorization.json"
+        }
+      ]
+    },
+    {
+      "task": "cap_small_batch_critic_generalization",
+      "title": "Law 2.4 Capability Probe: Small-Batch (B=4, B=2) Finite-Sample RGB32 Critic Generalization",
+      "intent": "Three-arm small-batch 32x32x3 RGB finite-sample probe executed via unmodified GANTrainer with a GroupNorm generator (Stream B=4, Finite N=256 B=4, Finite N=256 B=2, 3.16M-param critic), isolating whether anti-memorization regularization remains active and unbiased at B=4 and B=2 without collapsing feature FID (<= 45) or class coverage (>= 0.90).",
+      "problem": "Batch-size-starved regularizers that skip below B < 8 or collapse pairwise distances at B=2 trigger severe small-batch collapse (v20 finite_b2_feature_fid = 5992.7, class_coverage = 0.10); v21 reduces B=2 FID 78x to 76.37 with healthy r_v = 0.039 and acc_gap = 0.0078, but remains above the <= 45.0 feature FID ceiling across small-batch arms.",
+      "pass_summary": "No selected rev-27 family passes on NVIDIA L4: FAIL on Unified (`unified-v21` at `28e07bfc8` and `unified-v20` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-27 NVIDIA L4 pinned family passes; open small-batch Law 2.4 generalization frontier."
+      ],
+      "next_step": "Improve small-batch (B=2, B=4) RGB32 sample quality to satisfy feature_fid <= 45.0 with one unchanged global recipe while preserving B >= 64 parity.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/cap_small_batch_critic_generalization.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/cap_small_batch_critic_generalization.json"
+        }
+      ]
+    },
+    {
+      "task": "slider_adapter_combined_stretch",
+      "title": "Stretch: Combined Spatial [32,8,8] High-SNR Finite-N B=2 Hook-Injected LoRA Slider",
+      "intent": "Tier-4 compound stress test combining all five slider-adapter regimes simultaneously: hook-injected zero-init rank-16 LoRA adapter inside a frozen 32x8x8 spatial backbone (d_c = 2048), 13.7x high-SNR carrier + deterministic spatial edit, finite N=64 dataset at B=2 under a wide normless conditional 3x3 Conv critic, paired against a balanced B=16 streaming residual control.",
+      "problem": "Any failure across carrier lockdown, high-D conditional fiber matching, deterministic bipolar z-splitting, hook secant trust, or finite-N B=2 critic memorization breaks the compound gate: v20 fails 7 gates (carrier lockdown at step_scale=0.15, err=1.45, cos=0.63, r_v=0.98), whereas v21 passes 11/12 metrics at the endpoint (err=0.116, cos=0.9955, step_scale=1.0, orth=0.014, r_v=0.338) and misses only a single earlier suffix check on combined_r_v <= 0.45.",
+      "pass_summary": "No selected rev-27 family passes on NVIDIA L4: FAIL on Unified (`unified-v21` at `28e07bfc8` and `unified-v20` baseline); unmeasured on other families.",
+      "passers": [
+        "No current rev-27 NVIDIA L4 pinned family passes; open Tier-4 compound slider-adapter stretch frontier."
+      ],
+      "next_step": "Tighten early-suffix finite-N B=2 critic generalization (combined_r_v <= 0.45 across all 5 terminal checks) without regressing any rev-27 required or stretch pass.",
+      "evidence": [
+        {
+          "label": "Experiment page",
+          "path": "reports/forge/experiments/slider_adapter_combined_stretch.md"
+        },
+        {
+          "label": "Task declaration",
+          "path": "configs/forge/tasks/slider_adapter_combined_stretch.json"
         }
       ]
     }

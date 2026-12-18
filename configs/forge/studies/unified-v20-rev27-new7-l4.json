@@ -1,0 +1,55 @@
+{
+  "campaign": {
+    "budget_seconds": 43200,
+    "candidate_budget_seconds": 43200,
+    "id": "unified-v20-rev27-new7-l4"
+  },
+  "candidate": "unified-v20",
+  "competing_explanation": "If unified-v20 passes any of the 7 new slider-coverage tasks under the matched NVIDIA L4 cohort, the recorded numerical evidence supersedes prior gap expectations.",
+  "control": {
+    "candidate_id": "unified-v19",
+    "task_map": {}
+  },
+  "falsifier": {
+    "metric": "direct_rel_delta_l2_err",
+    "op": "<=",
+    "phase": "final",
+    "task_id": "cap_cond_carrier_lockdown",
+    "threshold": 0.2
+  },
+  "hypothesis": "Unchanged global unified-v20 baseline on the 7 new PR #748 rev-27 slider-coverage tasks (NVIDIA L4, protocol seed 0), establishing matched pre-fix baseline cells for direct comparison with unified-v21.",
+  "id": "unified-v20-rev27-new7-l4",
+  "max_rounds": 1,
+  "prediction": {
+    "metric": "direct_rel_delta_l2_err",
+    "op": ">",
+    "phase": "final",
+    "task_id": "cap_cond_carrier_lockdown",
+    "threshold": 0.2
+  },
+  "prior_evidence": [
+    {
+      "identity": {
+        "default_adoption": false,
+        "scope": "whole_candidate_family_current"
+      },
+      "path": "configs/forge/selections/family-current-v1.json",
+      "selector": [],
+      "use": "motivation_only"
+    }
+  ],
+  "schema_version": 1,
+  "scope": {
+    "cuda_model": "NVIDIA L4",
+    "execution_backend": "cuda",
+    "through_tier": 1,
+    "view": "slider_coverage_rev27"
+  },
+  "status": "ready",
+  "terminal_rules": {
+    "falsified": "stop_revision",
+    "incomplete": "request_missing_evidence",
+    "inconclusive": "stop_and_readout",
+    "prediction_observed": "review_saved_diagnostics"
+  }
+}

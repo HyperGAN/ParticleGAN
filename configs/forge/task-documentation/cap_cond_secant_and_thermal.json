@@ -1,0 +1,42 @@
+{
+  "capabilities": {
+    "exercises": [
+      "preserve_multi_decade_scale_homogeneity",
+      "maintain_scale_equivariant_critic_slope",
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "isolates": [
+      "control_functional_trust_and_kreiss_transients"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "gaussian_mixture_2d",
+  "edge_cases": [
+    "multi-input-conditional-secant-trust",
+    "hook-injected-frozen-backbone-trust",
+    "thermal-floor-equilibrium-chatter",
+    "stiff-high-gain-generator"
+  ],
+  "failure_mode": "Single-input functional trust controllers silently disable secant rollback on multi-input G(z, c) or hook-injected adapters, causing repeated large output overshoots (overshoot_frac > 0.05 or max_delta_rel > 2.0) and mode collapse; unattenuated thermal noise floors cause persistent late equilibrium chatter (thermal_late_mean_ptp > 0.05 or thermal_late_step_jitter_rms > 0.01).",
+  "intuition": "Three-arm synchronous functional-trust and equilibrium-settling probe combining: (A) a 2-arg conditional stiff 22x-amplified generator on a continuously translated 4-mode ring (y = ring_4 + 1.5*c, testing multi-input functional secant trust), (B) a stiff residual adapter injected via forward hook into a frozen backbone on an 8-mode ring (testing hook-injected trust bounding), and (C) a conditional Gaussian fiber equilibrium-settling arm (testing late peak-to-peak mean drift and per-step jitter under finite thermal noise).",
+  "isolation_metrics": {
+    "control_functional_trust_and_kreiss_transients": [
+      "cond_overshoot_frac",
+      "cond_max_delta_rel",
+      "hook_overshoot_frac",
+      "hook_max_delta_rel",
+      "thermal_late_mean_ptp",
+      "thermal_late_step_jitter_rms"
+    ]
+  },
+  "laws": [
+    "law4_narrow_trust",
+    "law4_cond",
+    "law2_slope",
+    "law3_cond_fiber"
+  ],
+  "protocol_notes": "Public-API 3-arm trust & settling capability probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=4, MoG prior sigma=0.10, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_cond_secant_and_thermal",
+  "title": "Capability Probe: Conditional 2-Arg, Hook-Injected Secant Trust & Thermal Settling"
+}

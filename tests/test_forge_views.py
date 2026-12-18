@@ -113,13 +113,14 @@ def test_current_inventory_has_complete_quality_and_distinct_claim_views():
         "clockfree_audit_measurement_v1", "t3_iso_scale_mass_8x", "model_ae_gan_multimodal",
         "model_vae_categorical", "interp_sparse_arc", "ring16_acquisition_v2", "img_stripes2",
         "model_vae_hard", "model_ae_reconstruction", "gaussian1d_smoke_v2", "zero_tanh_smoke",
+        "cap_cond_carrier_lockdown", "cap_cond_fiber_bipolar_det", "cap_cond_secant_and_thermal",
     ]
-    assert len(smoke) == 11
-    # Revision 26 adds one Tier 2 speed stretch with two deadlines.
-    assert stability["revision"] == 26 and stability["previous_revision"]["revision"] == 25
+    assert len(smoke) == 14
+    # Revision 27 adds 7 cross-family slider-coverage tasks (3 Tier 1 required, 3 Tier 2 stretch, 1 Tier 4 stretch).
+    assert stability["revision"] == 27 and stability["previous_revision"]["revision"] == 26
     assert [a["task"] for a in stability["assignments"] if a["importance"] == "diagnostic"] == [
         "precision_gaussian_fp32"]
-    for role, counts in (("required", [11, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 12, 0, 12])):
+    for role, counts in (("required", [14, 28, 3, 0]), ("held", [0, 0, 0, 0]), ("stretch", [4, 15, 0, 13])):
         assert [sum(a["qualification_tier"] == tier and a["importance"] == role
                     for a in stability["assignments"]) for tier in (1, 2, 3, 4)] == counts
     archived = json.loads((ROOT / "configs/forge/view-history/discriminator_stability-v9.json").read_text())
@@ -157,7 +158,7 @@ def test_default_plan_and_report_include_acquisition_smoke_without_new_views():
     assert not {"ring16_acquisition", "five_word_joint"} & {row["id"] for row in report["views"]}
     view = next(row for row in report["views"] if row["id"] == "discriminator_stability")
     smoke = next(row for row in view["tiers"] if row["qualification_tier"] == 1)
-    assert smoke["counts"] == {"required": 11, "held": 0, "ranking": 0, "diagnostic": 0, "stretch": 4}
+    assert smoke["counts"] == {"required": 14, "held": 0, "ranking": 0, "diagnostic": 0, "stretch": 4}
     reported = {row["id"]: row for row in smoke["tasks"]}
     for name, updates, timeout in (("gaussian1d_smoke_v2", 1000, 180),
                                    ("ring16_acquisition_v2", 1600, 600),

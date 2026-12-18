@@ -386,6 +386,9 @@ def adapter_preflight(task, candidate, *, root=None, _context=None):
     if adapter == "finite_sample_memorization":
         from .finite_sample_memorization_adapter import preflight
         return preflight(task, candidate, root=root)
+    if adapter == "slider_coverage":
+        from .slider_coverage_adapter import preflight
+        return preflight(task, candidate, root=root)
     if adapter == "matched_codebook":
         from .matched_codebook import preflight
         return preflight(task, candidate, root=root)
@@ -1262,6 +1265,9 @@ def _dispatch_task(request: dict, job: dict, output_dir: Path, device: str) -> d
         return run(request, task, output_dir, device)
     if adapter == "finite_sample_memorization":
         from .finite_sample_memorization_adapter import run
+        return run(request, task, output_dir, device)
+    if adapter == "slider_coverage":
+        from .slider_coverage_adapter import run
         return run(request, task, output_dir, device)
     if adapter == "matched_codebook":
         from .matched_codebook import run

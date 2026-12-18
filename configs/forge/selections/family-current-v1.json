@@ -867,8 +867,8 @@
   },
   "policy_fingerprint": "724dd0f23b2c96797be9c03579f50e67d6f0afd37a8cf3610edbe0a428216cb4",
   "previous_selection": {
-    "path": "configs/forge/selections/history/family-current-1cbe5f95d0ef34d9ea2d57ddb08219fcef7bd0a5625e312b3a24b249679e1b6a.json",
-    "sha256": "1cbe5f95d0ef34d9ea2d57ddb08219fcef7bd0a5625e312b3a24b249679e1b6a"
+    "path": "configs/forge/selections/history/family-current-ce8f144dbe6ea519dd0880aecc462de1e280ecb715d0360781753380424d48b3.json",
+    "sha256": "ce8f144dbe6ea519dd0880aecc462de1e280ecb715d0360781753380424d48b3"
   },
   "schema_version": 1,
   "scope": "whole_candidate_family_current",
@@ -1077,22 +1077,22 @@
       "trainer_family": "rhbi"
     },
     {
-      "candidate_id": "unified-v20",
-      "candidate_revision": "851e353204cfd927329fb13f7d255649eec1be07fa219898e514e84da894b23e",
-      "cohort": "443782188d43de40d3d955616a09a8e96f7f965b1b40468a517b4875ce025deb",
+      "candidate_id": "unified-v21",
+      "candidate_revision": "4c9bd0d3eb929016494761fa1aaee2ccf16368aa0b76a5ce1ea5ce60c67c5cc5",
+      "cohort": "d2c27d9a599fbdb23409eac16b700a3de2be353e31a30de83f1c973533125633",
       "execution_backend": "cuda",
       "measurement_views": [
         "discriminator_stability"
       ],
       "protocol_sha256": "7b975bab8008c880a88e04d9e9bbdf4d1ab549d46d1d894b9e42369fdc0931b2",
-      "reason": "Promote unified-v20 as the selected unified configuration following ordinary clean-commit discriminator_stability CUDA measurement on NVIDIA L4 (11/11 Tier 1 PASS; 65/71 executed tasks PASS; honest numerical failures: fl_law1_aniso_unequal_modes, fl_law4_cond_swap_deep_critic_v2, global_minima_algebraic_net, model_misgan_four_mode, vector_anisotropic). Actual executed-policy qualification retains its exact source-bound proof; screening calibration remains BLOCKED under criteria-v1.json and this pin carries no calibrated default_adoption claim.",
-      "recipe_sha256": "4aca64c8f562bce8b7f603f70a77da5e0cc2a0d38779d31f92d1aed7e4469cbe",
+      "reason": "Matched NVIDIA L4 discriminator_stability rev-27 (69/78 PASS: 14/14 T1-req, 27/28 T2-req, 3/3 T3-req, +4 net wins over unified-v20, 0 regressions; 65/71 / 64/70 on rev-26 comparison policy at 548.84 kJ; 21/26 aligned-laws-v5, 0 diffs). Calibration remains BLOCKED (default_adoption: false).",
+      "recipe_sha256": "8120c67dfb181ebe8b0aa0f27da97ab4181113adc6330792c592ace7ee90d8d6",
       "rng_sha256": "495400e2de1b9f9f94a86625a2132091646dcbb8357f48c3512ed24154b89b6d",
       "runtime_cohort_sha256": "9d2bdbde1716a4a35d60c391f06ab871e68f89dcb175a2b21566343d76a2b6da",
-      "scientific_row_sha256": "7584af033a888b7ec8ba67b99799bda3328ee00312e474d08a568e02eeda083c",
+      "scientific_row_sha256": "0e4eb29b1b2659a9f4defe151bc4f6301c0c9256bcee8959b90a01822ed213c6",
       "selection_kind": "current_measurement",
-      "source_digest": "5fa3dddf6103e8b1ec0d848f71372a6e88bce32655f928ca01c6da9161b31cde",
-      "task_keys_sha256": "7d23daffe4321153f08432df4cc60fa35249114d17eb0ec1ca8504430ea1fc05",
+      "source_digest": "621e4b829026fcb92e41b8aa2b90bcf98a814eedc2bb75c4b9125653b2ab88a3",
+      "task_keys_sha256": "0f88fe3ebfa76af77a1a008fb9342b0e0ef6f1fc0053ca6fa6e6490700e8e11a",
       "trainer_family": "unified"
     },
     {

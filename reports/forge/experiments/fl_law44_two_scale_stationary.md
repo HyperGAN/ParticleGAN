@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `extreme-scale-1e-5x` `extreme-scale-1e4x` `scale-equivariance` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (required) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `four_laws` / `fl_law44_two_scale_stationary` |
 | **Prior** | `mog` (sigma=`0.08`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -109,7 +109,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Axiom** | `axiom-v6` | **PASS** | recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law44_two_scale_stationary.gif) |
-| **Unified** | `unified-v20` | **PASS** | recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law44_two_scale_stationary.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed fl_law44_two_scale_stationary gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law44_two_scale_stationary.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law44_two_scale_stationary requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
@@ -132,6 +132,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **PASS** | `+0.154` | 2.10 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.003339, final_min_margin=0.1656, finite_fraction=1, high_hq=1 | [c2e9799b979442f192933974e927d5f8.json](../technique-receipts/c2e9799b979442f192933974e927d5f8.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **PASS** | `+0.154` | 1.86 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.02479, final_min_margin=0.1656, finite_fraction=1, high_hq=0.998 | [311b249c209d45bd82bf9bc5a223dde5.json](../technique-receipts/311b249c209d45bd82bf9bc5a223dde5.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **PASS** | `+0.153` | 1.99 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.01474, final_min_margin=0.1667, finite_fraction=1, high_hq=0.9917 | [9be2e1f9f1544158b0db550c0acda114.json](../technique-receipts/9be2e1f9f1544158b0db550c0acda114.json) |
+| `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **PASS** | `+0.153` | 2.07 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.01474, final_min_margin=0.1667, finite_fraction=1, high_hq=0.9917 | [1dd935973c904a8cb350d6086093b5d1.json](../technique-receipts/1dd935973c904a8cb350d6086093b5d1.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **PASS** | `+0.137` | 1.98 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.01275, final_min_margin=0.1483, finite_fraction=1, high_hq=0.9761 | [e0525353a6dc4c63a6f4b8b594691492.json](../technique-receipts/e0525353a6dc4c63a6f4b8b594691492.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **PASS** | `+0.077` | 5.19 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.05863, final_min_margin=0.09835, finite_fraction=1, high_hq=0.9336 | [83928a7074ad4fec9e7bb7f59838e150.json](../technique-receipts/83928a7074ad4fec9e7bb7f59838e150.json) |
 | `unified-v15` | `unified` | NVIDIA L4 | `f71b71c6` | **PASS** | `+0.000` | 2.03 kJ (J-to-PASS) | diag_scale_sw1_abs_diff=0.007413, finite_fraction=1, high_hq=0.9995, high_mass_tv=0.005859 | [82811fcbcc634e15abffa282dc959a17.json](../technique-receipts/82811fcbcc634e15abffa282dc959a17.json) |

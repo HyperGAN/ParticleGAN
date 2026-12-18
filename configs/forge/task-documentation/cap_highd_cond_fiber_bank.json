@@ -1,0 +1,42 @@
+{
+  "capabilities": {
+    "exercises": [
+      "resolve_multiscale_and_intrinsic_subspace_metric",
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "isolates": [
+      "deconfound_conditional_fiber_and_tails"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "highd_manifold",
+  "edge_cases": [
+    "high-dim-conditioning-d64",
+    "high-dim-output-d512",
+    "outer-tail-conditional-covariance",
+    "sketched-fiber-bank"
+  ],
+  "failure_mode": "Recipes that disable conditional fiber deconfounding above small d_c or d_x cutoffs fail outer-tail mean tracking and whitened tail covariance eigenvalues (tail_cov_eig outside [0.55, 1.45] or fiber_std_ratio_err > 0.25); unsketched quadratic polynomial Gram banks blow up memory or overfit in high-D conditioning.",
+  "intuition": "Paired high-dimensional conditional fiber probe (Arm A high-D context d_c=64 and high-D output d_x=512; Arm B context d_c=8 and high-D output d_x=512) with an isometric 4D signal subspace embedded in R^512 plus outer-tail evaluation. Tests whether conditional fiber deconfounding scales cleanly beyond small hardcoded context/output dimension caps without quadratic memory blowup or tail covariance collapse.",
+  "isolation_metrics": {
+    "deconfound_conditional_fiber_and_tails": [
+      "hiboth_cond_mean_nmse",
+      "hiboth_fiber_std_ratio_err",
+      "hiboth_tail_cov_eig_min",
+      "hiboth_tail_cov_eig_max",
+      "hidx_cond_mean_nmse",
+      "hidx_fiber_std_ratio_err",
+      "hidx_tail_cov_eig_min",
+      "hidx_tail_cov_eig_max"
+    ]
+  },
+  "laws": [
+    "law3_cond_fiber",
+    "law3_metric",
+    "law2_slope"
+  ],
+  "protocol_notes": "Public-API paired high-D conditional fiber probe (1,600 updates across 2 synchronous arms, B=16, P=64, z_dim=4, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_highd_cond_fiber_bank",
+  "title": "Capability Probe: High-D Conditional Fiber Bank & Tail Covariance (64->512, 8->512)"
+}

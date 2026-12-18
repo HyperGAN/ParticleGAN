@@ -12,7 +12,7 @@
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `deep-16-layer-critic` `rank-collapse` `dead-critic-ot-loophole` `skip-free-conditioning` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
-| **Fixed Full-Suite Denominator** | Yes (70-test active runnable denominator) |
+| **Fixed Full-Suite Denominator** | Yes (77-test active runnable denominator) |
 | **Adapter / Domain** | `aligned_laws` / `fl_law4_cond_swap_deep_critic_v2` |
 | **Prior** | `mog` (sigma=`0.08`, standardize=`False`) |
 | **Update Budget** | `800` steps |
@@ -120,7 +120,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v20` | **FAIL** | failed fl_law4_cond_swap_deep_critic_v2 thresholds: peak_critic_valley_auc >= 0.85 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law4_cond_swap_deep_critic_v2.gif) |
+| **Unified** | `unified-v21` | **FAIL** | failed fl_law4_cond_swap_deep_critic_v2 thresholds: peak_critic_valley_auc >= 0.85 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v20/fl_law4_cond_swap_deep_critic_v2.gif) |
 
 ### Aligned Laws v4 Diagnostic Receipts (Separate Cohort)
 
@@ -133,6 +133,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | `-0.087` | 3.05 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [4d00fd2adb014806bc91635f6c2d6f50.json](../technique-receipts/4d00fd2adb014806bc91635f6c2d6f50.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | `-0.143` | 2.37 kJ | critic_valley_auc=0.4416, final_min_margin=-0.143, finite_fraction=1, hq=0.9988 | [1bfe09ffdf444eddb5e66d94d5ff7801.json](../technique-receipts/1bfe09ffdf444eddb5e66d94d5ff7801.json) |
+| `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | `-0.143` | 2.58 kJ | critic_valley_auc=0.4416, final_min_margin=-0.143, finite_fraction=1, hq=0.9988 | [83c674c11734448fa278d6f494e6422c.json](../technique-receipts/83c674c11734448fa278d6f494e6422c.json) |
 | `unified-v15` | `unified` | NVIDIA RTX A6000 | `71a16197` | **FAIL** | `-0.147` | 4.12 kJ | critic_valley_auc=0.6758, final_min_margin=-0.1467, finite_fraction=1, hq=0.999 | [readout-a46a31757d886cd253ca1716.json](../records/readout-a46a31757d886cd253ca1716.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.199` | 3.61 kJ | critic_valley_auc=0.5184, final_min_margin=-0.1989, finite_fraction=1, hq=0.9988 | [6c5cc379361e4e088e2828d63390c69a.json](../technique-receipts/6c5cc379361e4e088e2828d63390c69a.json) |
 | `unified-v16` | `unified` | NVIDIA RTX A6000 | `592d733c` | **FAIL** | `-0.208` | 4.62 kJ | critic_valley_auc=0.5593, final_min_margin=-0.2077, finite_fraction=1, hq=0.9951 | [readout-48782dd838eebf6031607db8.json](../records/readout-48782dd838eebf6031607db8.json) |
@@ -151,6 +152,7 @@ flowchart LR
 | `unified-v16` | `unified` | NVIDIA L4 | `592d733c` | **FAIL** | `-0.087` | 3.49 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [b36e4dc0a8ce40999d17586222c3974f.json](../technique-receipts/b36e4dc0a8ce40999d17586222c3974f.json) |
 | `unified-v17` | `unified` | NVIDIA L4 | `db4612e6` | **FAIL** | `-0.087` | 3.05 kJ | critic_valley_auc=0.4648, final_min_margin=-0.0874, finite_fraction=1, hq=0.9988 | [4d00fd2adb014806bc91635f6c2d6f50.json](../technique-receipts/4d00fd2adb014806bc91635f6c2d6f50.json) |
 | `unified-v20` | `unified` | NVIDIA L4 | `851e3532` | **FAIL** | `-0.143` | 2.37 kJ | critic_valley_auc=0.4416, final_min_margin=-0.143, finite_fraction=1, hq=0.9988 | [1bfe09ffdf444eddb5e66d94d5ff7801.json](../technique-receipts/1bfe09ffdf444eddb5e66d94d5ff7801.json) |
+| `unified-v21` | `unified` | NVIDIA L4 | `4c9bd0d3` | **FAIL** | `-0.143` | 2.58 kJ | critic_valley_auc=0.4416, final_min_margin=-0.143, finite_fraction=1, hq=0.9988 | [83c674c11734448fa278d6f494e6422c.json](../technique-receipts/83c674c11734448fa278d6f494e6422c.json) |
 | `unified-v19` | `unified` | NVIDIA L4 | `91679ec7` | **FAIL** | `-0.146` | 3.69 kJ | critic_valley_auc=0.3645, final_min_margin=-0.1456, finite_fraction=1, hq=0.9985 | [968473a14e134ce3b2d9c9f42aa802ab.json](../technique-receipts/968473a14e134ce3b2d9c9f42aa802ab.json) |
 | `unified-v18` | `unified` | NVIDIA L4 | `ca4944ad` | **FAIL** | `-0.199` | 3.61 kJ | critic_valley_auc=0.5184, final_min_margin=-0.1989, finite_fraction=1, hq=0.9988 | [6c5cc379361e4e088e2828d63390c69a.json](../technique-receipts/6c5cc379361e4e088e2828d63390c69a.json) |
 | `axiom-v6` | `axiom` | NVIDIA L4 | `c8eb538f` | **FAIL** | `-0.328` | 4.30 kJ | critic_valley_auc=0.5884, final_min_margin=-0.3077, finite_fraction=1, hq=0.9897 | [38a97d041df84533b136ca1375a266ff.json](../technique-receipts/38a97d041df84533b136ca1375a266ff.json) |

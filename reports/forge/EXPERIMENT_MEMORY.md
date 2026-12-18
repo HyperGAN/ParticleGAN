@@ -12802,4 +12802,4 @@ These study and trial projections preserve recorded outcomes, unknowns and sourc
 
 ## Compilation provenance
 
-Reducer `forge-knowledge-v2`; input digest `e8ecf085545bca939bc3b3203c183bf06530df6aca2c291e08aab0caa5b67cbc`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.
+Reducer `forge-knowledge-v2`; input digest `b9e932e24e23201eee71a79d1d41ebca780c7a8dc6b6cab9f917337ef71e5f7f`. [Full input hashes and coverage](compilation.json). No training or image inspection occurs during compilation.

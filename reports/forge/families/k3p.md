@@ -9,8 +9,8 @@
 | Field | Value |
 | --- | --- |
 | Selected candidate | `recipe-prior-refactor-k3p-v1` |
-| Distinct full-suite outcomes | **7 PASS** · **8 FAIL** · 50 not measured · 5 blocked (of 70 distinct tests; fixed list `technique-inventory-full-suite-2026-12-06`) |
-| Counted view requirements | Tier 1: 14/28 · Tier 2: 0/72 (69 not run, 3 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 14/107 (76 not run, 3 incompatible) |
+| Distinct full-suite outcomes | **7 PASS** · **8 FAIL** · 57 not measured · 5 blocked (of 77 distinct tests; fixed list `technique-inventory-full-suite-2026-12-16`) |
+| Counted view requirements | Tier 1: 14/31 (3 not run) · Tier 2: 0/72 (69 not run, 3 incompatible) · Tier 3: 0/7 (7 not run) · Tier 4: 0/0 · Total: 14/110 (79 not run, 3 incompatible) |
 | DCGAN r256 speed | [254.57 ms/step](../scaling-receipts/dcgan-performance-cloud-e132cf1f36af/k3p-dcgan_performance_r256-46b107e45b3c208c.json) |
 | Screening status | Measured (8 fails) |
 | Tags | [adversarial-training](../technique-inventory.md#tag-adversarial-training) · [critic-gradient-penalty](../technique-inventory.md#tag-critic-gradient-penalty) · [optimizer-interventions](../technique-inventory.md#tag-optimizer-interventions) |
@@ -236,7 +236,7 @@ Task prior: particle_cloud, sigma 0.0, 256 initial locations. The common finite-
 
 Runtime: **cuda**. Selected configuration: [recipe-prior-refactor-k3p-v1](../../../configs/forge/ideas/recipe-prior-refactor-k3p-v1.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
+Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 27, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 26 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -245,16 +245,14 @@ Source digest: `bf6cb960e5101bce729b233e81a143124418b1401b4beef9f723e5d27c95d1f8
 
 [Frozen numerical evidence](../technique-evidence/c4000402c6e0bd3b3f983a08429a0f69a604588ec03dd49049fb49b058843f43.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
-Selection: current_measurement. Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
+Selection: recorded_source_measurement. Recorded source-bound original measurement retained; stale against current task contracts. No current measurement, qualification reuse or comparable live ranking. Original selection: Retain the previously selected configuration in its verified new-policy source cohort; no outcome-based recipe reselection, qualification transfer or default adoption.
 
 </details>
-
-Complete current Tier 1 measurement in: discriminator_stability. PASS and FAIL are both measured outcomes; other cohorts retain their own required cells.
 
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | [2/5](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-2) | [0/2 (2 not run)](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-3) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-4) | [2/18 (13 not run)](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous) | — |
-| [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [6/11](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (25 not run, 3 incompatible)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [6/42 (28 not run, 3 incompatible)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [1/28 (22 not run, 2 incompatible)](k3p.md#cohort-cuda-09ccd56831f0-held) |
+| [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [6/14 (3 not run)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | [0/28 (25 not run, 3 incompatible)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | [0/3 (3 not run)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-3) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | [6/45 (31 not run, 3 incompatible)](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability) | [1/32 (26 not run, 2 incompatible)](k3p.md#cohort-cuda-09ccd56831f0-held) |
 | [formulation_comparison](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison) | [2/4](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-2) | [0/1 (1 not run)](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-3) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-4) | [2/16 (12 not run)](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison) | — |
 | [host_profile_transfer](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | [2/4](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-2) | [0/1 (1 not run)](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-3) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-4) | [2/16 (12 not run)](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer) | — |
 | [quality_coverage](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage) | [2/4](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-2) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-3) | [0/0](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-4) | [2/15 (11 not run)](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage) | — |
@@ -269,6 +267,9 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_carrier_lockdown) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_fiber_bipolar_det) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_secant_and_thermal) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [clockfree_audit_measurement_v1](k3p.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [clockfree_continuous](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | matches recorded run |
 | [gaussian1d_smoke_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | FAIL | matches recorded run |
 | [img_stripes2](k3p.md#cohort-cuda-09ccd56831f0-experiment-img_stripes2) | [clockfree_continuous](k3p.md#cohort-cuda-09ccd56831f0-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1), [formulation_comparison](k3p.md#cohort-cuda-09ccd56831f0-formulation_comparison-tier-1), [host_profile_transfer](k3p.md#cohort-cuda-09ccd56831f0-host_profile_transfer-tier-1), [quality_coverage](k3p.md#cohort-cuda-09ccd56831f0-quality_coverage-tier-1) | PASS | matches recorded run |
@@ -332,7 +333,10 @@ Held at this tier (measured and shown, not counted):
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | matches recorded run |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_finite_sample_critic_memorization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_highd_cond_fiber_bank) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_small_batch_critic_generalization) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law1_highd_rank_d32_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law2_deriv_smooth_vit](k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
 | [fl_law42_deep_resbn_and_conv1x1_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | matches recorded run |
@@ -381,6 +385,7 @@ Held at this tier (measured and shown, not counted):
 | [model_misgan_four_mode](k3p.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | matches recorded run |
 | [nash_unequal_width_hostile_imbalance](k3p.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | matches recorded run |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | [discriminator_stability](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 
 <a name="cohort-cuda-09ccd56831f0-held"></a>
 
@@ -395,7 +400,10 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [cap_temporal_shock_and_cold_wakeup](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [t3_iso_beyond_horizon_init](k3p.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) | FAIL | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm conditional 32x32x3 RGB finite-sample memorization probe (Large-D N=inf, Small-D N=256, Large-D N=256 with 16D conditioning) isolating resist_finite_sample_critic_memorization under paired conditional inputs. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_finite_sample_critic_memorization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_highd_cond_fiber_bank) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired high-dimensional conditional fiber bank probe (d_c=64, d_x=512 and d_c=8, d_x=512; isometric 4D signal subspace in R^512) isolating deconfound_conditional_fiber_and_tails when conditioning dimension exceeds naive quadratic Gram caps (Law 3.3a). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_small_batch_critic_generalization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm small-batch 32x32x3 RGB generalization probe (Stream B=4, Finite B=4, Finite B=2 on N=256 under unmodified GANTrainer with GroupNorm G and Large 3.16M critic) isolating resist_finite_sample_critic_memorization at B in {2, 4}. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law1_highd_rank_d32_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
 | [fl_law2_deriv_smooth_vit](k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 2.3 smooth ViT critic probe (600 steps) isolating preserve_mixed_derivative_faithfulness (Law 2.3 / potential-force). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law42_deep_resbn_and_conv1x1_v2](k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
@@ -418,6 +426,7 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [model_misgan_four_mode](k3p.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | BLOCKED | stretch: frontier stretch benchmark beyond the required suite | Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5). | — |
 | [nash_unequal_width_hostile_imbalance](k3p.md#cohort-cuda-09ccd56831f0-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization? | Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass. |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Tier-4 compound slider-adapter stress test combining 32x8x8 spatial carrier conditioning (d_c=2,048), hook LoRA adapter on a frozen backbone, finite N=64 at B=2, normless 3x3 Conv critic, and deterministic edit with residual control. | Consider counted status only after independent calibration and one unchanged global recipe passes all five interacting slider-adapter regimes alongside every counted tier. |
 
 <a name="cohort-cuda-09ccd56831f0-aligned-laws-v3"></a>
 
@@ -951,9 +960,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 26**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 27**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 12 / 0 / 12**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **14 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 15 / 0 / 13**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -962,7 +971,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (15 tests)</summary>
+<summary>Tier 1 assignments (18 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -981,6 +990,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_curved_normal_dissipation](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [cap_temporal_shock_and_cold_wakeup](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_temporal_shock_and_cold_wakeup) | stretch: frontier stretch benchmark beyond the required suite | FAIL | matches recorded run |
 | [cap_pure_adversarial_rotation](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_pure_adversarial_rotation) | stretch: frontier stretch benchmark beyond the required suite | PASS | matches recorded run |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_carrier_lockdown) | required | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_fiber_bipolar_det) | required | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_secant_and_thermal) | required | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -989,7 +1001,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (41 tests)</summary>
+<summary>Tier 2 assignments (44 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -1034,6 +1046,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [global_minima_lp_polytope](k3p.md#cohort-cuda-09ccd56831f0-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | matches recorded run |
 | [precision_gaussian_fp32](k3p.md#cohort-cuda-09ccd56831f0-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | matches recorded run |
 | [grid25_convergence_efficiency](k3p.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | [stretch: frontier stretch benchmark beyond the required suite](../../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | UNKNOWN | matches recorded run |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_highd_cond_fiber_bank) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_small_batch_critic_generalization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -1057,7 +1072,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 4
 
 <details>
-<summary>Tier 4 assignments (12 tests)</summary>
+<summary>Tier 4 assignments (13 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -1073,6 +1088,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cgan_overlapping_classes](k3p.md#cohort-cuda-09ccd56831f0-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
 | [model_misgan_four_mode](k3p.md#cohort-cuda-09ccd56831f0-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | BLOCKED | matches recorded run |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-09ccd56831f0-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | matches recorded run |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -1934,6 +1950,53 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-09ccd56831f0-slider_coverage_rev27"></a>
+
+## slider_coverage_rev27
+
+**slider_coverage_rev27 — revision 1**. [View declaration](../../../configs/forge/views/slider_coverage_rev27.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Focused 7-task slider-coverage diagnostic view does not replace whole-suite discriminator_stability qualification.
+
+<a name="cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (7 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_carrier_lockdown) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_fiber_bipolar_det) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_secant_and_thermal) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_highd_cond_fiber_bank) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-09ccd56831f0-experiment-cap_small_batch_critic_generalization) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-09ccd56831f0-t3_causal_isolation_stretch"></a>
 
 ## t3_causal_isolation_stretch
@@ -2387,6 +2450,179 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_cond_carrier_lockdown"></a>
+
+### cap_cond_carrier_lockdown
+
+**cap_cond_carrier_lockdown: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_carrier_lockdown.json) · [Experiment page](../experiments/cap_cond_carrier_lockdown.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| direct_rel_delta_l2_err | <= 0.2 |
+| direct_delta_cos | >= 0.96 |
+| direct_min_step_scale_while_err_ge_0_50 | >= 0.5 |
+| direct_critic_slope_med | >= 0.01 |
+| residual_rel_delta_l2_err | <= 0.2 |
+| residual_delta_cos | >= 0.96 |
+| residual_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_cond_fiber_bipolar_det"></a>
+
+### cap_cond_fiber_bipolar_det
+
+**cap_cond_fiber_bipolar_det: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json) · [Experiment page](../experiments/cap_cond_fiber_bipolar_det.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| const_spurious_z_spread_ratio | <= 0.1 |
+| const_orth_z_spread_ratio | <= 0.08 |
+| const_rel_delta_l2_err | <= 0.25 |
+| const_critic_slope_med | >= 0.01 |
+| nl_spurious_z_spread_ratio | <= 0.1 |
+| nl_orth_z_spread_ratio | <= 0.08 |
+| nl_rel_delta_l2_err | <= 0.25 |
+| nl_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_cond_finite_sample_memorization"></a>
+
+### cap_cond_finite_sample_memorization
+
+**cap_cond_finite_sample_memorization: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_finite_sample_memorization.json) · [Experiment page](../experiments/cap_cond_finite_sample_memorization.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| arm_a_feature_fid | <= 45 |
+| arm_a_class_coverage | >= 0.9 |
+| arm_a_nn_gen_ratio | >= 0.85 |
+| arm_a_cond_color_corr | >= 0.7 |
+| arm_a_critic_slope_med | >= 0.01 |
+| arm_b_feature_fid | <= 55 |
+| arm_b_class_coverage | >= 0.9 |
+| arm_b_nn_gen_ratio | >= 0.85 |
+| arm_b_r_v | <= 0.55 |
+| arm_b_cond_color_corr | >= 0.65 |
+| arm_b_critic_slope_med | >= 0.01 |
+| arm_c_feature_fid | <= 45 |
+| arm_c_pixel_diversity_ratio | >= 0.75 |
+| arm_c_pixel_diversity_ratio | <= 1.25 |
+| arm_c_class_coverage | >= 0.9 |
+| arm_c_nn_gen_ratio | >= 0.85 |
+| arm_c_r_v | <= 0.45 |
+| arm_c_acc_gap | <= 0.25 |
+| arm_c_cond_color_corr | >= 0.7 |
+| arm_c_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1800 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_cond_secant_and_thermal"></a>
+
+### cap_cond_secant_and_thermal
+
+**cap_cond_secant_and_thermal: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_secant_and_thermal.json) · [Experiment page](../experiments/cap_cond_secant_and_thermal.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cond_mode_coverage_frac | == 1 |
+| cond_hq_fraction | >= 0.85 |
+| cond_mass_tv | <= 0.15 |
+| cond_sw1 | <= 0.15 |
+| cond_overshoot_frac | <= 0.05 |
+| cond_max_delta_rel | <= 2 |
+| cond_critic_slope_med | >= 0.01 |
+| hook_mode_coverage_frac | == 1 |
+| hook_hq_fraction | >= 0.8 |
+| hook_mass_tv | <= 0.15 |
+| hook_sw1 | <= 0.22 |
+| hook_overshoot_frac | <= 0.05 |
+| hook_max_delta_rel | <= 2 |
+| hook_critic_slope_med | >= 0.01 |
+| thermal_mean_err | <= 0.08 |
+| thermal_cov_err | <= 0.2 |
+| thermal_late_mean_ptp | <= 0.05 |
+| thermal_late_step_jitter_rms | <= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-cap_curved_normal_dissipation"></a>
 
 ### cap_curved_normal_dissipation
@@ -2526,6 +2762,46 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_highd_cond_fiber_bank"></a>
+
+### cap_highd_cond_fiber_bank
+
+**cap_highd_cond_fiber_bank: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_highd_cond_fiber_bank.json) · [Experiment page](../experiments/cap_highd_cond_fiber_bank.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| hiboth_cond_mean_nmse | <= 0.15 |
+| hiboth_fiber_std_ratio_err | <= 0.25 |
+| hiboth_tail_cov_eig_max | <= 1.45 |
+| hiboth_tail_cov_eig_min | >= 0.55 |
+| hiboth_critic_slope_med | >= 0.01 |
+| hidx_cond_mean_nmse | <= 0.15 |
+| hidx_fiber_std_ratio_err | <= 0.25 |
+| hidx_tail_cov_eig_max | <= 1.45 |
+| hidx_tail_cov_eig_min | >= 0.55 |
+| hidx_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-cap_paired_scale_critic"></a>
 
 ### cap_paired_scale_critic
@@ -2648,6 +2924,56 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 800 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-09ccd56831f0-experiment-cap_small_batch_critic_generalization"></a>
+
+### cap_small_batch_critic_generalization
+
+**cap_small_batch_critic_generalization: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_small_batch_critic_generalization.json) · [Experiment page](../experiments/cap_small_batch_critic_generalization.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| stream_b4_feature_fid | <= 45 |
+| stream_b4_class_coverage | >= 0.9 |
+| stream_b4_nn_gen_ratio | >= 0.85 |
+| stream_b4_critic_slope_med | >= 0.01 |
+| finite_b4_feature_fid | <= 45 |
+| finite_b4_pixel_diversity_ratio | >= 0.75 |
+| finite_b4_pixel_diversity_ratio | <= 1.25 |
+| finite_b4_class_coverage | >= 0.9 |
+| finite_b4_nn_gen_ratio | >= 0.85 |
+| finite_b4_r_v | <= 0.45 |
+| finite_b4_acc_gap | <= 0.25 |
+| finite_b4_critic_slope_med | >= 0.01 |
+| finite_b2_feature_fid | <= 45 |
+| finite_b2_pixel_diversity_ratio | >= 0.75 |
+| finite_b2_pixel_diversity_ratio | <= 1.25 |
+| finite_b2_class_coverage | >= 0.9 |
+| finite_b2_nn_gen_ratio | >= 0.85 |
+| finite_b2_r_v | <= 0.45 |
+| finite_b2_acc_gap | <= 0.25 |
+| finite_b2_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 3200 updates; timeout 1800 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 
@@ -5928,6 +6254,48 @@ Current measurement: mog prior (sigma 0.08); learned_parameter_measurement; weig
 
 </details>
 
+<a name="cohort-cuda-09ccd56831f0-experiment-slider_adapter_combined_stretch"></a>
+
+### slider_adapter_combined_stretch
+
+**slider_adapter_combined_stretch: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/slider_adapter_combined_stretch.json) · [Experiment page](../experiments/slider_adapter_combined_stretch.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 4](k3p.md#cohort-cuda-09ccd56831f0-discriminator_stability-tier-4) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-09ccd56831f0-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| combined_rel_delta_l2_err | <= 0.25 |
+| combined_delta_cos | >= 0.94 |
+| combined_r_v | <= 0.45 |
+| combined_acc_gap | <= 0.25 |
+| combined_spurious_z_spread_ratio | <= 0.1 |
+| combined_orth_z_spread_ratio | <= 0.08 |
+| combined_overshoot_frac | <= 0.05 |
+| combined_critic_slope_med | >= 0.01 |
+| combined_min_step_scale_while_err_ge_0_40 | >= 0.5 |
+| ctrl_rel_delta_l2_err | <= 0.25 |
+| ctrl_delta_cos | >= 0.94 |
+| ctrl_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-09ccd56831f0-experiment-staggered100"></a>
 
 ### staggered100
@@ -6351,7 +6719,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [k3p · 0b37e98a01e3](../../../configs/forge/configurations/k3p--0b37e98a01e3cc7c0f4b3325b43f9e6d569de81e4f890f20942f0fc33221305c.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
+Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 27, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 26 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -6367,7 +6735,7 @@ Selection: historical_incumbent. Preserve the exact archived revision-7 measurem
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous) | [0/5 (4 not run)](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-2) | [0/2 (2 not run)](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-3) | [0/0](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-4) | [0/18 (17 not run)](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous) | — |
-| [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/11 (10 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | [0/28 (28 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | [0/3 (3 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-3) | [0/0](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | [0/42 (41 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/28 (28 not run)](k3p.md#cohort-cuda-c195899a64af-held) |
+| [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/14 (13 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | [0/28 (28 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | [0/3 (3 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-3) | [0/0](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | [0/45 (44 not run)](k3p.md#cohort-cuda-c195899a64af-discriminator_stability) | [0/32 (32 not run)](k3p.md#cohort-cuda-c195899a64af-held) |
 | [formulation_comparison](k3p.md#cohort-cuda-c195899a64af-formulation_comparison) | [0/4 (4 not run)](k3p.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-c195899a64af-formulation_comparison-tier-2) | [0/1 (1 not run)](k3p.md#cohort-cuda-c195899a64af-formulation_comparison-tier-3) | [0/0](k3p.md#cohort-cuda-c195899a64af-formulation_comparison-tier-4) | [0/16 (16 not run)](k3p.md#cohort-cuda-c195899a64af-formulation_comparison) | — |
 | [host_profile_transfer](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer) | [0/4 (4 not run)](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-2) | [0/1 (1 not run)](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-3) | [0/0](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-4) | [0/16 (16 not run)](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer) | — |
 | [quality_coverage](k3p.md#cohort-cuda-c195899a64af-quality_coverage) | [0/4 (4 not run)](k3p.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-c195899a64af-quality_coverage-tier-2) | [0/0](k3p.md#cohort-cuda-c195899a64af-quality_coverage-tier-3) | [0/0](k3p.md#cohort-cuda-c195899a64af-quality_coverage-tier-4) | [0/15 (15 not run)](k3p.md#cohort-cuda-c195899a64af-quality_coverage) | — |
@@ -6382,6 +6750,9 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_carrier_lockdown) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_fiber_bipolar_det) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_secant_and_thermal) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [clockfree_audit_measurement_v1](k3p.md#cohort-cuda-c195899a64af-experiment-clockfree_audit_measurement_v1) | [clockfree_continuous](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | FAIL | changed since run |
 | [gaussian1d_smoke_v2](k3p.md#cohort-cuda-c195899a64af-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1), [formulation_comparison](k3p.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1), [host_profile_transfer](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1), [quality_coverage](k3p.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) | UNKNOWN | recorded definition unavailable |
 | [img_stripes2](k3p.md#cohort-cuda-c195899a64af-experiment-img_stripes2) | [clockfree_continuous](k3p.md#cohort-cuda-c195899a64af-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1), [formulation_comparison](k3p.md#cohort-cuda-c195899a64af-formulation_comparison-tier-1), [host_profile_transfer](k3p.md#cohort-cuda-c195899a64af-host_profile_transfer-tier-1), [quality_coverage](k3p.md#cohort-cuda-c195899a64af-quality_coverage-tier-1) | UNKNOWN | changed since run |
@@ -6445,7 +6816,10 @@ Held at this tier (measured and shown, not counted):
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](k3p.md#cohort-cuda-c195899a64af-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_finite_sample_critic_memorization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-c195899a64af-experiment-cap_highd_cond_fiber_bank) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_small_batch_critic_generalization) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law1_highd_rank_d32_v2](k3p.md#cohort-cuda-c195899a64af-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law2_deriv_smooth_vit](k3p.md#cohort-cuda-c195899a64af-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law42_deep_resbn_and_conv1x1_v2](k3p.md#cohort-cuda-c195899a64af-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
@@ -6494,6 +6868,7 @@ Held at this tier (measured and shown, not counted):
 | [model_misgan_four_mode](k3p.md#cohort-cuda-c195899a64af-experiment-model_misgan_four_mode) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [nash_unequal_width_hostile_imbalance](k3p.md#cohort-cuda-c195899a64af-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-c195899a64af-experiment-ring16_bigan_continuous) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-c195899a64af-experiment-slider_adapter_combined_stretch) | [discriminator_stability](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 
 <a name="cohort-cuda-c195899a64af-held"></a>
 
@@ -6508,7 +6883,10 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [cap_temporal_shock_and_cold_wakeup](k3p.md#cohort-cuda-c195899a64af-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [t3_iso_beyond_horizon_init](k3p.md#cohort-cuda-c195899a64af-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](k3p.md#cohort-cuda-c195899a64af-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm conditional 32x32x3 RGB finite-sample memorization probe (Large-D N=inf, Small-D N=256, Large-D N=256 with 16D conditioning) isolating resist_finite_sample_critic_memorization under paired conditional inputs. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_finite_sample_critic_memorization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-c195899a64af-experiment-cap_highd_cond_fiber_bank) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired high-dimensional conditional fiber bank probe (d_c=64, d_x=512 and d_c=8, d_x=512; isometric 4D signal subspace in R^512) isolating deconfound_conditional_fiber_and_tails when conditioning dimension exceeds naive quadratic Gram caps (Law 3.3a). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_small_batch_critic_generalization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm small-batch 32x32x3 RGB generalization probe (Stream B=4, Finite B=4, Finite B=2 on N=256 under unmodified GANTrainer with GroupNorm G and Large 3.16M critic) isolating resist_finite_sample_critic_memorization at B in {2, 4}. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law1_highd_rank_d32_v2](k3p.md#cohort-cuda-c195899a64af-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
 | [fl_law2_deriv_smooth_vit](k3p.md#cohort-cuda-c195899a64af-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 2.3 smooth ViT critic probe (600 steps) isolating preserve_mixed_derivative_faithfulness (Law 2.3 / potential-force). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law42_deep_resbn_and_conv1x1_v2](k3p.md#cohort-cuda-c195899a64af-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
@@ -6531,6 +6909,7 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [model_misgan_four_mode](k3p.md#cohort-cuda-c195899a64af-experiment-model_misgan_four_mode) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5). | — |
 | [nash_unequal_width_hostile_imbalance](k3p.md#cohort-cuda-c195899a64af-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization? | Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass. |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-c195899a64af-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-c195899a64af-experiment-slider_adapter_combined_stretch) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Tier-4 compound slider-adapter stress test combining 32x8x8 spatial carrier conditioning (d_c=2,048), hook LoRA adapter on a frozen backbone, finite N=64 at B=2, normless 3x3 Conv critic, and deterministic edit with residual control. | Consider counted status only after independent calibration and one unchanged global recipe passes all five interacting slider-adapter regimes alongside every counted tier. |
 
 <a name="cohort-cuda-c195899a64af-aligned-laws-v3"></a>
 
@@ -7064,9 +7443,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 26**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 27**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 12 / 0 / 12**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **14 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 15 / 0 / 13**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -7075,7 +7454,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (15 tests)</summary>
+<summary>Tier 1 assignments (18 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -7094,6 +7473,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_curved_normal_dissipation](k3p.md#cohort-cuda-c195899a64af-experiment-cap_curved_normal_dissipation) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_temporal_shock_and_cold_wakeup](k3p.md#cohort-cuda-c195899a64af-experiment-cap_temporal_shock_and_cold_wakeup) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_pure_adversarial_rotation](k3p.md#cohort-cuda-c195899a64af-experiment-cap_pure_adversarial_rotation) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_carrier_lockdown) | required | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_fiber_bipolar_det) | required | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_secant_and_thermal) | required | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -7102,7 +7484,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (41 tests)</summary>
+<summary>Tier 2 assignments (44 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -7147,6 +7529,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [global_minima_lp_polytope](k3p.md#cohort-cuda-c195899a64af-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_fp32](k3p.md#cohort-cuda-c195899a64af-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [grid25_convergence_efficiency](k3p.md#cohort-cuda-c195899a64af-experiment-grid25_convergence_efficiency) | [stretch: frontier stretch benchmark beyond the required suite](../../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-c195899a64af-experiment-cap_highd_cond_fiber_bank) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_small_batch_critic_generalization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -7170,7 +7555,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 4
 
 <details>
-<summary>Tier 4 assignments (12 tests)</summary>
+<summary>Tier 4 assignments (13 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -7186,6 +7571,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cgan_overlapping_classes](k3p.md#cohort-cuda-c195899a64af-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
 | [model_misgan_four_mode](k3p.md#cohort-cuda-c195899a64af-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-c195899a64af-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-c195899a64af-experiment-slider_adapter_combined_stretch) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -8047,6 +8433,53 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-c195899a64af-slider_coverage_rev27"></a>
+
+## slider_coverage_rev27
+
+**slider_coverage_rev27 — revision 1**. [View declaration](../../../configs/forge/views/slider_coverage_rev27.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Focused 7-task slider-coverage diagnostic view does not replace whole-suite discriminator_stability qualification.
+
+<a name="cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (7 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_carrier_lockdown) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_fiber_bipolar_det) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_secant_and_thermal) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-c195899a64af-experiment-cap_highd_cond_fiber_bank) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-c195899a64af-experiment-cap_small_batch_critic_generalization) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-c195899a64af-experiment-slider_adapter_combined_stretch) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-slider_coverage_rev27-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-slider_coverage_rev27-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-c195899a64af-slider_coverage_rev27-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-c195899a64af-t3_causal_isolation_stretch"></a>
 
 ## t3_causal_isolation_stretch
@@ -8490,6 +8923,179 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-cap_cond_carrier_lockdown"></a>
+
+### cap_cond_carrier_lockdown
+
+**cap_cond_carrier_lockdown: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_carrier_lockdown.json) · [Experiment page](../experiments/cap_cond_carrier_lockdown.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| direct_rel_delta_l2_err | <= 0.2 |
+| direct_delta_cos | >= 0.96 |
+| direct_min_step_scale_while_err_ge_0_50 | >= 0.5 |
+| direct_critic_slope_med | >= 0.01 |
+| residual_rel_delta_l2_err | <= 0.2 |
+| residual_delta_cos | >= 0.96 |
+| residual_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cap_cond_fiber_bipolar_det"></a>
+
+### cap_cond_fiber_bipolar_det
+
+**cap_cond_fiber_bipolar_det: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json) · [Experiment page](../experiments/cap_cond_fiber_bipolar_det.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| const_spurious_z_spread_ratio | <= 0.1 |
+| const_orth_z_spread_ratio | <= 0.08 |
+| const_rel_delta_l2_err | <= 0.25 |
+| const_critic_slope_med | >= 0.01 |
+| nl_spurious_z_spread_ratio | <= 0.1 |
+| nl_orth_z_spread_ratio | <= 0.08 |
+| nl_rel_delta_l2_err | <= 0.25 |
+| nl_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cap_cond_finite_sample_memorization"></a>
+
+### cap_cond_finite_sample_memorization
+
+**cap_cond_finite_sample_memorization: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_finite_sample_memorization.json) · [Experiment page](../experiments/cap_cond_finite_sample_memorization.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| arm_a_feature_fid | <= 45 |
+| arm_a_class_coverage | >= 0.9 |
+| arm_a_nn_gen_ratio | >= 0.85 |
+| arm_a_cond_color_corr | >= 0.7 |
+| arm_a_critic_slope_med | >= 0.01 |
+| arm_b_feature_fid | <= 55 |
+| arm_b_class_coverage | >= 0.9 |
+| arm_b_nn_gen_ratio | >= 0.85 |
+| arm_b_r_v | <= 0.55 |
+| arm_b_cond_color_corr | >= 0.65 |
+| arm_b_critic_slope_med | >= 0.01 |
+| arm_c_feature_fid | <= 45 |
+| arm_c_pixel_diversity_ratio | >= 0.75 |
+| arm_c_pixel_diversity_ratio | <= 1.25 |
+| arm_c_class_coverage | >= 0.9 |
+| arm_c_nn_gen_ratio | >= 0.85 |
+| arm_c_r_v | <= 0.45 |
+| arm_c_acc_gap | <= 0.25 |
+| arm_c_cond_color_corr | >= 0.7 |
+| arm_c_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1800 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cap_cond_secant_and_thermal"></a>
+
+### cap_cond_secant_and_thermal
+
+**cap_cond_secant_and_thermal: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_secant_and_thermal.json) · [Experiment page](../experiments/cap_cond_secant_and_thermal.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cond_mode_coverage_frac | == 1 |
+| cond_hq_fraction | >= 0.85 |
+| cond_mass_tv | <= 0.15 |
+| cond_sw1 | <= 0.15 |
+| cond_overshoot_frac | <= 0.05 |
+| cond_max_delta_rel | <= 2 |
+| cond_critic_slope_med | >= 0.01 |
+| hook_mode_coverage_frac | == 1 |
+| hook_hq_fraction | >= 0.8 |
+| hook_mass_tv | <= 0.15 |
+| hook_sw1 | <= 0.22 |
+| hook_overshoot_frac | <= 0.05 |
+| hook_max_delta_rel | <= 2 |
+| hook_critic_slope_med | >= 0.01 |
+| thermal_mean_err | <= 0.08 |
+| thermal_cov_err | <= 0.2 |
+| thermal_late_mean_ptp | <= 0.05 |
+| thermal_late_step_jitter_rms | <= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-cap_curved_normal_dissipation"></a>
 
 ### cap_curved_normal_dissipation
@@ -8605,6 +9211,46 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-cap_highd_cond_fiber_bank"></a>
+
+### cap_highd_cond_fiber_bank
+
+**cap_highd_cond_fiber_bank: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_highd_cond_fiber_bank.json) · [Experiment page](../experiments/cap_highd_cond_fiber_bank.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| hiboth_cond_mean_nmse | <= 0.15 |
+| hiboth_fiber_std_ratio_err | <= 0.25 |
+| hiboth_tail_cov_eig_max | <= 1.45 |
+| hiboth_tail_cov_eig_min | >= 0.55 |
+| hiboth_critic_slope_med | >= 0.01 |
+| hidx_cond_mean_nmse | <= 0.15 |
+| hidx_fiber_std_ratio_err | <= 0.25 |
+| hidx_tail_cov_eig_max | <= 1.45 |
+| hidx_tail_cov_eig_min | >= 0.55 |
+| hidx_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-cap_paired_scale_critic"></a>
 
 ### cap_paired_scale_critic
@@ -8707,6 +9353,56 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 800 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-c195899a64af-experiment-cap_small_batch_critic_generalization"></a>
+
+### cap_small_batch_critic_generalization
+
+**cap_small_batch_critic_generalization: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_small_batch_critic_generalization.json) · [Experiment page](../experiments/cap_small_batch_critic_generalization.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| stream_b4_feature_fid | <= 45 |
+| stream_b4_class_coverage | >= 0.9 |
+| stream_b4_nn_gen_ratio | >= 0.85 |
+| stream_b4_critic_slope_med | >= 0.01 |
+| finite_b4_feature_fid | <= 45 |
+| finite_b4_pixel_diversity_ratio | >= 0.75 |
+| finite_b4_pixel_diversity_ratio | <= 1.25 |
+| finite_b4_class_coverage | >= 0.9 |
+| finite_b4_nn_gen_ratio | >= 0.85 |
+| finite_b4_r_v | <= 0.45 |
+| finite_b4_acc_gap | <= 0.25 |
+| finite_b4_critic_slope_med | >= 0.01 |
+| finite_b2_feature_fid | <= 45 |
+| finite_b2_pixel_diversity_ratio | >= 0.75 |
+| finite_b2_pixel_diversity_ratio | <= 1.25 |
+| finite_b2_class_coverage | >= 0.9 |
+| finite_b2_nn_gen_ratio | >= 0.85 |
+| finite_b2_r_v | <= 0.45 |
+| finite_b2_acc_gap | <= 0.25 |
+| finite_b2_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 3200 updates; timeout 1800 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 
@@ -11733,6 +12429,48 @@ Current measurement: mog prior (sigma 0.08); learned_parameter_measurement; weig
 
 </details>
 
+<a name="cohort-cuda-c195899a64af-experiment-slider_adapter_combined_stretch"></a>
+
+### slider_adapter_combined_stretch
+
+**slider_adapter_combined_stretch: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/slider_adapter_combined_stretch.json) · [Experiment page](../experiments/slider_adapter_combined_stretch.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 4](k3p.md#cohort-cuda-c195899a64af-discriminator_stability-tier-4) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-c195899a64af-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| combined_rel_delta_l2_err | <= 0.25 |
+| combined_delta_cos | >= 0.94 |
+| combined_r_v | <= 0.45 |
+| combined_acc_gap | <= 0.25 |
+| combined_spurious_z_spread_ratio | <= 0.1 |
+| combined_orth_z_spread_ratio | <= 0.08 |
+| combined_overshoot_frac | <= 0.05 |
+| combined_critic_slope_med | >= 0.01 |
+| combined_min_step_scale_while_err_ge_0_40 | >= 0.5 |
+| ctrl_rel_delta_l2_err | <= 0.25 |
+| ctrl_delta_cos | >= 0.94 |
+| ctrl_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-c195899a64af-experiment-staggered100"></a>
 
 ### staggered100
@@ -12099,7 +12837,7 @@ Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; w
 
 Runtime: **cuda**. Selected configuration: [k3p · 0b37e98a01e3](../../../configs/forge/configurations/k3p--0b37e98a01e3cc7c0f4b3325b43f9e6d569de81e4f890f20942f0fc33221305c.json).
 
-Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification.
+Recorded qualification: **tier 0**, discriminator_stability revision 26. Other view rows below are navigation over recorded task evidence, not recomputed qualification. Their counts follow the declared view revisions (clockfree_continuous 6, discriminator_stability 27, formulation_comparison 4, host_profile_transfer 7, quality_coverage 5); the recorded qualification keeps discriminator_stability revision 26 until new ordinary evidence is registered.
 
 <details>
 <summary>Configuration, source and runtime provenance</summary>
@@ -12115,7 +12853,7 @@ Selection: historical_incumbent. Retain the exact complete measurement under its
 | View | Tier 1 tests | Tier 2 tests | Tier 3 tests | Tier 4 tests | Total distinct tests | Held (measured, not counted) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | [clockfree_continuous](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous) | [0/5 (4 not run)](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-2) | [0/2 (2 not run)](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-3) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-4) | [0/18 (17 not run)](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous) | — |
-| [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/11 (10 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | [0/28 (28 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | [0/3 (3 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-3) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | [0/42 (41 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/28 (28 not run)](k3p.md#cohort-cuda-0d83d78027c5-held) |
+| [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/14 (13 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | [0/28 (28 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | [0/3 (3 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-3) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | [0/45 (44 not run)](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability) | [0/32 (32 not run)](k3p.md#cohort-cuda-0d83d78027c5-held) |
 | [formulation_comparison](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison) | [0/4 (4 not run)](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-2) | [0/1 (1 not run)](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-3) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-4) | [0/16 (16 not run)](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison) | — |
 | [host_profile_transfer](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer) | [0/4 (4 not run)](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-2) | [0/1 (1 not run)](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-3) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-4) | [0/16 (16 not run)](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer) | — |
 | [quality_coverage](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage) | [0/4 (4 not run)](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) | [0/11 (11 not run)](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-2) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-3) | [0/0](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-4) | [0/15 (15 not run)](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage) | — |
@@ -12130,6 +12868,9 @@ Shared experiments appear once in this list; the family numerator/denominator co
 
 | Experiment | Required by | Recorded result | Test definition |
 | --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_carrier_lockdown) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_fiber_bipolar_det) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_secant_and_thermal) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | recorded definition unavailable |
 | [clockfree_audit_measurement_v1](k3p.md#cohort-cuda-0d83d78027c5-experiment-clockfree_audit_measurement_v1) | [clockfree_continuous](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | FAIL | changed since run |
 | [gaussian1d_smoke_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-gaussian1d_smoke_v2) | [clockfree_continuous](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1), [formulation_comparison](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1), [host_profile_transfer](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1), [quality_coverage](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) | UNKNOWN | recorded definition unavailable |
 | [img_stripes2](k3p.md#cohort-cuda-0d83d78027c5-experiment-img_stripes2) | [clockfree_continuous](k3p.md#cohort-cuda-0d83d78027c5-clockfree_continuous-tier-1), [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1), [formulation_comparison](k3p.md#cohort-cuda-0d83d78027c5-formulation_comparison-tier-1), [host_profile_transfer](k3p.md#cohort-cuda-0d83d78027c5-host_profile_transfer-tier-1), [quality_coverage](k3p.md#cohort-cuda-0d83d78027c5-quality_coverage-tier-1) | UNKNOWN | changed since run |
@@ -12193,7 +12934,10 @@ Held at this tier (measured and shown, not counted):
 | Experiment | Held in | Recorded result | Test definition |
 | --- | --- | --- | --- |
 | [ae_ddgan_bimodal_chain_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [cap_finite_sample_critic_memorization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_highd_cond_fiber_bank) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_small_batch_critic_generalization) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law1_highd_rank_d32_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law2_deriv_smooth_vit](k3p.md#cohort-cuda-0d83d78027c5-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
 | [fl_law42_deep_resbn_and_conv1x1_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | recorded definition unavailable |
@@ -12242,6 +12986,7 @@ Held at this tier (measured and shown, not counted):
 | [model_misgan_four_mode](k3p.md#cohort-cuda-0d83d78027c5-experiment-model_misgan_four_mode) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [nash_unequal_width_hostile_imbalance](k3p.md#cohort-cuda-0d83d78027c5-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-0d83d78027c5-experiment-ring16_bigan_continuous) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-0d83d78027c5-experiment-slider_adapter_combined_stretch) | [discriminator_stability](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | recorded definition unavailable |
 
 <a name="cohort-cuda-0d83d78027c5-held"></a>
 
@@ -12256,7 +13001,10 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [cap_temporal_shock_and_cold_wakeup](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_temporal_shock_and_cold_wakeup) | [discriminator_stability / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Explicit non-stationary paired 2D probe (1000x downward scale shock 10.0->0.01 + 400-step dormant coordinate wakeup at step 401) isolating filter_nonstationary_shocks_and_cold_wakeups (Law 4.2 / temporal-filtering). | Promote to Tier 1 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [t3_iso_beyond_horizon_init](k3p.md#cohort-cuda-0d83d78027c5-experiment-t3_iso_beyond_horizon_init) | [discriminator_stability / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Law 3B beyond-horizon initialization probe: 128-particle zero-sigma cloud initialized on +-1.5 e_1 (init.KEEP, G=Identity, smooth SiLU critic) must acquire all 4 modes (+-1.5 e_1, +-1.5 e_2) in R^4 from step 1. | — |
 | [ae_ddgan_bimodal_chain_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-ae_ddgan_bimodal_chain_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Oracle-free 2-mode AE + 4-step reverse diffusion chain (47 bounds, min_stable=1, 900s cap); stretch until baselined by one global recipe. | Promote to Tier 2 Required once one unchanged global recipe confirms oracle-free passability alongside all counted tiers. |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm conditional 32x32x3 RGB finite-sample memorization probe (Large-D N=inf, Small-D N=256, Large-D N=256 with 16D conditioning) isolating resist_finite_sample_critic_memorization under paired conditional inputs. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [cap_finite_sample_critic_memorization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_finite_sample_critic_memorization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-curve 32x32x3 RGB continuous-manifold probe (Arm A Large-D N=inf, Arm B Small-D N=256, Arm C Large-D N=256 >12K params/sample) isolating resist_finite_sample_critic_memorization (Law 2.4 / empirical-generalization). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_highd_cond_fiber_bank) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Paired high-dimensional conditional fiber bank probe (d_c=64, d_x=512 and d_c=8, d_x=512; isometric 4D signal subspace in R^512) isolating deconfound_conditional_fiber_and_tails when conditioning dimension exceeds naive quadratic Gram caps (Law 3.3a). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_small_batch_critic_generalization) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Three-arm small-batch 32x32x3 RGB generalization probe (Stream B=4, Finite B=4, Finite B=2 on N=256 under unmodified GANTrainer with GroupNorm G and Large 3.16M critic) isolating resist_finite_sample_critic_memorization at B in {2, 4}. | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law1_highd_rank_d32_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-fl_law1_highd_rank_d32_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary Haar-rotated R^32 full-rank Gaussian covariance (P=512) testing Law 1A anisotropic sketching. | — |
 | [fl_law2_deriv_smooth_vit](k3p.md#cohort-cuda-0d83d78027c5-experiment-fl_law2_deriv_smooth_vit) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Aligned Law 2.3 smooth ViT critic probe (600 steps) isolating preserve_mixed_derivative_faithfulness (Law 2.3 / potential-force). | Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers. |
 | [fl_law42_deep_resbn_and_conv1x1_v2](k3p.md#cohort-cuda-0d83d78027c5-experiment-fl_law42_deep_resbn_and_conv1x1_v2) | [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 64-mode R^128 8-block ResBN paired with 4D Conv1x1 isomorphic twin checking absolute SW1 parity <= 0.015. | — |
@@ -12279,6 +13027,7 @@ These tests keep running and keep this recipe's recorded result, but they do not
 | [model_misgan_four_mode](k3p.md#cohort-cuda-0d83d78027c5-experiment-model_misgan_four_mode) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Stationary 8D 4-mode incomplete-data MisGAN with stochastic neural imputer and zero ppost fallback (Law 5). | — |
 | [nash_unequal_width_hostile_imbalance](k3p.md#cohort-cuda-0d83d78027c5-experiment-nash_unequal_width_hostile_imbalance) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../studies/t4-imbalance-nash.md#nash_unequal_width_hostile_imbalance) | Can one global recipe recover all 4 heteroscedastic unequal-width Gaussian modes (sigma in {0.07, 0.12, 0.20, 0.30}) and core covariances under >600x critic overcapacity and hostile initialization? | Consider counted status only after independent calibration and one global recipe that passes unequal-width hostile-imbalance recovery while retaining every counted pass. |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-0d83d78027c5-experiment-ring16_bigan_continuous) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | Stationary 16-mode continuous MoGParticlePrior joint BiGAN (G, E, D) testing continuous generation and reconstruction. | — |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-0d83d78027c5-experiment-slider_adapter_combined_stretch) | [discriminator_stability / Tier 4](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) | UNKNOWN | stretch: frontier stretch benchmark beyond the required suite | Tier-4 compound slider-adapter stress test combining 32x8x8 spatial carrier conditioning (d_c=2,048), hook LoRA adapter on a frozen backbone, finite N=64 at B=2, normless 3x3 Conv critic, and deterministic edit with residual control. | Consider counted status only after independent calibration and one unchanged global recipe passes all five interacting slider-adapter regimes alongside every counted tier. |
 
 <a name="cohort-cuda-0d83d78027c5-aligned-laws-v3"></a>
 
@@ -12812,9 +13561,9 @@ No experiments assigned.
 
 ## discriminator_stability
 
-**discriminator_stability — revision 26**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
+**discriminator_stability — revision 27**. [View declaration](../../../configs/forge/views/discriminator_stability.json).
 
-Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **11 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 12 / 0 / 12**.
+Qualification requires every required experiment to pass, with all lower tiers and task dependencies passed first. Required counts (Tier 1 / 2 / 3 / 4): **14 / 28 / 3 / 0**. Held counts (measured and shown, not counted): **4 / 15 / 0 / 13**.
 
 Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provisional and require bounded calibration before scientific default adoption. Archived task declarations and gates retain their original identities.
 
@@ -12823,7 +13572,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 1
 
 <details>
-<summary>Tier 1 assignments (15 tests)</summary>
+<summary>Tier 1 assignments (18 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -12842,6 +13591,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cap_curved_normal_dissipation](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_curved_normal_dissipation) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_temporal_shock_and_cold_wakeup](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_temporal_shock_and_cold_wakeup) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [cap_pure_adversarial_rotation](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_pure_adversarial_rotation) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_carrier_lockdown) | required | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_fiber_bipolar_det) | required | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_secant_and_thermal) | required | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -12850,7 +13602,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 2
 
 <details>
-<summary>Tier 2 assignments (41 tests)</summary>
+<summary>Tier 2 assignments (44 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -12895,6 +13647,9 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [global_minima_lp_polytope](k3p.md#cohort-cuda-0d83d78027c5-experiment-global_minima_lp_polytope) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [precision_gaussian_fp32](k3p.md#cohort-cuda-0d83d78027c5-experiment-precision_gaussian_fp32) | diagnostic | UNKNOWN | recorded definition unavailable |
 | [grid25_convergence_efficiency](k3p.md#cohort-cuda-0d83d78027c5-experiment-grid25_convergence_efficiency) | [stretch: frontier stretch benchmark beyond the required suite](../../convergence-efficiency-2026-12-05.md#grid25-stretch-targets) | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_highd_cond_fiber_bank) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_small_batch_critic_generalization) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -12918,7 +13673,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 ### Tier 4
 
 <details>
-<summary>Tier 4 assignments (12 tests)</summary>
+<summary>Tier 4 assignments (13 tests)</summary>
 
 | Experiment | Role | Recorded result | Test definition |
 | --- | --- | --- | --- |
@@ -12934,6 +13689,7 @@ Calibration: **provisional**. Revision9 recipe-owned prior comparisons are provi
 | [cgan_overlapping_classes](k3p.md#cohort-cuda-0d83d78027c5-experiment-cgan_overlapping_classes) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
 | [model_misgan_four_mode](k3p.md#cohort-cuda-0d83d78027c5-experiment-model_misgan_four_mode) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 | [ring16_bigan_continuous](k3p.md#cohort-cuda-0d83d78027c5-experiment-ring16_bigan_continuous) | [stretch: frontier stretch benchmark beyond the required suite](../test-dispositions-20261015/README.md#unresolved) | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-0d83d78027c5-experiment-slider_adapter_combined_stretch) | stretch: frontier stretch benchmark beyond the required suite | UNKNOWN | recorded definition unavailable |
 
 </details>
 
@@ -13795,6 +14551,53 @@ No experiments assigned.
 
 No experiments assigned.
 
+<a name="cohort-cuda-0d83d78027c5-slider_coverage_rev27"></a>
+
+## slider_coverage_rev27
+
+**slider_coverage_rev27 — revision 1**. [View declaration](../../../configs/forge/views/slider_coverage_rev27.json).
+
+Diagnostic-only view; its outcomes are excluded from the family totals and grant no qualification.
+
+Calibration: **provisional**. Focused 7-task slider-coverage diagnostic view does not replace whole-suite discriminator_stability qualification.
+
+<a name="cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1"></a>
+
+### Tier 1
+
+<details>
+<summary>Tier 1 assignments (7 tests)</summary>
+
+| Experiment | Role | Recorded result | Test definition |
+| --- | --- | --- | --- |
+| [cap_cond_carrier_lockdown](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_carrier_lockdown) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_fiber_bipolar_det](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_fiber_bipolar_det) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_secant_and_thermal](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_secant_and_thermal) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_highd_cond_fiber_bank](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_highd_cond_fiber_bank) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_cond_finite_sample_memorization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [cap_small_batch_critic_generalization](k3p.md#cohort-cuda-0d83d78027c5-experiment-cap_small_batch_critic_generalization) | diagnostic | UNKNOWN | recorded definition unavailable |
+| [slider_adapter_combined_stretch](k3p.md#cohort-cuda-0d83d78027c5-experiment-slider_adapter_combined_stretch) | diagnostic | UNKNOWN | recorded definition unavailable |
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-2"></a>
+
+### Tier 2
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-3"></a>
+
+### Tier 3
+
+No experiments assigned.
+
+<a name="cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-4"></a>
+
+### Tier 4
+
+No experiments assigned.
+
 <a name="cohort-cuda-0d83d78027c5-t3_causal_isolation_stretch"></a>
 
 ## t3_causal_isolation_stretch
@@ -14238,6 +15041,179 @@ Current measurement: particle_cloud prior (sigma 0); enumerated_prior_without_ou
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_cond_carrier_lockdown"></a>
+
+### cap_cond_carrier_lockdown
+
+**cap_cond_carrier_lockdown: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_carrier_lockdown.json) · [Experiment page](../experiments/cap_cond_carrier_lockdown.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| direct_rel_delta_l2_err | <= 0.2 |
+| direct_delta_cos | >= 0.96 |
+| direct_min_step_scale_while_err_ge_0_50 | >= 0.5 |
+| direct_critic_slope_med | >= 0.01 |
+| residual_rel_delta_l2_err | <= 0.2 |
+| residual_delta_cos | >= 0.96 |
+| residual_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_cond_fiber_bipolar_det"></a>
+
+### cap_cond_fiber_bipolar_det
+
+**cap_cond_fiber_bipolar_det: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_fiber_bipolar_det.json) · [Experiment page](../experiments/cap_cond_fiber_bipolar_det.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| const_spurious_z_spread_ratio | <= 0.1 |
+| const_orth_z_spread_ratio | <= 0.08 |
+| const_rel_delta_l2_err | <= 0.25 |
+| const_critic_slope_med | >= 0.01 |
+| nl_spurious_z_spread_ratio | <= 0.1 |
+| nl_orth_z_spread_ratio | <= 0.08 |
+| nl_rel_delta_l2_err | <= 0.25 |
+| nl_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1200 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_cond_finite_sample_memorization"></a>
+
+### cap_cond_finite_sample_memorization
+
+**cap_cond_finite_sample_memorization: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_finite_sample_memorization.json) · [Experiment page](../experiments/cap_cond_finite_sample_memorization.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| arm_a_feature_fid | <= 45 |
+| arm_a_class_coverage | >= 0.9 |
+| arm_a_nn_gen_ratio | >= 0.85 |
+| arm_a_cond_color_corr | >= 0.7 |
+| arm_a_critic_slope_med | >= 0.01 |
+| arm_b_feature_fid | <= 55 |
+| arm_b_class_coverage | >= 0.9 |
+| arm_b_nn_gen_ratio | >= 0.85 |
+| arm_b_r_v | <= 0.55 |
+| arm_b_cond_color_corr | >= 0.65 |
+| arm_b_critic_slope_med | >= 0.01 |
+| arm_c_feature_fid | <= 45 |
+| arm_c_pixel_diversity_ratio | >= 0.75 |
+| arm_c_pixel_diversity_ratio | <= 1.25 |
+| arm_c_class_coverage | >= 0.9 |
+| arm_c_nn_gen_ratio | >= 0.85 |
+| arm_c_r_v | <= 0.45 |
+| arm_c_acc_gap | <= 0.25 |
+| arm_c_cond_color_corr | >= 0.7 |
+| arm_c_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 1800 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_cond_secant_and_thermal"></a>
+
+### cap_cond_secant_and_thermal
+
+**cap_cond_secant_and_thermal: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_cond_secant_and_thermal.json) · [Experiment page](../experiments/cap_cond_secant_and_thermal.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-1) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| cond_mode_coverage_frac | == 1 |
+| cond_hq_fraction | >= 0.85 |
+| cond_mass_tv | <= 0.15 |
+| cond_sw1 | <= 0.15 |
+| cond_overshoot_frac | <= 0.05 |
+| cond_max_delta_rel | <= 2 |
+| cond_critic_slope_med | >= 0.01 |
+| hook_mode_coverage_frac | == 1 |
+| hook_hq_fraction | >= 0.8 |
+| hook_mass_tv | <= 0.15 |
+| hook_sw1 | <= 0.22 |
+| hook_overshoot_frac | <= 0.05 |
+| hook_max_delta_rel | <= 2 |
+| hook_critic_slope_med | >= 0.01 |
+| thermal_mean_err | <= 0.08 |
+| thermal_cov_err | <= 0.2 |
+| thermal_late_mean_ptp | <= 0.05 |
+| thermal_late_step_jitter_rms | <= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.1); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-cap_curved_normal_dissipation"></a>
 
 ### cap_curved_normal_dissipation
@@ -14353,6 +15329,46 @@ Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; 
 
 </details>
 
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_highd_cond_fiber_bank"></a>
+
+### cap_highd_cond_fiber_bank
+
+**cap_highd_cond_fiber_bank: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_highd_cond_fiber_bank.json) · [Experiment page](../experiments/cap_highd_cond_fiber_bank.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| hiboth_cond_mean_nmse | <= 0.15 |
+| hiboth_fiber_std_ratio_err | <= 0.25 |
+| hiboth_tail_cov_eig_max | <= 1.45 |
+| hiboth_tail_cov_eig_min | >= 0.55 |
+| hiboth_critic_slope_med | >= 0.01 |
+| hidx_cond_mean_nmse | <= 0.15 |
+| hidx_fiber_std_ratio_err | <= 0.25 |
+| hidx_tail_cov_eig_max | <= 1.45 |
+| hidx_tail_cov_eig_min | >= 0.55 |
+| hidx_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 600 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
 <a name="cohort-cuda-0d83d78027c5-experiment-cap_paired_scale_critic"></a>
 
 ### cap_paired_scale_critic
@@ -14455,6 +15471,56 @@ Execution guards: finite state = True; optimizer roles = generator, discriminato
 Declared budget: 800 updates; timeout 300 seconds.
 
 Current measurement: mog prior (sigma 0.05); public_prior_without_output_noise; weights live; output noise clean.
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-cap_small_batch_critic_generalization"></a>
+
+### cap_small_batch_critic_generalization
+
+**cap_small_batch_critic_generalization: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/cap_small_batch_critic_generalization.json) · [Experiment page](../experiments/cap_small_batch_critic_generalization.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 2](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-2) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| stream_b4_feature_fid | <= 45 |
+| stream_b4_class_coverage | >= 0.9 |
+| stream_b4_nn_gen_ratio | >= 0.85 |
+| stream_b4_critic_slope_med | >= 0.01 |
+| finite_b4_feature_fid | <= 45 |
+| finite_b4_pixel_diversity_ratio | >= 0.75 |
+| finite_b4_pixel_diversity_ratio | <= 1.25 |
+| finite_b4_class_coverage | >= 0.9 |
+| finite_b4_nn_gen_ratio | >= 0.85 |
+| finite_b4_r_v | <= 0.45 |
+| finite_b4_acc_gap | <= 0.25 |
+| finite_b4_critic_slope_med | >= 0.01 |
+| finite_b2_feature_fid | <= 45 |
+| finite_b2_pixel_diversity_ratio | >= 0.75 |
+| finite_b2_pixel_diversity_ratio | <= 1.25 |
+| finite_b2_class_coverage | >= 0.9 |
+| finite_b2_nn_gen_ratio | >= 0.85 |
+| finite_b2_r_v | <= 0.45 |
+| finite_b2_acc_gap | <= 0.25 |
+| finite_b2_critic_slope_med | >= 0.01 |
+
+At least 3 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 3200 updates; timeout 1800 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 
@@ -17498,6 +18564,48 @@ Declared budget: 800 updates; timeout 600 seconds.
 Current measurement: mog prior (sigma 0.08); learned_parameter_measurement; weights live; output noise not_applied_to_measurement.
 
 [Explanation and existing training artifacts](../rotated-critic/README.md)
+
+</details>
+
+<a name="cohort-cuda-0d83d78027c5-experiment-slider_adapter_combined_stretch"></a>
+
+### slider_adapter_combined_stretch
+
+**slider_adapter_combined_stretch: UNKNOWN**. [Current experiment declaration](../../../configs/forge/tasks/slider_adapter_combined_stretch.json) · [Experiment page](../experiments/slider_adapter_combined_stretch.md).
+
+<details>
+<summary>Metrics, pass criteria &amp; provenance (UNKNOWN)</summary>
+
+Test definition: **recorded definition unavailable**. Recorded test definition unavailable; compatibility with today's declaration cannot be checked. No recorded result for this selected configuration and source.
+
+Execution: **not run**.
+
+Used by: [discriminator_stability / Tier 4](k3p.md#cohort-cuda-0d83d78027c5-discriminator_stability-tier-4) · [slider_coverage_rev27 / Tier 1](k3p.md#cohort-cuda-0d83d78027c5-slider_coverage_rev27-tier-1).
+
+Current pass criteria:
+
+| Metric | Required bound |
+| --- | --- |
+| finite_fraction | == 1 |
+| combined_rel_delta_l2_err | <= 0.25 |
+| combined_delta_cos | >= 0.94 |
+| combined_r_v | <= 0.45 |
+| combined_acc_gap | <= 0.25 |
+| combined_spurious_z_spread_ratio | <= 0.1 |
+| combined_orth_z_spread_ratio | <= 0.08 |
+| combined_overshoot_frac | <= 0.05 |
+| combined_critic_slope_med | >= 0.01 |
+| combined_min_step_scale_while_err_ge_0_40 | >= 0.5 |
+| ctrl_rel_delta_l2_err | <= 0.25 |
+| ctrl_delta_cos | >= 0.94 |
+| ctrl_critic_slope_med | >= 0.01 |
+
+At least 5 consecutive passing terminal observations.
+Execution guards: exact optimizer updates = True; finite state = True; mechanism exercised = True; optimizer roles = generator, discriminator, prior; rng isolation = True.
+
+Declared budget: 1600 updates; timeout 900 seconds.
+
+Current measurement: mog prior (sigma 0.25); public_prior_without_output_noise; weights live; output noise clean.
 
 </details>
 
