@@ -134,7 +134,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v21` | **FAIL** | failed cap_small_batch_critic_generalization thresholds: stream_b4_feature_fid <= 45.0, fi | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
+| **Unified** | `unified-v21` | **FAIL** | Missed stream_b4_feature_fid <= 45.0, finite_b4_feature_fid <= 45.0, finite_b2_feature_fid <= 45.0, finite_b2_r_v <= 0.45, finite_b2_class_coverage >= 0.9 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_small_batch_critic_generalization) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_small_batch_critic_generalization.gif) |
 | **WFR-Core** | `wfr-core` | `NOT MEASURED` | No recorded result for this selected configuration and source. | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
 
 ## Reproduce This Experiment

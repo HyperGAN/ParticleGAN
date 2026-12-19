@@ -16,6 +16,7 @@ from experiments.forge.experiment_docs import (
     LAWS_HUB_REL,
     TASK_DOCS_DIR_REL,
     _check_mermaid_balance,
+    _summarize_cell_metrics,
     build_experiment_catalog,
     extract_python_annotations,
     load_laws_registry,
@@ -264,6 +265,18 @@ def test_svg_generation_is_deterministic():
     assert BADGE_TEXT in "".join(ET.fromstring(first).itertext())
 
 
+def test_failed_gate_summary_keeps_all_bounds_even_when_the_final_check_passed():
+    task_id = "cap_cond_finite_sample_memorization"
+    bounds = "arm_b_feature_fid <= 55.0, arm_b_r_v <= 0.55"
+    cell = {
+        "task_id": task_id,
+        "status": "FAIL",
+        "reason": f"failed {task_id} thresholds: {bounds}",
+        "metrics": {"final_min_margin": 0.1, "suffix_min_margin": -0.1},
+    }
+    assert bounds in _summarize_cell_metrics(cell)
+
+
 def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
     md_files = sorted(EXPERIMENTS_DIR.glob("*.md")) + [LAWS_HUB]
     task_pages = {EXPERIMENTS_DIR / (p.stem + ".md") for p in _all_base_task_paths()}
@@ -274,6 +287,12 @@ def test_generated_markdown_has_safe_mermaid_math_and_resolving_links():
 
     for md_path in md_files:
         text = md_path.read_text(encoding="utf-8")
+        # A numerical failure should take the reader to the measured task
+        # inside the selected cohort, even on pages with several cohorts.
+        results = text.partition("## Recorded Family Results")[2].split("\n##", 1)[0]
+        for row in results.splitlines():
+            if "| **FAIL** |" in row and "../families/" in row:
+                assert f"-experiment-{md_path.stem})" in row, row
         # Check Mermaid balance & no raw brackets inside quoted node labels
         assert not _check_mermaid_balance(text), md_path.name
         for block in re.findall(r"```mermaid\n(.*?)```", text, flags=re.S):

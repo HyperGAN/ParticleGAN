@@ -262,6 +262,20 @@ def _synthetic_laws_v2(*, split_cond: bool = False, include_extra_principle: boo
     }
 
 
+def test_theory_section_capability_lists_match_the_registry() -> None:
+    registry = laws_registry.load_laws(ROOT)
+    theory = (ROOT / registry["doc_path"]).read_text(encoding="utf-8")
+    sections = re.split(r"^### ", theory, flags=re.M)[1:]
+    for entry in registry["theory_domains"] + registry["principles"]:
+        key = entry["id"]
+        section, = [s for s in sections if f"`{key}`" in s.split("\n", 1)[0]]
+        summary = re.search(r"^\*Problem-side capabilities governed \((\d+)\):\* (.+)$", section, re.M)
+        assert summary, key
+        declared = re.findall(r"`([a-z0-9_]+)`", summary[2])
+        assert int(summary[1]) == len(declared), key
+        assert sorted(declared) == sorted(entry["capabilities"]), key
+
+
 def test_committed_capabilities_and_laws_bindings_are_valid() -> None:
     cap_by_id = capabilities.capabilities_by_id(ROOT)
     registry = json.loads((ROOT / capabilities.CAPABILITIES_REGISTRY).read_text())

@@ -2,7 +2,22 @@
 
 <a id="laws-of-adversarial-generative-learning"></a>
 
-A useful theory predicts when a learner will fail, under which conditions the failure disappears, and what would disprove the explanation. Experiments can reveal a capability that the present theory has yet to explain. The aim is reliable adversarial learning at the lowest energy required to reach and sustain quality. The set of laws remains open. [Agent research loop](forge-hill-climb-process.md) · [GAN stabilization findings and open questions](theory-learnings.md)
+A useful theory predicts when a learner will fail, under which conditions the failure disappears, and what would disprove the explanation. Experiments can reveal a capability that the present theory has yet to explain. The aim is reliable adversarial learning at the lowest energy required to reach and sustain quality. The set of laws remains open.
+
+**How to read the map.** A capability describes something a learner must do,
+such as generalizing beyond a finite training set. A theory explains when that
+demand becomes difficult. An experiment can challenge the explanation while
+its original measurements stay intact. [Follow one example in both directions](forge-hill-climb-process.md#why-a-passing-control-changed-the-question)
+or [browse the empirical findings](theory-learnings.md).
+
+**Why the numbers differ.** This document separates six learning laws (§3)
+and one energy objective (§4). Those are the seven theory domains. Three
+principles (§2) apply across domains. Forge groups experiments under five
+operational labels to keep earlier studies comparable. Laws 1–3 correspond
+to §§3.1–3.3, Law 4 groups §§3.4–3.6, and Law 5 tracks the energy objective.
+Use the [mapping table](#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies)
+to look up a numbered label. For example, the critic's ability to generalize
+appears under Law 2.4 (`law2_gen`), §3.2 (`potential-force`) and Principle C.
 
 ---
 
@@ -56,7 +71,9 @@ The current account organizes mathematical principles, learning obstructions and
 
 ### 1.3 Traceability Crosswalk to Active Registry (`configs/forge/laws.json`) and Legacy Taxonomies
 
-The automated Forge evaluation registry ([`configs/forge/laws.json`](../configs/forge/laws.json), `schema_version: 2`) at this revision records **five operational groupings (`law1`–`law5`) comprising 17 non-overlapping sub-laws (`3 + 4 + 4 + 4 + 2`)** so existing evaluation views, sidecars, and historical receipts require no disruptive migration. The crosswalk below maps every refactored theory domain to its active schema-v2 registry IDs and retired schema-v1 / Phase-1 audit labels (including the retired v1 `law3b === law5c` duplicate and resolution of the earlier `13` vs. `16` sub-law count mismatch, extended cleanly by `law2_gen` for finite-dataset potential generalization):
+The [Forge registry](../configs/forge/laws.json) divides its five operational
+groups into 17 sub-laws. Read across a row to find the observable capability
+and its empirical record. The aliases let you interpret older audit labels.
 
 | Theory Domain (Canonical Semantic ID) | Sub-Domain Scope | Active `laws.json` v2 Parent & Sub-Law IDs (17) | Problem-Side Capabilities (`configs/forge/capabilities.json`) | Retired v1 / Audit Aliases (`legacy_aliases`) | Empirical Record |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -169,7 +186,7 @@ Each law below follows a uniform seven-part theoretical specification (*Statemen
 
 *Scope: Generative Pushforward Models · Registry mapping: `law1` (`law1_aniso`, `law1_highd_rank`, `law1_chart`)*  
 *Fundamental question: Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*  
-*Problem-side capabilities governed (5):* `represent_disconnected_multimodal_support`, `recover_anisotropic_local_covariance`, `preserve_highd_full_rank_covariance`, `interpolate_smooth_curved_manifold`, `resolve_noisy_discrete_atomic_support`.
+*Problem-side capabilities governed (7):* `represent_disconnected_multimodal_support`, `recover_anisotropic_local_covariance`, `preserve_highd_full_rank_covariance`, `interpolate_smooth_curved_manifold`, `recover_exact_discrete_codebook`, `resolve_noisy_discrete_atomic_support`, `preserve_codebook_recovery_across_noise_scales`.
 
 #### Statement
 
@@ -264,7 +281,7 @@ $$
 
 *Scope: Uniquely Adversarial · Registry mapping: `law2` (`law2_slope`, `law2_dissip`, `law2_deriv`, `law2_gen`)*  
 *Fundamental question: Does the critic potential communicate scale-equivariant, informative, unbiased, finite-sample-generalizing forces with dimension-independent normal-bundle dissipation?*  
-*Problem-side capabilities governed (4):* `maintain_scale_equivariant_critic_slope`, `sustain_manifold_normal_dissipation`, `preserve_mixed_derivative_faithfulness`, `resist_finite_sample_critic_memorization`.
+*Problem-side capabilities governed (5):* `bound_critic_slope_and_logit_gauge`, `maintain_scale_equivariant_critic_slope`, `sustain_manifold_normal_dissipation`, `preserve_mixed_derivative_faithfulness`, `resist_finite_sample_critic_memorization`.
 
 #### Statement
 

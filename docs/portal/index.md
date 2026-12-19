@@ -13,13 +13,13 @@ hide:
       <strong>What lets a GAN reach stable sample quality with less energy?</strong>
     </p>
     <p class="portal-hero-sub">
-      A critic can learn to recognize its training examples and still fail on fresh data.
-      Forge agents isolate the missing capability, test competing explanations and change
-      the training recipe. A surprising result can revise the experiment or the theory.
-      We compare recipes by the joules they need to reach and sustain quality on matched hardware.
+      A working theory predicts when training will fail. A capability names what the
+      learner needs to do. Forge experiments test that ability under controlled conditions.
+      When the result surprises us, we revisit the recipe, the test, the capability
+      or the theory itself.
     </p>
     <div class="portal-cta-row">
-      <a class="md-button md-button--primary" href="research-loop/">The agent research loop for GAN stabilization</a>
+      <a class="md-button md-button--primary" href="research-loop/">Follow a critic that memorized its data</a>
       <a class="md-button" href="leaderboard/">Interactive leaderboard</a>
     </div>
   </div>
@@ -32,20 +32,24 @@ hide:
 </div>
 </section>
 
-## Start Exploring
+## Explore the research
 
 <div class="portal-card-grid">
-  <a class="portal-card" href="experiments/">
-    <h3>Experiments</h3>
-    <p>Inspect the training setup, isolating controls and numerical gates behind an observed failure.</p>
+  <a class="portal-card" href="laws/theory-laws/">
+    <h3>Working theory</h3>
+    <p>What predicts a failure, and what observation would change the explanation?</p>
   </a>
   <a class="portal-card" href="laws/">
-    <h3>Experiments, capabilities and working theory</h3>
-    <p>Find which probes isolate a capability and which explanations they can distinguish.</p>
+    <h3>Capabilities</h3>
+    <p>Trace a learning demand to the theory behind it and the experiments that isolate it.</p>
+  </a>
+  <a class="portal-card" href="experiments/">
+    <h3>Experiments</h3>
+    <p>Inspect the controls, numerical gates and recorded outcomes for a particular task.</p>
   </a>
   <a class="portal-card" href="families/">
     <h3>Recipe families</h3>
-    <p>Follow a proposed training mechanism to its published results and energy measurements.</p>
+    <p>See how each trainer tackles the problem and how much energy it uses to reach and sustain quality.</p>
   </a>
 </div>
 

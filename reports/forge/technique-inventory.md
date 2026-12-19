@@ -9,6 +9,8 @@
 
 Click a count for its gates, measurements and evidence. Required lower tiers must pass before advancing.
 
+[How to read a capability matrix cell and identify which control failed](../../docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell)
+
 ## Selected recipes
 
 Passes / required-view instances for one selected recipe per family. Shared tests count once in every view that requires them: **110 means 110 counted view requirements, including repeated tests**, from 45 distinct tests. 32 stretch view assignments (32 stretch tests) are still measured and listed under **Held and removed tests** below. These totals project recorded task outcomes onto the current requirements; historical qualifications keep their original policy revisions. Held failures remain visible in the full-suite results below; separate diagnostic runs appear below.
@@ -790,5 +792,5 @@ After any view revision (for example a held or removed test), always add `--refr
 
 [Experiments, criteria and tier assignments](EXPERIMENTS_BY_TIER.md) · [Complete numerical publication and provenance](technique-inventory.json)
 
-Publication input digest `2b43bdc4551d1a3bdff29c2efca6a09a5877358bb1e7a20507bd92dc80152a49`.
+Publication input digest `b8beb7c49bf92059c63049961a3147454fa4fb46752728f76f8f559480bcce27`.
 [Performance by test and complete recipe](test-performance.md): compatible passes, failures, execution errors and missing witnesses, with sortable evidence drill-down.
