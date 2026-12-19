@@ -4,10 +4,12 @@
 
 # Law 2 Probe v2: 32x32 RGB Sprites with ResNet+GroupNorm + ViT Critic (1600 Steps) (`fl_law2_groupnorm_and_vit_sprites_v2`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 2.3](../LAWS_HUB.md#law2_deriv) *(exercises)* · [Law 3.2](../LAWS_HUB.md#law3_metric) *(exercises)* · [Law 4.1b](../LAWS_HUB.md#law4_bn_conv) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope), [`preserve_mixed_derivative_faithfulness`](../LAWS_HUB.md#cap-preserve_mixed_derivative_faithfulness), [`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity), [`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) |
+| **Context only** | [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md) · [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md) · [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md) · [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md) |
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(exercises)* · [`pullback-geometry`](../LAWS_HUB.md#domain-pullback-geometry) *(exercises)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) · [`plug-in-bias`](../LAWS_HUB.md#principle-plug-in-bias) |
 | **Edge Cases** | `groupnorm-vit-critic` `sdpa-fwad-compatibility` `rgb-sprites-32x32` |
@@ -26,7 +28,7 @@ Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
@@ -34,10 +36,10 @@ Calibrated 1,600-step v2 Law 2 probe testing differentiation faithfulness on 32x
 
 ### Exercises (Contextual)
 
-- **[`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
-- **[`preserve_mixed_derivative_faithfulness`](../LAWS_HUB.md#cap-preserve_mixed_derivative_faithfulness) — Unbiased Mixed Second-Order Derivative Faithfulness** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Enforce spatial slope regularization faithfully through mixed parameter-input derivatives (d^2 D / d_psi d_x) across smooth and piecewise-linear architectures (including attention and group-normalized critics) and low-precision arithmetic without kink-impulse corruption, ULP cancellation, or nonlinear probe Jensen bias.
-- **[`preserve_operator_and_norm_realization_parity`](../LAWS_HUB.md#cap-preserve_operator_and_norm_realization_parity) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
-- **[`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
+- **[`maintain_scale_equivariant_critic_slope`](../capabilities/maintain_scale_equivariant_critic_slope.md) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
+- **[`preserve_mixed_derivative_faithfulness`](../capabilities/preserve_mixed_derivative_faithfulness.md) — Unbiased Mixed Second-Order Derivative Faithfulness** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Enforce spatial slope regularization faithfully through mixed parameter-input derivatives (d^2 D / d_psi d_x) across smooth and piecewise-linear architectures (including attention and group-normalized critics) and low-precision arithmetic without kink-impulse corruption, ULP cancellation, or nonlinear probe Jensen bias.
+- **[`preserve_operator_and_norm_realization_parity`](../capabilities/preserve_operator_and_norm_realization_parity.md) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
+- **[`resolve_multiscale_and_intrinsic_subspace_metric`](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
 
 ## Laws & Edge Cases Targeted
 
@@ -111,19 +113,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Unified** | `unified-v21` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law2_groupnorm_and_vit_sprites_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed mode_coverage >= 1.0, sprite_hq >= 0.85, template_rmse <= 0.12, mass_tv <= 0.14 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **E22** | `e22` | `BLOCKED` | fl_law2_groupnorm_and_vit_sprites_v2: clean/live scoring has no declared policy-control ev | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **WFR-Core** | `wfr-core` | **PASS** | recomputed fl_law2_groupnorm_and_vit_sprites_v2 gates (5/5 terminal checks passed) | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | four_laws task fl_law2_groupnorm_and_vit_sprites_v2 requires prior kind 'mog' | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **E22** | `e22` | `BLOCKED` | fl_law2_groupnorm_and_vit_sprites_v2: clean/live scoring has no declared policy-control ev | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-fl_law2_groupnorm_and_vit_sprites_v2) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/fl_law2_groupnorm_and_vit_sprites_v2.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -155,13 +157,17 @@ flowchart LR
 | `recipe-prior-refactor-k3p-v1` | `k3p` | NVIDIA L4 | `557cc059` | **FAIL** | `-4.357` | 4.64 kJ | critic_grad_finite=1, critic_grad_max=1.126, critic_grad_med=0.8499, finite_fraction=1 | [d8508cbed0c74d8daa307e7e0f42fd2c.json](../technique-receipts/d8508cbed0c74d8daa307e7e0f42fd2c.json) |
 | `bispf-optimized-quintic-v1` | `bispf` | NVIDIA L4 | `9489f972` | **FAIL** | `-5.000` | 9.90 kJ | critic_grad_finite=1, critic_grad_max=0.001261, critic_grad_med=0.0003567, finite_fraction=1 | [d87302734f684b49b2f35549a6848838.json](../technique-receipts/d87302734f684b49b2f35549a6848838.json) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["fl_law2_groupnorm_and_vit_sprites_v2"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law2_groupnorm_and_vit_sprites_v2")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "fl_law2_groupnorm_and_vit_sprites_v2")'
 ```
 
 **Declaration & Source Files:**

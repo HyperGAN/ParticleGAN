@@ -2,7 +2,7 @@
 
 # BISPF
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -47,40 +47,98 @@ Born-Infeld Sinkhorn Particle Flow (BISPF) is a constant-learning-rate ParticleG
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | 🟡 Partial | Degree-of-freedom-aware Stratified Blue-Noise Particle (SBNP) prior regularizer |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ✅ Addressed | Elastic Born-Infeld Transport-Chord Regularizer (EBI-TCR) + harmonic floor + zero-mean gauge (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | 🟡 Partial | Median-normalized global Sinkhorn coupling for transport chords and optional SRpGAN pairing |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Zero-momentum DualNorm (batched SVD + quintic conv) + Harmonic Mode Capture cooling + direction_blend |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Partial)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | Partial mechanism | Degree-of-freedom-aware Stratified Blue-Noise Particle (SBNP) prior regularizer |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Mechanism described | Elastic Born-Infeld Transport-Chord Regularizer (EBI-TCR) + harmonic floor + zero-mean gauge (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | Partial mechanism | Median-normalized global Sinkhorn coupling for transport chords and optional SRpGAN pairing |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | Zero-momentum DualNorm (batched SVD + quintic conv) + Harmonic Mode Capture cooling + direction_blend |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (Partial mechanism)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+
+**Check the evidence**
+
+- [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md#family-bispf)
+- [Can the generator learn the shape and tilt of each cluster?](../capabilities/recover_anisotropic_local_covariance.md#family-bispf)
+- [Does each cluster keep its spread in all 32 dimensions?](../capabilities/preserve_highd_full_rank_covariance.md#family-bispf)
+- [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md#family-bispf)
+- [Can every byte get its own distinct code?](../capabilities/recover_exact_discrete_codebook.md#family-bispf)
+- [Can the model recover rare symbols from noisy examples?](../capabilities/resolve_noisy_discrete_atomic_support.md#family-bispf)
+- [Which symbols survive when the same codebook gets noisier?](../capabilities/preserve_codebook_recovery_across_noise_scales.md#family-bispf)
+
+**Recipe details**
 
 - **Mechanism:** Degree-of-freedom-aware Stratified Blue-Noise Particle (SBNP) prior regularizer
 - **How it works:** Preserves initial latent mean/covariance and prevents local particle clumping via scale-free k-NN log-repulsion when table capacity exceeds `2*k_nn + d_z`, while leaving tiny discrete codebooks unperturbed.
 - **Known limits:** Does not construct an adaptive multimodal prototype chart or generator pullback isometry; separated, anisotropic, unequal-mass, and discrete image targets still exhibit mode bridging and mass-share errors.
 
-### Law 2 — Potential Force & Dissipation Geometry (Addressed)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Mechanism described)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
+
+**Check the evidence**
+
+- [Can the critic give useful feedback without extreme scores?](../capabilities/bound_critic_slope_and_logit_gauge.md#family-bispf)
+- [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md#family-bispf)
+- [Can the critic stop pushing samples off the target curve?](../capabilities/sustain_manifold_normal_dissipation.md#family-bispf)
+- [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md#family-bispf)
+- [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md#family-bispf)
+
+**Recipe details**
 
 - **Mechanism:** Elastic Born-Infeld Transport-Chord Regularizer (EBI-TCR) + harmonic floor + zero-mean gauge (RoR)
 - **How it works:** Evaluates a smooth Elastic Born-Infeld wall (`kappa=1`) with a harmonic floor (`lambda_floor=0.0005`) and zero-mean logit gauge (`gamma_gauge=0.0005`) on real endpoints, fake endpoints, and Sinkhorn transport chords via exact RoR without an EMA critic copy.
 - **Known limits:** Exact RoR double-backward adds high-resolution convolutional overhead, and the small harmonic floor (`0.0005`) provides weak equilibrium damping on difficult tasks.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Partial)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (Partial mechanism)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+
+**Check the evidence**
+
+- [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md#family-bispf)
+- [Does each generated solution minimize its own cost?](../capabilities/recover_cost_conditioned_optima.md#family-bispf)
+- [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-bispf)
+- [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-bispf)
+- [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-bispf)
+- [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-bispf)
+
+**Recipe details**
 
 - **Mechanism:** Median-normalized global Sinkhorn coupling for transport chords and optional SRpGAN pairing
 - **How it works:** Computes a doubly-stochastic Sinkhorn coupling on median-normalized batch distances to align critic transport chords and estimate bidirectional 95th-percentile transport capture.
 - **Known limits:** Global median distance normalization fails heteroscedastic unequal-width/unequal-mass mixtures and beyond-horizon shifts, and lacks conditional fiber drift-variance deconfounding (failing DDGAN chains).
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
+
+**Check the evidence**
+
+- [Can a small update cause a large jump in the output?](../capabilities/control_functional_trust_and_kreiss_transients.md#family-bispf)
+- [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md#family-bispf)
+- [Can a deep critic recover directions it barely responds to?](../capabilities/recover_deep_spectral_conditioning.md#family-bispf)
+- [Can one recipe learn the same pattern at vastly different scales?](../capabilities/preserve_multi_decade_scale_homogeneity.md#family-bispf)
+- [Can training adapt when the signal suddenly changes?](../capabilities/filter_nonstationary_shocks_and_cold_wakeups.md#family-bispf)
+- [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md#family-bispf)
+- [Can a model learn with four-bit or eight-bit numbers?](../capabilities/tolerate_low_precision_quantization_noise.md#family-bispf)
+- [Do the generator and critic settle or keep circling?](../capabilities/contract_pure_adversarial_rotation.md#family-bispf)
+- [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md#family-bispf)
+- [Can one update improve two nearly opposing objectives?](../capabilities/resolve_multi_objective_pareto_conflict.md#family-bispf)
+
+**Recipe details**
 
 - **Mechanism:** Zero-momentum DualNorm (batched SVD + quintic conv) + Harmonic Mode Capture cooling + direction_blend
 - **How it works:** Pairs DualNorm matrix polar updates (with quintic per-offset convolution rule on wide CUDA kernels) and `direction_blend` conflict projection with Harmonic Mode Capture thermal cooling under constant learning rates and 1:1 alternation.

@@ -4,10 +4,12 @@
 
 # Clock-Free & Restart Invariance Measurement (`clockfree_audit_measurement_v1`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 4.2](../LAWS_HUB.md#law4_cond) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) · **Exercises:** *(none)* |
+| **Direct tests** | [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md) |
 | **Theory Domains** | [`temporal-filtering`](../LAWS_HUB.md#domain-temporal-filtering) *(isolates)* |
 | **Edge Cases** | `clock-invariance` `restart-parity` `state-hygiene` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
@@ -25,11 +27,11 @@ Diagnostic measurement version of `clockfree_audit` that executes all four clock
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
-- **[`preserve_clockfree_restart_invariance`](../LAWS_HUB.md#cap-preserve_clockfree_restart_invariance) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
+- **[`preserve_clockfree_restart_invariance`](../capabilities/preserve_clockfree_restart_invariance.md) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
   Declared gate metrics include `parity.step_label`, `parity.horizon`, `parity.evaluation_cadence`, `parity.restart`.
 
 ### Exercises (Contextual)
@@ -104,19 +106,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/atlas/atlas-particle-normal-v4/clockfree_audit_measurement_v1.gif) |
-| **Axiom** | `axiom-v6` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/clockfree_audit_measurement_v1.gif) |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/clockfree_audit_measurement_v1.gif) |
-| **BISPF** | `bispf-optimized-quintic-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/clockfree_audit_measurement_v1.gif) |
-| **EMPF** | `empf-v8` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/clockfree_audit_measurement_v1.gif) |
-| **RHBI** | `rhbi-v12` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/clockfree_audit_measurement_v1.gif) |
-| **Unified** | `unified-v21` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/clockfree_audit_measurement_v1.gif) |
-| **WFR-Core** | `wfr-core` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/clockfree_audit_measurement_v1.gif) |
-| **E22** | `e22` | `BLOCKED` | clockfree_audit_measurement_v1: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
+| **Atlas** | `atlas-particle-normal-v4` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/atlas/atlas-particle-normal-v4/clockfree_audit_measurement_v1.gif) |
+| **Axiom** | `axiom-v6` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/clockfree_audit_measurement_v1.gif) |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/clockfree_audit_measurement_v1.gif) |
+| **BISPF** | `bispf-optimized-quintic-v1` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/clockfree_audit_measurement_v1.gif) |
+| **EMPF** | `empf-v8` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/clockfree_audit_measurement_v1.gif) |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | step_label changed the update or common-prefix state | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/clockfree_audit_measurement_v1.gif) |
 | **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | step_label changed the update or common-prefix state | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/clockfree_audit_measurement_v1.gif) |
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | step_label changed the update or common-prefix state | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/clockfree_audit_measurement_v1.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | step_label changed the update or common-prefix state | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/clockfree_audit_measurement_v1.gif) |
+| **RHBI** | `rhbi-v12` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/clockfree_audit_measurement_v1.gif) |
+| **Unified** | `unified-v21` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/clockfree_audit_measurement_v1.gif) |
+| **WFR-Core** | `wfr-core` | **PASS** | declared state/horizon/cadence/restart comparisons agree; source audit bound | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/clockfree_audit_measurement_v1.gif) |
+| **E22** | `e22` | `BLOCKED` | clockfree_audit_measurement_v1: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-clockfree_audit_measurement_v1) | — |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -142,13 +144,17 @@ flowchart LR
 | `recipe-prior-refactor-r1r2-v1` | `r1r2` | NVIDIA L4 | `ae60fe82` | **FAIL** | — | 48 J | — | [6b3380a68d794fdfb95625bec64fcbf1.json](../technique-receipts/6b3380a68d794fdfb95625bec64fcbf1.json) |
 | `recipe-prior-refactor-release07-gan-v3-v1` | `release07-gan-v3` | NVIDIA L4 | `e9b4ef6a` | **FAIL** | — | 53 J | — | [ebc6818b717440d48a490acb2c55d020.json](../technique-receipts/ebc6818b717440d48a490acb2c55d020.json) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["clockfree_audit_measurement_v1"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "clockfree_audit_measurement_v1")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "clockfree_audit_measurement_v1")'
 ```
 
 **Declaration & Source Files:**

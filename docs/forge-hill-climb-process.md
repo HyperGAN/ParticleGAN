@@ -16,13 +16,15 @@ the explanation leaves the original measurement intact.
 **Observation.** A GAN critic scores real and generated samples. If it learns
 to recognize the training set, its feedback can steer the generator toward
 copying those examples. In the [original RTX A6000 study](theory-learnings.md#finite-data-critic-observations),
-Unified-v17 showed this problem in just one of three conditions.
+Unified-v17 showed this problem in just one of three conditions. Compare
+the overfitting ratios at update 1,600.
 
-| Arm | Critic and data | Overfitting ratio at update 1,600 | What we learned |
-| --- | --- | ---: | --- |
-| A | Large critic, fresh data throughout | −0.13 | The large critic could learn on a stream of new examples. |
-| B | Small critic, 256 fixed examples | 0.31 | The same small dataset could support learning. |
-| C | Large critic, the same 256 examples | 2.03 | The large critic scored training examples far above held-out ones. |
+- **A · Large critic, fresh data throughout (−0.13).** The large critic
+  learned when new examples kept arriving.
+- **B · Small critic, 256 fixed examples (0.31).** Even that small dataset
+  could support learning with a smaller critic.
+- **C · Large critic, the same 256 examples (2.03).** Here the critic scored
+  training examples far above held-out ones.
 
 The overfitting ratio (`r_v`) is a signed score gap divided by a positive scale.
 A negative value means held-out examples scored higher on average. Above one,
@@ -37,7 +39,7 @@ from sampling a minibatch. Even using all 256 at once would still leave only
 from [finite-dataset memorization](theory-laws.md#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization).
 The full-batch case is a prediction here. The study used batches of 64.
 
-**Capability.** Can the critic [generalize beyond the training set](../reports/forge/LAWS_HUB.md#cap-resist_finite_sample_critic_memorization)
+**Capability.** Can the critic [generalize beyond the training set](../reports/forge/capabilities/resist_finite_sample_critic_memorization.md)
 while continuing to teach the generator? A critic that gives every example the same
 score could hide a gap. The [three-arm experiment](../reports/forge/experiments/cap_finite_sample_critic_memorization.md#numerical-passfail-thresholds)
 checks `r_v`, critic slope, sample novelty and quality together.
@@ -59,11 +61,14 @@ probe. Transfer to a larger task requires separate evidence.
 
 1. **Find the tests.** In the [capability matrix](../reports/forge/technique-inventory.md#capability-matrix),
    Unified-v21 recorded **1/3** for finite-sample critic generalization on
-   NVIDIA L4, revision 27. The [Law 2.4 entry](../reports/forge/LAWS_HUB.md#law2_gen)
-   lists the individual tests. The cell counts whole-task passes on active
+   NVIDIA L4, revision 27. [Compare the three results](../reports/forge/capabilities/resist_finite_sample_critic_memorization.md#family-unified).
+   The original test passed. The conditional and small-batch tests failed.
+   The cell counts whole-task passes on active
    isolating probes. A probe **isolates** a capability when its gates and
    controls distinguish it from shortcuts. A task that only **exercises** it
-   can pass another way. The hub lists both kinds and includes diagnostics.
+   can pass another way. The [Law 2.4 entry](../reports/forge/LAWS_HUB.md#law2_gen)
+   includes a fourth, contextual test. A recipe can describe a mechanism for
+   this law while still missing a measured target.
 2. **Find the failed condition.** In the [conditional experiment](../reports/forge/experiments/cap_cond_finite_sample_memorization.md),
    the large critic passed its checks. The [recorded failure](../reports/forge/families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_cond_finite_sample_memorization)
    came from the **small critic** on the fixed dataset. Its final feature FID
@@ -72,12 +77,15 @@ probe. Transfer to a larger task requires separate evidence.
 3. **Revisit the explanation.** The original large-critic diagnosis cannot
    explain this failure by itself. What changes for a small critic when it
    receives a condition along with the sample? The [follow-up analysis](../reports/unified-v22-direction-2026-12-18.md#22-cap_cond_finite_sample_memorization-tier-2-stretch--narrow-critic-cliff)
-   proposes a mechanism to investigate. The task result alone leaves the cause open.
+   calls its proposed mechanism a “root cause.” Treat that as a hypothesis.
+   The task result alone leaves the cause open.
 
 To trace the same links locally without launching training, run this from
 the repository root with `jq` installed. It shows the declared theory, tasks
 and gates. The [compact receipt](../reports/forge/technique-receipts/714c06be0ae94f68a24fa9e4ebf3e928.json)
-records the measured results for this conditional run.
+records the run identity, the final measurements and the verdict. To recheck
+all three observations independently, you need the [original archived files](forge-artifact-resolver.md)
+for this attempt. Their hashes let you verify a restored copy.
 
 ```sh
 python -m experiments.forge alignment --details | jq '
@@ -86,6 +94,18 @@ python -m experiments.forge alignment --details | jq '
    tasks: .coverage.by_capability[$c],
    gates: .by_task.cap_cond_finite_sample_memorization.isolation_metrics[$c]}'
 ```
+
+### Which energy total applies to Unified-v21?
+
+The [selection record](../configs/forge/selections/family-current-v1.json)
+quotes 548.84 kJ for the revision 26 comparison. The
+[frozen Unified-v21 snapshot](../reports/forge/technique-evidence/ced38a411fcb3e24f0fb0ff29bca83de0ab52cf00e253c86fdf24fe14d41ee84.json)
+at source `28e07bfc8` identifies 78 runs on NVIDIA L4. Summing
+`cost.energy.joules_total` in the [compact receipts](../reports/forge/technique-receipts/)
+for the 71 [revision 26 tasks](../configs/forge/view-history/discriminator_stability-v26.json)
+gives **547.01 kJ**. The full revision 27 run, including the seven added
+tasks, used **686.11 kJ**. The [matched comparison](../reports/unified-v22-direction-2026-12-18.md#1-audited-unified_v21-baseline-and-scope)
+uses the 71-task sum. The original selection record and grades remain unchanged.
 
 ## Overview: The 7-Step Closed Loop
 

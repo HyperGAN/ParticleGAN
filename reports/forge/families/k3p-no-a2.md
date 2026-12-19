@@ -2,7 +2,7 @@
 
 # K3P without A2
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -29,14 +29,18 @@ K3P without A2 disables the extra damping of sparsely visited learned latent row
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ⬜ Unaddressed | No multimodal prototype atlas or prior regularizer (K3P structural ablation) |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | 🟡 Partial | Inherited K3P LR-coupled phased critic penalty + EMA anchor (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Paired relativistic scalar critic only |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | K3P beta1=0 Adam wrappers + spike guard + split cosine LR (k3p-no-a2) |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Unaddressed)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | No mechanism described | No multimodal prototype atlas or prior regularizer (K3P structural ablation) |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Partial mechanism | Inherited K3P LR-coupled phased critic penalty + EMA anchor (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | No mechanism described | Paired relativistic scalar critic only |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | K3P beta1=0 Adam wrappers + spike guard + split cosine LR (k3p-no-a2) |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (No mechanism described)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
 
@@ -44,7 +48,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Relies on the task-declared prior without adaptive prototype charts or pullback isometry.
 - **Known limits:** Separated multimodal supports incur continuous-pushforward stretching and ghost mass.
 
-### Law 2 — Potential Force & Dissipation Geometry (Partial)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Partial mechanism)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
 
@@ -52,7 +58,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Retains K3P's LR-coupled handover between early RMS R1/fake-cap and late L2 caps plus EMA critic anchor via exact RoR.
 - **Known limits:** Requires LR schedule decay for handover, lacks a zero-mean logit gauge, and incurs exact-RoR cost.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Unaddressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (No mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
 
@@ -60,7 +68,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Lacks multi-scale OT horizons, orphan macro-transport, and conditional fiber deconfounding.
 - **Known limits:** Cannot identify heteroscedastic widths, beyond-horizon orphans, or conditional fiber variance.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
 

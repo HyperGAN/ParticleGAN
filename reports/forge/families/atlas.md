@@ -2,7 +2,7 @@
 
 # Atlas
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -47,40 +47,98 @@ Atlas extends E22's independent-row policy with automatic selection of a bounded
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | 🟡 Partial | Unstandardized ParticlePrior + NormalNoiseManipulator + automatic bounded critic-feature birth/death |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | 🟡 Partial | KA2 readiness-gated R1/fake-cap handover + moment-surprise-gated EMA critic-gradient anchor (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Paired relativistic scalar critic + critic-feature support turnover only |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Schedule-free stationarity LR ladders + AMSGrad (beta1=0) + RowEvidence + SettledReopenGuard + A2 |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Partial)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | Partial mechanism | Unstandardized ParticlePrior + NormalNoiseManipulator + automatic bounded critic-feature birth/death |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Partial mechanism | KA2 readiness-gated R1/fake-cap handover + moment-surprise-gated EMA critic-gradient anchor (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | No mechanism described | Paired relativistic scalar critic + critic-feature support turnover only |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | Schedule-free stationarity LR ladders + AMSGrad (beta1=0) + RowEvidence + SettledReopenGuard + A2 |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (Partial mechanism)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+
+**Check the evidence**
+
+- [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md#family-atlas)
+- [Can the generator learn the shape and tilt of each cluster?](../capabilities/recover_anisotropic_local_covariance.md#family-atlas)
+- [Does each cluster keep its spread in all 32 dimensions?](../capabilities/preserve_highd_full_rank_covariance.md#family-atlas)
+- [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md#family-atlas)
+- [Can every byte get its own distinct code?](../capabilities/recover_exact_discrete_codebook.md#family-atlas)
+- [Can the model recover rare symbols from noisy examples?](../capabilities/resolve_noisy_discrete_atomic_support.md#family-atlas)
+- [Which symbols survive when the same codebook gets noisier?](../capabilities/preserve_codebook_recovery_across_noise_scales.md#family-atlas)
+
+**Recipe details**
 
 - **Mechanism:** Unstandardized ParticlePrior + NormalNoiseManipulator + automatic bounded critic-feature birth/death
 - **How it works:** Combines an unstandardized particle table and additive normal latent perturbation (`sigma=0.0065` in selected `atlas-particle-normal-v4`) with automatic selection of bounded critic-feature cell or k-NN birth/death (`birth_death_cells=256`) that clones well-supported rows over poorly supported ones.
 - **Known limits:** Birth/death operates in learned critic feature space rather than a mass-conserving data-space Laguerre atlas with pullback isometry, and its policy contract restricts transfer across heterogeneous frozen or non-particle hosts.
 
-### Law 2 — Potential Force & Dissipation Geometry (Partial)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Partial mechanism)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
+
+**Check the evidence**
+
+- [Can the critic give useful feedback without extreme scores?](../capabilities/bound_critic_slope_and_logit_gauge.md#family-atlas)
+- [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md#family-atlas)
+- [Can the critic stop pushing samples off the target curve?](../capabilities/sustain_manifold_normal_dissipation.md#family-atlas)
+- [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md#family-atlas)
+- [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md#family-atlas)
+
+**Recipe details**
 
 - **Mechanism:** KA2 readiness-gated R1/fake-cap handover + moment-surprise-gated EMA critic-gradient anchor (RoR)
 - **How it works:** Regularizes critic input gradients via KA2 (`lambda=3, kappa=1`), switching from early RMS-scaled real R1 / fake cap to an equal blend with unnormalized L2 caps and an adaptive EMA critic-gradient proximity anchor once Adam second-moment readiness reaches 0.55085.
 - **Known limits:** Uses exact reverse-over-reverse double-backward (high Conv2d cost), omits an explicit zero-mean logit gauge anchor, and relies on complex readiness/surprise gating.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Unaddressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (No mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+
+**Check the evidence**
+
+- [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md#family-atlas)
+- [Does each generated solution minimize its own cost?](../capabilities/recover_cost_conditioned_optima.md#family-atlas)
+- [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-atlas)
+- [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-atlas)
+- [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-atlas)
+- [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-atlas)
+
+**Recipe details**
 
 - **Mechanism:** Paired relativistic scalar critic + critic-feature support turnover only
 - **How it works:** Evaluates paired relativistic logistic loss without conformal multi-scale OT horizons, beyond-horizon density-ratio orphan macro-transport, or a cross-batch conditional fiber drift-variance bank.
 - **Known limits:** Does not resolve static W1 ray-length ambiguity on generator-free multi-scale probes or sparse-stratum conditional reverse-diffusion chains.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
+
+**Check the evidence**
+
+- [Can a small update cause a large jump in the output?](../capabilities/control_functional_trust_and_kreiss_transients.md#family-atlas)
+- [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md#family-atlas)
+- [Can a deep critic recover directions it barely responds to?](../capabilities/recover_deep_spectral_conditioning.md#family-atlas)
+- [Can one recipe learn the same pattern at vastly different scales?](../capabilities/preserve_multi_decade_scale_homogeneity.md#family-atlas)
+- [Can training adapt when the signal suddenly changes?](../capabilities/filter_nonstationary_shocks_and_cold_wakeups.md#family-atlas)
+- [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md#family-atlas)
+- [Can a model learn with four-bit or eight-bit numbers?](../capabilities/tolerate_low_precision_quantization_noise.md#family-atlas)
+- [Do the generator and critic settle or keep circling?](../capabilities/contract_pure_adversarial_rotation.md#family-atlas)
+- [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md#family-atlas)
+- [Can one update improve two nearly opposing objectives?](../capabilities/resolve_multi_objective_pareto_conflict.md#family-atlas)
+
+**Recipe details**
 
 - **Mechanism:** Schedule-free stationarity LR ladders + AMSGrad (beta1=0) + RowEvidence + SettledReopenGuard + A2
 - **How it works:** Adapts per-group learning rates via two-scale displacement tests without a total-step schedule, damps critic rate by payoff error, gates inconsistent rows with RowEvidence and A2 cosine damping, filters spurious pre-anchor reopens with `SettledReopenGuard`, and selects fast vs. block-averaged serving weights.

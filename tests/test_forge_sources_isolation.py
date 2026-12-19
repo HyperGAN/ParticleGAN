@@ -87,21 +87,26 @@ def test_non_scientific_source_paths_are_never_imported_by_scientific_code():
 
 
 def test_editing_non_scientific_file_preserves_source_digest(tmp_path):
-    """Editing hf_publish.py / leaderboard_media.py must not invalidate scientific source_digest."""
+    """Rendering a guide, diagram or publication cannot change the scientific source digest."""
     for folder in ("particlegan", "experiments/forge", "benchmarks", "lib"):
         (tmp_path / folder).mkdir(parents=True, exist_ok=True)
     (tmp_path / "particlegan/core.py").write_text("X = 1\n", encoding="utf-8")
-    (tmp_path / "experiments/forge/hf_publish.py").write_text("V = 1\n", encoding="utf-8")
-    (tmp_path / "experiments/forge/leaderboard_media.py").write_text("M = 1\n", encoding="utf-8")
+    renderers = {
+        f"experiments/forge/{name}.py" for name in (
+            "capability_docs", "capability_matrix", "experiment_docs", "experiment_svg",
+            "family_reports", "hf_publish", "leaderboard_media",
+        )
+    }
+    for rel in renderers:
+        (tmp_path / rel).write_text("V = 1\n", encoding="utf-8")
 
     before = sources.inspect_source(tmp_path)
     assert "particlegan/core.py" in before["files"]
-    assert "experiments/forge/hf_publish.py" not in before["files"]
-    assert "experiments/forge/leaderboard_media.py" not in before["files"]
+    assert renderers.isdisjoint(before["files"])
 
     # Mutate non-scientific reporting files -> digest MUST stay identical.
-    (tmp_path / "experiments/forge/hf_publish.py").write_text("V = 999\n", encoding="utf-8")
-    (tmp_path / "experiments/forge/leaderboard_media.py").write_text("M = 999\n", encoding="utf-8")
+    for rel in renderers:
+        (tmp_path / rel).write_text("V = 999\n", encoding="utf-8")
     after_non_sci = sources.inspect_source(tmp_path)
     assert after_non_sci["digest"] == before["digest"]
 

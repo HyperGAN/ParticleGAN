@@ -9,15 +9,15 @@
     ]
   },
   "custom_mermaid": null,
-  "diagram_kind": "dcgan_scaling",
+  "diagram_kind": "critic_generalization",
   "edge_cases": [
     "conditional-finite-sample-memorization",
     "projection-conditioned-spatial-critic",
     "three-curve-capacity-contrast",
     "condition-adherence-under-regularization"
   ],
-  "failure_mode": "Memorization regularizers that only cover unconditional D(x) or that perturb x without respecting paired conditional inputs D(x, c) either suffer severe empirical-atom overfitting (arm_c_r_v > 0.45, arm_c_acc_gap > 0.25, arm_c_nn_gen_ratio < 0.85) or destroy condition adherence (arm_c_cond_color_corr < 0.70).",
-  "intuition": "Conditional counterpart of the 3-curve 32x32x3 RGB finite-sample critic memorization probe: pairs 16D continuous conditioning (noisy class + foreground RGB + geometry) with a projection-conditioned 3.16M-parameter critic on finite N=256 samples (Arm C), contrasted synchronously against streaming N=inf (Arm A) and small-critic N=256 (Arm B). Gates held-out feature FID, nearest-neighbor novelty, scale-invariant r_v, accuracy gap, active critic slope, and conditional color correlation.",
+  "failure_mode": "A critic can memorize pairs, or a generator can ignore the condition. In C, a normalized score gap `r_v` above 0.45, a train–test accuracy gap above 0.25 or a nearest-neighbor novelty ratio below 0.85 misses a generalization limit. Color correlation below 0.70 fails separately, even for realistic images.",
+  "intuition": "Can a critic generalize from 256 image–condition pairs while the generator still follows the requested color? Compare a large critic on fresh pairs (A) and fixed pairs (C). A small critic learns from the same fixed pairs (B), so B and C isolate critic capacity.",
   "isolation_metrics": {
     "resist_finite_sample_critic_memorization": [
       "arm_b_r_v",
@@ -33,8 +33,8 @@
     "law3_cond_fiber",
     "law2_slope"
   ],
-  "protocol_notes": "Public-API 3-arm conditional RGB32 probe (1,600 updates across 3 synchronous arms, B=64, P=128, z_dim=64, MoG prior sigma=0.25, finite N=256, 16 checkpoints, min_stable=3, 1,800s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "protocol_notes": "The large projection critic scores `D(x, c)` with over 12,000 parameters per fixed pair in C. Each 32×32 RGB image has a 16-dimensional condition encoding noisy class, foreground color and geometry. All three arms train together through the public API for 1,600 updates with batches of 64. All required limits must hold for the last 3 of 16 checks. Use 128 Gaussian mixture particles (σ = 0.25, latent dimension 64), seed 0, `deterministic_orthogonal_` initialization and isolated, checkpointed random streams. The time limit is 1,800 seconds. `goal.gif` shows training.",
   "schema_version": 1,
   "task_id": "cap_cond_finite_sample_memorization",
-  "title": "Capability Probe: Continuous-Conditioned Finite-Sample Critic Memorization (3-Curve RGB32)"
+  "title": "Conditional critic memorization on 256 image–condition pairs"
 }

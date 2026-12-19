@@ -4,10 +4,13 @@
 
 # Law 3A Isolation: 8x Width & 6x Mass Disparity (G = Identity) (`t3_iso_scale_mass_8x`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 2.1](../LAWS_HUB.md#law2_slope) *(exercises)* · [Law 3.2](../LAWS_HUB.md#law3_metric) *(isolates)* |
-| **Problem Capabilities** | **Isolates:** [`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) · **Exercises:** [`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) |
+| **Direct tests** | [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md) |
+| **Context only** | [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md) |
 | **Theory Domains** | [`potential-force`](../LAWS_HUB.md#domain-potential-force) *(exercises)* · [`identifiability`](../LAWS_HUB.md#domain-identifiability) *(isolates)* |
 | **Cross-Cutting Principles** | [`gauge-invariance`](../LAWS_HUB.md#principle-gauge-invariance) |
 | **Edge Cases** | `theory-isolation` `multi-scale-width` `ray-length-ambiguity` |
@@ -26,16 +29,16 @@ The identity generator exposes the particle cloud directly. The task probes four
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
-- **[`resolve_multiscale_and_intrinsic_subspace_metric`](../LAWS_HUB.md#cap-resolve_multiscale_and_intrinsic_subspace_metric) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
+- **[`resolve_multiscale_and_intrinsic_subspace_metric`](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md) — Intrinsic-Subspace & Multi-Scale Metric Identifiability** (`generative`) ([theory](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability)) — Identify local component scales, width ratios, mass disparities, and rotated low-dimensional intrinsic signal subspaces embedded inside high-dimensional ambient nuisance coordinates (d_amb >> d_int) without W_1-ray scale ambiguity or ambient-dimension concentration decay.
   Declared gate metrics include `mass_tv`, `core_component_covariance_error`, `core_min_eigen_ratio`.
 
 ### Exercises (Contextual)
 
-- **[`maintain_scale_equivariant_critic_slope`](../LAWS_HUB.md#cap-maintain_scale_equivariant_critic_slope) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
+- **[`maintain_scale_equivariant_critic_slope`](../capabilities/maintain_scale_equivariant_critic_slope.md) — Scale-Equivariant Critic Slope & Logit Gauge Stability** (`adversarial`) ([theory](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry)) — Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.
 
 ## Laws & Edge Cases Targeted
 
@@ -106,19 +109,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Axiom** | `axiom-v6` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/t3_iso_scale_mass_8x.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/t3_iso_scale_mass_8x.gif) |
-| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
+| **Axiom** | `axiom-v6` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/t3_iso_scale_mass_8x.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | Missed core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/t3_iso_scale_mass_8x.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | Missed critic_grad_med <= 1.0, modes == 4, hq >= 0.94, core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/t3_iso_scale_mass_8x.gif) |
-| **E22** | `e22` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
 | **EMPF** | `empf-v8` | **FAIL** | Missed core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/t3_iso_scale_mass_8x.gif) |
 | **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **FAIL** | Missed core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/t3_iso_scale_mass_8x.gif) |
 | **K3P** | `recipe-prior-refactor-k3p-v1` | **FAIL** | Missed core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/t3_iso_scale_mass_8x.gif) |
 | **KA2** | `recipe-prior-refactor-ka2-v1` | **FAIL** | Missed core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/t3_iso_scale_mass_8x.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | Missed core_component_covariance_error <= 0.45, core_min_eigen_ratio >= 0.45 | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/t3_iso_scale_mass_8x.gif) |
 | **RHBI** | `rhbi-v12` | **FAIL** | Missed core_min_eigen_ratio >= 0.45 | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/t3_iso_scale_mass_8x.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed t3_iso_scale_mass_8x gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/t3_iso_scale_mass_8x.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed hq >= 0.94, core_component_covariance_error <= 0.45 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/t3_iso_scale_mass_8x.gif) |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | — |
+| **E22** | `e22` | `BLOCKED` | t3_iso_scale_mass_8x: clean/live scoring has no declared policy-control evidence and serve | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-t3_iso_scale_mass_8x) | — |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -136,7 +139,11 @@ flowchart LR
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **PASS** | — | 799 J (J-to-PASS) | core_component_covariance_error=0.1126, core_min_eigen_ratio=0.8363, critic_grad_med=0.01497, finite_fraction=1 | [aa47e9599f6d4162aab7751dc8541a99.json](../technique-receipts/aa47e9599f6d4162aab7751dc8541a99.json) |
 | `unified-v12` | `unified` | NVIDIA L4 | `34d0c04a` | **PASS** | — | 1.03 kJ (J-to-PASS) | core_component_covariance_error=0.3094, core_min_eigen_ratio=0.4989, critic_grad_med=5.931e-07, finite_fraction=1 | [7827ae0f7d8e42bb85325bd4e9bbfb8c.json](../technique-receipts/7827ae0f7d8e42bb85325bd4e9bbfb8c.json) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 [Research readout and reproduction instructions](../studies/t3-third-piece-proof.md)
 

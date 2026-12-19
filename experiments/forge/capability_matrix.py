@@ -29,6 +29,8 @@ from .views import COUNTED_OR_HELD
 
 LAWS_HUB_PAGE = Path("reports/forge/LAWS_HUB.md")
 EXPERIMENTS_DIRECTORY = Path("reports/forge/experiments")
+CAPABILITY_DIRECTORY = Path("reports/forge/capabilities")
+CAPABILITY_QUESTIONS = Path("docs/capability-questions.json")
 
 DEFAULT_TOP_FAMILIES = 6
 
@@ -393,12 +395,15 @@ def _capability_title_link(
     laws_hub_text: str,
 ) -> str:
     title = cap["title"]
-    if not laws_hub_exists:
-        return f"**{_md_cell(title)}**"
     anchor = f"cap-{cap['id']}"
-    if f'<a name="{anchor}"></a>' in laws_hub_text:
-        return f"**{_rel_link(root, page, title, LAWS_HUB_PAGE, anchor)}**"
-    return f"**{_rel_link(root, page, title, LAWS_HUB_PAGE)}**"
+    has_anchor = laws_hub_exists and f'<a name="{anchor}"></a>' in laws_hub_text
+    if (root / CAPABILITY_QUESTIONS).is_file():
+        guide = _rel_link(root, page, title, CAPABILITY_DIRECTORY / f"{cap['id']}.md")
+        theory = " · " + _rel_link(root, page, "Theory", LAWS_HUB_PAGE, anchor) if has_anchor else ""
+        return f"**{guide}**{theory}"
+    if laws_hub_exists:
+        return f"**{_rel_link(root, page, title, LAWS_HUB_PAGE, anchor if has_anchor else None)}**"
+    return f"**{_md_cell(title)}**"
 
 
 def _probe_link(root: Path, page: Path, tid: str) -> str:
@@ -413,6 +418,8 @@ def _format_cell_link(root: Path, page: Path, cap: dict, fam: dict) -> str:
     badge = _format_status_badge(cell)
     if cell["status"] == "no_probe":
         return badge
+    if (root / CAPABILITY_QUESTIONS).is_file():
+        return _rel_link(root, page, badge, CAPABILITY_DIRECTORY / f"{cap['id']}.md", f"family-{fam['family_id']}")
     iso = cap["active_isolating_tasks"]
     if len(iso) == 1 and iso[0] in fam["cohort_tasks"]:
         anchor = f"{fam['cohort_anchor']}-experiment-{iso[0]}"
@@ -566,13 +573,8 @@ def render_capability_matrix_section(
     all_families = matrix["all_families"]
     active_task_meta = matrix["active_task_meta"]
 
-    shown_desc = (
-        f"the top {len(top_families)} scoring selected families (ordered by recorded active-suite passes "
-        f"for quick scanning — not a formal scientific ranking or default-adoption claim)"
-        if len(all_families) > len(top_families)
-        else f"all {len(all_families)} selected families (ordered by recorded active-suite passes "
-        f"for quick scanning — not a formal scientific ranking or default-adoption claim)"
-    )
+    shown_desc = (f"{len(top_families)} of {len(all_families)}" if len(all_families) > len(top_families)
+                  else f"all {len(all_families)}")
 
     cap_reg_ref = (
         _rel_link(root, page, "`configs/forge/capabilities.json`", CAPABILITIES_REGISTRY)
@@ -585,15 +587,15 @@ def render_capability_matrix_section(
         "",
         "## Capability matrix",
         "",
-        (
-            f"Problem-side learning capabilities ({cap_reg_ref}) "
-            f"against {shown_desc}. Each cell aggregates each family's selected cohort strictly over "
-            f"active qualification-suite (`required` + `stretch`) **isolating** probes "
-            f"(`capabilities.isolates` only; bypassable `exercises` and separate diagnostic cohorts "
-            f"never fill selected cells). Click a capability for its theory/law bindings or click a cell "
-            f"for its recorded metrics and gates. Counts use whole-task verdicts. For a failed "
-            f"compound gate, inspect the individual metrics before attributing the failure to a capability."
-        ),
+        *([_rel_link(root, page, "Browse capabilities by question", CAPABILITY_DIRECTORY / "README.md")
+           + " or select a count to see the tests, outcomes and measurements behind it.", ""]
+          if (root / CAPABILITY_QUESTIONS).is_file() else []),
+        "Each cell counts **whole tests passed** out of the active tests that isolate that capability. "
+        "Required and stretch tests count. Contextual tests and separate diagnostic runs stay outside "
+        "the score. Check which condition missed a limit before drawing a conclusion about the cause.",
+        "",
+        f"The first table shows {shown_desc} selected families in order of recorded active-suite passes. "
+        f"This screening order cannot establish scientific superiority. Definitions come from {cap_reg_ref}.",
         "",
         (
             "**Status legend:** `✅ p/n` Passing (all isolating probes `PASS`) · "

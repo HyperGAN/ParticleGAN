@@ -232,7 +232,14 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
         assert BADGE_TEXT in "".join(root_el.itertext()), f"{tid}.svg missing schematic badge"
 
         md_text = md_path.read_text(encoding="utf-8")
-        instructions = md_text.split("## Reproduce This Experiment", 1)[1].split("## Annotation Provenance", 1)[0]
+        instructions = re.split(r"## (?:Reproduce This Experiment|Inspect the task)", md_text, 1)[1]
+        instructions = instructions.split("## Annotation Provenance", 1)[0]
+        if tid == "cap_cond_finite_sample_memorization":
+            assert "## Inspect the task and plan" in md_text
+            assert "plan unified-v21 --view discriminator_stability" in instructions
+            assert "without training" in instructions
+            table = md_text.split("| Family | Selected Candidate |", 1)[1]
+            assert table.index("**FAIL**") < table.index("`NOT MEASURED`")
         calls = re.findall(r"^python -m experiments\.forge (.+)$", instructions, re.M)
         assert calls
         for call in calls:

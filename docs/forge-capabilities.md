@@ -1,6 +1,8 @@
 # Problem-Side Learning Capabilities (`Law ↔ Capability ↔ Experiment`)
 
-A capability names an observable demand on a learner, such as generalizing beyond a fixed training set. Different recipes can meet the same demand in different ways. The capability lets us compare their behavior even as our explanation of that behavior changes. [Follow the critic example](forge-hill-climb-process.md#why-a-passing-control-changed-the-question).
+A capability names an observable demand on a learner, such as generalizing beyond a fixed training set. Different recipes can meet the same demand in different ways. The capability lets us compare their behavior even as our explanation of that behavior changes.
+
+[Choose a capability by question](../reports/forge/capabilities/README.md) · [Follow the critic example](forge-hill-climb-process.md#why-a-passing-control-changed-the-question) · [Check its three results](../reports/forge/capabilities/resist_finite_sample_critic_memorization.md#family-unified)
 
 ```mermaid
 flowchart TD
@@ -56,36 +58,44 @@ The machine-readable source of truth is [`configs/forge/capabilities.json`](../c
 
 | Theory Domain | Capability ID | Scope | Bound `laws.json` Sub-Law | Cross-Cutting Principles |
 | :--- | :--- | :--- | :--- | :--- |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `represent_disconnected_multimodal_support` | `generative` | `law1_aniso` | — |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `recover_anisotropic_local_covariance` | `generative` | `law1_aniso` | `gauge-invariance` |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `preserve_highd_full_rank_covariance` | `generative` | `law1_highd_rank` | `plug-in-bias` |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `interpolate_smooth_curved_manifold` | `generative` | `law1_chart` | — |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `recover_exact_discrete_codebook` | `generative` | `law1_chart` | — |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `resolve_noisy_discrete_atomic_support` | `generative` | `law1_chart` | — |
-| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | `preserve_codebook_recovery_across_noise_scales` | `generative` | `law1_chart` | — |
-| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `bound_critic_slope_and_logit_gauge` | `adversarial` | `law2_slope` | — |
-| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `maintain_scale_equivariant_critic_slope` | `adversarial` | `law2_slope` | `gauge-invariance` |
-| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `sustain_manifold_normal_dissipation` | `adversarial` | `law2_dissip` | — |
-| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `preserve_mixed_derivative_faithfulness` | `adversarial` | `law2_deriv` | `plug-in-bias` |
-| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | `resist_finite_sample_critic_memorization` | `adversarial` | `law2_gen` | `empirical-generalization` |
-| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `recover_partially_observed_distribution` | `generative` | `law3_obs` | `plug-in-bias` |
-| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `recover_cost_conditioned_optima` | `generative` | `law3_obs` | — |
-| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `resolve_multiscale_and_intrinsic_subspace_metric` | `generative` | `law3_metric` | `gauge-invariance` |
-| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `transport_across_beyond_horizon_valleys` | `generative` | `law3_metric` | — |
-| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `deconfound_conditional_fiber_and_tails` | `generative` | `law3_cond_fiber` | `plug-in-bias` |
-| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | `invert_bidirectional_encoder_fibers` | `generative` | `law3_bigan_inv` | — |
-| [`pullback-geometry`](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) | `control_functional_trust_and_kreiss_transients` | `general_dl` | `law4_narrow_trust` | `gauge-invariance`, `plug-in-bias` |
-| [`pullback-geometry`](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) | `preserve_operator_and_norm_realization_parity` | `general_dl` | `law4_bn_conv` | `gauge-invariance` |
-| [`pullback-geometry`](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) | `recover_deep_spectral_conditioning` | `general_dl` | `law4_cond` | `gauge-invariance` |
-| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | `preserve_multi_decade_scale_homogeneity` | `general_dl` | `law4_cond` | `gauge-invariance` |
-| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | `filter_nonstationary_shocks_and_cold_wakeups` | `general_dl` | `law4_cond` | — |
-| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | `preserve_clockfree_restart_invariance` | `general_dl` | `law4_cond` | — |
-| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | `tolerate_low_precision_quantization_noise` | `general_dl` | `law4_cond` | — |
-| [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | `contract_pure_adversarial_rotation` | `adversarial` | `law4_game` | — |
-| [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | `maintain_two_player_timescale_balance` | `adversarial` | `law4_game` | — |
-| [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | `resolve_multi_objective_pareto_conflict` | `adversarial` | `law4_game` | — |
-| [`energy-action`](theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting) | `minimize_per_step_compute_and_memory_overhead` | `variational_work` | `law5_step` | — |
-| [`energy-action`](theory-laws.md#41-formal-variational-objective-energy-action) | `minimize_finite_horizon_energy_to_quality` | `variational_work` | `law5_action` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`represent_disconnected_multimodal_support`](../reports/forge/capabilities/represent_disconnected_multimodal_support.md) | `generative` | `law1_aniso` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`recover_anisotropic_local_covariance`](../reports/forge/capabilities/recover_anisotropic_local_covariance.md) | `generative` | `law1_aniso` | `gauge-invariance` |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`preserve_highd_full_rank_covariance`](../reports/forge/capabilities/preserve_highd_full_rank_covariance.md) | `generative` | `law1_highd_rank` | `plug-in-bias` |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`interpolate_smooth_curved_manifold`](../reports/forge/capabilities/interpolate_smooth_curved_manifold.md) | `generative` | `law1_chart` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`recover_exact_discrete_codebook`](../reports/forge/capabilities/recover_exact_discrete_codebook.md) | `generative` | `law1_chart` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`resolve_noisy_discrete_atomic_support`](../reports/forge/capabilities/resolve_noisy_discrete_atomic_support.md) | `generative` | `law1_chart` | — |
+| [`representational-chart`](theory-laws.md#31-representational-chart-representational-and-chart-economy) | [`preserve_codebook_recovery_across_noise_scales`](../reports/forge/capabilities/preserve_codebook_recovery_across_noise_scales.md) | `generative` | `law1_chart` | — |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | [`bound_critic_slope_and_logit_gauge`](../reports/forge/capabilities/bound_critic_slope_and_logit_gauge.md) | `adversarial` | `law2_slope` | — |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | [`maintain_scale_equivariant_critic_slope`](../reports/forge/capabilities/maintain_scale_equivariant_critic_slope.md) | `adversarial` | `law2_slope` | `gauge-invariance` |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | [`sustain_manifold_normal_dissipation`](../reports/forge/capabilities/sustain_manifold_normal_dissipation.md) | `adversarial` | `law2_dissip` | — |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | [`preserve_mixed_derivative_faithfulness`](../reports/forge/capabilities/preserve_mixed_derivative_faithfulness.md) | `adversarial` | `law2_deriv` | `plug-in-bias` |
+| [`potential-force`](theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | [`resist_finite_sample_critic_memorization`](../reports/forge/capabilities/resist_finite_sample_critic_memorization.md) | `adversarial` | `law2_gen` | `empirical-generalization` |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | [`recover_partially_observed_distribution`](../reports/forge/capabilities/recover_partially_observed_distribution.md) | `generative` | `law3_obs` | `plug-in-bias` |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | [`recover_cost_conditioned_optima`](../reports/forge/capabilities/recover_cost_conditioned_optima.md) | `generative` | `law3_obs` | — |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | [`resolve_multiscale_and_intrinsic_subspace_metric`](../reports/forge/capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md) | `generative` | `law3_metric` | `gauge-invariance` |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | [`transport_across_beyond_horizon_valleys`](../reports/forge/capabilities/transport_across_beyond_horizon_valleys.md) | `generative` | `law3_metric` | — |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | [`deconfound_conditional_fiber_and_tails`](../reports/forge/capabilities/deconfound_conditional_fiber_and_tails.md) | `generative` | `law3_cond_fiber` | `plug-in-bias` |
+| [`identifiability`](theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | [`invert_bidirectional_encoder_fibers`](../reports/forge/capabilities/invert_bidirectional_encoder_fibers.md) | `generative` | `law3_bigan_inv` | — |
+| [`pullback-geometry`](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) | [`control_functional_trust_and_kreiss_transients`](../reports/forge/capabilities/control_functional_trust_and_kreiss_transients.md) | `general_dl` | `law4_narrow_trust` | `gauge-invariance`, `plug-in-bias` |
+| [`pullback-geometry`](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) | [`preserve_operator_and_norm_realization_parity`](../reports/forge/capabilities/preserve_operator_and_norm_realization_parity.md) | `general_dl` | `law4_bn_conv` | `gauge-invariance` |
+| [`pullback-geometry`](theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) | [`recover_deep_spectral_conditioning`](../reports/forge/capabilities/recover_deep_spectral_conditioning.md) | `general_dl` | `law4_cond` | `gauge-invariance` |
+| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | [`preserve_multi_decade_scale_homogeneity`](../reports/forge/capabilities/preserve_multi_decade_scale_homogeneity.md) | `general_dl` | `law4_cond` | `gauge-invariance` |
+| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | [`filter_nonstationary_shocks_and_cold_wakeups`](../reports/forge/capabilities/filter_nonstationary_shocks_and_cold_wakeups.md) | `general_dl` | `law4_cond` | — |
+| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | [`preserve_clockfree_restart_invariance`](../reports/forge/capabilities/preserve_clockfree_restart_invariance.md) | `general_dl` | `law4_cond` | — |
+| [`temporal-filtering`](theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory) | [`tolerate_low_precision_quantization_noise`](../reports/forge/capabilities/tolerate_low_precision_quantization_noise.md) | `general_dl` | `law4_cond` | — |
+| [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | [`contract_pure_adversarial_rotation`](../reports/forge/capabilities/contract_pure_adversarial_rotation.md) | `adversarial` | `law4_game` | — |
+| [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | [`maintain_two_player_timescale_balance`](../reports/forge/capabilities/maintain_two_player_timescale_balance.md) | `adversarial` | `law4_game` | — |
+| [`symplectic-game`](theory-laws.md#36-symplectic-game-symplectic-multi-player-and-multi-objective-game-dynamics) | [`resolve_multi_objective_pareto_conflict`](../reports/forge/capabilities/resolve_multi_objective_pareto_conflict.md) | `adversarial` | `law4_game` | — |
+| [`energy-action`](theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting) | [`minimize_per_step_compute_and_memory_overhead`](../reports/forge/capabilities/minimize_per_step_compute_and_memory_overhead.md) | `variational_work` | `law5_step` | — |
+| [`energy-action`](theory-laws.md#41-formal-variational-objective-energy-action) | [`minimize_finite_horizon_energy_to_quality`](../reports/forge/capabilities/minimize_finite_horizon_energy_to_quality.md) | `variational_work` | `law5_action` | — |
+
+To edit a question or clarify a control, update
+[`docs/capability-questions.json`](capability-questions.json). The
+[guide generator](../experiments/forge/capability_docs.py) joins that text
+with the same selected outcomes as the matrix. Rebuild the guides with
+`python reports/forge/regenerate_technique_inventory.py`, then refresh the
+experiment links with `python -m experiments.forge.experiment_docs`.
+The text never sets thresholds, selects a recipe or changes a grade.
 
 ## 5. Audit the mapping
 

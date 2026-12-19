@@ -4,10 +4,12 @@
 
 # DCGAN Throughput Benchmark: 256x256 RGB (B=16, W=64) (`dcgan_performance_r256`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 5.1](../LAWS_HUB.md#law5_step) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) |
+| **Context only** | [How much time and memory does a useful update cost?](../capabilities/minimize_per_step_compute_and_memory_overhead.md) |
 | **Theory Domains** | [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(exercises)* |
 | **Edge Cases** | `throughput-scaling` `dcgan-conv2d` `high-res-conv` `energy-telemetry` `mock-data-only` |
 | **Primary View (`discriminator_stability`)** | Not in `discriminator_stability` |
@@ -25,7 +27,7 @@ Primary high-resolution 256x256 RGB DCGAN compute, VRAM, and NVML energy benchma
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
@@ -33,7 +35,7 @@ Primary high-resolution 256x256 RGB DCGAN compute, VRAM, and NVML energy benchma
 
 ### Exercises (Contextual)
 
-- **[`minimize_per_step_compute_and_memory_overhead`](../LAWS_HUB.md#cap-minimize_per_step_compute_and_memory_overhead) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
+- **[`minimize_per_step_compute_and_memory_overhead`](../capabilities/minimize_per_step_compute_and_memory_overhead.md) — Per-Step Compute, Memory-State & Sync Economy** (`variational_work`) ([theory](../../../docs/theory-laws.md#43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting)) — Sustain high per-step physical throughput and bounded optimizer/training memory footprint across high-resolution, wide-channel, and large-batch workloads without excessive host-device synchronizations or avoidable autodiff dispatch overhead.
 
 ## Laws & Edge Cases Targeted
 
@@ -54,11 +56,12 @@ Reverse-over-reverse double backprop (`create_graph=True`), ambient O(BKD) pixel
 ## Protocol & Architecture Diagram
 
 ```mermaid
-flowchart LR
-    P["Prior: particle_cloud (sigma=0.0, P=256, z=128)"] --> G["DCGAN Generator (256x256 RGB, W=64)"]
-    M["Mock Uniform -1..1 RGB Batch (B=16)"] --> D["DCGAN Critic (4x4 Linear Head)"]
+flowchart TD
+    P["Prior: particle_cloud (sigma=0.0, P=256, z=128)"] --> G["DCGAN generator, 256×256 RGB, width 64"]
+    M["Mock uniform RGB data, B=16"] --> D["DCGAN critic, 4×4 linear head"]
     G --> D
-    D --> T["Timing & Memory Telemetry (3w + 10m updates)"]
+    D --> T["3 warmup and 10 measured updates"]
+    T --> R["Report throughput, latency and memory"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -136,13 +139,17 @@ flowchart LR
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **PASS** | — | 558 J | completed_updates=13, finite_update_fraction=1, first_update_ms=739.3, images_per_second=456.3 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `axiom-v6` | `axiom` | NVIDIA RTX A6000 | `29cfbe70` | **PASS** | — | 531 J | completed_updates=13, finite_update_fraction=1, first_update_ms=626.1, images_per_second=433.3 | [readout-69f7d043a14e2780fb2cdd4a.json](../records/readout-69f7d043a14e2780fb2cdd4a.json) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["dcgan_performance_r256"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_r256")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view dcgan_performance --all-tiers | jq '.tasks[] | select(.task == "dcgan_performance_r256")'
 ```
 
 **Declaration & Source Files:**

@@ -10,23 +10,24 @@ ParticleGAN draws latent codes from a table of vectors called *particles*.
 By default, the generator and the table learn together. You supply the networks
 and data. A *recipe* selects the losses, optimizers, critic penalty and prior updates.
 
-[Install and try it](#install) · [Train a GAN](#train-a-gan) · [Research loop](docs/forge-hill-climb-process.md) · [API](docs/api.md#reference-index) · [Contributor guide](docs/contributing.md) · [Tests](docs/testing.md)
+[Install and try it](#install) · [Train a GAN](#train-a-gan) · [Research portal](https://hypergan.github.io/ParticleGAN/) · [Research loop](docs/forge-hill-climb-process.md) · [API](docs/api.md#reference-index) · [Contributor guide](docs/contributing.md) · [Tests](docs/testing.md)
 
 ## How we investigate GAN failures
 
 **What lets a GAN reach and sustain high sample quality with less energy?** We use
 Forge, our experiment framework, to investigate why training breaks down.
 
-| Starting point | Question | Example |
-| --- | --- | --- |
-| [Working theory](docs/theory-laws.md) | When should training fail, and why? | A large critic can memorize a small fixed dataset even if it sees every example at each update. |
-| [Capability](docs/forge-capabilities.md) | What must any learner be able to do? | Generalize to fresh examples while still giving the generator useful feedback. |
-| [Experiment](reports/forge/experiments/cap_finite_sample_critic_memorization.md) | Which observations distinguish competing explanations? | Change critic size or the supply of fresh data and measure the gap between training and held-out scores. |
+- **[Working theory](docs/theory-laws.md) · When should training fail?**
+  A large critic can memorize a small fixed dataset even if it sees every example at each update.
+- **[Capability](reports/forge/capabilities/resist_finite_sample_critic_memorization.md) · What must the learner do?**
+  The critic must generalize to fresh examples while still giving the generator useful feedback.
+- **[Experiment](reports/forge/experiments/cap_finite_sample_critic_memorization.md) · How can we tell?**
+  Change critic size or the supply of fresh data. Compare scores on training and held-out examples and check sample quality.
 
 A recipe proposes **how** to meet that demand. We also work backwards from a
 surprise. A result can expose a shortcut in the test, reveal a missing
 capability or change the theory. The original measurement stays on record.
-[Follow the critic example from a surprising result to the next prediction](docs/forge-hill-climb-process.md#why-a-passing-control-changed-the-question).
+[Follow the critic example](docs/forge-hill-climb-process.md#why-a-passing-control-changed-the-question) · [Browse capabilities by question](reports/forge/capabilities/README.md)
 
 ## Current research default
 
@@ -39,11 +40,11 @@ schedule. [`get_recipe()`](particlegan/recipes.py) selects it today. Use
 Full suite     ████████████████████████████████████████████░░░░░░  68/77 PASS · 88.3%
 ```
 
-On the recorded rev-27 NVIDIA L4 suite, **`unified-v21` passed 68 fixed full-suite
-tests (69/78 total including diagnostic), failed 8, and had 1 hardware-blocked**
-(+4 wins, 0 regressions vs matched `unified-v20`). Forge screening reached Tier 1.
-Calibration remains blocked and independent confirmation is still open
-(`default_adoption: false`).
+On NVIDIA L4, **68 of 77 tests passed, 8 failed and 1 was hardware-blocked**.
+Including the separate diagnostic gives 69 passes in 78 tests. On the same
+revision 27 suite, `unified-v21` gained four passes over `unified-v20` with
+no regressions. It reached screening Tier 1. Calibration remains blocked
+and independent confirmation is open (`default_adoption: false`).
 [Unified results](reports/forge/families/unified.md) · [Full-suite outcomes](reports/forge/technique-inventory.md#full-suite-results--failures-included)
 
 ## Install
@@ -165,78 +166,108 @@ and which controls and independent checks a conclusion still needs.
 ### Reading the evidence
 
 The [capability matrix](reports/forge/technique-inventory.md#capability-matrix)
-counts whole experiments that directly test each capability. Check which
-condition missed its threshold before explaining a failure. In a
-[conditional memorization test](reports/forge/experiments/cap_cond_finite_sample_memorization.md),
-Unified-v21 passed the large-critic checks. The **small critic** missed two
-limits, so the experiment failed. [Trace this result back to the theory](docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell).
+counts whole experiments that directly test each capability. Unified-v21
+passed [one of three tests of critic generalization](reports/forge/capabilities/resist_finite_sample_critic_memorization.md#family-unified).
+In the [conditional test](reports/forge/experiments/cap_cond_finite_sample_memorization.md),
+the large critic passed. The **small critic** missed both the sample quality
+and overfitting limits. That result challenges an explanation based on the
+large critic’s capacity alone. [Follow the measurements back to the theory](docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell).
 
-Explore the live research and benchmark evidence across three synchronized views.
+- On [GitHub Pages](https://hypergan.github.io/ParticleGAN/), start with a
+  question and compare the experiments that test it.
+- In the [Hugging Face Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard),
+  search for a capability and inspect each recipe’s results, measurements and training clips.
+  The [dataset](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence) has the underlying tables.
+- On GitHub, the [technique inventory](reports/forge/technique-inventory.md)
+  is the current leaderboard. Follow the [theory map](reports/forge/LAWS_HUB.md)
+  or look up a task in the [experiment catalog](reports/forge/experiments/README.md).
 
-- **[Research Portal (GitHub Pages)](https://hypergan.github.io/ParticleGAN/)** — searchable documentation portal with interactive leaderboard, NVML energy Pareto scatter, evolving laws, family narratives, and dedicated per-experiment pages.
-- **[Interactive Leaderboard Space (Hugging Face)](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)** — live receipt explorer, Laws × Family matrix, Experiment Deep-Dive schematics, and side-by-side training GIFs streamed from [`HyperGAN/particlegan-forge-evidence`](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence).
-- **[Technique Inventory (GitHub)](reports/forge/technique-inventory.md)** — the single canonical status page in Git (including the generated **[Capability Matrix](reports/forge/technique-inventory.md#capability-matrix)** showing the active hill-climb frontier across top families), alongside **[Experiments, capabilities and working theory](reports/forge/LAWS_HUB.md)** and the **[Experiment Catalog](reports/forge/experiments/README.md)**. Other report pages are historical records.
+### Why the pass counts differ
 
-The published results below identify their recipe, task and hardware cohort.
+The [Unified family report](reports/forge/families/unified.md) follows the same
+recipe across several ways of counting. The revision 27 results on NVIDIA L4
+come from one source (`28e07bfc8`, snapshot `ced38a411fcb`), seed 0 and
+`deterministic_orthogonal_` initialization.
 
-- **The selected public default and promoted rev-27 screening cohort (`unified-v21`) are explicitly disclosed.** Across matched
-  single-`source_digest` Colab NVIDIA L4 Forge evaluations (`28e07bfc8`, snapshot `ced38a411fcb`,
-  `seed = 0`, `deterministic_orthogonal_`), the selected research default **`unified-v21`**
-  (`DEFAULT_RECIPE = "unified_v21"`, `particlegan/_unified_v21/`, `default_adoption: false`) reaches
-  **`Screening Tier 1`** (`18/18` Tier-1 PASS = `14/14` required [+3 vs `v20`'s `11/14`] + `4/4`
-  stretch), **`44/45` required PASS** (`+3` vs `v20`'s `41/45`; **`105/110`** counted view
-  requirements = `31/31` T1, `67/72` T2, `7/7` T3), **`68/77` fixed full suite (`88.3%`) /
-  `69/78` total (`69/77` non-blocked runnable = `89.6%`)** (`24/32` stretch [+1 vs `v20`] + `1/1`
-  diagnostic `bn_dcgan_rgb32_b256_diagnostic`, `0` INVALID, `0` INCOMPLETE/TIMEOUT, `1` expected L4
-  hardware `BLOCKED` `grid25_convergence_efficiency`, `686.11 kJ` NVML energy / `5.51 h` wall),
-  **`+4` net wins (`0` regressions)** vs matched `unified-v20` (`65/78` rev-27) by flipping
-  **`cap_cond_carrier_lockdown`** (T1-req), **`cap_cond_fiber_bipolar_det`** (T1-req),
-  **`cap_cond_secant_and_thermal`** (T1-req), and **`cap_highd_cond_fiber_bank`** (T2-str) UP to
-  PASS, **`65/71` (`64/70` fixed = `91.4%`, `0` diffs)** on the rev-26 comparison policy at
-  **`547.01 kJ`** (`-2.5%` / `-14.29 kJ` vs `unified-v20`'s `561.30 kJ`), **`3/3`** Tier-3 endurance
-  (`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`), and **`21/26` runnable PASS
-  (`13/17` dynamical probes: `1/3` L1, `3/3` L2, `3/5` L3, `5/5` L4, `1/1` L5; `0` diffs vs `v20`)**
-  on Colab NVIDIA L4 `aligned-laws-v5` at **`75.30 kJ`** for the 17 probes (`-4.0%` vs
-  `unified-v20`'s `78.45 kJ`; `188.11 kJ` across 26 runnable tasks). Prior presets
-  **`unified_v20`** (`get_recipe("unified_v20")`, 0.18.x default, `de32c8c19f67`, uncontended L4
-  `dcgan_r256` record `5.178 J/step` / `90.93 ms/step` in
-  [`l4-unified-v20-energy-benchmark.json`](reports/forge/studies/l4-unified-v20-energy-benchmark.json)),
-  **`unified_v19`** (`get_recipe("unified_v19")`, 0.17.0 default, `98ecdf47c2b3`,
-  `17/17` L4 `aligned-laws-v5` probes at `5.64 kJ/PASS`, `65/70` fixed / `66/71` total rev-26 PASS,
-  [`l4-unified-v19-energy-benchmark.json`](reports/forge/studies/l4-unified-v19-energy-benchmark.json)),
-  **`unified_v18`** (`get_recipe("unified_v18")`, `ff1aacf48df6`,
-  [`l4-unified-v18-energy-benchmark.json`](reports/forge/studies/l4-unified-v18-energy-benchmark.json)),
-  and **`unified_v17`** (`get_recipe("unified_v17")`, `0.16.x`, `63ffef5de68b`, PR #709;
-  [`readout-4073c1be`](reports/forge/records/readout-4073c1be2458b0743355360e.json),
-  [`l4-unified-v15-v16-v17-energy-benchmark.json`](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json),
-  [`rtx-a6000-unified-v17-energy-benchmark.json`](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json))
-  remain explicitly available (`particlegan/_unified_v20/` is preserved byte-identical to `origin/develop`).
-  On the canonical [technique inventory](reports/forge/technique-inventory.md)
-  (`configs/forge/selections/family-current-v1.json`, `discriminator_stability` rev-27 on
-  `NVIDIA L4` across all 13 families with `default_adoption: false` and prior rev-26/rev-23/rev-22
-  selections preserved byte-for-byte in `configs/forge/selections/history/` and
-  `manifest.archived_policies`),
-  `unified` pins **`unified-v21`** (`68/77` fixed full suite = `88.3%`, `69/78` total, `105/110`
-  counted view requirements, `Screening Tier 1`), `axiom` pins
-  `axiom-v6` (`31/77` fixed, `56/110` counted view requirements), and `wfr_core`
-  pins `wfr-core` (`19/77` fixed, `47/110` counted view requirements); full
-  rev-27 L4 receipts, freshly rendered actual-training GIFs, and NVIDIA L4 NVML energy benchmarks
-  are published across [LAWS_HUB.md](reports/forge/LAWS_HUB.md), all experiment pages, GitHub
-  Pages, and Hugging Face.
-  Source-bound scope corrections in
-  [`reports/forge/evidence-corrections-2026-11-08.json`](reports/forge/evidence-corrections-2026-11-08.json)
-  and [`reports/forge/evidence-corrections-2026-11-26.json`](reports/forge/evidence-corrections-2026-11-26.json)
-  remain preserved without rewriting historical receipts.
-  See the [Unified family report](reports/forge/families/unified.md),
-  [Axiom family report](reports/forge/families/axiom.md), and
-  [Axiom v6 study](reports/axiom/axiom-v6-study.md). Forge's screening calibration remains
-  provisional (`BLOCKED` under `criteria-v1.json`; see
-  [r3-calibration-holdout](reports/forge/studies/r3-calibration-holdout.md)), Tier 2/3 full-tier
-  qualification is incomplete, and all remaining `unified-v21` non-passes (`8` rev-27 FAIL:
-  `vector_anisotropic`, `fl_law4_cond_swap_deep_critic_v2`, `global_minima_algebraic_net`,
-  `cap_cond_finite_sample_memorization`, `cap_small_batch_critic_generalization`,
-  `fl_law1_aniso_unequal_modes`, `model_misgan_four_mode`, `slider_adapter_combined_stretch`;
-  `1` expected L4 hardware `BLOCKED`: `grid25_convergence_efficiency`) stay explicitly visible.
+- **44/45 required tests passed.** These are the distinct tests that determine
+  screening progress. Unified-v21 passed all 14 Tier 1 requirements, up from
+  11 for Unified-v20. Tier 2 and Tier 3 qualification remain incomplete.
+- **105/110 requirements passed.** Several views require the same tests.
+  Counting each use gives 31/31 in Tier 1, 67/72 in Tier 2 and 7/7 in Tier 3.
+- **68/77 full-suite tests passed.** Add 24/32 stretch tests to the 44 required
+  passes. The batch-normalization diagnostic passed separately. The recorded
+  evaluation across all 78 tasks used 686.11 kJ over 5.51 hours.
+
+<details>
+<summary>Which tests changed or failed on revision 27?</summary>
+
+Unified-v21 gained three required passes (`cap_cond_carrier_lockdown`,
+`cap_cond_fiber_bipolar_det`, `cap_cond_secant_and_thermal`) and one stretch
+pass (`cap_highd_cond_fiber_bank`) over the matched Unified-v20 run. Tier 1
+including stretch reached 18/18. All three endurance tests passed
+(`ring_extension_v2`, `five_word_joint_hold_v2`, `grid100_14k`).
+
+Eight tests failed numerically.
+
+- `vector_anisotropic`
+- `fl_law4_cond_swap_deep_critic_v2`
+- `global_minima_algebraic_net`
+- `cap_cond_finite_sample_memorization`
+- `cap_small_batch_critic_generalization`
+- `fl_law1_aniso_unequal_modes`
+- `model_misgan_four_mode`
+- `slider_adapter_combined_stretch`
+
+The hardware requirement blocked `grid25_convergence_efficiency` on L4.
+There were no invalid, incomplete or timed-out runs. The blocked task stays
+in the denominator. [Check the individual gates](reports/forge/families/unified.md#current-benchmark).
+
+</details>
+
+<details>
+<summary>Earlier policies, energy measurements and selection history</summary>
+
+The revision 26 comparison uses a smaller suite. Unified-v21 and Unified-v20
+passed the same 64/70 fixed tests (65/71 with the diagnostic). They used
+547.01 kJ and 561.30 kJ respectively. On the separate `aligned-laws-v5` L4
+comparison, Unified-v21 passed 21/26 runnable tasks using 188.11 kJ. The
+17 dynamics probes used 75.30 kJ, down from 78.45 kJ with Unified-v20 for the
+same outcomes. The 13 passes split across Laws 1–5 as 1/3, 3/3, 3/5, 5/5
+and 1/1.
+
+Earlier presets are available by name. Compare hardware and workloads
+before comparing their energy costs.
+
+- [`unified_v20` on L4](reports/forge/studies/l4-unified-v20-energy-benchmark.json)
+  (0.18.x default, `de32c8c19f67`). Its uncontended DCGAN r256 measurement
+  was 5.178 J/step and 90.93 ms/step.
+- [`unified_v19` on L4](reports/forge/studies/l4-unified-v19-energy-benchmark.json)
+  (0.17.0 default, `98ecdf47c2b3`). It passed 17/17 `aligned-laws-v5` probes
+  at 5.64 kJ/PASS and 65/70 fixed tests on revision 26 (66/71 with the diagnostic).
+- [`unified_v18` on L4](reports/forge/studies/l4-unified-v18-energy-benchmark.json)
+  (`ff1aacf48df6`).
+- [`unified_v17` readout](reports/forge/records/readout-4073c1be2458b0743355360e.json)
+  (0.16.x, `63ffef5de68b`, PR #709) with separate
+  [L4](reports/forge/studies/l4-unified-v15-v16-v17-energy-benchmark.json) and
+  [RTX A6000](reports/forge/studies/rtx-a6000-unified-v17-energy-benchmark.json) results.
+
+The [selection record](configs/forge/selections/family-current-v1.json)
+identifies the recipe for each family. The [inventory](reports/forge/technique-inventory.md)
+keeps older measurements tied to their sources. For example,
+[Axiom v6](reports/forge/families/axiom.md) has 31/77 full-suite passes and
+56/110 counted requirements. [WFR-Core](reports/forge/families/wfr_core.md)
+has 19/77 and 47/110 respectively. See the [Axiom v6 study](reports/axiom/axiom-v6-study.md)
+and [selection history](configs/forge/selections/history/).
+
+[Calibration](reports/forge/studies/r3-calibration-holdout.md) remains blocked.
+The [November 8](reports/forge/evidence-corrections-2026-11-08.json) and
+[November 26](reports/forge/evidence-corrections-2026-11-26.json) corrections
+explain which conclusions the original measurements support.
+
+</details>
+
+### Controlled comparisons
+
 - **Controlled prior comparison** ([matched prior ablation, 2026-10-25](reports/prior-ablation-2026-10-25/README.md)).
   Each arm changes only the prior policy. Architecture, data, budget, seed 0 and
   the initial table are the same. These are one-seed diagnostics with no

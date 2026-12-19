@@ -25,9 +25,9 @@
     "temporary-allocations",
     "redundant-matrix-products"
   ],
-  "intuition": "Normalize measured optimizer CPU time and matrix work to the forward and backward that produced the same gradient. Bound peak extra allocations and complete live optimizer tensor storage per parameter.",
-  "failure_mode": "Unnecessary products raise compute, a discarded tensor lifts the allocator peak, and aliases in nested state defeat shallow or non-deduplicating counters. A skipped update is ineligible.",
-  "protocol_notes": "One CPU thread. Three warmed blocks of eight real dense FP32 public Adam updates. A population progress requirement, matched replay and three damage controls bind the cost to useful work.",
-  "diagram_kind": "dcgan_scaling",
+  "intuition": "How much CPU time and memory does an optimizer update add? Compare its CPU time and matrix work with the forward and backward passes that produced the same gradient. Measure temporary allocations and stored optimizer state separately.",
+  "failure_mode": "Extra matrix products can raise the work ratio. A temporary tensor can raise peak memory even after it is freed. Nested or shared tensors can fool a simple state counter. Skipping an update makes the run ineligible.",
+  "protocol_notes": "Use one CPU thread for FP32 linear regression. Warm up for 4 updates, then measure 3 blocks of 8 public Adam updates. Final population mean squared error must fall to at most 90% of its initial value. Matched replay and three deliberately damaged controls check the measurements.",
+  "diagram_kind": "cpu_update_overhead",
   "custom_mermaid": null
 }

@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 
 from .contracts import file_hash, identifier, read_json, stable_hash
-from . import capability_matrix, family_documentation, laws_registry
+from . import capability_docs, capability_matrix, family_documentation, laws_registry
 from .capabilities import evaluation_rows
 from .views import (COUNTED_OR_HELD, is_stretch, stretch_note,
                     task_evaluation_fingerprint, task_execution_fingerprint)
@@ -35,17 +35,10 @@ TIERS = BASE_TIERS
 COVERAGE_PREFLIGHT = Path("reports/forge/tier-coverage-20261014/preflight.json")
 
 _LAW_STATUS_DISPLAY = {
-    "addressed": "Addressed",
-    "partial": "Partial",
-    "unaddressed": "Unaddressed",
+    "addressed": "Mechanism described",
+    "partial": "Partial mechanism",
+    "unaddressed": "No mechanism described",
     "not_applicable": "N/A",
-}
-
-_LAW_STATUS_MATRIX = {
-    "addressed": "✅ Addressed",
-    "partial": "🟡 Partial",
-    "unaddressed": "⬜ Unaddressed",
-    "not_applicable": "➖ N/A",
 }
 
 
@@ -881,6 +874,10 @@ def build_progress(root: Path, publication: dict, *, selection_card: dict | None
     documented, tag_definitions = family_documentation.load_family_documentation(root, families, load)
     laws = laws_registry.load_laws(root, load=load)
     cap_catalog = capability_matrix.load_capability_catalog(root, load=load, laws=laws, tasks=tasks)
+    questions = capability_matrix.CAPABILITY_QUESTIONS
+    if cap_catalog and (root / questions).is_file():
+        inputs[questions.as_posix()] = file_hash(root / questions)
+        inputs["experiments/forge/capability_docs.py"] = file_hash(Path(capability_docs.__file__))
     for family in families.values():
         family.update(documented.get(family["id"], {"tags": [], "documentation": None}))
         illustration = (family.get("documentation") or {}).get("illustration")
@@ -1413,6 +1410,8 @@ def _quick_nav_bar(root, page, progress, *, on_leaderboard=False):
     else:
         items.append(link(root, page, "← Family leaderboard", "reports/forge/technique-inventory.md"))
     if progress.get("capability_catalog"):
+        if (root / capability_matrix.CAPABILITY_QUESTIONS).is_file():
+            items.append(link(root, page, "Capabilities by question", capability_matrix.CAPABILITY_DIRECTORY / "README.md"))
         items.append(link(root, page, "Capability Matrix", "reports/forge/technique-inventory.md", "capability-matrix"))
     if (root / LAWS_HUB_PAGE).is_file():
         items.append(link(root, page, "Experiments, capabilities and working theory", LAWS_HUB_PAGE.as_posix()))
@@ -1445,7 +1444,7 @@ def _r256_measurement(publication, row, *, root=None):
                     and record.get("trainer_family") == family_id
                     and record.get("candidate_id") == candidate_id):
                 result = record.get("result", {})
-                if performance_status(result) == "COMPLETE":
+                if not record.get("contended") and not result.get("contended") and performance_status(result) == "COMPLETE":
                     median = result.get("metrics", {}).get("update_ms_median")
                     if isinstance(median, (int, float)):
                         return float(median), record.get("receipt")
@@ -1597,8 +1596,9 @@ def _laws_matrix_section(root, progress, page, selected):
         "## How families address the current laws", "",
         f"> *\"{registry['epigraph']}\"*", "",
         f"{registry['epistemic_note']} (Status: `{registry['epistemic_status']}`.)" + ref_suffix, "",
-        "Each cell summarizes how the family's documented mechanism relates to the corresponding law in "
-        "`configs/forge/laws.json`. Editorial mechanism notes never alter scientific grades.", "",
+        "Each cell describes what a recipe tries to do. Even a documented mechanism can fail a direct test. "
+        "See the [capability matrix](#capability-matrix) for measured results." if progress.get("capability_catalog")
+        else "Each cell describes the recipe's proposed mechanism. Outcomes require a separate test.", "",
         header,
         divider,
     ]
@@ -1611,11 +1611,11 @@ def _laws_matrix_section(root, progress, page, selected):
             if not entry:
                 row_cells.append("—")
                 continue
-            status_badge = _LAW_STATUS_MATRIX.get(entry["status"], cell(entry["status"]))
+            status_badge = _LAW_STATUS_DISPLAY.get(entry["status"], cell(entry["status"]))
             mech = entry["mechanism"]
             if len(mech) > 72:
                 mech = mech[:69].rstrip() + "..."
-            status_link = link(root, page, status_badge, family["page"], "how-it-addresses-laws")
+            status_link = link(root, page, status_badge, family["page"], f"mechanism-{law['id']}")
             row_cells.append(f"{status_link} — {cell(mech)}")
         lines.append("| " + " | ".join(row_cells) + " |")
     return lines + [""]
@@ -1697,7 +1697,8 @@ def _family_laws_section(root, page, family, laws_registry_data):
         f"## How {family['label']} addresses the current laws", "",
         f"> *\"{laws_registry_data['epigraph']}\"*", "",
         f"{laws_registry_data['epistemic_note']} " + ref_text, "",
-        "| Law | Status | Primary mechanism |",
+        "These mechanisms describe the recipe's design. Check the test results to see where it worked.", "",
+        "| Law | Mechanism coverage | Primary mechanism |",
         "| --- | --- | --- |",
     ]
     for law in laws:
@@ -1709,9 +1710,12 @@ def _family_laws_section(root, page, family, laws_registry_data):
             law_cell = _doc_link(root, page, law_label, doc_path, law.get("doc_anchor"))
         else:
             law_cell = cell(law_label)
-        badge = _LAW_STATUS_MATRIX.get(entry["status"], cell(entry["status"]))
+        badge = _LAW_STATUS_DISPLAY.get(entry["status"], cell(entry["status"]))
         lines.append(f"| {law_cell} | {badge} | {cell(entry['mechanism'])} |")
     lines.append("")
+    questions_path = root / capability_matrix.CAPABILITY_QUESTIONS
+    show_questions = questions_path.is_file() and not family.get("historical_only") and not family.get("solution_page")
+    questions = read_json(questions_path) if show_questions else {}
     for law in laws:
         entry = mechanisms.get(law["id"])
         if not entry:
@@ -1719,8 +1723,18 @@ def _family_laws_section(root, page, family, laws_registry_data):
         status_label = _LAW_STATUS_DISPLAY.get(entry["status"], entry["status"])
         prov_tag = " · provisional law" if law.get("status") == "provisional" else ""
         lines += [
+            f'<a name="mechanism-{law["id"]}"></a>', "",
             f"### {law['short_label']} — {law['title']} ({status_label}{prov_tag})", "",
             f"*{law['question']}*", "",
+        ]
+        ids = dict.fromkeys(cid for sub in law.get("sub_laws", []) for cid in sub.get("capabilities", []))
+        if questions and ids:
+            lines += ["**Check the evidence**", ""]
+            for cid in ids:
+                target = capability_matrix.CAPABILITY_DIRECTORY / f"{cid}.md"
+                lines.append("- " + link(root, page, questions[cid]["question"], target, f"family-{family['id']}"))
+            lines += ["", "**Recipe details**", ""]
+        lines += [
             f"- **Mechanism:** {entry['mechanism']}",
             f"- **How it works:** {entry['how_it_works']}",
             f"- **Known limits:** {entry['known_limits']}", "",
@@ -2199,8 +2213,18 @@ def render_family(root: Path, publication: dict, family: dict) -> str:
                   frozen_evidence + " · " +
                   link(root, page, "Complete recipe, prior, initialization and sampling bindings", "reports/forge/technique-inventory.json"), "",
                   "Selection: " + cell(row.get("selection", {}).get("selection_kind", "canonical fallback")) + ". " +
-                  cell(row.get("selection", {}).get("reason", "No qualified configuration has been selected.")), "",
-                  "</details>", "", *_table_header(tiers=report_tiers, held=held_views)]
+                  cell(row.get("selection", {}).get("reason", "No qualified configuration has been selected.")), ""]
+        if (row.get("candidate_revision") == "4c9bd0d3eb929016494761fa1aaee2ccf16368aa0b76a5ce1ea5ce60c67c5cc5"
+                and row.get("bindings", {}).get("source_origin_commit") == "28e07bfc892d2f7ddceacff40a1ae88f19123dc1"
+                and "548.84 kJ" in row.get("selection", {}).get("reason", "")):
+            # Keep the selection card verbatim. Link the correction to the exact frozen run.
+            lines += [
+                "**Energy correction.** The 71 revision 26 receipts total **547.01 kJ**. "
+                "The selection text above records an inconsistent 548.84 kJ. "
+                + link(root, page, "Check the task list and receipt sum", "docs/forge-hill-climb-process.md",
+                       "which-energy-total-applies-to-unified-v21") + ".", "",
+            ]
+        lines += ["</details>", "", *_table_header(tiers=report_tiers, held=held_views)]
         if row.get("selection", {}).get("measurement_complete"):
             lines[-2:-2] = ["Complete current Tier 1 measurement in: " +
                             ", ".join(row["selection"]["measurement_views"]) +
@@ -2552,4 +2576,7 @@ def generated_pages(root: Path, publication: dict) -> dict[Path, str]:
                            publication["family_progress"].get("configuration_families", []) +
                            publication["family_progress"].get("historical_families", []))}
     pages[root / PROBLEM_PAGE] = render_problem_list(root, publication, root / PROBLEM_PAGE)
+    if (root / capability_matrix.CAPABILITY_QUESTIONS).is_file():
+        selected = list(_selected_cohorts(publication["family_progress"]))
+        pages.update(capability_docs.render_capability_guides(root, publication, selected))
     return pages

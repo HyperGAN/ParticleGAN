@@ -2,7 +2,9 @@
 
 <a id="empirical-learnings-governance-and-failure-postmortems"></a>
 
-Which failures changed our explanation, and which observations could still distinguish the alternatives? This record follows those questions from the measured trajectory to the next prediction. The claims ledger records earlier conclusions that were narrowed or falsified. The postmortems bind results to the recipe, task and hardware that produced them. The companion theory gives the mathematical conditions under which each explanation applies. [Agent research loop](forge-hill-climb-process.md) · [Working theory of adversarial learning](theory-laws.md)
+Which failures changed our explanation, and which observations could still distinguish the alternatives? This record follows those questions from the measured trajectory to the next prediction. The claims ledger records earlier conclusions that were narrowed or falsified. The postmortems bind results to the recipe, task and hardware that produced them.
+
+[Agent research loop](forge-hill-climb-process.md) · [Capabilities by question](../reports/forge/capabilities/README.md) · [Working theory of adversarial learning](theory-laws.md)
 
 ---
 
