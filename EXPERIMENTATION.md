@@ -1,6 +1,16 @@
 # Experimentation with ParticleGAN Forge — read before running ideas
 
-Start with the [agent research loop for GAN stabilization](docs/forge-hill-climb-process.md) when an experiment produces a surprise. Compare the observed metric and control margins with the prediction. The next step may be to inspect saved evidence, strengthen the probe, name a missing capability or revise a training recipe. Forge records what ran and under which conditions. Use the commands below once you have a bounded question. Terms such as *view*,
+Start with the [agent research loop for GAN stabilization](docs/forge-hill-climb-process.md).
+You can explore either direction without training.
+
+- **Starting from a theory**, name the capability it predicts will be difficult.
+  Use the [Laws Hub](reports/forge/LAWS_HUB.md) to find an experiment that
+  isolates it and check which shortcuts the controls rule out.
+- **Starting from a result**, [trace the failed gate or surprising control](docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell)
+  to the capability it measures. Compare it with the prediction. Decide whether
+  to revisit the recipe, experiment, capability or explanation.
+
+Forge records what ran and under which conditions. Use the commands below once you have a bounded question. Terms such as *view*,
 *tier* and *held test*, and the family acronyms (BISPF, BCAP, K3P, KA2, E22, …), are
 defined in the [research glossary](RESEARCH_GLOSSARY.md).
 

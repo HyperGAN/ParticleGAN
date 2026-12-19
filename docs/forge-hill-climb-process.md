@@ -2,7 +2,90 @@
 
 <a id="repeatable-theory-to-experiment-hill-climb-playbook"></a>
 
-A large critic trained on 256 examples learned to separate training examples from held-out examples. With streaming data, the same large critic stayed healthy. A smaller critic also stayed healthy on the same 256 examples. Those results changed the question from “How do we stabilize a large critic?” to “Can a large critic learn from finite data while preserving its ability to learn from fresh examples?” That distinction gave the next recipe a capability to target and a control to protect. [Experiment and gates](../reports/forge/experiments/cap_finite_sample_critic_memorization.md) · [GAN stabilization findings and open questions](theory-learnings.md)
+**Theory ↔ capability ↔ experiment.** Start at either end.
+
+- **From theory to experiment**, predict when training will break down. Name the ability a learner would need to avoid that failure. Find a test whose controls can distinguish that ability from a shortcut.
+- **From experiment to theory**, find the measurement that surprised you. Check what the test really measured and which explanations still fit. A result can change the recipe, the test, the capability definition or the theory.
+
+The capability connects the two directions. Different recipes can try to meet
+the same demand. Different theories can explain the same observation. Revising
+the explanation leaves the original measurement intact.
+
+## Why a passing control changed the question
+
+**Observation.** A GAN critic scores real and generated samples. If it learns
+to recognize the training set, its feedback can steer the generator toward
+copying those examples. In the [original RTX A6000 study](theory-learnings.md#finite-data-critic-observations),
+Unified-v17 showed this problem in just one of three conditions.
+
+| Arm | Critic and data | Overfitting ratio at update 1,600 | What we learned |
+| --- | --- | ---: | --- |
+| A | Large critic, fresh data throughout | −0.13 | The large critic could learn on a stream of new examples. |
+| B | Small critic, 256 fixed examples | 0.31 | The same small dataset could support learning. |
+| C | Large critic, the same 256 examples | 2.03 | The large critic scored training examples far above held-out ones. |
+
+The overfitting ratio (`r_v`) is a signed score gap divided by a positive scale.
+A negative value means held-out examples scored higher on average. Above one,
+they scored below generated samples. The [probe](../benchmarks/toy_audit/api_finite_sample_memorization.py#L322-L345)
+stabilizes the denominator of the [theoretical ratio](theory-laws.md#theorem-c1-empiricalpopulation-support-singularity--full-batch-persistence)
+when the training and generated scores are close.
+
+**Theory.** Why would seeing more examples per update help? It reduces noise
+from sampling a minibatch. Even using all 256 at once would still leave only
+256 distinct examples to learn from. The working theory separates
+[minibatch estimation error](theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias)
+from [finite-dataset memorization](theory-laws.md#principle-c-empirical-generalization--finite-dataset-empirical-support-generalization).
+The full-batch case is a prediction here. The study used batches of 64.
+
+**Capability.** Can the critic [generalize beyond the training set](../reports/forge/LAWS_HUB.md#cap-resist_finite_sample_critic_memorization)
+while continuing to teach the generator? A critic that gives every example the same
+score could hide a gap. The [three-arm experiment](../reports/forge/experiments/cap_finite_sample_critic_memorization.md#numerical-passfail-thresholds)
+checks `r_v`, critic slope, sample novelty and quality together.
+
+**Intervention.** The [initial Unified-v18 recipe](theory-learnings.md#critic-memorization-interventions)
+combined smoothing of the critic's training inputs with control of its
+convolutional weight updates. Arm C's `r_v` fell from **2.03 to 0.226**.
+The experiment passed. Yet arm A's feature FID, a sample quality measure where
+lower is better, worsened from **18.2 to 41.13** against a ceiling of **45**.
+
+**Next prediction.** Could slower learning explain the smaller gap? On a
+larger task, genuine recovery should preserve early held-out quality as well
+as prevent late memorization. That became an explicit check. The same
+[empirical record](theory-learnings.md#critic-memorization-interventions)
+documents a later v18 revision that reached **13.83** on arm A of this small
+probe. Transfer to a larger task requires separate evidence.
+
+## How to read a capability matrix cell
+
+1. **Find the tests.** In the [capability matrix](../reports/forge/technique-inventory.md#capability-matrix),
+   Unified-v21 recorded **1/3** for finite-sample critic generalization on
+   NVIDIA L4, revision 27. The [Law 2.4 entry](../reports/forge/LAWS_HUB.md#law2_gen)
+   lists the individual tests. The cell counts whole-task passes on active
+   isolating probes. A probe **isolates** a capability when its gates and
+   controls distinguish it from shortcuts. A task that only **exercises** it
+   can pass another way. The hub lists both kinds and includes diagnostics.
+2. **Find the failed condition.** In the [conditional experiment](../reports/forge/experiments/cap_cond_finite_sample_memorization.md),
+   the large critic passed its checks. The [recorded failure](../reports/forge/families/unified.md#cohort-cuda-9d2bdbde1716-experiment-cap_cond_finite_sample_memorization)
+   came from the **small critic** on the fixed dataset. Its final feature FID
+   was **57.76** (limit 55) and its `r_v` was **0.610** (limit 0.55).
+   The gate required three consecutive passing checks at the end.
+3. **Revisit the explanation.** The original large-critic diagnosis cannot
+   explain this failure by itself. What changes for a small critic when it
+   receives a condition along with the sample? The [follow-up analysis](../reports/unified-v22-direction-2026-12-18.md#22-cap_cond_finite_sample_memorization-tier-2-stretch--narrow-critic-cliff)
+   proposes a mechanism to investigate. The task result alone leaves the cause open.
+
+To trace the same links locally without launching training, run this from
+the repository root with `jq` installed. It shows the declared theory, tasks
+and gates. The [compact receipt](../reports/forge/technique-receipts/714c06be0ae94f68a24fa9e4ebf3e928.json)
+records the measured results for this conditional run.
+
+```sh
+python -m experiments.forge alignment --details | jq '
+  "resist_finite_sample_critic_memorization" as $c |
+  {theory: .theory_by_capability[$c],
+   tasks: .coverage.by_capability[$c],
+   gates: .by_task.cap_cond_finite_sample_memorization.isolation_metrics[$c]}'
+```
 
 ## Overview: The 7-Step Closed Loop
 
@@ -29,15 +112,13 @@ Start with a recorded prediction and its observed metric. A surprise may be a nu
 
 ### 1.1 The 3-Curve Causal Contrast Pattern
 
-Choose a contrast for which plausible explanations predict different outcomes. In the critic example, three arms shared one incumbent recipe.
-
-| Arm | Matched comparison | What it tests |
-| --- | --- | --- |
-| A | Large critic, streaming data | Can the large critic learn with a fresh supply of examples? |
-| B | Small critic, finite dataset | Can a smaller critic learn from this fixed dataset? |
-| C | Large critic, the same finite dataset | Does the combination of finite data and high capacity produce the observed breakout? |
-
-The contrasts narrow the diagnosis. Other tasks may need a different control, such as damaging the learned imputer to detect an evaluator that bypasses it. Use the least costly measurement within the declared budget whose possible outcomes would change the next decision.
+Choose a contrast for which plausible explanations predict different outcomes.
+In the [critic example](#why-a-passing-control-changed-the-question), compare C
+with A to hold critic size fixed, then C with B to hold the dataset fixed.
+All three arms use the same recipe. Other tasks may need a different control,
+such as damaging the learned imputer to detect an evaluator that bypasses it.
+Use the least costly measurement within the declared budget whose possible
+outcomes would change the next decision.
 
 ### 1.2 Mandatory Code-Path & Contract Verification
 
@@ -78,7 +159,8 @@ pytest -q tests/test_forge_capabilities.py tests/test_aligned_laws_v2_registry.p
 
 Use the existing `conclusion`, `comparison` and `next_action` fields of the readout. In `conclusion`, identify the prediction and report its observed metric and margin. In `comparison`, name the compatible controls and what their results still permit. In `next_action`, identify the cheapest admissible measurement that would change the choice of recipe, experiment or explanation, or state why the study stops. Keep stdout, per-update traces and checkpoints in the artifact archive. Link the compact receipt under its original source and hardware cohort. [Study and readout guide](forge-studies.md) · [Artifact resolver](forge-artifact-resolver.md)
 
-For example, the finite-data overfitting ratio reached **2.03 under v17 and 0.226 under v18** on the recorded probe. The streaming arm passed under both recipes, but its feature FID worsened from **18.2 to 41.13** against a ceiling of 45. A smaller generalization gap could reflect real recovery or a critic that learns more slowly. Those passing-control margins explain why the large-scale handoff asks for early held-out quality as well as suppression of the late breakout. [Measured results and prospective handoff](theory-learnings.md#32-potential-force-potential-force-and-dissipation-geometry)
+Keep the task verdict and the prediction separate. In the [critic example](#why-a-passing-control-changed-the-question),
+the streaming arm passed, yet the loss of quality changed the next prediction.
 
 ## Step 6 — Multi-Hypothesis Hill-Climb with Strict Negative & Regression Gates
 

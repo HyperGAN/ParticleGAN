@@ -56,6 +56,7 @@ TASK_DOCS_DIR_REL = Path("configs/forge/task-documentation")
 FAMILY_DOCS_DIR_REL = Path("configs/forge/family-documentation")
 EXPERIMENTS_DIR_REL = Path("reports/forge/experiments")
 LAWS_HUB_REL = Path("reports/forge/LAWS_HUB.md")
+RESEARCH_LOOP_DOC = "docs/forge-hill-climb-process.md"
 INVENTORY_JSON_REL = Path("reports/forge/technique-inventory.json")
 PROBLEM_DEFS_REL = Path("reports/forge/problem-definitions.json")
 HF_RECEIPT_REL = Path("reports/forge/publications/inventory-latest.json")
@@ -999,6 +1000,10 @@ def _load_family_results(root: Path) -> tuple[dict[str, list[dict[str, Any]]], d
         anchor = str(cohort.get("anchor") or fam.get("current_cohort_anchor") or "")
         fam_label = str(fam.get("label") or fam_id)
         page = str(fam.get("page") or f"reports/forge/families/{fam_id}.md")
+        report = root / page
+        anchors = set()
+        if report.is_file():
+            anchors.update(re.findall(r'<a (?:name|id)="([^"]+)"', report.read_text(encoding="utf-8")))
         cohort_tasks = cohort.get("tasks") or {}
         for task_id, cell in cohort_tasks.items():
             raw_status = str(cell.get("status") or "UNKNOWN")
@@ -1039,13 +1044,15 @@ def _load_family_results(root: Path) -> tuple[dict[str, list[dict[str, Any]]], d
 
             # Extract compact metric summary
             metrics_str = _summarize_cell_metrics(cell)
+            # A failed compound task needs its individual gates for attribution.
+            detail = f"{anchor}-experiment-{task_id}"
             per_task[task_id].append({
                 "family_id": fam_id,
                 "family_label": fam_label,
                 "candidate_id": candidate_id,
                 "status": display_status,
                 "recorded_status": raw_status,
-                "anchor": anchor,
+                "anchor": detail if raw_status == "FAIL" and detail in anchors else anchor,
                 "page": page,
                 "metrics": metrics_str,
                 "gif_relpath": gif_relpath,
@@ -2024,14 +2031,21 @@ def _summarize_metrics_dict(metrics: dict[str, Any]) -> str:
 
 
 def _summarize_cell_metrics(cell: dict[str, Any]) -> str:
+    # The last check can pass even if the required terminal window failed.
+    # Keep every missed bound from the recorded verdict, including long names.
+    reason = cell.get("reason") or cell.get("coverage_reason")
+    failed = cell.get("status") == "FAIL"
+    if failed and isinstance(reason, str):
+        prefix = f"failed {cell.get('task_id')} thresholds: "
+        if reason.startswith(prefix):
+            return "Missed " + reason.removeprefix(prefix)
     metrics = cell.get("metrics")
     if isinstance(metrics, dict):
         summary = _summarize_metrics_dict(metrics)
         if summary:
             return summary
-    reason = cell.get("reason") or cell.get("coverage_reason")
     if isinstance(reason, str) and reason.strip():
-        return reason.strip()[:90]
+        return reason.strip() if failed else reason.strip()[:90]
     return ""
 
 
@@ -3052,6 +3066,18 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
         lines.append("No fixed scalar threshold list declared (see evaluator contract above).")
     lines.append("")
 
+    # These two tasks are the worked examples in the research loop.
+    walkthrough = {
+        "cap_finite_sample_critic_memorization": (
+            "Why a passing control changed the question", "why-a-passing-control-changed-the-question"
+        ),
+        "cap_cond_finite_sample_memorization": (
+            "How to read the failed small-critic control", "how-to-read-a-capability-matrix-cell"
+        ),
+    }.get(tid)
+    if walkthrough and (root / RESEARCH_LOOP_DOC).is_file():
+        lines.extend([_rel_link(root, page_path, RESEARCH_LOOP_DOC, *walkthrough), ""])
+
     # Recorded Family Results
     lines.extend([
         "## Recorded Family Results",
@@ -3958,8 +3984,8 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     )
 
     nav_links: list[str] = [
-        *([_rel_link(root, hub_path, "docs/forge-hill-climb-process.md", "Agent research loop")]
-          if (root / "docs/forge-hill-climb-process.md").is_file() else []),
+        *([_rel_link(root, hub_path, RESEARCH_LOOP_DOC, "Agent research loop")]
+          if (root / RESEARCH_LOOP_DOC).is_file() else []),
         "[← Leaderboard](technique-inventory.md)",
         *(["[Capability Matrix](technique-inventory.md#capability-matrix)"] if has_cap_matrix_anchor else []),
         "[Experiment Catalog](experiments/README.md)",
@@ -3985,17 +4011,25 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     ]
     if "cap_finite_sample_critic_memorization" in exps:
         lines.extend([
-            "A large critic learns on streaming data and memorizes a small fixed training set. "
-            "A smaller critic stays healthy on that same set. "
-            "[Compare the three training conditions](experiments/cap_finite_sample_critic_memorization.md) "
-            "to see how the experiment isolates a demand for generalization.",
+            "**Start with a prediction.** A large critic may memorize a small fixed dataset. "
+            "The capability we want is generalization to fresh examples. "
+            "[Compare three training conditions](experiments/cap_finite_sample_critic_memorization.md) "
+            "to see how changing critic size or data supply tests that prediction.",
+            "",
+        ])
+    if (root / RESEARCH_LOOP_DOC).is_file():
+        example = _rel_link(root, hub_path, RESEARCH_LOOP_DOC, "Trace a failed control back to the theory",
+                            "how-to-read-a-capability-matrix-cell")
+        lines.extend([
+            f"**Start with a result.** {example}. A surprising measurement can change the "
+            "recipe, expose a shortcut in the experiment or reveal a demand the theory missed.",
             "",
         ])
     lines.extend([
-        "Start with an unexpected measurement. Identify the capability the problem demands and check whether "
-        "the working theory predicts what happened. Use that explanation to propose a recipe change, "
-        "then compare its prediction with the next experiment, including the controls. "
-        "A discrepancy can reopen the recipe, probe, capability definition or theory.",
+        "**Read the counts as test coverage.** An experiment *isolates* a capability when its gates "
+        "and controls distinguish that behavior from shortcuts. It *exercises* a capability when "
+        "the task involves it but leaves room for another explanation. A coverage count tells you "
+        "how many tests are available. Each recipe's results appear on the [leaderboard](technique-inventory.md).",
         "",
         laws_reg.get("epigraph", ""),
         "",

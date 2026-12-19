@@ -6,9 +6,11 @@
 
 # Experiments, capabilities and working theory
 
-A large critic learns on streaming data and memorizes a small fixed training set. A smaller critic stays healthy on that same set. [Compare the three training conditions](experiments/cap_finite_sample_critic_memorization.md) to see how the experiment isolates a demand for generalization.
+**Start with a prediction.** A large critic may memorize a small fixed dataset. The capability we want is generalization to fresh examples. [Compare three training conditions](experiments/cap_finite_sample_critic_memorization.md) to see how changing critic size or data supply tests that prediction.
 
-Start with an unexpected measurement. Identify the capability the problem demands and check whether the working theory predicts what happened. Use that explanation to propose a recipe change, then compare its prediction with the next experiment, including the controls. A discrepancy can reopen the recipe, probe, capability definition or theory.
+**Start with a result.** [Trace a failed control back to the theory](../../docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell). A surprising measurement can change the recipe, expose a shortcut in the experiment or reveal a demand the theory missed.
+
+**Read the counts as test coverage.** An experiment *isolates* a capability when its gates and controls distinguish that behavior from shortcuts. It *exercises* a capability when the task involves it but leaves room for another explanation. A coverage count tells you how many tests are available. Each recipe's results appear on the [leaderboard](technique-inventory.md).
 
 We test explanations for unstable GAN training and compare the energy recipes need to reach and sustain quality.
 

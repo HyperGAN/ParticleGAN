@@ -10,7 +10,23 @@ ParticleGAN draws latent codes from a table of vectors called *particles*.
 By default, the generator and the table learn together. You supply the networks
 and data. A *recipe* selects the losses, optimizers, critic penalty and prior updates.
 
-[Install and try it](#install) · [Train a GAN](#train-a-gan) · [API](docs/api.md#reference-index) · [Contributor guide](docs/contributing.md) · [Tests](docs/testing.md)
+[Install and try it](#install) · [Train a GAN](#train-a-gan) · [Research loop](docs/forge-hill-climb-process.md) · [API](docs/api.md#reference-index) · [Contributor guide](docs/contributing.md) · [Tests](docs/testing.md)
+
+## How we investigate GAN failures
+
+**What lets a GAN reach and sustain high sample quality with less energy?** We use
+Forge, our experiment framework, to investigate why training breaks down.
+
+| Starting point | Question | Example |
+| --- | --- | --- |
+| [Working theory](docs/theory-laws.md) | When should training fail, and why? | A large critic can memorize a small fixed dataset even if it sees every example at each update. |
+| [Capability](docs/forge-capabilities.md) | What must any learner be able to do? | Generalize to fresh examples while still giving the generator useful feedback. |
+| [Experiment](reports/forge/experiments/cap_finite_sample_critic_memorization.md) | Which observations distinguish competing explanations? | Change critic size or the supply of fresh data and measure the gap between training and held-out scores. |
+
+A recipe proposes **how** to meet that demand. We also work backwards from a
+surprise. A result can expose a shortcut in the test, reveal a missing
+capability or change the theory. The original measurement stays on record.
+[Follow the critic example from a surprising result to the next prediction](docs/forge-hill-climb-process.md#why-a-passing-control-changed-the-question).
 
 ## Current research default
 
@@ -129,7 +145,7 @@ Forge tests candidate recipes on small problems such as covering a grid of
 The [inventory](reports/forge/technique-inventory.md) reports which numerical
 gates each recipe passed. We also measure the energy needed to reach and
 sustain quality on matched hardware. The [research loop](docs/forge-hill-climb-process.md)
-explains how these results inform the [five working laws](docs/theory-laws.md)
+explains how these results inform the [working theory](docs/theory-laws.md)
 and which controls and independent checks a conclusion still needs.
 
 - **Learning the prior helped on some tasks.** In the matched prior ablation (only
@@ -148,14 +164,12 @@ and which controls and independent checks a conclusion still needs.
 
 ### Reading the evidence
 
-A finite-sample experiment illustrates how a passing result can raise a new
-question. A large critic learned to recognize its 256 training examples. In
-the recorded RTX A6000 probe, switching from Unified-v17 to Unified-v18
-reduced the critic’s overfitting ratio from 2.03 to 0.226. The same change
-worsened feature FID on the fresh-data control from 18.2 to 41.13, still within
-its limit of 45. The resulting prediction for a larger task includes an
-early-quality check to distinguish better generalization from slower learning.
-[Experiment and gates](reports/forge/experiments/cap_finite_sample_critic_memorization.md) · [GAN stabilization findings and open questions](docs/theory-learnings.md)
+The [capability matrix](reports/forge/technique-inventory.md#capability-matrix)
+counts whole experiments that directly test each capability. Check which
+condition missed its threshold before explaining a failure. In a
+[conditional memorization test](reports/forge/experiments/cap_cond_finite_sample_memorization.md),
+Unified-v21 passed the large-critic checks. The **small critic** missed two
+limits, so the experiment failed. [Trace this result back to the theory](docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell).
 
 Explore the live research and benchmark evidence across three synchronized views.
 
@@ -291,9 +305,9 @@ qualification and review of the winner. The
 [0.10 Forge requirements](reports/forge/convergence-policy-010/README.md) make accurate
 acquisition, settling, endurance and recovery required again.
 
-**Changing the default.** A promotion changes one line in
-[particlegan/recipes.py](particlegan/recipes.py): `DEFAULT_RECIPE = "unified_v20"`.
-All model-family factories inherit that trainer preset. Explicit presets such as
+**Changing the default.** The model-family factories inherit the
+[current research default](#current-research-default) from `DEFAULT_RECIPE` in
+[particlegan/recipes.py](particlegan/recipes.py). Explicit presets such as
 `get_recipe("unified_v19")`, `get_recipe("unified_v18")`, `get_recipe("unified_v17")`, `get_recipe("unified_v16")`, `get_recipe("axiom")`, `get_recipe("wfr_core")`, `get_recipe("unified_v15")`, `get_recipe("unified_v12")`, `get_recipe("unified_v11")`, `get_recipe("minimal")`, `get_recipe("empf")`, `get_recipe("rhbi_optimized")`,
 `get_recipe("rhbi")`, `get_recipe("bispf_optimized")` and
 `get_recipe("ka2")` remain available. This is the owner-selected research default;

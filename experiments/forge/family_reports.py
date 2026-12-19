@@ -1769,6 +1769,9 @@ def render_leaderboard(root: Path, publication: dict, page: Path) -> str:
              "repairs grant neither; unmeasured confirmation remains unmeasured. Tuning effort and task holdout "
              "disclosures accompany the full-suite comparison below.", "",
              "Click a count for its gates, measurements and evidence. Required lower tiers must pass before advancing.", "",
+             *([_doc_link(root, page, "How to read a capability matrix cell and identify which control failed",
+                          "docs/forge-hill-climb-process.md", "how-to-read-a-capability-matrix-cell"), ""]
+               if progress.get("capability_catalog") and (root / "docs/forge-hill-climb-process.md").is_file() else []),
              "## Selected recipes", "",
              "Passes / required-view instances for one selected recipe per family. Shared tests count once in every view "
              f"that requires them: **{counted} means {counted} counted view requirements, including repeated tests**, "
