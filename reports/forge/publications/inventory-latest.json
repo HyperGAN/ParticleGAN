@@ -3,8 +3,8 @@
   "dry_run": false,
   "files": {
     "README.md": {
-      "bytes": 4950,
-      "sha256": "29c5597118b0d861aac98a54a152834507b534e313fdc4afaef3bbb342bfe5d7"
+      "bytes": 5081,
+      "sha256": "0a34165dab9fd965a5d1b05dd58f013028c4ac28050da0a46c38174ddd6999d2"
     },
     "data/attempts.parquet": {
       "bytes": 58245,
@@ -17,9 +17,9 @@
       "sha256": "42bbc14681a3e431ee7109713517302e842ac0b57571eb06cdfac658b3439f4c"
     },
     "data/leaderboard.json": {
-      "bytes": 3214792,
+      "bytes": 3364715,
       "families": 13,
-      "sha256": "b6be189a17af3aef584fefc9b459d06aea2c2af963655a2286165040ceae6534",
+      "sha256": "5e237cbaf2172b410c9002f3890305416b582f530aa9bbcd8199890ecb822eb0",
       "tasks": 1430
     },
     "data/leaderboard.parquet": {
@@ -33,10 +33,10 @@
       "sha256": "a7018c0df0c5f362c7c97853df6bb7b28efb403f8d8a0e510d8b185ee420c199"
     }
   },
-  "git_source_commit": "a2797fbaeb4399c12e0db536207f084e3f7c940d",
-  "hf_revision": "7ab7052ebc0c356b2501833e12cad0d2b2df165f",
+  "git_source_commit": "fa2ecdc900f228495fe8db63ef0ad73ecbca6ba5",
+  "hf_revision": "fb96ff38121f4789f23eed038a7448a4dba15182",
   "inventory": true,
-  "published_at": "2026-12-19T23:13:47Z",
+  "published_at": "2026-12-19T23:40:44Z",
   "qualification_input": false,
   "qualification_reuse": false,
   "repo": "HyperGAN/particlegan-forge-evidence",

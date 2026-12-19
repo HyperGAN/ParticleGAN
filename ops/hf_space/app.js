@@ -898,6 +898,14 @@
       }
     }
 
+    // Older datasets can have diagnostic rows without a matching definition.
+    // Preserve their declared role when opening the experiment from a row.
+    for (const { task_id, role, tier, views } of receipts) {
+      if (!taskDefinitions.has(task_id)) {
+        taskDefinitions.set(task_id, normalizeTaskDefinition({ task_id, role, tier, views }));
+      }
+    }
+
     // Optional separate media map
     const mediaMap = raw.media || raw.gifs || raw.gif_index || null;
     if (mediaMap && typeof mediaMap === "object") {
@@ -953,6 +961,19 @@
   }
 
   /* ---------- Law & Pareto Pure Helpers ---------- */
+
+  function experimentCount(rows) {
+    const count = new Set(rows.map((r) => r.task_id)).size;
+    return `${count.toLocaleString()} experiment${count === 1 ? "" : "s"}`;
+  }
+
+  // Give readers one concrete question with as many direct tests to compare as possible.
+  function exampleCapability(law) {
+    return law.sub_laws.flatMap((sub) => sub.capabilities)
+      .map((id) => state.capabilities.get(id))
+      .filter((cap) => cap?.question)
+      .sort((a, b) => b.direct.length - a.direct.length)[0];
+  }
 
   function taskMatchesLaw(taskDef, lawFilterId) {
     if (!lawFilterId) return true;
@@ -1480,10 +1501,10 @@
     }
 
     // Dynamic Law Summary Cards
-    const allDefs = [...state.taskDefinitions.values()];
     cardsGrid.innerHTML = state.laws
       .map((law) => {
-        const taggedTasks = allDefs.filter((td) => taskMatchesLaw(td, law.id));
+        const rows = state.receipts.filter((r) => taskMatchesLaw(state.taskDefinitions.get(r.task_id), law.id));
+        const example = exampleCapability(law);
         const subChips = law.sub_laws
           .map(
             (sub) =>
@@ -1499,11 +1520,14 @@
               <h4 class="law-card-title">${escapeHtml(law.short_label)} · ${escapeHtml(law.title)}</h4>
               <a href="${escapeHtml(docUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-ghost btn-sm" title="Read specification">Spec ↗</a>
             </div>
-            <p class="law-card-question">${escapeHtml(law.question)}</p>
+            ${example ? `
+              <p class="law-card-question">Example · <a href="${escapeHtml(capabilityUrl(example))}" target="_blank" rel="noopener noreferrer">${escapeHtml(example.question)} ↗</a></p>
+              <details class="law-card-question"><summary>Full research question</summary>${escapeHtml(law.question)}</details>
+            ` : `<p class="law-card-question">${escapeHtml(law.question)}</p>`}
             ${subChips ? `<div class="law-sub-chips">${subChips}</div>` : ""}
             <div class="law-card-foot">
-              <span>${taggedTasks.length} tagged experiment${taggedTasks.length === 1 ? "" : "s"}</span>
-              <button type="button" class="btn btn-ghost btn-sm" data-filter-law-jump="${escapeHtml(law.id)}">Filter Explorer →</button>
+              <span>${experimentCount(rows)}</span>
+              <button type="button" class="btn btn-ghost btn-sm" data-filter-law-jump="${escapeHtml(law.id)}">View in explorer →</button>
             </div>
           </article>
         `;
@@ -2500,7 +2524,7 @@
       return cmp !== 0 ? cmp : a.task_id.localeCompare(b.task_id);
     });
 
-    $("explorer-count").textContent = `${sorted.length.toLocaleString()} of ${state.receipts.length.toLocaleString()} family × task entries`;
+    $("explorer-count").textContent = `${experimentCount(sorted)} · ${sorted.length.toLocaleString()} of ${state.receipts.length.toLocaleString()} rows`;
 
     if (sorted.length === 0) {
       tbody.innerHTML = `<tr><td colspan="8" class="empty-cell">No receipts match the current filters.</td></tr>`;
@@ -3201,7 +3225,10 @@
   }
 
   function openExperimentModal(taskId, { pushHash = true } = {}) {
-    if (!taskId) return;
+    if (!state.taskDefinitions.has(taskId)) {
+      closeExperimentModal({ clearHash: false });
+      return;
+    }
     state.activeExperimentId = taskId;
     const { ranked } = buildFamilyRankMap(state.families);
     state.expModalGifFamilies = pickDefaultGifFamilies(taskId, ranked, state.receipts, 2);
@@ -3237,15 +3264,12 @@
     const modal = $("experiment-modal");
     if (!modal) return;
     const taskId = state.activeExperimentId;
-    if (!taskId) {
-      modal.classList.add("hidden");
-      document.body.classList.remove("modal-open");
+    const def = state.taskDefinitions.get(taskId);
+    if (!def) {
+      closeExperimentModal({ clearHash: false });
       return;
     }
 
-    const def =
-      state.taskDefinitions.get(taskId) ||
-      normalizeTaskDefinition({ task_id: taskId, tier: 0, role: "required" });
     const receiptsForTask = state.receipts.filter((r) => r.task_id === taskId);
     const receiptByFam = new Map(receiptsForTask.map((r) => [r.family_id, r]));
     const family = state.families.find((f) => f.id === state.expFilters.family);
@@ -3278,7 +3302,7 @@
       jsonLink.classList.add("hidden");
     }
 
-    const tierBadge = def.tier > 0 ? `<span class="badge badge-required">Tier ${def.tier}</span>` : "";
+    const tierBadge = def.tier > 0 ? `<span class="badge badge-muted">Tier ${def.tier}</span>` : "";
     const lawBadges = (def.laws || [])
       .map(
         (lid) =>
@@ -3426,7 +3450,7 @@
           </div>
           <div class="meta-box">
             <div class="meta-box-label">Views</div>
-            <div class="meta-box-value">${escapeHtml(def.views.length > 0 ? def.views.join(", ") : "Full-suite / diagnostic")}</div>
+            <div class="meta-box-value">${escapeHtml(def.views.length > 0 ? def.views.join(", ") : "No view listed")}</div>
           </div>
         </div>
         ${gatesHtml}
@@ -4221,6 +4245,8 @@
       resolveDataUrl,
       hfResolveUrl,
       formatJoules,
+      experimentCount,
+      exampleCapability,
       taskMatchesLaw,
       buildParetoPoints,
       parseExperimentHash,

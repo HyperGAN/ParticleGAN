@@ -132,11 +132,19 @@ const sample = {
     { task_id: "small_batch", status: "FAIL" },
     { task_id: "context", status: "PASS" },
     { task_id: "diagnostic", status: "DIAG_PASS" },
-    { task_id: "unrelated", status: "INCOMPLETE" },
+    { task_id: "unrelated", status: "INCOMPLETE", role: "diagnostic", views: ["Auxiliary"] },
   ].map(row => ({ family_id: "unified", ...row })),
 };
 app.normalizeDataset(sample);
 assert.deepEqual(app.state.laws[0].sub_laws[0].capabilities, [id]);
+assert.equal(app.exampleCapability(app.state.laws[0]).id, id);
+assert.equal(app.exampleCapability({sub_laws: []}), undefined);
+const legacy = app.state.taskDefinitions.get("unrelated");
+assert.equal(legacy.role, "diagnostic");
+assert.deepEqual(legacy.views, ["Auxiliary"]);
+assert.equal(app.experimentCount([]), "0 experiments");
+assert.equal(app.experimentCount([legacy, legacy]), "1 experiment");
+assert.equal(app.experimentCount([...app.state.receipts, legacy]), "6 experiments");
 assert.equal(app.lawStatusMeta("addressed").label, "Mechanism described");
 assert.equal(app.state.receipts.at(-1).status, "incomplete");
 const filters = app.state.expFilters;

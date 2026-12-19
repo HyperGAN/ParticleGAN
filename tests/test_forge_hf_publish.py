@@ -35,6 +35,7 @@ def test_published_snapshot_contains_the_reports_linked_from_the_space(committed
     assert studies and receipts and len(studies) + len(receipts) == len(payload["energy_benchmarks"])
     assert f"**{len(studies)} study records**" in card
     assert f"**{len(receipts)} receipt summaries**" in card
+    assert f"**Experiments in the explorer:** {len(payload['task_definitions'])} distinct tasks" in card
     for row in payload["energy_benchmarks"]:
         assert (REPO_ROOT / row["source_file"]).is_file(), row["source_file"]
     for task in payload["task_definitions"]:
@@ -279,6 +280,40 @@ def test_capability_questions_and_exact_selected_receipts_match_pages(committed_
         # Both v11 and v15 have timings. Neither measures the selected v21 recipe.
         assert by_id["unified"]["scaling_r256_ms"] is None
         assert by_id["atlas"]["scaling_r256_ms"] is not None
+
+
+def test_explorer_covers_diagnostic_views_without_changing_ordinary_tasks(committed_exports):
+    payload = committed_exports["leaderboard_json"]
+    progress = json.loads((REPO_ROOT / "reports/forge/technique-inventory.json").read_text())["family_progress"]
+    definitions = {t["task_id"]: t for t in payload["task_definitions"]}
+    assert set(definitions) == {row["task_id"] for row in payload["tasks"]}
+    assert all(t["laws"] for t in definitions.values())
+    views_by_task = {}
+    for view in progress["views"]:
+        for a in view["assignments"]:
+            if a.get("importance") == "diagnostic":
+                views_by_task.setdefault(a["task"], set()).add(f"{view['id']} (Tier {a['qualification_tier']})")
+    for task_id, definition in definitions.items():
+        views = set(definition["views"])
+        if definition["role"] == "diagnostic":
+            assert not definition["in_full_suite"]
+            assert views == views_by_task[task_id], task_id
+        else:
+            assert views.isdisjoint(views_by_task.get(task_id, set())), task_id
+    # Both were in the outcome table but invisible to the Law 2 filter.
+    for task_id, sublaw in (("cap_paired_scale_critic", "law2_slope"), ("mixed_derivative_r1r2", "law2_deriv")):
+        assert sublaw in definitions[task_id]["laws"]
+        assert definitions[task_id]["role"] == "diagnostic"
+    # A diagnostic assignment can belong to an ordinary view. An ordinary
+    # task can also have diagnostic assignments in other ordinary views.
+    assert definitions["precision_gaussian_fp32"]["role"] == "diagnostic"
+    bars = definitions["img_bars4_residual16_v2"]
+    assert (bars["role"], bars["tier"], bars["views"]) == ("stretch", 4, ["discriminator_stability (Tier 4)"])
+    assert sum(t["role"] == "required" for t in definitions.values()) == payload["summary"]["distinct_required_tests"]
+    assert sum(t["role"] == "stretch" for t in definitions.values()) == payload["summary"]["stretch_distinct_tests"]
+    for row in payload["tasks"]:
+        task = definitions[row["task_id"]]
+        assert (row["role"], row["tier"], row["views"]) == (task["role"], task["tier"], task["views"])
 
 
 def test_space_preserves_each_side_of_interval_gates(committed_exports):

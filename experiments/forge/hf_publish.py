@@ -867,14 +867,26 @@ def _collect_task_definitions(progress: dict, full_suite_names: list[str]) -> li
                 problem_intents.setdefault(entry["task"], entry["intent"])
 
     by_task: dict[str, dict] = {}
-    role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3}
+    role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3, "diagnostic": 4}
 
-    for view in summed:
+    # A counted view can also contain diagnostics. Reusing a task as a
+    # diagnostic must not change its ordinary role, tier or list of views.
+    ordinary_ids = full_suite_set | {
+        a["task"] for v in summed for a in v.get("assignments", []) if a.get("importance") != "diagnostic"
+    }
+    diagnostic_ids = set(progress.get("diagnostic_views", []))
+    diagnostics = [v for v in progress.get("views", []) if v["id"] in diagnostic_ids]
+    for view in [*summed, *diagnostics]:
         view_id = view["id"]
         for assignment in view.get("assignments", []):
             task_id = assignment["task"]
-            tier = int(assignment["qualification_tier"])
-            if "removal" in assignment:
+            if assignment.get("importance") == "diagnostic":
+                if task_id in ordinary_ids:
+                    continue
+                role, note = "diagnostic", {}
+            elif view_id in diagnostic_ids:
+                continue
+            elif "removal" in assignment:
                 role = "removed"
                 note = assignment["removal"]
             elif assignment.get("importance") == "held":
@@ -886,6 +898,7 @@ def _collect_task_definitions(progress: dict, full_suite_names: list[str]) -> li
             else:
                 role = "required"
                 note = {}
+            tier = int(assignment["qualification_tier"])
             rec = by_task.setdefault(
                 task_id,
                 {
@@ -1797,29 +1810,7 @@ def _enrich_task_definitions(
     task_docs_dir = root / "configs/forge/task-documentation"
     enriched: list[dict] = []
 
-    seen_ids = {str(rec["task_id"]) for rec in task_defs}
-    extended_defs = list(task_defs)
-    # Also include Four-Laws adherence probe tasks so they have full schematics & gates in the Space.
-    for cat_tid in sorted(catalog):
-        if cat_tid in seen_ids:
-            continue
-        cat_item = catalog[cat_tid]
-        fl_meta = cat_item.get("four_laws_adherence")
-        if (isinstance(fl_meta, dict) and fl_meta.get("role") == "four_laws_probe") or cat_tid.startswith("fl_law"):
-            seen_ids.add(cat_tid)
-            extended_defs.append(
-                {
-                    "task_id": cat_tid,
-                    "tier": 1,
-                    "role": "diagnostic",
-                    "views": ["four-laws-adherence-v1 (Tier 1)"],
-                    "in_full_suite": False,
-                    "summary": _opt_str(cat_item.get("intuition")) or "",
-                    "reason": "four_laws_adherence_probe",
-                }
-            )
-
-    for rec in extended_defs:
+    for rec in task_defs:
         item = dict(rec)
         task_id = str(item["task_id"])
         cat_entry = catalog.get(task_id) or {}
@@ -2928,6 +2919,8 @@ def _write_parquet_tables(staging_dir: Path, exports: dict) -> dict[str, tuple[P
 def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
     payload = exports["leaderboard_json"]
     summary = payload["summary"]
+    experiments = {row["task_id"] for row in payload["tasks"]}
+    diagnostic_only = {row["task_id"] for row in payload["tasks"] if row["role"] == "diagnostic"}
     energy = payload.get("energy_benchmarks", [])
     studies = sum("study" in (row.get("evidence_scope") or "") for row in energy)
     git_commit = payload.get("git_commit") or "unknown"
@@ -2980,8 +2973,10 @@ def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
         f"- **Source Git commit:** `{short_commit}` (`{git_commit}`)",
         f"- **Generated (UTC):** `{payload['generated_at']}`",
         f"- **Selected families:** {summary['selected_families']}",
-        f"- **Counted view requirements:** {summary['counted_view_requirements']} "
-        f"({summary['distinct_required_tests']} distinct required tests)",
+        f"- **Experiments in the explorer:** {len(experiments)} distinct tasks, including "
+        f"{len(diagnostic_only)} diagnostic-only tasks",
+        f"- **Counted view requirements:** {summary['counted_view_requirements']} across "
+        f"{summary['distinct_required_tests']} distinct required tests. A test can count in several views.",
         f"- **Full-suite tests:** {summary['full_suite_tests']} "
         f"(`{payload['full_suite_list']['id']}`)",
         f"- **Stretch view assignments:** {summary['stretch_assignments']} "

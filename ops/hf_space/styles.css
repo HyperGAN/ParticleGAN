@@ -907,6 +907,10 @@ details[open] > summary {
   white-space: nowrap;
 }
 
+#explorer-count {
+  white-space: normal;
+}
+
 /* Laws & Families Matrix Section */
 .laws-header-actions {
   display: flex;
@@ -939,6 +943,7 @@ details[open] > summary {
 }
 
 .laws-cards-grid {
+  margin-top: 12px;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
   gap: 12px;
@@ -977,6 +982,11 @@ details[open] > summary {
   margin: 0;
   font-size: 0.9rem;
   color: var(--text-muted);
+}
+
+.law-card-question summary {
+  cursor: pointer;
+  font-size: 0.8rem;
 }
 
 .law-sub-chips {
