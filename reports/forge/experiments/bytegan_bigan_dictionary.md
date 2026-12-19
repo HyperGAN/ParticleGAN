@@ -122,7 +122,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | **FAIL** | failed bytegan_bigan_dictionary thresholds: valid_particle_fraction == 1.0, valid_unique_b | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/bytegan_bigan_dictionary.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | Missed valid_particle_fraction == 1.0, valid_unique_bytes == 256, rms_bit_error <= 0.12, recon_valid_exact_bytes == 256, recon_rms_bit_error <= 0.12, encoder_particle_bijection_bytes == 256 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-bytegan_bigan_dictionary) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/bytegan_bigan_dictionary.gif) |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 

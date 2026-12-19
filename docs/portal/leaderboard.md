@@ -6,7 +6,8 @@ hide:
 
 # Interactive Leaderboard & Energy Pareto
 
-Explore recorded Forge screening outcomes, fixed full-suite pass/fail denominators, hardware NVML GPU energy (`J-to-PASS`) Pareto tradeoffs, capability coverage, and live-streamed training GIFs across recipe families.
+Compare recipes by the tests they pass and the energy they use on matched hardware.
+For an example of how to interpret a failure, [trace a capability matrix cell back to the critic that missed its target](../forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell).
 
 <div class="portal-toolbar-links">
   <a class="md-button md-button--primary" href="https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard" target="_blank" rel="noopener">Open Full Hugging Face Space ↗</a>

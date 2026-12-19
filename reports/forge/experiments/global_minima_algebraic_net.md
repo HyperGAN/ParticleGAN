@@ -111,7 +111,7 @@ flowchart LR
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | global_minima task global_minima_algebraic_net requires effective mog(sigma=0.25, standard | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed global_minima_algebraic_net thresholds: algebraic_rms_err <= 0.06, algebraic_p99_er | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/global_minima_algebraic_net.gif) |
+| **Axiom** | `axiom-v6` | **FAIL** | Missed algebraic_rms_err <= 0.06, algebraic_p99_err <= 0.18, input_cov_err <= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/global_minima_algebraic_net.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
 | **E22** | `e22` | `BLOCKED` | global_minima_algebraic_net: clean/live scoring has no declared policy-control evidence an | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
@@ -121,8 +121,8 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v21` | **FAIL** | failed global_minima_algebraic_net thresholds: algebraic_p99_err <= 0.18 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/global_minima_algebraic_net.gif) |
-| **WFR-Core** | `wfr-core` | **FAIL** | failed global_minima_algebraic_net thresholds: algebraic_p99_err <= 0.18 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/global_minima_algebraic_net.gif) |
+| **Unified** | `unified-v21` | **FAIL** | Missed algebraic_p99_err <= 0.18 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/global_minima_algebraic_net.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | Missed algebraic_p99_err <= 0.18 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-global_minima_algebraic_net) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/global_minima_algebraic_net.gif) |
 
 ## Reproduce This Experiment
 

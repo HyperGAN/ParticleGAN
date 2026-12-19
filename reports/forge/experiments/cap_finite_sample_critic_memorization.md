@@ -111,6 +111,8 @@ flowchart LR
 | `arm_c_acc_gap` | `<=` | `0.25` |
 | `arm_c_critic_slope_med` | `>=` | `0.01` |
 
+[Why a passing control changed the question](../../../docs/forge-hill-climb-process.md#why-a-passing-control-changed-the-question)
+
 ## Recorded Family Results
 
 > [!IMPORTANT]
@@ -120,7 +122,7 @@ flowchart LR
 | --- | --- | :---: | --- | --- | --- |
 | **Unified** | `unified-v21` | **PASS** | recomputed cap_finite_sample_critic_memorization gates (3/3 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/cap_finite_sample_critic_memorization.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | finite_sample_memorization task cap_finite_sample_critic_memorization requires effective m | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | **FAIL** | failed cap_finite_sample_critic_memorization thresholds: arm_b_feature_fid <= 55.0, arm_b_ | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_finite_sample_critic_memorization.gif) |
+| **Axiom** | `axiom-v6` | **FAIL** | Missed arm_b_feature_fid <= 55.0, arm_b_r_v <= 0.55, arm_c_nn_gen_ratio >= 0.85, arm_c_r_v <= 0.45, arm_c_acc_gap <= 0.25 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/cap_finite_sample_critic_memorization.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
 | **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
 | **E22** | `e22` | `BLOCKED` | cap_finite_sample_critic_memorization: clean/live scoring has no declared policy-control e | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
@@ -130,7 +132,7 @@ flowchart LR
 | **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
 | **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **WFR-Core** | `wfr-core` | **FAIL** | failed cap_finite_sample_critic_memorization thresholds: arm_a_feature_fid <= 45.0, arm_b_ | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cap_finite_sample_critic_memorization.gif) |
+| **WFR-Core** | `wfr-core` | **FAIL** | Missed arm_a_feature_fid <= 45.0, arm_b_feature_fid <= 55.0, arm_b_nn_gen_ratio >= 0.85, arm_b_r_v <= 0.55, arm_c_feature_fid <= 45.0, arm_c_pixel_diversity_ratio >= 0.75, arm_c_class_coverage >= 0.9 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-cap_finite_sample_critic_memorization) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/cap_finite_sample_critic_memorization.gif) |
 
 ## Reproduce This Experiment
 

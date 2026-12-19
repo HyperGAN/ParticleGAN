@@ -1,13 +1,23 @@
 # Problem-Side Learning Capabilities (`Law ↔ Capability ↔ Experiment`)
 
-A capability names an observable demand on a learner, such as resisting finite-sample critic memorization. Each recipe proposes a mechanism to meet a demand. An experiment tests whether the learner satisfies it and whether other capabilities are preserved. A surprising result can reveal that the probe was bypassed, the recipe fell short, or the current catalog is missing a demand. [Agent research loop](forge-hill-climb-process.md)
+A capability names an observable demand on a learner, such as generalizing beyond a fixed training set. Different recipes can meet the same demand in different ways. The capability lets us compare their behavior even as our explanation of that behavior changes. [Follow the critic example](forge-hill-climb-process.md#why-a-passing-control-changed-the-question).
 
 ```mermaid
-flowchart LR
-    L["Laws, Sub-Laws & Cross-Cutting Principles (configs/forge/laws.json)"] -->|"govern / explain"| C["Problem-Side Capabilities (configs/forge/capabilities.json)"]
-    T["Forge Tasks & Sidecars (configs/forge/task-documentation/*.json)"] -->|"isolates / exercises"| C
-    L -.->|"deduced automatically (zero task edits on law refactor)"| T
+flowchart TD
+    L["Working theory"] -->|"predicts a difficulty"| C["Capability"]
+    C -->|"guides test design"| T["Experiment"]
+    T -->|"reveals a new demand"| C
+    C -->|"challenges a prediction"| L
 ```
+
+The [theory registry](../configs/forge/laws.json) links explanations to
+[capabilities](../configs/forge/capabilities.json). Each [task annotation](../configs/forge/task-documentation/cap_finite_sample_critic_memorization.json)
+names the capabilities it isolates or exercises. Forge follows these links to
+derive the task's theory labels. A [study](forge-studies.md) supplies the
+candidate recipe, control, prediction and falsifier.
+
+In a task or recipe, `requires_capabilities` lists **execution prerequisites**
+such as named random streams. Those tell you whether the host can run the test.
 
 ## 1. Strict Problem-Side vs. Solution-Side Boundary
 
@@ -21,7 +31,14 @@ A **Capability** is an observable, implementation-independent learning demand po
 Each task documentation sidecar declares a disjoint pair of capability lists under `"capabilities"`:
 
 - **`isolates`** lists capabilities distinguished by a direct gate and controls for relevant shortcuts. For example, the eight-ellipse scorer rejects a spherical replacement even when all eight modes and their masses are correct.
-- **`exercises`:** Capabilities that participate in the task in practice alongside other demands, or where a known cross-law compensation shortcut (recorded in `bypass_risks`) can mask absence of the capability.
+- **`exercises`** lists capabilities that participate but can be masked by other behavior. The three-ellipse scorer can still pass when all off-diagonal covariance is erased. That test alone leaves recovery of the tilt unresolved.
+
+The [Laws Hub](../reports/forge/LAWS_HUB.md) shows **test coverage** across the
+catalog, including diagnostics. The [capability matrix](../reports/forge/technique-inventory.md#capability-matrix)
+shows **whole-task results** on the active isolating probes for each selected
+recipe. A capability can have a diagnostic test and a blank matrix row.
+When a task tests several things, [inspect the failed gate](forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell)
+before attributing the failure.
 
 A compound or bypassable test can declare an empty `isolates` list and report the capabilities it exercises. Forge lists registered capabilities with no isolating task under `unisolated_capabilities`, and those with neither kind of task under `unexercised_capabilities`. Record what evidence or control could close each relevant gap. A capability can have `theory_anchors: []` while its explanation is open. An observation whose learning demand is still uncertain belongs in the study readout. [Study guide](forge-studies.md)
 
@@ -132,7 +149,7 @@ The four capabilities in the last four rows received dedicated studies in the ne
 
 ### Isolation coverage across the full catalog
 
-All 30 registered capabilities have at least one task with a direct numerical gate. Across the 102 base tasks, Forge resolves all 44 isolating task–capability pairs to their declared gates. These counts include research diagnostics. Run `python -m experiments.forge alignment --check-crosswalk --require-isolation` to check the current registry.
+At `c39219f4c`, all 30 capabilities had a direct numerical gate. The 102 base tasks included 44 isolating task–capability pairs, counting research diagnostics. For current counts, run `python -m experiments.forge alignment --check-crosswalk --require-isolation`.
 
 | Capability | Frozen measurement and result |
 | --- | --- |
