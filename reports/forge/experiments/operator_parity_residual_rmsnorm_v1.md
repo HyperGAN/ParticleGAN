@@ -32,7 +32,7 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 ### Isolates (Discriminating)
 
-- **[`preserve_operator_and_norm_realization_parity`](../capabilities/preserve_operator_and_norm_realization_parity.md) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
+- **[`preserve_operator_and_norm_realization_parity`](../capabilities/preserve_operator_and_norm_realization_parity.md) — Operator-Class, Normalization & 1D-Affine Realization Parity** (`general_dl`) ([Update geometry](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) · [Changes of coordinates](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.
   Declared gate metrics include `max_relative_step_error`, `generator_peak_rms_step`, `critic_peak_rms_step`.
 
 ### Exercises (Contextual)
@@ -41,7 +41,7 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Isolates` ([Law 4.1b theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.1b: BatchNorm & Convolutional Operator Stability](../LAWS_HUB.md#law4_bn_conv)** — `Isolates` [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md) ([Update geometry](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning) · [Changes of coordinates](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance))
 - **Theory Domain [Pullback Geometry and Operator Conditioning](../LAWS_HUB.md#domain-pullback-geometry)** (`pullback-geometry`) — `Isolates` ([pullback-geometry theory](../../../docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning)) — Do discrete parameter updates across widths, depths, and operator classes realize controlled, spectrally conditioned, Kreiss-bounded functional motion?
 - **Cross-Cutting Principle [Coordinate, Representation & Gauge Invariance](../LAWS_HUB.md#principle-gauge-invariance)** (`gauge-invariance`) — `Isolates` ([gauge-invariance theory](../../../docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance)) — Do coordinate rescalings, orthogonal rotations, tensor reshapes, redundant network reparameterizations, or additive potential shifts leave trajectories in probability-distribution space invariant?
 - **Edge-case tags:** `matched-input-hidden-trajectory`, `permuted-query-correspondence`, `stationary-functions`

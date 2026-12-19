@@ -246,6 +246,9 @@ def test_changed_gate_preserves_recorded_failure_without_unrun_marker(report):
     assert cohort["tasks"]["failed"]["execution_recorded"] is True
     assert score(cohort["views"][0]["tiers"]["2"]) == "0/1"
     text = next(iter(generated_pages(root, publication).values()))
+    assert "**Recorded outcome** · " + cohort["tasks"]["failed"]["reason"] in text
+    assert cohort["tasks"]["failed"]["coverage_reason"] in text
+    assert "Test definition: **matches recorded run**. Test definition matches" not in text
     assert "| score | 0.25 | >= 0.5 | FAIL |" in text
     assert "| score | >= 0.75 |" in text
     assert "All 24 declared observations" in text and "5 consecutive passing terminal" in text
@@ -572,7 +575,8 @@ def test_committed_pages_and_every_drilldown_link_match_the_generator(tmp_path):
             if "://" in target:
                 continue
             filename, _, fragment = target.partition("#")
-            linked = (page.parent / filename).resolve()
+            # A fragment alone points to the current guide. Verify its anchor too.
+            linked = (page.parent / filename).resolve() if filename else page
             assert linked.is_file(), (page, target)
             if fragment:
                 if linked not in anchor_cache:

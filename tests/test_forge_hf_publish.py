@@ -27,6 +27,21 @@ def committed_exports():
     return build_inventory_exports(REPO_ROOT, generated_at="2026-11-21T00:00:00Z")
 
 
+def test_published_snapshot_contains_the_reports_linked_from_the_space(committed_exports):
+    payload = committed_exports["leaderboard_json"]
+    card = render_dataset_card(committed_exports)
+    studies = [r for r in payload["energy_benchmarks"] if r["evidence_scope"] == "study_energy_benchmark"]
+    receipts = [r for r in payload["energy_benchmarks"] if r["source_file"].startswith("reports/forge/technique-receipts/")]
+    assert studies and receipts and len(studies) + len(receipts) == len(payload["energy_benchmarks"])
+    assert f"**{len(studies)} study records**" in card
+    assert f"**{len(receipts)} receipt summaries**" in card
+    for row in payload["energy_benchmarks"]:
+        assert (REPO_ROOT / row["source_file"]).is_file(), row["source_file"]
+    for task in payload["task_definitions"]:
+        path = REPO_ROOT / "reports/forge/experiments" / f"{task['task_id']}.md"
+        assert path.is_file(), path
+
+
 def test_build_inventory_exports_matches_committed_inventory(committed_exports):
     exports = committed_exports
     payload = exports["leaderboard_json"]

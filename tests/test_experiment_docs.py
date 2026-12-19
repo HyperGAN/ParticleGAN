@@ -20,6 +20,7 @@ from experiments.forge.experiment_docs import (
     build_experiment_catalog,
     extract_python_annotations,
     load_laws_registry,
+    render_experiment_page,
     validate_task_documentation,
     write_experiment_docs,
 )
@@ -261,6 +262,41 @@ def test_all_base_pages_svgs_and_sidecars_exist_and_are_valid():
     sizes.sort()
     assert sizes[len(sizes) // 2] <= 6500, f"median SVG too large: {sizes[len(sizes) // 2]}"
     assert max(sizes) <= 12000, f"max SVG too large: {max(sizes)}"
+
+
+def test_sublaw_questions_and_theory_follow_the_tasks_actual_capabilities():
+    """Siblings can ask different questions, even under the same law or in the same test."""
+    catalog = build_experiment_catalog(ROOT)
+    questions = json.loads((ROOT / "docs/capability-questions.json").read_text())
+    caps = {c["id"]: c for c in catalog["capabilities_registry"]["capabilities"]}
+    sublaws = {
+        sub["id"]: (law, sub)
+        for law in catalog["laws_registry"]["laws"] for sub in law.get("sub_laws", [])
+    }
+    seen = set()
+    for entry in catalog["experiments"].values():
+        page = render_experiment_page(ROOT, entry, catalog)
+        section = page.split("## Laws & Edge Cases Targeted", 1)[1].split("\n## ", 1)[0]
+        for sid in entry["derived_sub_laws"]:
+            parent, sub = sublaws[sid]
+            row = next(line for line in section.splitlines() if f"LAWS_HUB.md#{sid})" in line)
+            seen.add(sid)
+            assert parent["question"] not in row
+            if sub.get("question"):
+                assert sub["question"] in row
+                continue
+            expected = set()
+            for role in ("isolates", "exercises"):
+                bound = set(entry["capabilities"][role]).intersection(sub["capabilities"])
+                for cid in bound:
+                    prompt = f"[{questions[cid]['question']}](../capabilities/{cid}.md)"
+                    assert prompt in row.split(f"`{role.capitalize()}`", 1)[1].split(" · `", 1)[0]
+                    expected.update(caps[cid]["theory_anchors"])
+            assert expected and all(row.count(target) == 1 for target in expected)
+            if sid == "law2_gen":
+                assert "Can the critic generalize beyond its training examples?" in row
+                assert "#principle-c-empirical-generalization" in row
+    assert seen == sublaws.keys()
 
 
 def test_svg_generation_is_deterministic():

@@ -44,6 +44,14 @@ _THEORY_LABELS = {
 }
 
 
+def theory_labels(laws: dict) -> dict[str, str]:
+    """Use the same short link text for each theory section across guides and experiments."""
+    labels = {entry["doc_anchor"]: _THEORY_LABELS.get(entry["id"], entry["title"])
+              for entry in laws.get("theory_domains", []) + laws.get("principles", [])}
+    labels["43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting"] = "Measuring energy"
+    return labels
+
+
 def _task_link(tid: str, documents: dict) -> str:
     title = _TASK_NAMES.get(tid) or documents[tid].get("title") or tid
     label = title.removeprefix("Capability Probe: ").replace("[", "&#91;").replace("]", "&#93;")
@@ -157,9 +165,7 @@ def render_capability_guides(root: Path, publication: dict, selected: list) -> d
     registry = {c["id"]: c for c in read_json(root / CAPABILITIES_REGISTRY)["capabilities"]}
     laws = read_json(root / LAWS_REGISTRY)
     law_ids = {s["short_label"]: s["id"] for law in laws["laws"] for s in law.get("sub_laws", [])}
-    labels = {entry["doc_anchor"]: _THEORY_LABELS.get(entry["id"], entry["title"])
-              for entry in laws["theory_domains"] + laws["principles"]}
-    labels["43-cohort-isolated-j-to-q-amortized-yield-and-per-step-resource-accounting"] = "Measuring energy"
+    labels = theory_labels(laws)
     folder = root / CAPABILITY_DIRECTORY
     pages = {}
     groups = defaultdict(list)

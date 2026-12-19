@@ -175,6 +175,16 @@
     return `https://github.com/${GITHUB_REPO}/blob/${encodeURIComponent(ref)}/${cleaned}`;
   }
 
+  function experimentReportUrl(taskId) {
+    // The unresolved problem list has entries only for a subset of the experiments.
+    return githubBlobUrl(`reports/forge/experiments/${encodeURIComponent(taskId)}.md`);
+  }
+
+  function energyReportUrl(row) {
+    // source_commit identifies the code that ran. Its report was often committed later.
+    return row.source_file ? githubBlobUrl(row.source_file) : "";
+  }
+
   function pagesUrl(subPath = "") {
     const base = (state.meta.pagesBaseUrl || DEFAULT_PAGES_BASE_URL).replace(/\/+$/, "");
     const cleaned = String(subPath || "").replace(/^\/+/, "");
@@ -265,10 +275,15 @@
     return null;
   }
 
+  function statusLabel(status) {
+    const norm = normalizeStatus(status);
+    return norm === "not_run" ? "Not measured" : norm === "diag_pass" ? "Diagnostic PASS" : norm;
+  }
+
   function statusBadgeHtml(status) {
     const norm = normalizeStatus(status);
     const css = `badge-${norm.toLowerCase()}`;
-    const label = norm === "not_run" ? "Not run" : norm === "diag_pass" ? "Diagnostic PASS" : norm;
+    const label = statusLabel(norm);
     return `<span class="badge ${escapeHtml(css)}">${escapeHtml(label)}</span>`;
   }
 
@@ -469,7 +484,7 @@
     const incompatible = toInt(tierObj.incompatible ?? counts.INCOMPATIBLE ?? fam[`tier${key}_incompatible`], 0);
     const diagnostic = toInt(tierObj.diagnostic ?? tierObj.diagnostic_attempts ?? fam[`tier${key}_diagnostic`], 0);
     const notes = [];
-    if (notRun > 0) notes.push(`${notRun} not run`);
+    if (notRun > 0) notes.push(`${notRun} not measured`);
     if (blocked > 0) notes.push(`${blocked} blocked`);
     if (incompatible > 0) notes.push(`${incompatible} incompat.`);
     if (diagnostic > 0) notes.push(`${diagnostic} diag.`);
@@ -505,7 +520,7 @@
       totalObj.diagnostic ?? totalObj.diagnostic_attempts ?? rawFam.total_diagnostic,
       t1.diagnostic + t2.diagnostic + t3.diagnostic + t4.diagnostic
     );
-    if (totalNotRun > 0) totalNotes.push(`${totalNotRun} not run`);
+    if (totalNotRun > 0) totalNotes.push(`${totalNotRun} not measured`);
     if (totalBlocked > 0) totalNotes.push(`${totalBlocked} blocked`);
     if (totalIncompat > 0) totalNotes.push(`${totalIncompat} incompat.`);
     if (totalDiag > 0) totalNotes.push(`${totalDiag} diag.`);
@@ -527,7 +542,7 @@
       0
     );
     const stretchNotes = [];
-    if (toInt(stTotalObj.not_run, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.not_run, 0)} not run`);
+    if (toInt(stTotalObj.not_run, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.not_run, 0)} not measured`);
     if (toInt(stTotalObj.incompatible, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.incompatible, 0)} incompat.`);
     if (toInt(stTotalObj.diagnostic, 0) > 0) stretchNotes.push(`${toInt(stTotalObj.diagnostic, 0)} diag.`);
 
@@ -1027,9 +1042,26 @@
 
   const COHORT_PALETTE = ["#4f46e5", "#0284c7", "#059669", "#d97706", "#db2777", "#7c3aed", "#0d9488"];
 
+  function isEnergyStudy(row) {
+    return String(row.evidence_scope || "").includes("study");
+  }
+
+  function energySourceLabel(row) {
+    return isEnergyStudy(row) ? "Study record" : "Receipt summary";
+  }
+
+  function energyLinkLabel(row) {
+    return isEnergyStudy(row) ? "Study JSON" : "Example receipt";
+  }
+
+  function energySourceCounts(rows) {
+    const studies = rows.filter(isEnergyStudy).length;
+    const receipts = rows.length - studies;
+    return `${studies} ${studies === 1 ? "study record" : "study records"} · ${receipts} ${receipts === 1 ? "receipt summary" : "receipt summaries"}`;
+  }
+
   function energyRowPriority(row) {
-    const scope = String(row.evidence_scope || "");
-    const isStudy = scope.includes("study") ? 1 : 0;
+    const isStudy = isEnergyStudy(row) ? 1 : 0;
     const filled =
       (row.r256_joules_per_step != null ? 1 : 0) +
       (row.r256_ms_per_step != null ? 1 : 0) +
@@ -1051,7 +1083,7 @@
 
     // When both a dedicated study benchmark and receipt-aggregated row exist for the
     // exact same (candidate_id, hardware_gpu, contended), plot the richer study benchmark
-    // once rather than double-plotting the same candidate on "All Cohorts".
+    // once when the reader selects "All records".
     for (const row of rows || []) {
       const x = row[xKey];
       if (x == null || !Number.isFinite(x)) continue;
@@ -1274,32 +1306,12 @@
     $("kpi-receipts").textContent = state.receipts.length.toLocaleString();
     $("kpi-receipts-sub").textContent = `${famCount} families · ${distinctTasks} tasks including diagnostics · ${gifCount} GIFs`;
 
-    const uncontendedEnergy = state.energyBenchmarks.filter((row) => row.contended !== true);
-    const pool = uncontendedEnergy.length > 0 ? uncontendedEnergy : state.energyBenchmarks;
-    const withGrid = pool.filter((row) => row.grid100_j_to_pass != null);
-    const withRing = pool.filter((row) => row.ring16_j_to_pass != null);
-    const withR256 = pool.filter((row) => row.r256_joules_per_step != null);
-    if (withGrid.length > 0) {
-      const bestGrid = [...withGrid].sort((a, b) => a.grid100_j_to_pass - b.grid100_j_to_pass)[0];
-      const bestR256 =
-        withR256.length > 0 ? [...withR256].sort((a, b) => a.r256_joules_per_step - b.r256_joules_per_step)[0] : null;
-      $("kpi-energy").textContent = formatJoules(bestGrid.grid100_j_to_pass);
-      $("kpi-energy-sub").textContent =
-        `${bestGrid.candidate_id} (grid100)` +
-        (bestR256 ? ` · min r256 ${formatNum(bestR256.r256_joules_per_step, 2)} J/step` : "") +
-        ` · ${state.energyBenchmarks.length} cohort rows`;
-    } else if (withRing.length > 0) {
-      const bestRing = [...withRing].sort((a, b) => a.ring16_j_to_pass - b.ring16_j_to_pass)[0];
-      $("kpi-energy").textContent = formatJoules(bestRing.ring16_j_to_pass);
-      $("kpi-energy-sub").textContent = `${bestRing.candidate_id} (ring16) · ${state.energyBenchmarks.length} cohort rows`;
-    } else if (withR256.length > 0) {
-      const bestR256 = [...withR256].sort((a, b) => a.r256_joules_per_step - b.r256_joules_per_step)[0];
-      $("kpi-energy").textContent = `${formatNum(bestR256.r256_joules_per_step, 2)} J/step`;
-      $("kpi-energy-sub").textContent = `${bestR256.candidate_id} (r256) · ${state.energyBenchmarks.length} cohort rows`;
-    } else {
-      $("kpi-energy").textContent = "—";
-      $("kpi-energy-sub").textContent = "Hardware NVML · no energy rows loaded";
-    }
+    // A minimum across different GPUs and workloads would imply a comparison we cannot make.
+    const sources = energySourceCounts(state.energyBenchmarks);
+    $("kpi-energy").textContent = String(state.energyBenchmarks.length);
+    $("kpi-energy-sub").textContent = sources;
+    $("energy-sources").textContent = sources +
+      ". Select Study records to match the Research Portal. A receipt summary groups individual runs and can cover the same recipe and GPU as a study.";
 
     if (m.caveats && m.caveats.length > 0) {
       $("caveat-list").innerHTML = m.caveats.map((c) => `<li>${escapeHtml(c)}</li>`).join("");
@@ -1887,8 +1899,8 @@
     const q = state.energySearch.trim().toLowerCase();
     return state.energyBenchmarks.filter((row) => {
       if (state.energyFilter === "uncontended" && row.contended !== false) return false;
-      if (state.energyFilter === "study" && !row.evidence_scope.includes("study")) return false;
-      if (state.energyFilter === "receipt" && row.evidence_scope.includes("study")) return false;
+      if (state.energyFilter === "study" && !isEnergyStudy(row)) return false;
+      if (state.energyFilter === "receipt" && isEnergyStudy(row)) return false;
       if (q) {
         const hay = `${row.candidate_id} ${row.family_id} ${row.optimizer_family} ${row.hardware_gpu} ${row.source_file} ${row.evidence_scope} ${row.source_commit}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -1929,8 +1941,8 @@
     if (subEl) {
       subEl.textContent =
         state.paretoY === "full_suite"
-          ? "Y-axis matches each benchmark row's family full-suite pass rate (separate screening cohort). GPU & contention cohorts remain separated."
-          : "Y-axis shows each row's committed Occam Suite Pass % vs. hardware NVML cost. Each GPU & contention cohort is colored and frontier-traced separately.";
+          ? "Height shows the selected recipe’s full-suite pass rate for that family. The energy record can come from a different recipe or run. Each line groups points by GPU and load."
+          : "Height shows the share of executed Occam tests that passed. Within each GPU and load group, points near the top left combine higher pass rates with lower cost.";
     }
 
     if (points.length === 0) {
@@ -2184,7 +2196,7 @@
       return cmp !== 0 ? cmp : a.candidate_id.localeCompare(b.candidate_id);
     });
 
-    $("energy-count").textContent = `${sorted.length} / ${state.energyBenchmarks.length} benchmarks`;
+    $("energy-count").textContent = `${sorted.length} / ${state.energyBenchmarks.length} records`;
 
     if (sorted.length === 0) {
       tbody.innerHTML = `<tr><td colspan="10" class="empty-cell">No hardware energy benchmark rows match the current filter.</td></tr>`;
@@ -2209,7 +2221,7 @@
             ? `<span class="badge badge-contended">contended</span>`
             : `<span class="badge badge-muted">unknown</span>`;
         const sourceLink = row.source_file
-          ? `<a href="${escapeHtml(githubBlobUrl(row.source_file, row.source_commit || null))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"><code>${escapeHtml(row.source_file.split("/").pop())}</code></a>`
+          ? `<a href="${escapeHtml(energyReportUrl(row))}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">${energyLinkLabel(row)} ↗</a>`
           : "—";
         const commitPill = row.source_commit ? `<code>${escapeHtml(shortHash(row.source_commit, 8))}</code>` : "";
 
@@ -2240,7 +2252,7 @@
               <div style="margin-top:3px">${contendBadge}</div>
             </td>
             <td>
-              <div><span class="badge badge-required">${escapeHtml(row.evidence_scope)}</span></div>
+              <div><span class="badge badge-required">${escapeHtml(energySourceLabel(row))}</span></div>
               <div class="family-meta">${sourceLink} ${commitPill}</div>
             </td>
           </tr>
@@ -2259,10 +2271,11 @@
     }
     card.classList.remove("hidden");
     $("ed-title").textContent = `${row.candidate_id} · Energy Telemetry`;
-    $("ed-subtitle").textContent = `${row.optimizer_family || "—"} · ${row.hardware_gpu || "GPU unrecorded"} · ${row.evidence_scope}`;
+    $("ed-subtitle").textContent = `${row.optimizer_family || "—"} · ${row.hardware_gpu || "GPU unrecorded"} · ${energySourceLabel(row)}`;
     const srcBtn = $("ed-source-link");
     if (row.source_file) {
-      srcBtn.href = githubBlobUrl(row.source_file, row.source_commit || null);
+      srcBtn.href = energyReportUrl(row);
+      srcBtn.textContent = energyLinkLabel(row) + " ↗";
       srcBtn.classList.remove("hidden");
     } else {
       srcBtn.classList.add("hidden");
@@ -2290,7 +2303,9 @@
         ? [["staggered100 J-to-PASS", `${formatJoules(row.staggered100_j_to_pass)} (@ step ${row.staggered100_first_pass_step ?? "—"})`]]
         : []),
       ["Suite Pass (Occam)", row.occam_pass != null && row.occam_executed != null ? `${row.occam_pass} / ${row.occam_executed}` : "— (not in committed readout)"],
-      ["Source Commit", row.source_commit || "—"],
+      ["Run source commit", row.source_commit || "—"],
+      ["Publication commit", state.meta.gitCommit || "—"],
+      ["Evidence scope", row.evidence_scope || "—"],
       ["Source File", row.source_file || "—"],
       ["Evidence Scope", row.evidence_scope || "—"],
     ];
@@ -2553,13 +2568,14 @@
     }
     card.classList.remove("hidden");
     $("rd-title").textContent = `${r.task_id} · ${r.family_label}`;
-    $("rd-subtitle").textContent = `Tier ${r.tier || "—"} · ${r.role} · ${r.status}`;
+    $("rd-subtitle").textContent = `Tier ${r.tier || "—"} · ${r.role} · ${statusLabel(r.status)}`;
 
     const def = state.taskDefinitions.get(r.task_id);
     const gifUrl = r.gif_path ? hfResolveUrl(r.gif_path) : null;
     const family = state.families.find((f) => f.id === r.family_id);
     const metaPairs = [
-      ["Status", r.recorded_status && r.recorded_status !== r.status ? `${r.status} (recorded: ${r.recorded_status})` : r.status],
+      ["Selected result", r.recorded_status || statusLabel(r.status)],
+      ...(r.status === "diag_pass" ? [["Separate diagnostic", "PASS · excluded from qualification"]] : []),
       ["Role / Tier", `${r.role} · Tier ${r.tier || "—"}`],
       ["Candidate ID", r.candidate_id || "—"],
       ["Attempt ID", r.attempt_id || "—"],
@@ -2887,7 +2903,7 @@
     const famOptions = ranked
       .map((f, idx) => {
         const rec = receiptByFam.get(f.id);
-        const st = rec ? rec.status : "not_run";
+        const st = statusLabel(rec?.status);
         const gifDot = rec && rec.gif_path ? "● " : "○ ";
         const score = `${f.full_pass}/${f.full_total}`;
         return `<option value="${escapeHtml(f.id)}">${escapeHtml(`${gifDot}#${idx + 1} ${f.label} (${score}) · ${st}`)}</option>`;
@@ -2919,7 +2935,7 @@
 
   function renderGifCard(family, receipt, taskIdOverride = null, { rank = null, slotTag = null } = {}) {
     const taskId = taskIdOverride || state.gifTask;
-    const statusHtml = receipt ? statusBadgeHtml(receipt.status) : `<span class="badge badge-not_run">not_run</span>`;
+    const statusHtml = statusBadgeHtml(receipt?.status);
     const rawGifUrl = receipt && receipt.gif_path ? hfResolveUrl(receipt.gif_path) : null;
     const displayUrl = receipt && receipt.gif_path ? gifDisplayUrl(receipt.gif_path) : null;
     const famPage = githubBlobUrl(family.pagePath);
@@ -2936,7 +2952,7 @@
          </div>`
       : `<div class="gif-placeholder">
            <strong>No training GIF published yet</strong>
-           <span>Recorded status for <code>${escapeHtml(taskId)}</code>: ${escapeHtml(receipt ? receipt.status : "not_run")}.</span>
+           <span><code>${escapeHtml(taskId)}</code> · ${escapeHtml(statusLabel(receipt?.status))}</span>
            ${receipt && receipt.reason ? `<div style="margin-top:6px">${escapeHtml(receipt.reason)}</div>` : ""}
          </div>`;
 
@@ -3043,7 +3059,7 @@
     $("gif-lb-task-id").textContent = `${taskId} · ${index + 1}/${familyIds.length}`;
     const prov = formatGifProvenance(rec);
     $("gif-lb-badges").innerHTML = [
-      rec ? statusBadgeHtml(rec.status) : `<span class="badge badge-not_run">not_run</span>`,
+      statusBadgeHtml(rec?.status),
       `<span class="badge badge-required">Full-Suite ${fam.full_pass}/${fam.full_total}</span>`,
       prov ? `<span class="badge badge-muted">${escapeHtml(prov)}</span>` : "",
       def && def.title ? `<span class="badge badge-evolving">${escapeHtml(def.title)}</span>` : "",
@@ -3061,7 +3077,7 @@
 
     $("gif-lb-media").innerHTML = dispUrl
       ? `<div class="gif-img-wrap is-loading"><img src="${escapeHtml(dispUrl)}" alt="${escapeHtml(fam.label)} training GIF for ${escapeHtml(taskId)}" data-gif-img="1"></div>`
-      : `<div class="gif-placeholder"><strong>No GIF available</strong><span>Status: ${escapeHtml(rec ? rec.status : "not_run")}</span></div>`;
+      : `<div class="gif-placeholder"><strong>No GIF available</strong><span>${escapeHtml(statusLabel(rec?.status))}</span></div>`;
     attachGifHandlers($("gif-lb-media"));
 
     const metaParts = [];
@@ -3110,11 +3126,11 @@
     const gifAvail = ranked.filter((f) => Boolean(byFamily.get(f.id)?.gif_path)).length;
     const passCount = ranked.filter((f) => byFamily.get(f.id)?.status === "PASS").length;
     const failCount = ranked.filter((f) => byFamily.get(f.id)?.status === "FAIL").length;
-    const probLink = `${githubBlobUrl("reports/forge/problems.md")}#${encodeURIComponent(state.gifTask)}`;
+    const reportLink = experimentReportUrl(state.gifTask);
     $("gif-task-meta").innerHTML = `
       <button type="button" class="btn btn-ghost btn-sm" data-open-experiment="${escapeHtml(state.gifTask)}">Deep-Dive: <code>${escapeHtml(state.gifTask)}</code></button>
       <span><strong>${gifAvail}/${ranked.length}</strong> families with GIF · ${passCount} PASS · ${failCount} FAIL ·</span>
-      <a href="${escapeHtml(probLink)}" target="_blank" rel="noopener noreferrer">Problem spec ↗</a>
+      <a href="${escapeHtml(reportLink)}" target="_blank" rel="noopener noreferrer">GitHub experiment report ↗</a>
       ${def && def.intuition ? `<div class="gif-task-intuition">${inlineCodeHtml(def.intuition)}</div>` : ""}
     `;
 
@@ -3131,7 +3147,7 @@
           const slotMark = isLeft ? `<span class="chip-slot">L</span>` : isRight ? `<span class="chip-slot">R</span>` : "";
           const statusCls = status === "PASS" ? "chip-pass" : status === "FAIL" ? "chip-fail" : "chip-muted";
           const activeCls = isLeft || isRight ? "is-selected" : "";
-          return `<button type="button" class="gif-fam-chip ${statusCls} ${hasGif ? "has-gif" : "no-gif"} ${activeCls}" data-gif-chip-fam="${escapeHtml(f.id)}" title="#${idx + 1} ${escapeHtml(f.label)} (${f.full_pass}/${f.full_total}) · ${escapeHtml(status)} · ${hasGif ? "Click to inspect/compare GIF" : "No GIF published yet"}">
+          return `<button type="button" class="gif-fam-chip ${statusCls} ${hasGif ? "has-gif" : "no-gif"} ${activeCls}" data-gif-chip-fam="${escapeHtml(f.id)}" title="#${idx + 1} ${escapeHtml(f.label)} (${f.full_pass}/${f.full_total}) · ${escapeHtml(statusLabel(status))} · ${hasGif ? "Click to inspect/compare GIF" : "No GIF published yet"}">
             <span class="chip-dot" aria-hidden="true">${hasGif ? "●" : "○"}</span>
             <span class="chip-rank">#${idx + 1}</span>
             <span>${escapeHtml(f.label)}</span>
@@ -3252,7 +3268,7 @@
     $("exp-modal-title").textContent = def.title || taskId;
     $("exp-modal-task-id").textContent = taskId;
     $("exp-modal-portal-link").href = def.pages_url || pagesUrl(`experiments/${taskId}/`);
-    $("exp-modal-prob-link").href = `${githubBlobUrl("reports/forge/problems.md")}#${encodeURIComponent(taskId)}`;
+    $("exp-modal-report-link").href = experimentReportUrl(taskId);
 
     const jsonLink = $("exp-modal-json-link");
     if (def.task_config_path) {
@@ -4193,6 +4209,12 @@
       normalizeEnergyBenchmark,
       normalizeEnergyObj,
       normalizeStatus,
+      statusLabel,
+      energySourceCounts,
+      energyLinkLabel,
+      energyReportUrl,
+      experimentReportUrl,
+      getFilteredEnergyBenchmarks,
       normalizeRole,
       normalizeGifPath,
       isLocalMode,

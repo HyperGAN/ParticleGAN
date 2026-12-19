@@ -74,6 +74,35 @@ def test_app_js_passes_node_syntax_check_if_available():
     assert done.returncode == 0, done.stderr
 
 
+def test_energy_sources_and_experiment_links_use_the_published_snapshot():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not installed")
+    script = r"""
+const assert = require("node:assert/strict");
+const app = require(process.argv[1]);
+const study = {candidate_id: "trainer", source_commit: "earlier",
+               source_file: "reports/study.json", evidence_scope: "study_energy_benchmark"};
+const receipt = {...study, source_file: "reports/receipt.json", evidence_scope: "published_summary"};
+app.normalizeDataset({git_commit: "published", energy_benchmarks: [study, receipt]});
+const root = "https://github.com/HyperGAN/ParticleGAN/blob/published/";
+const rows = app.state.energyBenchmarks;
+assert.equal(app.energySourceCounts(rows), "1 study record · 1 receipt summary");
+assert.equal(app.energySourceCounts([...rows, ...rows]), "2 study records · 2 receipt summaries");
+for (const [i, scope] of ["study", "receipt"].entries()) {
+  app.state.energyFilter = scope;
+  assert.deepEqual(app.getFilteredEnergyBenchmarks(), [rows[i]]);
+  assert.equal(rows[i].source_commit, "earlier");
+  assert.equal(app.energyReportUrl(rows[i]), root + rows[i].source_file);
+}
+assert.equal(app.energyLinkLabel(rows[1]), "Example receipt");
+assert.equal(app.experimentReportUrl("solved"), root + "reports/forge/experiments/solved.md");
+assert.equal(app.statusLabel("UNKNOWN"), "Not measured");
+assert.equal(app.statusLabel("DIAG_PASS"), "Diagnostic PASS");
+"""
+    subprocess.run([node, "-e", script, str(SPACE_DIR / "app.js")], check=True)
+
+
 def test_capability_filter_and_direct_results_if_node_available():
     node = shutil.which("node")
     if node is None:
@@ -141,6 +170,8 @@ assert.ok(!summary().includes("small critic"));
 sample.tasks = [{ task_id: conditional, family_id: "unified", status: "UNKNOWN" }];
 app.normalizeDataset(sample);
 assert.ok(summary().includes("No measured result"));
+assert.ok(summary().includes("Not measured"));
+assert.ok(!summary().includes("Not run"));
 assert.ok(!summary().includes("0 of 3"));
 sample.families[0].source_digest = "current";
 sample.tasks = [
