@@ -91,6 +91,14 @@
   overflow-wrap: normal;
 }
 
+/* Let a long inline equation scroll without widening the whole report. */
+.md-typeset span.arithmatex {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  overflow-x: auto;
+}
+
 .md-typeset mjx-container[display="true"] {
   overflow-x: auto;
   overflow-y: hidden;
