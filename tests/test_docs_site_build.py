@@ -202,7 +202,10 @@ def test_stdlib_leaderboard_fallback_matches_hf_publish():
     assert stdlib_payload["principles"] == full_payload["principles"]
     td_std_by_id = {td["task_id"]: td for td in stdlib_payload["task_definitions"]}
     td_full_by_id = {td["task_id"]: td for td in full_payload["task_definitions"]}
-    for tid in set(td_std_by_id) & set(td_full_by_id):
+    assert set(td_std_by_id) == set(td_full_by_id) == {t["task_id"] for t in full_payload["tasks"]}
+    for tid in td_full_by_id:
+        for key in ("tier", "role", "views", "in_full_suite"):
+            assert td_std_by_id[tid][key] == td_full_by_id[tid][key], (tid, key)
         assert td_std_by_id[tid]["capabilities"] == td_full_by_id[tid]["capabilities"], tid
         assert td_std_by_id[tid]["derived_principles"] == td_full_by_id[tid]["derived_principles"], tid
         assert td_std_by_id[tid]["laws"] == td_full_by_id[tid]["laws"], tid

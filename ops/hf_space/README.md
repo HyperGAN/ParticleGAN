@@ -22,6 +22,7 @@ short_description: Compare GAN recipes by capability, test results and energy
 ## Read the comparisons
 
 - **Working theory and families.** Each law describes a prediction. A capability names what a learner needs to do. Select a cell to see the proposed mechanism, its limitations and the tests that isolate each capability.
+- **Experiment counts.** Each law counts distinct experiments, including diagnostics. The explorer shows a row for each family and experiment. A diagnostic can help explain a failure without counting toward qualification.
 - **Selected recipes.** The full suite counts each test once. Tier totals count shared tests in each applicable view. Open **Policy and budget** to check how a recipe was selected and which revision it ran under. The comparison policy can differ from the executed revision.
 - **Measurements.** Open a task name to compare outcomes, limits and training GIFs across families. Select a row for its receipt. Share an experiment with `#experiment/<task_id>`. A separate diagnostic pass leaves the selected result unchanged.
 - **Energy.** Select **Study records** to match the [Research Portal chart](https://hypergan.github.io/ParticleGAN/leaderboard/#pg-energy). **Receipt summaries** group runs that can overlap with those studies. Each links to one example receipt. Compare the same workload on the same GPU under the same load.
