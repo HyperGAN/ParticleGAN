@@ -869,20 +869,23 @@ def _collect_task_definitions(progress: dict, full_suite_names: list[str]) -> li
     by_task: dict[str, dict] = {}
     role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3, "diagnostic": 4}
 
-    # Publish the diagnostic-only experiments for law and capability filters.
-    # An ordinary task reused by a diagnostic keeps its original tier and views.
+    # A counted view can also contain diagnostics. Reusing a task as a
+    # diagnostic must not change its ordinary role, tier or list of views.
+    ordinary_ids = full_suite_set | {
+        a["task"] for v in summed for a in v.get("assignments", []) if a.get("importance") != "diagnostic"
+    }
     diagnostic_ids = set(progress.get("diagnostic_views", []))
     diagnostics = [v for v in progress.get("views", []) if v["id"] in diagnostic_ids]
     for view in [*summed, *diagnostics]:
         view_id = view["id"]
         for assignment in view.get("assignments", []):
             task_id = assignment["task"]
-            if view_id in diagnostic_ids:
-                if assignment.get("importance") != "diagnostic" or task_id in full_suite_set:
-                    continue
-                if task_id in by_task and by_task[task_id]["role"] != "diagnostic":
+            if assignment.get("importance") == "diagnostic":
+                if task_id in ordinary_ids:
                     continue
                 role, note = "diagnostic", {}
+            elif view_id in diagnostic_ids:
+                continue
             elif "removal" in assignment:
                 role = "removed"
                 note = assignment["removal"]

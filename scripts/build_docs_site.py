@@ -892,6 +892,8 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
     task_def_map: dict[str, dict] = {}
     role_priority = {"required": 0, "stretch": 1, "held": 2, "removed": 3, "diagnostic": 4}
     # Match the publisher's diagnostic-only metadata without importing PyTorch.
+    full_suite_set = set(full_suite_names)
+    ordinary_ids = full_suite_set | {a["task"] for a in assignments if a.get("importance") != "diagnostic"}
     diagnostic_ids = set(progress.get("diagnostic_views", []))
     diagnostics = [v for v in progress.get("views", []) if v.get("id") in diagnostic_ids]
     for view in [*summed, *diagnostics]:
@@ -899,12 +901,12 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
         for a in view.get("assignments", []):
             tid = a["task"]
             tier = int(a.get("qualification_tier", 0))
-            if vid in diagnostic_ids:
-                if a.get("importance") != "diagnostic" or tid in full_suite_names:
-                    continue
-                if tid in task_def_map and task_def_map[tid]["role"] != "diagnostic":
+            if a.get("importance") == "diagnostic":
+                if tid in ordinary_ids:
                     continue
                 role, note = "diagnostic", {}
+            elif vid in diagnostic_ids:
+                continue
             elif "removal" in a:
                 role, note = "removed", a["removal"]
             elif a.get("importance") == "held":
@@ -922,7 +924,7 @@ def build_leaderboard_json_stdlib(root: Path, *, generated_at: str | None = None
                     "views": [],
                     "summary": note.get("summary") or "",
                     "re_entry_rule": note.get("reentry") or note.get("graduation"),
-                    "in_full_suite": tid in set(full_suite_names),
+                    "in_full_suite": tid in full_suite_set,
                 },
             )
             rec["tier"] = min(rec["tier"], tier)

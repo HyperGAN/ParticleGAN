@@ -288,11 +288,10 @@ def test_explorer_covers_diagnostic_views_without_changing_ordinary_tasks(commit
     definitions = {t["task_id"]: t for t in payload["task_definitions"]}
     assert set(definitions) == {row["task_id"] for row in payload["tasks"]}
     assert all(t["laws"] for t in definitions.values())
-    diagnostic_views = set(progress["diagnostic_views"])
     views_by_task = {}
     for view in progress["views"]:
-        if view["id"] in diagnostic_views:
-            for a in view["assignments"]:
+        for a in view["assignments"]:
+            if a.get("importance") == "diagnostic":
                 views_by_task.setdefault(a["task"], set()).add(f"{view['id']} (Tier {a['qualification_tier']})")
     for task_id, definition in definitions.items():
         views = set(definition["views"])
@@ -305,6 +304,13 @@ def test_explorer_covers_diagnostic_views_without_changing_ordinary_tasks(commit
     for task_id, sublaw in (("cap_paired_scale_critic", "law2_slope"), ("mixed_derivative_r1r2", "law2_deriv")):
         assert sublaw in definitions[task_id]["laws"]
         assert definitions[task_id]["role"] == "diagnostic"
+    # A diagnostic assignment can belong to an ordinary view. An ordinary
+    # task can also have diagnostic assignments in other ordinary views.
+    assert definitions["precision_gaussian_fp32"]["role"] == "diagnostic"
+    bars = definitions["img_bars4_residual16_v2"]
+    assert (bars["role"], bars["tier"], bars["views"]) == ("stretch", 4, ["discriminator_stability (Tier 4)"])
+    assert sum(t["role"] == "required" for t in definitions.values()) == payload["summary"]["distinct_required_tests"]
+    assert sum(t["role"] == "stretch" for t in definitions.values()) == payload["summary"]["stretch_distinct_tests"]
     for row in payload["tasks"]:
         task = definitions[row["task_id"]]
         assert (row["role"], row["tier"], row["views"]) == (task["role"], task["tier"], task["views"])
