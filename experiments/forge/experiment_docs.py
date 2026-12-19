@@ -41,6 +41,7 @@ try:
 except ImportError:  # pragma: no cover - fallback only before capabilities module lands
     _capabilities = None
 
+from .capability_docs import theory_labels
 from .capability_matrix import CAPABILITY_QUESTIONS
 from .experiment_svg import BADGE_TEXT, infer_diagram_kind, write_task_svg
 from .family_reports import _selected_cohorts, _selected_row
@@ -708,7 +709,7 @@ def _law_lookup(registry: dict[str, Any]) -> tuple[dict[str, dict[str, Any]], di
                 "id": sid,
                 "short_label": sub.get("short_label", sid),
                 "title": sub.get("title", sid),
-                "question": sub.get("question", law.get("question", "")),
+                "question": sub.get("question", ""),
                 "status": law.get("status", "active"),
                 "doc_path": doc_path,
                 "doc_anchor": sub.get("doc_anchor", law.get("doc_anchor", "")),
@@ -2768,19 +2769,24 @@ def _rel_link(root: Path, from_file: Path, target_rel: str, label: str, anchor: 
     return f"[{_md_cell(label)}]({href})"
 
 
-def _resolve_theory_anchor_link(
+def _capability_theory_links(
     root: Path,
     from_file: Path,
-    raw_anchor: str | None,
-    label: str,
-) -> str | None:
-    """Resolve a ``docs/theory-laws.md#<slug>`` anchor to a relative link when the file exists."""
-    if not isinstance(raw_anchor, str) or not raw_anchor.strip():
-        return None
-    file_part, _, frag = raw_anchor.strip().partition("#")
-    if not file_part or not (root / file_part).is_file():
-        return None
-    return _rel_link(root, from_file, file_part, label, frag or None)
+    capabilities: list[dict[str, Any]],
+    labels: dict[str, str],
+) -> str:
+    """Keep each relevant theory section, including principles shared across laws."""
+    anchors = _dedupe_preserve([
+        anchor.strip() for cap in capabilities for anchor in (cap.get("theory_anchors") or [])
+        if isinstance(anchor, str) and anchor.strip()
+    ])
+    links = []
+    for anchor in anchors:
+        file_part, _, fragment = anchor.partition("#")
+        if file_part and (root / file_part).is_file():
+            label = labels.get(fragment, "Working theory")
+            links.append(_rel_link(root, from_file, file_part, label, fragment or None))
+    return " · ".join(links)
 
 
 def _status_badge(status: str) -> str:
@@ -2809,6 +2815,7 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
     laws_reg = catalog["laws_registry"]
     law_by_id, _ = _law_lookup(laws_reg)
     doc_path_laws = laws_reg.get("doc_path", "docs/theory-laws.md")
+    labels = theory_labels(laws_reg)
     page_path = root / entry["page_relpath"]
 
     cap_reg = catalog.get("capabilities_registry")
@@ -2957,8 +2964,7 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
                     cap_link = capability_link(cid, show_id=True)
                     scope = cmeta.get("domain_scope", "")
                     scope_str = f" (`{scope}`)" if scope else ""
-                    anchors = cmeta.get("theory_anchors") or []
-                    tlink = _resolve_theory_anchor_link(root, page_path, anchors[0] if anchors else None, "theory")
+                    tlink = _capability_theory_links(root, page_path, [cmeta], labels)
                     t_part = f" ({tlink})" if tlink else ""
                     desc = str(cmeta.get("description") or "").strip()
                     desc_part = f" — {desc}" if desc else ""
@@ -2983,8 +2989,7 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
                     cap_link = capability_link(cid, show_id=True)
                     scope = cmeta.get("domain_scope", "")
                     scope_str = f" (`{scope}`)" if scope else ""
-                    anchors = cmeta.get("theory_anchors") or []
-                    tlink = _resolve_theory_anchor_link(root, page_path, anchors[0] if anchors else None, "theory")
+                    tlink = _capability_theory_links(root, page_path, [cmeta], labels)
                     t_part = f" ({tlink})" if tlink else ""
                     desc = str(cmeta.get("description") or "").strip()
                     desc_part = f" — {desc}" if desc else ""
@@ -3005,14 +3010,24 @@ def render_experiment_page(root: Path, entry: dict[str, Any], catalog: dict[str,
             if not meta:
                 continue
             theory_link = _rel_link(root, page_path, doc_path_laws, f"{meta['short_label']} theory", meta["doc_anchor"])
-            role_prefix = (
-                f" — `{'Isolates' if lid in iso_law_set else 'Exercises'}`"
-                if uses_cap
-                else ""
-            )
-            lines.append(
-                f"- **[{meta['short_label']}: {meta['title']}](../LAWS_HUB.md#{lid})**{role_prefix} ({theory_link}) — {meta['question']}"
-            )
+            title = f"**[{meta['short_label']}: {meta['title']}](../LAWS_HUB.md#{lid})**"
+            # A task can isolate one capability and only exercise a sibling under the
+            # same sub-law. Give each role its own questions and share theory links.
+            details = []
+            if meta["is_sublaw"] and not meta["question"] and uses_cap and task_caps:
+                governed = catalog["law_to_capabilities"].get(lid, [])
+                related = []
+                for role in ("isolates", "exercises"):
+                    cids = [cid for cid in task_caps.get(role, []) if cid in governed and cid in cap_by_id]
+                    if cids:
+                        related.extend(cap_by_id[cid] for cid in cids)
+                        prompts = " ".join(capability_link(cid) for cid in cids)
+                        details.append(f"`{role.capitalize()}` {prompts}")
+                theory_link = _capability_theory_links(root, page_path, related, labels) or theory_link
+            if not details:
+                role = "Isolates" if lid in iso_law_set else "Exercises"
+                details.append((f"`{role}` " if uses_cap else "") + meta["question"])
+            lines.append(f"- {title} — {' · '.join(details)} ({theory_link})")
     else:
         lines.append("- General Forge infrastructure / prerequisite check across laws.")
     if derived_domains:
@@ -4030,6 +4045,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
     exps = catalog["experiments"]
     fam_mechs = catalog["family_law_mechanisms"]
     hub_path = root / LAWS_HUB_REL
+    labels = theory_labels(laws_reg)
     questions_path = root / CAPABILITY_QUESTIONS
     questions = _read_json(questions_path) if questions_path.is_file() else {}
     doc_path = laws_reg.get("doc_path", "docs/theory-laws.md")
@@ -4243,8 +4259,7 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             if cid in questions:
                 ctitle = f"[{ctitle}](capabilities/{cid}.md)"
             cscope = _md_cell(cap.get("domain_scope") or "—")
-            anchors = cap.get("theory_anchors") or []
-            tlink = _resolve_theory_anchor_link(root, hub_path, anchors[0] if anchors else None, "theory")
+            tlink = _capability_theory_links(root, hub_path, [cap], labels)
             t_suffix = f" ({tlink})" if tlink else ""
             cap_cell = f'<a name="cap-{cid}"></a>**{ctitle}** (`{cid}`){t_suffix}'
 
@@ -4363,7 +4378,10 @@ def render_laws_hub(root: Path, catalog: dict[str, Any]) -> str:
             lines.extend(["### Sub-Laws", ""])
             for sub in sub_laws:
                 sid = sub["id"]
-                sub_tlink = _rel_link(root, hub_path, doc_path, "theory", sub.get("doc_anchor", law.get("doc_anchor")))
+                governed = [c for c in cap_list if c["id"] in (sub.get("capabilities") or [])]
+                sub_tlink = _capability_theory_links(root, hub_path, governed, labels) or _rel_link(
+                    root, hub_path, doc_path, "theory", sub.get("doc_anchor", law.get("doc_anchor"))
+                )
                 lines.append(f'<a id="{sid}"></a>')
                 if has_law_cap_bindings and cap_deduction is not None:
                     sbucket = by_sub_ded.get(sid) or {"isolates": [], "exercises": []}

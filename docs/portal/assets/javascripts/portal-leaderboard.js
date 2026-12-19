@@ -123,6 +123,16 @@
     return ["NOT_RUN", "UNKNOWN"].includes(status) ? "NOT MEASURED" : status;
   }
 
+  function hasOnlyStudyRecords(rows = []) {
+    return rows.length > 0 && rows.every((row) => String(row.evidence_scope).includes("study"));
+  }
+
+  function energyReportHref(data, row) {
+    // A run can predate its report. Pin the file to the published inventory.
+    const revision = encodeURIComponent(data.git_commit || DEFAULT_BRANCH);
+    return `https://github.com/${GITHUB_REPO}/blob/${revision}/${row.source_file}`;
+  }
+
   function mechanismLabel(entry) {
     switch (entry?.status) {
       case "addressed": return "Mechanism described";
@@ -421,7 +431,7 @@
             <div class="portal-kpi-sub">${escapeHtml(s.distinct_required_tests ?? "—")} tests, some in multiple views</div>
           </div>
           <div class="portal-kpi">
-            <div class="portal-kpi-label">Energy records</div>
+            <div class="portal-kpi-label">${hasOnlyStudyRecords(data.energy_benchmarks) ? "Energy study records" : "Energy records"}</div>
             <div class="portal-kpi-val">${escapeHtml(s.energy_benchmark_rows ?? (data.energy_benchmarks || []).length)}</div>
             <div class="portal-kpi-sub"><a href="#pg-energy">Compare GPU runs ↓</a></div>
           </div>
@@ -796,12 +806,12 @@
                 <tr><td>Optimizer State</td><td>${escapeHtml(formatNumber(sel.state_bytes_per_param, 3, " B/param"))}</td></tr>
                 <tr><td>ring16 J-to-PASS</td><td>${escapeHtml(formatJoules(sel.ring16_j_to_pass))}${sel.ring16_first_pass_step ? ` (step ${sel.ring16_first_pass_step})` : ""}</td></tr>
                 <tr><td>grid100 J-to-PASS</td><td>${escapeHtml(formatJoules(sel.grid100_j_to_pass))}${sel.grid100_first_pass_step ? ` (step ${sel.grid100_first_pass_step})` : ""}</td></tr>
-                <tr><td>Source Commit</td><td><code>${escapeHtml(shortHash(sel.source_commit, 10))}</code></td></tr>
+                <tr><td>Run source commit</td><td><code>${escapeHtml(shortHash(sel.source_commit, 10))}</code></td></tr>
               </tbody>
             </table>
             ${
               sel.source_file
-                ? `<p style="margin:0.65rem 0 0;font-size:0.75rem"><a href="https://github.com/${GITHUB_REPO}/blob/${DEFAULT_BRANCH}/${escapeHtml(sel.source_file)}" target="_blank" rel="noopener">Inspect benchmark receipt on GitHub ↗</a></p>`
+                ? `<p style="margin:0.65rem 0 0;font-size:0.75rem"><a href="${escapeHtml(energyReportHref(data, sel))}" target="_blank" rel="noopener">Inspect published measurements on GitHub ↗</a></p>`
                 : ""
             }
           </div>
@@ -813,6 +823,9 @@
           <div class="portal-panel-head">
             <div>
               <h2 class="portal-panel-title">GPU energy and time per step</h2>
+              ${hasOnlyStudyRecords(benchmarks) ? `<p class="portal-panel-sub">
+                This chart uses dedicated studies. The <a href="https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard">Hugging Face Space</a>
+                also includes receipt summaries. Select <strong>Study records</strong> there to compare the same sources.</p>` : ""}
               <p class="portal-panel-sub">The vertical axis shows the share of executed Occam tests that passed. Points near the top left used less energy or time for a higher pass rate. Select a point to check the recipe and GPU.</p>
             </div>
             <div class="portal-controls">
@@ -1762,6 +1775,8 @@
       mechanismLabel,
       measurementGaps,
       taskOutcome,
+      hasOnlyStudyRecords,
+      energyReportHref,
       lawEvidence,
       renderLawEvidence,
     };

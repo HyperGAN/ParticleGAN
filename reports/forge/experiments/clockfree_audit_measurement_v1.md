@@ -31,7 +31,7 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 ### Isolates (Discriminating)
 
-- **[`preserve_clockfree_restart_invariance`](../capabilities/preserve_clockfree_restart_invariance.md) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
+- **[`preserve_clockfree_restart_invariance`](../capabilities/preserve_clockfree_restart_invariance.md) — Horizon-Free & Checkpoint-Restart Invariance** (`general_dl`) ([Time and memory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Maintain strictly horizon-free, step-counter-free learning dynamics whose trajectories remain invariant under horizon perturbations, step-label shifts, and checkpoint-and-resume continuation across phase boundaries.
   Declared gate metrics include `parity.step_label`, `parity.horizon`, `parity.evaluation_cadence`, `parity.restart`.
 
 ### Exercises (Contextual)
@@ -40,7 +40,7 @@ A direct test isolates a capability by checking for shortcuts. A contextual task
 
 ## Laws & Edge Cases Targeted
 
-- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` ([Law 4.2 theory](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies)) — Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?
+- **[Law 4.2: Homogeneous Scale/Quantization & Pathology-Witnessed Spectral Conditioning](../LAWS_HUB.md#law4_cond)** — `Isolates` [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md) ([Time and memory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory))
 - **Theory Domain [Online Temporal Filtering and Scale Memory](../LAWS_HUB.md#domain-temporal-filtering)** (`temporal-filtering`) — `Isolates` ([temporal-filtering theory](../../../docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory)) — Can causal, strictly homogeneous temporal state track gradients across wide magnitude spans, low-precision quantization grids, spikes, ramps, and sparse wakeups without freezing or chattering?
 - **Edge-case tags:** `clock-invariance`, `restart-parity`, `state-hygiene`
 

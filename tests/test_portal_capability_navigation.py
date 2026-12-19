@@ -27,6 +27,19 @@ def _run_node(check, data=None):
     ).stdout
 
 
+def test_energy_sources_match_the_visible_scope_and_publication():
+    _run_node("""
+        const assert = require("node:assert/strict");
+        const study = {evidence_scope: "study_energy_benchmark",
+                       source_commit: "before-publication", source_file: "reports/test.json"};
+        assert.equal(portal.hasOnlyStudyRecords([study]), true);
+        assert.equal(portal.hasOnlyStudyRecords([]), false);
+        assert.equal(portal.hasOnlyStudyRecords([study, {evidence_scope: "published_summary"}]), false);
+        assert.equal(portal.energyReportHref({git_commit: "published"}, study),
+                     "https://github.com/HyperGAN/ParticleGAN/blob/published/reports/test.json");
+    """)
+
+
 def test_mechanism_descriptions_and_context_do_not_count_as_passes():
     _run_node("""
         const assert = require("node:assert/strict");

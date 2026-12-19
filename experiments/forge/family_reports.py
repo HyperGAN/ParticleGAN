@@ -2403,8 +2403,8 @@ def render_family(root: Path, publication: dict, family: dict) -> str:
                       " · ".join(header_links) + ".", "",
                       "<details>",
                       f"<summary>Metrics, pass criteria &amp; provenance ({cell(shown_status)})</summary>", "",
-                      "Test definition: **" + _definition_label(result) + "**. " + cell(result["coverage_reason"]) +
-                      " " + cell(result["reason"]), ""]
+                      "**Recorded outcome** · " + cell(result["reason"]), "",
+                      cell(result["coverage_reason"]), ""]
             if shown_status == "DIAG_PASS" and diag_pass:
                 lines += [
                     f"Separate diagnostic evidence: **DIAG_PASS** (`{cell(diag_pass.get('evidence_scope'))}`, "

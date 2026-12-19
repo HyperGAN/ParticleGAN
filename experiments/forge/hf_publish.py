@@ -2928,6 +2928,8 @@ def _write_parquet_tables(staging_dir: Path, exports: dict) -> dict[str, tuple[P
 def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
     payload = exports["leaderboard_json"]
     summary = payload["summary"]
+    energy = payload.get("energy_benchmarks", [])
+    studies = sum("study" in (row.get("evidence_scope") or "") for row in energy)
     git_commit = payload.get("git_commit") or "unknown"
     short_commit = git_commit[:12]
     pages_base = (payload.get("pages_base_url") or DEFAULT_PAGES_BASE_URL).rstrip("/")
@@ -2998,6 +3000,11 @@ def render_dataset_card(exports: dict, *, repo: str = DEFAULT_HF_REPO) -> str:
         "| *(Space payload)* | `data/leaderboard.json` | Structured JSON (including `energy_benchmarks`) consumed by the [HyperGAN/particlegan-leaderboard](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard) Static Space. |",
         "",
         "## Hardware Energy & `J-to-PASS` Telemetry",
+        "",
+        f"The [Research Portal chart]({pages_base}/leaderboard/#pg-energy) uses the **{studies} study records**. "
+        f"This dataset also includes **{len(energy) - studies} receipt summaries**. "
+        "A summary groups individual runs and links to one example receipt. The same recipe and GPU can appear in both sources. "
+        "Select **Study records** in the Space to match the portal.",
         "",
         "- **`J-to-PASS` (Joules-to-PASS)** measures cumulative hardware GPU energy (via NVML `nvmlDeviceGetTotalEnergyConsumption` millijoule counters, with power-polling fallback) required for a candidate to reach its first passing evaluation (`joules_to_first_pass`) and sustained passing criterion (`joules_to_sustained_pass`).",
         "- Historical receipts collected before NVML telemetry retain `null` across all energy columns; missing hardware measurements are never fabricated or back-filled across incompatible source commits or GPU cohorts.",
