@@ -74,6 +74,97 @@ def test_app_js_passes_node_syntax_check_if_available():
     assert done.returncode == 0, done.stderr
 
 
+def test_capability_filter_and_direct_results_if_node_available():
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("node not installed")
+    script = r"""
+const assert = require("node:assert/strict");
+const app = require(process.argv[1]);
+const id = "resist_finite_sample_critic_memorization";
+const title = "Finite-Sample Overcapacity Critic Generalization";
+const conditional = "cap_cond_finite_sample_memorization";
+const direct = ["original", conditional, "small_batch"];
+const sample = {
+  git_commit: "abcd",
+  families: [{ id: "unified", candidate_id: "unified-v21", cohort_anchor: "cohort-one" }],
+  capabilities: [{ id, title, question: "Can the critic generalize?", active_isolating_tasks: direct }],
+  laws: [{ id: "law2", sub_laws: [{ id: "law2_gen", capabilities: [id] }] }],
+  task_definitions: [
+    ...direct.map(task_id => ({ task_id, title: "Test " + task_id, role: "stretch", in_full_suite: true,
+                               capabilities: { isolates: [id] } })),
+    { task_id: "context", capabilities: { exercises: [id] } },
+    { task_id: "diagnostic", role: "diagnostic", capabilities: { isolates: [id] } },
+  ],
+  tasks: [
+    { task_id: "original", status: "PASS" },
+    { task_id: conditional, status: "FAIL", attempt_id: "714c06be0ae94f68a24fa9e4ebf3e928",
+      metrics_summary: { arm_b_feature_fid: 57.76105, arm_b_r_v: 0.60992348 } },
+    { task_id: "small_batch", status: "FAIL" },
+    { task_id: "context", status: "PASS" },
+    { task_id: "diagnostic", status: "DIAG_PASS" },
+    { task_id: "unrelated", status: "INCOMPLETE" },
+  ].map(row => ({ family_id: "unified", ...row })),
+};
+app.normalizeDataset(sample);
+assert.deepEqual(app.state.laws[0].sub_laws[0].capabilities, [id]);
+assert.equal(app.lawStatusMeta("addressed").label, "Mechanism described");
+assert.equal(app.state.receipts.at(-1).status, "incomplete");
+const filters = app.state.expFilters;
+const matches = () => app.getFilteredReceipts().map(r => r.task_id);
+for (const search of [id, title.toUpperCase(), "Can the critic generalize?"]) {
+  filters.search = search;
+  assert.equal(app.selectedCapability().id, id);
+  assert.deepEqual(matches(), [...direct, "context", "diagnostic"]);
+}
+Object.assign(filters, { search: "", family: "unified", capability: id, capabilityScope: "context" });
+assert.deepEqual(matches(), ["context"]);
+filters.capabilityScope = "other";
+assert.deepEqual(matches(), ["diagnostic"]);
+Object.assign(filters, { capabilityScope: "direct", status: "FAIL" });
+assert.deepEqual(matches(), [conditional, "small_batch"]);
+const summary = () => app.capabilitySummaryHtml(app.selectedCapability(), app.state.families[0]);
+const html = summary();
+for (const phrase of [title, "1 of 3 direct tests passed", "3 direct · 1 contextual", "57.76", "0.610",
+    "small critic", ...direct.map(task => "Test " + task), "/capabilities/" + id + "/#family-unified",
+    "/blob/abcd/reports/forge/families/unified.md#cohort-one-experiment-" + conditional]) {
+  assert.ok(html.includes(phrase), phrase);
+}
+// A different attempt cannot inherit the worked example. An absent selected
+// receipt cannot shrink the published denominator or borrow another recipe's PASS.
+sample.tasks[1].attempt_id = "another";
+sample.tasks[0].candidate_id = "older";
+app.normalizeDataset(sample);
+assert.ok(summary().includes("0 of 3 direct tests passed"));
+assert.ok(summary().includes("No receipt"));
+assert.ok(!summary().includes("small critic"));
+sample.tasks = [{ task_id: conditional, family_id: "unified", status: "UNKNOWN" }];
+app.normalizeDataset(sample);
+assert.ok(summary().includes("No measured result"));
+assert.ok(!summary().includes("0 of 3"));
+sample.families[0].source_digest = "current";
+sample.tasks = [
+  { task_id: "original", family_id: "unified", status: "PASS", source_hash: "old" },
+  { task_id: conditional, family_id: "unified", status: "PASS", recorded_status: "UNKNOWN" },
+  { task_id: "small_batch", family_id: "unified", status: "BLOCKED" },
+];
+app.normalizeDataset(sample);
+assert.ok(summary().includes("No measured result"));
+assert.ok(summary().includes("blocked"));
+sample.capabilities[0].active_isolating_tasks = [];
+app.normalizeDataset(sample);
+assert.deepEqual(app.selectedCapability().direct, []);
+assert.ok(summary().includes("No active direct test"));
+delete sample.capabilities[0].active_isolating_tasks;
+delete sample.capabilities[0].question;
+app.normalizeDataset(sample);
+assert.deepEqual(app.selectedCapability().direct, direct);
+assert.ok(app.selectedCapability().question);
+"""
+    done = subprocess.run([node, "-e", script, str(SPACE_DIR / "app.js")], capture_output=True, text=True)
+    assert done.returncode == 0, done.stderr
+
+
 def test_app_js_normalizes_v1_leaderboard_schema_if_node_available():
     node = shutil.which("node")
     if node is None:

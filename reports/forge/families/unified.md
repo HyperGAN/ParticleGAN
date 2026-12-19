@@ -2,7 +2,7 @@
 
 # Unified
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -49,49 +49,116 @@ Unified (selected research default `DEFAULT_RECIPE = "unified_v21"` and promoted
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ✅ Addressed | Streaming Laguerre-Pythagorean prototype atlas + orthogonal pullback covariance isometry |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ✅ Addressed | Interleaved 1-probe RoF (fwAD) Elastic Born-Infeld secant penalty + zero-mean logit gauge + explicit floor |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ✅ Addressed | Conformal local horizons + k=4 orphan macro-transport + intrinsic-subspace high-D rescue (3.2) + zero-eigh cross-batch conditional fiber bank (3.3); passes 5/5 Law 3 probes on `aligned-laws-v5` (RTX A6000 & L4) plus `cgan_overlapping_classes` and `ring16_bigan_continuous` on rev-23 L4 |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | ✅ Addressed | Dynamic-1e-38 MP + Quintic Tikhonov NS / Frob-MP (4.2) + pushforward secant trust (4.1) + 1:1 beta1=0 alternation (4.3) |
-| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action) | ✅ Addressed | Algebraic K=1/sparse-aux `direction_blend` + spatial GramPE3 & fused NS5 + Weyl S6 deadband + H6 event-triggered secant probe + clock-free amortized `fwAD` + NumPy FP32/FP64 host fast paths (`unified-v20`: **`5.178 J/step` (`2.844` dyn) / `90.93 ms` med (`86.68` mean) / `874 MiB` res / `284 KB` state / `2.6` syncs** on L4 `r256`, **`-16.2%` rev-26 suite energy (`561.30` vs `669.94 kJ`)**, **`-39.3%` `ring16` J_sp**, **`-35.7%` `grid100` totJ**, `14/14` Occam L4, `0` wall-time timeouts) |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Addressed)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | Mechanism described | Streaming Laguerre-Pythagorean prototype atlas + orthogonal pullback covariance isometry |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Mechanism described | Interleaved 1-probe RoF (fwAD) Elastic Born-Infeld secant penalty + zero-mean logit gauge + explicit floor |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | Mechanism described | Conformal local horizons + k=4 orphan macro-transport + intrinsic-subspace high-D rescue (3.2) + zero-eigh cross-batch conditional fiber bank (3.3); passes 5/5 Law 3 probes on `aligned-laws-v5` (RTX A6000 & L4) plus `cgan_overlapping_classes` and `ring16_bigan_continuous` on rev-23 L4 |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Mechanism described | Dynamic-1e-38 MP + Quintic Tikhonov NS / Frob-MP (4.2) + pushforward secant trust (4.1) + 1:1 beta1=0 alternation (4.3) |
+| [Law 5: Finite-Action Physical Work Efficiency](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action) | Mechanism described | Algebraic K=1/sparse-aux `direction_blend` + spatial GramPE3 & fused NS5 + Weyl S6 deadband + H6 event-triggered secant probe + clock-free amortized `fwAD` + NumPy FP32/FP64 host fast paths (`unified-v20`: **`5.178 J/step` (`2.844` dyn) / `90.93 ms` med (`86.68` mean) / `874 MiB` res / `284 KB` state / `2.6` syncs** on L4 `r256`, **`-16.2%` rev-26 suite energy (`561.30` vs `669.94 kJ`)**, **`-39.3%` `ring16` J_sp**, **`-35.7%` `grid100` totJ**, `14/14` Occam L4, `0` wall-time timeouts) |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (Mechanism described)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+
+**Check the evidence**
+
+- [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md#family-unified)
+- [Can the generator learn the shape and tilt of each cluster?](../capabilities/recover_anisotropic_local_covariance.md#family-unified)
+- [Does each cluster keep its spread in all 32 dimensions?](../capabilities/preserve_highd_full_rank_covariance.md#family-unified)
+- [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md#family-unified)
+- [Can every byte get its own distinct code?](../capabilities/recover_exact_discrete_codebook.md#family-unified)
+- [Can the model recover rare symbols from noisy examples?](../capabilities/resolve_noisy_discrete_atomic_support.md#family-unified)
+- [Which symbols survive when the same codebook gets noisier?](../capabilities/preserve_codebook_recovery_across_noise_scales.md#family-unified)
+
+**Recipe details**
 
 - **Mechanism:** Streaming Laguerre-Pythagorean prototype atlas + orthogonal pullback covariance isometry
 - **How it works:** Implements a streaming Laguerre-Pythagorean prototype atlas, scalar-trace LTV coalescence, quota/Moreau-Yosida Laguerre assignment, and orthogonal pullback covariance isometry (`particlegan/_unified_v11/prior.py`, `particlegan/_t1_coupling/charts.py`). Precursor and Round-4 Occam single-factor knockouts (RTX A6000, seed 0) established that `t1-prior-v2` moved Tier-2 held generalization from 0/7 (`empf-v8`) to 6/7 (`readout-379720b9`, `readout-c982ddf2`), `t1-coupling-v5` first passed 4/4 discrete images including `img_bars4` (`hq=0.9688, tv=0.1562`, `readout-b87c22fb`, `readout-cedd207f`), and knocking out Laguerre mass balancing (Arm 5 `readout-b27b2689`: 14/16 -> 7/15, `grid100 prec=0.2827`) or Pythagorean LTV coalescence (Arm 4 `readout-04bb3c21`: 14/16 -> 9/15) caused severe regressions while `d_z=2` isometry (Arm 3 `readout-44dbbe8a`) preserved `grid100` covariance. Opt-in `unified_v13` (`particlegan/_t1_coupling/atomic.py`, 451 LOC, `rhbi_self_coupling="feydy_atomic"`) adds a scale-invariant discrete-atomic support gate, persistent Hamilton-quota bijection ledger, atomic thermal residual, and joint BiGAN inverse codebook contraction, converting 8D 256-mode `ByteGAN` from 0/2 (`unified-v12`: 139/256 unique bytes, 0/256 exact BiGAN reconstructions) to 2/2 PASS (256/256 valid unique bytes, 0 collisions, 256/256 exact reconstructions, 3.39x lower energy 15,432 vs. 52,355 J) with 0.000e+00 bit-exact parity across 41 matched non-ByteGAN tasks (`reports/forge/studies/unified-bytegan-bijection.md`).
 - **Known limits:** Discrete prototype granularity degrades continuous manifold interpolation (`interp_saddle_barycentric` `bhq=0.7027 < 0.78`; `interp_img_patch_shift` genuine double-exposure ghosting `interp_peak=0.4915 < 0.78, finite_fraction=1.0` in `readout-b51ab67c`). `_unified_v11/prior.py` cuts host syncs 5x-6x vs. `_unified_v4` (40 -> 8 pullback-only, 60 -> 10 full-step) rather than literal zero-sync; ambient O(BKD) pairwise distances disable pullback above dim > 1024. P7 audited `w_fake_ema` teleport mass drift (0.9714 in `v11`), Gersho-merge LTV omission (73.3% variance deficit), `0.65 * v` split loss (19% variance destroyed), Moreau-Yosida `tv_floor` deadband (TV=0.0395), `laguerre_hard_commitment` +13.05% suboptimality vs. Hungarian OT and `B_f < K` eviction (`charts.py:561`), scalar-trace anisotropic Frobenius error (62.5%-67.8% at kappa=3..5), O(sigma_z) forward-probe curvature bias, and surviving redundant `d_z=4` Radon-Hurwitz code (3 extra G forwards/step). `feydy_atomic` in opt-in `unified_v13` was engineered post-ByteGAN and targets exact discrete atomic supports (noisy/hybrid untested).
 
-### Law 2 — Potential Force & Dissipation Geometry (Addressed)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Mechanism described)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
+
+**Check the evidence**
+
+- [Can the critic give useful feedback without extreme scores?](../capabilities/bound_critic_slope_and_logit_gauge.md#family-unified)
+- [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md#family-unified)
+- [Can the critic stop pushing samples off the target curve?](../capabilities/sustain_manifold_normal_dissipation.md#family-unified)
+- [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md#family-unified)
+- [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md#family-unified)
+
+**Recipe details**
 
 - **Mechanism:** Interleaved 1-probe RoF (fwAD) Elastic Born-Infeld secant penalty + zero-mean logit gauge + explicit floor
 - **How it works:** Implements interleaved 1-probe reverse-over-forward (RoF, `fwAD.dual_level()` + `.backward()`) mixed second-order differentiation (`particlegan/_unified_v11/penalty.py:343-357,404-490,631-695`) across vectors (exact I_d for d <= 4, chained 2-Householder Q=H_2 H_1 for 5 <= d <= 8, Murmur3 Rademacher + k=32 Gaussian pooling for d > 8) and Conv2d images (`_eval_image_fwad_sq`, switching `BatchNorm2d` to `.eval()` with `_bn_dual_bf16_hook`, zero image micro-secants, live-endpoint reuse for zero-mean gauge), paired with convex-on-cap `softplus_12(||grad_x D|| - 1)^2` and explicit floor `lambda_floor=0.005` (mu_D=0.01 low-D). Verified in `t2-secant-v2`/`v5` (`readout-14cc2a44`, `readout-a2d41a67`), Round-4 Arm 7 (`readout-4b04c4bf`, `readout-b96faf85`: 1.48x faster r256 89.66 vs. 133.01 ms, -477.7 MiB VRAM vs. RoR), and P6 isolated 256^2 BF16 `DCGANCritic` (3.64x speedup 45.15 -> 12.40 ms, -33.1% VRAM, -66.4% NVML energy 11,301 -> 3,799 mJ/iter, 0 LeakyReLU flips, grad_cos=0.987-0.996).
 - **Known limits:** Convex-on-cap EBI incurs severe positive Jensen false triggering (1,015x penalty / 275.8x gradient at true slope 0.8 < 1.0); 2-way separable Rademacher probes inflate variance 3.78x-4x on rank-1 stripe gradients; chained 2-Householder incurs rel_l2=0.341-0.415 spatial mixing error; `BN.eval()` shifts the operator vs. training-mode BN; hardcoded image floor `0.0005 / dim` dilutes to 2.54e-9 at 256x256x3; `d_penalty` remains the #1 non-backbone r256 cost (5.37 ms, 13.3% of step); multi-logit mean-vs-sum inconsistency and `pool_k=1` `IndexError` (`_t2_critic/penalty.py:240`) were audited in P6. Exact RoR beats `fwAD` on all GPU MLPs, 32^2-64^2 Conv2d, ResNet+GroupNorm, K >= 4 probes, `SDPBackend.MATH` attention, and `EmulatedLinear` FP8/FP4; legacy `t2_secant`/`unified_v4` BF16 micro-secants (`delta=0.02`) collapsed (95.2% pixels lost).
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Addressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (Mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+
+**Check the evidence**
+
+- [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md#family-unified)
+- [Does each generated solution minimize its own cost?](../capabilities/recover_cost_conditioned_optima.md#family-unified)
+- [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-unified)
+- [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-unified)
+- [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-unified)
+- [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-unified)
+
+**Recipe details**
 
 - **Mechanism:** Conformal local horizons + k=4 orphan macro-transport + intrinsic-subspace high-D rescue (3.2) + zero-eigh cross-batch conditional fiber bank (3.3); passes 5/5 Law 3 probes on `aligned-laws-v5` (RTX A6000 & L4) plus `cgan_overlapping_classes` and `ring16_bigan_continuous` on rev-23 L4
 - **How it works:** Law 3.2 combines conformal local Sinkhorn horizons (`_t1_coupling/primitive.py:1017`, causally required in `v11`/`v12` on generator-free `t3_iso_scale_mass_8x`), 1D Weibull AKT scaling `max(0, 1/d - 0.5)` (Round-4 Arm 6 `readout-edffe8ce`, required for `gaussian1d_smoke`), and scale-invariant k=4 density-ratio orphan macro-transport + core-ball Burg covariance (`rgdt-v3` `readout-c30d4a58` and `unified-v11` `readout-d1e36bf5`: both 2/2 `t3_iso`), extended in `unified-v16`/`v17` to pass `fl_law3_highd_orphan_d32_v2` and `fl_law5b_intrinsic_subspace_d64`. Law 3.3 implements a swap-invariant cross-batch conditional fiber operator bank + 384-entry FIFO ring with zero-eigh cyclic-Jacobi whitening (`particlegan/_unified_v11/bank.py`, 745 LOC, <4.2e-15 spectral parity vs. `eigh` for d <= 16) plus a K=2 triangle-inequality radius, passing all 5/5 Law 3 probes on `aligned-laws-v5` (`readout-4073c1be` RTX A6000 and `63ffef5de68b` NVIDIA L4) as well as Tier-4 `cgan_overlapping_classes` and `ring16_bigan_continuous` on rev-23 NVIDIA L4.
 - **Known limits:** Despite sweeping 5/5 Law 3 probes on `aligned-laws-v5`, `unified-v17` still honestly fails the missing-data imputation host `model_misgan_four_mode` (rev-23 L4) and `model_misgan_four_mode_v2` (`aligned-laws-v5` RTX A6000 & L4), as well as `model_ae_gan_multimodal` on rev-23 L4. Historical `unified-v11..v15` P2 audit findings (1.73x-2.41x handoff dead zone, unablated 745-LOC fiber bank complexity) remain preserved for lineage comparison.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Addressed)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Mechanism described)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
+
+**Check the evidence**
+
+- [Can a small update cause a large jump in the output?](../capabilities/control_functional_trust_and_kreiss_transients.md#family-unified)
+- [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md#family-unified)
+- [Can a deep critic recover directions it barely responds to?](../capabilities/recover_deep_spectral_conditioning.md#family-unified)
+- [Can one recipe learn the same pattern at vastly different scales?](../capabilities/preserve_multi_decade_scale_homogeneity.md#family-unified)
+- [Can training adapt when the signal suddenly changes?](../capabilities/filter_nonstationary_shocks_and_cold_wakeups.md#family-unified)
+- [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md#family-unified)
+- [Can a model learn with four-bit or eight-bit numbers?](../capabilities/tolerate_low_precision_quantization_noise.md#family-unified)
+- [Do the generator and critic settle or keep circling?](../capabilities/contract_pure_adversarial_rotation.md#family-unified)
+- [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md#family-unified)
+- [Can one update improve two nearly opposing objectives?](../capabilities/resolve_multi_objective_pareto_conflict.md#family-unified)
+
+**Recipe details**
 
 - **Mechanism:** Dynamic-1e-38 MP + Quintic Tikhonov NS / Frob-MP (4.2) + pushforward secant trust (4.1) + 1:1 beta1=0 alternation (4.3)
 - **How it works:** Combines underflow-safe 1e-38 dynamic scale normalization, capped `peak_rms` Tikhonov smoothing (`s_eff = min(0.0061, 0.50 * peak_rms)` in `unified-v12`), Modular-Duality/polar-matched operator scaling (`sqrt(max(1, r/c))` on 2D Gen NS, `sqrt(r)` on 2D neural-G Critic Frob-MP, stride-aware Frob-MP with 0 Conv2d NS in `unified-v12`), 5-step Quintic Tikhonov NS on 2D Gen (+ `_generator_free` 2D Critic NS fallback), one-shot `_band_scale` generator pushforward trust (`delta_g_max` + `_ema_func_gain`), zero-pinv analytic `direction_blend`, and prime-67 CountSketch period-2 flip scalar gain control (`particlegan/_unified_v12/optimizer.py`, `particlegan/_unified_v11/optimizer.py`) under 1:1 D-then-G alternation with beta1=0 (`b1_eff = 0.75 * stiff_gate` on stiff generators) plus `lambda_floor`/low-D `t1c` dissipation. Dropping 4D Conv2d NS collapsed `opt_d + opt_g` 16.2x on idle A6000 r256 (39.81 -> 2.45 ms; `unified-v12` `readout-59898e1a` 41.39 ms / 1,243.4 MiB; idle NVML 36.61 ms / 11.20 J/st total, 8.34 J/st dyn vs. `v11` 66.38 ms / 18.86 J/st; 4.72x lower J-to-PASS on `five_word_joint_smoke` 1,399 vs. 6,602 J). Round-4 Arms 1-2 (`readout-690dd40a`, `readout-0219c6e2`, `readout-4e2fd695`) confirmed 2D NS is essential for `grid100_mlp16` (0.9929 -> 0.0244) and `delta_g_max` for 548x Nash.
 - **Known limits:** Syntactic `_generator_free = (total_gen_mats == 0)` (`recipes.py:2381-2388`) fails swapped deep-critic pure adversarial games (3L G + 16L D: `hq` drops 0.9055 -> 0.3701); BF16 `s=0` NS leaks 77.8%-86.8% orthogonal rounding noise and `target_frob=sqrt(m)` overshoots sigma_1 to 11.31 on rank-1 128^2 matrices; 5-step NS gain caps at 492.75; non-C^1 one-shot `_band_scale` violates delta_max by 2.65x-6.37x (14.17x-839x on amplification) and `b_p=2` image prefix probes (`_unified_v11/critic.py:701`) miss 90% of heavy-tail spikes (`0.05` `coord_scale` floor at `critic.py:347-348`); `min(s_base, c*peak_rms)` breaks degree-0 above 0.0122 (`v12`) / 0.0203 (`v11`) and `p_dec=1.0` permanently freezes after 10^4x spikes (`err=3.024`); `grid100_res16_tanh` exhibits a 1-ULP cliff; pure adversarial mu_D=0 games orbit (`B ptp=0.716`); and `v12` spans 8,579 direct LOC (1,062 AST branches, 9.54x `minimal-v2`) with surviving `w_sat_pt`/`d_z=4` RH epicycles and 6/7 unablated post-v10 mechanisms.
 
-### Law 5 — Finite-Action Physical Work Efficiency (Addressed)
+<a name="mechanism-law5"></a>
+
+### Law 5 — Finite-Action Physical Work Efficiency (Mechanism described)
 
 *Does the learning system minimize finite-horizon physical energy-to-quality (J-to-Q) and amortized suite work per pass without sacrificing mathematical validity?*
+
+**Check the evidence**
+
+- [How much time and memory does a useful update cost?](../capabilities/minimize_per_step_compute_and_memory_overhead.md#family-unified)
+- [How much energy does it take to reach and sustain quality?](../capabilities/minimize_finite_horizon_energy_to_quality.md#family-unified)
+
+**Recipe details**
 
 - **Mechanism:** Algebraic K=1/sparse-aux `direction_blend` + spatial GramPE3 & fused NS5 + Weyl S6 deadband + H6 event-triggered secant probe + clock-free amortized `fwAD` + NumPy FP32/FP64 host fast paths (`unified-v20`: **`5.178 J/step` (`2.844` dyn) / `90.93 ms` med (`86.68` mean) / `874 MiB` res / `284 KB` state / `2.6` syncs** on L4 `r256`, **`-16.2%` rev-26 suite energy (`561.30` vs `669.94 kJ`)**, **`-39.3%` `ring16` J_sp**, **`-35.7%` `grid100` totJ**, `14/14` Occam L4, `0` wall-time timeouts)
 - **How it works:** In `unified-v20` (`particlegan/_unified_v20/{optimizer,penalty,critic,loss,charts,atomic,obs_metric,prior}.py`), Pillar A eliminates K=1 parameter/gradient clones and FP64 casts, fuses non-BN generator passes, replaces O(B^3) dense persistence/geodesic broadcasts with O(B^2) tiled/blocked equivalents, and moves small-D Sinkhorn/Cholesky/residual workloads to bit-exact NumPy FP32/FP64 host paths. Spec O adds G-only 4-quadrant HBSM (`<=284 KB` state) with multi-objective `direction_blend` bounce gating and deep-G cascade gating, spatial-only Gram-space Polar Express (`GramPE3`/`PE_2step`) paired with fused 5-step Quintic NS (`_quintic_ns5_fused`), 1-Gram Schatten-4 critic equilibration, exact Weyl S6 deadband skips, and H6 event-triggered generator secant probing; Spec P adds clock-free arc-length amortized `fwAD` (`j_tanh` guard, live-endpoint BN gauge reuse, persistent 6-slot `_ema6_t`) with high-D-only signal-exempt normal-bundle floor and exact isotropic low-D R1 floor. On uncontended Colab NVIDIA L4 (`l4-unified-v20-energy-benchmark.json`, `de32c8c19f67`, `gpu_util_before=[0,0]`, `contended=false`), `unified-v20` runs `dcgan_r256` at **`5.178 J/step` (`2.844` dyn)** (-7.0% / -8.7% vs published `v19`'s `5.565 / 3.114 J/step`; -35.6% / -36.5% vs HEAD `v19`'s `8.037 / 4.479 J/step`), `90.93 ms/step` med (`86.68` mean, `184.59 img/s`, `80.27 ms` sync-audit), `874.0 MiB` res (-280 MiB vs `v19`), `2.6 syncs/step` (-63%); `ring16_acquisition` at **`64.13 ms/step` / `1.959 J/step` / `2,482.1 J` sustained (-39.3%) / `3,134.5 J` total (-29.7%)**; and `grid100` at **`65.56 ms/step` / `2.223 J/step` / `1,667.5 J` first-pass (-35.7%) / `5,558.3 J` sustained (-8.2%) / `15,563.2 J` total (-35.7%, `-8.65 kJ` saved, `prec=0.9880`)** — cutting full 71-task rev-26 suite energy **`-16.2%` (`561.30` vs `669.94 kJ`)** and `aligned-laws-v5` 17-probe energy **`-18.2%` (`78.45` vs `95.94 kJ`)** while holding `14/14` (`100%`) L4 Occam.
@@ -306,6 +373,8 @@ Source digest: `621e4b829026fcb92e41b8aa2b90bcf98a814eedc2bb75c4b9125653b2ab88a3
 [Frozen numerical evidence](../technique-evidence/ced38a411fcb3e24f0fb0ff29bca83de0ab52cf00e253c86fdf24fe14d41ee84.json) · [Complete recipe, prior, initialization and sampling bindings](../technique-inventory.json)
 
 Selection: current_measurement. Matched NVIDIA L4 discriminator_stability rev-27 (69/78 PASS: 14/14 T1-req, 27/28 T2-req, 3/3 T3-req, +4 net wins over unified-v20, 0 regressions; 65/71 / 64/70 on rev-26 comparison policy at 548.84 kJ; 21/26 aligned-laws-v5, 0 diffs). Calibration remains BLOCKED (default_adoption: false).
+
+**Energy correction.** The 71 revision 26 receipts total **547.01 kJ**. The selection text above records an inconsistent 548.84 kJ. [Check the task list and receipt sum](../../../docs/forge-hill-climb-process.md#which-energy-total-applies-to-unified-v21).
 
 </details>
 

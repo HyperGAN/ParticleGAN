@@ -158,9 +158,11 @@ def test_build_docs_site_skip_mkdocs_stages_portal_and_leaves_repo_clean(tmp_pat
     mkdocs_text = (build_dir / "mkdocs.yml").read_text(encoding="utf-8")
     assert "!!python/name:pymdownx.superfences.fence_code_format" in mkdocs_text
     assert "pymdownx.arithmatex:" in mkdocs_text
-    loop_nav = '"The agent research loop for GAN stabilization": "research-loop/index.md"'
+    loop_nav = '"Research loop": "research-loop/index.md"'
     assert mkdocs_text.index(loop_nav) < mkdocs_text.index('"Leaderboard":')
-    assert '"Experiments, capabilities and working theory":' in mkdocs_text
+    assert '"Theory and capabilities":' in mkdocs_text
+    assert '"How capability tests work": "laws/capabilities.md"' in mkdocs_text
+    assert '"Capabilities by question":' in mkdocs_text
     assert "laws/four-laws.md" not in mkdocs_text
     assert '"Families":' in mkdocs_text
     assert '"Active Selected Families":' in mkdocs_text
@@ -302,8 +304,32 @@ def test_mkdocs_strict_build_when_installed(tmp_path):
     for law in portal.load_laws_registry(ROOT)["laws"]:
         for section in [law, *law.get("sub_laws", [])]:
             assert f'id="{section["doc_anchor"]}"' in theory_html
-    assert (site_dir / "families/unified/index.html").is_file()
-    assert (site_dir / "assets/data/leaderboard.json").is_file()
+    payload = json.loads((site_dir / "assets/data/leaderboard.json").read_text(encoding="utf-8"))
+    cohort = next(f["cohort_anchor"] for f in payload["families"] if f["id"] == "unified")
+    capability = "resist_finite_sample_critic_memorization"
+    task = "cap_cond_finite_sample_memorization"
+    target = f"{cohort}-experiment-{task}"
+    index = (site_dir / "capabilities/index.html").read_text(encoding="utf-8")
+    assert f'href="{capability}/#family-unified"' in index
+    guide = (site_dir / f"capabilities/{capability}/index.html").read_text(encoding="utf-8")
+    assert 'id="family-unified"' in guide
+    assert 'href="../../technique-inventory/#capability-matrix"' in guide
+    unified = guide.split('id="family-unified"', 1)[1].split('id="family-', 1)[0]
+    assert f'href="../../experiments/{task}/"' in unified
+    assert f'href="../../families/unified/#{target}"' in unified
+    # Plain <details> can contain all the expected text while leaving the
+    # table syntax and receipt URL inert. Check the rendered elements.
+    family = (site_dir / "families/unified/index.html").read_text(encoding="utf-8")
+    _, anchor, section = family.partition(f'id="{target}"')
+    assert anchor
+    detail = section.partition("<details>")[2].partition("</details>")[0]
+    assert "<table>" in detail and "<td>arm_b_feature_fid</td>" in detail
+    assert 'href="https://github.com/HyperGAN/ParticleGAN/blob/develop/reports/forge/technique-receipts/' in detail
+    matrix = (site_dir / "technique-inventory/index.html").read_text(encoding="utf-8")
+    assert 'id="capability-matrix"' in matrix
+    assert f'href="../capabilities/{capability}/#family-unified"' in matrix
+    probes = matrix.split("<summary>Isolating probes per capability", 1)[1].split("</details>", 1)[0]
+    assert "<table>" in probes and f'href="../experiments/{task}/"' in probes
     lb_html = (site_dir / "leaderboard/index.html").read_text(encoding="utf-8")
     assert 'href="../laws/"' in lb_html
     assert 'href="../technique-inventory/"' in lb_html

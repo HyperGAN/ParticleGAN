@@ -2,7 +2,7 @@
 
 # BCAP dualnorm (experimental starting point)
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -47,14 +47,18 @@ BCAP with public Recipe.optimizer_family=dualnorm. The focused study changes onl
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ⬜ Unaddressed | Task-declared prior with sampled-row normalized steps only (no adaptive chart or prior regularizer) |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | 🟡 Partial | Fixed real/fake one-sided squared L2 input-gradient cap (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Standard scalar adversarial critic loss only (no transport horizon, orphan rescue, or fiber bank) |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Zero-momentum DualNorm polar orthogonalization + per-offset conv + direction_blend |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Unaddressed)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | No mechanism described | Task-declared prior with sampled-row normalized steps only (no adaptive chart or prior regularizer) |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Partial mechanism | Fixed real/fake one-sided squared L2 input-gradient cap (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | No mechanism described | Standard scalar adversarial critic loss only (no transport horizon, orphan rescue, or fiber bank) |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | Zero-momentum DualNorm polar orthogonalization + per-offset conv + direction_blend |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (No mechanism described)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
 
@@ -62,7 +66,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Updates only sampled rows of `prior.z` via independent normalized-gradient steps without constructing a multimodal prototype atlas, pullback isometry, or latent spread regularizer.
 - **Known limits:** Continuous pushforwards of unimodal or unregularized priors bridge separated valleys and lose rare-mode or unequal-width fidelity (`vector_unequal_mass`, `img_bars4`, `img_blobs4`).
 
-### Law 2 — Potential Force & Dissipation Geometry (Partial)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Partial mechanism)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
 
@@ -70,7 +76,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Retains BCAP's fixed `lambda=1, kappa=1` one-sided squared L2 penalty on real and fake critic input gradients via exact RoR without an EMA critic anchor.
 - **Known limits:** Exact zero normal-direction curvature (`mu_D = 0.0`) on `||grad D||_2 < 1` leaves pure adversarial games orbiting without an independent contraction mechanism (P3); omits a zero-mean logit gauge anchor and incurs expensive exact RoR double-backward cost on high-resolution Conv2d.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Unaddressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (No mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
 
@@ -78,7 +86,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Uses scalar non-saturating or paired relativistic adversarial losses with no conformal local horizon, no beyond-horizon orphan macro-transport, and no conditional fiber bank.
 - **Known limits:** Cannot identify multi-scale mode widths, beyond-horizon shifted modes, or sparse-stratum conditional variance; fails heteroscedastic vector tasks and DDGAN chains.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
 

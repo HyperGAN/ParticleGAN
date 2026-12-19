@@ -4,10 +4,12 @@
 
 # Sparse 16-Particle 270-Degree Arc Interpolation (`interp_sparse_arc`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 1.2](../LAWS_HUB.md#law1_chart) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) |
+| **Context only** | [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md) |
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* |
 | **Edge Cases** | `latent-interpolation` `zero-sigma-prior` `continuous-manifold` |
 | **Primary View (`discriminator_stability`)** | Tier 1 (required) |
@@ -25,7 +27,7 @@ Scores how many unseen chord points lie on a 270-degree circular arc, how many a
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
@@ -33,7 +35,7 @@ Scores how many unseen chord points lie on a 270-degree circular arc, how many a
 
 ### Exercises (Contextual)
 
-- **[`interpolate_smooth_curved_manifold`](../LAWS_HUB.md#cap-interpolate_smooth_curved_manifold) — Smooth Curved-Manifold Tangent & Barycentric Interpolation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Maintain smooth tangent-chart and barycentric interpolation along connected curved manifolds and continuous spatial shifts without straight off-manifold chord ghosts or discrete granularity jumps.
+- **[`interpolate_smooth_curved_manifold`](../capabilities/interpolate_smooth_curved_manifold.md) — Smooth Curved-Manifold Tangent & Barycentric Interpolation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Maintain smooth tangent-chart and barycentric interpolation along connected curved manifolds and continuous spatial shifts without straight off-manifold chord ghosts or discrete granularity jumps.
 
 ## Laws & Edge Cases Targeted
 
@@ -100,19 +102,19 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/interp_sparse_arc.gif) |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/interp_sparse_arc.gif) |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/interp_sparse_arc.gif) |
-| **RHBI** | `rhbi-v12` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/interp_sparse_arc.gif) |
-| **Unified** | `unified-v21` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/interp_sparse_arc.gif) |
 | **Atlas** | `atlas-particle-normal-v4` | **FAIL** | Missed endpoint_hq >= 0.85 | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/atlas/atlas-particle-normal-v4/interp_sparse_arc.gif) |
 | **Axiom** | `axiom-v6` | **FAIL** | Missed interp_hq >= 0.8 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/axiom/axiom-v6/interp_sparse_arc.gif) |
 | **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | **FAIL** | Missed endpoint_hq >= 0.85, interp_hq >= 0.8, interp_arc_bins >= 22 | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bcap-pure/recipe-prior-refactor-bcap-pure-v1/interp_sparse_arc.gif) |
 | **BISPF** | `bispf-optimized-quintic-v1` | **FAIL** | Missed endpoint_hq >= 0.85, interp_hq >= 0.8, interp_arc_bins >= 22 | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/bispf/bispf-optimized-quintic-v1/interp_sparse_arc.gif) |
-| **E22** | `e22` | `BLOCKED` | interp_sparse_arc: clean/live scoring has no declared policy-control evidence and served-s | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
 | **EMPF** | `empf-v8` | **FAIL** | Missed endpoint_hq >= 0.85, interp_hq >= 0.8, interp_arc_bins >= 22 | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/empf/empf-v8/interp_sparse_arc.gif) |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/release07-gan-v3/recipe-prior-refactor-release07-gan-v3-v1/interp_sparse_arc.gif) |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/k3p/recipe-prior-refactor-k3p-v1/interp_sparse_arc.gif) |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/ka2/recipe-prior-refactor-ka2-v1/interp_sparse_arc.gif) |
 | **R1/R2** | `recipe-prior-refactor-r1r2-v1` | **FAIL** | Missed interp_hq >= 0.8 | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/r1r2/recipe-prior-refactor-r1r2-v1/interp_sparse_arc.gif) |
+| **RHBI** | `rhbi-v12` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/rhbi/rhbi-v12/interp_sparse_arc.gif) |
+| **Unified** | `unified-v21` | **PASS** | recomputed interp_sparse_arc gates (5/5 terminal checks passed) | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/unified/unified-v21/interp_sparse_arc.gif) |
 | **WFR-Core** | `wfr-core` | **FAIL** | Missed interp_hq >= 0.8 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | [HF GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/main/media/forge/leaderboard/wfr_core/wfr-core/interp_sparse_arc.gif) |
+| **E22** | `e22` | `BLOCKED` | interp_sparse_arc: clean/live scoring has no declared policy-control evidence and served-s | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-interp_sparse_arc) | — |
 
 ### Four Laws Adherence Diagnostic Receipts (Separate Cohort)
 
@@ -131,7 +133,11 @@ flowchart LR
 | `axiom-v4` | `axiom` | NVIDIA RTX A6000 | `0e31275c` | **FAIL** | — | 6.87 kJ | all_pairs_interp_hq=0.2879, edge_count=24, endpoint_arc_bins=12, endpoint_hq=1 | [readout-9066cb4353eb435be7819b0c.json](../records/readout-9066cb4353eb435be7819b0c.json) |
 | `minimal-v2` | `minimal` | NVIDIA L4 | `7a2805eb` | **FAIL** | — | 1.73 kJ | all_pairs_interp_hq=0.1818, edge_count=22, endpoint_arc_bins=11, endpoint_hq=0.9167 | [5efe6f93cccd4ed085293595e1874a2e.json](../technique-receipts/5efe6f93cccd4ed085293595e1874a2e.json) |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 [Research readout and reproduction instructions](../particle-interpolation-stretch/README.md)
 

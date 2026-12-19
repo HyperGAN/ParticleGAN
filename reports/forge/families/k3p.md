@@ -2,7 +2,7 @@
 
 # K3P
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -47,40 +47,98 @@ K3P couples a changing critic penalty to the critic's applied learning rate. At 
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ⬜ Unaddressed | No multimodal prototype atlas, pullback isometry, or prior regularizer |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | 🟡 Partial | LR-coupled handover from early RMS R1/fake-cap to late L2 caps + fixed-decay EMA critic anchor (RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Paired relativistic scalar critic + scheduled input/output noise only |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Beta1=0 Adam wrappers + 200-step critic spike guard + A2 sparse-row damping + cosine LR horizon |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Unaddressed)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | No mechanism described | No multimodal prototype atlas, pullback isometry, or prior regularizer |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Partial mechanism | LR-coupled handover from early RMS R1/fake-cap to late L2 caps + fixed-decay EMA critic anchor (RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | No mechanism described | Paired relativistic scalar critic + scheduled input/output noise only |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | Beta1=0 Adam wrappers + 200-step critic spike guard + A2 sparse-row damping + cosine LR horizon |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (No mechanism described)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+
+**Check the evidence**
+
+- [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md#family-k3p)
+- [Can the generator learn the shape and tilt of each cluster?](../capabilities/recover_anisotropic_local_covariance.md#family-k3p)
+- [Does each cluster keep its spread in all 32 dimensions?](../capabilities/preserve_highd_full_rank_covariance.md#family-k3p)
+- [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md#family-k3p)
+- [Can every byte get its own distinct code?](../capabilities/recover_exact_discrete_codebook.md#family-k3p)
+- [Can the model recover rare symbols from noisy examples?](../capabilities/resolve_noisy_discrete_atomic_support.md#family-k3p)
+- [Which symbols survive when the same codebook gets noisier?](../capabilities/preserve_codebook_recovery_across_noise_scales.md#family-k3p)
+
+**Recipe details**
 
 - **Mechanism:** No multimodal prototype atlas, pullback isometry, or prior regularizer
 - **How it works:** Trains directly on the task-declared latent prior (`prior_reg=0`), applying only optional A2 sparse-row cosine damping to individual Adam steps without shaping support topology.
 - **Known limits:** Continuous pushforwards across disconnected modes suffer valley ghost mass and uneven mode coverage; A2 does not activate on standardized or small dense priors.
 
-### Law 2 — Potential Force & Dissipation Geometry (Partial)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Partial mechanism)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
+
+**Check the evidence**
+
+- [Can the critic give useful feedback without extreme scores?](../capabilities/bound_critic_slope_and_logit_gauge.md#family-k3p)
+- [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md#family-k3p)
+- [Can the critic stop pushing samples off the target curve?](../capabilities/sustain_manifold_normal_dissipation.md#family-k3p)
+- [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md#family-k3p)
+- [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md#family-k3p)
+
+**Recipe details**
 
 - **Mechanism:** LR-coupled handover from early RMS R1/fake-cap to late L2 caps + fixed-decay EMA critic anchor (RoR)
 - **How it works:** Blends early RMS-scaled real gradient / fake cap with late unnormalized L2 caps and EMA critic-gradient proximity (`decay=0.999`) as the critic learning rate anneals toward its floor, evaluated with exact RoR under annealed input noise.
 - **Known limits:** Requires explicit LR schedule decay to trigger the late phase (constant LR stays locked in Phase A), omits a zero-mean logit gauge, and pays full RoR double-backward cost.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Unaddressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (No mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+
+**Check the evidence**
+
+- [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md#family-k3p)
+- [Does each generated solution minimize its own cost?](../capabilities/recover_cost_conditioned_optima.md#family-k3p)
+- [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-k3p)
+- [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-k3p)
+- [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-k3p)
+- [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-k3p)
+
+**Recipe details**
 
 - **Mechanism:** Paired relativistic scalar critic + scheduled input/output noise only
 - **How it works:** Uses paired relativistic logistic loss with linearly annealed critic-input noise and warmed-up generator-output noise, without optimal-transport metrics, orphan rescue, or conditional fiber operators.
 - **Known limits:** Cannot identify heteroscedastic mode widths, beyond-horizon shifted modes, or sparse-stratum conditional covariance.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
+
+**Check the evidence**
+
+- [Can a small update cause a large jump in the output?](../capabilities/control_functional_trust_and_kreiss_transients.md#family-k3p)
+- [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md#family-k3p)
+- [Can a deep critic recover directions it barely responds to?](../capabilities/recover_deep_spectral_conditioning.md#family-k3p)
+- [Can one recipe learn the same pattern at vastly different scales?](../capabilities/preserve_multi_decade_scale_homogeneity.md#family-k3p)
+- [Can training adapt when the signal suddenly changes?](../capabilities/filter_nonstationary_shocks_and_cold_wakeups.md#family-k3p)
+- [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md#family-k3p)
+- [Can a model learn with four-bit or eight-bit numbers?](../capabilities/tolerate_low_precision_quantization_noise.md#family-k3p)
+- [Do the generator and critic settle or keep circling?](../capabilities/contract_pure_adversarial_rotation.md#family-k3p)
+- [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md#family-k3p)
+- [Can one update improve two nearly opposing objectives?](../capabilities/resolve_multi_objective_pareto_conflict.md#family-k3p)
+
+**Recipe details**
 
 - **Mechanism:** Beta1=0 Adam wrappers + 200-step critic spike guard + A2 sparse-row damping + cosine LR horizon
 - **How it works:** Runs 1:1 alternating beta1=0 Adam with adaptive per-tensor critic spike clipping (5x RMS after 200 steps), A2 cosine-agreement damping on sparse latent rows, and split cosine LR decay (1,600-step network cap) plus early R1 normal-direction damping.

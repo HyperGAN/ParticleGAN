@@ -26,7 +26,10 @@ SOURCE_SUFFIXES = {".py", ".json", ".toml", ".yaml", ".yml", ".sh"}
 # (enforced by tests/test_forge_sources_isolation.py), so editing them must not
 # invalidate scientific source digests or force redundant GPU reruns.
 NON_SCIENTIFIC_SOURCE_PATHS = frozenset({
+    "experiments/forge/capability_docs.py",
+    "experiments/forge/capability_matrix.py",
     "experiments/forge/experiment_docs.py",
+    "experiments/forge/experiment_svg.py",
     "experiments/forge/family_documentation.py",
     "experiments/forge/family_reports.py",
     "experiments/forge/hf_publish.py",

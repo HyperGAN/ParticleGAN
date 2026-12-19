@@ -2,7 +2,7 @@
 
 # GAN v3 release 0.7
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -52,40 +52,98 @@ The released v0.7 GAN v3 family uses paired relativistic logistic loss with a fi
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | 🟡 Partial | VICReg-inspired latent variance/covariance spread penalty (0.05 * R_prior) |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | 🟡 Partial | Fixed strong real/fake one-sided squared L2 input-gradient cap (lambda=6, kappa=1.25, RoR) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Paired relativistic scalar critic (RpGAN) only |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | 🟡 Partial | Beta1=0, beta2=0.99 Adam + full-horizon 60%-hold cosine LR decay to 5% + 1:1 alternation |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Partial)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | Partial mechanism | VICReg-inspired latent variance/covariance spread penalty (0.05 * R_prior) |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | Partial mechanism | Fixed strong real/fake one-sided squared L2 input-gradient cap (lambda=6, kappa=1.25, RoR) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | No mechanism described | Paired relativistic scalar critic (RpGAN) only |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | Partial mechanism | Beta1=0, beta2=0.99 Adam + full-horizon 60%-hold cosine LR decay to 5% + 1:1 alternation |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (Partial mechanism)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
+
+**Check the evidence**
+
+- [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md#family-release07-gan-v3)
+- [Can the generator learn the shape and tilt of each cluster?](../capabilities/recover_anisotropic_local_covariance.md#family-release07-gan-v3)
+- [Does each cluster keep its spread in all 32 dimensions?](../capabilities/preserve_highd_full_rank_covariance.md#family-release07-gan-v3)
+- [Does the path between two samples follow the curve?](../capabilities/interpolate_smooth_curved_manifold.md#family-release07-gan-v3)
+- [Can every byte get its own distinct code?](../capabilities/recover_exact_discrete_codebook.md#family-release07-gan-v3)
+- [Can the model recover rare symbols from noisy examples?](../capabilities/resolve_noisy_discrete_atomic_support.md#family-release07-gan-v3)
+- [Which symbols survive when the same codebook gets noisier?](../capabilities/preserve_codebook_recovery_across_noise_scales.md#family-release07-gan-v3)
+
+**Recipe details**
 
 - **Mechanism:** VICReg-inspired latent variance/covariance spread penalty (0.05 * R_prior)
 - **How it works:** Adds a `0.05` variance-hinge and off-diagonal covariance penalty on scalar latent tables to discourage total latent collapse without enforcing a Gaussian density.
 - **Known limits:** Isotropic variance/covariance spread does not build a multimodal prototype atlas or pullback isometry, so separated targets still incur continuous-pushforward valley bridging.
 
-### Law 2 — Potential Force & Dissipation Geometry (Partial)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (Partial mechanism)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
+
+**Check the evidence**
+
+- [Can the critic give useful feedback without extreme scores?](../capabilities/bound_critic_slope_and_logit_gauge.md#family-release07-gan-v3)
+- [Does changing units alter the critic’s feedback?](../capabilities/maintain_scale_equivariant_critic_slope.md#family-release07-gan-v3)
+- [Can the critic stop pushing samples off the target curve?](../capabilities/sustain_manifold_normal_dissipation.md#family-release07-gan-v3)
+- [Does the critic’s slope penalty give a gradient of the right size and direction?](../capabilities/preserve_mixed_derivative_faithfulness.md#family-release07-gan-v3)
+- [Can the critic generalize beyond its training examples?](../capabilities/resist_finite_sample_critic_memorization.md#family-release07-gan-v3)
+
+**Recipe details**
 
 - **Mechanism:** Fixed strong real/fake one-sided squared L2 input-gradient cap (lambda=6, kappa=1.25, RoR)
 - **How it works:** Penalizes real and fake critic input-gradient norms above `kappa=1.25` with strength `lambda=6` on every update via exact RoR without handover or EMA critic anchoring.
 - **Known limits:** Zero interior normal-direction curvature (`mu_D = 0`) whenever `||grad D||_2 <= 1.25`, no zero-mean logit gauge anchor, and high exact-RoR compute cost on images.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Unaddressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (No mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
+
+**Check the evidence**
+
+- [Can the generator learn the whole pattern from incomplete data?](../capabilities/recover_partially_observed_distribution.md#family-release07-gan-v3)
+- [Does each generated solution minimize its own cost?](../capabilities/recover_cost_conditioned_optima.md#family-release07-gan-v3)
+- [Can the model recover both the width and frequency of each cluster?](../capabilities/resolve_multiscale_and_intrinsic_subspace_metric.md#family-release07-gan-v3)
+- [Can particles reach clusters across a wide empty gap?](../capabilities/transport_across_beyond_horizon_valleys.md#family-release07-gan-v3)
+- [Does each condition get the right range of outputs?](../capabilities/deconfound_conditional_fiber_and_tails.md#family-release07-gan-v3)
+- [Can the encoder tell which hidden code likely produced a sample?](../capabilities/invert_bidirectional_encoder_fibers.md#family-release07-gan-v3)
+
+**Recipe details**
 
 - **Mechanism:** Paired relativistic scalar critic (RpGAN) only
 - **How it works:** Evaluates paired relativistic logistic loss on raw critic scores without optimal-transport horizons, beyond-horizon orphan rescue, or conditional fiber drift-variance deconfounding.
 - **Known limits:** Fails multi-scale width recovery, beyond-horizon shifts, and conditional reverse-diffusion stratum variance.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (Partial mechanism)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
+
+**Check the evidence**
+
+- [Can a small update cause a large jump in the output?](../capabilities/control_functional_trust_and_kreiss_transients.md#family-release07-gan-v3)
+- [Do equivalent layers learn the same way?](../capabilities/preserve_operator_and_norm_realization_parity.md#family-release07-gan-v3)
+- [Can a deep critic recover directions it barely responds to?](../capabilities/recover_deep_spectral_conditioning.md#family-release07-gan-v3)
+- [Can one recipe learn the same pattern at vastly different scales?](../capabilities/preserve_multi_decade_scale_homogeneity.md#family-release07-gan-v3)
+- [Can training adapt when the signal suddenly changes?](../capabilities/filter_nonstationary_shocks_and_cold_wakeups.md#family-release07-gan-v3)
+- [Does the training path depend on the clock or a restart?](../capabilities/preserve_clockfree_restart_invariance.md#family-release07-gan-v3)
+- [Can a model learn with four-bit or eight-bit numbers?](../capabilities/tolerate_low_precision_quantization_noise.md#family-release07-gan-v3)
+- [Do the generator and critic settle or keep circling?](../capabilities/contract_pure_adversarial_rotation.md#family-release07-gan-v3)
+- [Do both players still influence the game when one is much larger?](../capabilities/maintain_two_player_timescale_balance.md#family-release07-gan-v3)
+- [Can one update improve two nearly opposing objectives?](../capabilities/resolve_multi_objective_pareto_conflict.md#family-release07-gan-v3)
+
+**Recipe details**
 
 - **Mechanism:** Beta1=0, beta2=0.99 Adam + full-horizon 60%-hold cosine LR decay to 5% + 1:1 alternation
 - **How it works:** Runs 1:1 alternating zero-momentum Adam with full-horizon cosine learning-rate annealing and all K3P optimizer guards/damping disabled.

@@ -19,9 +19,9 @@
     "idle-baseline",
     "no-yield"
   ],
-  "intuition": "The fifth passing check of the final uninterrupted streak measures how soon the recipe reaches quality that persists to update 1,000.",
-  "failure_mode": "A transient pass, a late confirmation or a physical energy overrun misses the primary deadline.",
-  "protocol_notes": "Score the 250-update stretch pass and the stricter 209-update outcome on the same clean live trajectory. The single-grid RTX A6000 energy ceiling is 6,000 gross J.",
-  "diagram_kind": "dcgan_scaling",
+  "intuition": "How early can a model learn all 25 modes and keep them through update 1,000? Find the final uninterrupted streak of passing checks. Its fifth check marks confirmation. Compare that update and its energy cost with the two primary limits.",
+  "failure_mode": "An early pass can disappear if the model later drops a mode. Even a lasting streak can start too late, or cost too much energy, to meet both limits.",
+  "protocol_notes": "At each of 24 checks, draw 4,096 clean samples from the live model. Require all 25 modes, a high-quality fraction of at least 0.90 and mass TV of at most 0.12. Confirm by update 250 within 6,000 gross joules on one RTX A6000. Report the stricter update 209 deadline separately on the same trajectory.",
+  "diagram_kind": "grid25_quality",
   "custom_mermaid": null
 }

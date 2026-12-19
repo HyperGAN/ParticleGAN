@@ -3,9 +3,9 @@
 Start with the [agent research loop for GAN stabilization](docs/forge-hill-climb-process.md).
 You can explore either direction without training.
 
-- **Starting from a theory**, name the capability it predicts will be difficult.
-  Use the [Laws Hub](reports/forge/LAWS_HUB.md) to find an experiment that
-  isolates it and check which shortcuts the controls rule out.
+- **Starting from a theory**, [choose the capability by question](reports/forge/capabilities/README.md).
+  Look for a direct test and check which shortcuts the controls rule out.
+  The [Laws Hub](reports/forge/LAWS_HUB.md) also lists contextual and diagnostic tests.
 - **Starting from a result**, [trace the failed gate or surprising control](docs/forge-hill-climb-process.md#how-to-read-a-capability-matrix-cell)
   to the capability it measures. Compare it with the prediction. Decide whether
   to revisit the recipe, experiment, capability or explanation.
@@ -806,8 +806,10 @@ exports final metrics and receipt hashes without copying per-update diagnostics
 into Git. Full new execution envelopes remain ignored and archived unchanged;
 summary projections are never qualification inputs. A checkout can regenerate
 the same current leaderboard from committed evidence without raw-log hydration.
-For an independent regrade, hydrate exact originals using the
-[current archive receipt and restoration instructions](reports/forge/tier1-refresh/README.md).
+For an independent regrade, use the [artifact resolver](docs/forge-artifact-resolver.md)
+with the archive card for that specific run. The
+[Tier 1 archive](reports/forge/tier1-refresh/README.md) covers the historical
+revision 3 study only.
 `--source-commit <executed-commit>` reconstructs and verifies the recorded
 implementation, registers its measured evidence and updates the same leaderboard;
 its results do not qualify a newer checkout. The raw `techniques --output` export

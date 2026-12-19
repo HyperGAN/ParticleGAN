@@ -1,4 +1,5 @@
 """Root documentation links resolve and point newcomers to one current status page."""
+from functools import lru_cache
 import re
 from pathlib import Path
 
@@ -8,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 DOCS = ("README.md", "RESEARCH_GLOSSARY.md", "EXPERIMENTATION.md", "FINDINGS.md", "AGENTS.md",
         "docs/contributing.md", "docs/api.md", "docs/discrete-and-continuous-outputs.md",
         "docs/forge-hill-climb-process.md",
-        "docs/testing.md", "docs/reproducing.md", "docs/releasing.md")
+        "docs/testing.md", "docs/reproducing.md", "docs/releasing.md",
+        *(str(p.relative_to(ROOT)) for p in sorted((ROOT / "reports/forge/capabilities").glob("*.md"))))
 LINK = re.compile(r"!?\[(?:[^\]\[]|\[[^\]]*\])*\]\(([^)\s]+)\)")
 INVENTORY = ROOT / "reports/forge/technique-inventory.md"
 BANNER = "<!-- superseded-banner: generated -->"
@@ -37,6 +39,7 @@ def _slugs(headings):
     return out
 
 
+@lru_cache(maxsize=256)
 def _anchors(path):
     text = re.sub(r"```.*?```", "", path.read_text(), flags=re.S)
     headings = _slugs(re.findall(r"^#{1,6} (.*)$", text, re.M))
@@ -61,7 +64,7 @@ def test_root_doc_relative_links_and_anchors_resolve(name):
         if re.match(r"[a-z]+:", target):
             continue
         file_part, _, anchor = target.partition("#")
-        dest = (path.parent / file_part) if file_part else path
+        dest = (path.parent / file_part).resolve() if file_part else path
         if not dest.exists() or (anchor and dest.suffix == ".md" and anchor not in _anchors(dest)):
             broken.append(target)
     assert not broken, broken

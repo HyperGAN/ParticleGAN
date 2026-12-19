@@ -87,7 +87,8 @@ def _wrap_svg(title: str, subtitle: str, body: list[str], callout_lines: list[tu
                      "fill": BG_FILL, "stroke": BG_STROKE, "stroke-width": 1.2}),
         # Header title & subtitle
         _text(18, 25, title[:52], size=14, fill=TEXT_DARK, weight="700"),
-        _text(18, 41, subtitle[:78], size=10, fill=TEXT_MUTED),
+        _text(18, 41, subtitle[:78], size=10, fill=TEXT_MUTED) if callout_lines else
+        _text(18, 42, subtitle, size=12, fill=TEXT_MUTED),
         # Explicit schematic badge (top-right)
         _el("rect", {"x": 388, "y": 10, "width": 236, "height": 22, "rx": 11,
                      "fill": BADGE_BG, "stroke": BADGE_BORDER, "stroke-width": 1}),
@@ -813,42 +814,174 @@ def _render_rgb_sprites(task: dict, doc: dict) -> str:
                      body, _task_callouts(task, doc))
 
 
+def _protocol_rows(title: str, scope: str, rows: list[tuple[str, str, str, str, str]], footer: str) -> str:
+    """Show three comparisons or steps, with the reading of each beside its setup."""
+    body = []
+    for i, (tag, setup, detail, question, checks) in enumerate(rows):
+        y = 56 + 73 * i
+        ink, tint = (("#1e40af", "#dbeafe"), ("#115e59", "#ccfbf1"), ("#5b21b6", "#ede9fe"))[i]
+        body.extend([
+            _el("rect", {"x": 16, "y": y, "width": 608, "height": 65, "rx": 8,
+                         "fill": PANEL_FILL, "stroke": PANEL_STROKE}),
+            _el("circle", {"cx": 45, "cy": y + 32, "r": 17, "fill": tint}),
+            _text(45, y + 37, tag, size=15, weight="700", fill=ink, anchor="middle"),
+            _text(76, y + 26, setup, size=14, weight="700", fill=ink),
+            _text(76, y + 47, detail, size=13, fill=TEXT_MUTED),
+            _el("line", {"x1": 253, "y1": y + 12, "x2": 253, "y2": y + 53, "stroke": PANEL_STROKE}),
+            _text(269, y + 26, question, size=13, weight="600"),
+            _text(269, y + 47, checks, size=13, fill=TEXT_MUTED),
+        ])
+    body.append(_text(18, 296, footer, size=13, fill=SLATE, weight="600"))
+    return _wrap_svg(title, scope, body)
+
+
+def _render_critic_generalization(task: dict, doc: dict) -> str:
+    ex, ev = task["execution"], task["evaluation"]
+    host = ex["host_definition"]
+    model = host["model"]
+    size = model["image_size"]
+    fixed = f'{host["data"]["finite_train_size"]} fixed images'
+    scope = f'{size}×{size} RGB  ·  {ex["steps"]:,} updates per arm'
+    limits = {(metric, op): bound for metric, op, bound in ev["thresholds"]}
+
+    def checks(arm: str) -> str:
+        parts = [f'Feature FID ≤ {limits[arm + "_feature_fid", "<="]:g}']
+        if (arm + "_r_v", "<=") in limits:
+            parts.append(f'r_v ≤ {limits[arm + "_r_v", "<="]:g}')
+        if "c_dim" in model:
+            parts.append(f'color correlation ≥ {limits[arm + "_cond_color_corr", ">="]:g}')
+        return " · ".join(parts)
+
+    if task["id"] == "cap_small_batch_critic_generalization":
+        title = "Critic generalization at small batch sizes"
+        scope += "  ·  Same large critic architecture"
+        rows = [
+            ("1", "Fresh stream", "Batch of 4", "Can the critic learn from fresh images?", checks("stream_b4")),
+            ("2", fixed, "Batch of 4", "What changes when images repeat?", checks("finite_b4")),
+            ("3", fixed, "Batch of 2", "What changes when batch size halves?", checks("finite_b2")),
+        ]
+    else:
+        title = "Critic memorization"
+        scope += f'  ·  Batch of {ex["resources"]["batch_size"]}'
+        if "c_dim" in model:
+            title = "Conditional critic memorization"
+            scope += f'  ·  {model["c_dim"]}D condition per image'
+        rows = [
+            ("A", "Large critic", "Fresh stream", "Can it learn from fresh images?", checks("arm_a")),
+            ("B", "Small critic", fixed, "Can a smaller critic use this dataset?", checks("arm_b")),
+            ("C", "Large critic", fixed, "Does the large critic memorize it?", checks("arm_c")),
+        ]
+    footer = (f'Selected limits shown. All arms must pass the last {ev["minimum_stable_checks"]} '
+              f'of {ev["observations"]} checks.')
+    return _protocol_rows(title, scope, rows, footer)
+
+
+def _render_bn_dcgan_quality(task: dict, doc: dict) -> str:
+    ex, ev = task["execution"], task["evaluation"]
+    host = ex["host_definition"]
+    size = host["model"]["image_size"]
+    limits = {(metric, op): value for metric, op, value in ev["thresholds"]}
+    return _protocol_rows(
+        "BatchNorm DCGAN image quality",
+        f'{size}×{size} RGB  ·  {host["data"]["num_classes"]} classes  ·  '
+        f'Batch of {ex["resources"]["batch_size"]}  ·  {ex["steps"]:,} updates',
+        [
+            ("1", "Train", "Continuous scenes", "Batch normalization in both networks",
+             "Generate images and score them with the critic."),
+            ("2", "Check quality", f'{ev["observations"]} observations', "Are images faithful and diverse?",
+             f'Feature FID ≤ {limits["feature_fid", "<="]:g}   ·   Class coverage ≥ {limits["class_coverage", ">="]:.0%}'),
+            ("3", "Confirm", f'Final {ev["minimum_stable_checks"]} checks', "Every quality limit must hold",
+             "Also check diversity, class mass and spectrum."),
+        ],
+        "Record step latency separately. Only the numerical quality checks determine the grade.",
+    )
+
+
+def _render_cpu_update_overhead(task: dict, doc: dict) -> str:
+    ex, ev = task["execution"], task["evaluation"]
+    host = ex["host_definition"]
+    limits = {m: v for m, op, v in ev["thresholds"] if op == "<="}
+    return _protocol_rows(
+        "CPU cost per optimizer update",
+        f'{task["resources"]["cpu_threads"]} CPU thread  ·  {host["objective"]}  ·  '
+        f'Batch of {host["batch"]}  ·  {ex["steps"]} updates',
+        [
+            ("1", "Fit a regression", f'{host["warmup"]} warmup updates', "Verify progress over the full run",
+             f'Final population error ≤ {host["population_mse_ratio_eligibility"]:.0%} of initial error.'),
+            ("2", "Measure work", f'{ev["observations"]} blocks of {host["block"]} updates',
+             "Compare with the forward and backward pass",
+             f'CPU time ratio ≤ {limits["optimizer_cpu_ratio"]:g}   ·   Matrix work ratio ≤ {limits["dense_mm_ratio"]:g}'),
+            ("3", "Measure memory", "Bytes per parameter", "Count live state and temporary allocations",
+             f'Peak extra ≤ {limits["peak_extra_bytes_per_param"]:g}   ·   State ≤ {limits["optimizer_state_bytes_per_param"]:g}'),
+        ],
+        "Replay the updates and test the counters with three deliberately damaged cases.",
+    )
+
+
+def _render_grid25_quality(task: dict, doc: dict) -> str:
+    ex, ev = task["execution"], task["evaluation"]
+    limits = {m: v for m, op, v in ev["thresholds"] if op == "<="}
+    title = "Energy to sustained grid quality"
+    footer = "Count all energy from the start of training through confirmation, including idle power."
+    if "confirmation_step" in limits:
+        title = "Time to sustained grid quality"
+        secondary = {m: v for m, op, v in ev["secondary_thresholds"] if op == "<="}
+        footer = (f'Confirm by update {limits["confirmation_step"]}. '
+                  f'Report the stricter update {secondary["confirmation_step"]} deadline separately.')
+    return _protocol_rows(
+        title, f'5 × 5 Gaussian grid  ·  {ex["host_definition"]["hardware"]}  ·  '
+        f'{ex["steps"]:,} updates  ·  {ev["observations"]} quality checks',
+        [
+            ("1", "Sample", f'{ev["eval_samples"]:,} clean draws', "Does the model cover all 25 modes?",
+             "Check the sample quality and mass distribution."),
+            ("2", "Find the final streak", "Work back from the end", "Quality must hold through the final update",
+             f'Confirm after {ev["minimum_stable_checks"]} checks in that passing streak.'),
+            ("3", "Read GPU energy", "At confirmation", "How much energy did training use?",
+             f'Gross board energy ≤ {limits["gross_joules_to_quality"]:,.0f} J.'),
+        ],
+        footer,
+    )
+
+
+def _render_energy_action_frontier(task: dict, doc: dict) -> str:
+    ex, ev = task["execution"], task["evaluation"]
+    host = ex["host_definition"]
+    size = host["model"]["conv_image_size"]
+    limits = {m: v for m, op, v in ev["thresholds"] if op == "<="}
+    return _protocol_rows(
+        "Grid quality and optimizer memory",
+        "Two workloads share one recipe. Hardware energy has its own result.",
+        [
+            ("A", f'{host["model"]["grid_modes"]} grid modes', f'{ex["steps"]:,} updates',
+             "How soon does the model learn the grid?",
+             f'First quality pass by {limits["first_pass_step_fraction"]:.0%} of the budget.'),
+            ("B", f"{size}×{size} RGB", f'{host["aux_prior"]["aux_steps"]} updates',
+             "How much optimizer state is stored?",
+             f'Directly counted bytes per parameter ≤ {limits["conv_opt_state_bytes_per_param"]:g}.'),
+            ("J", "Energy", "Separate GPU profile", "Measure both workloads on matched hardware",
+             "A · Joules to sustained quality    B · Joules per step"),
+        ],
+        "Both arms must meet the base limits. The energy grade requires a matching GPU.",
+    )
+
+
 def _render_dcgan_scaling(task: dict, doc: dict) -> str:
-    perf = task.get("execution", {}).get("performance", {})
-    sz = perf.get("image_size", 64)
-    bs = perf.get("batch_size", 16)
-    ch = perf.get("base_channels", 64)
-    warm = perf.get("warmup_updates", 3)
-    meas = perf.get("measured_updates", 10)
-    x0, y0, w, h = 18, 54, 386, 248
-    body = _plot_frame(x0, y0, w, h, axes=False)
-
-    # Resolution ladder
-    sizes = [32, 64, 128, 256]
-    cx = x0 + 30
-    for s in sizes:
-        side = {32: 24, 64: 38, 128: 56, 256: 78}[s]
-        active = (s == sz)
-        col = BLUE if active else "#cbd5e1"
-        fill = "#dbeafe" if active else "#f1f5f9"
-        by = y0 + 132 - side
-        body.append(_el("rect", {"x": _fmt(cx), "y": _fmt(by), "width": _fmt(side), "height": _fmt(side),
-                                 "rx": 4, "fill": fill, "stroke": col, "stroke-width": "2.2" if active else "1.2"}))
-        body.append(_text(cx + side / 2, by + side + 16, f"{s}x{s}", size=10,
-                          fill=BLUE if active else TEXT_LIGHT, weight="700" if active else "normal", anchor="middle"))
-        cx += side + 24
-
-    # Workload bar
-    body.append(_el("rect", {"x": x0 + 24, "y": y0 + 166, "width": w - 48, "height": 58, "rx": 6,
-                             "fill": "#f8fafc", "stroke": PANEL_STROKE}))
-    body.append(_text(x0 + 36, y0 + 186, f"Active Workload: {sz}x{sz} RGB · Batch B={bs} · Width W={ch}",
-                      size=10, fill=TEXT_DARK, weight="700"))
-    body.append(_text(x0 + 36, y0 + 202, f"Timing: {warm} warmup + {meas} measured updates (mock Uniform[-1,1] data)",
-                      size=9, fill=TEXT_MUTED))
-    body.append(_text(x0 + 36, y0 + 216, "Measures ms/step, images/s, peak VRAM & NVML Joules · No image-quality gate",
-                      size=9, fill=AMBER, weight="600"))
-    return _wrap_svg(doc.get("title", task["id"]), f"DCGAN throughput & memory scaling ({sz}x{sz}, B={bs}, W={ch})",
-                     body, _task_callouts(task, doc))
+    perf = task["execution"]["performance"]
+    sz, bs, ch = perf["image_size"], perf["batch_size"], perf["base_channels"]
+    warm, meas = perf["warmup_updates"], perf["measured_updates"]
+    return _protocol_rows(
+        "DCGAN throughput and memory",
+        f"{sz}×{sz} RGB  ·  Batch of {bs}  ·  Base width {ch}",
+        [
+            ("1", "Build the workload", f'{perf["n_particles"]} prior particles',
+             f'Latent dimension {perf["latent_dim"]}', "Draw mock RGB values uniformly from −1 to 1."),
+            ("2", "Warm up", f"{warm} updates", "Run generator and critic updates",
+             "Exclude warmup from timing and peak memory."),
+            ("3", "Measure", f"{meas} updates", "How fast are the updates?",
+             "Record latency, images per second and memory."),
+        ],
+        "Performance diagnostic only. This workload has no image-quality gate.",
+    )
 
 
 def _render_ddgan_chain(task: dict, doc: dict) -> str:
@@ -1474,14 +1607,28 @@ def _render_behavior_probe(task: dict, doc: dict) -> str:
 
 def infer_diagram_kind(task: dict, doc: dict | None = None) -> str:
     """Determine the deterministic SVG schematic renderer for a Forge task."""
-    if isinstance(doc, dict) and doc.get("diagram_kind"):
-        return str(doc["diagram_kind"])
     tid = task["id"]
     base = _strip_variant_prefix(tid)
     adapter = task.get("adapter", "")
-
-    if adapter == "dcgan_performance_v1" or base.startswith("dcgan_performance"):
+    declared = doc.get("diagram_kind") if isinstance(doc, dict) else None
+    if declared == "dcgan_scaling" or (not declared and adapter == "dcgan_performance_v1"):
+        if adapter != "dcgan_performance_v1" or not task.get("execution", {}).get("performance"):
+            raise ValueError(f"{tid}: dcgan_scaling requires a declared DCGAN performance workload")
         return "dcgan_scaling"
+    if declared:
+        return str(declared)
+
+    if base in ("cap_finite_sample_critic_memorization", "cap_cond_finite_sample_memorization",
+                "cap_small_batch_critic_generalization"):
+        return "critic_generalization"
+    if base == "bn_dcgan_rgb32_b256_diagnostic":
+        return "bn_dcgan_quality"
+    if base == "cpu_update_overhead":
+        return "cpu_update_overhead"
+    if base == "fl_law5_energy_action_frontier":
+        return "energy_action_frontier"
+    if adapter == "grid25_energy_to_quality":
+        return "grid25_quality"
     if adapter == "clockfree_audit" or base.startswith("clockfree_"):
         return "clockfree_audit"
     if base in ("bytegan_hypercube8", "bytegan_bigan_dictionary"):
@@ -1527,6 +1674,11 @@ RENDERERS = {
     "saddle_3d_barycentric": _render_saddle_3d,
     "image_grid_8x8": _render_image_grid_8x8,
     "rgb_sprites_32x32": _render_rgb_sprites,
+    "critic_generalization": _render_critic_generalization,
+    "bn_dcgan_quality": _render_bn_dcgan_quality,
+    "cpu_update_overhead": _render_cpu_update_overhead,
+    "grid25_quality": _render_grid25_quality,
+    "energy_action_frontier": _render_energy_action_frontier,
     "dcgan_scaling": _render_dcgan_scaling,
     "ddgan_chain": _render_ddgan_chain,
     "latent_loop": _render_latent_loop,

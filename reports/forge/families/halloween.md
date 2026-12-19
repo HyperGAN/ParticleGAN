@@ -2,7 +2,7 @@
 
 # Halloween optimizer/loss transfer
 
-[← Family leaderboard](../technique-inventory.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
+[← Family leaderboard](../technique-inventory.md) · [Capabilities by question](../capabilities/README.md) · [Capability Matrix](../technique-inventory.md#capability-matrix) · [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Experiment Catalog](../experiments/README.md) · [Unresolved Problems](../problems.md) · [Research Portal](https://hypergan.github.io/ParticleGAN/) · [HF Space](https://huggingface.co/spaces/HyperGAN/particlegan-leaderboard)
 
 ## Executive summary
 
@@ -29,14 +29,18 @@ Halloween transfers the inspected historical G/D Adam settings and [-1,1,1] leas
 
 This law taxonomy is a living scientific framework derived from current mathematical and empirical audits. Individual laws may be refined, split, merged, or replaced as new counterexamples and evidence emerge. [Experiments, capabilities and working theory](../LAWS_HUB.md) · [Working theory of adversarial learning](../../../docs/theory-laws.md).
 
-| Law | Status | Primary mechanism |
-| --- | --- | --- |
-| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | ⬜ Unaddressed | No adaptive multimodal prior or prior regularizer (unmeasured historical transfer) |
-| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | ⬜ Unaddressed | Zero critic input-gradient penalty (`reg_coeff=0.0`) |
-| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | ⬜ Unaddressed | Least-squares [-1, 1, 1] scalar critic objective only |
-| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | ⬜ Unaddressed | Dense TensorFlow-v1 Adam with positive momentum (beta1_G=0.612, beta1_D=0.105) |
+These mechanisms describe the recipe's design. Check the test results to see where it worked.
 
-### Law 1 — Representational & Chart Economy (Unaddressed)
+| Law | Mechanism coverage | Primary mechanism |
+| --- | --- | --- |
+| [Law 1: Representational & Chart Economy](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy) | No mechanism described | No adaptive multimodal prior or prior regularizer (unmeasured historical transfer) |
+| [Law 2: Potential Force & Dissipation Geometry](../../../docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry) | No mechanism described | Zero critic input-gradient penalty (`reg_coeff=0.0`) |
+| [Law 3: Observation, Metric & Fiber Identifiability](../../../docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability) | No mechanism described | Least-squares [-1, 1, 1] scalar critic objective only |
+| [Law 4: Realizable, Conditioned, Contractive Dynamics](../../../docs/theory-laws.md#13-traceability-crosswalk-to-active-registry-configsforgelawsjson-and-legacy-taxonomies) | No mechanism described | Dense TensorFlow-v1 Adam with positive momentum (beta1_G=0.612, beta1_D=0.105) |
+
+<a name="mechanism-law1"></a>
+
+### Law 1 — Representational & Chart Economy (No mechanism described)
 
 *Can the system represent the target probability measure across smooth and disconnected supports with minimal chart action and faithful local metric conservation?*
 
@@ -44,7 +48,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Leaves latent representation solely to the task-declared prior.
 - **Known limits:** Unmeasured historical transfer; provides no multimodal topology or pullback control.
 
-### Law 2 — Potential Force & Dissipation Geometry (Unaddressed)
+<a name="mechanism-law2"></a>
+
+### Law 2 — Potential Force & Dissipation Geometry (No mechanism described)
 
 *Does the critic potential communicate scale-equivariant, informative, unbiased forces with dimension-independent normal dissipation?*
 
@@ -52,7 +58,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Disables all input-gradient penalties and logit gauge anchors in the transfer preset.
 - **Known limits:** Unbounded critic spatial slopes and zero normal-direction regularization.
 
-### Law 3 — Observation, Metric & Fiber Identifiability (Unaddressed)
+<a name="mechanism-law3"></a>
+
+### Law 3 — Observation, Metric & Fiber Identifiability (No mechanism described)
 
 *Is the target probability measure identifiable from finite batches through the observation channel, intrinsic metric, and conditional/bidirectional fibers?*
 
@@ -60,7 +68,9 @@ This law taxonomy is a living scientific framework derived from current mathemat
 - **How it works:** Uses scalar least-squares scores with no optimal-transport horizon or conditional fiber bank.
 - **Known limits:** No multi-scale, beyond-horizon orphan, or conditional drift-variance identifiability.
 
-### Law 4 — Realizable, Conditioned, Contractive Dynamics (Unaddressed)
+<a name="mechanism-law4"></a>
+
+### Law 4 — Realizable, Conditioned, Contractive Dynamics (No mechanism described)
 
 *Can the discrete parameter updates realize width-calibrated, spectrally conditioned, scale-homogeneous, and game-contractive functional motion?*
 

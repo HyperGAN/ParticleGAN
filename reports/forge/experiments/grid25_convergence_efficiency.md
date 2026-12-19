@@ -4,10 +4,12 @@
 
 # Updates to sustained 25-mode grid quality on RTX A6000 (`grid25_convergence_efficiency`)
 
+[Recorded results](#recorded-family-results) · [Numerical gates](#task-contract--numerical-gates) · [Inspect the task](#reproduce-this-experiment)
+
 | Field | Value |
 | --- | --- |
 | **Laws Tested** | [Law 1.1a](../LAWS_HUB.md#law1_aniso) *(exercises)* · [Law 5.2](../LAWS_HUB.md#law5_action) *(exercises)* |
-| **Problem Capabilities** | **Isolates:** *(none)* · **Exercises:** [`minimize_finite_horizon_energy_to_quality`](../LAWS_HUB.md#cap-minimize_finite_horizon_energy_to_quality), [`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) |
+| **Context only** | [How much energy does it take to reach and sustain quality?](../capabilities/minimize_finite_horizon_energy_to_quality.md) · [Can the generator cover every cluster in the right proportions?](../capabilities/represent_disconnected_multimodal_support.md) |
 | **Theory Domains** | [`representational-chart`](../LAWS_HUB.md#domain-representational-chart) *(exercises)* · [`energy-action`](../LAWS_HUB.md#domain-energy-action) *(exercises)* |
 | **Edge Cases** | `quality-relapse` `foreign-gpu-work` `idle-baseline` `no-yield` |
 | **Primary View (`discriminator_stability`)** | Tier 2 (stretch) |
@@ -18,14 +20,14 @@
 
 ## What This Experiment Tests
 
-The fifth passing check of the final uninterrupted streak measures how soon the recipe reaches quality that persists to update 1,000.
+How early can a model learn all 25 modes and keep them through update 1,000? Find the final uninterrupted streak of passing checks. Its fifth check marks confirmation. Compare that update and its energy cost with the two primary limits.
 
 > [!NOTE]
-> **Protocol notes:** Score the 250-update stretch pass and the stricter 209-update outcome on the same clean live trajectory. The single-grid RTX A6000 energy ceiling is 6,000 gross J.
+> **Protocol notes:** At each of 24 checks, draw 4,096 clean samples from the live model. Require all 25 modes, a high-quality fraction of at least 0.90 and mass TV of at most 0.12. Confirm by update 250 within 6,000 gross joules on one RTX A6000. Report the stricter update 209 deadline separately on the same trajectory.
 
 ## Problem Capabilities
 
-*Implementation-independent problem-side capabilities demanded by this task (laws and principles below are derived dynamically via `configs/forge/laws.json`):*
+A direct test isolates a capability by checking for shortcuts. A contextual task exercises the capability but leaves other explanations open. Select a capability to compare the evidence.
 
 ### Isolates (Discriminating)
 
@@ -33,8 +35,8 @@ The fifth passing check of the final uninterrupted streak measures how soon the 
 
 ### Exercises (Contextual)
 
-- **[`minimize_finite_horizon_energy_to_quality`](../LAWS_HUB.md#cap-minimize_finite_horizon_energy_to_quality) — Finite-Horizon Energy-to-Quality (J-to-Q) & Suite Yield** (`variational_work`) ([theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Reach and sustain declared target quality gates with minimal integrated cohort-isolated physical hardware energy (J-to-Q) and bounded update/wall-clock horizons without sacrificing mathematical validity or amortized reliability.
-- **[`represent_disconnected_multimodal_support`](../LAWS_HUB.md#cap-represent_disconnected_multimodal_support) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
+- **[`minimize_finite_horizon_energy_to_quality`](../capabilities/minimize_finite_horizon_energy_to_quality.md) — Finite-Horizon Energy-to-Quality (J-to-Q) & Suite Yield** (`variational_work`) ([theory](../../../docs/theory-laws.md#41-formal-variational-objective-energy-action)) — Reach and sustain declared target quality gates with minimal integrated cohort-isolated physical hardware energy (J-to-Q) and bounded update/wall-clock horizons without sacrificing mathematical validity or amortized reliability.
+- **[`represent_disconnected_multimodal_support`](../capabilities/represent_disconnected_multimodal_support.md) — Disconnected Multimodal Support Representation** (`generative`) ([theory](../../../docs/theory-laws.md#31-representational-chart-representational-and-chart-economy)) — Represent separated multimodal target distributions with full mode coverage, accurate mode-mass allocation (including unequal weights and small minibatches B < K), and minimal inter-mode valley ghost mass without excessive generator Lipschitz stretching.
 
 ## Laws & Edge Cases Targeted
 
@@ -46,7 +48,7 @@ The fifth passing check of the final uninterrupted streak measures how soon the 
 
 ## Common Failure Mode
 
-A transient pass, a late confirmation or a physical energy overrun misses the primary deadline.
+An early pass can disappear if the model later drops a mode. Even a lasting streak can start too late, or cost too much energy, to meet both limits.
 
 **Historical audit diagnosis** (`reports/forge/problem-definitions.json`): Slow early acquisition or high per-step energy delays sustained 25-mode convergence past update 250 or exceeds the 6,000 J budget; non-RTX A6000 hosts honestly report BLOCKED because the task binds to a direct RTX A6000 NVML counter.
 
@@ -61,10 +63,10 @@ A transient pass, a late confirmation or a physical energy overrun misses the pr
 ## Protocol & Architecture Diagram
 
 ```mermaid
-flowchart LR
-    P["Prior: mog (sigma=0.05, P=256, z=2)"] --> G["Generator G(z)"]
-    G --> D["Critic D(x)"]
-    D --> Gate["Gate: grid25_energy_to_quality (1000 steps, 5 sustained)"]
+flowchart TD
+    T["Train on 25 modes for 1000 updates"] --> Q["Find final streak of passing checks"]
+    Q --> C["Confirm at check 5 of that streak"]
+    C --> G["Check gross joules and update deadline"]
 ```
 
 ## Task Contract & Numerical Gates
@@ -99,27 +101,31 @@ flowchart LR
 
 | Family | Selected Candidate | Outcome | Key Recorded Metrics | Family Report | Training Media |
 | --- | --- | :---: | --- | --- | --- |
-| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | grid energy measures clean live weights | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0) | — |
-| **Axiom** | `axiom-v6` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0) | — |
-| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0) | — |
-| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0) | — |
-| **E22** | `e22` | `BLOCKED` | grid25_convergence_efficiency: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0) | — |
-| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0) | — |
-| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0) | — |
-| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0) | — |
-| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0) | — |
-| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0) | — |
-| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0) | — |
-| **Unified** | `unified-v21` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716) | — |
-| **WFR-Core** | `wfr-core` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0) | — |
+| **Atlas** | `atlas-particle-normal-v4` | `BLOCKED` | grid energy measures clean live weights | [Atlas](../families/atlas.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **Axiom** | `axiom-v6` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Axiom](../families/axiom.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **BCAP** | `recipe-prior-refactor-bcap-pure-v1` | `NOT MEASURED` | no compatible result | [BCAP](../families/bcap-pure.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **BISPF** | `bispf-optimized-quintic-v1` | `NOT MEASURED` | no compatible result | [BISPF](../families/bispf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **E22** | `e22` | `BLOCKED` | grid25_convergence_efficiency: clean/live scoring has no declared policy-control evidence | [E22](../families/e22.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **EMPF** | `empf-v8` | `NOT MEASURED` | no compatible result | [EMPF](../families/empf.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **GAN v3 release 0.7** | `recipe-prior-refactor-release07-gan-v3-v1` | `NOT MEASURED` | no compatible result | [GAN v3 release 0.7](../families/release07-gan-v3.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **K3P** | `recipe-prior-refactor-k3p-v1` | `NOT MEASURED` | no compatible result | [K3P](../families/k3p.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **KA2** | `recipe-prior-refactor-ka2-v1` | `NOT MEASURED` | no compatible result | [KA2](../families/ka2.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **R1/R2** | `recipe-prior-refactor-r1r2-v1` | `NOT MEASURED` | no compatible result | [R1/R2](../families/r1r2.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **RHBI** | `rhbi-v12` | `NOT MEASURED` | no compatible result | [RHBI](../families/rhbi.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
+| **Unified** | `unified-v21` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [Unified](../families/unified.md#cohort-cuda-9d2bdbde1716-experiment-grid25_convergence_efficiency) | — |
+| **WFR-Core** | `wfr-core` | `BLOCKED` | requires a direct NVML counter on NVIDIA RTX A6000 | [WFR-Core](../families/wfr_core.md#cohort-cuda-09ccd56831f0-experiment-grid25_convergence_efficiency) | — |
 
-## Reproduce This Experiment
+<a name="reproduce-this-experiment"></a>
+
+## Inspect the task and plan
+
+These commands inspect the current checkout without training. For the recorded result, follow the family link to the original run and its source.
 
 ```bash
 # Inspect this task's capability bindings and declared isolation gates
 python -m experiments.forge alignment --details | jq '.by_task["grid25_convergence_efficiency"]'
-# Example plan showing the task in its view
-python -m experiments.forge plan unified-v12 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "grid25_convergence_efficiency")'
+# Inspect the selected Unified recipe's plan in this view
+python -m experiments.forge plan unified-v21 --view discriminator_stability --all-tiers | jq '.tasks[] | select(.task == "grid25_convergence_efficiency")'
 ```
 
 **Declaration & Source Files:**

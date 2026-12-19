@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task_id": "fl_law5_energy_action_frontier",
-  "title": "Aligned Law 5.1/5.2 Probe: 25-Mode Convergence Rate, 64x64 Conv State Economy & Cohort-Keyed J-to-PASS",
+  "title": "Law 5 tests of convergence, optimizer memory and energy to reach quality",
   "laws": [
     "law5_step",
     "law5_action"
@@ -21,9 +21,9 @@
     "optimizer-state-bandwidth",
     "cohort-isolated-nvml"
   ],
-  "intuition": "The base grade requires 25-mode grid quality by 60% of the update budget and at most 8 directly counted optimizer-state bytes per generator or critic parameter on a 64x64 Conv arm. The hardware-specific NVML gate reports a separate energy result.",
-  "failure_mode": "Late acquisition, mode collapse or oversized counted buffers fail the base grade. Nested optimizer tensors escape the byte counter, and a passing base grade can accompany a failing or uncalibrated energy result.",
-  "protocol_notes": "Aligned Laws v3 diagnostic probe (`aligned-laws-v3`, 1,000 updates Arm A + 100 updates Arm B, cohort-keyed NVML profiles).",
-  "diagram_kind": "dcgan_scaling",
+  "intuition": "Can one recipe learn a 25-mode grid quickly and keep optimizer memory low on 64×64 RGB images? Arm A measures when the grid first meets quality. Arm B measures optimizer state per parameter. A separate result reports energy use on matched hardware.",
+  "failure_mode": "Missing modes, a late first pass or too much counted state can fail the base grade. The counter can miss tensors in nested state. Energy can fail or remain uncalibrated even when both base limits pass.",
+  "protocol_notes": "This Aligned Laws v3 diagnostic (`aligned-laws-v3`) runs 1,000 grid updates and 100 convolutional image updates. Grid quality must pass by 60% of the budget. Directly counted optimizer state must stay within 8 bytes per generator or critic parameter. The hardware-specific NVML profile grades joules to sustained grid quality and joules per image update separately from the base grade.",
+  "diagram_kind": "energy_action_frontier",
   "custom_mermaid": null
 }

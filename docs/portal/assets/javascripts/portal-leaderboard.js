@@ -18,6 +18,12 @@
       .replace(/'/g, "&#39;");
   }
 
+  function formatRecipeText(value) {
+    // Only render inline code and emphasis from the recipe notes.
+    return escapeHtml(value).replace(/`([^`\n]+)`|\*\*([^*\n]+)\*\*/g,
+      (_, code, bold) => code ? `<code>${code}</code>` : `<strong>${bold}</strong>`);
+  }
+
   function toNum(value) {
     if (value == null || value === "" || typeof value === "boolean") return null;
     const n = Number(value);
@@ -94,11 +100,96 @@
 
   function statusBadgeClass(status) {
     const norm = String(status || "").trim().toLowerCase();
-    if (norm === "pass" || norm === "passed" || norm === "addressed") return "pg-badge-pass";
-    if (norm === "fail" || norm === "failed" || norm === "unaddressed") return "pg-badge-fail";
-    if (norm === "partial" || norm === "blocked" || norm === "stale") return "pg-badge-warn";
+    if (norm === "pass" || norm === "passed") return "pg-badge-pass";
+    if (norm === "fail" || norm === "failed") return "pg-badge-fail";
+    if (norm === "blocked" || norm === "stale") return "pg-badge-warn";
     if (norm === "required" || norm === "active") return "pg-badge-info";
     return "pg-badge-muted";
+  }
+
+  // The fixed suite retains every task, including attempts without a numerical outcome.
+  function measurementGaps(suite) {
+    const gaps = [`${suite.not_measured ?? 0} not measured`];
+    const outcomes = Object.entries(suite.other_breakdown || {});
+    for (const [status, count] of outcomes) {
+      if (count) gaps.push(`${count} ${status.toLowerCase().replace(/_/g, " ")}`);
+    }
+    if (!outcomes.length && suite.other) gaps.push(`${suite.other} other`);
+    return gaps.join(" · ");
+  }
+
+  function taskOutcome(row) {
+    const status = String(row?.recorded_status || row?.status || "UNKNOWN").trim().toUpperCase();
+    return ["NOT_RUN", "UNKNOWN"].includes(status) ? "NOT MEASURED" : status;
+  }
+
+  function mechanismLabel(entry) {
+    switch (entry?.status) {
+      case "addressed": return "Mechanism described";
+      case "partial": return "Partial mechanism";
+      case "unaddressed": return "No mechanism described";
+      case "not_applicable": return "N/A";
+      default: return "No description";
+    }
+  }
+
+  // Match the selected recipe and recorded verdicts used by the capability matrix.
+  // A contextual task can succeed without demonstrating the capability.
+  function lawEvidence(data, family, law) {
+    const capabilities = new Map((data.capabilities || []).map((c) => [c.id, c]));
+    const active = (data.task_definitions || []).filter((task) => task.in_full_suite);
+    const verdicts = new Map();
+    for (const row of data.tasks || []) {
+      if (row.family_id !== family.id || row.candidate_id !== family.candidate_id) continue;
+      if (family.source_digest && row.source_hash && family.source_digest !== row.source_hash) continue;
+      if (family.recipe_sha256 && row.recipe_hash && family.recipe_sha256 !== row.recipe_hash) continue;
+      if (family.cohort_anchor && row.cohort && family.cohort_anchor !== row.cohort) continue;
+      verdicts.set(row.task_id, taskOutcome(row));
+    }
+
+    const rows = [];
+    for (const subLaw of law.sub_laws || []) {
+      for (const id of subLaw.capabilities || []) {
+        const capability = capabilities.get(id);
+        if (!capability) continue;
+        // Older portal snapshots expose only the task annotations.
+        const direct = capability.active_isolating_tasks ??
+          active.filter((t) => t.capabilities?.isolates?.includes(id)).map((t) => t.task_id);
+        const contextual = active.filter((t) => t.capabilities?.exercises?.includes(id)).length;
+        const counts = new Map();
+        for (const taskId of direct) {
+          const status = verdicts.get(taskId) || "NOT MEASURED";
+          counts.set(status, (counts.get(status) || 0) + 1);
+        }
+        const summary = [];
+        if (!direct.length) summary.push("No active direct test");
+        else if (!counts.has("PASS") && !counts.has("FAIL")) summary.push("No measured result");
+        else summary.push(`${counts.get("PASS") || 0} of ${direct.length} passed`);
+        for (const [status, count] of counts) {
+          if (status !== "PASS") summary.push(`${count} ${status === "FAIL" ? "failed" : status.toLowerCase()}`);
+        }
+        if (contextual) summary.push(`${contextual} contextual test${contextual === 1 ? "" : "s"} in the suite`);
+        rows.push({ capability, subLaw, summary: summary.join(" · ") });
+      }
+    }
+    return rows;
+  }
+
+  function renderLawEvidence(data, family, law, siteRoot) {
+    const evidence = lawEvidence(data, family, law);
+    if (!evidence.length) return "";
+    const links = evidence.map(({ capability, subLaw, summary }) => {
+      const href = `${siteRoot}capabilities/${encodeURIComponent(capability.id)}/#family-${encodeURIComponent(family.id)}`;
+      return `<li>
+        <a href="${escapeHtml(href)}">${escapeHtml(capability.question || capability.title || capability.id)}</a>
+        <span>${escapeHtml(subLaw.short_label || subLaw.id)} · ${escapeHtml(summary)}</span>
+      </li>`;
+    });
+    return `
+      <p>Open a question to see the tests and thresholds. Only direct tests isolate a capability.
+      A contextual test can pass without it.</p>
+      <ul class="portal-capabilities">${links.join("")}</ul>
+    `;
   }
 
   const FLAGSHIP_VISUAL_TASKS = [
@@ -179,18 +270,18 @@
     }
     const passGif = (rankedFamilies || []).find((f) => {
       const r = byFam.get(f.id);
-      return r && r.gif_relpath && String(r.status || "").toUpperCase() === "PASS";
+      return r && r.gif_relpath && taskOutcome(r) === "PASS";
     });
     const failGif = (rankedFamilies || []).find((f) => {
       const r = byFam.get(f.id);
-      return r && r.gif_relpath && String(r.status || "").toUpperCase() === "FAIL";
+      return r && r.gif_relpath && taskOutcome(r) === "FAIL";
     });
     if (passGif && failGif) return [passGif.id, failGif.id];
     const passAny = (rankedFamilies || []).find(
-      (f) => String(byFam.get(f.id)?.status || "").toUpperCase() === "PASS"
+      (f) => taskOutcome(byFam.get(f.id)) === "PASS"
     );
     const failAny = (rankedFamilies || []).find(
-      (f) => String(byFam.get(f.id)?.status || "").toUpperCase() === "FAIL"
+      (f) => taskOutcome(byFam.get(f.id)) === "FAIL"
     );
     if (passAny && failAny) return [passAny.id, failAny.id];
     return pickDefaultGifFamilies(taskId, rankedFamilies, tasksRows, 2);
@@ -307,41 +398,47 @@
       const s = data.summary || {};
       const commit = shortHash(data.git_commit, 9);
       const genDate = (data.generated_at || "").slice(0, 10) || "—";
-      const lead = [...(data.families || [])].sort(
-        (a, b) => (b.full_suite?.pass || 0) - (a.full_suite?.pass || 0)
-      )[0];
-      const leadText = lead
-        ? `${lead.label}: ${lead.full_suite?.pass || 0}/${lead.full_suite?.total || s.full_suite_tests || 0}`
-        : "—";
-
+      const current = (data.families || []).filter((f) => !f.stale).length;
+      const revision = data.declared_view_revisions?.[data.view];
+      const source = data.git_commit
+        ? `<a href="https://github.com/${GITHUB_REPO}/commit/${encodeURIComponent(data.git_commit)}">${escapeHtml(commit)}</a>`
+        : "";
       return `
         <div class="portal-kpi-grid">
           <div class="portal-kpi">
-            <div class="portal-kpi-label">Selected Families</div>
+            <div class="portal-kpi-label">Selected families</div>
             <div class="portal-kpi-val">${escapeHtml(s.selected_families ?? (data.families || []).length)}</div>
-            <div class="portal-kpi-sub">Screening leader: ${escapeHtml(leadText)}</div>
+            <div class="portal-kpi-sub">${current} with current sources</div>
           </div>
           <div class="portal-kpi">
-            <div class="portal-kpi-label">Full-Suite Denominator</div>
+            <div class="portal-kpi-label">Full suite</div>
             <div class="portal-kpi-val">${escapeHtml(s.full_suite_tests ?? data.full_suite_list?.count ?? "—")}</div>
-            <div class="portal-kpi-sub">Fixed list (${escapeHtml(data.full_suite_list?.dated || "pinned")})</div>
+            <div class="portal-kpi-sub">Each test counts once</div>
           </div>
           <div class="portal-kpi">
-            <div class="portal-kpi-label">View Requirements</div>
+            <div class="portal-kpi-label">View requirements</div>
             <div class="portal-kpi-val">${escapeHtml(s.counted_view_requirements ?? "—")}</div>
-            <div class="portal-kpi-sub">${escapeHtml(s.distinct_required_tests ?? "—")} distinct required tests</div>
+            <div class="portal-kpi-sub">${escapeHtml(s.distinct_required_tests ?? "—")} tests, some in multiple views</div>
           </div>
           <div class="portal-kpi">
-            <div class="portal-kpi-label">NVML Energy Rows</div>
+            <div class="portal-kpi-label">Energy records</div>
             <div class="portal-kpi-val">${escapeHtml(s.energy_benchmark_rows ?? (data.energy_benchmarks || []).length)}</div>
-            <div class="portal-kpi-sub">Matched-cohort GPU telemetry</div>
-          </div>
-          <div class="portal-kpi">
-            <div class="portal-kpi-label">Snapshot Provenance</div>
-            <div class="portal-kpi-val"><code>${escapeHtml(commit)}</code></div>
-            <div class="portal-kpi-sub">Built ${escapeHtml(genDate)} · Calibration BLOCKED</div>
+            <div class="portal-kpi-sub"><a href="#pg-energy">Compare GPU runs ↓</a></div>
           </div>
         </div>
+        <details>
+          <summary>How to read the counts · snapshot of ${escapeHtml(genDate)}</summary>
+          <p>Every family uses the same full suite${data.full_suite_list?.dated ? ` dated ${escapeHtml(data.full_suite_list.dated)}` : ""}.
+          A view groups tests around a research question. Tier columns show passes at each qualification stage.
+          The view total includes all tiers and counts a test once per view that requires it.
+          Stretch tests appear in the full suite and stay outside the required view total.</p>
+          ${revision && data.view_revision && revision !== data.view_revision ? `<p>Counts for
+          <code>${escapeHtml(data.view)}</code> use revision ${escapeHtml(revision)}.
+          The recorded comparison uses revision ${escapeHtml(data.view_revision)}.
+          Check the <a href="${escapeHtml(siteRoot)}technique-inventory/">policy notes</a> before comparing qualifications.</p>` : ""}
+          <p>Timing and energy show measurements per training step at 256 × 256 resolution, where available.
+          Check the candidate and hardware before comparing runs. ${source ? `Site source at ${source}.` : ""}</p>
+        </details>
       `;
     }
 
@@ -375,8 +472,23 @@
       });
       const sorted = sortFamilies(filtered, state.sortKey, state.sortDir);
 
-      const sortArrow = (key) =>
-        state.sortKey === key ? (state.sortDir === "asc" ? " ▲" : " ▼") : "";
+      const headers = [
+        ["label", "Family"],
+        ["full_pass", "Suite passes"],
+        ["full_fail", "Failures"],
+        ["tier1", "Tier 1"],
+        ["tier2", "Tier 2"],
+        ["total_view", "All views"],
+        ["stretch", "Stretch"],
+        ["r256_ms", "r256 time"],
+      ].map(([key, label]) => {
+        const active = state.sortKey === key;
+        const direction = state.sortDir === "asc" ? "ascending" : "descending";
+        const arrow = active ? (state.sortDir === "asc" ? " ▲" : " ▼") : "";
+        return `<th scope="col" class="is-sortable"${active ? ` aria-sort="${direction}"` : ""}>
+          <button type="button" data-sort="${key}">${label}${arrow}</button>
+        </th>`;
+      }).join("");
 
       const rowsHtml = sorted
         .map((f) => {
@@ -389,34 +501,37 @@
           const energyVal = toNum(f.r256_joules_per_step);
           const speedText =
             speedVal !== null
-              ? `${formatNumber(speedVal, 1, " ms")}${energyVal !== null ? ` · ${formatNumber(energyVal, 1, " J")}` : ""}`
+              ? `${formatNumber(speedVal, 2, " ms")}${energyVal !== null ? ` · ${formatNumber(energyVal, 1, " J")}` : ""}`
               : energyVal !== null
                 ? formatNumber(energyVal, 1, " J/step")
-                : "—";
+                : "No timing";
           const expanded = state.expandedFamilyId === f.id;
+          const cohort = familyPageHref(f) + (f.cohort_anchor ? `#${encodeURIComponent(f.cohort_anchor)}` : "");
           const statusBadge = f.stale
-            ? `<span class="pg-badge pg-badge-warn">Stale</span>`
-            : `<span class="pg-badge pg-badge-info">Current</span>`;
+            ? `<span class="pg-badge pg-badge-warn">Earlier source</span>`
+            : `<span class="pg-badge pg-badge-info">Current source</span>`;
 
           const mainRow = `
             <tr class="portal-row-clickable" data-family-toggle="${escapeHtml(f.id)}">
               <td>
-                <a class="portal-family-name" href="${escapeHtml(familyPageHref(f))}" onclick="event.stopPropagation()">${escapeHtml(f.label)}</a>
+                <a class="portal-family-name" href="${escapeHtml(familyPageHref(f))}">${escapeHtml(f.label)}</a>
                 <span class="portal-family-sub"><code>${escapeHtml(f.candidate_id || f.id)}</code></span>
+                <button class="portal-row-details" type="button" aria-expanded="${expanded}"
+                  aria-label="Details for ${escapeHtml(f.label)}">${expanded ? "Hide details" : "Details"}</button>
               </td>
-              <td>
+              <td data-label="Suite passes">
                 <strong>${escapeHtml(fs.pass ?? 0)} / ${escapeHtml(fs.total ?? 0)}</strong>
                 ${renderStackBar(fs)}
               </td>
               <td>
                 <span class="pg-badge ${(fs.fail || 0) > 0 ? "pg-badge-fail" : "pg-badge-muted"}">${escapeHtml(fs.fail ?? 0)} FAIL</span>
-                <span class="portal-family-sub">${escapeHtml(fs.not_measured ?? 0)} unmeas.${(fs.other || 0) > 0 ? ` · ${escapeHtml(fs.other)} other` : ""}</span>
+                <span class="portal-family-sub">${escapeHtml(measurementGaps(fs))}</span>
               </td>
-              <td>${escapeHtml(t1.pass ?? 0)}/${escapeHtml(t1.total ?? 0)}</td>
-              <td>${escapeHtml(t2.pass ?? 0)}/${escapeHtml(t2.total ?? 0)}</td>
-              <td><strong>${escapeHtml(tot.pass ?? 0)}/${escapeHtml(tot.total ?? 0)}</strong></td>
-              <td>${escapeHtml(st.pass ?? 0)}/${escapeHtml(st.total ?? 0)}</td>
-              <td>${escapeHtml(speedText)}</td>
+              <td data-label="Tier 1">${escapeHtml(t1.pass ?? 0)}/${escapeHtml(t1.total ?? 0)}</td>
+              <td data-label="Tier 2">${escapeHtml(t2.pass ?? 0)}/${escapeHtml(t2.total ?? 0)}</td>
+              <td data-label="All views"><strong>${escapeHtml(tot.pass ?? 0)}/${escapeHtml(tot.total ?? 0)}</strong></td>
+              <td data-label="Stretch">${escapeHtml(st.pass ?? 0)}/${escapeHtml(st.total ?? 0)}</td>
+              <td data-label="r256 per step">${escapeHtml(speedText)}</td>
               <td>${statusBadge}</td>
             </tr>
           `;
@@ -430,22 +545,25 @@
                 <div class="portal-detail-box">
                   <div class="portal-detail-grid">
                     <div>
-                      <strong>Selected Recipe:</strong> ${escapeHtml(f.selected_recipe || f.label)}<br/>
-                      <strong>Recipe SHA:</strong> <code>${escapeHtml(shortHash(f.recipe_sha256, 12))}</code><br/>
-                      <strong>Source Commit:</strong> <code>${escapeHtml(shortHash(f.source_origin_commit, 12))}</code>
+                      <strong>${escapeHtml(f.selected_recipe || f.label)}</strong> ${escapeHtml(f.backend || "")}
+                      ${f.recipe_sha256 ? `<br>Recipe <code>${escapeHtml(shortHash(f.recipe_sha256, 12))}</code>` : ""}
+                      ${f.source_origin_commit ? `<br>Source <code>${escapeHtml(shortHash(f.source_origin_commit, 12))}</code>` : ""}
+                      ${f.stale ? "<br>Earlier measurements carry no current qualification." : ""}
+                      ${f.qualification_note ? `<br>${escapeHtml(f.qualification_note)}` : ""}
                     </div>
                     <div>
-                      <strong>Held Breakdown:</strong> ${escapeHtml(fs.held?.pass ?? 0)} PASS / ${escapeHtml(fs.held?.fail ?? 0)} FAIL / ${escapeHtml(fs.held?.not_measured ?? 0)} unmeasured (of ${escapeHtml(fs.held?.total ?? 0)})<br/>
-                      <strong>Backend:</strong> ${escapeHtml(f.backend || "cuda")}<br/>
-                      ${f.qualification_note ? `<strong>Policy Note:</strong> ${escapeHtml(f.qualification_note)}` : ""}
+                      ${fs.held ? `<strong>Outside required views</strong><br>
+                        ${escapeHtml(fs.held.pass)} passed · ${escapeHtml(fs.held.fail)} failed · ${escapeHtml(measurementGaps(fs.held))}
+                        (of ${escapeHtml(fs.held.total)})` : ""}
                     </div>
                     <div>
-                      <strong>Tuning Budget:</strong> ${escapeHtml(f.tuning_budget || "—")}<br/>
-                      ${f.holdout_claim ? `<strong>Holdout:</strong> ${escapeHtml(f.holdout_claim)}<br/>` : ""}
-                      <a href="${escapeHtml(familyPageHref(f))}">Open full family report →</a>
+                      <a href="${escapeHtml(cohort)}">See the measured tests and thresholds</a><br>
+                      <a href="${escapeHtml(siteRoot)}technique-inventory/#full-suite-results--failures-included">Compare tuning budgets and selection</a>
+                      ${f.tuning_budget ? `<br>${escapeHtml(f.tuning_budget)}` : ""}
+                      ${f.holdout_claim ? `<br>Holdout · ${escapeHtml(f.holdout_claim)}` : ""}
                     </div>
                   </div>
-                  ${f.overview ? `<p class="portal-muted" style="margin:0.4rem 0 0">${escapeHtml(f.overview.slice(0, 360))}${f.overview.length > 360 ? "…" : ""}</p>` : ""}
+                  ${f.overview ? `<details><summary>Recipe overview</summary><p>${formatRecipeText(f.overview)}</p></details>` : ""}
                 </div>
               </td>
             </tr>
@@ -458,32 +576,23 @@
         <section class="portal-panel">
           <div class="portal-panel-head">
             <div>
-              <h2 class="portal-panel-title">Selected Family Screening Leaderboard</h2>
-              <p class="portal-panel-sub">Click column headers to sort; click any row to inspect provenance, tuning budget, and held-task breakdown.</p>
+              <h2 class="portal-panel-title">Screening results</h2>
+              <p class="portal-panel-sub">Choose a column to sort. Open a family for individual tests or select Details for the source and tuning budget.
+                <a href="#pg-mechanisms">Compare mechanisms by law ↓</a></p>
             </div>
             <div class="portal-controls">
-              <div class="portal-btn-group" role="group" aria-label="Filter families">
+              <div class="portal-btn-group" role="group" aria-label="Filter families by source">
                 <button class="portal-btn ${state.filterMode === "all" ? "is-active" : ""}" data-filter="all">All (${allFamilies.length})</button>
-                <button class="portal-btn ${state.filterMode === "active" ? "is-active" : ""}" data-filter="active">Current</button>
-                <button class="portal-btn ${state.filterMode === "stale" ? "is-active" : ""}" data-filter="stale">Stale</button>
+                <button class="portal-btn ${state.filterMode === "active" ? "is-active" : ""}" data-filter="active">Current source</button>
+                <button class="portal-btn ${state.filterMode === "stale" ? "is-active" : ""}" data-filter="stale">Earlier source</button>
               </div>
-              <input class="portal-input" type="search" id="pg-lb-search" placeholder="Filter family or candidate…" value="${escapeHtml(state.search)}" />
+              <input class="portal-input" type="search" id="pg-lb-search" aria-label="Filter by family or candidate" placeholder="Filter family or candidate…" value="${escapeHtml(state.search)}" />
             </div>
           </div>
-          <div class="portal-table-wrap">
-            <table class="portal-table">
+          <div class="portal-table-wrap" tabindex="0" role="region" aria-label="Screening results by family">
+            <table class="portal-table portal-scores">
               <thead>
-                <tr>
-                  <th class="is-sortable" data-sort="label">Family / Candidate${sortArrow("label")}</th>
-                  <th class="is-sortable" data-sort="full_pass">Full-Suite PASS${sortArrow("full_pass")}</th>
-                  <th class="is-sortable" data-sort="full_fail">FAIL &amp; Coverage${sortArrow("full_fail")}</th>
-                  <th class="is-sortable" data-sort="tier1">Tier 1${sortArrow("tier1")}</th>
-                  <th class="is-sortable" data-sort="tier2">Tier 2${sortArrow("tier2")}</th>
-                  <th class="is-sortable" data-sort="total_view">View Total${sortArrow("total_view")}</th>
-                  <th class="is-sortable" data-sort="stretch">Stretch${sortArrow("stretch")}</th>
-                  <th class="is-sortable" data-sort="r256_ms">r256 Speed / Energy${sortArrow("r256_ms")}</th>
-                  <th>Status</th>
-                </tr>
+                <tr>${headers}<th scope="col">Evidence</th></tr>
               </thead>
               <tbody>
                 ${rowsHtml || `<tr><td colspan="9" class="portal-muted">No families match the current filter.</td></tr>`}
@@ -700,11 +809,11 @@
         : `<div class="portal-pareto-card"><p class="portal-muted">Click any point on the Pareto plot to inspect its NVML energy telemetry.</p></div>`;
 
       return `
-        <section class="portal-panel">
+        <section class="portal-panel" id="pg-energy">
           <div class="portal-panel-head">
             <div>
-              <h2 class="portal-panel-title">Hardware NVML Energy &amp; Latency Pareto Frontier</h2>
-              <p class="portal-panel-sub">Top-left is optimal (higher Occam pass rate at lower GPU energy/latency). Contended runs are never pooled into the idle Pareto curve.</p>
+              <h2 class="portal-panel-title">GPU energy and time per step</h2>
+              <p class="portal-panel-sub">The vertical axis shows the share of executed Occam tests that passed. Points near the top left used less energy or time for a higher pass rate. Select a point to check the recipe and GPU.</p>
             </div>
             <div class="portal-controls">
               <div class="portal-btn-group" role="group" aria-label="Pareto X-axis">
@@ -740,114 +849,92 @@
       `;
     }
 
-    function renderLawsMatrixPanel(data) {
-      const laws = Array.isArray(data.laws) ? data.laws : [];
-      const lawsMeta = data.laws_meta || {};
-      const families = data.families || [];
-      if (!laws.length) return "";
+    function renderLawDetail(data) {
+      const family = data.families?.find((f) => f.id === state.selectedLawCell?.famId);
+      const law = data.laws?.find((l) => l.id === state.selectedLawCell?.lawId);
+      if (!family || !law) return "";
 
-      const headerCols = laws
-        .map(
-          (law) => `
-            <th>
-              <a href="${escapeHtml(lawDocHref(law.doc_anchor, data.laws_meta?.doc_path))}">${escapeHtml(law.short_label || law.id)}</a>
-              <span class="portal-family-sub">${escapeHtml(law.title || "")}</span>
-            </th>
-          `
-        )
-        .join("");
-
-      const rows = families
-        .map((fam) => {
-          const mechs = fam.law_mechanisms || {};
-          const cells = laws
-            .map((law) => {
-              const entry = mechs[law.id];
-              if (entry && typeof entry === "object") {
-                const st = String(entry.status || "partial");
-                const cls = statusBadgeClass(st);
-                return `
-                  <td>
-                    <button class="portal-law-cell ${cls}" data-law-fam="${escapeHtml(fam.id)}" data-law-id="${escapeHtml(law.id)}" title="${escapeHtml(entry.mechanism || st)}">
-                      ${escapeHtml(st)}
-                    </button>
-                  </td>
-                `;
-              }
-              return `
-                <td>
-                  <button class="portal-law-cell pg-badge-muted" data-law-fam="${escapeHtml(fam.id)}" data-law-id="${escapeHtml(law.id)}">
-                    inspect
-                  </button>
-                </td>
-              `;
-            })
-            .join("");
-          return `
-            <tr>
-              <td><a class="portal-family-name" href="${escapeHtml(familyPageHref(fam))}">${escapeHtml(fam.label)}</a></td>
-              ${cells}
-            </tr>
-          `;
-        })
-        .join("");
-
-      let detailHtml = `<p class="portal-muted" style="margin:0">Click any cell above to inspect how that family addresses the selected law (and its known limits).</p>`;
-      if (state.selectedLawCell) {
-        const fam = families.find((f) => f.id === state.selectedLawCell.famId);
-        const law = laws.find((l) => l.id === state.selectedLawCell.lawId);
-        if (fam && law) {
-          const entry = (fam.law_mechanisms || {})[law.id];
-          if (entry) {
-            detailHtml = `
-              <div>
-                <strong>${escapeHtml(fam.label)} × ${escapeHtml(law.short_label)}: ${escapeHtml(law.title)}</strong>
-                <span class="pg-badge ${statusBadgeClass(entry.status)}" style="margin-left:0.5rem">${escapeHtml(entry.status)}</span>
-                <p style="margin:0.45rem 0 0.3rem"><strong>Mechanism:</strong> ${escapeHtml(entry.mechanism || "—")}</p>
-                <p style="margin:0 0 0.3rem"><strong>How it works:</strong> ${escapeHtml(entry.how_it_works || "—")}</p>
-                <p style="margin:0"><strong>Known limits:</strong> ${escapeHtml(entry.known_limits || "—")}</p>
-              </div>
-            `;
-          } else {
-            detailHtml = `
-              <div>
-                <strong>${escapeHtml(fam.label)} × ${escapeHtml(law.short_label)}: ${escapeHtml(law.title)}</strong>
-                <p class="portal-muted" style="margin:0.35rem 0 0.35rem"><em>Law question:</em> ${escapeHtml(law.question || "")}</p>
-                <p style="margin:0 0 0.35rem">${escapeHtml((fam.overview || "See the dedicated family page for mathematical formulation and mechanism breakdown.").slice(0, 340))}</p>
-                <a href="${escapeHtml(familyPageHref(fam))}">Open ${escapeHtml(fam.label)} family report →</a> ·
-                <a href="${escapeHtml(lawDocHref(law.doc_anchor, data.laws_meta?.doc_path))}">Read ${escapeHtml(law.short_label)} formalization →</a>
-              </div>
-            `;
-          }
-        }
-      }
+      const entry = family.law_mechanisms?.[law.id];
+      const title = `${family.label} · ${law.short_label || law.id}`;
+      const fields = [
+        ["Proposed mechanism", entry?.mechanism],
+        ["How it works", entry?.how_it_works],
+        ["Known limits", entry?.known_limits],
+      ].filter(([, value]) => value);
 
       return `
-        <section class="portal-panel">
+        <div class="portal-panel-head">
+          <h3>${escapeHtml(title)} · ${escapeHtml(law.title)}</h3>
+          <button type="button" class="portal-btn" data-back-to-laws>Back to mechanisms</button>
+        </div>
+        <code>${escapeHtml(family.candidate_id || family.id)}</code> · ${escapeHtml(mechanismLabel(entry))}
+        ${family.stale ? '<span class="pg-badge pg-badge-warn">Earlier source</span>' : ""}
+        ${renderLawEvidence(data, family, law, siteRoot)}
+        ${fields.length ? `<details>
+          <summary>Implementation and known limits</summary>
+          ${fields.map(([label, value]) => `<h4>${label}</h4><p>${formatRecipeText(value)}</p>`).join("")}
+        </details>` : ""}
+        <a href="${escapeHtml(familyPageHref(family))}">${escapeHtml(family.label)} family report</a> ·
+        <a href="${escapeHtml(lawDocHref(law.doc_anchor))}">Read the theory</a>
+      `;
+    }
+
+    function renderLawsMatrixPanel(data) {
+      const laws = data.laws || [];
+      if (!laws.length) return "";
+
+      const headerCols = laws.map((law) => `
+        <th scope="col">
+          <a href="${escapeHtml(lawDocHref(law.doc_anchor))}">${escapeHtml(law.short_label || law.id)}</a>
+          <span class="portal-family-sub">${escapeHtml(law.title || "")}</span>
+        </th>
+      `).join("");
+
+      const rows = (data.families || []).map((fam) => {
+        const cells = laws.map((law) => {
+          const entry = fam.law_mechanisms?.[law.id];
+          const label = mechanismLabel(entry);
+          const selected = fam.id === state.selectedLawCell?.famId && law.id === state.selectedLawCell.lawId;
+          return `
+            <td>
+              <button type="button" class="portal-law-cell ${entry?.status === "addressed" ? "pg-badge-info" : "pg-badge-muted"}"
+                data-law-fam="${escapeHtml(fam.id)}" data-law-id="${escapeHtml(law.id)}"
+                aria-controls="pg-law-detail" aria-expanded="${selected}"
+                aria-label="${escapeHtml(`${fam.label}, ${law.short_label || law.id}, ${label}. View capability results`)}">
+                ${label}
+              </button>
+            </td>
+          `;
+        }).join("");
+        return `<tr>
+          <th scope="row"><a class="portal-family-name" href="${escapeHtml(familyPageHref(fam))}">${escapeHtml(fam.label)}</a></th>
+          ${cells}
+        </tr>`;
+      }).join("");
+
+      return `
+        <section class="portal-panel" id="pg-mechanisms">
           <div class="portal-panel-head">
             <div>
               <h2 class="portal-panel-title">Recipe mechanisms and working theory</h2>
-              <p class="portal-panel-sub">Select a family and a question to inspect its proposed mechanism, evidence and known limits.</p>
+              <p class="portal-panel-sub">These labels describe what each recipe tries to do.
+                Select a cell to see how its capabilities held up in experiments.<span class="portal-scroll-tip"> Scroll across for all laws.</span></p>
             </div>
-            <a class="md-button" href="${escapeHtml(siteRoot)}laws/">Experiments, capabilities and working theory</a>
+            <a href="${escapeHtml(siteRoot)}capabilities/">Browse all capabilities →</a>
           </div>
-          ${
-            lawsMeta.epistemic_note
-              ? `<div class="portal-law-banner"><strong>Provisional Framework:</strong> ${escapeHtml(lawsMeta.epistemic_note)}</div>`
-              : ""
-          }
-          <div class="portal-table-wrap">
-            <table class="portal-table">
-              <thead>
-                <tr>
-                  <th>Family</th>
-                  ${headerCols}
-                </tr>
-              </thead>
+          <div class="portal-table-wrap" tabindex="0" role="region" aria-label="Mechanisms by family and law">
+            <table class="portal-table portal-laws">
+              <thead><tr><th scope="col">Family</th>${headerCols}</tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
-          <div class="portal-law-detail">${detailHtml}</div>
+          <div class="portal-law-detail" id="pg-law-detail" tabindex="-1" ${state.selectedLawCell ? "" : "hidden"}>
+            ${renderLawDetail(data)}
+          </div>
+          ${data.laws_meta?.epistemic_note ? `<details>
+            <summary>How the working theory can change</summary>
+            <p>${escapeHtml(data.laws_meta.epistemic_note)}</p>
+          </details>` : ""}
         </section>
       `;
     }
@@ -949,17 +1036,17 @@
 
       const gifAvailCount = rankedFamilies.filter((f) => Boolean(byFamForTask.get(f.id)?.gif_relpath)).length;
       const passCount = rankedFamilies.filter(
-        (f) => String(byFamForTask.get(f.id)?.status || "").toUpperCase() === "PASS"
+        (f) => taskOutcome(byFamForTask.get(f.id)) === "PASS"
       ).length;
       const failCount = rankedFamilies.filter(
-        (f) => String(byFamForTask.get(f.id)?.status || "").toUpperCase() === "FAIL"
+        (f) => taskOutcome(byFamForTask.get(f.id)) === "FAIL"
       ).length;
 
       const familyStripHtml = rankedFamilies
         .map((f, idx) => {
           const rec = byFamForTask.get(f.id);
           const hasGif = Boolean(rec && rec.gif_relpath);
-          const st = String(rec?.status || "not_run").toUpperCase();
+          const st = taskOutcome(rec);
           const isA = state.gifLayout === "compare" && f.id === state.gifFamilyA;
           const isB = state.gifLayout === "compare" && f.id === state.gifFamilyB;
           const slot = isA ? `<span class="pg-chip-slot">A</span>` : isB ? `<span class="pg-chip-slot">B</span>` : "";
@@ -976,7 +1063,7 @@
       const renderCard = (fam, slotLabel = null) => {
         const rec = byFamForTask.get(fam.id);
         const rank = rankMap.get(fam.id);
-        const status = rec ? rec.status : "not_run";
+        const status = taskOutcome(rec);
         const rawUrl = rec && rec.gif_relpath ? hfGifUrl(repo, rev, rec.gif_relpath) : null;
         const imgUrl = rec && rec.gif_relpath ? displayUrl(rec.gif_relpath) : null;
         const scoreStr = `${fam.full_suite?.pass ?? 0}/${fam.full_suite?.total ?? 0}`;
@@ -1059,7 +1146,7 @@
           .map((f, idx) => {
             const rec = byFamForTask.get(f.id);
             const dot = rec && rec.gif_relpath ? "● " : "○ ";
-            const st = rec ? rec.status : "not_run";
+            const st = taskOutcome(rec);
             const score = `${f.full_suite?.pass ?? 0}/${f.full_suite?.total ?? 0}`;
             return `<option value="${escapeHtml(f.id)}" ${f.id === selectedId ? "selected" : ""}>${escapeHtml(`${dot}#${idx + 1} ${f.label} (${score}) · ${st}`)}</option>`;
           })
@@ -1069,18 +1156,18 @@
         <section class="portal-panel" id="pg-gif-panel">
           <div class="portal-panel-head">
             <div>
-              <h2 class="portal-panel-title">Live-Streamed Training GIF Comparison</h2>
-              <p class="portal-panel-sub">Defaulted to the top-performing families · streamed live from <code>${escapeHtml(repo)}</code> (zero binary GIFs in Git). Click any GIF to inspect fullscreen.</p>
+              <h2 class="portal-panel-title">Compare training runs</h2>
+              <p class="portal-panel-sub">Choose a task and two families. Open a GIF to enlarge it. Check the recorded outcome and the run shown under each GIF.</p>
             </div>
             <div class="portal-btn-group" role="group" aria-label="GIF layout mode">
-              <button type="button" class="portal-btn ${state.gifLayout === "compare" ? "is-active" : ""}" data-pg-gif-layout="compare">Side-by-Side</button>
-              <button type="button" class="portal-btn ${state.gifLayout === "top4" ? "is-active" : ""}" data-pg-gif-layout="top4">Top 4 Leaders</button>
-              <button type="button" class="portal-btn ${state.gifLayout === "grid" ? "is-active" : ""}" data-pg-gif-layout="grid">All Families</button>
+              <button type="button" class="portal-btn ${state.gifLayout === "compare" ? "is-active" : ""}" data-pg-gif-layout="compare">Compare</button>
+              <button type="button" class="portal-btn ${state.gifLayout === "top4" ? "is-active" : ""}" data-pg-gif-layout="top4">Top 4</button>
+              <button type="button" class="portal-btn ${state.gifLayout === "grid" ? "is-active" : ""}" data-pg-gif-layout="grid">All families</button>
             </div>
           </div>
 
           <div class="pg-gif-quick-row">
-            <span class="pg-gif-quick-label">Flagship tasks:</span>
+            <span class="pg-gif-quick-label">Quick picks</span>
             ${quickPillsHtml}
           </div>
 
@@ -1144,7 +1231,7 @@
                 <strong>#${rankMap.get(famId)} ${escapeHtml(fam.label)}</strong>
                 <code>${escapeHtml(fam.candidate_id || fam.id)}</code> ·
                 <code>${escapeHtml(taskId)}</code>
-                <span class="pg-badge ${statusBadgeClass(rec ? rec.status : "not_run")}" style="margin-left:0.4rem">${escapeHtml(rec ? rec.status : "not_run")}</span>
+                <span class="pg-badge ${statusBadgeClass(taskOutcome(rec))}" style="margin-left:0.4rem">${escapeHtml(taskOutcome(rec))}</span>
                 <span class="portal-muted" style="margin-left:0.4rem">(${index + 1}/${familyIds.length})</span>
               </div>
               <div class="portal-controls">
@@ -1176,6 +1263,7 @@
         btn.addEventListener("click", () => {
           state.filterMode = btn.getAttribute("data-filter") || "all";
           render();
+          rootEl.querySelector(`[data-filter="${state.filterMode}"]`)?.focus({ preventScroll: true });
         });
       });
 
@@ -1202,14 +1290,19 @@
             state.sortDir = key === "label" || key === "full_fail" || key === "r256_ms" ? "asc" : "desc";
           }
           render();
+          rootEl.querySelector(`[data-sort="${key}"]`)?.focus({ preventScroll: true });
         });
       });
 
       rootEl.querySelectorAll("[data-family-toggle]").forEach((tr) => {
-        tr.addEventListener("click", () => {
+        tr.addEventListener("click", (event) => {
+          if (event.target.closest("a")) return;
           const fid = tr.getAttribute("data-family-toggle");
           state.expandedFamilyId = state.expandedFamilyId === fid ? null : fid;
           render();
+          if (event.target.closest(".portal-row-details")) {
+            rootEl.querySelector(`[data-family-toggle="${CSS.escape(fid)}"] button`)?.focus({ preventScroll: true });
+          }
         });
       });
 
@@ -1235,14 +1328,27 @@
         });
       });
 
-      rootEl.querySelectorAll("[data-law-fam]").forEach((btn) => {
+      const lawDetail = rootEl.querySelector("#pg-law-detail");
+      const lawButtons = rootEl.querySelectorAll("[data-law-fam]");
+      lawButtons.forEach((btn) => {
         btn.addEventListener("click", () => {
-          state.selectedLawCell = {
-            famId: btn.getAttribute("data-law-fam"),
-            lawId: btn.getAttribute("data-law-id"),
-          };
-          render();
+          const expand = btn.getAttribute("aria-expanded") !== "true";
+          state.selectedLawCell = expand ? { famId: btn.dataset.lawFam, lawId: btn.dataset.lawId } : null;
+          lawButtons.forEach((cell) => cell.setAttribute("aria-expanded", String(expand && cell === btn)));
+          lawDetail.hidden = !expand;
+          if (expand) {
+            lawDetail.innerHTML = renderLawDetail(state.data);
+            lawDetail.focus({ preventScroll: true });
+            lawDetail.scrollIntoView({ block: "start" });
+          }
         });
+      });
+      lawDetail?.addEventListener("click", (event) => {
+        if (!event.target.closest("[data-back-to-laws]")) return;
+        const selected = rootEl.querySelector('[data-law-fam][aria-expanded="true"]');
+        selected?.click();
+        selected?.focus();
+        selected?.scrollIntoView({ block: "center", inline: "nearest" });
       });
 
       const openLightbox = (famId) => {
@@ -1526,7 +1632,7 @@
                 <td><span class="pg-badge pg-badge-warn">BLOCKED</span></td>
                 <td><span class="pg-badge pg-badge-warn">BLOCKED</span></td>
                 <td><span class="pg-badge pg-badge-warn">BLOCKED</span></td>
-                <td><code>0/0</code> <span class="portal-muted">(${escapeHtml(r.blocked_reason || "blocked")})</span></td>
+                <td><span class="portal-muted">(${escapeHtml(r.blocked_reason || "blocked")})</span></td>
                 <td><code>${escapeHtml(bgText)}</code></td>
                 <td class="num">—</td>
               </tr>
@@ -1536,7 +1642,7 @@
             const b = (r.laws && r.laws[lid]) || {};
             const p = b.pass ?? 0;
             const t = b.total ?? 0;
-            const cls = p > 0 ? "pg-badge-pass" : "pg-badge-muted";
+            const cls = t > 0 && p === t ? "pg-badge-pass" : "pg-badge-muted";
             return `<span class="pg-badge ${cls}">${p}/${t}</span>`;
           };
           const bgText =
@@ -1569,8 +1675,8 @@
         <section class="portal-panel">
           <div class="portal-panel-head">
             <div>
-              <h2 class="portal-panel-title">Law Adherence Diagnostic Leaderboard (${escapeHtml(fl.hardware_gpu || "NVIDIA L4")})</h2>
-              <p class="portal-panel-sub">Matched ${escapeHtml(fl.hardware_gpu || "NVIDIA L4")} cohort (<code>${escapeHtml(viewLabel)}</code>, protocol seed 0, unchanged recipes). Research diagnostic telemetry only — separate from ordinary selected-cohort qualification.</p>
+              <h2 class="portal-panel-title">Law diagnostics (${escapeHtml(fl.hardware_gpu || "NVIDIA L4")})</h2>
+              <p class="portal-panel-sub">These probes test unchanged recipes under <code>${escapeHtml(viewLabel)}</code> with seed 0. They carry no qualification credit.</p>
             </div>
             <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
               ${toggleHtml}
@@ -1604,8 +1710,8 @@
       rootEl.innerHTML = [
         renderKpis(state.data),
         renderLeaderboardPanel(state.data),
-        renderParetoPanel(state.data),
         renderLawsMatrixPanel(state.data),
+        renderParetoPanel(state.data),
         renderFourLawsAdherencePanel(state.data),
         renderGifPanel(state.data),
       ].join("");
@@ -1653,6 +1759,11 @@
       formatJoules,
       cohortCategory,
       statusBadgeClass,
+      mechanismLabel,
+      measurementGaps,
+      taskOutcome,
+      lawEvidence,
+      renderLawEvidence,
     };
   }
 

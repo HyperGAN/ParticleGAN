@@ -113,10 +113,12 @@ Then run `python ops/refresh_leaderboard.py sync --publish` and merge into `deve
 [`reports/forge/technique-inventory.md`](../reports/forge/technique-inventory.md) and [`reports/forge/families/`](../reports/forge/families/) display the exact whole-row cohorts pinned in [`configs/forge/selections/family-current-v1.json`](../configs/forge/selections/family-current-v1.json).
 
 > [!NOTE]
-> **Unrelated edits do not invalidate experiments:** Pure post-run reporting, docs, Hugging Face
-> publishing, media export, and Colab helper scripts (`experiments/forge/NON_SCIENTIFIC_SOURCE_PATHS`)
-> are excluded from the scientific `source_digest` (enforced by
-> [`tests/test_forge_sources_isolation.py`](../tests/test_forge_sources_isolation.py)). If an older
+> **Which files affect experiment identity?** The
+> [exclusion list in `sources.py`](../experiments/forge/sources.py) keeps post-run renderers
+> for capability guides, the matrix, experiment diagrams and publications out of the scientific
+> `source_digest`. [Isolation tests](../tests/test_forge_sources_isolation.py) check that
+> training and evaluation stay independent of those renderers. Changing the list itself
+> changes the source snapshot. If an older
 > run was recorded before that split (or across a multi-GPU commit), pass `--source-snapshot`,
 > `--study-commit`, and `--cuda-model` to `promote` to cryptographically verify every recorded file
 > hash against the exact frozen snapshot without re-running GPUs.
