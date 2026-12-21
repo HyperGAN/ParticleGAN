@@ -34,6 +34,7 @@ import torch
 
 from .atomic import compute_discrete_atomic_gate
 from .charts import project_transport_features
+from .obs_metric import estimate_intrinsic_subspace
 
 _PHI1 = 0.6180339887498949
 _PHI2 = 0.7548776662466927
@@ -888,7 +889,7 @@ def discrete_cond_fiber_energy_loss(
     *,
     weight: float = 0.45,
 ) -> Tuple[torch.Tensor, Optional[Tuple[float, float, float, float, float]]]:
-    """Unscreened unbiased within-class Cholesky-whitened multi-scale energy + thermal residuals."""
+    """Unscreened unbiased within-class multi-scale energy + thermal residuals (Cholesky ``dim<=64``, isotropic ``<=1024``)."""
     bf = int(x_fake.shape[0])
     br = int(y_real.shape[0])
     if weight <= 0.0 or bf < 4 or br < 4:
@@ -896,7 +897,7 @@ def discrete_cond_fiber_energy_loss(
     xf = x_fake.reshape(bf, -1).float()
     yr = y_real.detach().reshape(br, -1).float()
     dim = int(xf.shape[1])
-    if dim > 64 or int(yr.shape[1]) != dim:
+    if dim <= 0 or dim > 1024 or int(yr.shape[1]) != dim:
         return x_fake.new_zeros(()), None
 
     with torch.no_grad():
@@ -926,11 +927,22 @@ def discrete_cond_fiber_energy_loss(
             m_c = inv_r == ci
             if bool(m_c.any()):
                 yr_centered[m_c] = yr[m_c] - yr[m_c].mean(dim=0, keepdim=True)
-        _, inv_l = cholesky_whitener(yr_centered)
         mu_glob = yr.mean(dim=0)
+        if dim <= 64:
+            _, inv_l = cholesky_whitener(yr_centered)
+            inv_iso: Optional[torch.Tensor] = None
+        else:
+            inv_l = None
+            rms_cls = yr_centered.square().mean().clamp_min(1e-12).sqrt()
+            inv_iso = 1.0 / rms_cls
 
-    uf = (xf - mu_glob.unsqueeze(0)) @ inv_l.T
-    ur = (yr - mu_glob.unsqueeze(0)) @ inv_l.T
+    if inv_l is not None:
+        uf = (xf - mu_glob.unsqueeze(0)) @ inv_l.T
+        ur = (yr - mu_glob.unsqueeze(0)) @ inv_l.T
+    else:
+        assert inv_iso is not None
+        uf = (xf - mu_glob.unsqueeze(0)) * inv_iso
+        ur = (yr - mu_glob.unsqueeze(0)) * inv_iso
 
     d_fr = safe_sq_dist(uf, ur)
     d_ff = safe_sq_dist(uf, uf)
@@ -1004,6 +1016,93 @@ def discrete_cond_fiber_energy_loss(
         res_tuple = (r_ed, r_mu_sq, r_spread, r_q90, r_hmax)
 
     return (float(weight) * (acc / 3.0)).to(dtype=x_fake.dtype), res_tuple
+
+
+def _iso_marginal_energy(xf: torch.Tensor, yr: torch.Tensor) -> torch.Tensor:
+    """Scale-, translation-, rotation-, and real-permutation-invariant multi-scale energy distance."""
+    bf = int(xf.shape[0])
+    br = int(yr.shape[0])
+    with torch.no_grad():
+        mu_r = yr.mean(dim=0, keepdim=True)
+        r_r = (yr - mu_r).square().sum(dim=-1).mean().clamp_min(1e-12).sqrt()
+        inv_s = 1.0 / r_r
+        ur = (yr - mu_r) * inv_s
+        d_rr = safe_sq_dist(ur, ur)
+        eye_r = torch.eye(br, dtype=torch.bool, device=yr.device)
+        min_rr = d_rr.masked_fill(eye_r, float("inf")).amin(dim=1)
+        fin_rr = min_rr[torch.isfinite(min_rr)]
+        ell = (
+            torch.median(fin_rr.clamp_min(1e-12).sqrt()).clamp_min(1e-3)
+            if fin_rr.numel() > 0
+            else d_rr.new_tensor(0.5)
+        )
+        off_ff_f = (~torch.eye(bf, dtype=torch.bool, device=xf.device)).float()
+        n_off_ff = float(max(1, bf * (bf - 1)))
+
+    uf = (xf - mu_r) * inv_s
+    d_fr = safe_sq_dist(uf, ur)
+    d_ff = safe_sq_dist(uf, uf)
+    acc = uf.new_zeros(())
+    for mult in (0.25, 1.0, 4.0):
+        c2 = (mult * ell).square()
+        r_fr = torch.sqrt(d_fr + c2).mean()
+        r_ff = (torch.sqrt(d_ff + c2) * off_ff_f).sum() / n_off_ff
+        acc = acc + (2.0 * r_fr - r_ff)
+    return acc / 3.0
+
+
+def unmasked_marginal_energy_loss(
+    x_fake: torch.Tensor,
+    y_real: torch.Tensor,
+    *,
+    weight: float = 0.25,
+) -> torch.Tensor:
+    """Permutation-invariant, unbiased multi-scale marginal energy distance for singleton-stratum conditioning.
+
+    Uses full unmasked ``B x B`` cross-attraction minus hollow ``B x (B - 1)`` fake-fake repulsion normalized
+    by real batch radius (with Law 3.2 orthogonal subspace decomposition whenever ``y_real`` lies on a
+    low-rank intrinsic subspace; 0 ``eigh``, exact rotation/translation/scale/2D-3D-layout invariance, and
+    strictly invariant to permuting ``y_real`` so zero 1-to-1 paired regression ``fake[i] -> real[i]`` occurs).
+    """
+    bf = int(x_fake.shape[0])
+    br = int(y_real.shape[0])
+    if weight <= 0.0 or bf < 4 or br < 4:
+        return x_fake.new_zeros(())
+    xf = x_fake.reshape(bf, -1).float()
+    yr = y_real.detach().reshape(br, -1).float()
+    dim = int(xf.shape[1])
+    if dim <= 0 or dim > 1024 or int(yr.shape[1]) != dim:
+        return x_fake.new_zeros(())
+
+    subspace = estimate_intrinsic_subspace(yr)
+    if subspace is not None:
+        mu_s = subspace.mu.to(device=xf.device, dtype=xf.dtype)
+        u_par = subspace.U_par.to(device=xf.device, dtype=xf.dtype)
+        xc = xf - mu_s
+        yc = yr - mu_s
+        zf = xc @ u_par
+        zr = yc @ u_par
+        xp = xc - zf @ u_par.T
+        yp = yc - zr @ u_par.T
+        loss_par = _iso_marginal_energy(zf, zr)
+        with torch.no_grad():
+            r_par = zr.square().sum(dim=-1).mean().clamp_min(1e-12).sqrt()
+            rms_yp = yp.square().sum(dim=-1).mean().clamp_min(1e-12).sqrt()
+            inv_p = 1.0 / torch.maximum(r_par, rms_yp)
+            eps_p2 = (0.02 * rms_yp * inv_p).clamp_min(1e-4).square()
+            off_ff_f = (~torch.eye(bf, dtype=torch.bool, device=xf.device)).float()
+            n_off_ff = float(max(1, bf * (bf - 1)))
+        up_f = xp * inv_p
+        up_r = yp * inv_p
+        dp_fr = safe_sq_dist(up_f, up_r)
+        dp_ff = safe_sq_dist(up_f, up_f)
+        loss_perp = (
+            2.0 * torch.sqrt(dp_fr + eps_p2).mean()
+            - (torch.sqrt(dp_ff + eps_p2) * off_ff_f).sum() / n_off_ff
+        )
+        return (float(weight) * (loss_par + loss_perp)).to(dtype=x_fake.dtype)
+
+    return (float(weight) * _iso_marginal_energy(xf, yr)).to(dtype=x_fake.dtype)
 
 
 # ---------------------------------------------------------------------------

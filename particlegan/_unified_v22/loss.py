@@ -49,6 +49,7 @@ from .fibers import (
     compute_eb_cond_fiber_loss,
     continuous_bigan_fiber_loss,
     discrete_cond_fiber_energy_loss,
+    unmasked_marginal_energy_loss,
     evaluate_eb_cond_fiber_stratum,
     same_class_ell_quantile,
     split_embedded_discrete_strata,
@@ -1903,11 +1904,17 @@ class _UnifiedV22CouplingBase(nn.Module):
                 c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), c_hat_xx
             )
         else:
+            y_elem_dim_xx = int(y_real[0].numel()) if (y_real.ndim >= 2 and int(y_real.shape[0]) > 0) else 0
+            # High-D discrete strata (dim > 64, e.g. n_c=16/class) lose ~35% of fake-fake repulsion when
+            # Sinkhorn puts diagonal self-mass on c_hat_xx[i,i]=0 and fill_diagonal_(0.0) deletes it;
+            # hollow=True preserves exact P_xx_act.sum == P_xy_act.sum (singleton rows route safely to slack,
+            # matching has_peer_f=0 on transport_xy; dim <= 64 stays bit-identical to unified_v21).
+            use_hollow_xx = bool(use_hollow or (mask_xx is not None and y_elem_dim_xx > 64 and not discrete_step))
             P_xy = self._sinkhorn_slack(
                 c_hat_xy, d_fake_tilde.detach(), d_real_tilde.detach(), hollow=False, pair_mask=mask_xy
             )
             P_xx = self._sinkhorn_slack(
-                c_hat_xx, zeros_f, zeros_f, hollow=use_hollow, pair_mask=eff_mask_xx
+                c_hat_xx, zeros_f, zeros_f, hollow=use_hollow_xx, pair_mask=eff_mask_xx
             )
 
         P_xy_act = P_xy[:b_f, :b_r]
@@ -2083,6 +2090,8 @@ class _UnifiedV22CouplingBase(nn.Module):
                 and record is not None
                 and hasattr(record, "observe_t1c_thermal")
             ):
+                dim_dc = int(x_fake[0].numel()) if (x_fake.ndim >= 2 and int(x_fake.shape[0]) > 0) else 0
+                r_tail_dc = _discrete_cond_margin_tail_guard(record) if dim_dc > 64 else 0.0
                 s_obs_c = record.observe_t1c_thermal(
                     disc_res[0],
                     disc_res[1],
@@ -2091,7 +2100,7 @@ class _UnifiedV22CouplingBase(nn.Module):
                     disc_res[4],
                     self.thermal_tau,
                     shock_mu_ratio=self.thermal_shock_mu,
-                    r_tail=0.0,
+                    r_tail=r_tail_dc,
                 )
                 _publish_thermal(record, x_fake.device, s_obs_c)
                 disc_thermal_observed = True
@@ -4328,6 +4337,13 @@ def _observe_discrete_cond_thermal_fallback(
         cvx_mu_gain=t1c.cvx_mu_gain,
     )
     r_tail_guard = _discrete_cond_margin_tail_guard(record)
+    # On multi-class discrete-conditioned marginals, between-class variance can mask within-class
+    # contraction in global r_spread; feed the already-smoothed negative local-NN residual
+    # (zero Jensen bias, 0.0 at equilibrium) into r_tail so thermal cooling waits for within-class spread.
+    if bool(getattr(record, "t1c_thermal_initialized", False)):
+        prev_q90 = float(getattr(record, "t1c_ema_q90", 0.0))
+        if prev_q90 < 0.0:
+            r_tail_guard = max(r_tail_guard, 0.78 * (-prev_q90))
     s_obs = record.observe_t1c_thermal(
         r_ed,
         r_mu_sq,
@@ -4336,6 +4352,7 @@ def _observe_discrete_cond_thermal_fallback(
         r_hmax,
         float(t1c.thermal_tau),
         shock_mu_ratio=float(t1c.thermal_shock_mu),
+        lock_hysteresis=0.20,
         r_tail=r_tail_guard,
     )
     _publish_thermal(record, x_f.device, s_obs)
@@ -4899,6 +4916,18 @@ class UnifiedV22GANLoss(GANLoss):
                 )
                 rel_term = F.softplus(r_flat - f_flat).mean()
                 s_th = float(getattr(rec, "_thermal_scale", 1.0)) if rec is not None else 1.0
+                if self.cond_ot_weight > 0.0:
+                    marg_e = unmasked_marginal_energy_loss(
+                        x_f, x_r, weight=0.25 * float(self.cond_ot_weight)
+                    )
+                    total_disc = rel_term + marg_e
+                    if s_th < 1.0 and total_disc.requires_grad:
+                        if getattr(fake_logits, "_t1c_thermally_scaled", False):
+                            marg_scaled = marg_e * s_th + marg_e.detach() * (1.0 - s_th)
+                            total_disc = rel_term + marg_scaled
+                        else:
+                            total_disc = total_disc * s_th + total_disc.detach() * (1.0 - s_th)
+                    return self.t1c.weight * total_disc
                 if s_th < 1.0 and rel_term.requires_grad and not getattr(fake_logits, "_t1c_thermally_scaled", False):
                     rel_term = rel_term * s_th + rel_term.detach() * (1.0 - s_th)
                 return self.t1c.weight * rel_term
