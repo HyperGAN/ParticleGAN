@@ -172,15 +172,57 @@ def zero_eigh_symmetric(mat: torch.Tensor, *, sweeps: int = 8) -> Tuple[torch.Te
 
 
 @torch.no_grad()
+def _qdwh_sym_sign_f64(sym64: torch.Tensor, *, iters: int = 7, l0: float = 1e-8) -> torch.Tensor:
+    """Zero-`eigh`/`svd`/`pinv` Nakatsukasa-Bai-Gygi QDWH symmetric matrix sign via Cholesky (FP64, 0 syncs)."""
+    d = int(sym64.shape[-1])
+    eye = torch.eye(d, dtype=torch.float64, device=sym64.device)
+    frob = sym64.square().sum(dim=(-2, -1), keepdim=True).sqrt()
+    zero_mask = frob <= 1e-300
+    x = sym64 / frob.clamp_min(1e-300)
+    l_cur = float(l0)
+    for _ in range(int(iters)):
+        l_cur = min(l_cur, 1.0)
+        l2 = l_cur * l_cur
+        if l_cur >= 1.0 - 1e-15:
+            a_c, b_c, c_c = 3.0, 1.0, 3.0
+        else:
+            dd = ((4.0 * max(0.0, 1.0 - l2)) / max(l2 * l2, 1e-30)) ** (1.0 / 3.0)
+            sqd = math.sqrt(1.0 + dd)
+            a_c = sqd + 0.5 * math.sqrt(max(0.0, 8.0 - 4.0 * dd + 8.0 * (2.0 - l2) / (l2 * sqd)))
+            b_c = (a_c - 1.0) ** 2 / 4.0
+            c_c = a_c + b_c - 1.0
+            l_cur = min(1.0, l_cur * (a_c + b_c * l2) / (1.0 + c_c * l2))
+        x2 = x @ x
+        z = eye + c_c * x2
+        z = 0.5 * (z + z.transpose(-1, -2))
+        chol, _ = torch.linalg.cholesky_ex(z, check_errors=False)
+        x_inv = torch.cholesky_solve(x, chol)
+        x = (b_c / c_c) * x + (a_c - b_c / c_c) * x_inv
+        x = 0.5 * (x + x.transpose(-1, -2))
+    zeros = torch.zeros_like(x)
+    return torch.where(zero_mask | (~torch.isfinite(x)), zeros, x)
+
+
+@torch.no_grad()
 def sym_eigensplit_zero_eigh(mat: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
     """Split symmetric ``[..., d, d]`` tensor into PSD ``E_+`` and NSD ``E_-`` with ``0`` `eigh`."""
     orig_dtype = mat.dtype
-    vals, vecs = zero_eigh_symmetric(mat)
-    vals64 = vals.to(dtype=torch.float64)
-    vecs64 = vecs.to(dtype=torch.float64)
-    vecs64_t = vecs64.transpose(-1, -2)
-    e_pos = (vecs64 * vals64.clamp_min(0.0).unsqueeze(-2)) @ vecs64_t
-    e_neg = (vecs64 * vals64.clamp_max(0.0).unsqueeze(-2)) @ vecs64_t
+    d = int(mat.shape[-1])
+    if mat.ndim < 2 or mat.shape[-2] != d:
+        raise ValueError(f"sym_eigensplit_zero_eigh expects [..., d, d], got {tuple(mat.shape)}")
+    if d <= 2:
+        vals, vecs = zero_eigh_symmetric(mat)
+        vals64 = vals.to(dtype=torch.float64)
+        vecs64 = vecs.to(dtype=torch.float64)
+        vecs64_t = vecs64.transpose(-1, -2)
+        e_pos = (vecs64 * vals64.clamp_min(0.0).unsqueeze(-2)) @ vecs64_t
+        e_neg = (vecs64 * vals64.clamp_max(0.0).unsqueeze(-2)) @ vecs64_t
+        return e_pos.to(orig_dtype), e_neg.to(orig_dtype)
+    sym64 = 0.5 * (mat.to(dtype=torch.float64) + mat.to(dtype=torch.float64).transpose(-1, -2))
+    sgn = _qdwh_sym_sign_f64(sym64, iters=7, l0=1e-8)
+    abs_m = 0.5 * (sym64 @ sgn + sgn @ sym64)
+    e_pos = 0.5 * (sym64 + abs_m)
+    e_neg = 0.5 * (sym64 - abs_m)
     return e_pos.to(orig_dtype), e_neg.to(orig_dtype)
 
 
@@ -254,13 +296,59 @@ def _basis_ridge_diag(
 
 
 def _sym_inv_sqrt_zero_eigh(cov_f64: torch.Tensor) -> torch.Tensor:
-    """Exact SPD inverse square root ``(cov + eps*I)^{-1/2}`` in float64 with ``0`` `eigh`."""
-    sym = 0.5 * (cov_f64 + cov_f64.T)
-    eigvals, eigvecs = zero_eigh_symmetric(sym)
-    tr_scale = float(eigvals.clamp_min(0.0).mean().item())
-    floor = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
-    inv_sqrt_eigs = eigvals.clamp_min(floor).rsqrt()
-    return (eigvecs * inv_sqrt_eigs.unsqueeze(0)) @ eigvecs.T
+    """Exact SPD inverse square root ``(clamp_min(cov, floor))^{-1/2}`` in float64 with ``0`` `eigh`."""
+    d = int(cov_f64.shape[-1])
+    sym = 0.5 * (cov_f64 + cov_f64.transpose(-1, -2))
+    if d <= 2:
+        eigvals, eigvecs = zero_eigh_symmetric(sym)
+        tr_scale = float(eigvals.clamp_min(0.0).mean().item())
+        floor = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
+        inv_sqrt_eigs = eigvals.clamp_min(floor).rsqrt()
+        return (eigvecs * inv_sqrt_eigs.unsqueeze(0)) @ eigvecs.T
+    eye = torch.eye(d, dtype=torch.float64, device=sym.device)
+    tr_pos = torch.diagonal(sym, dim1=-2, dim2=-1).clamp_min(0.0).mean(dim=-1, keepdim=True).unsqueeze(-1)
+    floor = torch.clamp(1e-4 * torch.clamp(tr_pos, min=1e-4), min=1e-6)
+    diff = sym - floor * eye
+    sgn_d = _qdwh_sym_sign_f64(diff, iters=7, l0=1e-8)
+    abs_d = 0.5 * (diff @ sgn_d + sgn_d @ diff)
+    a_clamped = 0.5 * (sym + floor * eye + abs_d)
+    a_clamped = 0.5 * (a_clamped + a_clamped.transpose(-1, -2))
+    chol, info = torch.linalg.cholesky_ex(a_clamped, check_errors=False)
+    if sym.device.type == "cpu" and int(info.item()) != 0:
+        eigvals, eigvecs = zero_eigh_symmetric(sym)
+        tr_scale = float(eigvals.clamp_min(0.0).mean().item())
+        fl_fb = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
+        return (eigvecs * eigvals.clamp_min(fl_fb).rsqrt().unsqueeze(0)) @ eigvecs.T
+    # A = L L^T => A^{-1/2} = L^{-T} Q where Q = polar(L^T); kappa(L^T) = sqrt(kappa(A)) <= sqrt(d*1e4) <= 1.6e3.
+    b_mat = chol.transpose(-1, -2)
+    s_b = b_mat.square().sum(dim=(-2, -1), keepdim=True).sqrt().clamp_min(1e-300)
+    x = b_mat / s_b
+    l_cur = 1e-4
+    for _ in range(6):
+        l_cur = min(l_cur, 1.0)
+        l2 = l_cur * l_cur
+        if l_cur >= 1.0 - 1e-15:
+            a_c, b_c, c_c = 3.0, 1.0, 3.0
+        else:
+            dd = ((4.0 * max(0.0, 1.0 - l2)) / max(l2 * l2, 1e-30)) ** (1.0 / 3.0)
+            sqd = math.sqrt(1.0 + dd)
+            a_c = sqd + 0.5 * math.sqrt(max(0.0, 8.0 - 4.0 * dd + 8.0 * (2.0 - l2) / (l2 * sqd)))
+            b_c = (a_c - 1.0) ** 2 / 4.0
+            c_c = a_c + b_c - 1.0
+            l_cur = min(1.0, l_cur * (a_c + b_c * l2) / (1.0 + c_c * l2))
+        z = eye + c_c * (x.transpose(-1, -2) @ x)
+        z = 0.5 * (z + z.transpose(-1, -2))
+        cz, _ = torch.linalg.cholesky_ex(z, check_errors=False)
+        x_inv = torch.cholesky_solve(x.transpose(-1, -2), cz).transpose(-1, -2)
+        x = (b_c / c_c) * x + (a_c - b_c / c_c) * x_inv
+    w = torch.linalg.solve_triangular(b_mat, x, upper=True)
+    w = 0.5 * (w + w.transpose(-1, -2))
+    if sym.device.type == "cpu" and not bool(torch.isfinite(w).all()):
+        eigvals, eigvecs = zero_eigh_symmetric(sym)
+        tr_scale = float(eigvals.clamp_min(0.0).mean().item())
+        fl_fb = max(1e-4 * max(tr_scale, 1e-4), 1e-6)
+        return (eigvecs * eigvals.clamp_min(fl_fb).rsqrt().unsqueeze(0)) @ eigvecs.T
+    return w
 
 
 def _solve_spd_gram_zero_eigh(
@@ -274,6 +362,19 @@ def _solve_spd_gram_zero_eigh(
     a_mat = 0.5 * (gram_norm + gram_norm.T) + torch.diag(ridge_diag)
     l_mat, info = torch.linalg.cholesky_ex(a_mat, check_errors=False)
     if int(info.item()) != 0:
+        if p >= 3:
+            eye_p = torch.eye(p, dtype=torch.float64, device=gram_norm.device)
+            diff_a = a_mat - 1e-6 * eye_p
+            sgn_a = _qdwh_sym_sign_f64(diff_a, iters=7, l0=1e-8)
+            a_psd = 0.5 * (a_mat + 1e-6 * eye_p + 0.5 * (diff_a @ sgn_a + sgn_a @ diff_a))
+            a_psd = 0.5 * (a_psd + a_psd.T)
+            l_fb, info_fb = torch.linalg.cholesky_ex(a_psd, check_errors=False)
+            if int(info_fb.item()) == 0:
+                sol_fb = torch.cholesky_solve(rhs, l_fb)
+                if not need_inv:
+                    return sol_fb, None
+                a_inv_fb = torch.cholesky_solve(eye_p, l_fb)
+                return sol_fb, 0.5 * (a_inv_fb + a_inv_fb.T)
         eigvals, eigvecs = zero_eigh_symmetric(a_mat)
         eigvals = eigvals.clamp_min(1e-6)
         a_inv = (eigvecs * eigvals.reciprocal().unsqueeze(0)) @ eigvecs.T
@@ -1385,6 +1486,7 @@ __all__ = [
     "_MAX_BANK_DX",
     "_MAX_HIGH_D_DC",
     "_MAX_HIGH_D_DX",
+    "_MAX_STRATA",
     "UnifiedV22CondFiberBank",
     "sym_eigensplit_zero_eigh",
     "validate_v22_bank_packet",

@@ -1087,8 +1087,9 @@ def unmasked_marginal_energy_loss(
     """Permutation-invariant, unbiased multi-scale marginal energy distance for singleton-stratum conditioning.
 
     Uses full unmasked ``B x B`` cross-attraction minus hollow ``B x (B - 1)`` fake-fake repulsion normalized
-    by real batch radius (with Law 3.2 orthogonal subspace decomposition whenever ``y_real`` lies on a
-    low-rank intrinsic subspace; 0 ``eigh``, exact rotation/translation/scale/2D-3D-layout invariance, and
+    by real batch radius (with Law 3.2 orthogonal subspace decomposition strictly gated on
+    ``subspace.g_sub > 0.5`` so high-rank multi-mode batches are never projected onto a spurious
+    low-rank subspace; 0 ``eigh``, exact rotation/translation/scale/2D-3D-layout invariance, and
     strictly invariant to permuting ``y_real`` so zero 1-to-1 paired regression ``fake[i] -> real[i]`` occurs).
     """
     bf = int(x_fake.shape[0])
@@ -1102,7 +1103,7 @@ def unmasked_marginal_energy_loss(
         return x_fake.new_zeros(())
 
     subspace = estimate_intrinsic_subspace(yr)
-    if subspace is not None:
+    if subspace is not None and subspace.g_sub > 0.5:
         mu_s = subspace.mu.to(device=xf.device, dtype=xf.dtype)
         u_par = subspace.U_par.to(device=xf.device, dtype=xf.dtype)
         xc = xf - mu_s
