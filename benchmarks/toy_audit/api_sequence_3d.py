@@ -1256,8 +1256,29 @@ class _RoPETransformerBlock(nn.Module):
         return x
 
 
+class _ZeroBiasRoPEAttnLayer(nn.Module):
+    """Zero-bias 1D-RoPE multi-head self-attention layer (zero DC bias, zero z-attenuation)."""
+
+    def __init__(self, d_model: int, n_heads: int = 4) -> None:
+        super().__init__()
+        self.d_model = int(d_model)
+        self.n_heads = int(n_heads)
+        self.head_dim = self.d_model // self.n_heads
+        self.qkv = nn.Linear(self.d_model, 3 * self.d_model, bias=False)
+        self.proj = nn.Linear(self.d_model, self.d_model, bias=False)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        b, seq_len, d = x.shape
+        q, k, v = self.qkv(x).chunk(3, dim=-1)
+        q = _apply_rope_1d(q.view(b, seq_len, self.n_heads, self.head_dim).transpose(1, 2))
+        k = _apply_rope_1d(k.view(b, seq_len, self.n_heads, self.head_dim).transpose(1, 2))
+        v = v.view(b, seq_len, self.n_heads, self.head_dim).transpose(1, 2)
+        attn = F.scaled_dot_product_attention(q, k, v)
+        return self.proj(attn.transpose(1, 2).reshape(b, seq_len, d))
+
+
 class _SeqTransformerGenerator(nn.Module):
-    """3D [B, L, D] sequence generator: shared (z, c) base + residual 1D-RoPE Transformer refinement."""
+    """3D [B, L, D] sequence generator: shared (z, c) base + zero-bias 1D-RoPE attention refinement."""
 
     def __init__(
         self,
@@ -1278,6 +1299,7 @@ class _SeqTransformerGenerator(nn.Module):
         self.feat_dim = int(feat_dim)
         self.d_model = int(d_model)
         self.out_scale = float(out_scale)
+        self.use_norm = bool(use_norm)
         self.tr_alpha = 0.15
         self.vocab_size = int(vocab_size)
         self.ctx_len = int(ctx_len)
@@ -1298,10 +1320,10 @@ class _SeqTransformerGenerator(nn.Module):
             nn.SiLU(),
         )
         self.base_head = nn.Linear(hidden, self.seq_len * self.feat_dim)
-        self.in_proj = nn.Linear(self.feat_dim, self.d_model)
-        self.pos_emb = nn.Parameter(torch.empty(1, self.seq_len, self.d_model))
-        self.blocks = nn.ModuleList([_RoPETransformerBlock(self.d_model, n_heads, use_norm=use_norm) for _ in range(n_layers)])
-        self.out_head = nn.Linear(self.d_model, self.feat_dim)
+        # Zero-bias 1D-RoPE self-attention layers cannot synthesize a z-blind DC mode shortcut.
+        self.in_proj = nn.Linear(self.feat_dim, self.d_model, bias=False)
+        self.blocks = nn.ModuleList([_ZeroBiasRoPEAttnLayer(self.d_model, n_heads) for _ in range(n_layers)])
+        self.out_head = nn.Linear(self.d_model, self.feat_dim, bias=False)
 
     def forward(self, z: torch.Tensor, cond_ids: torch.Tensor | None = None) -> torch.Tensor:
         b = int(z.shape[0])
@@ -1314,9 +1336,9 @@ class _SeqTransformerGenerator(nn.Module):
         else:
             inp = z
         base = self.base_head(self.stem(inp)).reshape(b, self.seq_len, self.feat_dim)
-        h = self.in_proj(base) + self.pos_emb
+        h = self.in_proj(base)
         for blk in self.blocks:
-            h = blk(h)
+            h = h + 0.25 * blk(h)
         return (base + self.tr_alpha * self.out_head(h)) * self.out_scale
 
 
@@ -1500,10 +1522,7 @@ init.register(
 )
 init.register(
     _SeqTransformerGenerator,
-    lambda m: {
-        "pos_emb": init.Normal(0.0, 0.05),
-        **({"ctx_pos": init.Normal(0.0, 0.10)} if getattr(m, "ctx_pos", None) is not None else {}),
-    },
+    lambda m: ({"ctx_pos": init.Normal(0.0, 0.10)} if getattr(m, "ctx_pos", None) is not None else {}),
 )
 init.register(
     _SeqTransformerCritic,

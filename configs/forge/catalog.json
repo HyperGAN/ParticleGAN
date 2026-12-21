@@ -1243,7 +1243,7 @@
     },
     {
       "family": "benchmark/toy_audit",
-      "git_blob": "41fffd3d573d633debc2458bb978afd1420bd714",
+      "git_blob": "373a846a00abed985cb2bbc5486ccedc05af6f5f",
       "path": "benchmarks/toy_audit/api_sequence_3d.py",
       "role": "support",
       "suggested_tiers": []
