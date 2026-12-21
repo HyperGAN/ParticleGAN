@@ -7298,6 +7298,24 @@ class UnifiedV22Optimizer(UnifiedV11EquilibratedOptimizer):
                 st_p = saved_st_map.get(sav_pid)
                 if not isinstance(st_p, dict):
                     continue
+                is_b3d = self._is_batched_matrix_3d(p)
+                for k_env in ("peak_rms_e", "fast_rms_e"):
+                    if k_env in st_p:
+                        ten_env = st_p[k_env]
+                        if (not is_b3d) or ten_env.shape != (int(p.shape[0]), 1, 1):
+                            raise ValueError(f"incompatible {k_env} shape in UnifiedV22Optimizer state")
+                for k_sc in ("m_scale", "v_scale"):
+                    if k_sc in st_p:
+                        ten_sc = st_p[k_sc]
+                        if is_b3d:
+                            if ten_sc.shape not in ((int(p.shape[0]), 1, 1), ()) or bool((ten_sc < 0.0).any()):
+                                raise ValueError(f"incompatible {k_sc} shape in UnifiedV22Optimizer state")
+                        else:
+                            if ten_sc.ndim != 0 or float(ten_sc.item()) < 0.0:
+                                raise ValueError(f"incompatible {k_sc} tensor in UnifiedV22Optimizer state")
+                for k_buf in ("m_unit", "v_rms"):
+                    if k_buf in st_p and st_p[k_buf].shape != p.shape:
+                        raise ValueError(f"incompatible {k_buf} shape in UnifiedV22Optimizer state")
                 if "h1_m_buf" in st_p:
                     hb = st_p["h1_m_buf"]
                     if hb.shape != p.shape or hb.dtype != torch.bfloat16:

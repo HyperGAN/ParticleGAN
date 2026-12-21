@@ -2676,8 +2676,8 @@ def _compute_critic_cap(critic: nn.Module) -> float:
                         max_cap_m = cap_w
         for p in critic.parameters():
             if p.ndim == 3 and id(p) not in conv1d_layouts:
-                _, r_e, c_e = (int(s) for s in p.shape)
-                if r_e > 1 and c_e > 1:
+                e_cnt, r_e, c_e = (int(s) for s in p.shape)
+                if e_cnt >= 2 and r_e > 1 and c_e > 1:
                     cap_w = min(r_e, c_e)
                     if cap_w > max_cap_m:
                         max_cap_m = cap_w

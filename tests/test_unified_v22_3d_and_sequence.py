@@ -283,6 +283,32 @@ def test_f1_discrete_multitoken_routing_and_cond_ot_weight_zero():
     per_row_cos_lc = F.cosine_similarity(fake_lc.grad.reshape(b, dim), neg_d_grad, dim=-1)
     assert float(per_row_cos_lc.min().item()) < 0.99, "Low-cardinality K=4 discrete conditioning unexpectedly bypassed intra-class t1c"
 
+    # 4. Regression control (unconditioned discrete-prior collapsed batch): exact unified_v21 parity (singleton guard checks mask_xx, not eff_mask_xx)
+    x_r_unc = torch.randn(b, 16)
+    x_f_col = torch.randn(1, 16).expand(b, 16).clone()
+    d_f_unc = torch.randn(b)
+    d_r_unc = torch.randn(b)
+    rec_v21_u = get_recipe("unified_v21", batch_size=b)
+    rec_v22_u = get_recipe("unified_v22", batch_size=b)
+    l21_u = rec_v21_u.make_loss().t1c
+    l22_u = rec_v22_u.make_loss().t1c
+    r21_u = particlegan._unified_v21.critic._UnifiedV21ObserverStepRecord()
+    r22_u = _UnifiedV22ObserverStepRecord()
+    r21_u._discrete_prior_step = True
+    r22_u._discrete_prior_step = True
+    xf21 = x_f_col.clone().requires_grad_(True)
+    xf22 = x_f_col.clone().requires_grad_(True)
+    loss21_u, _ = l21_u(xf21, x_r_unc, d_f_unc, d_r_unc, record=r21_u)
+    loss22_u, _ = l22_u(xf22, x_r_unc, d_f_unc, d_r_unc, record=r22_u)
+    loss21_u.backward()
+    loss22_u.backward()
+    assert math.isclose(float(loss21_u.item()), float(loss22_u.item()), rel_tol=1e-6, abs_tol=1e-6), (
+        f"Unconditioned discrete-prior collapsed batch diverged from v21: v22={loss22_u.item()} vs v21={loss21_u.item()}"
+    )
+    assert torch.allclose(xf22.grad, xf21.grad, atol=1e-6, rtol=1e-6), (
+        f"Unconditioned discrete-prior grad diverged from v21: max_diff={(xf22.grad - xf21.grad).abs().max().item()}"
+    )
+
 
 def test_f2_scale_equivariant_saturation_and_critic_cap():
     # 1. _compute_critic_cap architecture checks
@@ -291,6 +317,11 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
 
     narrow_vit = _CompactRoPETransformerCritic(seq_len=16, feat_dim=16, d_model=32, n_heads=4)
     assert _compute_critic_cap(narrow_vit) == 0.0
+
+    # Singleton [1, 128, 128] positional/mask parameter on a narrow ViT must NOT inflate _compute_critic_cap
+    narrow_vit_pos = _CompactRoPETransformerCritic(seq_len=16, feat_dim=16, d_model=32, n_heads=4)
+    narrow_vit_pos.pos_bias = nn.Parameter(torch.zeros(1, 128, 128))
+    assert _compute_critic_cap(narrow_vit_pos) == 0.0
 
     wide_tf = _CompactRoPETransformerCritic(seq_len=16, feat_dim=16, d_model=128, n_heads=4)
     assert _compute_critic_cap(wide_tf) == pytest.approx(1.0)
@@ -346,20 +377,67 @@ def test_f2_scale_equivariant_saturation_and_critic_cap():
     assert math.isclose(energies_wide[0], energies_wide[1], rel_tol=1e-5, abs_tol=1e-6), f"1e-4 vs 1 mismatch: {energies_wide}"
     assert math.isclose(energies_wide[2], energies_wide[1], rel_tol=1e-5, abs_tol=1e-6), f"1e4 vs 1 mismatch: {energies_wide}"
 
-    # 3. Zero over-damping at low-margin warmup (ema_margin <= 2.5 and L_span <= 5.1)
-    rec_warm = _UnifiedV22ObserverStepRecord()
-    rec_warm.ema_data_scale = 23.35
-    rec_warm.ema_margin = 1.5
-    rec_warm.margin_initialized = True
-    rec_warm.ema_grad_sq = 0.15 * 0.15  # L_span = 3.50 < 5.1
-    rec_warm.grad_sq_initialized = True
-    opt_warm = recipe.make_critic_optimizer(nn.Linear(4, 1))
-    opt_warm.record = rec_warm
-    pen_warm = UnifiedV22CriticPenalty(recipe, opt_warm)
-    lam_warm = pen_warm.regularizer._compute_zero_jensen_hill_lambda(
-        torch.tensor(0.15 * 0.15), img_floor=0.0, coord_var=None, dim_data=545
-    )
-    assert float(lam_warm.item()) == 0.0, f"Warmup over-damping detected: lam={lam_warm.item()}"
+    # 3. Zero collateral over-damping vs unified_v21 on healthy non-saturated critics (ema_margin <= 2.5):
+    #    CIFAR-10 (3072D, img_floor=0.005), grid100 (2D), healthy 545D {-1,+1}, and warmup
+    recipe_v21 = get_recipe("unified_v21")
+    for label, dim_c, cv_c, r_bar_c, margin_c, img_fl_c in (
+        ("cifar10_healthy", 3072, 0.25, 0.40, 0.50, 0.005),
+        ("grid100_healthy", 2, 28.125, 0.80, 0.50, 0.0),
+        ("seq545_healthy", 545, 1.0, 0.30, 1.00, 0.0),
+        ("seq545_warmup", 545, 1.0, 0.15, 1.50, 0.0),
+    ):
+        rec21 = particlegan._unified_v21.critic._UnifiedV21ObserverStepRecord()
+        rec22 = _UnifiedV22ObserverStepRecord()
+        for r_obj in (rec21, rec22):
+            r_obj.ema_data_scale = math.sqrt(dim_c * cv_c)
+            r_obj.ema_margin = margin_c
+            r_obj.margin_initialized = True
+            r_obj.ema_grad_sq = r_bar_c * r_bar_c
+            r_obj.grad_sq_initialized = True
+        opt21 = recipe_v21.make_critic_optimizer(nn.Linear(4, 1))
+        opt22 = recipe.make_critic_optimizer(nn.Linear(4, 1))
+        opt21.record = rec21
+        opt22.record = rec22
+        pen21 = particlegan.UnifiedV21CriticPenalty(recipe_v21, opt21)
+        pen22 = UnifiedV22CriticPenalty(recipe, opt22)
+        s_t = torch.tensor(r_bar_c * r_bar_c, dtype=torch.float32)
+        cv_t = torch.tensor(cv_c, dtype=torch.float64)
+        l21 = float(pen21.regularizer._compute_zero_jensen_hill_lambda(s_t, img_floor=img_fl_c, coord_var=cv_t).item())
+        l22 = float(
+            pen22.regularizer._compute_zero_jensen_hill_lambda(
+                s_t, img_floor=img_fl_c, coord_var=cv_t, dim_data=dim_c
+            ).item()
+        )
+        assert l22 == pytest.approx(l21, abs=1e-7), f"{label} collateral R1 delta vs v21: v22={l22} vs v21={l21}"
+
+    # 3b. Translation invariance (Principle A: x -> x + 100) on unconditioned MLP through _finish_vector_penalty
+    torch.manual_seed(5)
+    x_base = torch.randn(32, 2)
+    x_shift = x_base + 100.0
+    for margin_ti in (0.5, 5.0):
+        vals_ti = []
+        for x_cur, ds_cur in ((x_base, float(x_base.square().sum(dim=-1).mean().sqrt().item())),
+                              (x_shift, float(x_shift.square().sum(dim=-1).mean().sqrt().item()))):
+            rec_ti = _UnifiedV22ObserverStepRecord()
+            rec_ti.ema_data_scale = ds_cur
+            rec_ti.ema_margin = margin_ti
+            rec_ti.margin_initialized = True
+            rec_ti.ema_grad_sq = 0.5 * 0.5
+            rec_ti.grad_sq_initialized = True
+            opt_ti = recipe.make_critic_optimizer(nn.Linear(4, 1))
+            opt_ti.record = rec_ti
+            pen_ti = UnifiedV22CriticPenalty(recipe, opt_ti)
+            d0 = torch.zeros(32, 1)
+            sq0 = torch.full((32,), 0.25)
+            pv, _ = pen_ti.regularizer._finish_vector_penalty(
+                x_cur, d0, d0, sq0, sq0, None,
+                coefficient=1.0, eff_beta=12.0, collect_stats=False, grad_mode="fwad_debiased",
+                is_conditioned=False, has_batchnorm=False,
+            )
+            vals_ti.append(float(pv.item()))
+        assert math.isclose(vals_ti[0], vals_ti[1], rel_tol=1e-6, abs_tol=1e-7), (
+            f"Translation invariance broken (x -> x+100, margin={margin_ti}): {vals_ti}"
+        )
 
     # 4. Zero bias on stateless uninitialized mixed-AD call (grad_sq_initialized == False)
     rec_stateless = _UnifiedV22ObserverStepRecord()
@@ -566,32 +644,38 @@ def test_f5_attention_probe_continuity_and_exact_ror():
     cos_ror = float(F.cosine_similarity(avg_g, exact_g, dim=0).item())
     assert cos_ror > 0.96, f"Public fwAD attention RoR mixed-AD estimator biased vs exact R1: cos={cos_ror}"
 
-    # Verify non-attention MLP keeps k_probes = 4 at dim=512 and 2 at dim=1088
+    # Verify non-attention MLPs (both plain AND LayerNorm!) keep k_probes = 4 at dim=512 (8.0) and 2 at dim=1088 (4.0)
     class _CondMLP(nn.Module):
-        def __init__(self, d: int):
+        def __init__(self, d: int, use_ln: bool = False):
             super().__init__()
-            self.net = nn.Sequential(nn.Linear(d, 32), nn.SiLU(), nn.Linear(32, 1))
+            if use_ln:
+                self.net = nn.Sequential(nn.Linear(d, 64), nn.LayerNorm(64), nn.SiLU(), nn.Linear(64, 1))
+            else:
+                self.net = nn.Sequential(nn.Linear(d, 32), nn.SiLU(), nn.Linear(32, 1))
             self.emb = nn.Embedding(4, 1)
 
         def forward(self, x: torch.Tensor, c: torch.Tensor) -> torch.Tensor:
             return self.net(x.reshape(x.shape[0], -1)).squeeze(-1) + self.emb(c.long().squeeze(-1)).squeeze(-1)
 
-    for dim_mlp, expected_equiv in ((512, 8.0), (1088, 4.0)):
-        D_m = _CondMLP(dim_mlp)
-        _, opt_m = recipe.make_optimizers(G_stub, D_m, prior)
-        pen_m = recipe.make_critic_penalty(opt_m)
-        xr_m = torch.randn(b, dim_mlp)
-        xf_m = torch.randn(b, dim_mlp)
-        c_m = (torch.arange(b, dtype=torch.long) % 4).unsqueeze(1)
-        _ = D_m(xr_m, c_m)
-        _ = D_m(xf_m, c_m)
-        cnt = [0]
-        hm = D_m.register_forward_pre_hook(lambda _m, inp: cnt.__setitem__(0, cnt[0] + int(inp[0].shape[0])))
-        try:
-            pen_m(D_m, xr_m, xf_m, c_m).backward()
-        finally:
-            hm.remove()
-        assert cnt[0] / float(b) == pytest.approx(expected_equiv, abs=0.01)
+    for use_ln in (False, True):
+        for dim_mlp, expected_equiv in ((512, 8.0), (1088, 4.0)):
+            D_m = _CondMLP(dim_mlp, use_ln=use_ln)
+            _, opt_m = recipe.make_optimizers(G_stub, D_m, prior)
+            pen_m = recipe.make_critic_penalty(opt_m)
+            xr_m = torch.randn(b, dim_mlp)
+            xf_m = torch.randn(b, dim_mlp)
+            c_m = (torch.arange(b, dtype=torch.long) % 4).unsqueeze(1)
+            _ = D_m(xr_m, c_m)
+            _ = D_m(xf_m, c_m)
+            cnt = [0]
+            hm = D_m.register_forward_pre_hook(lambda _m, inp: cnt.__setitem__(0, cnt[0] + int(inp[0].shape[0])))
+            try:
+                pen_m(D_m, xr_m, xf_m, c_m).backward()
+            finally:
+                hm.remove()
+            assert cnt[0] / float(b) == pytest.approx(expected_equiv, abs=0.01), (
+                f"MLP (use_ln={use_ln}, dim={dim_mlp}) probe count changed: got {cnt[0] / float(b)} vs {expected_equiv}"
+            )
 
 
 def test_3d_tensor_reshape_and_conv1d_parity_and_moe_independence():
@@ -762,6 +846,21 @@ def test_fail_closed_v21_checkpoint_rejection_and_fresh_continuation():
     bank_v22 = UnifiedV22CondFiberBank()
     with pytest.raises(ValueError):
         bank_v22.load_packet(bank_v21.to_packet())
+
+    # 1b. Fail-closed rejection of corrupted MoE E-dimension mismatches in peak_rms_e / m_scale
+    bad_sd = copy.deepcopy(tr_v22.opt_g.state_dict())
+    exp_pid = next(
+        pid for grp in bad_sd["param_groups"] for pid in grp["params"]
+        if isinstance(bad_sd["state"].get(pid), dict) and "peak_rms_e" in bad_sd["state"][pid]
+    )
+    bad_sd_env = copy.deepcopy(bad_sd)
+    bad_sd_env["state"][exp_pid]["peak_rms_e"] = torch.ones(2, 1, 1)  # wrong E=2 for E=4 param
+    with pytest.raises(ValueError, match="peak_rms_e"):
+        tr_v22.opt_g.validate_state_dict(bad_sd_env)
+    bad_sd_sc = copy.deepcopy(bad_sd)
+    bad_sd_sc["state"][exp_pid]["m_scale"] = torch.ones(2, 1, 1)  # wrong E=2 for E=4 param
+    with pytest.raises(ValueError, match="m_scale"):
+        tr_v22.opt_g.validate_state_dict(bad_sd_sc)
 
     # 2. Exact fresh-object continuation across 4 + 4 steps on scaled 3D sequences (exercising MoE, Conv1d, Transformer, lam_sat/thermal)
     tr_full = _make_trainer("unified_v22")

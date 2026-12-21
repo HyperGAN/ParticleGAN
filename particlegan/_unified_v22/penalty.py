@@ -33,6 +33,7 @@ from .critic import (
     UnifiedV22StepRecord,
     _attach_unified_v22_critic_hook,
     _cond_signature,
+    _critic_has_attention_ops,
 )
 from .._unified_v11.optimizer import UnifiedV11EquilibratedOptimizer
 from .optimizer import UnifiedV22Optimizer
@@ -1833,6 +1834,17 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
         self._last_image_grad_mode: str = ""
         self._fwad_unsupported: set[int] = set()
         self._critic_attn_cache: "weakref.WeakKeyDictionary[nn.Module, bool]" = weakref.WeakKeyDictionary()
+        self._critic_attn_ops_cache: "weakref.WeakKeyDictionary[nn.Module, bool]" = weakref.WeakKeyDictionary()
+
+    def _has_attention_ops(self, critic_module: Optional[nn.Module]) -> bool:
+        if not isinstance(critic_module, nn.Module):
+            return False
+        cached = self._critic_attn_ops_cache.get(critic_module)
+        if cached is not None:
+            return cached
+        flag = _critic_has_attention_ops(critic_module)
+        self._critic_attn_ops_cache[critic_module] = flag
+        return flag
 
     def _should_use_fwad_attn_mode(self, critic_module: Optional[nn.Module]) -> bool:
         if not isinstance(critic_module, nn.Module):
@@ -3299,21 +3311,19 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
                 else s_det.new_full((), float(_read_rec_host_attr(rec, "_ema_margin_val", "ema_margin", 0.0)))
             )
 
-        # Law 2.1 Scale-Equivariant Margin-Saturation & Support-Span R1 (0 when uninit / low-margin warmup / small R_data):
+        # Law 2.1 Translation- & Scale-Equivariant Margin-Saturation R1 (0 identically when ema_margin <= 2.5 or uninit):
         var_d_opt: Optional[torch.Tensor] = (
             coord_var.detach().to(device=dev, dtype=torch.float64).clamp_min(0.0)
             if coord_var is not None
             else None
         )
-        r_sq_ema = torch.where(torch.isfinite(ds_val) & (ds_val > 0.0), ds_val * ds_val, z64)
         if var_d_opt is not None and dim_data > 0:
-            r_sq_var = torch.where(torch.isfinite(var_d_opt), float(dim_data) * var_d_opt, z64)
-            r_data_sq = torch.maximum(r_sq_ema, r_sq_var)
+            r_data_sq = torch.where(torch.isfinite(var_d_opt), float(dim_data) * var_d_opt, z64)
         else:
-            r_data_sq = r_sq_ema
+            r_data_sq = torch.where(torch.isfinite(ds_val) & (ds_val > 0.0), ds_val * ds_val, z64)
         s_ref_pos = s_ref.clamp_min(0.0)
         l_span = (s_ref_pos * r_data_sq).sqrt()
-        # 1) Margin-saturation-coupled scale-equivariant ceiling (0 identically when ema_margin <= 2.5 or L_span <= 2.975):
+        # Margin-saturation-coupled scale-equivariant ceiling (0 identically when ema_margin <= 2.5 or L_span <= 2.975):
         m_pos = torch.relu(m_val)
         u_sat = ((m_pos - 2.5) * (1.0 / 2.0)).clamp(0.0, 1.0)
         g_sat = torch.where(m_init & torch.isfinite(m_val), u_sat * u_sat * (3.0 - 2.0 * u_sat), z64)
@@ -3323,14 +3333,7 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
         raw_sat = (0.05 * g_sat * g_l_sat) * r_data_sq
         lam_sat_raw = raw_sat / (1.0 + (raw_sat * s_ref_pos) * (1.0 / 0.35))
         lam_sat = torch.where(was_init & fin_s & (r_data_sq > 1e-36) & torch.isfinite(lam_sat_raw), lam_sat_raw, z64)
-        # 2) Soft high-span scale-equivariant ceiling (0 identically when L_span <= 5.1):
-        ex_hi = torch.relu(l_span - 5.1)
-        h_hi = 1.8
-        g_l_hi = (ex_hi * ex_hi) / (ex_hi * ex_hi + h_hi * h_hi)
-        raw_hi = (0.03 * g_l_hi) * r_data_sq
-        lam_hi_raw = raw_hi / (1.0 + (raw_hi * s_ref_pos) * (1.0 / 0.15))
-        lam_span_hi = torch.where(was_init & fin_s & (r_data_sq > 1e-36) & torch.isfinite(lam_hi_raw), lam_hi_raw, z64)
-        lam_cap_total = lam_cap + lam_sat + lam_span_hi
+        lam_cap_total = lam_cap + lam_sat
 
         spatial_cap = float(getattr(rec, "_critic_spatial_cap", 0.0))
         cov_r1_floor = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
@@ -3459,13 +3462,12 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
                     and spatial_cap_v > 0.0
                 )
                 cv_v: Optional[torch.Tensor] = None
-                if is_cond_vec or want_vec_cov:
-                    b_rv = int(x_real.shape[0])
-                    if b_rv >= 2:
-                        cv_v = x_real.detach().float().reshape(b_rv, -1).var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
-                    else:
-                        ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
-                        cv_v = s_obs.new_full((), (ds_v * ds_v) / float(max(1, dim_v_pre)))
+                b_rv = int(x_real.shape[0])
+                if b_rv >= 2:
+                    cv_v = x_real.detach().float().reshape(b_rv, -1).var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
+                elif is_cond_vec or want_vec_cov:
+                    ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
+                    cv_v = s_obs.new_full((), (ds_v * ds_v) / float(max(1, dim_v_pre)))
                 lam_up_vec: Optional[torch.Tensor] = None
                 if is_cond_vec and cv_v is not None:
                     dev_v = s_batch.device
@@ -4586,7 +4588,7 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
         can_slice_f = bool(can_slice_batch and (not is_conditioned or b_f == b_r))
         cid = id(critic_module) if critic_module is not None else id(live)
         needs_secant = _critic_needs_secant(critic_module) or (cid in self._fwad_unsupported)
-        use_attn_hd = self._should_use_fwad_attn_mode(critic_module)
+        use_attn_hd = self._has_attention_ops(critic_module)
         if use_attn_hd:
             n_tot_hd = b_r + b_f
             if n_tot_hd >= 32:
@@ -4966,7 +4968,7 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
         needs_secant = _critic_needs_secant(critic_module) or (cid in self._fwad_unsupported)
         if dim <= 1024:
             k_probes = 8
-            if self._should_use_fwad_attn_mode(critic_module) and (b_r + b_f) >= 32:
+            if self._has_attention_ops(critic_module) and (b_r + b_f) >= 32:
                 k_probes = 2
         elif dim <= 8192:
             # Law 5 constant-element-budget schedule (393_216 = 128 * 3072) for Zero-Jensen Linear EBI:
@@ -5510,18 +5512,17 @@ class _UnifiedV22PenaltyKernel(_UnifiedPenaltyKernel):
                         coord_var: Optional[torch.Tensor] = None
                         spatial_cap_img = float(getattr(self.record, "_critic_spatial_cap", 0.0))
                         cov_floor_img = float(_COV_R1_FLOOR_BN if has_batchnorm else _COV_R1_FLOOR)
-                        if img_floor > 0.0 and ((cov_floor_img > 0.0 and spatial_cap_img > 0.0) or (is_conditioned and (not has_batchnorm))):
-                            if b_r >= 2:
-                                xr_flat = x_real.detach().float().reshape(b_r, -1)
-                                coord_var = xr_flat.var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
+                        if b_r >= 2:
+                            xr_flat = x_real.detach().float().reshape(b_r, -1)
+                            coord_var = xr_flat.var(dim=0, unbiased=False).mean().double().clamp_min(0.0)
+                        elif img_floor > 0.0 and ((cov_floor_img > 0.0 and spatial_cap_img > 0.0) or (is_conditioned and (not has_batchnorm))):
+                            inv_dim = 1.0 / float(max(1, dim))
+                            ds_t = getattr(self.record, "_ema_data_scale_t", None)
+                            if ds_t is not None and ds_t.device == x_real.device:
+                                coord_var = ds_t.detach().double().square() * inv_dim
                             else:
-                                inv_dim = 1.0 / float(max(1, dim))
-                                ds_t = getattr(self.record, "_ema_data_scale_t", None)
-                                if ds_t is not None and ds_t.device == x_real.device:
-                                    coord_var = ds_t.detach().double().square() * inv_dim
-                                else:
-                                    ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
-                                    coord_var = x_real.new_full((), (ds_v * ds_v) * inv_dim, dtype=torch.float64)
+                                ds_v = float(getattr(self.record, "_ema_data_scale_val", 0.0))
+                                coord_var = x_real.new_full((), (ds_v * ds_v) * inv_dim, dtype=torch.float64)
                         lam_eff = self._compute_zero_jensen_hill_lambda(
                             s_batch,
                             img_floor=img_floor,

@@ -1922,8 +1922,8 @@ class _UnifiedV22CouplingBase(nn.Module):
         P_xx_eff = P_xx_act * torch.sqrt(a_f.unsqueeze(1) * a_f.unsqueeze(0))
 
         slack_scale = ell.detach() if self.scale_log_odds else 1.0
-        if eff_mask_xx is not None and b_f > 0:
-            off_xx_peer = eff_mask_xx & (~torch.eye(b_f, dtype=torch.bool, device=eff_mask_xx.device))
+        if mask_xx is not None and b_f > 0:
+            off_xx_peer = mask_xx & (~torch.eye(b_f, dtype=torch.bool, device=mask_xx.device))
             has_peer_f = off_xx_peer.any(dim=1).to(dtype=P_xy_act.dtype)
             transport_xy = ((P_xy_act * has_peer_f.unsqueeze(1)) * c_phys_xy).sum()
         else:
