@@ -305,17 +305,17 @@ explain which conclusions the original measurements support.
 
 ### The 100-Gaussian animations
 
-The lead [`100gaussians.gif`](100gaussians.gif) retains its recorded **0.11.0** Unified (`get_recipe("unified_v11")`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the other two animations retain their archived 0.9.1 and opt-in E22 identities.
+The lead [`100gaussians.gif`](100gaussians.gif) shows a **0.19.1** Unified-v21 (`get_recipe()` -> `unified_v21`) training run on the Forge `grid100` `MoGParticlePrior(20000, σ=0.025, standardize=False)` cohort; the stripes GIF shows `unified-v21`'s canonical Forge rev-27 `img_stripes2` run on NVIDIA L4; the third animation retains the opt-in E22 preset identity.
 
 | Animation | Recipe | What it shows | Pass/fail metric | Result |
 | --- | --- | --- | --- | --- |
-| [`100gaussians.gif`](100gaussians.gif) | **Archived 0.11.0 default** (`get_recipe("unified_v11")`) with the Forge `grid100` task prior (`MoGParticlePrior(20000, σ=0.025, standardize=False)`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 7,000 updates (live weights, clean sampling, 260.5 s on RTX A6000). | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **PASS**: 100/100 modes, `hq` 98.52% (5/5 terminal checks 98.52%–99.39%), Mode TV `0.04555`, Sliced W1 `0.08353`, core width ratio `0.957` ([receipt](reports/readme-100gaussians/README.md#current-default); archived 0.9.0 `ParticlePrior` FAIL retained [here](reports/readme-100gaussians/README.md#archived-090-default-particleprior-cohort)) |
-| [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) | **Archived 0.9.1 default** (`get_recipe("bispf_optimized")`, batched SVD, BF16/channels-last) | Fixed 600-update `img_stripes2` image task | The task's declared Forge gate, including all required modes | **PASS** ([readout](reports/forge/bispf-throughput/README.md)) |
+| [`100gaussians.gif`](100gaussians.gif) | **Current 0.19.1 default** (`get_recipe()` -> `unified_v21`) with the Forge `grid100` task prior (`MoGParticlePrior(20000, σ=0.025, standardize=False)`). | 100-Gaussian grid, public deterministic initialization, protocol seed 0, 7,000 updates (live weights, clean sampling, 248.5 s on RTX A6000). | All 100 modes with ≥10 samples within 3σ, **and** `hq` (share of samples within 3σ) ≥ 0.95, at each of 5 terminal checks. | **PASS**: 100/100 modes, `hq` 98.09% (5/5 terminal checks 96.68%–98.69%), Mode TV `0.04735`, Sliced W1 `0.05678`, core width ratio `1.002` ([receipt](reports/readme-100gaussians/README.md#current-default); archived 0.11.0 `unified_v11` PASS and 0.9.0 `ParticlePrior` FAIL retained [here](reports/readme-100gaussians/README.md#archived-0110-default-mogparticleprior-cohort)) |
+| [stripes GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/fb96ff38121f4789f23eed038a7448a4dba15182/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif) | **Current default** (`unified-v21`, Forge rev-27 canonical NVIDIA L4 run at `28e07bfc8`) | Fixed 600-update `img_stripes2` image task (live weights, clean enumerated sampling, `24` saved observations) | The task's declared Forge gate (`2/2` modes and `hq` ≥ 0.90 across 5 terminal checks) | **PASS**: 2/2 modes, `hq` 100%, `mean_rmse` `0.00414`, `21/24` passing checks, `623.5 J` to sustained pass ([receipt](reports/forge/technique-receipts/d62ed0d832854039870e6f9019ef67e1.json); archived 0.9.1 BISPF [stripes GIF](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif) & [readout](reports/forge/bispf-throughput/README.md)) |
 | [E22 GIF](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/496272b90f1c06483db8ff1846ca5f07186d859d/media/e22-animation/e22-100gaussians.gif) | **Not the default.** Opt-in preset `get_recipe("e22", ...)` with an identity `nn.Linear(2, 2)` generator, a 20,000-row table, batch 2,048 and seed 1234 | Grid, rotated and staggered 100-Gaussian layouts, 7,000 updates each | Native gates: worst live precision over the last 5 checks ≥ 0.97 and worst centre error ≤ 0.20σ | **PASS** on all three layouts (precision .9822–.9851); the animation draws reach `hq` 98.3–98.6% ([E22 results](docs/e22.md#results), [animation](reports/e22-animation/README.md)). In the Forge suite, E22 is 0/115: its policy cohort is blocked or incompatible with the current task definitions. |
 
-![0.11.0 default (unified_v11, MoGParticlePrior) on the 100-Gaussian grid: particle outputs, target modes and numerical learning curves (PASS: 100/100 modes, hq 98.5%)](100gaussians.gif)
+![0.19.1 default (unified_v21, MoGParticlePrior) on the 100-Gaussian grid: particle outputs, target modes and numerical learning curves (PASS: 100/100 modes, hq 98.1%)](100gaussians.gif)
 
-![Actual training of the 0.9.1 BISPF default on the stripes task, with numerical quality observations (PASS)](reports/forge/bispf-throughput/media/bispf-throughput-v1/img_stripes2.gif)
+![Actual training of Unified-v21 on the Forge img_stripes2 task on NVIDIA L4, with numerical quality observations (PASS: 2/2 modes, hq 100%)](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/fb96ff38121f4789f23eed038a7448a4dba15182/media/forge/leaderboard/unified/unified-v21/img_stripes2.gif)
 
 ![E22 (not the default) on the grid, rotated and staggered 100-Gaussian problems](https://huggingface.co/datasets/HyperGAN/particlegan-forge-evidence/resolve/496272b90f1c06483db8ff1846ca5f07186d859d/media/e22-animation/e22-100gaussians.gif)
 
@@ -457,11 +457,16 @@ torch/torchvision build that matches your driver before installing the extras.
   [`fast_lander.py`](examples/fast_lander.py) (world model and controllers for Lunar Lander)
 - [Changelog](CHANGELOG.md) · [Releasing](docs/releasing.md)
 
+## Contributors
+
+- **Martyn Garcia** ([@martyn](https://github.com/martyn))
+- **Mikkel Garcia** ([@mikkel](https://github.com/mikkel))
+
 ## Citation
 
 ```bibtex
 @software{particlegan2025,
-  author = {Martyn Garcia},
+  author = {Martyn Garcia and Mikkel Garcia},
   title = {ParticleGAN: Learnable Priors for Stable GANs},
   year = {2025},
   url = {https://github.com/HyperGAN/ParticleGAN}
