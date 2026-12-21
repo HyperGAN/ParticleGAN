@@ -294,8 +294,8 @@ def test_f1_discrete_multitoken_routing_and_cond_ot_weight_zero():
     l22_u = rec_v22_u.make_loss().t1c
     r21_u = particlegan._unified_v21.critic._UnifiedV21ObserverStepRecord()
     r22_u = _UnifiedV22ObserverStepRecord()
-    r21_u._discrete_prior_step = True
-    r22_u._discrete_prior_step = True
+    l21_u._discrete_prior_step = True
+    l22_u._discrete_prior_step = True
     xf21 = x_f_col.clone().requires_grad_(True)
     xf22 = x_f_col.clone().requires_grad_(True)
     loss21_u, _ = l21_u(xf21, x_r_unc, d_f_unc, d_r_unc, record=r21_u)
