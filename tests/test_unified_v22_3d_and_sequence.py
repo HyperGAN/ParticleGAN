@@ -1725,4 +1725,29 @@ def test_field_feedback_small_strata_hollow_and_qdwh_high_card_mixed_cond():
     assert len(rec_lk22.cond_fiber_bank.strata) == 4
     assert dt_lk < 0.15, f"Low-K QDWH primal bank step too slow: {dt_lk*1000:.1f}ms"
 
+    # 5. Exact K=64 vs K=65 boundary check (zero FP32 rounding flicker at K == _MAX_STRATA == 64)
+    rec_k64 = _BankRec(UnifiedV22CondFiberBank())
+    rec_k65 = _BankRec(UnifiedV22CondFiberBank())
+    for b_i in range(5):
+        # All 64 classes guaranteed present with random uneven counts (total B=512)
+        c64 = torch.cat((torch.arange(64, dtype=torch.long), torch.randint(0, 64, (448,), generator=rng_m))).unsqueeze(1)
+        c65 = torch.cat((torch.arange(65, dtype=torch.long), torch.randint(0, 65, (447,), generator=rng_m))).unsqueeze(1)
+        cc_b = torch.randn(512, 4, generator=rng_m)
+        y_b = torch.randn(512, 8, generator=rng_m)
+        x_b = torch.randn(512, 8, generator=rng_m, requires_grad=True)
+        _ = unified_v22_conditional_loss(x_b, y_b, cc_b, cond_disc=c64, record=rec_k64)
+        _ = unified_v22_conditional_loss(x_b, y_b, cc_b, cond_disc=c65, record=rec_k65)
+        assert len(rec_k64.cond_fiber_bank.strata) == 64, f"K=64 falsely bypassed bank at iter {b_i}"
+        assert len(rec_k65.cond_fiber_bank.strata) == 0, f"K=65 failed to bypass bank at iter {b_i}"
+    # Verify exact integer rounding across 200 random uneven K=64 batches (0/200 false trips)
+    from particlegan._t3_dynamics.metric import discrete_pair_mask
+
+    for _ in range(200):
+        c64_r = torch.cat((torch.arange(64, dtype=torch.long), torch.randint(0, 64, (448,), generator=rng_m))).unsqueeze(1)
+        st_64 = discrete_pair_mask(c64_r, c64_r, 512, 512)
+        assert st_64 is not None
+        n_st_64 = int(round(float(st_64.sum(dim=1).to(dtype=torch.float64).clamp_min(1.0).reciprocal().sum().item())))
+        assert n_st_64 == 64
+
+
 

@@ -3696,9 +3696,11 @@ def unified_v22_conditional_loss(
         d_c = int(c_f32.shape[1])
         high_card_disc = False
         if disc_eff is not None:
-            # Exact unique stratum count in batch via sum_i (1 / n_{c(i)}) without torch.unique or CPU loops.
-            n_strata_batch = float((1.0 / same_t.float().sum(dim=1).clamp_min(1.0)).sum().item())
-            high_card_disc = n_strata_batch > float(_MAX_STRATA)
+            # Exact unique stratum count in batch via sum_i (1 / n_{c(i)}) in FP64 + round (0 FP32 boundary flicker at K==64).
+            n_strata_batch = int(
+                round(float(same_t.sum(dim=1).to(dtype=torch.float64).clamp_min(1.0).reciprocal().sum().item()))
+            )
+            high_card_disc = n_strata_batch > _MAX_STRATA
         primal_eligible = (
             bank is not None
             and (not high_card_disc)
