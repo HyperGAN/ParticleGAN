@@ -1,0 +1,39 @@
+{
+  "capabilities": {
+    "exercises": [
+      "deconfound_conditional_fiber_and_tails",
+      "maintain_scale_equivariant_critic_slope"
+    ],
+    "isolates": [
+      "preserve_high_cardinality_discrete_conditional_diversity"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "behavior_probe",
+  "edge_cases": [
+    "high-cardinality-multi-token-discrete-conditioning",
+    "singleton-stratum-paired-regression-collapse",
+    "conditional-bimodal-z-diversity",
+    "3d-sequence-transformer-conditioning"
+  ],
+  "failure_mode": "Recipes that apply 1-to-1 paired regression or paired relativistic critic transport whenever discrete multi-token context rows have unit minibatch multiplicity (n_c = 1 a.s.) collapse each conditional bimodal fiber Y|c = mu(c) +/- delta(c) onto the conditional mean mu(c) or a single deterministic branch (hc_cond_z_diversity_ratio < 0.65, hc_cond_sign_balance < 0.30, or hc_cond_mode_hq < 0.85).",
+  "intuition": "Paired 3D [B, 16, 16] Sequence Transformer conditional-diversity probe contrasting high-cardinality int64[B, 16] multi-token prefix conditioning (Arm A, V=32, 32^16 unique prefixes with 64 semantic classes determined by the leading tokens so minibatch multiplicity is n_c = 1 a.s.) against a matched 4-class low-cardinality int64[B, 1] control (Arm B). Each class has two equal-mass antipodal modes mu(c) +/- delta(c) separated by 2*||delta||, so averaging collapses onto the midpoint and fails.",
+  "isolation_metrics": {
+    "preserve_high_cardinality_discrete_conditional_diversity": [
+      "hc_cond_template_cos",
+      "hc_cond_mode_hq",
+      "hc_cond_z_diversity_ratio",
+      "hc_cond_sign_balance",
+      "lc_cond_mode_hq",
+      "lc_cond_z_diversity_ratio"
+    ]
+  },
+  "laws": [
+    "law3_cond_fiber",
+    "law2_slope"
+  ],
+  "protocol_notes": "Public-API Tier-1 paired discrete-conditioned 3D diversity probe (1,200 updates across 2 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.25, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_3d_discrete_cond_diversity",
+  "title": "Capability Probe: High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity"
+}

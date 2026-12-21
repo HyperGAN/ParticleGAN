@@ -29,7 +29,7 @@ REPO_SLUG = "HyperGAN/ParticleGAN"
 DEFAULT_GIT_REF = "develop"
 DEFAULT_HF_REPO = "HyperGAN/particlegan-forge-evidence"
 DEFAULT_MEDIA_PREFIX = "media/forge/"
-FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-12-16.json")
+FIXED_TEST_LIST_REL = Path("configs/forge/leaderboards/technique-inventory-full-suite-2026-12-21.json")
 
 # These source reports are historical records. Keep their links working on
 # Pages by pointing only the retired files at the commit that published the

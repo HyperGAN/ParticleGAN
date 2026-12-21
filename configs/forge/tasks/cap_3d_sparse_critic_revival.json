@@ -1,0 +1,162 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D, {0,1}, coord_var=0.0078) and Arm B flat [B,1536] (L=16, V=96, {-1,+1}, coord_var=0.041) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 256,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_sparse_critic_revival",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "s01_token_peak_acc",
+        ">=",
+        0.8
+      ],
+      [
+        "s01_active_peak_height",
+        ">=",
+        0.65
+      ],
+      [
+        "s01_cond_pattern_acc",
+        ">=",
+        0.85
+      ],
+      [
+        "s01_critic_whitened_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "pm1_token_peak_acc",
+        ">=",
+        0.8
+      ],
+      [
+        "pm1_active_peak_height",
+        ">=",
+        0.5
+      ],
+      [
+        "pm1_cond_pattern_acc",
+        ">=",
+        0.85
+      ],
+      [
+        "pm1_critic_whitened_slope_med",
+        ">=",
+        0.01
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_3d_sparse_critic_revival",
+    "host_definition": {
+      "capability": "prevent_sparse_highd_critic_collapse",
+      "case_id": "cap_3d_sparse_critic_revival",
+      "eval_samples": 256,
+      "execution_path": "public_components",
+      "goal": "Prevent permanent flat-critic collapse onto the constant background mean on sparse high-D discrete-conditioned one-hot targets exceeding transport dim caps: Arm A 3D [B,36,128] (4608D, {0,1}, coord_var=0.0078) and Arm B flat [B,1536] (L=16, V=96, {-1,+1}, coord_var=0.041) (token_peak_acc >= 0.80, active_peak_height >= 0.65 / 0.50, cond_pattern_acc >= 0.85, critic_whitened_slope_med >= 0.01).",
+      "kind": "cap_3d_sparse_critic_revival",
+      "law": "law2_slope",
+      "minimum_stable_checks": 3,
+      "model": {
+        "d_model": 64,
+        "family": "sparse_onehot_seq_transformer_4608d_and_flat_1536d",
+        "num_classes": 8,
+        "pm1_shape": [
+          16,
+          96
+        ],
+        "s01_shape": [
+          36,
+          128
+        ]
+      },
+      "observations": 16,
+      "paired_arm_scope": "sparse_3d_4608d_01_and_flat_1536d_pm1_revival",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.2,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 32,
+        "num_particles": 64,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1400,
+      "target": "8-class discrete-conditioned sparse one-hot sequences (2 patterns/class) across Arm A 3D [B,36,128] simplex_01 and Arm B flat [B,1536] simplex_pm1.",
+      "task_id": "cap_3d_sparse_critic_revival",
+      "title": "Capability Probe: Sparse High-D 3D & Flat One-Hot Critic Non-Degeneracy Revival",
+      "view_kind": "image"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.2,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 32,
+      "num_particles": 64,
+      "z_dim": 8
+    },
+    "steps": 1400
+  },
+  "id": "cap_3d_sparse_critic_revival",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_sparse_critic_revival"
+  ],
+  "schema_version": 1
+}

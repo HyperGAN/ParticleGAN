@@ -133,6 +133,24 @@
     },
     {
       "importance": "required",
+      "order": 18,
+      "qualification_tier": 1,
+      "task": "cap_3d_tensor_reshape_and_op_parity"
+    },
+    {
+      "importance": "required",
+      "order": 19,
+      "qualification_tier": 1,
+      "task": "cap_3d_discrete_cond_diversity"
+    },
+    {
+      "importance": "required",
+      "order": 20,
+      "qualification_tier": 1,
+      "task": "cap_3d_transformer_margin_saturation"
+    },
+    {
+      "importance": "required",
       "order": 0,
       "qualification_tier": 2,
       "task": "vector_unequal_width"
@@ -484,6 +502,42 @@
       "task": "cap_small_batch_critic_generalization"
     },
     {
+      "importance": "stretch",
+      "order": 44,
+      "qualification_tier": 2,
+      "stretch": {
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers.",
+        "reason": "frontier",
+        "schema": "forge_stretch_v1",
+        "summary": "Paired sparse high-D discrete-conditioned one-hot revival probe (3D [B,36,128] 4608D {0,1} and flat [B,1536] {-1,+1} exceeding transport dim caps) isolating prevent_sparse_highd_critic_collapse (Law 2.1)."
+      },
+      "task": "cap_3d_sparse_critic_revival"
+    },
+    {
+      "importance": "stretch",
+      "order": 45,
+      "qualification_tier": 2,
+      "stretch": {
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers.",
+        "reason": "frontier",
+        "schema": "forge_stretch_v1",
+        "summary": "Three-arm 3D [B,16,8] (128D > 64) equilibrium-settling probe comparing 4-class discrete, multi-token int64[B,8] discrete, and unconditional arms to isolate sustain_conditioned_equilibrium_settling (Law 4.2)."
+      },
+      "task": "cap_3d_discrete_thermal_settling"
+    },
+    {
+      "importance": "stretch",
+      "order": 46,
+      "qualification_tier": 2,
+      "stretch": {
+        "graduation": "Promote to Tier 2 Required once one unchanged global recipe confirms passability alongside all counted tiers.",
+        "reason": "frontier",
+        "schema": "forge_stretch_v1",
+        "summary": "Paired below-vs-above-1024D 1D-RoPE Sequence Transformer probe ([B=64,48,8] 384D vs [B=64,48,24] 1152D) with batch-normalized critic forward accounting and stateless exact-RoR fidelity isolating minimize_per_step_compute_and_memory_overhead."
+      },
+      "task": "cap_3d_seq_probe_efficiency"
+    },
+    {
       "importance": "required",
       "order": 0,
       "qualification_tier": 3,
@@ -651,6 +705,18 @@
         "summary": "Tier-4 compound slider-adapter stress test combining 32x8x8 spatial carrier conditioning (d_c=2,048), hook LoRA adapter on a frozen backbone, finite N=64 at B=2, normless 3x3 Conv critic, and deterministic edit with residual control."
       },
       "task": "slider_adapter_combined_stretch"
+    },
+    {
+      "importance": "stretch",
+      "order": 13,
+      "qualification_tier": 4,
+      "stretch": {
+        "graduation": "Consider counted status only after independent calibration and one unchanged global recipe passes all five interacting 3D sequence-Transformer regimes alongside every counted tier.",
+        "reason": "frontier",
+        "schema": "forge_stretch_v1",
+        "summary": "Tier-4 compound mini-ParticleLLM 3D [B,32,16] (512D, R=22.6) zero-norm 1D-RoPE Transformer ByteGAN with int64[B,32] conditioning combining shape parity, discrete diversity, unsaturated margins, sparse revival, settling, and probe economy."
+      },
+      "task": "seq3d_bytegan_transformer_stretch"
     }
   ],
   "calibration": {
@@ -660,17 +726,17 @@
   "eligibility": {},
   "goal": "discriminator_stability",
   "id": "discriminator_stability",
-  "policy_change_reason": "Register 7 cross-family public-API slider-coverage tasks from the PR #748 Gaps 1-5 audit (Tier 1 required: cap_cond_carrier_lockdown, cap_cond_fiber_bipolar_det, cap_cond_secant_and_thermal; Tier 2 stretch: cap_highd_cond_fiber_bank, cap_cond_finite_sample_memorization, cap_small_batch_critic_generalization; Tier 4 stretch: slider_adapter_combined_stretch).",
+  "policy_change_reason": "Register 7 cross-family public-API 3D-tensor & sequence-Transformer tasks isolating the ParticleLLM handoff edge cases (Tier 1 required: cap_3d_tensor_reshape_and_op_parity, cap_3d_discrete_cond_diversity, cap_3d_transformer_margin_saturation; Tier 2 stretch: cap_3d_sparse_critic_revival, cap_3d_discrete_thermal_settling, cap_3d_seq_probe_efficiency; Tier 4 stretch: seq3d_bytegan_transformer_stretch).",
   "previous_revision": {
-    "archive": "configs/forge/view-history/discriminator_stability-v26.json",
-    "policy_fingerprint": "724dd0f23b2c96797be9c03579f50e67d6f0afd37a8cf3610edbe0a428216cb4",
-    "revision": 26
+    "archive": "configs/forge/view-history/discriminator_stability-v27.json",
+    "policy_fingerprint": "891e2d0018db056014c063f4ca670c2f9700ba7d193a6ab238a8ee89e9258d71",
+    "revision": 27
   },
   "ranking": {
     "compare_compatible_cohorts": true,
     "cost_separate": true,
     "policy": "qualified_tier_only_with_raw_metrics"
   },
-  "revision": 27,
+  "revision": 28,
   "schema_version": 1
 }

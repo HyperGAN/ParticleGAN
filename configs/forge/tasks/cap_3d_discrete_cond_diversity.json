@@ -1,0 +1,154 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Preserve conditional bimodal z-diversity on native 3D [B,16,16] sequences conditioned on high-cardinality int64[B,16] multi-token prefixes (n_c=1 a.s.) without collapsing to conditional-mean regression (hc_cond_template_cos >= 0.90, hc_cond_mode_hq >= 0.85, hc_cond_z_diversity_ratio >= 0.65, hc_cond_sign_balance >= 0.30, hc_critic_slope_med >= 0.01), preserving low-cardinality int64[B,1] discrete conditioning.",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 512,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_discrete_cond_diversity",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "hc_cond_template_cos",
+        ">=",
+        0.9
+      ],
+      [
+        "hc_cond_mode_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "hc_cond_z_diversity_ratio",
+        ">=",
+        0.65
+      ],
+      [
+        "hc_cond_sign_balance",
+        ">=",
+        0.3
+      ],
+      [
+        "hc_critic_slope_med",
+        ">=",
+        0.01
+      ],
+      [
+        "lc_cond_mode_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "lc_cond_z_diversity_ratio",
+        ">=",
+        0.65
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_3d_discrete_cond_diversity",
+    "host_definition": {
+      "capability": "preserve_high_cardinality_discrete_conditional_diversity",
+      "case_id": "cap_3d_discrete_cond_diversity",
+      "eval_samples": 512,
+      "execution_path": "public_components",
+      "goal": "Preserve conditional bimodal z-diversity on native 3D [B,16,16] sequences conditioned on high-cardinality int64[B,16] multi-token prefixes (n_c=1 a.s.) without collapsing to conditional-mean regression (hc_cond_template_cos >= 0.90, hc_cond_mode_hq >= 0.85, hc_cond_z_diversity_ratio >= 0.65, hc_cond_sign_balance >= 0.30, hc_critic_slope_med >= 0.01), preserving low-cardinality int64[B,1] discrete conditioning.",
+      "kind": "cap_3d_discrete_cond_diversity",
+      "law": "law3_cond_fiber",
+      "minimum_stable_checks": 3,
+      "model": {
+        "ctx_len": 16,
+        "d_model": 64,
+        "family": "cond_rope_seq_transformer_16x16",
+        "feat_dim": 16,
+        "n_heads": 4,
+        "n_layers": 2,
+        "seq_len": 16,
+        "vocab_size": 32
+      },
+      "observations": 16,
+      "paired_arm_scope": "high_card_multitoken_vs_low_card_discrete_3d",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.25,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 32,
+        "num_particles": 64,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1200,
+      "target": "3D [B,16,16] conditional bimodal sequences Y|c = mu(c0,c1) +/- delta(c0,c1) + eps (sigma=0.05) across Arm A high-cardinality int64[B,16] (V=32) and Arm B 4-class int64[B,1].",
+      "task_id": "cap_3d_discrete_cond_diversity",
+      "title": "Capability Probe: High-Cardinality Multi-Token Discrete-Conditioned 3D Diversity",
+      "view_kind": "image"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.25,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 32,
+      "num_particles": 64,
+      "z_dim": 8
+    },
+    "steps": 1200
+  },
+  "id": "cap_3d_discrete_cond_diversity",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_discrete_cond_diversity"
+  ],
+  "schema_version": 1
+}

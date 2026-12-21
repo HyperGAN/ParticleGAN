@@ -154,21 +154,42 @@
     {
       "id": "maintain_scale_equivariant_critic_slope",
       "title": "Scale-Equivariant Critic Slope & Logit Gauge Stability",
-      "description": "Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with an anchored additive logit gauge across coordinate rescalings, diverse normalization/attention critics, and 2D-vs-4D tensor reshapes.",
+      "description": "Communicate informative, non-saturating, scale-equivariant spatial critic forces (s_data * ||grad_x D|| = O(1)) with bounded logistic margins and an anchored additive logit gauge across coordinate rescalings, high-dimensional Euclidean data radii, diverse normalization/attention/zero-norm sequence-Transformer critics, and 2D/3D/4D tensor reshapes.",
       "domain_scope": "adversarial",
       "primary_observables": [
         "whitened_critic_slope_median_and_p99",
         "critic_logit_mean_gauge_drift",
+        "critic_logit_margin_p95_and_saturation_fraction",
         "cross_scale_trajectory_parity",
-        "reshape_2d_vs_4d_slope_parity"
+        "reshape_2d_3d_4d_slope_parity"
       ],
       "bypass_risks": [
-        "Unit-scale O(1) targets mask non-equivariant unscaled slope bounds that collapse on tiny-scale targets or explode on large-scale targets.",
+        "Unit-scale O(1) targets mask non-equivariant unscaled slope bounds that collapse on tiny-scale targets or saturate logistic margins on high-radius targets.",
+        "4D convolutional critics mask architecture-specific capacity proxies that silently turn off on normless 3D sequence-Transformer or 1D convolutional critics.",
         "A strong parallel direct data-space transport channel can satisfy sample quality metrics even when the critic slope has collapsed to zero."
       ],
       "theory_anchors": [
         "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry",
         "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
+      ]
+    },
+    {
+      "id": "prevent_sparse_highd_critic_collapse",
+      "title": "Sparse High-Dimensional Critic Non-Degeneracy & Revival",
+      "description": "Prevent permanent flat-critic collapse (near-zero margin and vanishing spatial gradient norm) and revive informative adversarial forces on sparse high-dimensional or 3D sequence targets with low per-coordinate variance where matching the background mean traps an unrevived critic in an absorbing zero-slope saddle.",
+      "domain_scope": "adversarial",
+      "primary_observables": [
+        "sparse_token_peak_accuracy",
+        "active_peak_height_vs_background_mean",
+        "conditional_sparse_pattern_accuracy",
+        "critic_whitened_slope_non_collapse_floor"
+      ],
+      "bypass_risks": [
+        "Dense low-dimensional or unit-variance targets keep coordinate variance high and never expose sparse background-mean flat-critic traps.",
+        "Measuring only average Euclidean error hides complete collapse onto the constant background mean of sparse one-hot or near-sparse binary sequences."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#32-potential-force-potential-force-and-dissipation-geometry"
       ]
     },
     {
@@ -318,6 +339,27 @@
       ]
     },
     {
+      "id": "preserve_high_cardinality_discrete_conditional_diversity",
+      "title": "High-Cardinality Discrete-Conditioned Multimodal Diversity",
+      "description": "Preserve stochastic conditional multimodality and latent z-diversity on high-cardinality multi-token discrete contexts where almost every training row carries a distinct context (singleton strata n_c = 1 per batch), avoiding degeneracy into 1-to-1 paired conditional-mean regression.",
+      "domain_scope": "generative",
+      "primary_observables": [
+        "conditional_z_diversity_ratio",
+        "conditional_bimodal_sign_balance",
+        "conditional_mode_high_quality_fraction",
+        "conditional_template_alignment_cosine"
+      ],
+      "bypass_risks": [
+        "Low-cardinality discrete labels (K << B) populate each batch with many same-class peers and mask singleton-stratum paired regression collapse.",
+        "Deterministic conditional targets (Var(Y | c) = 0) are satisfied by pointwise conditional-mean regression and never test stochastic z-diversity.",
+        "Measuring only unconditional sample diversity passes generators that ignore the discrete context."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#33-identifiability-observation-metric-and-fiber-identifiability",
+        "docs/theory-laws.md#principle-b-plug-in-bias--finite-sample-nonlinear-estimation-plug-in-bias"
+      ]
+    },
+    {
       "id": "invert_bidirectional_encoder_fibers",
       "title": "Bidirectional Encoder Fiber Inversion & Posterior Preservation",
       "description": "Maintain faithful bidirectional encoder-generator correspondence (E(x) <-> G(z)), including continuous intra-mode round-trip inversion G(E(x)) approx x without centroid snapping, discrete 1-to-1 bijection, and variational/autoencoder posterior non-collapse and KL-ELBO identity.",
@@ -360,17 +402,18 @@
     {
       "id": "preserve_operator_and_norm_realization_parity",
       "title": "Operator-Class, Normalization & 1D-Affine Realization Parity",
-      "description": "Maintain consistent realized hidden-feature step scales and operator stability across Conv2d, strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm stacks, isomorphic 2D-Linear vs 4D 1x1-Conv twins, and elementwise 1D bias/normalization affine parameters.",
+      "description": "Maintain consistent realized hidden-feature step scales, tensor-shape invariance, and operator stability across 2D Linear, 3D sequence tensors and Conv1d/attention operators, 4D Conv2d and strided ConvTranspose2d (stride-adjusted effective fan-in), residual BatchNorm/RMSNorm stacks, isomorphic 2D-Linear vs 3D 1x1-Conv1d and 4D 1x1-Conv2d twins, and elementwise 1D bias/normalization affine parameters.",
       "domain_scope": "general_dl",
       "primary_observables": [
         "linear_vs_conv1x1_twin_trajectory_parity",
+        "sequence_3d_vs_flat_2d_reshape_and_slope_parity",
         "batchnorm_running_stat_and_logit_stability",
         "hidden_feature_rms_step_parity_across_fan_in",
         "1d_affine_vs_matrix_operator_stability"
       ],
       "bypass_risks": [
-        "Pure MLP architectures without BatchNorm or strided transposed convolutions never exercise convolutional fan-in or 1D affine scale mismatches.",
-        "Testing only 2D matrices hides divergent handling of 4D Conv2d tensors or numel-based bias overdrive."
+        "Pure MLP architectures without BatchNorm, Conv1d, or strided transposed convolutions never exercise sequence/convolutional fan-in or 1D affine scale mismatches.",
+        "Testing only 2D vectors and 4D images hides divergent routing or preconditioning on native 3D [B, L, D] sequence tensors and Conv1d kernels."
       ],
       "theory_anchors": [
         "docs/theory-laws.md#34-pullback-geometry-pullback-geometry-and-operator-conditioning",
@@ -472,6 +515,25 @@
       ],
       "theory_anchors": [
         "docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory"
+      ]
+    },
+    {
+      "id": "sustain_conditioned_equilibrium_settling",
+      "title": "Conditioned Equilibrium Settling & Chatter Suppression",
+      "description": "Dampen late-horizon equilibrium mean drift and step-to-step output chatter uniformly across conditioning modalities — including low-cardinality and high-cardinality discrete token contexts on high-dimensional or 3D sequence targets — matching unconditional equilibrium settling without stalling unconverged conditional learning.",
+      "domain_scope": "general_dl",
+      "primary_observables": [
+        "late_window_conditional_mean_peak_to_peak",
+        "late_window_step_to_step_output_jitter_rms",
+        "conditional_mean_and_covariance_accuracy"
+      ],
+      "bypass_risks": [
+        "Unconditional or low-dimensional continuous-conditioned tests hide equilibrium-cooling bypasses that silently disable settling when discrete token contexts or higher-dimensional 3D targets are supplied.",
+        "Freezing updates prematurely suppresses late jitter while failing conditional mean and covariance recovery."
+      ],
+      "theory_anchors": [
+        "docs/theory-laws.md#35-temporal-filtering-online-temporal-filtering-and-scale-memory",
+        "docs/theory-laws.md#principle-a-gauge-invariance--coordinate-representation--gauge-invariance"
       ]
     },
     {

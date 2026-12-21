@@ -1,0 +1,43 @@
+{
+  "capabilities": {
+    "exercises": [
+      "filter_nonstationary_shocks_and_cold_wakeups",
+      "deconfound_conditional_fiber_and_tails"
+    ],
+    "isolates": [
+      "sustain_conditioned_equilibrium_settling"
+    ]
+  },
+  "custom_mermaid": null,
+  "diagram_kind": "behavior_probe",
+  "edge_cases": [
+    "discrete-conditioned-equilibrium-settling",
+    "conditioning-modality-invariance-of-cooling",
+    "late-mean-drift-and-step-jitter-chatter",
+    "3d-128d-above-64d-threshold"
+  ],
+  "failure_mode": "Recipes that gate off thermal/equilibrium settling whenever discrete conditioning tensors are non-None settle cleanly on the unconditional control (uc_late_step_jitter_rms <= 0.012) while continuing to chatter at full uncooled step scale on both low-cardinality and multi-token discrete-conditioned arms (lc/mt_late_mean_ptp > 0.05 or lc/mt_late_step_jitter_rms > 0.012).",
+  "intuition": "Three-arm equilibrium-settling invariance probe on low-rank correlated 3D [B, 16, 8] (128D > 64) Gaussian sequences: Arm A (4-class int64[B, 1] discrete), Arm B (high-cardinality int64[B, 8] multi-token discrete), and Arm C (unconditional control). All three share identical target residual covariance and fixed read-only probe tracking of late 50-step mean drift and consecutive-step RMS jitter, verifying both distribution accuracy and conditioning-invariant late settling.",
+  "isolation_metrics": {
+    "sustain_conditioned_equilibrium_settling": [
+      "lc_mean_err",
+      "lc_cov_err",
+      "lc_late_mean_ptp",
+      "lc_late_step_jitter_rms",
+      "mt_mean_err",
+      "mt_cov_err",
+      "mt_late_mean_ptp",
+      "mt_late_step_jitter_rms",
+      "uc_late_mean_ptp",
+      "uc_late_step_jitter_rms"
+    ]
+  },
+  "laws": [
+    "law4_cond",
+    "law3_cond_fiber"
+  ],
+  "protocol_notes": "Public-API Tier-2 stretch three-arm discrete thermal settling probe (1,400 updates across 3 synchronous public_components arms, B=32, P=64, z_dim=8, MoG prior sigma=0.15, 16 checkpoints, min_stable=3, 600s timeout, protocol seed 0, deterministic_orthogonal_ init, isolated checkpointed RNGs, actual-training goal.gif).",
+  "schema_version": 1,
+  "task_id": "cap_3d_discrete_thermal_settling",
+  "title": "Capability Probe: Discrete-Conditioned 3D [B,16,8] (128D) Equilibrium Settling"
+}

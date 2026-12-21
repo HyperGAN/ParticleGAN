@@ -1,0 +1,156 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Preserve exact 3D [B,16,16] output shape and match flat 2D [B,256] distribution and critic-slope trajectories across mathematically isomorphic step-0 twins (seq3d/flat2d modes == 16, hq >= 0.85, sw1 <= 0.12, sw1_abs_diff <= 0.025, critic_slope_parity_log2 <= 0.50).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 1024,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_tensor_reshape_and_op_parity",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "seq3d_modes",
+        "==",
+        16
+      ],
+      [
+        "seq3d_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "seq3d_sw1",
+        "<=",
+        0.12
+      ],
+      [
+        "flat2d_modes",
+        "==",
+        16
+      ],
+      [
+        "flat2d_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "flat2d_sw1",
+        "<=",
+        0.12
+      ],
+      [
+        "sw1_abs_diff",
+        "<=",
+        0.025
+      ],
+      [
+        "critic_slope_parity_log2",
+        "<=",
+        0.5
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_trainer",
+    "host": "cap_3d_tensor_reshape_and_op_parity",
+    "host_definition": {
+      "capability": "preserve_operator_and_norm_realization_parity",
+      "case_id": "cap_3d_tensor_reshape_and_op_parity",
+      "eval_samples": 1024,
+      "execution_path": "public_trainer",
+      "goal": "Preserve exact 3D [B,16,16] output shape and match flat 2D [B,256] distribution and critic-slope trajectories across mathematically isomorphic step-0 twins (seq3d/flat2d modes == 16, hq >= 0.85, sw1 <= 0.12, sw1_abs_diff <= 0.025, critic_slope_parity_log2 <= 0.50).",
+      "kind": "cap_3d_tensor_reshape_and_op_parity",
+      "law": "law4_bn_conv",
+      "minimum_stable_checks": 3,
+      "model": {
+        "family": "isomorphic_conv1d_k1_3d_and_linear_2d_rmsnorm_silu",
+        "feat_dim": 16,
+        "hidden_dim": 32,
+        "num_modes": 16,
+        "seq_len": 16
+      },
+      "observations": 16,
+      "paired_arm_scope": "isomorphic_3d_conv1d_k1_vs_flat_2d_linear",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.1,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 64,
+        "num_particles": 128,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 800,
+      "target": "16-mode Haar-rotated 4D-subspace Gaussian mixture (sigma=0.08) embedded in R^{16x16} (256D) trained synchronously on isomorphic 3D Conv1d(k=1) and 2D Linear twins.",
+      "task_id": "cap_3d_tensor_reshape_and_op_parity",
+      "title": "Capability Probe: 3D [B,16,16] Conv1d(k=1) vs Flat [B,256] Linear Isomorphic Parity",
+      "view_kind": "vector"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 64,
+      "num_particles": 128,
+      "z_dim": 8
+    },
+    "steps": 800
+  },
+  "id": "cap_3d_tensor_reshape_and_op_parity",
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_tensor_reshape_and_op_parity"
+  ],
+  "schema_version": 1
+}

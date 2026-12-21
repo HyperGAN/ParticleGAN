@@ -64,10 +64,15 @@ def test_slider_coverage_tasks_view_rev27_and_studies(monkeypatch):
         spec = validate_task(tasks[tid], root=ROOT)
         assert spec["kind"] == tid
 
-    # Verify view rev-27 chains cleanly from archived rev-26 and places all 7 tasks in their exact tiers.
+    # Verify view rev-28 chains cleanly from archived rev-27 -> rev-26 and retains all 7 slider tasks in exact tiers.
     view = load_view(ROOT, "discriminator_stability")
-    assert view["revision"] == 27
-    prev26 = view["previous_revision"]
+    assert view["revision"] == 28
+    prev27 = view["previous_revision"]
+    assert prev27["revision"] == 27
+    assert prev27["archive"] == "configs/forge/view-history/discriminator_stability-v27.json"
+    v27 = json.loads((ROOT / prev27["archive"]).read_text(encoding="utf-8"))
+    assert view_fingerprint(v27) == prev27["policy_fingerprint"]
+    prev26 = v27["previous_revision"]
     assert prev26["revision"] == 26
     assert prev26["archive"] == "configs/forge/view-history/discriminator_stability-v26.json"
     v26 = json.loads((ROOT / prev26["archive"]).read_text(encoding="utf-8"))
@@ -95,7 +100,7 @@ def test_slider_coverage_tasks_view_rev27_and_studies(monkeypatch):
     # All 3 matched L4 study configs load cleanly and plan with eligible tasks.
     monkeypatch.setattr("experiments.forge.sources._gpu_models", lambda: (("NVIDIA L4", 23034, "8.9"),))
     study_specs = (
-        ("unified-v21-rev27-l4", "unified-v21", "discriminator_stability", 4, 78),
+        ("unified-v21-rev27-l4", "unified-v21", "discriminator_stability", 4, 85),
         ("unified-v21-aligned-laws-v5-l4", "unified-v21", "aligned-laws-v5", 1, 27),
         ("unified-v20-rev27-new7-l4", "unified-v20", "slider_coverage_rev27", 1, 7),
     )

@@ -1,0 +1,169 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Eliminate the dim <= 1024 probe-count cliff on attention-bound 1D-RoPE Sequence Transformer critics (L=48, d_model=64) across Arm A [B,48,8] (384D) and Arm B [B,48,24] (1152D) while maintaining sequence quality and stateless exact-RoR mixed-derivative faithfulness (a_modes == 4, a_seq_hq >= 0.85, a_penalty_grad_cos_ror >= 0.88, a_penalty_grad_norm_ratio in [0.50, 2.00], a_d_forwards_per_step <= 8.5, cliff_d_forward_ratio <= 1.25).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 512,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_seq_probe_efficiency",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "a_modes",
+        "==",
+        4
+      ],
+      [
+        "a_seq_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "a_mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "b_modes",
+        "==",
+        4
+      ],
+      [
+        "b_seq_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "a_penalty_grad_cos_ror",
+        ">=",
+        0.88
+      ],
+      [
+        "a_penalty_grad_norm_ratio",
+        ">=",
+        0.5
+      ],
+      [
+        "a_penalty_grad_norm_ratio",
+        "<=",
+        2.0
+      ],
+      [
+        "a_d_forwards_per_step",
+        "<=",
+        8.5
+      ],
+      [
+        "cliff_d_forward_ratio",
+        "<=",
+        1.25
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_components",
+    "host": "cap_3d_seq_probe_efficiency",
+    "host_definition": {
+      "capability": "minimize_per_step_compute_and_memory_overhead",
+      "case_id": "cap_3d_seq_probe_efficiency",
+      "eval_samples": 512,
+      "execution_path": "public_components",
+      "goal": "Eliminate the dim <= 1024 probe-count cliff on attention-bound 1D-RoPE Sequence Transformer critics (L=48, d_model=64) across Arm A [B,48,8] (384D) and Arm B [B,48,24] (1152D) while maintaining sequence quality and stateless exact-RoR mixed-derivative faithfulness (a_modes == 4, a_seq_hq >= 0.85, a_penalty_grad_cos_ror >= 0.88, a_penalty_grad_norm_ratio in [0.50, 2.00], a_d_forwards_per_step <= 8.5, cliff_d_forward_ratio <= 1.25).",
+      "kind": "cap_3d_seq_probe_efficiency",
+      "law": "law5_step",
+      "minimum_stable_checks": 3,
+      "model": {
+        "d_model": 64,
+        "dim_a": 8,
+        "dim_b": 24,
+        "family": "paired_rope_seq_transformer_48x8_vs_48x24",
+        "n_heads": 4,
+        "n_layers": 2,
+        "num_classes": 4,
+        "seq_len": 48
+      },
+      "observations": 16,
+      "paired_arm_scope": "below_vs_above_1024d_attention_probe_cliff",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.1,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 64,
+        "num_particles": 64,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 800,
+      "target": "Paired 4-class discrete-conditioned 3D sequences sharing identical L=48 d_model=64 attention FLOPs across Arm A [B,48,8] (384D <= 1024) and Arm B [B,48,24] (1152D > 1024).",
+      "task_id": "cap_3d_seq_probe_efficiency",
+      "title": "Capability Probe: Attention-Bound 3D Sequence Transformer Probe-Count Efficiency",
+      "view_kind": "image"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.1,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 64,
+      "num_particles": 64,
+      "z_dim": 8
+    },
+    "steps": 800
+  },
+  "id": "cap_3d_seq_probe_efficiency",
+  "requires_capabilities": [
+    "public_components",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_seq_probe_efficiency"
+  ],
+  "schema_version": 1
+}

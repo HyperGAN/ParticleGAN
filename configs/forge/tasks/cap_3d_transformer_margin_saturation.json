@@ -1,0 +1,179 @@
+{
+  "adapter": "sequence_3d",
+  "dependencies": [],
+  "description": "Prevent logistic margin saturation and maintain scale-equivariant whitened slopes on a pure zero-norm 1D-RoPE Sequence Transformer critic (0 Conv2d, 0 norms) over 3D [B,32,16] (512D) bipolar motifs at R_data=22.6 paired against unit-radius R_data=1.0 (modes == 16, seq_hq >= 0.85, hr_margin_p95 <= 6.0, hr_logit_sat_frac <= 0.15, hr_whitened_slope in [0.05, 8.0], scale_pair_margin_ratio <= 3.0).",
+  "evaluation": {
+    "eval_output_noise": "clean",
+    "eval_samples": 512,
+    "guards": {
+      "exact_optimizer_updates": true,
+      "finite_state": true,
+      "mechanism_exercised": true,
+      "optimizer_roles": [
+        "generator",
+        "discriminator",
+        "prior"
+      ],
+      "rng_isolation": true
+    },
+    "kind": "cap_3d_transformer_margin_saturation",
+    "minimum_stable_checks": 3,
+    "observations": 16,
+    "sampling_contract_version": 1,
+    "sampling_law": "public_prior_without_output_noise",
+    "scoring_weights": "live",
+    "sources": {
+      "benchmarks/toy_audit/api_sequence_3d.py": "98dfbe37b9009a940c8c267a4e52a5c6c0f126e4abd6693fc4fd647817e2bcbe",
+      "experiments/forge/sequence_3d_adapter.py": "404eaeb09f06f33afd8c15c6ca54dc1ccb97d2c32b5aac5231b03f8f281518a5"
+    },
+    "thresholds": [
+      [
+        "finite_fraction",
+        "==",
+        1.0
+      ],
+      [
+        "output_shape_preserved",
+        "==",
+        1.0
+      ],
+      [
+        "hr_modes",
+        "==",
+        16
+      ],
+      [
+        "hr_seq_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "hr_mass_tv",
+        "<=",
+        0.15
+      ],
+      [
+        "hr_margin_p95",
+        "<=",
+        6.0
+      ],
+      [
+        "hr_logit_sat_frac",
+        "<=",
+        0.15
+      ],
+      [
+        "hr_whitened_slope_med",
+        ">=",
+        0.05
+      ],
+      [
+        "hr_whitened_slope_p95",
+        "<=",
+        8.0
+      ],
+      [
+        "hr_logit_gauge_abs",
+        "<=",
+        1.5
+      ],
+      [
+        "ur_modes",
+        "==",
+        16
+      ],
+      [
+        "ur_seq_hq",
+        ">=",
+        0.85
+      ],
+      [
+        "ur_whitened_slope_med",
+        ">=",
+        0.05
+      ],
+      [
+        "scale_pair_margin_ratio",
+        "<=",
+        3.0
+      ]
+    ]
+  },
+  "execution": {
+    "execution_path": "public_trainer",
+    "host": "cap_3d_transformer_margin_saturation",
+    "host_definition": {
+      "capability": "maintain_scale_equivariant_critic_slope",
+      "case_id": "cap_3d_transformer_margin_saturation",
+      "eval_samples": 512,
+      "execution_path": "public_trainer",
+      "goal": "Prevent logistic margin saturation and maintain scale-equivariant whitened slopes on a pure zero-norm 1D-RoPE Sequence Transformer critic (0 Conv2d, 0 norms) over 3D [B,32,16] (512D) bipolar motifs at R_data=22.6 paired against unit-radius R_data=1.0 (modes == 16, seq_hq >= 0.85, hr_margin_p95 <= 6.0, hr_logit_sat_frac <= 0.15, hr_whitened_slope in [0.05, 8.0], scale_pair_margin_ratio <= 3.0).",
+      "kind": "cap_3d_transformer_margin_saturation",
+      "law": "law2_slope",
+      "minimum_stable_checks": 3,
+      "model": {
+        "d_model": 64,
+        "family": "zero_norm_1d_rope_transformer_32x16",
+        "feat_dim": 16,
+        "n_heads": 4,
+        "n_layers": 2,
+        "num_modes": 16,
+        "seq_len": 32,
+        "zero_norm": true
+      },
+      "observations": 16,
+      "paired_arm_scope": "high_radius_22p6_vs_unit_radius_1p0_zero_norm_transformer",
+      "prior": {
+        "kind": "mog",
+        "sigma": 0.15,
+        "standardize": false
+      },
+      "resources": {
+        "batch_size": 32,
+        "num_particles": 128,
+        "z_dim": 8
+      },
+      "sampling_law": "public_prior_without_output_noise",
+      "steps": 1200,
+      "target": "16 orthogonal Walsh-Hadamard bipolar 3D [B,32,16] sequence motifs with sigma=0.15 jitter compared across native R_data=22.6 and rescaled R_data=1.0 zero-norm Transformer twins.",
+      "task_id": "cap_3d_transformer_margin_saturation",
+      "title": "Capability Probe: 3D Zero-Norm 1D-RoPE Transformer Critic Scale & Margin Saturation",
+      "view_kind": "image"
+    },
+    "host_source": "benchmarks/toy_audit/api_sequence_3d.py",
+    "initializer": "deterministic_orthogonal",
+    "prior": {
+      "kind": "mog",
+      "sigma": 0.15,
+      "standardize": false
+    },
+    "prior_contract": "recipe_owned_v1",
+    "produces_state": true,
+    "protocol": "screening",
+    "resources": {
+      "batch_size": 32,
+      "num_particles": 128,
+      "z_dim": 8
+    },
+    "steps": 1200
+  },
+  "id": "cap_3d_transformer_margin_saturation",
+  "requires_capabilities": [
+    "public_trainer",
+    "checkpoint",
+    "named_rng",
+    "live_sampling",
+    "mog_prior"
+  ],
+  "resources": {
+    "allow_cpu": true,
+    "cpu_threads": 1,
+    "gpu_memory_mb": 2048,
+    "gpus": 1,
+    "timeout_seconds": 600
+  },
+  "retained_question_ids": [
+    "sequence-3d-cap_3d_transformer_margin_saturation"
+  ],
+  "schema_version": 1
+}

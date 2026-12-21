@@ -192,6 +192,8 @@ These tasks exercise the capability. A recipe can pass through other behavior, s
 - [Clean Oracle-Free v2 AE + 4-Step DDGAN Bimodal Chain](../experiments/ae_ddgan_bimodal_chain_v2.md)
 - [ByteGAN BiGAN: 256-Byte Bidirectional 1-to-1 Dictionary](../experiments/bytegan_bigan_dictionary.md)
 - [ByteGAN: 256-Mode 8D Binary Hypercube Codebook](../experiments/bytegan_hypercube8.md)
+- [3D &#91;B,16,16&#93; Conv1d(k=1) vs Flat &#91;B,256&#93; Linear Isomorphic Parity](../experiments/cap_3d_tensor_reshape_and_op_parity.md)
+- [3D Zero-Norm 1D-RoPE Transformer Critic Scale & Margin Saturation](../experiments/cap_3d_transformer_margin_saturation.md)
 - [Clean Oracle-Free v2 4-Step DDGAN Bimodal Chain](../experiments/ddgan_bimodal_chain_v2.md)
 - [Five-Word Discrete Vocabulary Joint BiGAN Smoke (1800s Wall Cap)](../experiments/five_word_joint_smoke_1800s.md)
 - [Law 1 Probe v2: Full-32D Intra-Mode Covariance Rank (P=512)](../experiments/fl_law1_highd_rank_d32_v2.md)
