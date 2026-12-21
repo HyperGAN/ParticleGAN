@@ -1750,4 +1750,80 @@ def test_field_feedback_small_strata_hollow_and_qdwh_high_card_mixed_cond():
         assert n_st_64 == 64
 
 
+def test_unmasked_marginal_energy_subspace_g_sub_guard():
+    """Verify Branch-1b unmasked_marginal_energy_loss gates Law 3.2 subspace split on g_sub > 0.5."""
+    from particlegan._unified_v22.fibers import _iso_marginal_energy, unmasked_marginal_energy_loss
+    from particlegan._unified_v22.obs_metric import estimate_intrinsic_subspace
+
+    rng = torch.Generator().manual_seed(0)
+
+    # 1. High-rank 16-class bimodal distribution in 256D (B=32): estimate_intrinsic_subspace returns non-None
+    #    with low g_sub (<= 0.5). unmasked_marginal_energy_loss MUST stay on the exact isotropic path
+    #    (not project onto a spurious low-rank subspace).
+    mu_b = torch.randn(16, 256, generator=rng)
+    mu_b = 2.5 * mu_b / mu_b.norm(dim=1, keepdim=True).clamp_min(1e-8)
+    dl_b = torch.randn(16, 256, generator=rng)
+    dl_b = dl_b - (dl_b * mu_b).sum(dim=1, keepdim=True) / mu_b.square().sum(dim=1, keepdim=True) * mu_b
+    dl_b = 2.0 * dl_b / dl_b.norm(dim=1, keepdim=True).clamp_min(1e-8)
+    rng_b = torch.Generator().manual_seed(3)
+    cls_r = torch.randint(0, 16, (32,), generator=rng_b)
+    sgn_r = torch.where(torch.randint(0, 2, (32,), generator=rng_b) == 0, -1.0, 1.0).unsqueeze(1)
+    y_full = (mu_b[cls_r] + sgn_r * dl_b[cls_r] + 0.02 * torch.randn(32, 256, generator=rng_b)).reshape(32, 16, 16)
+    cls_f = torch.randint(0, 16, (32,), generator=rng_b)
+    x_full = (mu_b[cls_f] + dl_b[cls_f] + 0.5 * torch.randn(32, 256, generator=rng_b)).reshape(32, 16, 16)
+
+    sub_full = estimate_intrinsic_subspace(y_full.reshape(32, -1))
+    assert sub_full is not None and 0.0 < sub_full.g_sub <= 0.5, (
+        f"Expected low-g_sub (0 < g_sub <= 0.5) non-None subspace on full-rank bimodal batch, got {sub_full}"
+    )
+
+    w = 0.375
+    l_full = unmasked_marginal_energy_loss(x_full, y_full, weight=w)
+    l_iso_ref = w * _iso_marginal_energy(x_full.reshape(32, -1), y_full.reshape(32, -1))
+    assert float((l_full - l_iso_ref).abs().item()) == 0.0, (
+        f"Low-g_sub batch falsely took subspace split: got {l_full.item()} vs isotropic {l_iso_ref.item()}"
+    )
+
+    # Exact zero when weight == 0.0 and exact invariance to permuting y_real, rotation, scaling, shifting, and 2D/3D layout
+    assert float(unmasked_marginal_energy_loss(x_full, y_full, weight=0.0).item()) == 0.0
+    perm_r = torch.randperm(32, generator=rng_b)
+    l_perm = unmasked_marginal_energy_loss(x_full, y_full[perm_r], weight=w)
+    assert torch.allclose(l_full, l_perm, atol=1e-6, rtol=1e-6)
+    q_rot, _ = torch.linalg.qr(torch.randn(256, 256, generator=rng_b))
+    l_rot = unmasked_marginal_energy_loss(x_full.reshape(32, -1) @ q_rot, y_full.reshape(32, -1) @ q_rot, weight=w)
+    l_sc = unmasked_marginal_energy_loss(x_full * 9.5 + 17.0, y_full * 9.5 + 17.0, weight=w)
+    assert torch.allclose(l_full, l_rot, atol=1e-5, rtol=1e-5)
+    assert torch.allclose(l_full, l_sc, atol=1e-5, rtol=1e-5)
+
+    # 2. Genuine low-rank intrinsic subspace (rank=4 in 128D, g_sub > 0.5): MUST keep Law 3.2 orthogonal decomposition
+    #    so orthogonal leakage receives full direct signal (unlike isotropic energy where orthogonal leakage is diluted).
+    q_sub, _ = torch.linalg.qr(torch.randn(128, 128, generator=rng_b))
+    u_par_true = q_sub[:, :4]
+    u_perp_true = q_sub[:, 4:]
+    y_sub = (torch.randn(32, 4, generator=rng_b) * 2.0 @ u_par_true.T).reshape(32, 16, 8)
+    x_sub_clean = (torch.randn(32, 4, generator=rng_b) * 2.0 @ u_par_true.T).reshape(32, 16, 8)
+    x_sub_leak = x_sub_clean + (torch.randn(32, 124, generator=rng_b) * 0.25 @ u_perp_true.T).reshape(32, 16, 8)
+
+    sub_low = estimate_intrinsic_subspace(y_sub.reshape(32, -1))
+    assert sub_low is not None and sub_low.g_sub > 0.5, f"Expected g_sub > 0.5 on rank-4 128D batch, got {sub_low}"
+
+    l_sub_leak = unmasked_marginal_energy_loss(x_sub_leak, y_sub, weight=w)
+    l_sub_iso = w * _iso_marginal_energy(x_sub_leak.reshape(32, -1), y_sub.reshape(32, -1))
+    assert float((l_sub_leak - l_sub_iso).abs().item()) > 0.05, (
+        f"High-g_sub subspace batch did not engage Law 3.2 decomposition: sub={l_sub_leak.item()} iso={l_sub_iso.item()}"
+    )
+    l_sub_clean = unmasked_marginal_energy_loss(x_sub_clean, y_sub, weight=w)
+    assert float(l_sub_leak.item()) > float(l_sub_clean.item()) + 0.05
+
+    # Subspace branch also strictly invariant to y_real permutation, O(d) rotation, scaling, and shift
+    l_sub_perm = unmasked_marginal_energy_loss(x_sub_leak, y_sub[perm_r], weight=w)
+    q128, _ = torch.linalg.qr(torch.randn(128, 128, generator=rng_b))
+    l_sub_rot = unmasked_marginal_energy_loss(x_sub_leak.reshape(32, -1) @ q128, y_sub.reshape(32, -1) @ q128, weight=w)
+    l_sub_sc = unmasked_marginal_energy_loss(x_sub_leak * 7.0 - 11.0, y_sub * 7.0 - 11.0, weight=w)
+    assert torch.allclose(l_sub_leak, l_sub_perm, atol=1e-5, rtol=1e-5)
+    assert torch.allclose(l_sub_leak, l_sub_rot, atol=1e-4, rtol=1e-4)
+    assert torch.allclose(l_sub_leak, l_sub_sc, atol=1e-4, rtol=1e-4)
+
+
+
 
